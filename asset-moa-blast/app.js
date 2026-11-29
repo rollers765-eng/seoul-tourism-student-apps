@@ -213,13 +213,14 @@
   const SPEED_GOAL = 1200;
   const ENDLESS_STAGES = ['third', 'final'].flatMap(group => Array.from({length: 50}, (_, i) =>
     D.CORNERS.map(corner => D.STAGES[corner.key][i]).filter(st => st?.scope === group)).flat());
+  const ENDLESS_ROUND_SIZE = 10;
   let endlessRun = null;
 
   function startEndless() {
     endlessRun ??= { score: 0, clears: 0 };
     const cursor = SAVE.endlessNext;
     const st = ENDLESS_STAGES[cursor % ENDLESS_STAGES.length];
-    startStage(st.corner, st.stage, Math.floor(cursor / ENDLESS_STAGES.length) + 1);
+    startStage(st.corner, st.stage, Math.floor(cursor / ENDLESS_ROUND_SIZE) + 1);
   }
 
   function showEndlessSummary(reason) {
@@ -236,16 +237,31 @@
 
   function endlessMultiplier(round) { return 1 + (round - 1) / (round + 4); }
 
+  function newScoreId() {
+    const source = window.crypto;
+    try {
+      if (typeof source?.randomUUID === 'function') return source.randomUUID();
+    } catch { /* Older engines can still supply random bytes. */ }
+    try {
+      const bytes = source.getRandomValues(new Uint8Array(16));
+      bytes[6] = (bytes[6] & 0x0f) | 0x40;
+      bytes[8] = (bytes[8] & 0x3f) | 0x80;
+      const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+      return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
+    } catch { return null; }
+  }
+
   function bankScore(score) {
     const prior = P.banked || 0;
     const delta = Math.max(0, score - prior);
     if (!delta) return;
-    const event = { id: crypto.randomUUID(), nickname: SAVE.nickname, delta, score,
+    const id = newScoreId();
+    const event = { id, nickname: SAVE.nickname, delta, score,
       actions: P.actions, cleared: Object.keys(SAVE.stars).length, combo: SAVE.bestCombo || 0 };
-    if (!board.validRound(event) || !board.validScore(SAVE.total + delta)) return;
+    if (!board.validRound(id ? event : { ...event, id: '00000000-0000-4000-8000-000000000000' }) || !board.validScore(SAVE.total + delta)) return;
     SAVE.total += delta;
     SAVE.best = Math.max(SAVE.best, score);
-    SAVE.outbox.push(event);
+    if (id) SAVE.outbox.push(event);
     P.banked = score;
     if (P.round) endlessRun.score += delta;
     save();
@@ -673,7 +689,7 @@
     vocabulary.textContent = st.mode === 'pure' ? '' : Object.entries(TERMS)
       .filter(([term]) => context.includes(term)).map(([term, meaning]) => term + ' = ' + meaning).join(' · ');
     vocabulary.hidden = !vocabulary.textContent;
-    const stageName = (P.round ? '♾ ' + P.round + '회차 · ' : '') + cornerName(P.cornerKey) + ' ' + P.stageNo + '단계';
+    const stageName = (P.round ? '♾ ' + P.round + '회차 (' + P.roundGame + '/' + ENDLESS_ROUND_SIZE + ') · ' : '') + cornerName(P.cornerKey) + ' ' + P.stageNo + '단계';
     if (specialMode(st)) {
       $('#playStageLabel').textContent = stageName;
       $('#playScore').textContent = won(playScore());
@@ -1316,7 +1332,7 @@
     const extraGoal = round ? 250 * (round - 1) : 0;
     const mission = specialMode(st) ? [] : buildMission(st);
     P = {
-      profile, round, actions: 0, amountMatched: false, rescueUsed: false,
+      profile, round, roundGame: round ? SAVE.endlessNext % ENDLESS_ROUND_SIZE + 1 : 0, actions: 0, amountMatched: false, rescueUsed: false,
       options: st.mode === 'pick' ? shuffle([...new Set([...st.picks, ...st.decoys].map(option => option.label))]) : [],
       targetScore: st.mode === 'pure' ? SPEED_GOAL + extraGoal : st.mode === 'hard' ? extraGoal :
         (profile.points ? mission.length * 150 + profile.points : 0) + extraGoal,

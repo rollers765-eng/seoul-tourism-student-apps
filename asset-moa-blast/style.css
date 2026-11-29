@@ -958,7 +958,6 @@ ul.mission-notes{padding-left:18px}
 .stage-empty p{margin:0;font-weight:800}
 .stage-empty button{width:auto;padding-inline:20px}
 
-.home-actions .endless-btn{min-height:30px;padding-block:3px;font-size:13px}
 .rank-own-total{margin:3px 0 0;text-align:center;font-size:9px;font-weight:900;color:#632789;overflow-wrap:anywhere}
 #clearTotal{font-size:14px;margin:0 0 5px}
 #rankBody .rank-row{flex-wrap:wrap}
