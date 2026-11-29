@@ -23,7 +23,7 @@
 <meta name="twitter:image" content="https://rollers765-eng.github.io/seoul-tourism-student-apps/asset-moa-blast/share-card-v1.jpg">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="style.css?v=65">
+<link rel="stylesheet" href="style.css?v=67">
 </head>
 <body>
 <canvas id="fx" aria-hidden="true"></canvas>
@@ -55,6 +55,7 @@
       <div class="study-settings"><select id="studyScope" aria-label="학습 범위"><option value="third">3차 대비</option><option value="final">기말 대비</option></select><select id="difficulty" aria-label="퍼즐 난이도"><option value="easy">쉬움</option><option value="normal" selected>보통</option><option value="challenge">도전</option></select></div>
       <button class="big-btn" id="btnPlay">▶ 바로 플레이</button>
       <button class="big-btn gem-btn" id="btnChallenge">💎 도전! 보석챌린지</button>
+      <button class="big-btn endless-btn" id="btnEndless">♾ 무한 챌린지</button>
       <div class="row3">
         <button class="round-btn" id="btnShop">🛍️<small>상점</small></button>
         <button class="round-btn" id="btnRank">🏆<small>랭킹</small></button>
@@ -177,6 +178,7 @@
       <div class="stars" id="clearStars"></div>
       <h2 id="clearTitle">분개 완성!</h2>
       <p class="clear-score"><b id="clearScore">0</b>점</p>
+      <p id="clearTotal" class="rank-own-total"></p>
       <div class="breakdown" id="clearBreakdown"></div>
       <div class="journal done" id="clearJournal"></div>
       <p class="explain" id="clearExplain"></p>
@@ -184,6 +186,17 @@
         <button class="ghost-btn" data-ov="retry">다시</button>
         <button class="ghost-btn" data-ov="chal">💎 챌린지</button>
         <button class="big-btn" data-ov="next">다음 단계 ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="ovEndless" hidden>
+    <div class="panel" role="dialog" aria-labelledby="endlessReason">
+      <h2 id="endlessReason"></h2>
+      <p id="endlessSummary"></p>
+      <div class="row-btns">
+        <button class="big-btn" id="endlessContinue" data-ov="continue">계속하기</button>
+        <button class="ghost-btn" data-ov="quit">그만하기</button>
       </div>
     </div>
   </div>
@@ -216,7 +229,7 @@
 <script src="data.js?v=4"></script>
 <script src="challenge.js?v=4"></script>
 <script src="music.js?v=15"></script>
-<script src="leaderboard.js?v=1"></script>
-<script src="app.js?v=65"></script>
+<script src="leaderboard.js?v=2"></script>
+<script src="app.js?v=67"></script>
 </body>
 </html>

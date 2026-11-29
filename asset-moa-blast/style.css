@@ -957,3 +957,9 @@ ul.mission-notes{padding-left:18px}
 .stage-empty{grid-column:1/-1;display:grid;justify-items:center;gap:12px;text-align:center;padding:24px 12px}
 .stage-empty p{margin:0;font-weight:800}
 .stage-empty button{width:auto;padding-inline:20px}
+
+.rank-own-total{margin:3px 0 0;text-align:center;font-size:9px;font-weight:900;color:#632789;overflow-wrap:anywhere}
+#clearTotal{font-size:14px;margin:0 0 5px}
+#rankBody .rank-row{flex-wrap:wrap}
+#rankBody .rank-detail{flex:0 0 100%;padding-left:30px;color:#65478d}
+#screen-home .corner-list{overflow-y:auto}

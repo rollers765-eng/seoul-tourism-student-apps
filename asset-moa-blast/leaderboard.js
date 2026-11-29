@@ -5,7 +5,7 @@
     key: 'sb_publishable_F3v2CpBvmOtrrHJkWe-fRw_Ia6hc1cN',
     submit: 'moa_blaster_submit', board: 'moa_blaster_leaderboard', enabled: true
   };
-  const key = 'moaBlast.board.v1';
+  const key = 'moaBlast.board.v2';
   const retryDelay = 30000;
   let disk = { sent: [], queue: [] };
   try {
@@ -15,6 +15,17 @@
   let status = 'unknown', lastAt = null, cached = [], warned = false;
   let failures = 0, fetching = null, submitting = false, pollTimer, submitTimer, screen, render;
   const persist = () => { try { localStorage.setItem(key, JSON.stringify(disk)); } catch {} };
+
+  const validScore = n => Number.isSafeInteger(n) && n >= 0;
+  function validRound(record) {
+    return typeof record?.nickname === 'string' && /^[가-힣A-Za-z0-9 ]{2,10}$/.test(record.nickname) &&
+      record.nickname.trim().replace(/ +/g, ' ') === record.nickname &&
+      !/시발|씨발|좆|병신|개새끼|벙어리/.test(record.nickname.replaceAll(' ', '')) &&
+      typeof record.id === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(record.id) &&
+      [record.score, record.delta, record.actions, record.cleared, record.combo].every(validScore) &&
+      record.delta > 0 && record.delta <= record.score && record.actions > 0 &&
+      record.score <= 4000 + 270000 * record.actions && record.cleared <= 160 && record.combo <= 9;
+  }
 
   function offline() {
     status = 'offline';
@@ -48,59 +59,51 @@
       status = 'online';
       failures = 0;
       lastAt = Date.now();
-      cached = rows.filter(row => typeof row?.nickname === 'string' && Number.isFinite(row.best_score)).slice(0, 20);
+      cached = rows.filter(row => typeof row?.nickname === 'string' && validScore(row.total_score) && validScore(row.best_stage)).slice(0, 20);
       return cached.map(row => ({ ...row }));
     }).finally(() => { fetching = null; });
     return fetching;
   }
 
   async function submit(record) {
+    if (!validRound(record)) return false;
     const response = await rpc(BOARD.submit, {
-      p_nickname: record.nickname, p_best_score: record.best, p_cleared_stages: record.cleared, p_best_combo: record.combo
+      p_nickname: record.nickname, p_round_id: record.id, p_score_delta: record.delta,
+      p_stage_score: record.score, p_actions: record.actions,
+      p_cleared_stages: record.cleared, p_best_combo: record.combo
     });
-    if (response === true) return true;
-    if (response === null && BOARD.enabled) offline();
-    return false;
+    if (response === null) offline();
+    return validScore(response) ? response : false;
   }
 
-  function deferSubmit() {
+  function deferSubmit(delay = 500) {
     clearTimeout(submitTimer);
-    submitTimer = setTimeout(() => {
-      submitTimer = undefined;
-      void flush();
-    }, 2000);
+    submitTimer = setTimeout(() => { submitTimer = undefined; void flush(); }, delay);
   }
 
   async function flush() {
     if (!BOARD.enabled || submitting || document.visibilityState !== 'visible' || navigator.onLine === false) return;
     const now = Date.now();
     const record = disk.queue.find(row => now >= (row.retryAt || 0));
-    if (!record) return;
+    if (!record) {
+      if (disk.queue.length) deferSubmit(Math.max(500, Math.min(...disk.queue.map(row => row.retryAt - now))));
+      return;
+    }
     submitting = true;
-    const ok = await submit(record);
+    const total = await submit(record);
     submitting = false;
-    const current = disk.queue.find(row => row.nickname === record.nickname);
-    if (ok) {
-      disk.sent = disk.sent.filter(row => row.nickname !== record.nickname).concat(record).slice(-30);
-      disk.queue = disk.queue.filter(row => row.nickname !== record.nickname || row.best > record.best);
-    } else if (current) {
-      current.retryAt = Date.now() + retryDelay;
-    }
+    if (total !== false) {
+      disk.queue = disk.queue.filter(row => row.id !== record.id);
+      window.dispatchEvent(new CustomEvent('blast-score-ack', { detail: { nickname: record.nickname, id: record.id, total } }));
+    } else record.retryAt = Date.now() + retryDelay;
     persist();
-    render?.();
-    if (ok && eligible()) void refresh();
-    if (ok && disk.queue.some(row => Date.now() >= (row.retryAt || 0))) {
-      deferSubmit();
-    }
+    if (total !== false && eligible()) void refresh();
+    if (disk.queue.length) deferSubmit();
   }
 
   function schedule(record) {
-    if (!record.nickname || !BOARD.enabled) return;
-    const sent = disk.sent.find(row => row.nickname === record.nickname);
-    const pending = disk.queue.find(row => row.nickname === record.nickname);
-    if (record.best <= (sent?.best ?? -1) || record.best <= (pending?.best ?? -1)) return;
-    disk.queue = disk.queue.filter(row => row.nickname !== record.nickname)
-      .concat({ ...record, retryAt: pending?.retryAt || 0 }).slice(-5);
+    if (!BOARD.enabled || !validRound(record) || disk.queue.some(row => row.id === record.id)) return;
+    disk.queue.push({ ...record });
     persist();
     deferSubmit();
   }
@@ -138,5 +141,5 @@
   document.addEventListener('visibilitychange', resume);
   window.addEventListener('online', resume);
   window.BlastBoard = Object.freeze({ submit, fetch: fetchBoard, status: () => status, lastAt: () => lastAt,
-    view, schedule, activate });
+    view, schedule, activate, validScore, validRound });
 })();
