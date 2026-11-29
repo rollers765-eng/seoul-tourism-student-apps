@@ -1744,78 +1744,1121 @@ button:disabled {
   #view-board .leader-badge,
   #view-board .bar-count-pill { font-size: 14px; }
 }
+/* ===== v2 추가 스타일 시작 ===== */
+
+/* 상단 고정 투자금 바 */
+.funding-bar {
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.funding-bar-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 10px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.funding-bar-info {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+.funding-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-sub);
+  white-space: nowrap;
+}
+
+.funding-remaining {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--mint-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.funding-total {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.funding-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.funding-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.funding-dot {
+  width: 14px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--line);
+  border: 1px solid var(--line-strong);
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.funding-dot.is-filled {
+  background: var(--mint);
+  border-color: var(--mint-dark);
+}
+
+.funding-bar.is-closed .funding-remaining {
+  color: var(--text-muted);
+}
+
+.funding-bar.is-closed .funding-dot.is-filled {
+  background: var(--text-muted);
+  border-color: var(--text-muted);
+}
+
+/* 히어로 안내 칩 */
+.hero-tip {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid var(--line-soft);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-sub);
+}
+
+/* 학번·이름 로그인 카드 */
+.login-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.login-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.login-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.login-field .text-input {
+  min-height: 48px;
+}
+
+.login-actions {
+  margin-top: 16px;
+}
+
+.login-hint {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.field-error {
+  min-height: 20px;
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--coral-text);
+}
+
+/* 학생 신원 칩 */
+.identity-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.identity-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.identity-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--mint-soft);
+  color: var(--mint-text);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.identity-name {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.identity-sep {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.identity-no {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-sub);
+  font-variant-numeric: tabular-nums;
+}
+
+.identity-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-2);
+  color: var(--text-sub);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.identity-switch:hover:not(:disabled) {
+  background: var(--mint-soft);
+  border-color: var(--mint);
+  color: var(--mint-text);
+}
+
+/* 내 투자 요약 & 완투 표시 */
+.my-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding: 12px 16px;
+  border-radius: var(--radius-media);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+.my-summary-text {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.alloc-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.alloc-progress-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--line);
+  border: 1px solid var(--line-strong);
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.alloc-progress-dot.is-filled {
+  background: var(--mint);
+  border-color: var(--mint-dark);
+}
+
+.badge-complete {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 14px;
+  padding: 12px 16px;
+  border-radius: var(--radius-media);
+  background: var(--mint-soft);
+  border: 1px solid var(--mint);
+  color: var(--mint-text);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.45;
+}
+
+/* 회사 카드 v2 분산 투자 조절기 & 내 팀 잠금 */
+.company-card.is-invested {
+  border: 2px solid var(--mint);
+  padding: 13px;
+  box-shadow: 0 0 0 3px rgba(0, 196, 196, 0.14), var(--shadow-card);
+}
+
+.company-shell.is-my-team .company-card {
+  opacity: 0.78;
+  background: var(--surface-2);
+  border-color: rgba(250, 100, 98, 0.32);
+}
+
+.company-shell.is-my-team .company-card:hover {
+  transform: none;
+  box-shadow: var(--shadow-card);
+}
+
+.my-team-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--coral-soft);
+  color: var(--coral-text);
+  border: 1px solid rgba(250, 100, 98, 0.35);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.alloc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.alloc-label-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.alloc-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-sub);
+  white-space: nowrap;
+}
+
+.alloc-my-total {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--mint-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.alloc-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.alloc-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.alloc-btn-plus {
+  border-color: var(--mint);
+  background: var(--mint-soft);
+  color: var(--mint-text);
+}
+
+.alloc-btn-plus:hover:not(:disabled):not(.is-disabled) {
+  background: var(--mint);
+  color: #FFFFFF;
+}
+
+.alloc-btn-minus:hover:not(:disabled):not(.is-disabled) {
+  background: var(--bg);
+  border-color: var(--text-sub);
+}
+
+.alloc-btn:active:not(:disabled):not(.is-disabled) {
+  transform: scale(0.94);
+}
+
+.alloc-btn.is-disabled,
+.alloc-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+  background: var(--surface-2);
+  border-color: var(--line);
+  color: var(--text-muted);
+}
+
+.alloc-value {
+  min-width: 74px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.alloc-value.has-amount {
+  color: var(--mint-text);
+}
+
+.alloc-locked {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--coral-soft);
+  color: var(--coral-text);
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.alloc-locked.is-closed {
+  background: #EEF1F2;
+  color: var(--text-sub);
+}
+
+.reason-hint {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* 교사 관리 뷰 확장 및 세그먼트 탭 */
+.admin-wrap {
+  max-width: 1120px;
+}
+
+.admin-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  padding: 5px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.admin-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.admin-tab {
+  flex: 1 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-sub);
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.admin-tab:hover {
+  color: var(--text);
+}
+
+.admin-tab[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--mint-text);
+  font-weight: 800;
+  box-shadow: 0 1px 4px rgba(17, 24, 28, 0.08);
+}
+
+.admin-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.panel-danger {
+  border-color: var(--line-strong);
+  border-left: 4px solid var(--coral);
+}
+
+.panel-danger .section-label {
+  color: var(--coral-text);
+}
+
+/* 학생 참여도 탭 */
+.participation-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.part-stat {
+  padding: 16px 18px;
+  border-radius: var(--radius-media);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+.part-stat-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-sub);
+  margin-bottom: 4px;
+}
+
+.part-stat-val {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.part-stat-val.is-mint {
+  color: var(--mint-text);
+}
+
+.part-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.part-toolbar-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.part-meta {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.csv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--mint-soft);
+  border: 1px solid var(--mint);
+  color: var(--mint-text);
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.csv-btn:hover:not(:disabled) {
+  background: var(--mint);
+  color: #FFFFFF;
+}
+
+.part-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-media);
+  background: var(--surface);
+}
+
+.part-table {
+  width: 100%;
+  min-width: 580px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.part-table th,
+.part-table td {
+  padding: 12px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.part-table thead th {
+  background: var(--surface-2);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-sub);
+  letter-spacing: 0.02em;
+}
+
+.part-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.part-table tbody tr:hover {
+  background: var(--surface-2);
+}
+
+.part-table .col-num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.done-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--mint-soft);
+  color: var(--mint-text);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.doing-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #EEF1F2;
+  color: var(--text-sub);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* 교사용 실시간 시장 전광판 탭 */
+.market-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.market-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.market-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.market-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.market-updated {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.market-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.market-chart-card,
+.market-rank-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 20px;
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+}
+
+.market-canvas-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.market-canvas {
+  display: block;
+  width: 100%;
+  height: 420px;
+}
+
+.market-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  transition: opacity 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.legend-chip:hover {
+  background: var(--bg);
+}
+
+.legend-chip.is-off {
+  opacity: 0.42;
+  text-decoration: line-through;
+  background: var(--surface-2);
+}
+
+.legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.market-rank {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.market-rank .bar-row {
+  padding: 12px 14px;
+}
+
+.market-rank .bar-company {
+  font-size: 15px;
+}
+
+.market-rank .bar-amount {
+  font-size: 16px;
+}
+
+.market-empty {
+  text-align: center;
+  padding: 44px 16px;
+  color: var(--text-muted);
+  font-size: 14px;
+  background: var(--surface-2);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-media);
+}
+
+.market-footnote {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* v2 반응형 규칙 */
+@media (max-width: 1024px) {
+  .market-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .market-canvas {
+    height: 320px;
+  }
+}
+
+@media (max-width: 768px) {
+  .funding-bar-inner {
+    padding: 8px 0;
+    gap: 10px;
+  }
+  .funding-remaining {
+    font-size: 20px;
+  }
+  .funding-dot {
+    width: 11px;
+    height: 9px;
+  }
+  .participation-summary {
+    gap: 10px;
+  }
+  .part-stat {
+    padding: 14px;
+  }
+  .part-stat-val {
+    font-size: 21px;
+  }
+  .market-chart-card,
+  .market-rank-card {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 600px) {
+  .funding-bar-inner {
+    padding: 8px 0;
+    gap: 6px;
+  }
+  .funding-bar-info {
+    gap: 5px;
+  }
+  .funding-label {
+    font-size: 13px;
+  }
+  .funding-remaining {
+    font-size: 18px;
+  }
+  .funding-total {
+    font-size: 12px;
+  }
+  .funding-dots {
+    gap: 3px;
+  }
+  .funding-dot {
+    width: 7px;
+    height: 8px;
+    border-radius: 2px;
+  }
+  .login-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .participation-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .part-stat {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .part-stat-label {
+    margin-bottom: 0;
+  }
+  .csv-btn {
+    width: 100%;
+  }
+  .market-canvas {
+    height: 260px;
+  }
+  .market-title {
+    font-size: 19px;
+  }
+}
+
+@media (max-width: 390px) {
+  .funding-label {
+    font-size: 12px;
+  }
+  .funding-remaining {
+    font-size: 17px;
+  }
+  .funding-total {
+    font-size: 11px;
+  }
+  .funding-dots {
+    gap: 2px;
+  }
+  .funding-dot {
+    width: 6px;
+    height: 8px;
+  }
+  .identity-chip {
+    padding: 12px 14px;
+  }
+  .alloc-row {
+    gap: 6px;
+  }
+  .alloc-controls {
+    gap: 6px;
+  }
+  .alloc-value {
+    min-width: 64px;
+    font-size: 14px;
+  }
+}
+
+/* 실서버 연결 오류 배너 (fail-closed) */
+.live-error {
+  border-top: 1px solid #A62939;
+  border-bottom: 1px solid #A62939;
+  background: #FDF0F1;
+  color: #7A1C28;
+}
+
+.live-error-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.live-error-message {
+  flex: 1 1 220px;
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #7A1C28;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.live-error-retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid #A62939;
+  background: #FFFFFF;
+  color: #7A1C28;
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.live-error-retry:hover:not(:disabled) {
+  background: #A62939;
+  color: #FFFFFF;
+}
+
+@media (max-width: 600px) {
+  .live-error-inner {
+    padding: 10px 16px;
+    gap: 8px;
+  }
+  .live-error-message {
+    flex: 1 1 100%;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .live-error-retry {
+    width: 100%;
+  }
+}
+
+/* ===== v2 추가 스타일 끝 ===== */
+
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-  <div class="brand">
-    <span>💰 <span class="brand-gold">1억으로 투자하기</span></span>
-    <button id="retry-live" type="button" class="hidden"><span class="retry-desktop">실서버 다시 연결</span><span class="retry-mobile">재연결</span></button>
-    <span id="demo-badge" class="demo-badge hidden" aria-live="polite">데모 데이터</span>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span>💰 <span class="brand-gold">1억으로 투자하기</span></span>
+      <button id="retry-live" type="button" class="hidden"><span class="retry-desktop">실서버 다시 연결</span><span class="retry-mobile">재연결</span></button>
+      <span id="demo-badge" class="demo-badge hidden" aria-live="polite">데모 데이터</span>
+    </div>
+    <nav class="nav-tabs" aria-label="화면 전환">
+      <button type="button" id="tab-student" class="nav-tab" data-view="student" aria-pressed="true">학생 투자</button>
+      <button type="button" id="tab-board" class="nav-tab" data-view="board" aria-pressed="false">현황판</button>
+      <button type="button" id="tab-admin" class="nav-tab" data-view="admin" aria-pressed="false">교사 관리</button>
+    </nav>
   </div>
-  <nav class="nav-tabs" aria-label="화면 전환">
-    <button type="button" id="tab-student" class="nav-tab" data-view="student" aria-pressed="true">학생 투자</button>
-    <button type="button" id="tab-board" class="nav-tab" data-view="board" aria-pressed="false">현황판</button>
-    <button type="button" id="tab-admin" class="nav-tab" data-view="admin" aria-pressed="false">교사 관리</button>
-  </nav>
-</div>
-  </header>
+<div id="live-error" class="live-error hidden" role="alert">
+    <div class="live-error-inner">
+      <p id="live-error-message" class="live-error-message">실서버 연결 실패 — 현재 투자할 수 없습니다. 저장된 실제 투자 내역은 서버 연결 후 확인합니다.</p>
+      <button type="button" id="live-error-retry" class="live-error-retry">다시 시도</button>
+    </div>
+  </div>
 
-  <main class="app-main">
-    <!-- ① 학생 투자 뷰 -->
-    <section id="view-student" class="view-section" aria-label="학생 투자">
-      <div class="student-wrap">
-        <div class="hero-card">
-  <h1 class="hero-title">1억으로 투자하기</h1>
-  <p class="hero-sub">이름은 쓰지 않아요. 당신은 익명 엔젤 투자자입니다.</p>
-</div>
+  <div id="funding-bar" class="funding-bar hidden" aria-live="polite">
+    <div class="funding-bar-inner">
+      <div class="funding-bar-info">
+        <span class="funding-label">내 남은 투자금</span>
+        <strong id="funding-remaining" class="funding-remaining">1억 원</strong>
+        <span class="funding-total">/ 1억 원</span>
+      </div>
+      <div class="funding-bar-right">
+        <div id="funding-dots" class="funding-dots" role="img" aria-label="투자 진행 10칸 중 0칸 사용"></div>
+      </div>
+    </div>
+  </div>
+</header>
 
-        <div class="panel">
-          <p class="section-label">1단계 · 우리 반 선택</p>
-          <div id="class-tabs" class="class-tabs" role="group" aria-label="반 선택">
-            <button type="button" class="class-btn" data-class="2-1" aria-pressed="false">2-1</button>
-            <button type="button" class="class-btn" data-class="2-2" aria-pressed="false">2-2</button>
-            <button type="button" class="class-btn" data-class="2-3" aria-pressed="false">2-3</button>
-            <button type="button" class="class-btn" data-class="2-4" aria-pressed="false">2-4</button>
-          </div>
-        </div>
+<main class="app-main">
+  <!-- ① 학생 투자 뷰 -->
+  <section id="view-student" class="view-section" aria-label="학생 투자">
+    <div class="student-wrap">
+      <div class="hero-card">
+        <h1 class="hero-title">1억으로 투자하기</h1>
+        <p class="hero-sub">학번과 이름은 출석 확인용, 친구들에게는 익명 엔젤 투자자로 보입니다.</p>
+        <p class="hero-tip">📌 1,000만 원 단위로 나눠 투자하고, 마감 전까지 언제든 바꿀 수 있어요.</p>
+      </div>
 
-        <div id="student-closed-notice" class="status-banner closed hidden" role="status">
-          현재 이 반의 투자가 마감되었습니다. 현황판에서 결과를 확인해 주세요.
-        </div>
-
-        <div id="voted-card" class="voted-card hidden" role="status">
-          <h2 class="voted-title">이미 이번 라운드에 투자했어요</h2>
-          <p id="voted-company-name" class="voted-company"></p>
-          <button type="button" id="go-board-btn" class="btn-primary">실시간 현황판 보기</button>
-        </div>
-
-        <div id="student-form-area" class="panel hidden">
-          <p class="section-label">2단계 · 투자할 회사 선택</p>
-          <div id="company-list" class="company-grid" role="group" aria-label="회사 목록"></div>
-
-          <div style="margin-top: 20px;">
-            <label class="field-label" for="reason">
-              <span>3단계 · 투자 이유 한 줄 (선택)</span>
-              <span id="reason-count" class="char-count">0 / 60</span>
-            </label>
-            <input
-              id="reason"
-              type="text"
-              class="text-input"
-              maxlength="60"
-              autocomplete="off"
-              placeholder="예: 아이디어가 신선하고 발표가 설득력 있어요 (비워도 투자 가능)"
-            >
-          </div>
-
-          <div style="margin-top: 18px;">
-            <button type="button" id="invest-btn" class="btn-primary" disabled>💰 1억 원 투자하기</button>
-          </div>
+      <div class="panel">
+        <p class="section-label">1단계 · 우리 반 선택</p>
+        <div id="class-tabs" class="class-tabs" role="group" aria-label="반 선택">
+          <button type="button" class="class-btn" data-class="2-1" aria-pressed="false">2-1</button>
+          <button type="button" class="class-btn" data-class="2-2" aria-pressed="false">2-2</button>
+          <button type="button" class="class-btn" data-class="2-3" aria-pressed="false">2-3</button>
+          <button type="button" class="class-btn" data-class="2-4" aria-pressed="false">2-4</button>
         </div>
       </div>
-    </section>
+
+      <div id="student-login" class="panel login-card">
+        <p class="section-label">2단계 · 학번과 이름으로 입장</p>
+        <div class="login-grid">
+          <div class="login-field">
+            <label class="field-label" for="login-no">학번 5자리</label>
+            <input
+              id="login-no"
+              type="text"
+              inputmode="numeric"
+              maxlength="5"
+              pattern="[0-9]{5}"
+              class="text-input"
+              placeholder="예: 20101"
+              autocomplete="off"
+            >
+          </div>
+          <div class="login-field">
+            <label class="field-label" for="login-name">이름</label>
+            <input
+              id="login-name"
+              type="text"
+              maxlength="20"
+              class="text-input"
+              placeholder="예: 김하늘"
+              autocomplete="off"
+            >
+          </div>
+        </div>
+        <div class="login-actions">
+          <button type="button" id="login-btn" class="btn-primary">입장하기</button>
+        </div>
+        <div id="login-msg" class="field-error" role="alert"></div>
+        <p class="login-hint">학번과 이름은 선생님만 확인합니다. 친구 화면에는 절대 표시되지 않아요.</p>
+      </div>
+
+      <div id="student-identity" class="identity-chip hidden">
+        <div class="identity-info">
+          <span class="identity-badge">익명 투자자</span>
+          <strong id="identity-name" class="identity-name"></strong>
+          <span class="identity-sep" aria-hidden="true">·</span>
+          <span id="identity-no" class="identity-no"></span>
+        </div>
+        <button type="button" id="identity-switch" class="identity-switch">학생 전환</button>
+      </div>
+
+      <div id="student-closed-notice" class="status-banner closed hidden" role="status">
+        투자가 마감되었습니다. 최종 결과는 현황판에서 확인하세요.
+      </div>
+
+      <div id="student-form-area" class="panel hidden">
+        <p class="section-label">3단계 · 회사별로 나눠 투자하기</p>
+        <div class="my-summary-row">
+          <div id="my-summary" class="my-summary-text" aria-live="polite">내 투자 0원 · 남은 1억 원</div>
+          <div id="my-alloc-progress" class="alloc-progress" aria-hidden="true"></div>
+        </div>
+        <div id="complete-banner" class="badge-complete hidden" role="status">
+          🎉 1억 원 투자를 완료했어요! 발표가 끝날 때까지 수정할 수 있어요.
+        </div>
+
+        <div id="company-list" class="company-grid" role="group" aria-label="회사 목록"></div>
+
+        <div style="margin-top: 20px;">
+          <label class="field-label" for="reason">
+            <span>4단계 · 투자 한마디 (선택)</span>
+            <span id="reason-count" class="char-count">0 / 60</span>
+          </label>
+          <input
+            id="reason"
+            type="text"
+            class="text-input"
+            maxlength="60"
+            autocomplete="off"
+            placeholder="예: 발표가 설득력 있어요"
+          >
+          <p class="reason-hint">친구들에게 익명으로 보여요. (예: 발표가 설득력 있어요)</p>
+        </div>
+      </div>
+    </div>
+  </section>
 
     <!-- ② 교실 현황판 뷰 -->
     <section id="view-board" class="view-section hidden" aria-label="실시간 투자 현황판">
@@ -1866,97 +2909,219 @@ button:disabled {
     </section>
 
     <!-- ③ 교사 관리 뷰 -->
-    <section id="view-admin" class="view-section hidden" aria-label="교사 관리">
-      <div class="admin-wrap">
-        <div id="admin-login" class="panel pin-card">
-          <p class="section-label">교사 인증</p>
-          <h2 style="margin: 0 0 6px; font-size: 22px;">관리자 PIN 입력</h2>
-          <p style="margin: 0; font-size: 14px; color: var(--text-muted);">숫자 4자리 PIN을 입력하세요.</p>
-          <input
-            id="admin-pin"
-            type="password"
-            inputmode="numeric"
-            maxlength="4"
-            class="text-input pin-input"
-            placeholder="••••"
-            aria-label="교사 PIN 4자리"
-          >
-          <button type="button" id="admin-pin-btn" class="btn-primary">잠금 해제</button>
-          <div id="admin-pin-msg" class="admin-msg" role="alert"></div>
+<section id="view-admin" class="view-section hidden" aria-label="교사 관리">
+  <div class="admin-wrap">
+    <div id="admin-login" class="panel pin-card">
+      <p class="section-label">교사 인증</p>
+      <h2 style="margin: 0 0 6px; font-size: 22px;">관리자 PIN 입력</h2>
+      <p style="margin: 0; font-size: 14px; color: var(--text-muted);">숫자 5자리 PIN을 입력하세요.</p>
+      <input
+        id="admin-pin"
+        type="password"
+        inputmode="numeric"
+        maxlength="5"
+        class="text-input pin-input"
+        placeholder="•••••"
+        aria-label="교사 PIN 5자리"
+        autocomplete="off"
+      >
+      <button type="button" id="admin-pin-btn" class="btn-primary">잠금 해제</button>
+      <div id="admin-pin-msg" class="admin-msg" role="alert"></div>
+    </div>
+
+    <div id="admin-panel" class="hidden" style="display: flex; flex-direction: column; gap: 18px;">
+      <div class="panel">
+        <div class="admin-toolbar">
+          <div>
+            <p class="section-label" style="margin-bottom: 4px;">교사 관리 대시보드</p>
+            <strong id="admin-class-label" style="font-size: 20px;">2-1반 관리</strong>
+          </div>
+          <button type="button" id="admin-logout-btn" class="btn-secondary">잠그기</button>
         </div>
 
-        <div id="admin-panel" class="hidden" style="display: flex; flex-direction: column; gap: 18px;">
-          <div class="panel">
-            <div class="admin-toolbar">
-              <div>
-                <p class="section-label" style="margin-bottom: 4px;">교사 관리 대시보드</p>
-                <strong id="admin-class-label" style="font-size: 20px;">2-1반 관리</strong>
-              </div>
-              <button type="button" id="admin-logout-btn" class="btn-secondary">잠그기</button>
+        <div id="admin-class-tabs" class="class-tabs" style="margin-top: 14px;" role="group" aria-label="관리 반 선택">
+          <button type="button" class="class-btn" data-class="2-1" aria-pressed="false">2-1</button>
+          <button type="button" class="class-btn" data-class="2-2" aria-pressed="false">2-2</button>
+          <button type="button" class="class-btn" data-class="2-3" aria-pressed="false">2-3</button>
+          <button type="button" class="class-btn" data-class="2-4" aria-pressed="false">2-4</button>
+        </div>
+
+        <div id="admin-tabs" class="admin-tabs" role="tablist" aria-label="교사 관리 메뉴">
+          <button
+            type="button"
+            id="admin-tab-overview"
+            class="admin-tab"
+            role="tab"
+            data-admin-tab="overview"
+            aria-selected="true"
+            aria-controls="admin-pane-overview"
+          >모집 현황</button>
+          <button
+            type="button"
+            id="admin-tab-participation"
+            class="admin-tab"
+            role="tab"
+            data-admin-tab="participation"
+            aria-selected="false"
+            aria-controls="admin-pane-participation"
+          >학생 참여도</button>
+          <button
+            type="button"
+            id="admin-tab-market"
+            class="admin-tab"
+            role="tab"
+            data-admin-tab="market"
+            aria-selected="false"
+            aria-controls="admin-pane-market"
+          >📊 실시간 시장 전광판</button>
+        </div>
+      </div>
+
+      <!-- 탭 1: 모집 현황 -->
+      <div id="admin-pane-overview" class="admin-pane" role="tabpanel" aria-labelledby="admin-tab-overview">
+        <div class="panel">
+          <p class="section-label">현재 반 상태 요약</p>
+          <div class="admin-stats">
+            <div class="admin-stat">
+              <div class="admin-stat-label">회사 수</div>
+              <div id="admin-stat-companies" class="admin-stat-val">0팀</div>
             </div>
-            <div id="admin-class-tabs" class="class-tabs" style="margin-top: 14px;" role="group" aria-label="관리 반 선택">
-              <button type="button" class="class-btn" data-class="2-1" aria-pressed="false">2-1</button>
-              <button type="button" class="class-btn" data-class="2-2" aria-pressed="false">2-2</button>
-              <button type="button" class="class-btn" data-class="2-3" aria-pressed="false">2-3</button>
-              <button type="button" class="class-btn" data-class="2-4" aria-pressed="false">2-4</button>
+            <div class="admin-stat">
+              <div class="admin-stat-label">참여 인원</div>
+              <div id="admin-stat-votes" class="admin-stat-val">0명</div>
+            </div>
+            <div class="admin-stat">
+              <div class="admin-stat-label">총 펀딩액</div>
+              <div id="admin-stat-total" class="admin-stat-val">0원</div>
+            </div>
+            <div class="admin-stat">
+              <div class="admin-stat-label">투표 상태</div>
+              <div id="admin-stat-status" class="admin-stat-val">진행 중</div>
             </div>
           </div>
-
-          <div class="panel">
-            <p class="section-label">현재 반 상태 요약</p>
-            <div class="admin-stats">
-              <div class="admin-stat">
-                <div class="admin-stat-label">회사 수</div>
-                <div id="admin-stat-companies" class="admin-stat-val">0팀</div>
-              </div>
-              <div class="admin-stat">
-                <div class="admin-stat-label">투표 수</div>
-                <div id="admin-stat-votes" class="admin-stat-val">0명</div>
-              </div>
-              <div class="admin-stat">
-                <div class="admin-stat-label">총 펀딩액</div>
-                <div id="admin-stat-total" class="admin-stat-val" style="color: var(--gold-bright);">0원</div>
-              </div>
-              <div class="admin-stat">
-                <div class="admin-stat-label">투표 상태</div>
-                <div id="admin-stat-status" class="admin-stat-val">진행 중</div>
-              </div>
-            </div>
-            <div class="admin-actions" style="margin-top: 14px;">
-              <button type="button" id="admin-toggle-open" class="btn-secondary">투표 마감하기</button>
-              <button type="button" id="admin-refresh-btn" class="btn-secondary">상태 새로고침</button>
-            </div>
+          <div class="admin-actions" style="margin-top: 14px;">
+            <button type="button" id="admin-toggle-open" class="btn-secondary">투표 마감하기</button>
+            <button type="button" id="admin-refresh-btn" class="btn-secondary">상태 새로고침</button>
           </div>
+        </div>
 
-          <div class="panel">
-            <p class="section-label">반별 회사 일괄 등록 / 편집</p>
-            <p style="margin: 0 0 10px; font-size: 14px; color: var(--text-muted);">
-              한 줄에 <code>회사명 | 아이템명 | 한 줄 소개</code> 형식으로 붙여넣으세요. (빈 줄 무시, 저장 시 해당 반 목록 교체)
-            </p>
-            <textarea
-              id="admin-companies-input"
-              class="text-area"
-              placeholder="예시)&#10;에코백스 | 폐현수막 업사이클링 가방 | 학교 행사 현수막으로 만드는 방수 에코백&#10;스쿨런치 | 급식 잔반 줄이기 앱 | 선호 메뉴 사전 투표로 잔반 30% 절감"
-            ></textarea>
-            <div class="admin-actions" style="margin-top: 12px;">
-              <button type="button" id="admin-save-companies" class="btn-primary" style="width: auto; min-width: 180px;">회사 목록 저장</button>
-              <span id="admin-save-msg" class="admin-msg ok" style="margin: 0;"></span>
-            </div>
+        <div class="panel">
+          <p class="section-label">반별 회사 일괄 등록 / 편집</p>
+          <p style="margin: 0 0 8px; font-size: 14px; color: var(--text-muted);">
+            한 줄에 <code>회사명 | 아이템명 | 한 줄 소개</code> 형식으로 붙여넣으세요. (빈 줄 무시, 저장 시 해당 반 목록 교체)
+          </p>
+          <p style="margin: 0 0 10px; font-size: 13px; color: var(--text-sub);">
+            4번째 칸(선택)에 팀원 학번을 쉼표로 넣으면 그 회사는 팀원에게 '내 팀(투자 불가)'로 잠깁니다. 예) <code>에코백스 | 폐현수막 업사이클링 가방 | 학교 행사 현수막으로 만드는 방수 에코백 | 20101,20102</code>
+          </p>
+          <textarea
+            id="admin-companies-input"
+            class="text-area"
+            placeholder="예시)&#10;에코백스 | 폐현수막 업사이클링 가방 | 학교 행사 현수막으로 만드는 방수 에코백 | 20101,20102&#10;스쿨런치 | 급식 잔반 줄이기 앱 | 선호 메뉴 사전 투표로 잔반 30% 절감"
+          ></textarea>
+          <div class="admin-actions" style="margin-top: 12px;">
+            <button type="button" id="admin-save-companies" class="btn-primary" style="width: auto; min-width: 180px;">회사 목록 저장</button>
+            <span id="admin-save-msg" class="admin-msg ok" style="margin: 0;"></span>
           </div>
+        </div>
 
-          <div class="panel" style="border-color: rgba(239, 68, 68, 0.35);">
-            <p class="section-label" style="color: #fca5a5;">펀딩 초기화 (새 라운드 시작)</p>
-            <p style="margin: 0; font-size: 14px; color: var(--text-muted);">
-              새 라운드 ID를 발급하여 해당 반 학생들이 다시 투자할 수 있게 합니다. 아래에 <strong>초기화</strong>를 입력한 뒤 버튼을 누르세요.
-            </p>
-            <div class="reset-box">
-              <input id="admin-reset-confirm" aria-label="초기화 확인 문구" type="text" class="text-input" placeholder="'초기화' 입력" autocomplete="off">
-              <button type="button" id="admin-reset-btn" class="btn-danger">새 라운드로 초기화</button>
-            </div>
+        <div class="panel panel-danger">
+          <p class="section-label">펀딩 초기화 (새 라운드 시작)</p>
+          <p style="margin: 0; font-size: 14px; color: var(--text-muted);">
+            새 라운드 ID를 발급하여 해당 반 학생들이 다시 투자할 수 있게 합니다. 아래에 <strong>초기화</strong>를 입력한 뒤 버튼을 누르세요.
+          </p>
+          <div class="reset-box">
+            <input id="admin-reset-confirm" aria-label="초기화 확인 문구" type="text" class="text-input" placeholder="'초기화' 입력" autocomplete="off">
+            <button type="button" id="admin-reset-btn" class="btn-danger">새 라운드로 초기화</button>
           </div>
         </div>
       </div>
-    </section>
+
+      <!-- 탭 2: 학생 참여도 -->
+      <div id="admin-pane-participation" class="admin-pane hidden" role="tabpanel" aria-labelledby="admin-tab-participation">
+        <div class="panel">
+          <p class="section-label">학생 투자 참여 현황</p>
+          <div id="participation-summary" class="participation-summary">
+            <div class="part-stat">
+              <div class="part-stat-label">참여 인원</div>
+              <div id="part-stat-participating" class="part-stat-val">0명</div>
+            </div>
+            <div class="part-stat">
+              <div class="part-stat-label">1억 완투</div>
+              <div id="part-stat-completed" class="part-stat-val is-mint">0명</div>
+            </div>
+            <div class="part-stat">
+              <div class="part-stat-label">전체 인원</div>
+              <div id="part-stat-students" class="part-stat-val">0명</div>
+            </div>
+          </div>
+
+          <div class="part-toolbar">
+            <div class="part-toolbar-left">
+              <span class="part-meta">학번·이름은 교사만 확인합니다.</span>
+              <span id="participation-updated" class="part-meta" aria-live="polite">자동 새로고침 · 방금 전</span>
+            </div>
+            <button type="button" id="participation-csv" class="csv-btn">📥 CSV 다운로드</button>
+          </div>
+
+          <div class="part-table-wrap">
+            <table id="participation-table" class="part-table">
+              <thead>
+                <tr>
+                  <th scope="col">학번</th>
+                  <th scope="col">이름</th>
+                  <th scope="col">총 투자액</th>
+                  <th scope="col">완투</th>
+                  <th scope="col">투자 회사</th>
+                  <th scope="col">마지막 수정</th>
+                </tr>
+              </thead>
+              <tbody id="participation-body"></tbody>
+            </table>
+          </div>
+          <div id="participation-empty" class="empty-hint hidden" style="margin-top: 12px;">아직 참여한 학생이 없습니다.</div>
+        </div>
+      </div>
+
+<!-- 탭 3: 실시간 시장 전광판 -->
+      <div id="admin-pane-market" class="admin-pane hidden" role="tabpanel" aria-labelledby="admin-tab-market">
+        <div class="panel">
+          <div class="market-header">
+            <div class="market-title-group">
+              <h2 id="market-title" class="market-title">📊 2-1반 실시간 시장</h2>
+              <span id="market-live" class="live-badge" aria-live="polite">
+                <span class="live-dot" aria-hidden="true"></span>
+                <span id="market-live-text">LIVE</span>
+              </span>
+            </div>
+            <div class="market-controls">
+              <span id="market-updated" class="market-updated" aria-live="polite">4초마다 자동 갱신 · 방금 전</span>
+              <button type="button" id="market-fullscreen" class="btn-secondary">⛶ 전체화면</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="market-layout">
+          <div class="market-chart-card">
+            <p class="section-label">시간별 현재 유치 투자금 추이</p>
+            <div class="market-canvas-wrap">
+              <canvas id="market-chart" class="market-canvas" aria-label="회사별 현재 유치 투자금 추이 그래프" role="img"></canvas>
+              <div id="market-empty" class="market-empty hidden">아직 표시할 투자 추이 데이터가 없습니다.</div>
+            </div>
+            <div id="market-legend" class="market-legend" role="group" aria-label="회사별 그래프 표시 전환"></div>
+          </div>
+
+          <div class="market-rank-card">
+            <p class="section-label">실시간 순위</p>
+            <div id="market-rank" class="market-rank" aria-live="polite"></div>
+            <div id="market-rank-empty" class="empty-hint hidden">등록된 회사가 없습니다.</div>
+          </div>
+        </div>
+
+        <p class="market-footnote">3~5초마다 자동으로 새로 그립니다. 학생에게는 이름·학번이 보이지 않습니다.</p>
+      </div>
+    </div>
+  </div>
+</section>
   </main>
 
   <!-- 1억 원 펀딩 애니메이션 오버레이 -->
@@ -1980,16 +3145,18 @@ button:disabled {
     SUPABASE_URL: 'https://tstjreubarmklckjhelv.supabase.co',
     SUPABASE_ANON_KEY: 'sb_publishable_F3v2CpBvmOtrrHJkWe-fRw_Ia6hc1cN',
     CLASSES: ['2-1', '2-2', '2-3', '2-4'],
+    UNITS_TOTAL: 10,
+    UNIT_AMOUNT: 10000000,
     INVEST_AMOUNT: 100000000,
     RPC_TIMEOUT_MS: 8000,
     POLL_FOREGROUND_MS: 5000,
     POLL_BACKGROUND_MS: 30000,
-    DEMO_PIN: '2026',
+    MARKET_POLL_MS: 4000,
+    DEMO_PINS: ['11345', '2026'],
     STORAGE_KEYS: {
-      DEVICE_ID: 'invest.deviceId',
       LAST_CLASS: 'invest.lastClass',
-      VOTED_PREFIX: 'invest.voted.',
-      DEMO_STATE: 'invest.demo.state.v1',
+      IDENTITY_PREFIX: 'invest.identity.',
+      DEMO_STATE: 'invest.demo.state.v2',
       DEMO_PIN_LOCK: 'invest.demo.pinLock'
     }
   };
@@ -1999,8 +3166,11 @@ button:disabled {
     isDemo: false,
     liveConfirmed: false,
     studentClass: '',
-    selectedCompanyId: null,
     studentBoard: null,
+    studentIdentity: null,
+    studentAlloc: {},
+    studentReason: '',
+    allocPending: {},
     boardClass: '2-1',
     boardData: null,
     boardFeed: [],
@@ -2010,6 +3180,12 @@ button:disabled {
     adminPin: '',
     adminUnlocked: false,
     adminState: null,
+    adminTab: 'overview',
+    adminParticipation: null,
+    adminMarket: null,
+    marketHidden: new Set(),
+    marketTimer: null,
+connectionFailed: false,
     toastTimer: null
   };
 
@@ -2030,6 +3206,14 @@ button:disabled {
     }
   }
 
+  function safeStorageRemove(key) {
+    try {
+      window.localStorage.removeItem(key);
+    } catch (_) {
+      // 저장 불가 환경 무시
+    }
+  }
+
   function generateUuid() {
     if (window.crypto && typeof window.crypto.randomUUID === 'function') {
       return window.crypto.randomUUID();
@@ -2039,24 +3223,6 @@ button:disabled {
       const v = c === 'x' ? r : (r & 0x3) | 0x8;
       return v.toString(16);
     });
-  }
-
-  function getDeviceId() {
-    const key = state.isDemo ? 'invest.demo.deviceId' : CONFIG.STORAGE_KEYS.DEVICE_ID;
-    const uuidV4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-    try {
-      const saved = localStorage.getItem(key);
-      if (saved && saved.length === 36 && uuidV4.test(saved)) return saved.toLowerCase();
-      const id = state.isDemo ? generateUuid() : window.crypto.randomUUID();
-      localStorage.setItem(key, id);
-      return localStorage.getItem(key) === id ? id : null;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  function votedKey(classCode) {
-    return (state.isDemo ? 'invest.demo.voted.' : CONFIG.STORAGE_KEYS.VOTED_PREFIX) + classCode;
   }
 
   function getLastClass() {
@@ -2070,30 +3236,57 @@ button:disabled {
     }
   }
 
-  function getVotedRecord(classCode, roundId) {
-    if (!classCode || !roundId) return null;
-    const raw = safeStorageGet(votedKey(classCode));
+  function isValidStudentNo(studentNo) {
+    return typeof studentNo === 'string' && /^[0-9]{5}$/.test(studentNo.trim());
+  }
+
+  function isNameValid(name) {
+    if (typeof name !== 'string') return false;
+    const trimmed = name.trim();
+    const len = [...trimmed].length;
+    return len >= 1 && len <= 20 && !/[\x00-\x1f\x7f-\x9f]/.test(trimmed);
+  }
+
+  function identityKey(classCode) {
+    return CONFIG.STORAGE_KEYS.IDENTITY_PREFIX + classCode;
+  }
+
+  function getStudentIdentity(classCode) {
+    if (!CONFIG.CLASSES.includes(classCode)) return null;
+    const raw = safeStorageGet(identityKey(classCode));
     if (!raw) return null;
     try {
       const parsed = JSON.parse(raw);
-      if (parsed && parsed.round_id === roundId) return parsed;
+      if (
+        parsed &&
+        isValidStudentNo(String(parsed.student_no || '')) &&
+        isNameValid(String(parsed.name || ''))
+      ) {
+        return {
+          student_no: String(parsed.student_no).trim(),
+          name: String(parsed.name).trim()
+        };
+      }
     } catch (_) {
       return null;
     }
     return null;
   }
 
-  function setVotedRecord(classCode, roundId, companyId, companyName) {
-    if (!classCode || !roundId) return;
+  function setStudentIdentity(classCode, obj) {
+    if (!CONFIG.CLASSES.includes(classCode) || !obj) return;
+    const studentNo = String(obj.student_no || '').trim();
+    const name = String(obj.name || '').trim();
+    if (!isValidStudentNo(studentNo) || !isNameValid(name)) return;
     safeStorageSet(
-      votedKey(classCode),
-      JSON.stringify({
-        round_id: roundId,
-        company_id: companyId,
-        company_name: companyName,
-        voted_at: new Date().toISOString()
-      })
+      identityKey(classCode),
+      JSON.stringify({ student_no: studentNo, name })
     );
+  }
+
+  function clearStudentIdentity(classCode) {
+    if (!CONFIG.CLASSES.includes(classCode)) return;
+    safeStorageRemove(identityKey(classCode));
   }
 
   function escapeHtml(str) {
@@ -2127,6 +3320,11 @@ button:disabled {
       return `${man.toLocaleString('ko-KR')}만 원`;
     }
     return `${n.toLocaleString('ko-KR')}원`;
+  }
+
+  function formatManwon(units) {
+    const u = Math.max(0, Math.floor(Number(units) || 0));
+    return formatMoney(u * CONFIG.UNIT_AMOUNT);
   }
 
   function formatRelativeTime(isoStr) {
@@ -2194,12 +3392,12 @@ button:disabled {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const symbols = ['💵', '🪙', '💰', '✨'];
-    const colors = ['#fbbf24', '#f59e0b', '#10b981', '#60a5fa', '#fef08a'];
+    const colors = ['#00C4C4', '#FFB020', '#FA6462', '#7B5BD6', '#17C964'];
     const particles = [];
     const count = 46;
 
     for (let i = 0; i < count; i++) {
-      const angle = (Math.random() * Math.PI * 2);
+      const angle = Math.random() * Math.PI * 2;
       const speed = 4 + Math.random() * 9;
       particles.push({
         x: width * 0.5 + (Math.random() - 0.5) * 80,
@@ -2258,6 +3456,14 @@ button:disabled {
     rafId = requestAnimationFrame(frame);
   }
 
+  function isValidCompanyRow(row) {
+    return ['name', 'item', 'description'].every((field, index) => {
+      const value = row && row[field];
+      return typeof value === 'string' && value.length > 0 &&
+        [...value].length <= [80, 100, 240][index] && !/[\x00-\x1f\x7f-\x9f]/.test(value);
+    });
+  }
+
   /* ---------- 데모 데이터 & 로컬 RPC 시뮬레이터 ---------- */
   const DEMO_TEMPLATES = [
     ['에코백스', '폐현수막 방수 에코백', '학교 행사 현수막을 업사이클링한 맞춤형 방수 가방'],
@@ -2272,52 +3478,118 @@ button:disabled {
     ['뷰티랩', '비건 립밤 DIY 키트', '천연 재료로 나만의 컬러를 만드는 체험형 코스메틱']
   ];
 
+  const DEMO_NAMES = [
+    '김하늘', '이서준', '박지민', '최도윤', '정수아',
+    '강민재', '조유진', '윤시우', '장서연', '임하준',
+    '한지우', '오예준', '서지아', '신주원', '권채원',
+    '황건우', '안소율', '송현우', '류다은', '전우진'
+  ];
+
   const DEMO_REASONS = [
     '발표가 정말 설득력 있고 수익 모델이 탄탄해요!',
     '당장 학교에서 써보고 싶은 아이디어입니다.',
     '친환경 가치와 실용성을 둘 다 잡았어요.',
     '타깃 고객 분석이 아주 구체적이라 투자합니다.',
-    '디자인과 스토리텔링이 기억에 오래 남아요.'
+    '디자인과 스토리텔링이 기억에 오래 남아요.',
+    '현실적인 가격 정책이 인상적이었어요.',
+    '팀원들의 역할 분담과 발표 호흡이 좋았습니다.',
+    '초기 실행 계획이 구체적이라 성장 가능성이 커요.'
   ];
 
   function createInitialDemoStore() {
     const classes = {};
-    const distByClass = {
-      '2-1': [5, 4, 3, 2, 2, 1, 1, 1, 0, 0],
-      '2-2': [4, 4, 3, 2, 1, 1, 1, 0, 0, 0],
-      '2-3': [6, 3, 2, 2, 2, 1, 1, 0, 0, 0],
-      '2-4': [5, 3, 3, 2, 1, 1, 0, 0, 0, 0]
-    };
+    const now = Date.now();
+    const startMs = now - 15 * 60 * 1000;
+    const splitPatterns = [
+      [4, 3, 3],
+      [5, 3, 2],
+      [4, 2, 2, 2],
+      [6, 4],
+      [3, 3, 2],
+      [4, 3],
+      [5, 2, 1],
+      [10],
+      [3, 2, 2, 2],
+      [4, 4, 2]
+    ];
 
     CONFIG.CLASSES.forEach((cls, clsIdx) => {
       const roundId = `demo-round-${cls}-1`;
-      const counts = distByClass[cls];
-      const companies = DEMO_TEMPLATES.map((tpl, idx) => {
+      const classNum = clsIdx + 1;
+      const companies = DEMO_TEMPLATES.map((_, idx) => {
         const shifted = DEMO_TEMPLATES[(idx + clsIdx * 2) % DEMO_TEMPLATES.length];
+        const memberIds = [];
+        if (cls === '2-1' && idx === 0) {
+          memberIds.push('20101', '20102');
+        } else if (cls === '2-1' && idx === 1) {
+          memberIds.push('20103', '20104');
+        }
         return {
           id: `demo-co-${cls}-${idx + 1}`,
           name: shifted[0],
           item: shifted[1],
           description: shifted[2],
-          sort: idx + 1
+          sort: idx + 1,
+          report_url: null,
+          member_ids: memberIds
         };
       });
 
-      const votes = [];
-      let voteSeq = 1;
-      companies.forEach((co, idx) => {
-        const c = counts[idx] || 0;
-        for (let k = 0; k < c; k++) {
-          votes.push({
-            id: `demo-v-${cls}-${voteSeq++}`,
-            round_id: roundId,
+      const allocations = [];
+      const rawEvents = [];
+      const studentCount = 20;
+
+      for (let s = 0; s < studentCount; s++) {
+        const studentNo = `20${classNum}${String(s + 1).padStart(2, '0')}`;
+        const studentName = DEMO_NAMES[(s + clsIdx * 3) % DEMO_NAMES.length];
+        // 처음 3명과 일부 학생은 10 units 완투, 나머지는 분산 투자
+        const pattern = s < 3
+          ? splitPatterns[s]
+          : splitPatterns[(s + clsIdx) % splitPatterns.length];
+
+        const eligible = companies.filter((c) => !c.member_ids.includes(studentNo));
+        let allocIdx = 0;
+        pattern.forEach((units, pIdx) => {
+          const targetIdx = (s * 2 + pIdx * 3 + clsIdx) % eligible.length;
+          const co = eligible[targetIdx];
+          if (!co || allocations.some((a) => a.student_no === studentNo && a.company_id === co.id)) {
+            return;
+          }
+          const offsetRatio = (s * 4 + pIdx + 1) / (studentCount * 4 + 2);
+          const ts = new Date(Math.floor(startMs + (now - startMs) * offsetRatio)).toISOString();
+          const reason = pIdx === 0 && (s + allocIdx) % 2 === 0
+            ? DEMO_REASONS[(s + pIdx + clsIdx) % DEMO_REASONS.length]
+            : '';
+          allocations.push({
+            id: `demo-a-${cls}-${studentNo}-${co.id}`,
             company_id: co.id,
-            device_id: `seed-device-${cls}-${voteSeq}`,
-            reason: DEMO_REASONS[(voteSeq + idx) % DEMO_REASONS.length],
-            amount: CONFIG.INVEST_AMOUNT,
-            created_at: new Date(Date.now() - (voteSeq * 45000)).toISOString()
+            student_no: studentNo,
+            student_name: studentName,
+            units,
+            reason,
+            created_at: ts,
+            updated_at: ts
           });
-        }
+          rawEvents.push({
+            company_id: co.id,
+            delta_units: units,
+            created_at: ts
+          });
+          allocIdx += 1;
+        });
+      }
+
+      rawEvents.sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+      const running = {};
+      const history = rawEvents.map((ev) => {
+        const next = (running[ev.company_id] || 0) + ev.delta_units;
+        running[ev.company_id] = next;
+        return {
+          company_id: ev.company_id,
+          delta_units: ev.delta_units,
+          units_after: next,
+          created_at: ev.created_at
+        };
       });
 
       classes[cls] = {
@@ -2325,7 +3597,9 @@ button:disabled {
         round_num: 1,
         is_open: true,
         companies,
-        votes
+        allocations,
+        history,
+        started_at: new Date(startMs).toISOString()
       };
     });
 
@@ -2337,7 +3611,9 @@ button:disabled {
     if (raw) {
       try {
         const parsed = JSON.parse(raw);
-        if (parsed && parsed.classes) return parsed;
+        if (parsed && parsed.classes && parsed.classes['2-1'] && Array.isArray(parsed.classes['2-1'].allocations)) {
+          return parsed;
+        }
       } catch (_) {
         // 재생성
       }
@@ -2351,27 +3627,47 @@ button:disabled {
     safeStorageSet(CONFIG.STORAGE_KEYS.DEMO_STATE, JSON.stringify(store));
   }
 
-  function buildDemoBoardPayload(clsData, sortByTotal) {
-    const activeVotes = clsData.votes.filter((v) => v.round_id === clsData.round_id);
+  function buildDemoBoardPayload(clsData, sortByTotal, studentNo, includeMemberIds = false) {
     const companyIds = new Set(clsData.companies.map((c) => c.id));
-    const validVotes = activeVotes.filter((v) => companyIds.has(v.company_id));
+    const validAllocs = clsData.allocations.filter(
+      (a) => companyIds.has(a.company_id) && a.units > 0
+    );
 
     const statsMap = {};
-    validVotes.forEach((v) => {
-      if (!statsMap[v.company_id]) statsMap[v.company_id] = { total: 0, count: 0 };
-      statsMap[v.company_id].total += v.amount;
-      statsMap[v.company_id].count += 1;
+    const distinctStudents = new Set();
+
+    validAllocs.forEach((a) => {
+      distinctStudents.add(a.student_no);
+      if (!statsMap[a.company_id]) {
+        statsMap[a.company_id] = { units: 0, students: new Set() };
+      }
+      statsMap[a.company_id].units += a.units;
+      statsMap[a.company_id].students.add(a.student_no);
     });
 
-    const companies = clsData.companies.map((c) => ({
-      id: c.id,
-      name: c.name,
-      item: c.item,
-      description: c.description,
-      sort: c.sort,
-      total: statsMap[c.id] ? statsMap[c.id].total : 0,
-      count: statsMap[c.id] ? statsMap[c.id].count : 0
-    }));
+    const cleanStudentNo = typeof studentNo === 'string' ? studentNo.trim() : '';
+
+    const companies = clsData.companies.map((c) => {
+      const st = statsMap[c.id];
+      const totalUnits = st ? st.units : 0;
+      const memberIds = Array.isArray(c.member_ids) ? c.member_ids : [];
+      const row = {
+        id: c.id,
+        name: c.name,
+        item: c.item,
+        description: c.description,
+        sort: c.sort,
+        report_url: c.report_url || null,
+        total: totalUnits * CONFIG.UNIT_AMOUNT,
+        count: st ? st.students.size : 0,
+        total_units: totalUnits,
+        is_my_team: Boolean(cleanStudentNo && memberIds.includes(cleanStudentNo))
+      };
+      if (includeMemberIds) {
+        row.member_ids = [...memberIds];
+      }
+      return row;
+    });
 
     if (sortByTotal) {
       companies.sort((a, b) => b.total - a.total || a.sort - b.sort);
@@ -2379,24 +3675,130 @@ button:disabled {
       companies.sort((a, b) => a.sort - b.sort);
     }
 
-    const totalAmount = validVotes.reduce((sum, v) => sum + v.amount, 0);
+    const totalAmount = validAllocs.reduce((sum, a) => sum + a.units * CONFIG.UNIT_AMOUNT, 0);
     return {
       ok: true,
       round_id: clsData.round_id,
       is_open: clsData.is_open,
-      companies,
       total_amount: totalAmount,
-      vote_count: validVotes.length,
-      company_count: companies.length
+      vote_count: distinctStudents.size,
+      company_count: companies.length,
+      companies
     };
   }
 
-  function isValidCompanyRow(row) {
-    return ['name', 'item', 'description'].every((field, index) => {
-      const value = row?.[field];
-      return typeof value === 'string' && value.length > 0 &&
-        [...value].length <= [80, 100, 240][index] && !/[\x00-\x1f\x7f-\x9f]/.test(value);
+  function buildDemoParticipation(clsData) {
+    const companyIds = new Set(clsData.companies.map((c) => c.id));
+    const byStudent = new Map();
+
+    clsData.allocations.forEach((a) => {
+      if (!companyIds.has(a.company_id) || a.units <= 0) return;
+      if (!byStudent.has(a.student_no)) {
+        byStudent.set(a.student_no, {
+          student_no: a.student_no,
+          name: a.student_name,
+          total_units: 0,
+          company_count: 0,
+          updated_at: a.updated_at || a.created_at
+        });
+      }
+      const entry = byStudent.get(a.student_no);
+      entry.total_units += a.units;
+      entry.company_count += 1;
+      const ts = a.updated_at || a.created_at;
+      if (Date.parse(ts) > Date.parse(entry.updated_at)) {
+        entry.updated_at = ts;
+      }
     });
+
+    const students = Array.from(byStudent.values())
+      .sort((a, b) => a.student_no.localeCompare(b.student_no))
+      .map((s) => ({
+        student_no: s.student_no,
+        name: s.name,
+        total_units: s.total_units,
+        total_amount: s.total_units * CONFIG.UNIT_AMOUNT,
+        done: s.total_units >= CONFIG.UNITS_TOTAL,
+        company_count: s.company_count,
+        updated_at: s.updated_at
+      }));
+
+    const completed = students.filter((s) => s.done).length;
+    return {
+      ok: true,
+      round_id: clsData.round_id,
+      summary: {
+        students: students.length,
+        participating: students.length,
+        completed
+      },
+      students
+    };
+  }
+
+function buildDemoMarket(clsData) {
+    const board = buildDemoBoardPayload(clsData, true, null, false);
+    const companies = board.companies.map((c) => ({
+      id: c.id,
+      name: c.name,
+      item: c.item,
+      sort: c.sort,
+      total: c.total,
+      count: c.count
+    }));
+
+    const nowIso = new Date().toISOString();
+    const startedAt = clsData.started_at || nowIso;
+
+    const historyByCompany = new Map();
+    companies.forEach((c) => historyByCompany.set(c.id, []));
+
+    const sortedHistory = [...(clsData.history || [])].sort(
+      (a, b) => Date.parse(a.created_at) - Date.parse(b.created_at)
+    );
+    sortedHistory.forEach((h) => {
+      if (historyByCompany.has(h.company_id)) {
+        historyByCompany.get(h.company_id).push({
+          t: h.created_at,
+          u: Number(h.units_after) || 0
+        });
+      }
+    });
+
+    const series = companies.map((c) => {
+      const currentUnits = Math.round((Number(c.total) || 0) / CONFIG.UNIT_AMOUNT);
+      const rawPoints = [
+        { t: startedAt, u: 0 },
+        ...(historyByCompany.get(c.id) || []),
+        { t: nowIso, u: currentUnits }
+      ];
+
+      // 동일 시각 중복 시 뒤 값이 이기도록 정리
+      const dedupMap = new Map();
+      rawPoints.forEach((pt) => {
+        const ts = Date.parse(pt.t);
+        const key = Number.isNaN(ts) ? String(pt.t) : String(ts);
+        dedupMap.set(key, { t: pt.t, u: pt.u, ts: Number.isNaN(ts) ? 0 : ts });
+      });
+
+      const points = Array.from(dedupMap.values())
+        .sort((a, b) => a.ts - b.ts)
+        .map(({ t, u }) => ({ t, u }));
+
+      return {
+        company_id: c.id,
+        points
+      };
+    });
+
+    return {
+      ok: true,
+      round_id: clsData.round_id,
+      is_open: clsData.is_open,
+      started_at: startedAt,
+      companies,
+      series
+    };
   }
 
   function demoRpc(fnName, params = {}) {
@@ -2408,95 +3810,222 @@ button:disabled {
     const clsData = cls ? store.classes[cls] : null;
 
     if (fnName === 'invest_board') {
-      return buildDemoBoardPayload(clsData, true);
+      return buildDemoBoardPayload(clsData, true, params.p_student_no || null, false);
+    }
+
+    if (fnName === 'invest_my_allocations') {
+      if (params.p_round && params.p_round !== clsData.round_id) {
+        return { ok: false, code: 'ROUND_CHANGED', message: '라운드가 변경되었습니다.' };
+      }
+      const studentNo = String(params.p_student_no || '').trim();
+      const studentName = String(params.p_student_name || '').trim();
+      if (!isValidStudentNo(studentNo) || !isNameValid(studentName)) {
+        return { ok: false, code: 'INVALID_STUDENT', message: '학번과 이름을 정확히 입력해 주세요.' };
+      }
+
+      const mine = clsData.allocations.filter((a) => a.student_no === studentNo && a.units > 0);
+      if (mine.length > 0 && mine[0].student_name !== studentName) {
+        return {
+          ok: false,
+          code: 'NAME_MISMATCH',
+          message: '이 학번은 이미 다른 이름으로 투자했습니다. 선생님께 문의해 주세요.'
+        };
+      }
+
+      const companyIds = new Set(clsData.companies.map((c) => c.id));
+      const items = mine
+        .filter((a) => companyIds.has(a.company_id))
+        .map((a) => ({
+          company_id: a.company_id,
+          units: a.units,
+          reason: a.reason || ''
+        }));
+      const totalUnits = items.reduce((sum, item) => sum + item.units, 0);
+
+      return {
+        ok: true,
+        round_id: clsData.round_id,
+        name: studentName,
+        total_units: totalUnits,
+        items
+      };
+    }
+
+    if (fnName === 'invest_allocate') {
+      if (!clsData.is_open) {
+        return { ok: false, code: 'VOTING_CLOSED', message: '투자가 마감되었습니다.' };
+      }
+      if (params.p_round !== clsData.round_id) {
+        return { ok: false, code: 'ROUND_CHANGED', message: '라운드가 변경되었습니다.' };
+      }
+      const studentNo = String(params.p_student_no || '').trim();
+      const studentName = String(params.p_student_name || '').trim();
+      if (!isValidStudentNo(studentNo) || !isNameValid(studentName)) {
+        return { ok: false, code: 'INVALID_STUDENT', message: '학번과 이름을 정확히 입력해 주세요.' };
+      }
+
+      const target = clsData.companies.find((c) => c.id === params.p_company);
+      if (!target) {
+        return { ok: false, code: 'INVALID_COMPANY', message: '유효하지 않은 회사입니다.' };
+      }
+      if (Array.isArray(target.member_ids) && target.member_ids.includes(studentNo)) {
+        return { ok: false, code: 'MY_TEAM', message: '내 팀에는 투자할 수 없어요.' };
+      }
+
+      const nextUnits = Number(params.p_units);
+      if (!Number.isInteger(nextUnits) || nextUnits < 0 || nextUnits > CONFIG.UNITS_TOTAL) {
+        return { ok: false, code: 'INVALID_UNITS', message: '투자 단위가 올바르지 않습니다.' };
+      }
+
+      const existingMine = clsData.allocations.filter((a) => a.student_no === studentNo && a.units > 0);
+      if (existingMine.length > 0 && existingMine[0].student_name !== studentName) {
+        return {
+          ok: false,
+          code: 'NAME_MISMATCH',
+          message: '이 학번은 이미 다른 이름으로 투자했습니다. 선생님께 문의해 주세요.'
+        };
+      }
+
+      const otherUnits = existingMine
+        .filter((a) => a.company_id !== target.id)
+        .reduce((sum, a) => sum + a.units, 0);
+
+      if (otherUnits + nextUnits > CONFIG.UNITS_TOTAL) {
+        const remainingUnits = Math.max(0, CONFIG.UNITS_TOTAL - otherUnits);
+        return {
+          ok: false,
+          code: 'TOTAL_EXCEEDED',
+          message: `1억 원을 넘을 수 없어요. 남은 금액은 ${formatManwon(remainingUnits)}입니다.`,
+          remaining_units: remainingUnits
+        };
+      }
+
+      const idx = clsData.allocations.findIndex(
+        (a) => a.student_no === studentNo && a.company_id === target.id
+      );
+      const prevUnits = idx >= 0 ? clsData.allocations[idx].units : 0;
+      const deltaUnits = nextUnits - prevUnits;
+      const nowIso = new Date().toISOString();
+      const cleanReason = sanitizeReason(params.p_reason);
+
+      if (nextUnits === 0) {
+        if (idx >= 0) clsData.allocations.splice(idx, 1);
+      } else if (idx >= 0) {
+        clsData.allocations[idx].units = nextUnits;
+        clsData.allocations[idx].updated_at = nowIso;
+        if (typeof params.p_reason === 'string' && params.p_reason.trim() !== '') {
+          clsData.allocations[idx].reason = cleanReason;
+        }
+      } else {
+        clsData.allocations.push({
+          id: generateUuid(),
+          company_id: target.id,
+          student_no: studentNo,
+          student_name: studentName,
+          units: nextUnits,
+          reason: cleanReason,
+          created_at: nowIso,
+          updated_at: nowIso
+        });
+      }
+
+      if (deltaUnits !== 0) {
+        const companyTotalUnits = clsData.allocations
+          .filter((a) => a.company_id === target.id)
+          .reduce((sum, a) => sum + a.units, 0);
+        if (!Array.isArray(clsData.history)) clsData.history = [];
+        clsData.history.push({
+          company_id: target.id,
+          delta_units: deltaUnits,
+          units_after: companyTotalUnits,
+          created_at: nowIso
+        });
+      }
+
+      saveDemoStore(store);
+      const totalUnits = otherUnits + nextUnits;
+      return {
+        ok: true,
+        company_id: target.id,
+        units: nextUnits,
+        total_units: totalUnits,
+        remaining_units: CONFIG.UNITS_TOTAL - totalUnits
+      };
     }
 
     if (fnName === 'invest_feed') {
       if (params.p_round && params.p_round !== clsData.round_id) {
         return { ok: false, code: 'ROUND_CHANGED', message: '라운드가 변경되었습니다.' };
       }
-      const limit = Math.min(8, Math.max(1, params.p_limit ?? 8));
-      const items = clsData.votes
-        .filter((v) => v.round_id === clsData.round_id && clsData.companies.some((c) => c.id === v.company_id))
-        .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+      const limit = Math.min(8, Math.max(1, params.p_limit || 8));
+      const companyIds = new Set(clsData.companies.map((c) => c.id));
+      const items = clsData.allocations
+        .filter((a) => companyIds.has(a.company_id) && a.units > 0 && String(a.reason || '').trim().length > 0)
+        .sort((a, b) => Date.parse(b.updated_at || b.created_at) - Date.parse(a.updated_at || a.created_at))
         .slice(0, limit)
-        .map((v) => ({ id: v.id, reason: v.reason, created_at: v.created_at }));
+        .map((a) => ({
+          id: a.id,
+          reason: a.reason,
+          created_at: a.updated_at || a.created_at
+        }));
       return { ok: true, round_id: clsData.round_id, items };
     }
 
-    if (fnName === 'invest_submit') {
-      if (!params.p_device) return { ok: false, code: 'INVALID_DEVICE' };
-      if (params.p_round !== clsData.round_id) return { ok: false, code: 'ROUND_CHANGED' };
-
-      const existing = clsData.votes.find(
-        (v) => v.round_id === clsData.round_id && v.device_id === params.p_device
-      );
-      if (existing) {
-        const co = clsData.companies.find((c) => c.id === existing.company_id);
-        return {
-          ok: false,
-          code: 'ALREADY_VOTED',
-          round_id: clsData.round_id,
-          company_id: existing.company_id,
-          company_name: co ? co.name : '선택한 회사'
-        };
-      }
-
-      if (!clsData.is_open) return { ok: false, code: 'VOTING_CLOSED' };
-      const target = clsData.companies.find((c) => c.id === params.p_company);
-      if (!target) return { ok: false, code: 'INVALID_COMPANY' };
-
-      const cleanReason = sanitizeReason(params.p_reason) || '이유 없이 투자';
-      clsData.votes.push({
-        id: generateUuid(),
-        round_id: clsData.round_id,
-        company_id: target.id,
-        device_id: params.p_device,
-        reason: cleanReason,
-        amount: CONFIG.INVEST_AMOUNT,
-        created_at: new Date().toISOString()
-      });
-      saveDemoStore(store);
-      return {
-        ok: true,
-        round_id: clsData.round_id,
-        company_id: target.id,
-        company_name: target.name,
-        amount: CONFIG.INVEST_AMOUNT
-      };
-    }
-
-    // 관리자 RPC 공통 PIN 검증
     if (fnName.startsWith('invest_admin_')) {
-      if (String(params.p_pin || '') !== CONFIG.DEMO_PIN) {
+      if (!CONFIG.DEMO_PINS.includes(String(params.p_pin || ''))) {
         return { ok: false, code: 'INVALID_PIN', message: 'PIN이 올바르지 않습니다.' };
       }
     }
 
     if (fnName === 'invest_admin_state') {
-      return buildDemoBoardPayload(clsData, false);
+      return buildDemoBoardPayload(clsData, false, null, true);
     }
 
     if (fnName === 'invest_admin_save_companies') {
       const rows = Array.isArray(params.p_rows) ? params.p_rows : [];
-      if (rows.length === 0 || rows.length > 30) return { ok: false, code: 'INVALID_ROWS' };
+      if (rows.length === 0 || rows.length > 30) {
+        return { ok: false, code: 'INVALID_ROWS', message: '회사 목록 형식이 올바르지 않습니다.' };
+      }
       const seen = new Set();
       const nextCompanies = [];
       for (let i = 0; i < rows.length; i++) {
         const name = String(rows[i].name || '').trim();
         const item = String(rows[i].item || '').trim();
         const description = String(rows[i].description || '').trim();
-        if (!isValidCompanyRow({ name, item, description })) return { ok: false, code: 'INVALID_ROWS' };
-        const key = name;
-        if (seen.has(key)) return { ok: false, code: 'DUPLICATE_COMPANY_NAME' };
-        seen.add(key);
-        const existing = clsData.companies.find((c) => c.name === key);
+        if (!isValidCompanyRow({ name, item, description })) {
+          return { ok: false, code: 'INVALID_ROWS', message: '회사 목록 형식이 올바르지 않습니다.' };
+        }
+        if (seen.has(name)) {
+          return { ok: false, code: 'DUPLICATE_COMPANY_NAME', message: '중복된 회사명이 있습니다.' };
+        }
+        seen.add(name);
+
+        let memberIds = [];
+        if (Array.isArray(rows[i].member_ids)) {
+          const cleanIds = [];
+          for (const rawId of rows[i].member_ids) {
+            const idStr = String(rawId || '').trim();
+            if (!idStr) continue;
+            if (!isValidStudentNo(idStr)) {
+              return { ok: false, code: 'INVALID_ROWS', message: '팀원 학번 형식이 올바르지 않습니다.' };
+            }
+            if (!cleanIds.includes(idStr)) cleanIds.push(idStr);
+          }
+          if (cleanIds.length > 10) {
+            return { ok: false, code: 'INVALID_ROWS', message: '팀원 학번은 최대 10명까지 입력할 수 있습니다.' };
+          }
+          memberIds = cleanIds;
+        }
+
+        const existing = clsData.companies.find((c) => c.name === name);
         nextCompanies.push({
           id: existing ? existing.id : generateUuid(),
           name,
           item,
           description,
-          sort: i + 1
+          sort: i + 1,
+          report_url: existing ? existing.report_url || null : null,
+          member_ids: memberIds
         });
       }
       clsData.companies = nextCompanies;
@@ -2506,7 +4035,7 @@ button:disabled {
 
     if (fnName === 'invest_admin_set_open') {
       if (params.p_open && clsData.companies.length === 0) {
-        return { ok: false, code: 'NO_COMPANIES' };
+        return { ok: false, code: 'NO_COMPANIES', message: '등록된 회사가 없습니다.' };
       }
       clsData.is_open = Boolean(params.p_open);
       saveDemoStore(store);
@@ -2514,32 +4043,149 @@ button:disabled {
     }
 
     if (fnName === 'invest_admin_reset') {
-      if (params.p_round !== clsData.round_id) return { ok: false, code: 'ROUND_CHANGED' };
+      if (params.p_round !== clsData.round_id) {
+        return { ok: false, code: 'ROUND_CHANGED', message: '라운드가 변경되었습니다.' };
+      }
       clsData.round_num = (clsData.round_num || 1) + 1;
       clsData.round_id = `demo-round-${cls}-${clsData.round_num}`;
       clsData.is_open = false;
+      clsData.allocations = [];
+      clsData.history = [];
+      clsData.started_at = new Date().toISOString();
       saveDemoStore(store);
       return { ok: true, round_id: clsData.round_id, is_open: false };
     }
 
-    return { ok: false, code: 'UNKNOWN_RPC' };
+    if (fnName === 'invest_admin_participation') {
+      return buildDemoParticipation(clsData);
+    }
+
+    if (fnName === 'invest_admin_market') {
+      return buildDemoMarket(clsData);
+    }
+
+    return { ok: false, code: 'UNKNOWN_RPC', message: '지원하지 않는 요청입니다.' };
+  }
+
+const DEFAULT_LIVE_ERROR_MSG = '실서버 연결 실패 — 현재 투자할 수 없습니다. 저장된 실제 투자 내역은 서버 연결 후 확인합니다.';
+  let liveErrorRetryBound = false;
+
+  function isDemoForced() {
+    try {
+      return new URLSearchParams(window.location.search).get('demo') === '1';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function isDemoAllowed() {
+    if (isDemoForced()) return true;
+    try {
+      const protocol = window.location.protocol;
+      const hostname = window.location.hostname;
+      if (protocol === 'file:') return true;
+      if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1' || hostname === '[::1]') {
+        return true;
+      }
+    } catch (_) {
+      return false;
+    }
+    return false;
+  }
+
+function showLiveError(message) {
+    state.connectionFailed = true;
+    const banner = document.getElementById('live-error');
+    const msgEl = document.getElementById('live-error-message');
+    const badge = document.getElementById('demo-badge');
+    const retryLive = document.getElementById('retry-live');
+    if (msgEl) {
+      msgEl.textContent = (typeof message === 'string' && message.trim()) ? message.trim() : DEFAULT_LIVE_ERROR_MSG;
+    }
+    if (banner) banner.classList.remove('hidden');
+    if (badge) badge.classList.add('hidden');
+    if (retryLive) retryLive.classList.add('hidden');
+
+    if (!state.isDemo) {
+      const fundingBar = document.getElementById('funding-bar');
+      const formArea = document.getElementById('student-form-area');
+      if (fundingBar) fundingBar.classList.add('hidden');
+      if (formArea) formArea.classList.add('hidden');
+    }
+  }
+
+  function hideLiveError() {
+    state.connectionFailed = false;
+    const banner = document.getElementById('live-error');
+    if (banner) banner.classList.add('hidden');
   }
 
   function setDemoMode(enabled) {
-    state.isDemo = enabled;
-    document.getElementById('demo-badge').classList.toggle('hidden', !enabled);
-    document.getElementById('retry-live').classList.toggle('hidden', !enabled);
+    if (enabled && !isDemoAllowed()) {
+      state.isDemo = false;
+      const badge = document.getElementById('demo-badge');
+      const retry = document.getElementById('retry-live');
+      if (badge) badge.classList.add('hidden');
+      if (retry) retry.classList.add('hidden');
+      return;
+    }
+    state.isDemo = Boolean(enabled);
+    if (state.isDemo) {
+      hideLiveError();
+    }
+    const badge = document.getElementById('demo-badge');
+    const retry = document.getElementById('retry-live');
+    if (badge) badge.classList.toggle('hidden', !state.isDemo);
+    if (retry) retry.classList.toggle('hidden', !state.isDemo);
+  }
+
+  function sanitizeBoardResponse(data) {
+    if (data && Array.isArray(data.companies)) {
+      data.companies.forEach((company) => {
+        if (company && Object.prototype.hasOwnProperty.call(company, 'member_ids')) {
+          delete company.member_ids;
+        }
+      });
+    }
+    return data;
   }
 
   async function callRpc(fnName, params = {}, { liveOnly = false } = {}) {
-    if (state.isDemo && !liveOnly) return demoRpc(fnName, params);
+    if (state.isDemo && !liveOnly) {
+      if (!isDemoAllowed()) {
+        state.isDemo = false;
+      } else {
+        const demoRes = demoRpc(fnName, params);
+        return fnName === 'invest_board' ? sanitizeBoardResponse(demoRes) : demoRes;
+      }
+    }
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), CONFIG.RPC_TIMEOUT_MS);
-    const canFallback = () => fnName === 'invest_board' && !liveOnly && !state.liveConfirmed;
+    const fallbackTargets = new Set([
+      'invest_board',
+      'invest_my_allocations',
+      'invest_admin_state',
+      'invest_admin_save_companies',
+      'invest_admin_set_open',
+      'invest_admin_reset',
+      'invest_admin_participation',
+      'invest_admin_market'
+    ]);
+    const isFallbackTarget = fallbackTargets.has(fnName);
+    const canFallback = () => isFallbackTarget && !liveOnly && !state.liveConfirmed && isDemoAllowed();
     const fallback = () => {
       setDemoMode(true);
-      return demoRpc(fnName, params);
+      const demoRes = demoRpc(fnName, params);
+      return fnName === 'invest_board' ? sanitizeBoardResponse(demoRes) : demoRes;
+    };
+    const failClosed = () => {
+      showLiveError(DEFAULT_LIVE_ERROR_MSG);
+      return {
+        ok: false,
+        code: 'LIVE_UNAVAILABLE',
+        message: '실서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.'
+      };
     };
 
     try {
@@ -2552,50 +4198,116 @@ button:disabled {
         body: JSON.stringify(params),
         signal: controller.signal
       });
-      if (canFallback() && (res.status === 404 || res.status === 400)) return fallback();
       const data = await res.json().catch(() => null);
-      if (!res.ok) return {
-        ok: false,
-        code: 'HTTP_ERROR',
-        message: (data && data.message) || '서버 요청을 처리하지 못했습니다.'
-      };
-      if (!data || typeof data.ok !== 'boolean') {
-        return { ok: false, code: 'INVALID_RESPONSE', message: '서버 응답 형식이 올바르지 않습니다.' };
+
+      // 서버가 업무 규칙 거절 JSON({ok:false, code:...})을 돌려준 경우 통신 장애로 취급하지 않음
+      if (data && typeof data.ok === 'boolean') {
+        if (state.isDemo && !liveOnly) {
+          if (isFallbackTarget && isDemoAllowed()) {
+            const demoRes = demoRpc(fnName, params);
+            return fnName === 'invest_board' ? sanitizeBoardResponse(demoRes) : demoRes;
+          }
+          return { ok: false, code: 'MODE_CHANGED' };
+        }
+        if (data.ok && (fnName === 'invest_board' || fnName === 'invest_admin_state')) {
+          state.liveConfirmed = true;
+          hideLiveError();
+        }
+        return fnName === 'invest_board' ? sanitizeBoardResponse(data) : data;
       }
-      if (state.isDemo && !liveOnly) {
-        return fnName === 'invest_board' ? demoRpc(fnName, params) : { ok: false, code: 'MODE_CHANGED' };
+
+      // 응답이 JSON이 아니거나 ok 불리언이 없는 경우 (400/404 포함)
+      if (canFallback()) return fallback();
+      if (!isDemoAllowed()) return failClosed();
+
+      if (!res.ok) {
+        return {
+          ok: false,
+          code: 'HTTP_ERROR',
+          message: (data && data.message) || '서버 요청을 처리하지 못했습니다.'
+        };
       }
-      if (data.ok && (fnName === 'invest_board' || fnName === 'invest_admin_state')) {
-        state.liveConfirmed = true;
-      }
-      return data;
+      return { ok: false, code: 'INVALID_RESPONSE', message: '서버 응답 형식이 올바르지 않습니다.' };
     } catch (_) {
       if (canFallback()) return fallback();
+      if (!isDemoAllowed()) return failClosed();
       return { ok: false, code: 'NETWORK_ERROR', message: '네트워크 연결을 확인해 주세요.' };
     } finally {
       clearTimeout(timer);
     }
   }
 
+  function bindLiveErrorRetry() {
+    if (liveErrorRetryBound) return;
+    const retryBtn = document.getElementById('live-error-retry');
+    if (!retryBtn) return;
+    liveErrorRetryBound = true;
+
+    retryBtn.addEventListener('click', async () => {
+      retryBtn.disabled = true;
+      const targetClass = state.studentClass || state.boardClass || getLastClass();
+      const res = await callRpc('invest_board', { p_class: targetClass }, { liveOnly: true });
+
+      if (res && res.ok === true) {
+        hideLiveError();
+        setDemoMode(false);
+        retryBtn.disabled = false;
+        const appRef = window.InvestApp;
+        if (state.view === 'student' && appRef && typeof appRef.loadStudentClass === 'function') {
+          appRef.loadStudentClass(state.studentClass || targetClass);
+        } else if (state.view === 'board' && appRef && typeof appRef.refreshBoard === 'function') {
+          appRef.refreshBoard({ resetAnim: true });
+        } else {
+          window.location.reload();
+        }
+        return;
+      }
+
+      showLiveError('실서버 연결에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+      retryBtn.disabled = false;
+    });
+  }
+
+  // 모듈 초기화: ?demo=1 강제 시 첫 RPC 전에 데모 모드로 시작
+  if (isDemoForced() && isDemoAllowed()) {
+    setDemoMode(true);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      if (isDemoForced() && isDemoAllowed()) {
+        setDemoMode(true);
+      }
+      bindLiveErrorRetry();
+    });
+  } else {
+    bindLiveErrorRetry();
+  }
+
   window.InvestApp = {
     CONFIG,
     state,
-    getDeviceId,
-    getLastClass,
-    setLastClass,
-    getVotedRecord,
-    setVotedRecord,
     escapeHtml,
-    isValidCompanyRow,
     sanitizeReason,
     formatMoney,
+    formatManwon,
     formatRelativeTime,
     prefersReducedMotion,
     showToast,
     animateCountUp,
     launchConfetti,
+    generateUuid,
+    getLastClass,
+    setLastClass,
+    getStudentIdentity,
+    setStudentIdentity,
+    clearStudentIdentity,
+    isValidCompanyRow,
+    isValidStudentNo,
+    isNameValid,
     setDemoMode,
-    callRpc
+    callRpc,
+    demoRpc
   };
 })();
 </script>
@@ -2608,22 +4320,35 @@ button:disabled {
   const {
     CONFIG,
     state,
-    getDeviceId,
-    setLastClass,
-    getVotedRecord,
-    setVotedRecord,
     escapeHtml,
     sanitizeReason,
     formatMoney,
+    formatManwon,
+    prefersReducedMotion,
     showToast,
-    animateCountUp,
-    launchConfetti,
+    getLastClass,
+    setLastClass,
+    getStudentIdentity,
+    setStudentIdentity,
+    clearStudentIdentity,
+    isValidStudentNo,
+    isNameValid,
     callRpc
   } = app;
 
-  let isSubmitting = false;
+  const STUDENT_POLL_MS = 15000;
+  const REASON_DEBOUNCE_MS = 500;
+
   let studentReqToken = 0;
-  let overlayTimer = null;
+  let studentPollTimer = null;
+  let reasonTimer = null;
+  let boardSyncTimer = null;
+  let lastTouchedCompanyId = null;
+  let lastSavedReason = '';
+  let eventsBound = false;
+
+  // 회사별 직렬 큐 상태: Map<companyId, { running, confirmedUnits, desiredUnits, hasDesired }>
+  const companyQueues = new Map();
 
   const dom = {
     tabs: {
@@ -2636,28 +4361,93 @@ button:disabled {
       board: document.getElementById('view-board'),
       admin: document.getElementById('view-admin')
     },
+    fundingBar: document.getElementById('funding-bar'),
+    fundingRemaining: document.getElementById('funding-remaining'),
+    fundingDots: document.getElementById('funding-dots'),
     classTabs: document.getElementById('class-tabs'),
+    studentLogin: document.getElementById('student-login'),
+    loginNo: document.getElementById('login-no'),
+    loginName: document.getElementById('login-name'),
+    loginBtn: document.getElementById('login-btn'),
+    loginMsg: document.getElementById('login-msg'),
+    studentIdentity: document.getElementById('student-identity'),
+    identityName: document.getElementById('identity-name'),
+    identityNo: document.getElementById('identity-no'),
+    identitySwitch: document.getElementById('identity-switch'),
     closedNotice: document.getElementById('student-closed-notice'),
-    votedCard: document.getElementById('voted-card'),
-    votedCompanyName: document.getElementById('voted-company-name'),
-    goBoardBtn: document.getElementById('go-board-btn'),
     formArea: document.getElementById('student-form-area'),
+    mySummary: document.getElementById('my-summary'),
+    myAllocProgress: document.getElementById('my-alloc-progress'),
+    completeBanner: document.getElementById('complete-banner'),
     companyList: document.getElementById('company-list'),
     reasonInput: document.getElementById('reason'),
     reasonCount: document.getElementById('reason-count'),
-    investBtn: document.getElementById('invest-btn'),
-    fundingOverlay: document.getElementById('funding-overlay'),
-    confettiCanvas: document.getElementById('confetti-canvas'),
-    fundingAmount: document.getElementById('funding-amount'),
-    fundingTarget: document.getElementById('funding-target')
+    fundingOverlay: document.getElementById('funding-overlay')
   };
 
+  /* ---------- 보조 유틸 ---------- */
+  function getMyTotalUnits() {
+    const companies = state.studentBoard && Array.isArray(state.studentBoard.companies)
+      ? state.studentBoard.companies
+      : [];
+    const activeIds = companies.length > 0
+      ? new Set(companies.map((c) => String(c.id)))
+      : null;
+
+    let sum = 0;
+    Object.entries(state.studentAlloc || {}).forEach(([cid, u]) => {
+      if (activeIds && !activeIds.has(cid)) return;
+      const val = Number(u) || 0;
+      if (val > 0) sum += val;
+    });
+    return Math.min(CONFIG.UNITS_TOTAL, Math.max(0, sum));
+  }
+
+  function updateClassButtons(classCode) {
+    if (!dom.classTabs) return;
+    dom.classTabs.querySelectorAll('.class-btn').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.class === classCode));
+    });
+  }
+
+  function setLoginMessage(msg) {
+    if (!dom.loginMsg) return;
+    dom.loginMsg.textContent = msg || '';
+  }
+
+function updateFundingBarVisibility() {
+    if (!dom.fundingBar) return;
+    const isBlockedByError = Boolean(state.connectionFailed) && !state.isDemo;
+    const shouldShow = state.view === 'student' && Boolean(state.studentIdentity) && !isBlockedByError;
+    dom.fundingBar.classList.toggle('hidden', !shouldShow);
+  }
+
+  
+
+  function clearStudentTimersAndQueues() {
+    stopStudentPolling();
+    if (reasonTimer) {
+      clearTimeout(reasonTimer);
+      reasonTimer = null;
+    }
+    if (boardSyncTimer) {
+      clearTimeout(boardSyncTimer);
+      boardSyncTimer = null;
+    }
+    companyQueues.clear();
+    state.allocPending = {};
+  }
+
+  /* ---------- 뷰 전환 ---------- */
   function switchView(viewName, options = {}) {
     const validViews = ['student', 'board', 'admin'];
     const target = validViews.includes(viewName) ? viewName : 'student';
+
     if (state.view !== target) {
       ++studentReqToken;
-      clearTimeout(overlayTimer);
+      if (target !== 'student') {
+        stopStudentPolling();
+      }
       if (dom.fundingOverlay) dom.fundingOverlay.classList.add('hidden');
     }
     state.view = target;
@@ -2669,6 +4459,8 @@ button:disabled {
       if (tab) tab.setAttribute('aria-pressed', String(active));
       if (sec) sec.classList.toggle('hidden', !active);
     });
+
+    updateFundingBarVisibility();
 
     if (!options.skipHash && window.location.hash !== `#${target}`) {
       try {
@@ -2683,291 +4475,704 @@ button:disabled {
     }
   }
 
-  function updateClassButtons(classCode) {
-    if (!dom.classTabs) return;
-    const buttons = dom.classTabs.querySelectorAll('.class-btn');
-    buttons.forEach((btn) => {
-      btn.setAttribute('aria-pressed', String(btn.dataset.class === classCode));
-    });
-  }
-
-  function updateInvestButtonState() {
-    if (!dom.investBtn) return;
-    const board = state.studentBoard;
-    const isOpen = !!(board && board.is_open);
-    const hasCompany = Boolean(state.selectedCompanyId);
-    dom.investBtn.disabled = isSubmitting || !isOpen || !hasCompany;
-    dom.investBtn.textContent = isSubmitting ? '투자 중…' : '💰 1억 원 투자하기';
-  }
-
-  function showVotedCard(companyName) {
-    if (dom.formArea) dom.formArea.classList.add('hidden');
-    if (dom.closedNotice) dom.closedNotice.classList.add('hidden');
-    if (dom.votedCompanyName) {
-      dom.votedCompanyName.textContent = `— ${companyName || '선택한 회사'}`;
+  /* ---------- 폴링 ---------- */
+  function stopStudentPolling() {
+    if (studentPollTimer) {
+      clearTimeout(studentPollTimer);
+      studentPollTimer = null;
     }
-    if (dom.votedCard) dom.votedCard.classList.remove('hidden');
   }
 
-function renderCompanyCards(companies) {
-  if (!dom.companyList) return;
-
-  if (!Array.isArray(companies) || companies.length === 0) {
-    dom.companyList.innerHTML =
-      '<div class="empty-hint">아직 등록된 회사가 없습니다. 선생님이 회사를 등록하면 여기에 표시됩니다.</div>';
-    return;
+  function scheduleStudentPolling() {
+    stopStudentPolling();
+    if (state.view !== 'student' || !state.studentIdentity || document.hidden) return;
+    studentPollTimer = setTimeout(async () => {
+      if (state.view !== 'student' || !state.studentIdentity || document.hidden) return;
+      await loadStudentClass(state.studentClass, { silent: true });
+      scheduleStudentPolling();
+    }, STUDENT_POLL_MS);
   }
 
-  const sorted = [...companies].sort((a, b) => (a.sort || 0) - (b.sort || 0));
-  const isOpen = Boolean(state.studentBoard && state.studentBoard.is_open);
-  const sumTotal = sorted.reduce((sum, company) => sum + (Number(company.total) || 0), 0);
+  function scheduleBoardSync() {
+    if (boardSyncTimer) clearTimeout(boardSyncTimer);
+    boardSyncTimer = setTimeout(() => {
+      boardSyncTimer = null;
+      if (state.view === 'student' && state.studentIdentity && state.studentClass) {
+        loadStudentClass(state.studentClass, { silent: true });
+      }
+    }, 600);
+  }
 
-  dom.companyList.innerHTML = sorted.map((company, index) => {
-    const companyId = String(company.id);
-    const selected = state.selectedCompanyId === companyId;
-    const name = String(company.name || '').trim();
-    const initial = [...name][0] || '?';
-    const themeIndex = (name ? name.charCodeAt(0) : index) % 6;
-    const total = Number(company.total) || 0;
-    const count = company.count != null
-      ? Number(company.count) || 0
-      : Math.round(total / CONFIG.INVEST_AMOUNT);
-    const share = sumTotal > 0 ? (total / sumTotal) * 100 : 0;
-    const shareLabel = share.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
-    const rawReportUrl = typeof company.report_url === 'string' ? company.report_url.trim() : '';
-    const hasReportUrl = /^https:\/\//i.test(rawReportUrl);
-    const reportLinkHtml = hasReportUrl
-      ? `<a class="company-report-link" href="${escapeHtml(rawReportUrl)}" target="_blank" rel="noopener" aria-label="${escapeHtml(name)} 보고서 새 창에서 보기">📄 보고서 보기</a>`
-      : '';
+  /* ---------- 렌더링 ---------- */
+function renderFundingBar() {
+    if (state.connectionFailed && !state.isDemo) {
+      updateFundingBarVisibility();
+      return;
+    }
 
-    return `
-      <div class="company-shell">
-        <button
-          type="button"
-          class="company-card"
-          data-company-id="${escapeHtml(companyId)}"
-          aria-pressed="${selected}"
-        >
-          <span class="card-thumb thumb-theme-${themeIndex}" aria-hidden="true">
-            <span class="thumb-initial">${escapeHtml(initial)}</span>
-            <span class="check-pill">✓</span>
-          </span>
-          <span class="company-card-main">
-            <span class="company-name">${escapeHtml(name)}</span>
-            ${company.item ? `<span class="company-item">${escapeHtml(company.item)}</span>` : ''}
-            ${company.description ? `<span class="company-desc">${escapeHtml(company.description)}</span>` : ''}
-            <span class="card-amount-row">
-              <span class="company-amount">${escapeHtml(formatMoney(total))}</span>
-              <span class="card-pills">
-                <span class="card-pill pill-count">${count}명 참여</span>
-                <span class="card-pill pill-status${isOpen ? '' : ' is-closed'}">${isOpen ? '진행 중' : '마감'}</span>
-              </span>
-            </span>
-            <span class="card-progress">
-              <span class="card-progress-track" aria-hidden="true">
-                <span class="card-progress-fill" style="display: block; width: ${share}%;"></span>
-              </span>
-              <span class="card-progress-meta">전체 투자금의 ${shareLabel}%</span>
-            </span>
-          </span>
-        </button>
-        ${reportLinkHtml}
-      </div>
-    `;
-  }).join('');
-}
+    const totalUnits = getMyTotalUnits();
+    const remainingUnits = Math.max(0, CONFIG.UNITS_TOTAL - totalUnits);
+    const isOpen = Boolean(state.studentBoard && state.studentBoard.is_open);
 
-  function renderStudentView() {
+    updateFundingBarVisibility();
+
+    if (dom.fundingBar) {
+      dom.fundingBar.classList.toggle('is-closed', Boolean(state.studentBoard) && !isOpen);
+    }
+
+    if (dom.fundingRemaining) {
+      dom.fundingRemaining.textContent = formatManwon(remainingUnits);
+    }
+
+    if (dom.fundingDots) {
+      let dotsHtml = '';
+      for (let i = 0; i < CONFIG.UNITS_TOTAL; i++) {
+        dotsHtml += `<span class="funding-dot${i < totalUnits ? ' is-filled' : ''}" aria-hidden="true"></span>`;
+      }
+      dom.fundingDots.innerHTML = dotsHtml;
+      dom.fundingDots.setAttribute(
+        'aria-label',
+        `투자 진행 ${CONFIG.UNITS_TOTAL}칸 중 ${totalUnits}칸 사용`
+      );
+    }
+
+    if (dom.mySummary) {
+      dom.mySummary.textContent = `내 투자 ${formatManwon(totalUnits)} · 남은 ${formatManwon(remainingUnits)}`;
+    }
+
+    if (dom.myAllocProgress) {
+      let progressHtml = '';
+      for (let i = 0; i < CONFIG.UNITS_TOTAL; i++) {
+        progressHtml += `<span class="alloc-progress-dot${i < totalUnits ? ' is-filled' : ''}"></span>`;
+      }
+      dom.myAllocProgress.innerHTML = progressHtml;
+    }
+
+    if (dom.completeBanner) {
+      dom.completeBanner.classList.toggle('hidden', totalUnits < CONFIG.UNITS_TOTAL);
+    }
+  }
+
+  function renderCompanyCards(companies) {
+    if (!dom.companyList) return;
+
+    if (!Array.isArray(companies) || companies.length === 0) {
+      dom.companyList.innerHTML =
+        '<div class="empty-hint">아직 등록된 회사가 없습니다. 선생님이 회사를 등록하면 여기에 표시됩니다.</div>';
+      return;
+    }
+
+    const sorted = [...companies].sort((a, b) => (a.sort || 0) - (b.sort || 0));
+    const isOpen = Boolean(state.studentBoard && state.studentBoard.is_open);
+    const sumTotal = sorted.reduce((sum, co) => sum + (Number(co.total) || 0), 0);
+    const totalUsed = getMyTotalUnits();
+    const remainingUnits = Math.max(0, CONFIG.UNITS_TOTAL - totalUsed);
+
+    dom.companyList.innerHTML = sorted.map((company, index) => {
+      const companyId = String(company.id);
+      const name = String(company.name || '').trim();
+      const initial = [...name][0] || '?';
+      const themeIndex = (name ? name.charCodeAt(0) : index) % 6;
+      const total = Number(company.total) || 0;
+      const count = company.count != null ? Number(company.count) || 0 : 0;
+      const share = sumTotal > 0 ? (total / sumTotal) * 100 : 0;
+      const shareLabel = share.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
+      const isMyTeam = Boolean(company.is_my_team);
+      const myUnits = Math.max(0, Math.min(CONFIG.UNITS_TOTAL, Number(state.studentAlloc[companyId]) || 0));
+      const isInvested = !isMyTeam && myUnits > 0;
+
+      const rawReportUrl = typeof company.report_url === 'string' ? company.report_url.trim() : '';
+      const hasReportUrl = /^https:\/\//i.test(rawReportUrl);
+      const reportLinkHtml = hasReportUrl
+        ? `<a class="company-report-link" href="${escapeHtml(rawReportUrl)}" target="_blank" rel="noopener" aria-label="${escapeHtml(name)} 보고서 새 창에서 보기">📄 보고서 보기</a>`
+        : '';
+
+      const canMinus = isOpen && !isMyTeam && myUnits > 0;
+      const canPlus = isOpen && !isMyTeam && myUnits < CONFIG.UNITS_TOTAL && remainingUnits > 0;
+
+      let allocHtml = '';
+      if (isMyTeam) {
+        allocHtml = '<div class="alloc-row"><div class="alloc-locked">🔒 내 팀 (투자 불가)</div></div>';
+      } else if (!isOpen) {
+        allocHtml = `<div class="alloc-row"><div class="alloc-locked is-closed">투표 마감 · 내 투자 ${escapeHtml(formatManwon(myUnits))}</div></div>`;
+      } else {
+        allocHtml = `
+          <div class="alloc-row">
+            <div class="alloc-label-group">
+              <span class="alloc-label">내 투자</span>
+            </div>
+            <div class="alloc-controls">
+              <button
+                type="button"
+                class="alloc-btn alloc-btn-minus${canMinus ? '' : ' is-disabled'}"
+                data-company-id="${escapeHtml(companyId)}"
+                data-step-dir="down"
+                aria-label="${escapeHtml(name)} 투자 1,000만 원 줄이기"
+                ${canMinus ? '' : 'disabled'}
+              >−</button>
+              <span class="alloc-value${myUnits > 0 ? ' has-amount' : ''}">${escapeHtml(formatManwon(myUnits))}</span>
+              <button
+                type="button"
+                class="alloc-btn alloc-btn-plus${canPlus ? '' : ' is-disabled'}"
+                data-company-id="${escapeHtml(companyId)}"
+                data-step-dir="up"
+                aria-label="${escapeHtml(name)} 투자 1,000만 원 늘리기"
+                ${canPlus ? '' : 'disabled'}
+              >+</button>
+            </div>
+          </div>
+        `;
+      }
+
+      const thumbBadgeHtml = isMyTeam
+        ? '<span class="my-team-badge">🔒 내 팀 (투자 불가)</span>'
+        : isInvested
+          ? '<span class="check-pill" style="opacity: 1; transform: scale(1);">✓</span>'
+          : '<span class="check-pill">✓</span>';
+
+      return `
+        <div class="company-shell${isMyTeam ? ' is-my-team' : ''}">
+          <div
+            class="company-card${isInvested ? ' is-invested' : ''}"
+            data-company-id="${escapeHtml(companyId)}"
+          >
+            <div class="card-thumb thumb-theme-${themeIndex}" aria-hidden="true">
+              <span class="thumb-initial">${escapeHtml(initial)}</span>
+              ${thumbBadgeHtml}
+            </div>
+            <div class="company-card-main">
+              <div class="company-name">${escapeHtml(name)}</div>
+              ${company.item ? `<div class="company-item">${escapeHtml(company.item)}</div>` : ''}
+              ${company.description ? `<div class="company-desc">${escapeHtml(company.description)}</div>` : ''}
+              <div class="card-amount-row">
+                <span class="company-amount">${escapeHtml(formatMoney(total))}</span>
+                <span class="card-pills">
+                  <span class="card-pill pill-count">${count}명 참여</span>
+                  <span class="card-pill pill-status${isOpen ? '' : ' is-closed'}">${isOpen ? '진행 중' : '마감'}</span>
+                </span>
+              </div>
+              <div class="card-progress">
+                <div class="card-progress-track" aria-hidden="true">
+                  <div class="card-progress-fill" style="display: block; width: ${share}%;"></div>
+                </div>
+                <div class="card-progress-meta">전체 투자금의 ${shareLabel}%</div>
+              </div>
+            </div>
+            ${allocHtml}
+          </div>
+          ${reportLinkHtml}
+        </div>
+      `;
+    }).join('');
+  }
+
+function renderStudentView() {
+    const identity = state.studentIdentity;
+    updateFundingBarVisibility();
+
+    if (!identity) {
+      if (dom.studentLogin) dom.studentLogin.classList.remove('hidden');
+      if (dom.studentIdentity) dom.studentIdentity.classList.add('hidden');
+      if (dom.formArea) dom.formArea.classList.add('hidden');
+      if (dom.closedNotice) dom.closedNotice.classList.add('hidden');
+      stopStudentPolling();
+      return;
+    }
+
+    if (dom.studentLogin) dom.studentLogin.classList.add('hidden');
+    if (dom.studentIdentity) dom.studentIdentity.classList.remove('hidden');
+    if (dom.identityName) dom.identityName.textContent = identity.name;
+    if (dom.identityNo) dom.identityNo.textContent = identity.student_no;
+
     const board = state.studentBoard;
     if (!board) {
-      if (dom.formArea) dom.formArea.classList.add('hidden');
-      if (dom.votedCard) dom.votedCard.classList.add('hidden');
       if (dom.closedNotice) dom.closedNotice.classList.add('hidden');
+      if (state.connectionFailed && !state.isDemo) {
+        if (dom.formArea) dom.formArea.classList.add('hidden');
+        renderFundingBar();
+        return;
+      }
+      if (dom.formArea) dom.formArea.classList.remove('hidden');
+      renderFundingBar();
       return;
     }
 
-    const voted = getVotedRecord(state.studentClass, board.round_id);
-    if (voted) {
-      showVotedCard(voted.company_name);
-      return;
-    }
-
-    if (dom.votedCard) dom.votedCard.classList.add('hidden');
-    if (dom.closedNotice) dom.closedNotice.classList.toggle('hidden', Boolean(board.is_open));
+    const isOpen = Boolean(board.is_open);
+    if (dom.closedNotice) dom.closedNotice.classList.toggle('hidden', isOpen);
     if (dom.formArea) dom.formArea.classList.remove('hidden');
+    if (dom.reasonInput) dom.reasonInput.disabled = !isOpen;
 
+    renderFundingBar();
     renderCompanyCards(board.companies || []);
-    updateInvestButtonState();
   }
 
-  async function loadStudentClass(classCode) {
+  /* ---------- 데이터 로드 ---------- */
+  async function loadStudentClass(classCode, options = {}) {
     if (!CONFIG.CLASSES.includes(classCode)) return;
-    const token = ++studentReqToken;
-    state.studentClass = classCode;
-    state.studentBoard = null;
-    state.selectedCompanyId = null;
-    setLastClass(classCode);
-    updateClassButtons(classCode);
+    const silent = Boolean(options.silent);
+    const isClassChange = state.studentClass !== classCode;
 
-    if (dom.formArea) dom.formArea.classList.remove('hidden');
-    if (dom.votedCard) dom.votedCard.classList.add('hidden');
-    if (dom.closedNotice) dom.closedNotice.classList.add('hidden');
-    if (dom.companyList) {
-      dom.companyList.innerHTML = '<div class="empty-hint">회사 목록을 불러오는 중입니다…</div>';
-    }
-    updateInvestButtonState();
-
-    const res = await callRpc('invest_board', { p_class: classCode });
-    if (token !== studentReqToken || state.view !== 'student') return;
-
-    if (!res || !res.ok) {
+    if (isClassChange) {
+      clearStudentTimersAndQueues();
+      state.studentClass = classCode;
       state.studentBoard = null;
-      if (dom.companyList) {
-        dom.companyList.innerHTML = '<div class="empty-hint">목록을 불러오지 못했습니다. 다시 선택해 주세요.</div>';
-      }
-      showToast((res && res.message) || '회사 목록을 불러오지 못했습니다.');
-      return;
-    }
-
-    state.studentBoard = res;
-    renderStudentView();
-  }
-
-  function playFundingAnimation(companyName, targetClass) {
-    if (overlayTimer) clearTimeout(overlayTimer);
-
-    if (dom.fundingTarget) {
-      dom.fundingTarget.textContent = `${companyName}에 투자 완료!`;
-    }
-    if (dom.fundingAmount) {
-      dom.fundingAmount.textContent = '0원';
-    }
-    if (dom.fundingOverlay) {
-      dom.fundingOverlay.classList.remove('hidden');
-    }
-
-    animateCountUp(dom.fundingAmount, 0, CONFIG.INVEST_AMOUNT, 700, formatMoney);
-    launchConfetti(dom.confettiCanvas, 1450);
-
-    overlayTimer = setTimeout(() => {
-      if (dom.fundingOverlay) dom.fundingOverlay.classList.add('hidden');
-      state.boardClass = targetClass;
-      setLastClass(targetClass);
-      switchView('board', { forceRefresh: true });
-    }, 1600);
-  }
-
-  async function handleInvestSubmit() {
-    if (isSubmitting) return;
-    const board = state.studentBoard;
-    if (!board || !state.studentClass || !state.selectedCompanyId) return;
-
-    if (!board.is_open) {
-      if (dom.closedNotice) dom.closedNotice.classList.remove('hidden');
-      updateInvestButtonState();
-      showToast('현재 투자가 마감되었습니다.');
-      return;
-    }
-
-    const targetClass = state.studentClass;
-    const companyId = state.selectedCompanyId;
-    const token = studentReqToken;
-    const demo = state.isDemo;
-    isSubmitting = true;
-    updateInvestButtonState();
-    let deviceId;
-    try {
-      deviceId = navigator.locks
-        ? await navigator.locks.request('invest.deviceId', getDeviceId)
-        : getDeviceId();
-    } catch (_) {
-      deviceId = null;
-    }
-    if (token !== studentReqToken || state.view !== 'student' || state.isDemo !== demo) {
-      isSubmitting = false;
-      updateInvestButtonState();
-      return;
-    }
-    if (!deviceId) {
-      isSubmitting = false;
-      updateInvestButtonState();
-      showToast('기기 식별 정보를 저장할 수 없습니다. 브라우저 저장소 설정을 확인해 주세요.');
-      return;
-    }
-
-    const reasonText = sanitizeReason(dom.reasonInput ? dom.reasonInput.value : '');
-    const res = await callRpc('invest_submit', {
-      p_class: targetClass,
-      p_round: board.round_id,
-      p_company: companyId,
-      p_device: deviceId,
-      p_reason: reasonText
-    });
-
-    isSubmitting = false;
-    updateInvestButtonState();
-
-    const code = (res && res.code) || 'UNKNOWN';
-    const sameContext = () => token === studentReqToken && state.view === 'student' && state.isDemo === demo;
-    if (res && (res.ok || code === 'ALREADY_VOTED')) {
-      const votedName = res.company_name || '선택한 회사';
-      if (state.isDemo === demo && res.round_id === board.round_id) {
-        setVotedRecord(targetClass, res.round_id, res.company_id, votedName);
-      }
-      if (!sameContext()) return;
-      await loadStudentClass(targetClass);
-      if (state.view !== 'student' || state.studentClass !== targetClass ||
-          studentReqToken !== token + 1 || state.isDemo !== demo) return;
-      if (!state.studentBoard) {
-        showToast('투자 기록은 확인됐습니다. 회사 목록을 다시 불러와 주세요.');
-        return;
-      }
-      if (state.studentBoard.round_id !== res.round_id) {
-        showToast('새 라운드가 시작되었습니다.');
-        return;
-      }
+      state.studentAlloc = {};
+      state.studentReason = '';
+      lastTouchedCompanyId = null;
+      lastSavedReason = '';
+      setLastClass(classCode);
+      updateClassButtons(classCode);
+      setLoginMessage('');
       if (dom.reasonInput) dom.reasonInput.value = '';
       if (dom.reasonCount) dom.reasonCount.textContent = '0 / 60';
-      showVotedCard(votedName);
-      if (res.ok) playFundingAnimation(votedName, targetClass);
-      else showToast('이미 이번 라운드에 투자했습니다.');
+    } else {
+      setLastClass(classCode);
+      updateClassButtons(classCode);
+    }
+
+    const identity = getStudentIdentity(classCode);
+    state.studentIdentity = identity;
+
+    if (!identity) {
+      state.studentBoard = null;
+      state.studentAlloc = {};
+      renderStudentView();
       return;
     }
 
-    if (!sameContext()) return;
-    if (code === 'VOTING_CLOSED') {
-      if (state.studentBoard) state.studentBoard.is_open = false;
-      if (dom.closedNotice) dom.closedNotice.classList.remove('hidden');
-      showToast('현재 투표가 마감되었습니다.');
-      updateInvestButtonState();
+    const token = ++studentReqToken;
+    const knownRoundId = state.studentBoard && state.studentBoard.round_id
+      ? state.studentBoard.round_id
+      : null;
+
+    if (!silent) {
+      renderStudentView();
+      if (!state.studentBoard && dom.companyList) {
+        dom.companyList.innerHTML = '<div class="empty-hint">회사 목록을 불러오는 중입니다…</div>';
+      }
+    }
+
+    const [boardRes, initialAllocRes] = await Promise.all([
+      callRpc('invest_board', {
+        p_class: classCode,
+        p_student_no: identity.student_no
+      }),
+      callRpc('invest_my_allocations', {
+        p_class: classCode,
+        p_round: knownRoundId,
+        p_student_no: identity.student_no,
+        p_student_name: identity.name
+      })
+    ]);
+
+    if (token !== studentReqToken || state.view !== 'student' || state.studentClass !== classCode) {
       return;
     }
 
-    if (code === 'ROUND_CHANGED') {
-      state.selectedCompanyId = null;
-      showToast('새 라운드가 시작되어 목록을 다시 불러옵니다.');
-      await loadStudentClass(state.studentClass);
+    if (!boardRes || !boardRes.ok) {
+      if (!silent) {
+        if (dom.companyList) {
+          dom.companyList.innerHTML = '<div class="empty-hint">목록을 불러오지 못했습니다. 다시 선택해 주세요.</div>';
+        }
+        showToast((boardRes && boardRes.message) || '회사 목록을 불러오지 못했습니다.');
+      }
       return;
     }
 
-    if (code === 'INVALID_COMPANY') {
-      state.selectedCompanyId = null;
-      showToast('선택한 회사에 지금은 투자할 수 없습니다. 목록을 새로 불러옵니다.');
-      await loadStudentClass(state.studentClass);
+    let allocRes = initialAllocRes;
+    if (allocRes && !allocRes.ok && allocRes.code === 'ROUND_CHANGED' && boardRes.round_id) {
+      allocRes = await callRpc('invest_my_allocations', {
+        p_class: classCode,
+        p_round: boardRes.round_id,
+        p_student_no: identity.student_no,
+        p_student_name: identity.name
+      });
+      if (token !== studentReqToken || state.view !== 'student' || state.studentClass !== classCode) {
+        return;
+      }
+    }
+
+    if (allocRes && !allocRes.ok && allocRes.code === 'NAME_MISMATCH') {
+      handleNameMismatch(classCode);
       return;
     }
 
-    if (code === 'INVALID_DEVICE') {
-      showToast('기기 식별 정보를 확인할 수 없습니다. 새로고침 후 다시 시도해 주세요.');
-      updateInvestButtonState();
-      return;
+    const roundChanged = Boolean(
+      state.studentBoard && state.studentBoard.round_id && state.studentBoard.round_id !== boardRes.round_id
+    );
+    if (roundChanged) {
+      companyQueues.clear();
+      state.allocPending = {};
+      lastTouchedCompanyId = null;
+      lastSavedReason = '';
+      if (dom.reasonInput && document.activeElement !== dom.reasonInput) {
+        dom.reasonInput.value = '';
+        if (dom.reasonCount) dom.reasonCount.textContent = '0 / 60';
+        state.studentReason = '';
+      }
     }
 
-    showToast((res && res.message) || '투자 처리 중 문제가 발생했습니다. 다시 시도해 주세요.');
-    updateInvestButtonState();
+    state.studentBoard = boardRes;
+
+    if (allocRes && allocRes.ok) {
+      const serverAlloc = {};
+      const items = Array.isArray(allocRes.items) ? allocRes.items : [];
+      let foundReason = '';
+      items.forEach((item) => {
+        const cid = String(item.company_id);
+        const units = Math.max(0, Math.min(CONFIG.UNITS_TOTAL, Number(item.units) || 0));
+        if (units > 0) {
+          serverAlloc[cid] = units;
+          if (!foundReason && typeof item.reason === 'string' && item.reason.trim()) {
+            foundReason = item.reason.trim();
+          }
+        }
+      });
+
+      const merged = { ...serverAlloc };
+      if (silent && !roundChanged) {
+        Object.keys(state.allocPending).forEach((cid) => {
+          if (state.allocPending[cid]) {
+            if (state.studentAlloc[cid] > 0) {
+              merged[cid] = state.studentAlloc[cid];
+            } else {
+              delete merged[cid];
+            }
+          }
+        });
+      }
+      state.studentAlloc = merged;
+
+      if (!silent && foundReason && dom.reasonInput && !dom.reasonInput.value.trim()) {
+        dom.reasonInput.value = foundReason;
+        state.studentReason = foundReason;
+        lastSavedReason = foundReason;
+        if (dom.reasonCount) dom.reasonCount.textContent = `${foundReason.length} / 60`;
+      }
+    }
+
+    renderStudentView();
+    scheduleStudentPolling();
   }
 
+  /* ---------- 로그인 / 전환 / 오류 처리 ---------- */
+  function handleNameMismatch(classCode) {
+    clearStudentTimersAndQueues();
+    clearStudentIdentity(classCode);
+    state.studentIdentity = null;
+    state.studentAlloc = {};
+    state.studentReason = '';
+    const msg = '이 학번은 이미 다른 이름으로 투자했습니다. 선생님께 문의해 주세요.';
+    renderStudentView();
+    setLoginMessage(msg);
+    showToast(msg, 3800);
+  }
+
+  function handleLogin() {
+    const cls = CONFIG.CLASSES.includes(state.studentClass) ? state.studentClass : getLastClass();
+    const rawNo = dom.loginNo ? dom.loginNo.value.trim() : '';
+    const rawName = dom.loginName ? dom.loginName.value.trim() : '';
+
+    if (!isValidStudentNo(rawNo)) {
+      setLoginMessage('학번은 숫자 5자리로 입력해 주세요.');
+      if (dom.loginNo) dom.loginNo.focus();
+      return;
+    }
+
+    if (!rawName) {
+      setLoginMessage('이름을 입력해 주세요.');
+      if (dom.loginName) dom.loginName.focus();
+      return;
+    }
+
+    if (!isNameValid(rawName)) {
+      setLoginMessage('이름은 20자 이내로 입력해 주세요.');
+      if (dom.loginName) dom.loginName.focus();
+      return;
+    }
+
+    setLoginMessage('');
+    const identity = { student_no: rawNo, name: rawName };
+    setStudentIdentity(cls, identity);
+    state.studentClass = cls;
+    state.studentIdentity = identity;
+    state.studentAlloc = {};
+    state.studentReason = '';
+    lastTouchedCompanyId = null;
+    lastSavedReason = '';
+
+    if (dom.loginNo) dom.loginNo.value = '';
+    if (dom.loginName) dom.loginName.value = '';
+    if (dom.reasonInput) dom.reasonInput.value = '';
+    if (dom.reasonCount) dom.reasonCount.textContent = '0 / 60';
+
+    loadStudentClass(cls);
+  }
+
+  function handleIdentitySwitch() {
+    const cls = state.studentClass || getLastClass();
+    ++studentReqToken;
+    clearStudentTimersAndQueues();
+    clearStudentIdentity(cls);
+    state.studentIdentity = null;
+    state.studentAlloc = {};
+    state.studentReason = '';
+    lastTouchedCompanyId = null;
+    lastSavedReason = '';
+
+    if (dom.reasonInput) dom.reasonInput.value = '';
+    if (dom.reasonCount) dom.reasonCount.textContent = '0 / 60';
+    setLoginMessage('');
+
+    renderStudentView();
+    showToast('학생을 전환합니다. 기존 투자 내역은 서버에 남아 있어요.');
+    if (dom.loginNo) dom.loginNo.focus();
+  }
+
+  /* ---------- 분산 투자 배분 (낙관적 UI + 회사별 직렬 큐) ---------- */
+  function applyLocalDelta(companyId, fromUnits, toUnits) {
+    if (toUnits > 0) {
+      state.studentAlloc[companyId] = toUnits;
+    } else {
+      delete state.studentAlloc[companyId];
+    }
+
+    const companies = state.studentBoard && state.studentBoard.companies;
+    if (Array.isArray(companies)) {
+      const target = companies.find((c) => String(c.id) === companyId);
+      if (target) {
+        const diff = toUnits - fromUnits;
+        target.total = Math.max(0, (Number(target.total) || 0) + diff * CONFIG.UNIT_AMOUNT);
+        target.total_units = Math.max(0, (Number(target.total_units) || 0) + diff);
+        if (fromUnits === 0 && toUnits > 0) {
+          target.count = (Number(target.count) || 0) + 1;
+        } else if (fromUnits > 0 && toUnits === 0) {
+          target.count = Math.max(0, (Number(target.count) || 0) - 1);
+        }
+      }
+    }
+  }
+
+  async function processCompanyQueue(companyId, cls, roundId, identity) {
+    const entry = companyQueues.get(companyId);
+    if (!entry || entry.running) return;
+    entry.running = true;
+    state.allocPending[companyId] = true;
+
+    try {
+      while (entry.hasDesired) {
+        const targetUnits = entry.desiredUnits;
+        entry.hasDesired = false;
+
+        if (targetUnits === entry.confirmedUnits) {
+          continue;
+        }
+
+        const res = await callRpc('invest_allocate', {
+          p_class: cls,
+          p_round: roundId,
+          p_student_no: identity.student_no,
+          p_student_name: identity.name,
+          p_company: companyId,
+          p_units: targetUnits,
+          p_reason: sanitizeReason(state.studentReason)
+        });
+
+        // 컨텍스트가 바뀌었으면 중단
+        if (
+          state.studentClass !== cls ||
+          !state.studentIdentity ||
+          state.studentIdentity.student_no !== identity.student_no ||
+          !state.studentBoard ||
+          state.studentBoard.round_id !== roundId
+        ) {
+          return;
+        }
+
+        if (res && res.ok) {
+          entry.confirmedUnits = Number(res.units) || 0;
+          if (!entry.hasDesired) {
+            const currentLocal = Number(state.studentAlloc[companyId]) || 0;
+            if (currentLocal !== entry.confirmedUnits) {
+              applyLocalDelta(companyId, currentLocal, entry.confirmedUnits);
+            }
+            renderFundingBar();
+            renderCompanyCards(state.studentBoard.companies || []);
+          }
+          continue;
+        }
+
+        // 실패 시 롤백
+        const currentLocal = Number(state.studentAlloc[companyId]) || 0;
+        applyLocalDelta(companyId, currentLocal, entry.confirmedUnits);
+        entry.hasDesired = false;
+
+        const code = (res && res.code) || 'UNKNOWN';
+        if (code === 'TOTAL_EXCEEDED') {
+          const remainUnits = res.remaining_units != null
+            ? Number(res.remaining_units)
+            : Math.max(0, CONFIG.UNITS_TOTAL - getMyTotalUnits());
+          showToast(`1억 원을 넘을 수 없어요. 남은 금액은 ${formatManwon(remainUnits)}입니다.`);
+        } else if (code === 'VOTING_CLOSED') {
+          if (state.studentBoard) state.studentBoard.is_open = false;
+          showToast('투자가 마감되었습니다.');
+        } else if (code === 'MY_TEAM') {
+          showToast('내 팀에는 투자할 수 없어요.');
+        } else if (code === 'NAME_MISMATCH') {
+          handleNameMismatch(cls);
+          return;
+        } else if (code === 'ROUND_CHANGED') {
+          showToast('새 라운드가 시작되어 목록을 다시 불러옵니다.');
+          loadStudentClass(cls);
+          return;
+        } else {
+          showToast((res && res.message) || '잠시 후 다시 시도해 주세요.');
+        }
+
+        renderStudentView();
+        return;
+      }
+
+      scheduleBoardSync();
+    } finally {
+      entry.running = false;
+      state.allocPending[companyId] = false;
+      if (!entry.hasDesired) {
+        companyQueues.delete(companyId);
+      }
+    }
+  }
+
+  function changeUnits(companyId, delta) {
+    const cid = String(companyId || '');
+    const step = Number(delta) || 0;
+    if (!cid || step === 0) return;
+
+    const board = state.studentBoard;
+    const identity = state.studentIdentity;
+    if (!board || !identity) return;
+
+    if (!board.is_open) {
+      showToast('투자가 마감되었습니다.');
+      renderStudentView();
+      return;
+    }
+
+    const companies = Array.isArray(board.companies) ? board.companies : [];
+    const target = companies.find((c) => String(c.id) === cid);
+    if (!target) return;
+
+    if (target.is_my_team) {
+      showToast('내 팀에는 투자할 수 없어요.');
+      return;
+    }
+
+    const prevUnits = Number(state.studentAlloc[cid]) || 0;
+    const nextUnits = prevUnits + step;
+
+    if (nextUnits < 0 || nextUnits > CONFIG.UNITS_TOTAL) return;
+
+    const prevTotal = getMyTotalUnits();
+    const nextTotal = prevTotal - prevUnits + nextUnits;
+    if (nextTotal > CONFIG.UNITS_TOTAL) {
+      const remainUnits = Math.max(0, CONFIG.UNITS_TOTAL - prevTotal);
+      showToast(`1억 원을 넘을 수 없어요. 남은 금액은 ${formatManwon(remainUnits)}입니다.`);
+      return;
+    }
+
+    lastTouchedCompanyId = cid;
+
+    let entry = companyQueues.get(cid);
+    if (!entry) {
+      entry = {
+        running: false,
+        confirmedUnits: prevUnits,
+        desiredUnits: nextUnits,
+        hasDesired: true
+      };
+      companyQueues.set(cid, entry);
+    } else {
+      entry.desiredUnits = nextUnits;
+      entry.hasDesired = true;
+    }
+
+    // 낙관적 반영
+    applyLocalDelta(cid, prevUnits, nextUnits);
+    renderFundingBar();
+    renderCompanyCards(companies);
+
+    if (prevTotal < CONFIG.UNITS_TOTAL && nextTotal === CONFIG.UNITS_TOTAL) {
+      if (!prefersReducedMotion()) {
+        showToast('🎉 1억 원 투자를 완료했어요!');
+      }
+    }
+
+    if (!entry.running) {
+      processCompanyQueue(cid, state.studentClass, board.round_id, identity);
+    }
+  }
+
+  /* ---------- 투자 한마디 저장 ---------- */
+  function findReasonTargetCompanyId() {
+    if (lastTouchedCompanyId && (Number(state.studentAlloc[lastTouchedCompanyId]) || 0) > 0) {
+      return lastTouchedCompanyId;
+    }
+    const entries = Object.entries(state.studentAlloc || {});
+    for (let i = 0; i < entries.length; i++) {
+      if ((Number(entries[i][1]) || 0) > 0) return entries[i][0];
+    }
+    return null;
+  }
+
+  async function saveReasonSilently() {
+    if (reasonTimer) {
+      clearTimeout(reasonTimer);
+      reasonTimer = null;
+    }
+
+    const board = state.studentBoard;
+    const identity = state.studentIdentity;
+    if (!board || !board.is_open || !identity) return;
+
+    const clean = sanitizeReason(state.studentReason);
+    if (clean === lastSavedReason) return;
+
+    const targetCompanyId = findReasonTargetCompanyId();
+    if (!targetCompanyId) return;
+
+    const currentUnits = Number(state.studentAlloc[targetCompanyId]) || 0;
+    if (currentUnits <= 0) return;
+
+    try {
+      const res = await callRpc('invest_allocate', {
+        p_class: state.studentClass,
+        p_round: board.round_id,
+        p_student_no: identity.student_no,
+        p_student_name: identity.name,
+        p_company: targetCompanyId,
+        p_units: currentUnits,
+        p_reason: clean
+      });
+      if (res && res.ok) {
+        lastSavedReason = clean;
+      }
+    } catch (_) {
+      // 한마디 저장 실패는 조용히 무시
+    }
+  }
+
+  function scheduleReasonSave() {
+    if (reasonTimer) clearTimeout(reasonTimer);
+    reasonTimer = setTimeout(() => {
+      saveReasonSilently();
+    }, REASON_DEBOUNCE_MS);
+  }
+
+  /* ---------- 이벤트 바인딩 & 초기화 ---------- */
   function bindStudentEvents() {
+    if (eventsBound) return;
+    eventsBound = true;
+
     Object.entries(dom.tabs).forEach(([viewKey, btn]) => {
       if (!btn) return;
       btn.addEventListener('click', () => switchView(viewKey));
@@ -2981,16 +5186,48 @@ function renderCompanyCards(companies) {
       });
     }
 
+    if (dom.loginBtn) {
+      dom.loginBtn.addEventListener('click', handleLogin);
+    }
+
+    if (dom.loginNo) {
+      dom.loginNo.addEventListener('input', () => {
+        const digits = dom.loginNo.value.replace(/[^0-9]/g, '').slice(0, 5);
+        if (dom.loginNo.value !== digits) dom.loginNo.value = digits;
+        if (dom.loginMsg && dom.loginMsg.textContent) setLoginMessage('');
+      });
+      dom.loginNo.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          if (dom.loginName && !dom.loginName.value.trim()) {
+            dom.loginName.focus();
+          } else {
+            handleLogin();
+          }
+        }
+      });
+    }
+
+    if (dom.loginName) {
+      dom.loginName.addEventListener('input', () => {
+        if (dom.loginMsg && dom.loginMsg.textContent) setLoginMessage('');
+      });
+      dom.loginName.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') handleLogin();
+      });
+    }
+
+    if (dom.identitySwitch) {
+      dom.identitySwitch.addEventListener('click', handleIdentitySwitch);
+    }
+
     if (dom.companyList) {
       dom.companyList.addEventListener('click', (e) => {
-        const card = e.target.closest('.company-card');
-        if (!card || !card.dataset.companyId) return;
-        state.selectedCompanyId = card.dataset.companyId;
-        const cards = dom.companyList.querySelectorAll('.company-card');
-        cards.forEach((c) => {
-          c.setAttribute('aria-pressed', String(c.dataset.companyId === state.selectedCompanyId));
-        });
-        updateInvestButtonState();
+        const btn = e.target.closest('.alloc-btn');
+        if (!btn || btn.disabled) return;
+        const companyId = btn.dataset.companyId;
+        const dir = btn.dataset.stepDir;
+        if (!companyId || !dir) return;
+        changeUnits(companyId, dir === 'up' ? 1 : -1);
       });
     }
 
@@ -2999,30 +5236,46 @@ function renderCompanyCards(companies) {
         if (dom.reasonInput.value.length > 60) {
           dom.reasonInput.value = dom.reasonInput.value.slice(0, 60);
         }
+        state.studentReason = dom.reasonInput.value;
         if (dom.reasonCount) {
           dom.reasonCount.textContent = `${dom.reasonInput.value.length} / 60`;
         }
+        scheduleReasonSave();
+      });
+
+      dom.reasonInput.addEventListener('blur', () => {
+        saveReasonSilently();
       });
     }
 
-    if (dom.investBtn) {
-      dom.investBtn.addEventListener('click', handleInvestSubmit);
-    }
+    document.addEventListener('visibilitychange', () => {
+      if (state.view !== 'student' || !state.studentIdentity) return;
+      if (document.hidden) {
+        stopStudentPolling();
+      } else {
+        loadStudentClass(state.studentClass, { silent: true });
+        scheduleStudentPolling();
+      }
+    });
+  }
 
-    if (dom.goBoardBtn) {
-      dom.goBoardBtn.addEventListener('click', () => {
-        if (state.studentClass) {
-          state.boardClass = state.studentClass;
-          setLastClass(state.studentClass);
-        }
-        switchView('board', { forceRefresh: true });
-      });
-    }
+  function initStudentView() {
+    bindStudentEvents();
+    const savedClass = getLastClass();
+    state.studentClass = savedClass;
+    updateClassButtons(savedClass);
+    state.studentIdentity = getStudentIdentity(savedClass);
+    renderStudentView();
   }
 
   app.switchView = switchView;
+  app.initStudentView = initStudentView;
   app.loadStudentClass = loadStudentClass;
-  app.initStudentView = bindStudentEvents;
+  app.renderStudentView = renderStudentView;
+  app.renderFundingBar = renderFundingBar;
+  app.changeUnits = changeUnits;
+  app.stopStudentPolling = stopStudentPolling;
+  app.scheduleStudentPolling = scheduleStudentPolling;
 })();
 </script>
 
@@ -3038,8 +5291,10 @@ function renderCompanyCards(companies) {
     setLastClass,
     escapeHtml,
     formatMoney,
+    formatManwon,
     formatRelativeTime,
     isValidCompanyRow,
+    isValidStudentNo,
     showToast,
     animateCountUp,
     callRpc,
@@ -3047,10 +5302,30 @@ function renderCompanyCards(companies) {
     initStudentView
   } = app;
 
+  const PARTICIPATION_POLL_MS = 5000;
+  const MARKET_COLORS = [
+    '#00C4C4',
+    '#00A5A5',
+    '#7B5BD6',
+    '#FFB020',
+    '#FA6462',
+    '#2AA7FF',
+    '#17C964',
+    '#F06DB4',
+    '#8A6A2A',
+    '#5C6266'
+  ];
+
   let boardReqToken = 0;
   let boardRequest = Promise.resolve();
   let pollGeneration = 0;
   let adminReqToken = 0;
+  let partReqToken = 0;
+  let partPollTimer = null;
+  let partPollGeneration = 0;
+  let marketReqToken = 0;
+  let marketPollGeneration = 0;
+  let marketResizeObserver = null;
   let prevStats = { total: 0, votes: 0, companies: 0 };
   let seenFeedIds = new Set();
   let lastFeedClass = '';
@@ -3082,6 +5357,13 @@ function renderCompanyCards(companies) {
     adminLogoutBtn: document.getElementById('admin-logout-btn'),
     adminClassLabel: document.getElementById('admin-class-label'),
     adminClassTabs: document.getElementById('admin-class-tabs'),
+    adminTabs: document.getElementById('admin-tabs'),
+    adminPanes: {
+      overview: document.getElementById('admin-pane-overview'),
+      participation: document.getElementById('admin-pane-participation'),
+      market: document.getElementById('admin-pane-market')
+    },
+
     adminStatCompanies: document.getElementById('admin-stat-companies'),
     adminStatVotes: document.getElementById('admin-stat-votes'),
     adminStatTotal: document.getElementById('admin-stat-total'),
@@ -3092,10 +5374,30 @@ function renderCompanyCards(companies) {
     adminSaveCompanies: document.getElementById('admin-save-companies'),
     adminSaveMsg: document.getElementById('admin-save-msg'),
     adminResetConfirm: document.getElementById('admin-reset-confirm'),
-    adminResetBtn: document.getElementById('admin-reset-btn')
+    adminResetBtn: document.getElementById('admin-reset-btn'),
+
+    partStatParticipating: document.getElementById('part-stat-participating'),
+    partStatCompleted: document.getElementById('part-stat-completed'),
+    partStatStudents: document.getElementById('part-stat-students'),
+    partUpdated: document.getElementById('participation-updated'),
+    partCsvBtn: document.getElementById('participation-csv'),
+    partTable: document.getElementById('participation-table'),
+    partBody: document.getElementById('participation-body'),
+    partEmpty: document.getElementById('participation-empty'),
+
+    marketTitle: document.getElementById('market-title'),
+    marketLive: document.getElementById('market-live'),
+    marketLiveText: document.getElementById('market-live-text'),
+    marketUpdated: document.getElementById('market-updated'),
+    marketFullscreen: document.getElementById('market-fullscreen'),
+    marketChart: document.getElementById('market-chart'),
+    marketEmpty: document.getElementById('market-empty'),
+    marketLegend: document.getElementById('market-legend'),
+    marketRank: document.getElementById('market-rank'),
+    marketRankEmpty: document.getElementById('market-rank-empty')
   };
 
-  /* ---------- ① 현황판 뷰 ---------- */
+  /* ---------- ① 현황판 뷰 (학생 공개 · 익명) ---------- */
   function updateBoardClassButtons(classCode) {
     if (!dom.boardClassTabs) return;
     dom.boardClassTabs.querySelectorAll('.class-btn').forEach((btn) => {
@@ -3152,87 +5454,90 @@ function renderCompanyCards(companies) {
     prevStats = { total: nextTotal, votes: nextVotes, companies: nextCompanies };
   }
 
-function renderBoardBars(board, resetAnim) {
-  if (!dom.boardBars) return;
-  const companies = Array.isArray(board.companies) ? [...board.companies] : [];
-  companies.sort((a, b) => (Number(b.total) || 0) - (Number(a.total) || 0) || (a.sort || 0) - (b.sort || 0));
-  const signature = JSON.stringify([state.isDemo, state.boardClass, board.round_id,
-    companies.map(({ id, name, item, sort, total, count }) => [id, name, item, sort, total, count])]);
-  if (signature === barsSignature) return;
-  barsSignature = signature;
-  if (companies.length === 0) {
-    dom.boardBars.innerHTML = '<div class="empty-hint">등록된 회사가 없습니다.</div>';
-    state.prevTotals = {};
-    return;
-  }
+  function renderBoardBars(board, resetAnim) {
+    if (!dom.boardBars) return;
+    const companies = Array.isArray(board.companies) ? [...board.companies] : [];
+    companies.sort((a, b) => (Number(b.total) || 0) - (Number(a.total) || 0) || (a.sort || 0) - (b.sort || 0));
+    const signature = JSON.stringify([
+      state.isDemo,
+      state.boardClass,
+      board.round_id,
+      companies.map(({ id, name, item, sort, total, count }) => [id, name, item, sort, total, count])
+    ]);
+    if (signature === barsSignature) return;
+    barsSignature = signature;
 
-  const maxTotal = Math.max(0, ...companies.map((c) => Number(c.total) || 0));
-  const prevMap = resetAnim ? {} : state.prevTotals;
-  const nextMap = {};
+    if (companies.length === 0) {
+      dom.boardBars.innerHTML = '<div class="empty-hint">등록된 회사가 없습니다.</div>';
+      state.prevTotals = {};
+      return;
+    }
 
-  dom.boardBars.innerHTML = companies
-    .map((co, idx) => {
-      const total = Number(co.total) || 0;
-      const count = co.count != null
-        ? Number(co.count) || 0
-        : Math.round(total / CONFIG.INVEST_AMOUNT);
-      const prev = prevMap[co.id] != null ? prevMap[co.id] : 0;
-      const pct = maxTotal > 0 && total > 0 ? Math.max(4, Math.round((total / maxTotal) * 100)) : 0;
-      const prevPct = maxTotal > 0 && prev > 0 ? Math.max(4, Math.round((prev / maxTotal) * 100)) : 0;
-      const isLeader = maxTotal > 0 && total === maxTotal;
-      const changed = resetAnim || prev !== total;
-      const initWidth = changed ? prevPct : pct;
-      const rankClass = isLeader || idx === 0
-        ? 'rank-num rank-1'
-        : idx < 3
-          ? 'rank-num rank-top'
-          : 'rank-num';
+    const maxTotal = Math.max(0, ...companies.map((c) => Number(c.total) || 0));
+    const prevMap = resetAnim ? {} : state.prevTotals;
+    const nextMap = {};
 
-      nextMap[co.id] = total;
+    dom.boardBars.innerHTML = companies
+      .map((co, idx) => {
+        const total = Number(co.total) || 0;
+        const count = co.count != null ? Number(co.count) || 0 : 0;
+        const prev = prevMap[co.id] != null ? prevMap[co.id] : 0;
+        const pct = maxTotal > 0 && total > 0 ? Math.max(4, Math.round((total / maxTotal) * 100)) : 0;
+        const prevPct = maxTotal > 0 && prev > 0 ? Math.max(4, Math.round((prev / maxTotal) * 100)) : 0;
+        const isLeader = maxTotal > 0 && total === maxTotal;
+        const changed = resetAnim || prev !== total;
+        const initWidth = changed ? prevPct : pct;
+        const rankClass = isLeader || idx === 0
+          ? 'rank-num rank-1'
+          : idx < 3
+            ? 'rank-num rank-top'
+            : 'rank-num';
 
-      return `
-        <div class="bar-row${isLeader ? ' is-leader' : ''}" data-company-id="${escapeHtml(co.id)}">
-          <div class="bar-head">
-            <div class="bar-name-wrap">
-              <span class="${rankClass}">${idx + 1}</span>
-              <span class="bar-company">${escapeHtml(co.name)}</span>
-              ${co.item ? `<span class="bar-item">· ${escapeHtml(co.item)}</span>` : ''}
-              ${isLeader ? '<span class="leader-badge">현재 1위</span>' : ''}
+        nextMap[co.id] = total;
+
+        return `
+          <div class="bar-row${isLeader ? ' is-leader' : ''}" data-company-id="${escapeHtml(co.id)}">
+            <div class="bar-head">
+              <div class="bar-name-wrap">
+                <span class="${rankClass}">${idx + 1}</span>
+                <span class="bar-company">${escapeHtml(co.name)}</span>
+                ${co.item ? `<span class="bar-item">· ${escapeHtml(co.item)}</span>` : ''}
+                ${isLeader ? '<span class="leader-badge">현재 1위</span>' : ''}
+              </div>
+              <div class="bar-amount-group">
+                <div class="bar-amount" data-amount-id="${escapeHtml(co.id)}">${escapeHtml(formatMoney(changed ? prev : total))}</div>
+                <span class="bar-count-pill">${count}명</span>
+              </div>
             </div>
-            <div class="bar-amount-group">
-              <div class="bar-amount" data-amount-id="${escapeHtml(co.id)}">${escapeHtml(formatMoney(changed ? prev : total))}</div>
-              <span class="bar-count-pill">${count}명</span>
+            <div class="bar-track" aria-hidden="true">
+              <div class="bar-fill" data-fill-id="${escapeHtml(co.id)}" data-target-pct="${pct}" style="width: ${initWidth}%;"></div>
             </div>
           </div>
-          <div class="bar-track" aria-hidden="true">
-            <div class="bar-fill" data-fill-id="${escapeHtml(co.id)}" data-target-pct="${pct}" style="width: ${initWidth}%;"></div>
-          </div>
-        </div>
-      `;
-    })
-    .join('');
+        `;
+      })
+      .join('');
 
-  requestAnimationFrame(() => {
-    if (barsSignature !== signature) return;
-    companies.forEach((co) => {
-      const total = Number(co.total) || 0;
-      const prev = prevMap[co.id] != null ? prevMap[co.id] : 0;
-      const changed = resetAnim || prev !== total;
-      if (!changed) return;
+    requestAnimationFrame(() => {
+      if (barsSignature !== signature) return;
+      companies.forEach((co) => {
+        const total = Number(co.total) || 0;
+        const prev = prevMap[co.id] != null ? prevMap[co.id] : 0;
+        const changed = resetAnim || prev !== total;
+        if (!changed) return;
 
-      const fillEl = dom.boardBars.querySelector(`[data-fill-id="${CSS.escape(String(co.id))}"]`);
-      const amtEl = dom.boardBars.querySelector(`[data-amount-id="${CSS.escape(String(co.id))}"]`);
-      if (fillEl) {
-        fillEl.style.width = `${fillEl.dataset.targetPct || 0}%`;
-      }
-      if (amtEl) {
-        animateCountUp(amtEl, prev, total, 650, formatMoney);
-      }
+        const fillEl = dom.boardBars.querySelector(`[data-fill-id="${CSS.escape(String(co.id))}"]`);
+        const amtEl = dom.boardBars.querySelector(`[data-amount-id="${CSS.escape(String(co.id))}"]`);
+        if (fillEl) {
+          fillEl.style.width = `${fillEl.dataset.targetPct || 0}%`;
+        }
+        if (amtEl) {
+          animateCountUp(amtEl, prev, total, 650, formatMoney);
+        }
+      });
     });
-  });
 
-  state.prevTotals = nextMap;
-}
+    state.prevTotals = nextMap;
+  }
 
   function renderBoardFeed(items, classCode, roundId) {
     if (!dom.feed) return;
@@ -3254,17 +5559,18 @@ function renderBoardBars(board, resetAnim) {
       return;
     }
     feedSignature = signature;
+
     if (entries.length === 0) {
       dom.feed.innerHTML = '<div class="empty-hint">아직 등록된 투자 이유가 없습니다.</div>';
       return;
     }
 
     const firstRender = seenFeedIds.size === 0;
-    dom.feed.innerHTML = items
+    dom.feed.innerHTML = entries
       .map((item) => {
         const id = String(item.id || `${item.created_at}-${item.reason}`);
         const isNew = !firstRender && !seenFeedIds.has(id);
-        const text = (item.reason && String(item.reason).trim()) || '이유 없이 투자';
+        const text = (item.reason && String(item.reason).trim()) || '';
         const relTime = formatRelativeTime(item.created_at);
         return `
           <div class="feed-item"${isNew ? '' : ' style="animation: none;"'}>
@@ -3275,7 +5581,7 @@ function renderBoardBars(board, resetAnim) {
       })
       .join('');
 
-    items.forEach((item) => {
+    entries.forEach((item) => {
       const id = String(item.id || `${item.created_at}-${item.reason}`);
       seenFeedIds.add(id);
     });
@@ -3285,7 +5591,9 @@ function renderBoardBars(board, resetAnim) {
     const cls = state.boardClass;
     const token = ++boardReqToken;
     boardRequest = boardRequest.then(() => {
-      if (token === boardReqToken && state.view === 'board') return fetchBoard(cls, token, options);
+      if (token === boardReqToken && state.view === 'board') {
+        return fetchBoard(cls, token, options);
+      }
     });
     return boardRequest;
   }
@@ -3297,7 +5605,9 @@ function renderBoardBars(board, resetAnim) {
     updateBoardClassButtons(cls);
 
     const boardRes = await callRpc('invest_board', { p_class: cls });
-    if (myToken !== boardReqToken || state.boardClass !== cls || state.view !== 'board' || (source && !state.isDemo)) return;
+    if (myToken !== boardReqToken || state.boardClass !== cls || state.view !== 'board' || (source && !state.isDemo)) {
+      return;
+    }
 
     if (!boardRes || !boardRes.ok) {
       showToast((boardRes && boardRes.message) || '현황판 데이터를 불러오지 못했습니다.');
@@ -3320,7 +5630,9 @@ function renderBoardBars(board, resetAnim) {
       p_round: boardRes.round_id,
       p_limit: 8
     });
-    if (myToken !== boardReqToken || state.boardClass !== cls || state.view !== 'board' || (source && !state.isDemo)) return;
+    if (myToken !== boardReqToken || state.boardClass !== cls || state.view !== 'board' || (source && !state.isDemo)) {
+      return;
+    }
 
     if (feedRes && feedRes.ok && feedRes.round_id === boardRes.round_id) {
       state.boardFeed = feedRes.items || [];
@@ -3330,7 +5642,6 @@ function renderBoardBars(board, resetAnim) {
     }
   }
 
-  /* ---------- ② 현황판 폴링 ---------- */
   function stopBoardPolling() {
     ++pollGeneration;
     if (state.pollTimer) {
@@ -3351,7 +5662,7 @@ function renderBoardBars(board, resetAnim) {
     }, delay);
   }
 
-  /* ---------- ③ 교사 관리 뷰 ---------- */
+  /* ---------- ② 교사 관리 뷰 (인증 · 모집 현황) ---------- */
   function setAdminPinMessage(msg, isOk = false) {
     if (!dom.adminPinMsg) return;
     dom.adminPinMsg.textContent = msg || '';
@@ -3377,12 +5688,41 @@ function renderBoardBars(board, resetAnim) {
     dom.adminResetBtn.disabled = adminBusy || !ok;
   }
 
+  function stopParticipationPolling() {
+    ++partPollGeneration;
+    if (partPollTimer) {
+      clearTimeout(partPollTimer);
+      partPollTimer = null;
+    }
+  }
+
+  function stopMarketPolling() {
+    ++marketPollGeneration;
+    if (state.marketTimer) {
+      clearTimeout(state.marketTimer);
+      state.marketTimer = null;
+    }
+  }
+
+  function stopAllAdminPolling() {
+    stopParticipationPolling();
+    stopMarketPolling();
+  }
+
   function lockAdminView(msg = '') {
     ++adminReqToken;
+    ++partReqToken;
+    ++marketReqToken;
     ++adminSession;
+    stopAllAdminPolling();
     state.adminUnlocked = false;
     state.adminPin = '';
     state.adminState = null;
+    state.adminParticipation = null;
+    state.adminMarket = null;
+    state.marketHidden.clear();
+    state.adminTab = 'overview';
+
     if (dom.adminPanel) dom.adminPanel.classList.add('hidden');
     if (dom.adminLogin) dom.adminLogin.classList.remove('hidden');
     if (dom.adminPin) dom.adminPin.value = '';
@@ -3410,7 +5750,13 @@ function renderBoardBars(board, resetAnim) {
       const companies = Array.isArray(data.companies) ? [...data.companies] : [];
       companies.sort((a, b) => (a.sort || 0) - (b.sort || 0));
       dom.adminCompaniesInput.value = companies
-        .map((c) => [c.name || '', c.item || '', c.description || ''].join(' | '))
+        .map((c) => {
+          const cols = [c.name || '', c.item || '', c.description || ''];
+          if (Array.isArray(c.member_ids) && c.member_ids.length > 0) {
+            cols.push(c.member_ids.join(','));
+          }
+          return cols.join(' | ');
+        })
         .join('\n');
     }
 
@@ -3425,7 +5771,7 @@ function renderBoardBars(board, resetAnim) {
     let until = 0;
     let message;
     if (code === 'PIN_LOCKED' || (state.isDemo && attempts >= 4)) {
-      const sec = code === 'PIN_LOCKED' ? Number(res.retry_after_seconds) || 60 : 60;
+      const sec = code === 'PIN_LOCKED' ? Number(res.retry_after_seconds) || 30 : 30;
       until = Date.now() + sec * 1000;
       attempts = 5;
       message = `${cls}반 PIN 5회 실패 · 잠금 해제까지 ${sec}초`;
@@ -3469,7 +5815,8 @@ function renderBoardBars(board, resetAnim) {
   async function handleAdminLogin() {
     if (adminBusy) return;
     const now = Date.now();
-    const lockUntil = pinAttempts.get(state.adminClass)?.until || 0;
+    const lockInfo = pinAttempts.get(state.adminClass);
+    const lockUntil = lockInfo ? lockInfo.until : 0;
     if (lockUntil > now) {
       const remain = Math.ceil((lockUntil - now) / 1000);
       setAdminPinMessage(`잠금 상태입니다. ${remain}초 후 다시 시도해 주세요.`);
@@ -3477,8 +5824,9 @@ function renderBoardBars(board, resetAnim) {
     }
 
     const pin = dom.adminPin ? dom.adminPin.value.trim() : '';
-    if (!/^\d{4}$/.test(pin)) {
-      setAdminPinMessage('숫자 4자리 PIN을 입력해 주세요.');
+    const isValidPinInput = /^\d{5}$/.test(pin) || pin === '2026';
+    if (!isValidPinInput) {
+      setAdminPinMessage('숫자 5자리 PIN을 입력해 주세요.');
       return;
     }
 
@@ -3501,6 +5849,8 @@ function renderBoardBars(board, resetAnim) {
     if (dom.adminLogin) dom.adminLogin.classList.add('hidden');
     if (dom.adminPanel) dom.adminPanel.classList.remove('hidden');
 
+    switchAdminTab('overview', { skipOverviewReload: true });
+
     if (pin === '2026') {
       showToast('초기 PIN 사용 중 — 수업 후 변경 권장', 4000);
     }
@@ -3521,22 +5871,47 @@ function renderBoardBars(board, resetAnim) {
           error: `${i + 1}번째 줄 형식 오류: "회사명 | 아이템명 | 한 줄 소개" 형식으로 입력해 주세요.`
         };
       }
+
       const name = parts[0];
       const item = parts[1] || '';
-      const description = parts.slice(2).join(' | ').trim();
+      const description = parts[2] || '';
+      const memberIds = [];
+
+      if (parts.length >= 4 && parts[3]) {
+        const rawIds = parts.slice(3).join(',').split(',');
+        for (let k = 0; k < rawIds.length; k++) {
+          const idStr = rawIds[k].trim();
+          if (!idStr) continue;
+          if (!isValidStudentNo(idStr)) {
+            return {
+              ok: false,
+              error: '팀원 학번은 5자리 숫자를 쉼표로 구분해 입력해 주세요.'
+            };
+          }
+          if (!memberIds.includes(idStr)) memberIds.push(idStr);
+        }
+        if (memberIds.length > 10) {
+          return {
+            ok: false,
+            error: `${i + 1}번째 줄: 팀원 학번은 최대 10명까지 입력할 수 있습니다.`
+          };
+        }
+      }
+
       if (!isValidCompanyRow({ name, item, description })) {
         return {
           ok: false,
           error: `${i + 1}번째 줄: 이름·아이템·소개를 모두 입력하고 각각 80·100·240자 이내로 작성해 주세요.`
         };
       }
-      const key = name;
-      if (seen.has(key)) {
+      if (seen.has(name)) {
         return { ok: false, error: `중복된 회사명이 있습니다: "${name}"` };
       }
-      seen.add(key);
-      rows.push({ name, item, description });
-      if (rows.length > 30) return { ok: false, error: '회사는 최대 30개까지 등록할 수 있습니다.' };
+      seen.add(name);
+      rows.push({ name, item, description, member_ids: memberIds });
+      if (rows.length > 30) {
+        return { ok: false, error: '회사는 최대 30개까지 등록할 수 있습니다.' };
+      }
     }
 
     if (rows.length === 0) {
@@ -3636,6 +6011,7 @@ function renderBoardBars(board, resetAnim) {
     if (session !== adminSession) return;
     if (dom.adminResetConfirm) dom.adminResetConfirm.value = '';
     updateResetButtonState();
+
     if (!res || !res.ok) {
       if (handleAdminAuthError(res, state.adminClass)) return;
       if (res && res.code === 'ROUND_CHANGED') {
@@ -3647,143 +6023,949 @@ function renderBoardBars(board, resetAnim) {
       return;
     }
 
+    state.adminParticipation = null;
+    state.adminMarket = null;
+    state.marketHidden.clear();
     showToast(`${state.adminClass}반 새 라운드로 초기화되었습니다. (투표 마감 상태)`);
     await loadAdminState(state.adminClass);
+    if (state.adminTab === 'participation') {
+      loadParticipation();
+    } else if (state.adminTab === 'market') {
+      loadMarket();
+    }
   }
 
-  /* ---------- ④ 이벤트 바인딩 & 초기화/라우팅 ---------- */
-  function bindBoardAndAdminEvents() {
-    document.getElementById('retry-live').addEventListener('click', async (event) => {
-      const button = event.currentTarget;
-      button.disabled = true;
-      const cls = (state.view === 'admin' ? state.adminClass :
-        state.view === 'board' ? state.boardClass : state.studentClass) || getLastClass();
-      const res = await callRpc('invest_board', { p_class: cls }, { liveOnly: true });
-      button.disabled = false;
-      if (!res.ok) {
-        showToast('실서버에 연결하지 못했습니다. 다시 시도해 주세요.');
-        return;
-      }
-      app.setDemoMode(false);
-      pinAttempts.clear();
-      lockAdminView();
-      state.boardData = null;
-      state.boardFeed = [];
-      state.prevTotals = {};
-      if (state.view === 'student' && state.studentClass) app.loadStudentClass(state.studentClass);
-      if (state.view === 'board') {
-        renderBoardFeed([], state.boardClass, '');
-        refreshBoard({ resetAnim: true });
-      }
-      showToast('실서버에 연결되었습니다.');
+  /* ---------- ③ 교사 탭 전환 & 학생 참여도 ---------- */
+  function switchAdminTab(tabName, options = {}) {
+    const valid = ['overview', 'participation', 'market'];
+    const target = valid.includes(tabName) ? tabName : 'overview';
+    state.adminTab = target;
+
+    if (dom.adminTabs) {
+      dom.adminTabs.querySelectorAll('[data-admin-tab]').forEach((btn) => {
+        btn.setAttribute('aria-selected', String(btn.dataset.adminTab === target));
+      });
+    }
+
+    valid.forEach((key) => {
+      const pane = dom.adminPanes[key];
+      if (pane) pane.classList.toggle('hidden', key !== target);
     });
 
-    if (dom.boardClassTabs) {
-      dom.boardClassTabs.addEventListener('click', (e) => {
+    stopAllAdminPolling();
+
+    if (!state.adminUnlocked || state.view !== 'admin') return;
+
+    if (target === 'overview') {
+      if (!options.skipOverviewReload) {
+        loadAdminState(state.adminClass);
+      }
+    } else if (target === 'participation') {
+      loadParticipation();
+      scheduleParticipationPolling();
+    } else if (target === 'market') {
+      loadMarket();
+      scheduleMarketPolling();
+    }
+  }
+
+  function renderParticipation(data) {
+    const summary = (data && data.summary) || { students: 0, participating: 0, completed: 0 };
+    const students = data && Array.isArray(data.students) ? [...data.students] : [];
+    students.sort((a, b) => String(a.student_no || '').localeCompare(String(b.student_no || '')));
+
+    if (dom.partStatParticipating) {
+      dom.partStatParticipating.textContent = `${Number(summary.participating) || 0}명`;
+    }
+    if (dom.partStatCompleted) {
+      dom.partStatCompleted.textContent = `${Number(summary.completed) || 0}명`;
+    }
+    if (dom.partStatStudents) {
+      dom.partStatStudents.textContent = `${Number(summary.students) || 0}명`;
+    }
+    if (dom.partUpdated) {
+      dom.partUpdated.textContent = '자동 새로고침 · 방금 전';
+    }
+
+    if (students.length === 0) {
+      if (dom.partBody) dom.partBody.innerHTML = '';
+      if (dom.partEmpty) dom.partEmpty.classList.remove('hidden');
+      return;
+    }
+
+    if (dom.partEmpty) dom.partEmpty.classList.add('hidden');
+    if (dom.partBody) {
+      dom.partBody.innerHTML = students
+        .map((s) => {
+          const totalAmount = Number(s.total_amount) || (Number(s.total_units) || 0) * CONFIG.UNIT_AMOUNT;
+          const isDone = Boolean(s.done) || (Number(s.total_units) || 0) >= CONFIG.UNITS_TOTAL;
+          const companyCount = Number(s.company_count) || 0;
+          const relTime = s.updated_at ? formatRelativeTime(s.updated_at) : '-';
+          return `
+            <tr>
+              <td class="col-num">${escapeHtml(s.student_no || '')}</td>
+              <td>${escapeHtml(s.name || '')}</td>
+              <td class="col-num">${escapeHtml(formatMoney(totalAmount))}</td>
+              <td>${isDone ? '<span class="done-chip">✅ 완투</span>' : '<span class="doing-chip">진행 중</span>'}</td>
+              <td class="col-num">${companyCount}곳</td>
+              <td>${escapeHtml(relTime)}</td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+  }
+
+  async function loadParticipation() {
+    if (!state.adminUnlocked || state.view !== 'admin') return;
+    const cls = state.adminClass;
+    const token = ++partReqToken;
+    const session = adminSession;
+
+    const res = await callRpc('invest_admin_participation', {
+      p_class: cls,
+      p_pin: state.adminPin
+    });
+
+    if (
+      token !== partReqToken ||
+      session !== adminSession ||
+      state.view !== 'admin' ||
+      state.adminClass !== cls
+    ) {
+      return;
+    }
+
+    if (!res || !res.ok) {
+      if (!handleAdminAuthError(res, cls)) {
+        showToast((res && res.message) || '참여도 데이터를 불러오지 못했습니다.');
+      }
+      return;
+    }
+
+    state.adminParticipation = res;
+    renderParticipation(res);
+  }
+
+  function scheduleParticipationPolling() {
+    stopParticipationPolling();
+    if (!state.adminUnlocked || state.view !== 'admin' || state.adminTab !== 'participation' || document.hidden) {
+      return;
+    }
+    const gen = partPollGeneration;
+    partPollTimer = setTimeout(async () => {
+      if (!state.adminUnlocked || state.view !== 'admin' || state.adminTab !== 'participation' || document.hidden) {
+        return;
+      }
+      await loadParticipation();
+      if (gen === partPollGeneration) scheduleParticipationPolling();
+    }, PARTICIPATION_POLL_MS);
+  }
+
+  function csvEscapeCell(value) {
+    const str = String(value == null ? '' : value);
+    if (/[",\r\n]/.test(str)) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  }
+
+  function downloadParticipationCsv() {
+    const data = state.adminParticipation;
+    const students = data && Array.isArray(data.students) ? [...data.students] : [];
+    if (students.length === 0) {
+      showToast('다운로드할 참여 학생 데이터가 없습니다.');
+      return;
+    }
+
+    students.sort((a, b) => String(a.student_no || '').localeCompare(String(b.student_no || '')));
+
+    const header = ['학번', '이름', '총 투자액(만원)', '완투', '투자 회사 수', '마지막 수정'];
+    const lines = [header.map(csvEscapeCell).join(',')];
+
+    students.forEach((s) => {
+      const totalAmount = Number(s.total_amount) || (Number(s.total_units) || 0) * CONFIG.UNIT_AMOUNT;
+      const manwon = Math.round(totalAmount / 10000);
+      const isDone = Boolean(s.done) || (Number(s.total_units) || 0) >= CONFIG.UNITS_TOTAL;
+      const updatedStr = s.updated_at ? new Date(s.updated_at).toLocaleString('ko-KR') : '';
+      const row = [
+        s.student_no || '',
+        s.name || '',
+        manwon,
+        isDone ? '완투' : '진행 중',
+        Number(s.company_count) || 0,
+        updatedStr
+      ];
+      lines.push(row.map(csvEscapeCell).join(','));
+    });
+
+    const now = new Date();
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const stamp = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}_${pad2(now.getHours())}${pad2(now.getMinutes())}`;
+    const filename = `${state.adminClass}반_투자참여도_${stamp}.csv`;
+
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(`${filename} 다운로드를 시작했습니다.`);
+  }/* ---------- ④ 교사 실시간 시장 전광판 ---------- */
+  let marketEventsBound = false;
+
+  function getSeriesKey(s, idx) {
+    return String(s.id ?? s.company_id ?? s.name ?? idx);
+  }
+
+  function getSeriesColor(s, idx) {
+    return MARKET_COLORS[idx % MARKET_COLORS.length];
+  }
+
+  function formatMarketHHMM(ts) {
+    const d = ts instanceof Date ? ts : new Date(ts);
+    if (Number.isNaN(d.getTime())) return '--:--';
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    return `${hh}:${mm}`;
+  }
+
+function buildMarketCompanyMap(market) {
+    const map = new Map();
+    const companies = market && Array.isArray(market.companies) ? market.companies : [];
+    companies.forEach((c) => {
+      if (!c || c.id == null) return;
+      map.set(String(c.id), {
+        name: typeof c.name === 'string' ? c.name.trim() : '',
+        item: typeof c.item === 'string' ? c.item.trim() : '',
+        total: c.total != null ? Number(c.total) || 0 : null,
+        count: c.count != null ? Number(c.count) || 0 : null
+      });
+    });
+    return map;
+  }
+
+  function renderMarketLegend() {
+    if (!dom.marketLegend) return;
+    const market = state.adminMarket || {};
+    const series = Array.isArray(market.series) ? market.series : [];
+    const companyMap = buildMarketCompanyMap(market);
+
+    dom.marketLegend.innerHTML = '';
+
+    series.forEach((s, idx) => {
+      const key = getSeriesKey(s, idx);
+      const color = getSeriesColor(s, idx);
+      const isOff = state.marketHidden.has(key);
+      const cid = String(s.company_id ?? s.id ?? '');
+      const companyInfo = companyMap.get(cid);
+      const displayName = (companyInfo && companyInfo.name) || s.name || s.company_name || `회사 ${idx + 1}`;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = isOff ? 'legend-chip is-off' : 'legend-chip';
+      btn.setAttribute('aria-pressed', String(!isOff));
+
+      const swatch = document.createElement('span');
+      swatch.className = 'legend-swatch';
+      swatch.style.backgroundColor = color;
+
+      const label = document.createElement('span');
+      label.textContent = displayName;
+
+      btn.appendChild(swatch);
+      btn.appendChild(label);
+
+      btn.addEventListener('click', () => {
+        if (state.marketHidden.has(key)) {
+          state.marketHidden.delete(key);
+        } else {
+          state.marketHidden.add(key);
+        }
+        renderMarketLegend();
+        drawMarketChart();
+      });
+
+      dom.marketLegend.appendChild(btn);
+    });
+  }
+
+  function renderMarketRank() {
+    if (!dom.marketRank) return;
+    const market = state.adminMarket || {};
+    const series = Array.isArray(market.series) ? market.series : [];
+    const companyMap = buildMarketCompanyMap(market);
+    const unitAmount = Number(market.unit_amount ?? market.unit_price ?? CONFIG.UNIT_AMOUNT ?? 10000000) || 10000000;
+
+    const ranked = series
+      .map((s, idx) => {
+        const cid = String(s.company_id ?? s.id ?? '');
+        const companyInfo = companyMap.get(cid);
+        const points = Array.isArray(s.points) ? s.points : [];
+        const lastUnits = points.length > 0 ? Number(points[points.length - 1].u || 0) : 0;
+        const units = Number(s.total_units ?? s.units ?? lastUnits) || 0;
+        const amount = Number(
+          s.total_amount ?? s.amount ?? (companyInfo && companyInfo.total != null ? companyInfo.total : units * unitAmount)
+        ) || 0;
+        const count = Number(
+          s.investor_count ?? s.count ?? s.votes ?? (companyInfo && companyInfo.count != null ? companyInfo.count : 0)
+        ) || 0;
+        return {
+          idx,
+          name: (companyInfo && companyInfo.name) || s.name || s.company_name || `회사 ${idx + 1}`,
+          item: (companyInfo && companyInfo.item) || s.item || '',
+          color: getSeriesColor(s, idx),
+          amount,
+          count
+        };
+      })
+      .sort((a, b) => b.amount - a.amount);
+
+    const hasData = ranked.length > 0 && ranked.some((entry) => entry.amount > 0);
+    dom.marketRank.innerHTML = '';
+
+    if (!hasData) {
+      if (dom.marketRankEmpty) {
+        dom.marketRankEmpty.hidden = false;
+        dom.marketRankEmpty.classList.remove('hidden');
+      }
+      return;
+    }
+
+    if (dom.marketRankEmpty) {
+      dom.marketRankEmpty.hidden = true;
+      dom.marketRankEmpty.classList.add('hidden');
+    }
+    const maxAmount = Math.max(1, ranked[0].amount);
+
+    ranked.forEach((entry, rankIdx) => {
+      const pct = Math.max(0, Math.min(100, (entry.amount / maxAmount) * 100));
+      const row = document.createElement('div');
+      row.className = 'bar-row';
+
+      const head = document.createElement('div');
+      head.className = 'bar-head';
+
+      const nameWrap = document.createElement('div');
+      nameWrap.className = 'bar-name-wrap';
+
+      const rankNum = document.createElement('span');
+      rankNum.className = 'rank-num';
+      rankNum.textContent = String(rankIdx + 1);
+
+      const companyEl = document.createElement('span');
+      companyEl.className = 'bar-company';
+      companyEl.textContent = entry.name;
+
+      nameWrap.appendChild(rankNum);
+      nameWrap.appendChild(companyEl);
+
+      if (entry.item) {
+        const itemEl = document.createElement('span');
+        itemEl.className = 'bar-item';
+        itemEl.textContent = `· ${entry.item}`;
+        nameWrap.appendChild(itemEl);
+      }
+
+      if (rankIdx === 0 && entry.amount > 0) {
+        const badge = document.createElement('span');
+        badge.className = 'leader-badge';
+        badge.textContent = '현재 1위';
+        nameWrap.appendChild(badge);
+      }
+
+      const amountWrap = document.createElement('div');
+      amountWrap.className = 'bar-amount';
+      amountWrap.textContent = typeof formatMoney === 'function'
+        ? formatMoney(entry.amount)
+        : `${entry.amount.toLocaleString('ko-KR')}원`;
+
+      if (entry.count > 0) {
+        const pill = document.createElement('span');
+        pill.className = 'bar-count-pill';
+        pill.textContent = `${entry.count}명`;
+        amountWrap.appendChild(pill);
+      }
+
+      head.appendChild(nameWrap);
+      head.appendChild(amountWrap);
+
+      const track = document.createElement('div');
+      track.className = 'bar-track';
+
+      const fill = document.createElement('div');
+      fill.className = 'bar-fill';
+      fill.style.width = `${pct}%`;
+      fill.style.backgroundColor = entry.color;
+
+      track.appendChild(fill);
+      row.appendChild(head);
+      row.appendChild(track);
+      dom.marketRank.appendChild(row);
+    });
+  }
+
+function formatMarketYAxisLabel(amount, compact) {
+    const n = Math.max(0, Math.round(Number(amount) || 0));
+    if (!compact) {
+      return typeof formatMoney === 'function'
+        ? formatMoney(n)
+        : `${n.toLocaleString('ko-KR')}원`;
+    }
+    if (n === 0) return '0원';
+    if (n >= 100000000) {
+      const eok = n / 100000000;
+      const text = Number.isInteger(eok)
+        ? eok.toLocaleString('ko-KR')
+        : eok.toLocaleString('ko-KR', { maximumFractionDigits: 2 });
+      return `${text}억`;
+    }
+    if (n >= 10000) {
+      return `${Math.round(n / 10000).toLocaleString('ko-KR')}만`;
+    }
+    return `${n.toLocaleString('ko-KR')}원`;
+  }
+
+  function drawMarketChart() {
+    const canvas = dom.marketChart;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const market = state.adminMarket || {};
+    const series = Array.isArray(market.series) ? market.series : [];
+    const unitAmount = Number(market.unit_amount ?? market.unit_price ?? CONFIG.UNIT_AMOUNT ?? 10000000) || 10000000;
+
+    const visibleSeries = series
+      .map((s, idx) => {
+        const key = getSeriesKey(s, idx);
+        if (state.marketHidden.has(key)) return null;
+        const points = (Array.isArray(s.points) ? s.points : [])
+          .map((pt) => {
+            const t = new Date(pt.t).getTime();
+            const u = Number(pt.u);
+            if (Number.isNaN(t) || Number.isNaN(u)) return null;
+            return { t, u, v: u * unitAmount };
+          })
+          .filter(Boolean)
+          .sort((a, b) => a.t - b.t);
+        if (points.length === 0) return null;
+        return {
+          key,
+          color: getSeriesColor(s, idx),
+          points
+        };
+      })
+      .filter(Boolean);
+
+    const rect = canvas.getBoundingClientRect();
+    const cssWidth = Math.max(240, Math.floor(rect.width || (canvas.parentElement ? canvas.parentElement.clientWidth : 0) || 640));
+    const cssHeight = Math.max(200, Math.floor(rect.height || 320));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const targetW = Math.floor(cssWidth * dpr);
+    const targetH = Math.floor(cssHeight * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssWidth, cssHeight);
+
+    if (visibleSeries.length === 0) {
+      if (dom.marketEmpty) {
+        dom.marketEmpty.hidden = false;
+        dom.marketEmpty.classList.remove('hidden');
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (dom.marketEmpty) {
+      dom.marketEmpty.hidden = true;
+      dom.marketEmpty.classList.add('hidden');
+    }
+
+    let minT = Infinity;
+    let maxT = -Infinity;
+    let maxVal = 0;
+
+    visibleSeries.forEach((s) => {
+      s.points.forEach((pt) => {
+        if (pt.t < minT) minT = pt.t;
+        if (pt.t > maxT) maxT = pt.t;
+        if (pt.v > maxVal) maxVal = pt.v;
+      });
+    });
+
+    if (minT === maxT) {
+      minT -= 60000;
+      maxT += 60000;
+    }
+
+    const yMax = maxVal <= 0
+      ? 10000000
+      : Math.max(10000000, Math.ceil(maxVal / 50000000) * 50000000);
+
+    const yTicks = 4;
+    const tickValues = [];
+    for (let i = 0; i <= yTicks; i++) {
+      tickValues.push(Math.round((yMax / yTicks) * i));
+    }
+
+    const pad = { top: 18, right: 20, bottom: 32, left: 64 };
+    let compactLabels = cssWidth < 560;
+    let fontSize = compactLabels ? 11 : 12;
+    let axisFont = `${fontSize}px system-ui, -apple-system, sans-serif`;
+
+    const measureLeftPad = (isCompact, fontStr) => {
+      ctx.font = fontStr;
+      let maxTextW = 0;
+      tickValues.forEach((val) => {
+        const text = formatMarketYAxisLabel(val, isCompact);
+        const w = ctx.measureText(text).width;
+        if (w > maxTextW) maxTextW = w;
+      });
+      return Math.max(64, Math.ceil(maxTextW) + 12);
+    };
+
+    pad.left = measureLeftPad(compactLabels, axisFont);
+    if (!compactLabels && (cssWidth - pad.left - pad.right) < 420) {
+      compactLabels = true;
+      fontSize = 11;
+      axisFont = `${fontSize}px system-ui, -apple-system, sans-serif`;
+      pad.left = measureLeftPad(true, axisFont);
+    }
+
+    const plotW = Math.max(10, cssWidth - pad.left - pad.right);
+    const plotH = Math.max(10, cssHeight - pad.top - pad.bottom);
+
+    const xOf = (t) => pad.left + ((t - minT) / (maxT - minT)) * plotW;
+    const yOf = (v) => pad.top + plotH - (v / yMax) * plotH;
+
+    // Y축 그리드 및 5개 눈금 (0원 ~ yMax)
+    ctx.font = axisFont;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+
+    for (let i = 0; i <= yTicks; i++) {
+      const val = tickValues[i];
+      const y = yOf(val);
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, y);
+      ctx.lineTo(pad.left + plotW, y);
+      ctx.stroke();
+
+      ctx.fillStyle = '#64748b';
+      ctx.fillText(formatMarketYAxisLabel(val, compactLabels), pad.left - 8, y);
+    }
+
+    // X축 HH:MM 라벨 (4~6개)
+    const xCount = Math.min(6, Math.max(4, Math.floor(plotW / 110) + 1));
+    ctx.font = axisFont;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#64748b';
+
+    for (let i = 0; i < xCount; i++) {
+      const ratio = xCount === 1 ? 0 : i / (xCount - 1);
+      const t = minT + (maxT - minT) * ratio;
+      ctx.fillText(formatMarketHHMM(t), xOf(t), pad.top + plotH + 10);
+    }
+
+    // 누적 계단선 (2.5px) + 마지막 점 및 흰 테두리
+    visibleSeries.forEach((s) => {
+      const pts = s.points;
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = 2.5;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+
+      let prevX = xOf(pts[0].t);
+      let prevY = yOf(pts[0].v);
+      ctx.moveTo(prevX, prevY);
+
+      for (let i = 1; i < pts.length; i++) {
+        const currX = xOf(pts[i].t);
+        const currY = yOf(pts[i].v);
+        ctx.lineTo(currX, prevY);
+        ctx.lineTo(currX, currY);
+        prevX = currX;
+        prevY = currY;
+      }
+
+      const endX = xOf(maxT);
+      if (endX > prevX) {
+        ctx.lineTo(endX, prevY);
+        prevX = endX;
+      }
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(prevX, prevY, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = s.color;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+    });
+
+    ctx.restore();
+  }
+
+  async function loadMarket() {
+    if (!state.adminClass || !state.adminPin) return;
+
+    try {
+      const res = await callRpc('invest_admin_market', {
+        p_class: state.adminClass,
+        p_pin: state.adminPin
+      });
+
+      if (typeof handleAdminAuthError === 'function' && handleAdminAuthError(res, state.adminClass)) {
+        return;
+      }
+
+      if (!res || res.error) {
+        return;
+      }
+
+      const data = res.data !== undefined ? res.data : res;
+      state.adminMarket = data;
+
+      if (dom.marketTitle) {
+        dom.marketTitle.textContent = `📊 ${state.adminClass}반 실시간 시장`;
+      }
+
+      if (dom.marketLiveText) {
+        const isOpen = data && (data.is_open !== undefined
+          ? Boolean(data.is_open)
+          : (data.voting_open !== undefined ? Boolean(data.voting_open) : !data.is_closed));
+        dom.marketLiveText.textContent = isOpen ? 'LIVE' : '투표 마감';
+      }
+
+      if (dom.marketUpdated) {
+        dom.marketUpdated.textContent = '4초마다 자동 갱신 · 방금 전';
+      }
+
+      renderMarketLegend();
+      renderMarketRank();
+      drawMarketChart();
+    } catch (err) {
+      console.error('[Market] loadMarket 실패:', err);
+    }
+  }
+
+  function scheduleMarketPolling() {
+    if (state.marketTimer) {
+      clearTimeout(state.marketTimer);
+      state.marketTimer = null;
+    }
+
+    const pane = document.getElementById('admin-pane-market');
+    const isMarketTabActive = pane ? !pane.hidden && pane.classList.contains('is-active') !== false : true;
+    const isLoggedIn = Boolean(state.adminClass && state.adminPin);
+
+    if (!isLoggedIn || document.hidden || !isMarketTabActive) {
+      return;
+    }
+
+    state.marketTimer = setTimeout(async () => {
+      state.marketTimer = null;
+      const currentPane = document.getElementById('admin-pane-market');
+      const stillActive = currentPane ? !currentPane.hidden : true;
+      if (!state.adminClass || !state.adminPin || document.hidden || !stillActive) {
+        return;
+      }
+      await loadMarket();
+      scheduleMarketPolling();
+    }, CONFIG.MARKET_POLL_MS);
+  }
+
+  function bindMarketEvents() {
+    if (marketEventsBound) return;
+    marketEventsBound = true;
+
+    if (!marketResizeObserver && typeof ResizeObserver !== 'undefined' && dom.marketChart && dom.marketChart.parentElement) {
+      marketResizeObserver = new ResizeObserver(() => {
+        drawMarketChart();
+      });
+      marketResizeObserver.observe(dom.marketChart.parentElement);
+    }
+
+    if (dom.marketFullscreen) {
+      dom.marketFullscreen.addEventListener('click', async () => {
+        const target = document.getElementById('admin-pane-market');
+        if (!target || typeof target.requestFullscreen !== 'function') {
+          if (typeof showToast === 'function') {
+            showToast('전체화면을 지원하지 않는 브라우저입니다.');
+          }
+          return;
+        }
+
+        try {
+          if (!document.fullscreenElement) {
+            await target.requestFullscreen();
+          } else {
+            await document.exitFullscreen();
+          }
+        } catch (err) {
+          if (typeof showToast === 'function') {
+            showToast('전체화면을 지원하지 않는 브라우저입니다.');
+          }
+        }
+      });
+    }
+  }/* ---------- 이벤트 바인딩 및 초기화 ---------- */
+  let boardAndAdminEventsBound = false;
+
+  function bindBoardAndAdminEvents() {
+    if (boardAndAdminEventsBound) return;
+    boardAndAdminEventsBound = true;
+
+    const retryLiveBtn = document.getElementById('retry-live');
+    if (retryLiveBtn) {
+      retryLiveBtn.addEventListener('click', async () => {
+        const pClass = state.boardClass || getLastClass();
+        retryLiveBtn.disabled = true;
+        try {
+          const res = await callRpc('invest_board', { p_class: pClass }, { liveOnly: true });
+          if (res && res.ok === true) {
+            setDemoMode(false);
+            lockAdminView();
+            if (state.view === 'board') {
+              await refreshBoard({ resetAnim: true });
+              scheduleBoardPolling();
+            } else if (state.studentClass) {
+              await app.loadStudentClass(state.studentClass);
+            } else {
+              await app.initStudentView();
+            }
+            if (typeof showToast === 'function') {
+              showToast('실서버에 다시 연결되었습니다.');
+            }
+          } else if (typeof showToast === 'function') {
+            showToast('실서버 연결에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+          }
+        } catch (err) {
+          if (typeof showToast === 'function') {
+            showToast('실서버 연결에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+          }
+        } finally {
+          retryLiveBtn.disabled = false;
+        }
+      });
+    }
+
+    const boardClassTabs = document.getElementById('board-class-tabs');
+    if (boardClassTabs) {
+      boardClassTabs.addEventListener('click', (e) => {
         const btn = e.target.closest('.class-btn');
         if (!btn || !btn.dataset.class) return;
         state.boardClass = btn.dataset.class;
-        setLastClass(state.boardClass);
-        state.prevTotals = {};
         refreshBoard({ resetAnim: true });
         scheduleBoardPolling();
       });
     }
 
-    if (dom.adminPinBtn) {
-      dom.adminPinBtn.addEventListener('click', handleAdminLogin);
-    }
-    if (dom.adminPin) {
-      dom.adminPin.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') handleAdminLogin();
+    const adminPinBtn = document.getElementById('admin-pin-btn');
+    if (adminPinBtn) {
+      adminPinBtn.addEventListener('click', () => {
+        handleAdminLogin();
       });
     }
-    if (dom.adminLogoutBtn) {
-      dom.adminLogoutBtn.addEventListener('click', () => {
+
+    const adminPinInput = document.getElementById('admin-pin');
+    if (adminPinInput) {
+      adminPinInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleAdminLogin();
+        }
+      });
+    }
+
+    const adminLogoutBtn = document.getElementById('admin-logout-btn');
+    if (adminLogoutBtn) {
+      adminLogoutBtn.addEventListener('click', () => {
         lockAdminView('잠금 처리되었습니다.');
       });
     }
-    if (dom.adminClassTabs) {
-      dom.adminClassTabs.addEventListener('click', (e) => {
+
+    const adminClassTabs = document.getElementById('admin-class-tabs');
+    if (adminClassTabs) {
+      adminClassTabs.addEventListener('click', (e) => {
         const btn = e.target.closest('.class-btn');
-        if (!btn || !btn.dataset.class || adminBusy || adminLoading || !state.adminUnlocked) return;
-        setAdminSaveMessage('');
+        if (!btn || !btn.dataset.class) return;
         loadAdminState(btn.dataset.class);
       });
     }
-    if (dom.adminToggleOpen) {
-      dom.adminToggleOpen.addEventListener('click', handleAdminToggleOpen);
-    }
-    if (dom.adminRefreshBtn) {
-      dom.adminRefreshBtn.addEventListener('click', () => {
-        if (state.adminUnlocked && !adminBusy && !adminLoading) {
-          setAdminSaveMessage('');
-          loadAdminState(state.adminClass);
-        }
+
+    const adminTabs = document.getElementById('admin-tabs');
+    if (adminTabs) {
+      adminTabs.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-admin-tab]');
+        if (!btn || !btn.dataset.adminTab) return;
+        switchAdminTab(btn.dataset.adminTab);
       });
     }
-    if (dom.adminSaveCompanies) {
-      dom.adminSaveCompanies.addEventListener('click', handleAdminSaveCompanies);
-    }
-    if (dom.adminResetConfirm) {
-      dom.adminResetConfirm.addEventListener('input', updateResetButtonState);
-    }
-    if (dom.adminResetBtn) {
-      dom.adminResetBtn.addEventListener('click', handleAdminReset);
+
+    const adminToggleOpenBtn = document.getElementById('admin-toggle-open');
+    if (adminToggleOpenBtn) {
+      adminToggleOpenBtn.addEventListener('click', () => {
+        handleAdminToggleOpen();
+      });
     }
 
-    document.addEventListener('visibilitychange', () => {
-      if (state.view === 'board') {
-        if (!document.hidden) {
-          refreshBoard({ resetAnim: false });
+    const adminRefreshBtn = document.getElementById('admin-refresh-btn');
+    if (adminRefreshBtn) {
+      adminRefreshBtn.addEventListener('click', () => {
+        loadAdminState(state.adminClass);
+      });
+    }
+
+    const adminSaveCompaniesBtn = document.getElementById('admin-save-companies');
+    if (adminSaveCompaniesBtn) {
+      adminSaveCompaniesBtn.addEventListener('click', () => {
+        handleAdminSaveCompanies();
+      });
+    }
+
+    const adminResetConfirm = document.getElementById('admin-reset-confirm');
+    if (adminResetConfirm) {
+      adminResetConfirm.addEventListener('input', () => {
+        updateResetButtonState();
+      });
+    }
+
+    const adminResetBtn = document.getElementById('admin-reset-btn');
+    if (adminResetBtn) {
+      adminResetBtn.addEventListener('click', () => {
+        handleAdminReset();
+      });
+    }
+
+    const participationCsvBtn = document.getElementById('participation-csv');
+    if (participationCsvBtn) {
+      participationCsvBtn.addEventListener('click', () => {
+        downloadParticipationCsv();
+      });
+    }
+
+    document.querySelectorAll('.nav-tab[data-view]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.view) {
+          switchView(btn.dataset.view);
         }
+      });
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        stopBoardPolling();
+        stopAllAdminPolling();
+        return;
+      }
+
+      if (state.view === 'board') {
+        refreshBoard();
         scheduleBoardPolling();
+      } else if (state.view === 'admin' && state.adminClass && state.adminPin) {
+        if (state.adminTab === 'participation') {
+          loadParticipation();
+          scheduleParticipationPolling();
+        } else if (state.adminTab === 'market') {
+          loadMarket();
+          scheduleMarketPolling();
+        }
       }
     });
 
     window.addEventListener('hashchange', () => {
-      const hash = window.location.hash.replace('#', '');
-      if (['student', 'board', 'admin'].includes(hash) && hash !== state.view) {
+      const hash = window.location.hash.replace(/^#/, '');
+      if (hash === 'student' || hash === 'board' || hash === 'admin') {
         switchView(hash, { skipHash: true });
       }
     });
   }
 
-  app.onViewChange = (targetView, options = {}) => {
+  function onViewChange(targetView, options = {}) {
     if (targetView === 'board') {
-      if (!CONFIG.CLASSES.includes(state.boardClass)) {
+      if (!state.boardClass) {
         state.boardClass = getLastClass();
       }
       refreshBoard({ resetAnim: Boolean(options.forceRefresh) || !state.boardData });
       scheduleBoardPolling();
     } else {
-      ++boardReqToken;
       stopBoardPolling();
     }
 
-    if (targetView !== 'admin') lockAdminView();
-    if (targetView === 'student' && state.studentClass) app.loadStudentClass(state.studentClass);
-  };
+    if (targetView !== 'admin') {
+      lockAdminView();
+      stopAllAdminPolling();
+    } else {
+      bindMarketEvents();
+      if (state.adminClass && state.adminPin) {
+        const activeTab = state.adminTab || 'overview';
+        if (activeTab === 'overview') {
+          loadAdminState(state.adminClass);
+        } else if (activeTab === 'participation') {
+          loadParticipation();
+          scheduleParticipationPolling();
+        } else if (activeTab === 'market') {
+          loadMarket();
+          scheduleMarketPolling();
+        }
+      }
+    }
+
+    if (targetView === 'student') {
+      if (state.studentClass) {
+        app.loadStudentClass(state.studentClass);
+      } else {
+        app.initStudentView();
+      }
+    }
+  }
 
   function resolveInitialView() {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('board') === '1') return 'board';
-    const hash = window.location.hash.replace('#', '');
-    if (['student', 'board', 'admin'].includes(hash)) return hash;
+    if (params.get('board') === '1') {
+      return 'board';
+    }
+    const hash = window.location.hash.replace(/^#/, '');
+    if (hash === 'student' || hash === 'board' || hash === 'admin') {
+      return hash;
+    }
     return 'student';
   }
+
+  app.onViewChange = onViewChange;
 
   document.addEventListener('DOMContentLoaded', () => {
     const lastClass = getLastClass();
     state.boardClass = lastClass;
     state.adminClass = lastClass;
 
-    initStudentView();
+    app.initStudentView();
     bindBoardAndAdminEvents();
+    bindMarketEvents();
     updateResetButtonState();
 
     const initialView = resolveInitialView();
-    switchView(initialView, { skipHash: true, forceRefresh: initialView === 'board' });
+    switchView(initialView, {
+      skipHash: true,
+      forceRefresh: initialView === 'board'
+    });
   });
 })();
 </script>
