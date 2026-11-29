@@ -11,11 +11,11 @@
   const KEY = 'moaBlast.v1';
   const BLOCKED_NAMES = ['시발', '씨발', '좆', '병신', '개새끼', '벙어리'];
   const cleanNickname = (name) => String(name ?? '').normalize('NFC').trim().replace(/\s+/g, ' ');
-  const validNickname = (name) => /^[가-힣A-Za-z0-9 ]{2,10}$/.test(name) &&
+  const validNickname = (name) => typeof name === 'string' && /^[가-힣A-Za-z0-9 ]{2,10}$/.test(name) &&
     !BLOCKED_NAMES.some((word) => name.replace(/ /g, '').includes(word));
   const board = window.BlastBoard;
   const DEF = { nickname: '', bestCombo: 0, gems: 30, stars: {}, best: 0, wrong: [], last: { corner: 'inv', stage: 1 }, scores: [], music: true, queue: [], recent: [], lastQid: null };
-  let SAVE = load();
+  let SAVE;
   let scope = 'third';
   const FINAL_CHALLENGE = new Set('i05 i09 i10 j27 f05 f06 f07 f08 f09 f10 f11 f12 f13 f17 j30'.split(' '));
   const DIFFICULTY = {
@@ -96,19 +96,40 @@
     window.speechSynthesis?.cancel();
   }
 
-  function load() {
-    try {
-      const raw = JSON.parse(localStorage.getItem(KEY) || '{}');
-      return Object.assign({}, DEF, raw, {
-        stars: Object.assign({}, raw.stars || {}),
-        wrong: Array.isArray(raw.wrong) ? raw.wrong : [],
-        scores: Array.isArray(raw.scores) ? raw.scores : [],
-        queue: Array.isArray(raw.queue) ? raw.queue : [],
-        recent: Array.isArray(raw.recent) ? raw.recent : []
-      });
-    } catch (e) { return Object.assign({}, DEF); }
+  const readSave = key => {
+    try { return JSON.parse(localStorage.getItem(key) || 'null') || {}; }
+    catch { return {}; }
+  };
+  const profileKey = name => 'moaBlast.v2:' + encodeURIComponent(name);
+  const deviceKey = 'moaBlast.device.v2';
+  function loadProfile(name, raw = readSave(profileKey(name)), device = readSave(deviceKey)) {
+    const best = board.validScore(raw.best) ? raw.best : 0;
+    const total = board.validScore(raw.total) ? raw.total : best;
+    return { ...DEF, ...raw, ...device, nickname: name, best, total,
+      stars: { ...raw.stars }, wrong: raw.wrong || [], scores: raw.scores || [],
+      queue: raw.queue || [], recent: raw.recent || [], outbox: raw.outbox || [], endlessNext: raw.endlessNext || 0 };
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) {} }
+  function load() {
+    const device = readSave(deviceKey);
+    if (validNickname(device.nickname)) return loadProfile(device.nickname);
+    const legacy = readSave(KEY);
+    const name = cleanNickname(legacy.nickname);
+    if (!validNickname(name)) return loadProfile('');
+    const settings = { nickname: name, voice: legacy.voice, difficulty: legacy.difficulty, music: legacy.music };
+    try {
+      if (!localStorage.getItem(profileKey(name))) localStorage.setItem(profileKey(name), JSON.stringify(loadProfile(name, legacy, settings)));
+      localStorage.setItem(deviceKey, JSON.stringify(settings));
+    } catch {}
+    return loadProfile(name, readSave(profileKey(name)), settings);
+  }
+  function save() {
+    try {
+      if (SAVE.nickname) localStorage.setItem(profileKey(SAVE.nickname), JSON.stringify(SAVE));
+      localStorage.setItem(deviceKey, JSON.stringify({ nickname: SAVE.nickname, voice: SAVE.voice,
+        music: SAVE.music, difficulty: SAVE.difficulty }));
+    } catch {}
+  }
+  SAVE = load();
   function addGems(n) { SAVE.gems = Math.max(0, SAVE.gems + n); save(); paintGems(); }
 
   /* ───────── DOM ───────── */
@@ -190,6 +211,46 @@
   const SINGLE = shape('1×1', 1, '#');
   const ACCOUNT_SHAPES = SHAPES.filter((s) => s.c.length <= 3);
   const SPEED_GOAL = 1200;
+  const ENDLESS_STAGES = ['third', 'final'].flatMap(group => Array.from({length: 50}, (_, i) =>
+    D.CORNERS.map(corner => D.STAGES[corner.key][i]).filter(st => st?.scope === group)).flat());
+  let endlessRun = null;
+
+  function startEndless() {
+    endlessRun ??= { score: 0, clears: 0 };
+    const cursor = SAVE.endlessNext;
+    const st = ENDLESS_STAGES[cursor % ENDLESS_STAGES.length];
+    startStage(st.corner, st.stage, Math.floor(cursor / ENDLESS_STAGES.length) + 1);
+  }
+
+  function showEndlessSummary(reason) {
+    if (!endlessRun || !P?.round) return;
+    const score = Math.round(playScore() * endlessMultiplier(P.round));
+    bankScore(score);
+    P.history.length = 0;
+    $('#endlessReason').textContent = reason;
+    $('#endlessSummary').textContent = '이번 런 ' + won(endlessRun.score) + '점 · ' +
+      endlessRun.clears + '판 클리어 · 내 누적 ' + won(SAVE.total) + '점';
+    $('#endlessContinue').textContent = P.over ? '보드 구제하기' : '계속하기';
+    $('#ovEndless').hidden = false;
+  }
+
+  function endlessMultiplier(round) { return 1 + (round - 1) / (round + 4); }
+
+  function bankScore(score) {
+    const prior = P.banked || 0;
+    const delta = Math.max(0, score - prior);
+    if (!delta) return;
+    const event = { id: crypto.randomUUID(), nickname: SAVE.nickname, delta, score,
+      actions: P.actions, cleared: Object.keys(SAVE.stars).length, combo: SAVE.bestCombo || 0 };
+    if (!board.validRound(event) || !board.validScore(SAVE.total + delta)) return;
+    SAVE.total += delta;
+    SAVE.best = Math.max(SAVE.best, score);
+    SAVE.outbox.push(event);
+    P.banked = score;
+    if (P.round) endlessRun.score += delta;
+    save();
+    queueRank();
+  }
   const modeLabel = { hard: '🔥 HARD MODE', pure: '⚡ 스피드 블라스트' };
   const specialMode = (st) => Object.hasOwn(modeLabel, st.mode);
   const ACCOUNT_RATE = 0.42;
@@ -612,19 +673,23 @@
     vocabulary.textContent = st.mode === 'pure' ? '' : Object.entries(TERMS)
       .filter(([term]) => context.includes(term)).map(([term, meaning]) => term + ' = ' + meaning).join(' · ');
     vocabulary.hidden = !vocabulary.textContent;
+    const stageName = (P.round ? '♾ ' + P.round + '회차 · ' : '') + cornerName(P.cornerKey) + ' ' + P.stageNo + '단계';
     if (specialMode(st)) {
-      $('#playStageLabel').textContent = cornerName(P.cornerKey) + ' ' + P.stageNo + '단계';
+      $('#playStageLabel').textContent = stageName;
       $('#playScore').textContent = won(playScore());
       const title = $('#modeTitle');
       title.textContent = modeLabel[st.mode];
       const meter = $('#modeMeter');
       if (st.mode === 'hard') {
         $('#modeTarget').textContent = '🎯 목표 금액 ' + won(P.goal * 10000) + '원';
-        $('#modeHelp').textContent = '예: 20 + 25 = 45만원 · 같은 행이나 열에 모으면 터져요.';
+        $('#modeHelp').textContent = P.targetScore ?
+          '금액 줄을 맞추고 ' + won(P.targetScore) + '점까지 모으세요.' + (P.amountMatched ? ' ✓ 금액 달성' : '') :
+          '예: 20 + 25 = 45만원 · 같은 행이나 열에 모으면 터져요.';
         missionTextEl.textContent = st.prompt;
         journalEl.innerHTML = journalHTML(st);
       } else {
-        $('#modeTarget').textContent = won(P.earned) + ' / 목표 ' + won(SPEED_GOAL) + '점';
+        $('#modeTarget').textContent = won(P.earned) + ' / 목표 ' + won(P.targetScore) + '점';
+        meter.max = P.targetScore;
         meter.value = P.earned;
       }
       fitBoardToScreen();
@@ -659,6 +724,7 @@
               return;
             }
             P.mission[0].filled = true;
+            P.actions++;
             P.earned += 150;
             // An undo of a later block cannot reopen the already answered question.
             P.history.length = 0;
@@ -696,7 +762,7 @@
     const done = P.mission.filter((m) => m.filled).length;
     missionProgEl.innerHTML = P.mission.map((m) => '<i class="' + (m.filled ? 'on' : '') + '"></i>').join('');
     $('#playScore').textContent = won(playScore());
-    $('#playStageLabel').textContent = cornerName(P.cornerKey) + ' ' + P.stageNo + '단계 · ' + done + '/' + P.mission.length;
+    $('#playStageLabel').textContent = stageName + ' · ' + done + '/' + P.mission.length;
     fitBoardToScreen();
     fitBoardLabels();
   }
@@ -988,6 +1054,7 @@
       SOUND.play('wrong');
       return;
     }
+    P.actions++;
     P.settling = true;
     clearTimeout(P.clearPaint);
     sel = null;
@@ -997,7 +1064,7 @@
       obst: new Set(P.obst),
       mission: P.mission.map((m) => Object.assign({}, m)),
       tray: P.tray.slice(),
-      earned: P.earned, penalty: P.penalty, combo: P.combo, comboMoves: P.comboMoves, clears: P.clears, placed: P.placed
+      earned: P.earned, penalty: P.penalty, combo: P.combo, comboMoves: P.comboMoves, clears: P.clears, placed: P.placed, amountMatched: P.amountMatched
     });
     if (P.history.length > 40) P.history.shift();
 
@@ -1033,7 +1100,7 @@
     renderBoard(anim);
     renderMission();
 
-    if (P.st.mode === 'hard' && clearAmountLine()) return;
+    if (P.st.mode === 'hard' && clearAmountLine() && P.settling) return;
 
     // 판 상태를 먼저 정산해 같은 입력 이벤트에서 실제로 놓을 수 있는 조각을 공급한다.
     const cleared = resolveLines();
@@ -1066,7 +1133,13 @@
     SOUND.play('clear', 2);
     speak('분개하기!');
     flashText('🎯 ' + won(P.goal * 10000) + '원!');
-    scheduleClear();
+    P.amountMatched = true;
+    if (playScore() >= P.targetScore) scheduleClear();
+    else {
+      P.settling = false;
+      renderBoard();
+      renderMission();
+    }
     return true;
   }
 
@@ -1195,8 +1268,9 @@
   function finishTurn() {
     const stage = P;
     if (stage.done || stage.settling) return;
-    const cleared = stage.st.mode === 'pure' ? (stage.earned >= SPEED_GOAL || !stage.grid.some(Boolean)) :
-      stage.st.mode !== 'hard' && stage.mission.every((m) => m.filled) && playScore() >= stage.targetScore;
+    const cleared = stage.st.mode === 'pure' ? (stage.earned >= stage.targetScore || (!stage.round && !stage.grid.some(Boolean))) :
+      (stage.st.mode === 'hard' ? stage.amountMatched : stage.mission.every(m => m.filled)) &&
+      playScore() >= stage.targetScore;
     if (cleared) {
       scheduleClear();
       return;
@@ -1207,7 +1281,8 @@
         stage.over = true;
         $('#overLine').textContent = '조각 3개를 놓을 자리가 없어요. 이어하기로 보드를 정리할까요?';
         $('#overRescue').disabled = stage.rescueUsed;
-        $('#ovOver').hidden = false;
+        if (stage.round) showEndlessSummary('보드가 가득 찼어요');
+        else $('#ovOver').hidden = false;
         speak('다시 분개해 보자!');
       }, 300);
     }
@@ -1225,26 +1300,34 @@
   }
 
   /* ───────── 스테이지 ───────── */
-  function startStage(cornerKey, stageNo) {
+  function startStage(cornerKey, stageNo, round = 0) {
     const st = D.STAGES[cornerKey][stageNo - 1];
     if (!st || !validNickname(SAVE.nickname)) return;
     scope = st.scope;
     $('.journal-stamp')?.remove();
     $('#ovClear').hidden = true;
     $('#ovOver').hidden = true;
+    $('#ovEndless').hidden = true;
     const profile = difficultyProfile(stageNo, SAVE.difficulty);
+    if (round) {
+      profile.fit /= 1 + round * .25;
+      profile.near = Math.min(.95 - profile.fit, profile.near + .08 * round);
+    }
+    const extraGoal = round ? 250 * (round - 1) : 0;
     const mission = specialMode(st) ? [] : buildMission(st);
     P = {
-      profile, rescueUsed: false,
+      profile, round, actions: 0, amountMatched: false, rescueUsed: false,
       options: st.mode === 'pick' ? shuffle([...new Set([...st.picks, ...st.decoys].map(option => option.label))]) : [],
-      targetScore: st.mode === 'pure' ? SPEED_GOAL : st.mode === 'hard' || !profile.points ? 0 : mission.length * 150 + profile.points,
+      targetScore: st.mode === 'pure' ? SPEED_GOAL + extraGoal : st.mode === 'hard' ? extraGoal :
+        (profile.points ? mission.length * 150 + profile.points : 0) + extraGoal,
       st: st, cornerKey: cornerKey, stageNo: stageNo,
       grid: emptyGrid(), obst: specialMode(st) ? new Set() : buildObstacles(stageNo),
       mission, tray: [], earned: 0, penalty: 0, combo: 0, comboMoves: 0, clears: 0, placed: 0, settling: false,
       history: [], over: false, done: false, startedAt: Date.now()
     };
     $('#itemRescue').disabled = false;
-    SAVE.last = { corner: cornerKey, stage: stageNo }; save();
+    if (!round) SAVE.last = { corner: cornerKey, stage: stageNo };
+    save();
     clearTimeout(tipTimer);
     $('#placementTip').hidden = true;
     boardEl.classList.remove('placement-shake');
@@ -1279,13 +1362,17 @@
     const room = Math.max(0, 40 - Math.max(0, filled - 8) * 2);
     const comboBonus = P.combo * 30;
     const lineBonus = P.clears > 0 ? 300 : 0;
-    const total = Math.max(0, 500 + P.earned - P.penalty + speed + room + comboBonus + lineBonus);
+    const rawTotal = Math.max(0, 500 + P.earned - P.penalty + speed + room + comboBonus + lineBonus);
+    const total = P.round ? Math.round(rawTotal * endlessMultiplier(P.round)) : rawTotal;
     const stars = isSpeed ? (emptyBonus || elapsed <= 30 ? 3 : elapsed <= 50 ? 2 : 1) :
       total >= 1100 ? 3 : total >= 750 ? 2 : 1;
     const gems = 5 + (stars - 1) * 2 + emptyBonus;
     const id = P.st.id;
-    SAVE.stars[id] = Math.max(SAVE.stars[id] || 0, stars);
-    SAVE.best = Math.max(SAVE.best, total);
+    if (P.round) {
+      SAVE.endlessNext++;
+      endlessRun.clears++;
+    } else SAVE.stars[id] = Math.max(SAVE.stars[id] || 0, stars);
+    bankScore(total);
     SAVE.scores.push({ score: total, id: id, at: Date.now() });
     SAVE.scores.sort((a, b) => b.score - a.score);
     SAVE.scores = SAVE.scores.slice(0, 20);
@@ -1296,10 +1383,16 @@
     $('#clearTitle').textContent = isSpeed ? '⚡ 스피드 블라스트 완료!' :
       P.st.mode === 'hard' ? '🔥 목표 금액 완성!' : stars === 3 ? '완벽한 분개!' : '분개 완성!';
     $('#clearScore').textContent = won(total);
+    $('#clearTotal').textContent = '내 누적 ' + won(SAVE.total) + '점';
+    const completed = Object.values(D.STAGES).flat().every(stage => SAVE.stars[stage.id]);
+    $('#ovClear [data-ov="next"]').textContent = P.round ? '무한 다음 판 ▶' :
+      completed ? '무한 챌린지 도전' : '다음 단계 ▶';
     $('#clearBreakdown').innerHTML =
       '<span>기본 500</span><span>블록 ' + won(P.earned) + '</span>' + (P.penalty ? '<span>실수 −' + won(P.penalty) + '</span>' : '') + '<span>속도 +' + won(speed) + '</span>' +
       '<span>여유 +' + won(room) + '</span><span>콤보 +' + won(comboBonus) + '</span>' +
       (lineBonus ? '<span>줄터짐 +300</span>' : '') + '<span>💎 +' + gems + '</span>';
+    if (P.round) $('#clearBreakdown').insertAdjacentHTML('beforeend',
+      '<span>무한 ' + P.round + '회차 · ×' + endlessMultiplier(P.round).toFixed(2) + '</span>');
     if (P.st.mode === 'hard') $('#clearBreakdown').insertAdjacentHTML('beforeend', '<span>🔥 하드모드</span>');
     if (isSpeed) $('#clearBreakdown').insertAdjacentHTML('beforeend',
       '<span>' + elapsed.toFixed(1) + '초</span>' + (emptyBonus ? '<span>보드 비우기 💎 +3</span>' : ''));
@@ -1556,16 +1649,26 @@
   /* ───────── 화면: 홈 · 실시간 랭킹 ───────── */
   /* 혼자서도 겨룰 수 있는 '게임 친구' 기준 점수 (친구들 실제 기록은 각자 기기에 쌓인다) */
   function queueRank() {
-    board?.schedule({ nickname: SAVE.nickname, best: SAVE.best || 0,
-      cleared: Object.keys(SAVE.stars).length, combo: SAVE.bestCombo || 0 });
+    for (const event of SAVE.outbox) board.schedule(event);
   }
 
+  window.addEventListener('blast-score-ack', event => {
+    const name = event.detail.nickname;
+    const current = name === SAVE.nickname;
+    const profile = current ? SAVE : loadProfile(name);
+    profile.outbox = profile.outbox.filter(round => round.id !== event.detail.id);
+    if (board.validScore(event.detail.total)) profile.total = Math.max(profile.total, event.detail.total);
+    if (current) save();
+    else {
+      try { localStorage.setItem(profileKey(name), JSON.stringify(profile)); } catch {}
+    }
+  });
+
   function rankView() {
-    const remote = board?.view() || { mode: 'local', entries: [], lastAt: null };
-    if (remote.mode === 'online') return { ...remote,
-      entries: [...remote.entries].sort((a, b) => b.best_score - a.best_score) };
-    return { ...remote, entries: SAVE.nickname ? [{ nickname: SAVE.nickname, best_score: SAVE.best || 0,
-      cleared_stages: Object.keys(SAVE.stars).length, best_combo: SAVE.bestCombo || 0 }] : [] };
+    const remote = board.view();
+    if (remote.mode === 'online') return remote;
+    return { ...remote, entries: SAVE.nickname ? [{ nickname: SAVE.nickname, total_score: SAVE.total,
+      best_stage: SAVE.best, cleared_stages: Object.keys(SAVE.stars).length, best_combo: SAVE.bestCombo || 0 }] : [] };
   }
 
   function rankRow(row, i, compact) {
@@ -1581,30 +1684,37 @@
     name.title = name.textContent;
     const score = document.createElement('b');
     score.className = compact ? 'rc-sc' : 'sc';
-    score.textContent = won(row.best_score) + (compact ? '' : '점');
+    score.textContent = won(row.total_score) + (compact ? '' : '점');
     el.append(no, name, score);
+    if (!compact) {
+      const detail = document.createElement('small');
+      detail.className = 'rank-detail';
+      detail.textContent = '한 판 최고 ' + won(row.best_stage) + '점 · ' +
+        (row.cleared_stages || 0) + '단계 · 콤보 ' + (row.best_combo || 0);
+      el.append(detail);
+    }
     return el;
   }
 
   function mineLabel(view) {
     const rank = view.entries.findIndex(row => row.nickname === SAVE.nickname);
-    if (rank >= 0) return SAVE.nickname + ' · ' + (rank + 1) + '위 · ' + won(view.entries[rank].best_score) + '점';
-    return SAVE.nickname + ' · ' + (view.entries.length >= 20 ? '20위권 밖 또는 미등록' : '순위 집계 전') + ' · ' + won(SAVE.best || 0) + '점';
+    if (rank >= 0) return SAVE.nickname + ' · ' + (rank + 1) + '위 · ' + won(view.entries[rank].total_score) + '점';
+    return SAVE.nickname + ' · ' + (view.entries.length >= 20 ? '20위권 밖 또는 미등록' : '순위 집계 전') + ' · ' + won(SAVE.total) + '점';
   }
 
   function rankGap(view = rankView()) {
     const ownIndex = view.entries.findIndex(row => row.nickname === SAVE.nickname);
     const myRank = ownIndex < 0 ? null : ownIndex + 1;
-    const ownScore = ownIndex < 0 ? SAVE.best || 0 : view.entries[ownIndex].best_score;
+    const ownScore = ownIndex < 0 ? SAVE.total : view.entries[ownIndex].total_score;
     const above = ownIndex > 0 ? view.entries[ownIndex - 1] :
       ownIndex < 0 && view.entries.length >= 20 ? view.entries[19] : null;
-    const difference = above ? above.best_score - ownScore : null;
+    const difference = above ? above.total_score - ownScore : null;
     const hasGap = ownIndex > 0 || difference > 0;
     const gap = hasGap ? difference : null;
     const aboveName = hasGap ? above.nickname : null;
     const score = gap === null ? '' : won(gap) + '점';
     const fallback = mineLabel(view);
-    const record = ' · 내 기록 ' + won(ownScore) + '점';
+    const record = ' · 내 누적 ' + won(ownScore) + '점';
     const prefix = ownIndex === 0 ? '👑 현재 1위!' :
       ownIndex > 0 ? '바로 위 ' + aboveName + '님까지 ' :
       hasGap ? fallback + ' · 20위 ' + aboveName + '님까지 ' : fallback;
@@ -1647,7 +1757,11 @@
     const mine = document.createElement('div');
     mine.className = 'rc-me';
     renderOwnRank(mine, view, true);
-    host.replaceChildren(head, list, mine);
+    const cumulative = document.createElement('div');
+    cumulative.className = 'rank-own-total';
+    cumulative.textContent = '내 누적 ' + won(Math.max(SAVE.total,
+      view.entries.find(row => row.nickname === SAVE.nickname)?.total_score || 0)) + '점';
+    host.replaceChildren(head, list, mine, cumulative);
   }
 
   function renderBoards() {
@@ -1680,12 +1794,19 @@
     const name = cleanNickname(value);
     if (!validNickname(name)) return false;
     const first = !validNickname(SAVE.nickname);
-    SAVE.nickname = name;
+    if (name !== SAVE.nickname) {
+      save();
+      if (CH?.tick) clearInterval(CH.tick);
+      CH = null;
+      P = null;
+      endlessRun = null;
+      SAVE = loadProfile(name, readSave(profileKey(name)), readSave(deviceKey));
+    }
     save();
     closeNickname();
     queueRank();
     if (first) { renderHome(); show('screen-home'); }
-    else renderBoards();
+    else { renderHome(); renderBoards(); }
     return true;
   }
   nicknameInput.addEventListener('input', event => {
@@ -1993,10 +2114,9 @@
     if (correct) {
       const score = 100 + left * 20;
       const gems = 1 + (left >= 10 ? 1 : 0) + (left >= 13 ? 1 : 0);
-      P && ((P.earned += score));
+      if (P && !P.done) { P.earned += score; P.actions++; }
       SAVE.gems += gems;
-      SAVE.best = Math.max(SAVE.best, score);
-      save(); paintGems(); queueRank();
+      save(); paintGems();
       $('#chGems').textContent = SAVE.gems;
       res.className = 'ch-result ok';
       res.innerHTML = '🎉 정답! +' + won(score) + '점 · 💎 +' + gems + ' (남은 ' + left + '초 보너스)<br><b>' + answerText() + '</b>' + (CH.explain ? '<br>' + CH.explain : '');
@@ -2094,22 +2214,38 @@
     if (!ov) return;
     const k = ov.dataset.ov;
     const which = ov.closest('.overlay').id;
+    if (which === 'ovEndless') {
+      $('#ovEndless').hidden = true;
+      if (k === 'quit') {
+        P.done = true;
+        endlessRun = null;
+        renderHome();
+        show('screen-home');
+      } else if (P.over) $('#ovOver').hidden = false;
+      return;
+    }
     if (which === 'ovClear') {
       $('#ovClear').hidden = true;
       if (k === 'next') {
+        if (P.round || Object.values(D.STAGES).flat().every(stage => SAVE.stars[stage.id])) {
+          startEndless(); return;
+        }
         const st = P.st;
         const next = D.STAGES[P.cornerKey].find(s => s.stage > st.stage && s.scope === st.scope);
         if (next) startStage(P.cornerKey, next.stage);
         else { openStages(P.cornerKey); toast('코너 완주! 다른 코너에 도전해요'); }
-      } else if (k === 'retry') startStage(P.cornerKey, P.stageNo);
+      } else if (k === 'retry') { if (P.round) startEndless(); else startStage(P.cornerKey, P.stageNo); }
       else if (k === 'chal') openChallenge();
     } else if (which === 'ovOver') {
       if (k === 'rescue') { rescueLine(); return; }
+      if (k === 'continue' && SAVE.gems < 5) { toast('보석이 모자라요 (필요 💎5)'); return; }
       $('#ovOver').hidden = true;
-      if (k === 'retry') startStage(P.cornerKey, P.stageNo);
-      else if (k === 'quit') openStages(P.cornerKey);
+      if (k === 'retry') startStage(P.cornerKey, P.stageNo, P.round);
+      else if (k === 'quit') {
+        if (P.round) showEndlessSummary('이번 판을 마칠까요?');
+        else openStages(P.cornerKey);
+      }
       else if (k === 'continue') {
-        if (SAVE.gems < 5) { toast('보석이 모자라요 (필요 💎5)'); return; }
         addGems(-5);
         [6, 7].forEach((r) => { for (let c = 0; c < N; c++) { const i = idx(r, c); if (P.grid[i] && !P.grid[i].sealed) P.grid[i] = null; } });
         let rm = 0; P.obst.forEach((i) => { if (rm < 4) { P.obst.delete(i); rm++; } });
@@ -2148,6 +2284,7 @@
   $('#challengeScope').addEventListener('change', event => { scope = event.target.value; openChallenge(); });
   $('#itemRescue').addEventListener('click', rescueLine);
 
+  $('#btnEndless').addEventListener('click', () => { endlessRun = null; startEndless(); });
   $('#btnPlay').addEventListener('click', () => {
     const last = SAVE.last || { corner: 'inv', stage: 1 };
     const resume = D.STAGES[last.corner].find(s => s.stage === last.stage && s.scope === scope);
@@ -2164,7 +2301,7 @@
   $('#btnRank').addEventListener('click', () => { renderRank(); show('screen-rank'); });
   $('#btnBook').addEventListener('click', () => { renderBook(''); show('screen-book'); });
   $('#bookSearch').addEventListener('input', (e) => renderBook(e.target.value));
-  $('#playExit').addEventListener('click', () => { if (P) P.done = true; show('screen-stages'); openStages(SAVE.last.corner); });
+  $('#playExit').addEventListener('click', () => { if (P?.round) { showEndlessSummary('잠깐 쉬어 갈까요?'); return; } if (P) P.done = true; show('screen-stages'); openStages(SAVE.last.corner); });
   $('#itemUndo').addEventListener('click', () => useItem('undo'));
   $('#itemClean').addEventListener('click', () => useItem('clean'));
   $('#itemHint').addEventListener('click', () => useItem('hint'));
@@ -2178,7 +2315,7 @@
   }
   if (SOUND.setOnTrack) SOUND.setOnTrack(paintTrack);
   paintTrack();
-  if (validNickname(SAVE.nickname)) { renderHome(); closeNickname(); show('screen-home'); }
+  if (validNickname(SAVE.nickname)) { queueRank(); renderHome(); closeNickname(); show('screen-home'); }
   else openNickname(false);
   paintGems();
   SOUND.set(SAVE.music !== false);
