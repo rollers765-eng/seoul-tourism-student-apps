@@ -3363,7 +3363,7 @@ tbody tr:hover {
                   <div class="card-header">
                     <div>
                       <h2 class="card-title">⓪ 3단계 AI 산출물 만들기 — 프롬프트 복사</h2>
-                      <p class="card-sub">STEP 1~4에서 쓴 내용이 자동으로 들어갑니다. 제미나이 새 대화를 열고 1 → 2 → 3 순서로 붙여넣으세요.</p>
+                      <p class="card-sub">STEP 1~4에서 쓴 내용이 프롬프트에 자동으로 들어갑니다. 1단계 이미지를 먼저 만든 뒤 2·3단계를 진행하세요.</p>
                       <p class="field-hint" style="margin: 4px 0 0;">AI와 나눈 대화 내용은 프롬프트에 포함되지 않습니다.</p>
                     </div>
                     <span class="badge">자동 결합 프롬프트</span>
@@ -3379,7 +3379,7 @@ tbody tr:hover {
                           <button type="button" class="btn btn-primary btn-sm" data-prompt-copy="1">1단계 복사</button>
                         </div>
                       </div>
-                      <p class="v16-prompt-desc">캔바 AI·제미나이용 1장 구성 텍스트와 이미지 생성용 영문 프롬프트를 함께 만들어 줍니다.</p>
+                      <p class="v16-prompt-desc">1단계 복사를 눌러 제미나이의 ‘이미지 만들기’ 또는 Canva AI에 붙여넣으세요. 패들렛·인스타그램에 올릴 세로형 4:5 인포그래픽 한 장을 요청합니다.</p>
                       <details class="v16-prompt-details">
                         <summary>프롬프트 미리보기 펼치기 / 접기</summary>
                         <pre id="v16-prompt-preview-1" class="v16-prompt-pre"></pre>
@@ -8024,28 +8024,36 @@ tbody tr:hover {
 
       var v16PromptRefreshTimer = null;
 
-      /** STEP 1~4 보고서 항목과 팀 정보를 모아 프롬프트용 문맥 문자열을 만듭니다(aiChat 제외). */
-      function buildReportContext() {
+      /** STEP 1~4 보고서와 팀 정보를 모읍니다. 공개 게시물용 문맥에서는 팀원 이름을 생략합니다. */
+      function buildReportContext(includeMemberNames) {
         var t = state.team || {};
         var r = state.report || {};
         var isTwo = t.teamType === '2인';
-        var compName = String(r.companyName || t.teamName || '').trim() || '(아직 작성하지 않음)';
-        var teamName = String(t.teamName || r.companyName || '').trim() || '(아직 작성하지 않음)';
+        var compName = reportValue('companyName') || String(t.teamName || '').trim() || '(아직 작성하지 않음)';
+        var teamName = String(t.teamName || '').trim() || compName;
         var teamType = isTwo ? '2인 팀' : '1인 팀';
         var members = '대표 ' + (t.leaderName || '(미확인)');
         if (isTwo) members += ' / 팀원 ' + (t.memberName || '(미배정)');
 
+        function reportValue(key) {
+          var input = fieldInputs[key];
+          var value = state.dirtyFields[key] && input ? input.value : r[key];
+          return String(value == null ? '' : value).trim();
+        }
+
         function valOf(key) {
-          var v = String(r[key] === undefined || r[key] === null ? '' : r[key]).trim();
-          return v ? v : '(아직 작성하지 않음)';
+          return reportValue(key) || '(아직 작성하지 않음)';
         }
 
         var lines = [
           '[우리 팀 기본 정보]',
           '- 회사명: ' + compName,
           '- 팀명: ' + teamName,
-          '- 팀 형태: ' + teamType,
-          '- 창업멤버: ' + members,
+          '- 팀 형태: ' + teamType
+        ];
+        if (includeMemberNames !== false) lines.push('- 창업멤버: ' + members);
+
+        return lines.concat([
           '',
           '[STEP 1. 회사 정체성 및 로고]',
           '- 회사명(=팀명): ' + valOf('companyName'),
@@ -8074,36 +8082,28 @@ tbody tr:hover {
           '- 창업멤버 역할: ' + (isTwo ? valOf('roleMember') : '(1인 팀으로 해당 없음)'),
           '- 참고 출처: ' + valOf('sources'),
           '- AI 활용 내용: ' + valOf('aiUsage')
-        ];
-        return lines.join('\n');
+        ]).join('\n');
       }
 
-      /** 1단계: 제품/서비스 설명 인포그래픽 1장 제작 프롬프트를 생성합니다. */
-      function buildPromptInfographic(ctx) {
+      /** 1단계: 세로형 게시물 이미지 한 장을 직접 생성하는 프롬프트를 만듭니다. */
+      function buildPromptInfographic() {
         return [
-          '너는 고등학생의 창업 아이디어 발표 자료를 돕는 디자인 코치야.',
-          '아래 창업 보고서 내용을 바탕으로 우리 제품·서비스를 한눈에 설명하는 1장짜리 인포그래픽 기획안과 이미지 생성 프롬프트를 만들어 줘.',
-          '',
-          '[작성 규칙]',
-          '1. 보고서에 없는 수치, 가짜 로고, 수상 실적, 허위 통계는 절대 만들어 넣지 마.',
-          '2. 아래 (a)와 (b) 두 부분으로 나누어 출력해 줘.',
-          '',
-          '(a) 캔바 AI·제미나이에 바로 붙여넣을 1장 구성 텍스트 (글자 수 제한 엄수)',
-          '- 제목: 15자 이내',
-          '- 한 줄 카피: 25자 이내',
-          '- 문제 → 해결: 35자 이내',
-          '- 핵심 기능 3개: 각 20자 이내',
-          '- SWOT 요약(S/W/O/T): 각 15자 이내',
-          '- 마케팅 4P 요약(제품/가격/유통/홍보): 각 20자 이내',
-          '- 핵심 타깃 고객: 20자 이내',
-          '- 기대 효과: 30자 이내',
-          '',
-          '(b) 이미지 생성용 영문 프롬프트',
-          '- 깔끔하고 현대적인 16:9 또는 4:5 인포그래픽 스타일로 영문 프롬프트를 작성해 줘.',
-          '- 이미지 생성 AI에서 한글이 깨질 수 있으므로, 이미지 안에는 아이콘·도표·제품 일러스트 위주로 배치하고 텍스트 영역은 비워 두거나 최소한의 영문 키워드만 넣도록 지시해 줘.',
-          '',
-          '=== 아래는 우리 팀의 창업 보고서 내용이야 ===',
-          ctx
+          "아래 창업 보고서를 읽고 우리 제품·서비스를 한눈에 이해할 수 있는 한국어 인포그래픽 최종 이미지 1장을 지금 생성해 줘. 패들렛과 인스타그램 피드에 바로 올릴 게시물 이미지야. 결과는 이미지 1장으로만 출력하고, 구성안·설명문·별도의 이미지 생성 프롬프트는 출력하지 마.",
+          "",
+          "[화면과 배치]",
+          "- 세로형 4:5(가로 1080 × 세로 1350px 기준). 여러 장의 카드뉴스나 휴대폰 목업 없이 게시물 한 장으로 완성해 줘.",
+          "- 상단에는 회사명과 제품·서비스명을 크게 표시하고, 고객에게 제공하는 핵심 가치를 한 줄로 보여 줘.",
+          "- 중앙에는 고객의 문제 → 우리 해결책을 짧은 문장과 중심 일러스트로 표현해 줘. 제품이면 실제로 쓰이는 장면을, 서비스라면 고객이 이용하는 상황이나 과정을 그려 줘.",
+          "- 하단에는 핵심 기능 또는 차별점 2~3개를 아이콘과 짧은 문구로 정리해 줘. 보고서에 근거가 있으면 핵심 고객과 기대 효과를 한 줄씩 넣어 줘.",
+          "- 스마트폰에서 읽기 쉽게 큰 한글 제목, 짧은 문장, 충분한 바깥 여백, 선명한 명암 대비를 사용해 줘. 제품 분위기에 어울리는 색 2~3개와 통일된 아이콘을 쓰고 긴 문단과 빽빽한 표는 피하자.",
+          "",
+          "[보고서 반영 기준]",
+          "- STEP 1~4를 모두 읽고 고객에게 필요한 내용만 골라 써 줘. SWOT과 마케팅 4P는 강점·차별점·이용 방법을 고르는 근거로 쓰고, SWOT·4P 표나 역할 분담·AI 활용 기록을 이미지에 나열하지 마.",
+          "- 보고서에서 확인되는 사실만 써 줘. 가격·기능·수치·후기·수상 실적·로고를 지어내지 말고, 비어 있거나 확인되지 않는 내용은 생략해 줘. 로고 이미지가 제공되지 않았다면 회사명을 텍스트로만 표시해 줘.",
+          "- 제목과 문구는 자연스러운 한국어로 써 줘. 회사명과 제품명은 보고서 표기를 유지하고, 깨진 한글과 임의의 영문 장식 문구는 넣지 마. 실명·학번·연락처 등 개인정보는 게시물에 표시하지 마.",
+          "",
+          "=== 아래는 우리 팀의 창업 보고서 내용이야 ===",
+          buildReportContext(false)
         ].join('\n');
       }
 
@@ -8155,7 +8155,7 @@ tbody tr:hover {
         if (!p1 || !p2 || !p3) return;
 
         var ctx = buildReportContext();
-        var t1 = buildPromptInfographic(ctx);
+        var t1 = buildPromptInfographic();
         var t2 = buildPromptVideo(ctx);
         var t3 = buildPromptHtml(ctx);
 
@@ -8197,14 +8197,15 @@ tbody tr:hover {
       /** 지정 단계(1|2|3)의 프롬프트를 클립보드에 복사합니다(execCommand 폴백 포함). */
       function copyPromptStep(stepNum) {
         var n = Number(stepNum) || 1;
-        var ctx = buildReportContext();
-        var text = '';
-        if (n === 1) text = buildPromptInfographic(ctx);
-        else if (n === 2) text = buildPromptVideo(ctx);
-        else text = buildPromptHtml(ctx);
+        var text;
+        if (n === 1) text = buildPromptInfographic();
+        else if (n === 2) text = buildPromptVideo(buildReportContext());
+        else text = buildPromptHtml(buildReportContext());
 
         refreshPromptPreviews();
-        var successMsg = n + '단계 프롬프트를 복사했습니다. 제미나이에 붙여넣으세요.';
+        var successMsg = n === 1
+          ? '1단계 프롬프트를 복사했습니다. 제미나이 이미지 만들기 또는 Canva AI에 붙여넣으세요.'
+          : n + '단계 프롬프트를 복사했습니다. 제미나이에 붙여넣으세요.';
 
         function fallbackCopy() {
           var ta = null;
