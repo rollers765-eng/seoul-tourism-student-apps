@@ -3388,12 +3388,12 @@ tbody tr:hover {
 
                     <div class="v16-prompt-item">
                       <div class="v16-prompt-head">
-                        <h3 class="v16-prompt-title">2단계 · 15초 분량 짧은 설명 영상 제작 프롬프트</h3>
+                        <h3 class="v16-prompt-title">2단계 · 창업 아이템 3D 체험 게임 제작 프롬프트</h3>
                         <div class="v16-prompt-actions">
                           <button type="button" class="btn btn-primary btn-sm" data-prompt-copy="2">2단계 복사</button>
                         </div>
                       </div>
-                      <p class="v16-prompt-desc">0~3초 훅, 4~9초 문제·해결, 10~15초 브랜드·기대효과로 나눈 장면 표와 영문 영상 프롬프트를 만들어 줍니다.</p>
+                      <p class="v16-prompt-desc">2단계 복사를 눌러 제미나이 Canvas에 붙여넣으세요. 상품을 돌려 보거나 고객이 되어 서비스를 체험하는 HTML 게임을 만듭니다. 완성한 파일은 아래 HTML/코드 첨부에 올리세요.</p>
                       <details class="v16-prompt-details">
                         <summary>프롬프트 미리보기 펼치기 / 접기</summary>
                         <pre id="v16-prompt-preview-2" class="v16-prompt-pre"></pre>
@@ -3407,7 +3407,7 @@ tbody tr:hover {
                           <button type="button" class="btn btn-primary btn-sm" data-prompt-copy="3">3단계 복사</button>
                         </div>
                       </div>
-                      <p class="v16-prompt-desc">1단계 이미지와 2단계 영상을 반영해 외부 라이브러리 없는 단일 HTML 슬라이드(6~8장) 또는 1페이지 웹페이지를 만들어 줍니다.</p>
+                      <p class="v16-prompt-desc">1단계 인포그래픽과 2단계 3D 체험 게임을 반영한 HTML 발표 슬라이드(6~8장) 또는 1페이지 웹사이트를 만듭니다.</p>
                       <details class="v16-prompt-details">
                         <summary>프롬프트 미리보기 펼치기 / 접기</summary>
                         <pre id="v16-prompt-preview-3" class="v16-prompt-pre"></pre>
@@ -8109,24 +8109,26 @@ tbody tr:hover {
         ].join('\n');
       }
 
-      /** 2단계: 15초 분량 짧은 설명 영상 제작 프롬프트를 생성합니다. */
-      function buildPromptVideo(ctx) {
+      /** 2단계: 보고서에 근거한 HTML 3D 체험 게임 제작 프롬프트입니다. */
+      function buildPromptExperience() {
         return [
-          '너는 고등학생의 창업 아이템 홍보 영상을 기획하는 숏폼 영상 PD야.',
-          '아래 창업 보고서 내용을 바탕으로 딱 15초 분량의 짧은 제품·서비스 설명 영상 기획안과 영상 생성 프롬프트를 만들어 줘.',
-          '',
-          '[작성 규칙]',
-          '1. 전체 길이는 반드시 15초 이내로 맞추고, 내레이션과 자막은 15초 안에 자연스럽게 읽을 수 있도록 짧게 제한해 줘.',
-          '2. 보고서에 없는 사실, 과장된 수치, 가짜 후기는 절대 넣지 마.',
-          '3. 15초를 아래 3~4개 장면으로 나누어 [시간 | 화면 구성 | 화면 자막(15자 이내) | 내레이션(25자 이내)] 표로 정리해 줘.',
-          ' - 0~3초: 시선을 끄는 훅(Hook)',
-          ' - 4~9초: 고객의 문제 상황과 우리 제품·서비스의 해결 방식',
-          ' - 10~15초: 브랜드(회사명) 강조와 기대 효과 마무리',
-          '4. 이어서 제미나이·캔바 등 이미지→영상(Image-to-Video) 도구에 바로 넣을 수 있는 장면별 영문 프롬프트를 작성해 줘.',
-          ' - 각 영문 프롬프트에는 카메라 무빙(예: slow zoom-in, smooth pan)과 자막이 들어갈 여백 위치(예: clean lower-third space for subtitles)를 포함해 줘.',
-          '',
-          '=== 아래는 우리 팀의 창업 보고서 내용이야 ===',
-          ctx
+          "아래 창업 보고서 STEP 1~4를 읽고, 발표를 보는 사람이 고객이 되어 우리 상품이나 서비스를 직접 체험하는 짧은 3D 게임을 만들어 줘. Gemini Canvas에서 곧바로 실행·미리보기할 수 있는 완성 코드로 작성하고, 저장할 파일 이름은 startup-experience.html로 해 줘.",
+          "",
+          "[체험 흐름]",
+          "- 시작 화면에 보고서의 상품·서비스명을 띄어쓰기와 영문 대소문자까지 그대로 표시하고, 회사명과 창업 분야를 짧게 보여 줘. 상품명이 없다면 보고서에 나온 제품·서비스 유형을 제목으로 써 줘.",
+          "- 고객의 불편 → 직접 조작해 해결 → 달라진 결과가 이어지는 장면 3개를 만들어 줘. 조작은 한두 가지로 단순하게 하고, 사람이 30~60초 정도면 체험을 마칠 수 있게 해 줘. 시간 제한은 두지 마.",
+          "- 제품형은 재료·형태·구성이 드러나는 간단한 3D 모형을 만들고, 돌려 보기나 부품·재료 선택 등 핵심 기능을 확인하는 미션을 넣어 줘. 서비스형은 실제 고객이 방문하거나 이용하는 공간을 만들고, 고객 행동이나 진행 순서를 선택하면 결과가 화면에서 달라지게 해 줘. 앱이나 디지털 서비스는 보고서에 있는 대표 화면과 고객이 얻는 결과를 3D 공간 안에서 체험하게 해 줘.",
+          "- ‘직접 체험’과 ‘자동 시연’ 버튼을 제공해 줘. 자동 시연은 같은 장면과 핵심 조작을 약 15~25초 동안 보여 줘. 짧은 한글 자막으로 상품 형태와 서비스 이용 방법을 설명하고, 시연을 멈추거나 처음부터 다시 할 수 있게 해 줘.",
+          "- 마지막에는 체험으로 확인한 차별점과 보고서의 기대 효과를 한 문장씩 보여 줘. 가격이나 구매·예약 방식은 보고서에 구체적으로 있을 때만 넣고, 아직 계획 단계인 내용은 계획으로 표시해 줘.",
+          "",
+          "[코드 구현 조건]",
+          "- HTML·CSS·JavaScript를 한 파일에 넣고, CSS 3D의 perspective·rotate·translateZ와 기본 도형을 사용해 깊이감과 회전을 구현해 줘. 외부 3D 모델, 라이브러리, CDN, API, 이미지 파일 없이 실행되게 하고, HTML 파일은 200KB 이내로 작성해 줘.",
+          "- 아이패드와 스마트폰 터치, PC 마우스와 키보드로 조작할 수 있게 해 줘. 드래그를 쓰는 장면에는 터치·키보드로 누를 수 있는 방향 버튼을 함께 제공해 줘. 시작·시연·중지·다시 하기 버튼과 결과 변화가 실제로 동작해야 해.",
+          "- 보고서에 없는 상품명·기능·재료·가격·수치·후기·성과를 만들어 넣지 마. 외형이 기록되지 않았다면 개념 모형으로 표시하고, 개인정보는 화면에 넣지 마.",
+          "- 제작 설명 대신 <!doctype html>부터 </html>까지 완성된 코드 전체를 제공해 줘. Canvas에서 바로 실행하고, HTML 파일로 저장해 브라우저에서 다시 열 수 있어야 해.",
+          "",
+          "=== 아래는 우리 팀의 창업 보고서 내용이야 ===",
+          buildReportContext(false)
         ].join('\n');
       }
 
@@ -8134,14 +8136,14 @@ tbody tr:hover {
       function buildPromptHtml(ctx) {
         return [
           '너는 고등학생의 창업설명회 발표 자료와 회사 소개 웹페이지를 만드는 프론트엔드 디자이너야.',
-          '아래 창업 보고서 내용과 앞서 만든 1단계 인포그래픽 이미지, 2단계 15초 설명 영상을 함께 반영해서 완성도 높은 단일 HTML 파일을 만들어 줘.',
+          '아래 창업 보고서 내용과 앞서 만든 1단계 인포그래픽 이미지, 2단계 3D 체험 게임을 함께 반영해서 완성도 높은 단일 HTML 파일을 만들어 줘.',
           '',
           '[제작 조건]',
           '1. 6~8장 분량의 창업설명회 HTML 슬라이드(또는 스크롤형 1페이지 회사 소개 웹페이지) 중 발표에 가장 잘 어울리는 형태로 구성해 줘.',
           '2. 외부 라이브러리·CDN·외부 폰트 없이 순수 HTML/CSS/JavaScript 단일 파일 1개로 완성해 줘.',
           '3. 아이패드 가로 화면(1024×768 이상)을 기준으로 가독성 높게 만들고, 키보드 방향키와 터치 스와이프(또는 이전/다음 버튼)로 이동할 수 있게 해 줘.',
           '4. 우리 회사 분위기에 맞는 색상 팔레트와 폰트(시스템 고딕 계열) 가이드를 코드 상단 주석에 적어 줘.',
-          '5. 1단계 이미지 자리에는 [1단계 인포그래픽 이미지] 표시 박스를, 2단계 영상 자리에는 [2단계 영상 링크 또는 파일] 표시 박스를 넣어 두고, 학생이 나중에 파일이나 링크만 쉽게 교체할 수 있도록 주석으로 안내해 줘.',
+          '5. 1단계 이미지 자리에는 [1단계 인포그래픽 이미지] 표시 박스를 넣어 줘. 2단계 HTML 파일 경로 또는 게시 URL을 받으면 [3D 체험 게임 열기] 링크를 연결하고, 경로를 아직 받지 않았다면 학생이 링크를 추가할 위치를 주석과 화면 안내로 표시해 줘.',
           '6. 보고서에 없는 허위 수치나 가짜 수상 경력은 넣지 마.',
           '',
           '=== 아래는 우리 팀의 창업 보고서 내용이야 ===',
@@ -8158,7 +8160,7 @@ tbody tr:hover {
 
         var ctx = buildReportContext();
         var t1 = buildPromptInfographic();
-        var t2 = buildPromptVideo(ctx);
+        var t2 = buildPromptExperience();
         var t3 = buildPromptHtml(ctx);
 
         p1.textContent = t1;
@@ -8201,13 +8203,18 @@ tbody tr:hover {
         var n = Number(stepNum) || 1;
         var text;
         if (n === 1) text = buildPromptInfographic();
-        else if (n === 2) text = buildPromptVideo(buildReportContext());
+        else if (n === 2) text = buildPromptExperience();
         else text = buildPromptHtml(buildReportContext());
 
         refreshPromptPreviews();
-        var successMsg = n === 1
-          ? '1단계 프롬프트를 복사했습니다. 제미나이 이미지 만들기 또는 Canva AI에 붙여넣으세요.'
-          : n + '단계 프롬프트를 복사했습니다. 제미나이에 붙여넣으세요.';
+        var successMsg;
+        if (n === 1) {
+          successMsg = '1단계 프롬프트를 복사했습니다. 제미나이 이미지 만들기 또는 Canva AI에 붙여넣으세요.';
+        } else if (n === 2) {
+          successMsg = '2단계 프롬프트를 복사했습니다. 제미나이 Canvas에 붙여넣으세요.';
+        } else {
+          successMsg = '3단계 프롬프트를 복사했습니다. 제미나이에 붙여넣으세요.';
+        }
 
         function fallbackCopy() {
           var ta = null;
