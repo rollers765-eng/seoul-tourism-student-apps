@@ -18,14 +18,15 @@
 
   const validScore = n => Number.isSafeInteger(n) && n >= 0;
   function validRound(record) {
-    return typeof record?.nickname === 'string' && /^[가-힣A-Za-z0-9 ]{2,10}$/.test(record.nickname) &&
-      record.nickname.trim().replace(/ +/g, ' ') === record.nickname &&
-      !/시발|씨발|좆|병신|개새끼|벙어리/.test(record.nickname.replaceAll(' ', '')) &&
+    return window.BlastNickname.valid(record?.nickname) &&
       typeof record.id === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(record.id) &&
       [record.score, record.delta, record.actions, record.cleared, record.combo].every(validScore) &&
       record.delta > 0 && record.delta <= record.score && record.actions > 0 &&
       record.score <= 4000 + 270000 * record.actions && record.cleared <= 160 && record.combo <= 9;
   }
+
+  disk.queue = disk.queue.filter(validRound);
+  persist();
 
   function offline() {
     status = 'offline';

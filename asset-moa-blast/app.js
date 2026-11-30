@@ -9,10 +9,8 @@
 
   /* ───────── 저장 ───────── */
   const KEY = 'moaBlast.v1';
-  const BLOCKED_NAMES = ['시발', '씨발', '좆', '병신', '개새끼', '벙어리'];
-  const cleanNickname = (name) => String(name ?? '').normalize('NFC').trim().replace(/\s+/g, ' ');
-  const validNickname = (name) => typeof name === 'string' && /^[가-힣A-Za-z0-9 ]{2,10}$/.test(name) &&
-    !BLOCKED_NAMES.some((word) => name.replace(/ /g, '').includes(word));
+  const { clean: cleanNickname, valid: validNickname, isBlocked } = window.BlastNickname;
+  const nicknameBlockedMessage = '비속어나 부적절한 표현은 별명으로 쓸 수 없어요. 다른 별명을 정해 주세요.';
   const board = window.BlastBoard;
   const DEF = { nickname: '', bestCombo: 0, gems: 30, stars: {}, best: 0, wrong: [], last: { corner: 'inv', stage: 1 }, scores: [], music: true, queue: [], recent: [], lastQid: null };
   let SAVE;
@@ -1763,10 +1761,6 @@
     head.className = 'rc-head';
     head.textContent = view.mode === 'online' ? '● 실시간' : '이 기기 기록';
     head.classList.toggle('rank-local', view.mode !== 'online');
-    const edit = document.createElement('button');
-    edit.type = 'button'; edit.className = 'rank-edit'; edit.textContent = '✏️'; edit.setAttribute('aria-label', '별명 바꾸기');
-    edit.addEventListener('click', () => openNickname(true));
-    head.append(edit);
     const list = document.createElement('ol');
     list.className = 'rc-list';
     view.entries.slice(0, 5).forEach((row, i) => list.append(rankRow(row, i, true)));
@@ -1786,67 +1780,61 @@
   }
 
   const nicknameModal = $('#ovNickname'), nicknameInput = $('#nicknameInput');
-  let editingNickname = false, duplicate = '', nicknameFocus, filteredNickname = false;
-  function openNickname(edit) {
-    editingNickname = edit;
+  let duplicate = '', filteredNickname = false, blockedInput = false;
+
+  function openNickname() {
     duplicate = '';
     filteredNickname = false;
-    nicknameFocus = document.activeElement;
-    $('#nicknameTitle').textContent = edit ? '별명 바꾸기' : '반가워요! 별명을 정해 주세요';
-    $('#nicknameSave').textContent = edit ? '저장' : '시작하기';
-    $('#nicknameCancel').hidden = !edit;
+    blockedInput = false;
     $('#nicknameError').textContent = '';
-    nicknameInput.value = edit ? SAVE.nickname : '';
+    nicknameInput.value = '';
     $$('.screen').forEach(node => { node.inert = true; });
     nicknameModal.hidden = false;
     nicknameInput.focus();
   }
+
   function closeNickname() {
     nicknameModal.hidden = true;
     $$('.screen').forEach(node => { node.inert = false; });
-    if (editingNickname && nicknameFocus?.isConnected) nicknameFocus.focus();
   }
+
   function setNickname(value) {
+    if (validNickname(SAVE.nickname)) return false;
     const name = cleanNickname(value);
     if (!validNickname(name)) return false;
-    const first = !validNickname(SAVE.nickname);
-    if (name !== SAVE.nickname) {
-      save();
-      if (CH?.tick) clearInterval(CH.tick);
-      CH = null;
-      P = null;
-      endlessRun = null;
-      SAVE = loadProfile(name, readSave(profileKey(name)), readSave(deviceKey));
-    }
+    SAVE = loadProfile(name, readSave(profileKey(name)), readSave(deviceKey));
     save();
     closeNickname();
     queueRank();
-    if (first) { renderHome(); show('screen-home'); }
-    else { renderHome(); renderBoards(); }
+    renderHome();
+    show('screen-home');
     return true;
   }
+
   nicknameInput.addEventListener('input', event => {
     if (event.isComposing) return;
-    const filtered = nicknameInput.value.normalize('NFC').replace(/[^가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9 ]/g, '');
-    filteredNickname = filtered !== nicknameInput.value;
+    const raw = nicknameInput.value.normalize('NFC');
+    const filtered = raw.replace(/[^가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9 ]/g, '');
+    filteredNickname = filtered !== raw;
+    blockedInput = isBlocked(raw);
     if (filteredNickname) nicknameInput.value = filtered;
     duplicate = '';
     $('#nicknameError').textContent = filteredNickname ? '이모지·특수문자를 빼고 별명을 입력해 주세요.' : '';
   });
+
   $('#nicknameForm').addEventListener('submit', event => {
     event.preventDefault();
     const name = cleanNickname(nicknameInput.value), error = $('#nicknameError');
+    if (blockedInput || isBlocked(name)) { error.textContent = nicknameBlockedMessage; return; }
     if (filteredNickname) return;
-    if (BLOCKED_NAMES.some(word => name.replace(/ /g, '').includes(word))) { error.textContent = '다른 별명을 써 주세요'; return; }
     if (!validNickname(name)) { error.textContent = '한글·영문·숫자 2~10자로 입력해 주세요.'; return; }
-    if (name !== SAVE.nickname && rankView().entries.some(row => row.nickname === name) && duplicate !== name) {
+    if (rankView().entries.some(row => row.nickname === name) && duplicate !== name) {
       duplicate = name;
       error.textContent = '이미 누가 쓰는 별명이에요. 그래도 쓰면 점수가 한 줄로 합쳐져요.';
       return;
     }
     setNickname(name);
   });
-  $('#nicknameCancel').addEventListener('click', closeNickname);
 
   function renderCorners() {
     const host = $('#cornerList');
@@ -2206,10 +2194,7 @@
     info.className = 'section-desc';
     info.textContent = '마지막 갱신 ' + (view.lastAt ? new Date(view.lastAt).toLocaleTimeString('ko-KR', {hour12:false}) : '—') +
       ' · 별명과 점수만 서버에 저장돼요.';
-    const edit = document.createElement('button');
-    edit.type = 'button'; edit.className = 'ghost-btn'; edit.textContent = '별명 바꾸기';
-    edit.addEventListener('click', () => openNickname(true));
-    host.append(own, edit, info);
+    host.append(own, info);
   }
   function closeScreens() {}
 
@@ -2332,7 +2317,7 @@
   if (SOUND.setOnTrack) SOUND.setOnTrack(paintTrack);
   paintTrack();
   if (validNickname(SAVE.nickname)) { queueRank(); renderHome(); closeNickname(); show('screen-home'); }
-  else openNickname(false);
+  else openNickname();
   paintGems();
   SOUND.set(SAVE.music !== false);
   paintTrack();
