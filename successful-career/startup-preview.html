@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>학과별 창업 사례 미리보기 | 성공적인 직업생활</title>
+<style>
+:root{--bg:#faf9f6;--ink:#30291f;--accent:#a55725;--line:#e8e0d4;--soft:#f7f2eb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:break-word}
+a{color:#814016}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #a55725;outline-offset:3px}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.head{max-width:1100px;margin:auto;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.head img{display:block;width:min(230px,55vw);height:auto}
+.head a:last-child{white-space:nowrap}
+main{max-width:1100px;margin:auto;padding:20px 20px 40px}
+nav{display:flex;gap:8px;flex-wrap:wrap;color:#6f6559;font-size:14px}
+.back{display:inline-flex;align-items:center;min-height:44px;margin:8px 0;color:#704023;font-weight:700}
+.hero{padding:26px 0 10px}
+.eyebrow,.label{color:var(--accent);font-weight:800}
+.hero h1{font-size:clamp(31px,6vw,46px);line-height:1.2;margin:8px 0}
+.hero p{margin:6px 0}
+.badge{display:inline-block;background:#f3e5d8;color:#87431d;border-radius:99px;padding:4px 14px;font-weight:700;font-size:14px}
+section{margin:28px 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:11px 18px;border:0;border-radius:8px;background:var(--accent);color:#fff;font:inherit;font-weight:700;text-decoration:none;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+.btn:hover:not(:disabled){background:#87431d}
+.btn.ghost{background:#fff;color:#814016;border:1px solid #dcc6b2}
+.btn.ghost:hover:not(:disabled){background:var(--soft)}
+.note{padding:12px 16px;border-left:4px solid var(--accent);background:#f4ede5;border-radius:0 8px 8px 0;margin:22px 0 0;font-size:14.5px;color:var(--ink)}
+footer{border-top:1px solid var(--line);padding:22px 20px;color:#695f53}
+footer>div{max-width:1100px;margin:auto;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+
+/* 학과 탭 */
+.tabs{display:flex;gap:8px;margin:0 0 14px;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab-btn{flex:1 1 0;min-width:0;min-height:46px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;color:#704023;font:inherit;font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap;text-align:center}
+.tab-btn:hover:not([aria-selected="true"]){background:var(--soft);border-color:#dcc6b2}
+.tab-btn[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* 학과 한 줄 소개 */
+.dept-intro{margin:0 0 18px;padding:12px 16px;background:var(--soft);border:1px solid var(--line);border-radius:10px;color:#5b5247;font-size:15px}
+.dept-intro strong{color:var(--ink);margin-right:6px}
+
+/* 인포그래픽 카드 그리드 */
+.case-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
+.case-card{display:flex;flex-direction:column;min-width:0;height:100%;background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;overflow-wrap:anywhere}
+.case-card:hover{border-color:#dcc6b2;box-shadow:0 2px 10px #0000000d}
+.case-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.case-emoji{font-size:30px;line-height:1}
+.case-num{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 6px;border-radius:99px;background:#f3e5d8;color:#87431d;font-size:13px;font-weight:800;line-height:1}
+.case-title{margin:0 0 4px;font-size:19px;font-weight:800;line-height:1.35;color:var(--ink)}
+.case-concept{margin:0;font-size:15px;font-weight:700;line-height:1.5;color:var(--accent)}
+
+/* 상세 3행 */
+.case-meta{margin:14px 0 0;padding:14px 0 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.meta-row{display:grid;grid-template-columns:82px minmax(0,1fr);gap:4px 10px;align-items:baseline}
+.meta-row dt{margin:0;font-size:12.5px;font-weight:700;color:#8a7f72;line-height:1.5}
+.meta-row dd{margin:0;font-size:14.5px;color:#5b5247;line-height:1.55;min-width:0}
+
+/* 핵심 키워드 칩 */
+.case-tags{display:flex;flex-wrap:wrap;gap:6px;margin:auto 0 0;padding:16px 0 0;list-style:none}
+.case-tags li{margin:0;padding:3px 10px;background:var(--soft);border:1px solid var(--line);border-radius:99px;font-size:12.5px;font-weight:700;color:#704023;line-height:1.5}
+
+/* 하단 CTA 카드 */
+.cta-card{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:20px 0 0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.cta-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;justify-content:space-between}
+
+/* 아이패드 (768px 포함) */
+@media (max-width: 960px){
+  .case-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* 휴대폰 (390px 포함) */
+@media (max-width: 640px){
+  main{padding:16px 14px 36px}
+  .tabs{gap:6px}
+  .tab-btn{min-height:44px;padding:9px 8px;font-size:14px}
+  .case-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+  .case-card{padding:16px}
+  .meta-row{grid-template-columns:minmax(0,1fr);gap:2px}
+  .cta-card{padding:16px}
+  .cta-actions{flex-direction:column;align-items:stretch}
+  .cta-actions .btn{width:100%;white-space:normal;text-align:center}
+}
+</style>
+</head>
+<body>
+<header><div class="head">
+<a href="../business-finance/"><img src="../accounting-library/assets/school-signature.png" width="979" height="264" alt="서울관광고등학교"></a>
+<a href="../business-finance/">교과교실 ↗</a>
+</div></header>
+
+<main>
+<nav aria-label="현재 위치">
+<a href="../business-finance/">경영·금융 교과교실</a><span>›</span>
+<a href="./">성공적인직업생활</a><span>›</span>
+<a href="startup-idea.html">창업 아이디어 구현하기</a><span>›</span>
+<span aria-current="page">학과별 창업 사례 미리보기</span>
+</nav>
+<a class="back" href="startup-idea.html">← 수업 안내로 돌아가기</a>
+
+<div class="hero">
+<p class="eyebrow">2026학년도 2학기 · 성공적인 직업생활 · 2학년 1~4반</p>
+<h1>학과별 창업 사례 미리보기</h1>
+<p>보고서를 쓰기 전에, 우리 학과와 가까운 창업 아이템 5가지를 훑어보세요.</p>
+<span class="badge">아이디어 참고용 · 학과별 5가지 · 모두 15가지</span>
+</div>
+
+<section aria-label="학과별 창업 사례">
+<div class="tabs" role="tablist" aria-label="학과 선택">
+<button type="button" class="tab-btn" role="tab" id="tab-cafe" aria-selected="true" aria-controls="panel-cafe" data-dept="cafe">카페경영과</button>
+<button type="button" class="tab-btn" role="tab" id="tab-tour" aria-selected="false" aria-controls="panel-tour" data-dept="tour" tabindex="-1">관광서비스과</button>
+<button type="button" class="tab-btn" role="tab" id="tab-food" aria-selected="false" aria-controls="panel-food" data-dept="food" tabindex="-1">외식조리과</button>
+</div>
+
+<!-- 카페경영과 -->
+<div id="panel-cafe" role="tabpanel" aria-labelledby="tab-cafe">
+<p class="dept-intro"><strong>카페경영과</strong>커피와 음료, 디저트로 고객의 일상에 특별한 순간을 만드는 학과</p>
+<div class="case-grid">
+<article class="case-card">
+<div class="case-top"><span class="case-emoji" aria-hidden="true">🥤</span><span class="case-num">01</span></div>
+<h2 class="case-title">나만의 음료 공방</h2>
+<p class="case-concept">취향대로 재료를 조합하는 맞춤 음료</p>
+<dl class="case-meta">
+<div class="meta-row"><dt>타겟 고객</dt><dd>개성을 중시하는 10·20대</dd></div>
+<div class="meta-row"><dt>차별화 포인트</dt><dd>베이스·시럽·토핑 선택 및 나만의 레시피 카드 제공</dd></div>
+<div class="meta-row"><dt>수익 모델</dt><dd>맞춤 음료 판매 및 토핑 추가 요금</dd></div>
+</dl>
+<ul class="case-tags" aria-label="핵심 키워드"><li>맞춤형</li><li>음료 개발</li><li>취향 존중</li></ul>
+</article>
+
+<article class="case-card">
+<div class="case-top"><span class="case-emoji" aria-hidden="true">☕</span><span class="case-num">02</span></div>
+<h2 class="case-title">출근길 모닝컵</h2>
+<p class="case-concept">바쁜 아침을 위한 예약 픽업 카페</p>
+<dl class="case-meta">
+<div class="meta-row"><dt>타겟 고객</dt><dd>출근길 직장인과 대학생</dd></div>
+<div class="meta-row"><dt>차별화 포인트</dt><dd>사전 주문으로 대기 없는 커피 픽업 서비스</dd></div>
+<div class="meta-row"><dt>수익 모델</dt><dd>커피 판매 및 정기 구독권</dd></div>
+</dl>
+<ul class="case-tags" aria-label="핵심 키워드"><li>픽업</li><li>시간 절약</li><li>구독 경제</li></ul>
+</article>
+
+<article class="case-card">
+<div class="case-top"><span class="case-emoji" aria-hidden="true">🧁</span><span class="case-num">03</span></div>
+<h2 class="case-title">한입 디저트 상점</h2>
+<p class="case-concept">여러 맛을 즐기는 미니 디저트 박스</p>
+<dl class="case-meta">
+<div class="meta-row"><dt>타겟 고객</dt><dd>소량 구매를 원하는 고객</dd></div>
+<div class="meta-row"><dt>차별화 포인트</dt><dd>미니 휘낭시에·쿠키·마들렌을 골라 담는 구성</dd></div>
+<div class="meta-row"><dt>수익 모델</dt><dd>디저트 박스 및 선물 세트 판매</dd></div>
+</dl>
+<ul class="case-tags" aria-label="핵심 키워드"><li>소용량</li><li>디저트</li><li>선물</li></ul>
+</article>
+
+<article class="case-card">
+<div class="case-top"><span class="case-emoji" aria-hidden="true">🫘</span><span class="case-num">04</span></div>
+<h2 class="case-title">커피 향기 연구소</h2>
+<p class="case-concept">집에서도 즐기는 나만의 홈카페</p>
+<dl class="case-meta">
+<div class="meta-row"><dt>타겟 고객</dt><dd>홈카페 입문자</dd></div>
+<div class="meta-row"><dt>차별화 포인트</dt><dd>취향별 드립백과 초보자용 추출 가이드 제공</dd></div>
+<div class="meta-row"><dt>수익 모델</dt><dd>드립백 및 홈카페 체험 키트 판매</dd></div>
+</dl>
+<ul class="case-tags" aria-label="핵심 키워드"><li>원두</li><li>홈카페</li><li>체험</li></ul>
+</article>
+
+<article class="case-card">
+<div class="case-top"><span class="case-emoji" aria-hidden="true">🍵</span><span class="case-num">05</span></div>
+<h2 class="case-title">오늘의 티테라피</h2>
+<p class="case-concept">기분과 상황에 맞춰 추천하는 차</p>
+<dl class="case-meta">
+<div class="meta-row"><dt>타겟 고객</dt><dd>커피 대신 차를 찾는 고객</dd></div>
+<div class="meta-row"><dt>차별화 포인트</dt><dd>루이보스·캐모마일·히비스커스 블렌딩 추천</dd></div>
+<div class="meta-row"><dt>수익 모델</dt><dd>블렌딩 티 음료 및 티백 판매</dd></div>
+</dl>
+<ul class="case-tags" aria-label="핵심 키워드"><li>블렌딩</li><li>무카페인</li><li>휴식</li></ul>
+</article>
+</div>
+</div>
+
+<!-- 관광서비스과 -->
+<div id="panel-tour" role="tabpanel" aria-labelledby="tab-tour" hidden>
+<p class="dept-intro"><strong>관광서비스과</strong>여행과 서비스로 새로운 경험과 소중한 추억을 설계하는 학과</p>
+<div class="case-grid">
+<article class="case-card">
+<div class="case-top"><span class="case-emoji" aria-hidden="true">🗺️</span><span class="case-num">01</span></div>
+<h2 class="case-title">골목여행 큐레이터</h2>
+<p class="case-concept">숨겨진 동네 명소를 연결하는 여행 지도</p>
+<dl class="case-meta">
+<div class="meta-row"><dt>타겟 고객</dt><dd>국내외 개별 여행객</dd></div>
+<div class="meta-row"><dt>차별화 포인트</dt><dd>관심사와 이동 시간에 따른 맞춤 골목 코스</dd></div>
+<div class="meta-row"><dt>수익 모델</dt><dd>맞춤 여행 지도 및 코스 판매</dd></div>
+</dl>
+<ul class="case-tags" aria-label="핵심 키워드"><li>로컬 관광</li><li>여행 기획</li><li>맞춤 코스</li></ul>
+</article>
+
+<article class="case-card">
+<div class="case-top"><span class="case-emoji" aria-hidden="true">📸</span><span class="case-num">02</span></div>
+<h2 class="case-title">여행한컷 스튜디오</h2>
+<p class="case-concept">관광지에서 남기는 특별한 여행 사진</p>
+<dl class="case-meta">
+<div class="meta-row"><dt>타겟 고객</dt><dd>커플 및 친구 여행객</dd></div>
+<div class="meta-row"><dt>차별화 포인트</dt><dd>명소별 촬영 장소 안내와 감성 사진 보정</dd></div>
+<div class="meta-row"><dt>수익 모델</dt><dd>사진 촬영 및 디지털 앨범 판매</dd></div>
+</dl>
+<ul class="case-tags" aria-label="핵심 키워드"><li>관광 사진</li><li>추억</li><li>체험 서비스</li></ul>
+</article>
+
+<article class="case-card">
+<div class="case-top"><span class="case-emoji" aria-hidden="true">🧭</span><span class="case-num">03</span></div>
+<h2 class="case-title">서울 미션 탐험대</h2>
+<p class="case-concept">관광지를 돌아다니며 즐기는 미션 게임</p>
+<dl class="case-meta">
+<div class="meta-row"><dt>타겟 고객</dt><dd>가족 및 청소년 여행객</dd></div>
+<div class="meta-row"><dt>차별화 포인트</dt><dd>명소별 QR 퀴즈와 스탬프 수집형 관광 콘텐츠</dd></div>
+<div class="meta-row"><dt>수익 모델</dt><dd>미션 이용권 및 탐험 키트 판매</dd></div>
+</dl>
+<ul class="case-tags" aria-label="핵심 키워드"><li>게임형 관광</li><li>QR코드</li><li>미션</li></ul>
+</article>
+
+<article class="case-card">
+<div class="case-top"><span class="case-emoji" aria-hidden="true">🧳</span><span class="case-num">04</span></div>
+<h2 class="case-title">웰컴 서울 키트</h2>
+<p class="case-concept">외국인 여행객을 위한 한국 여행 준비물</p>
+<dl class="case-meta">
+<div class="meta-row"><dt>타겟 고객</dt><dd>한국 방문 외국인 관광객</dd></div>
+<div class="meta-row"><dt>차별화 포인트</dt><dd>다국어 생활 표현집과 교통·문화 안내 카드</dd></div>
+<div class="meta-row"><dt>수익 모델</dt><dd>여행 편의 키트 판매</dd></div>
+</dl>
+<ul class="case-tags" aria-label="핵심 키워드"><li>외국인 관광</li><li>다국어</li><li>여행 편의</li></ul>
+</article>
+
+<article class="case-card">
+<div class="case-top"><span class="case-emoji" aria-hidden="true">♿</span><span class="case-num">05</span></div>
+<h2 class="case-title">배리어프리 여행지도</h2>
+<p class="case-concept">이동이 편안한 관광 정보를 제공하는 지도</p>
+<dl class="case-meta">
+<div class="meta-row"><dt>타겟 고객</dt><dd>고령자 및 교통약자</dd></div>
+<div class="meta-row"><dt>차별화 포인트</dt><dd>경사로·엘리베이터·휴식 공간 직접 조사</dd></div>
+<div class="meta-row"><dt>수익 모델</dt><dd>맞춤 여행지도 및 관광 콘텐츠 제작</dd></div>
+</dl>
+<ul class="case-tags" aria-label="핵심 키워드"><li>무장애 관광</li><li>접근성</li><li>사회적 가치</li></ul>
+</article>
+</div>
+</div>
+
+<!-- 외식조리과 -->
+<div id="panel-food" role="tabpanel" aria-labelledby="tab-food" hidden>
+<p class="dept-intro"><strong>외식조리과</strong>식재료와 조리 기술로 맛있는 아이디어를 상품으로 만드는 학과</p>
+<div class="case-grid">
+<article class="case-card">
+<div class="case-top"><span class="case-emoji" aria-hidden="true">🍱</span><span class="case-num">01</span></div>
+<h2 class="case-title">든든한 한끼상자</h2>
+<p class="case-concept">간편하게 즐기는 균형 잡힌 도시락</p>
+<dl class="case-meta">
+<div class="meta-row"><dt>타겟 고객</dt><dd>직장인 및 1인 가구</dd></div>
+<div class="meta-row"><dt>차별화 포인트</dt><dd>닭다리살구이·잡곡밥·구운 채소의 식단 구성</dd></div>
+<div class="meta-row"><dt>수익 모델</dt><dd>도시락 판매 및 주간 정기 주문</dd></div>
+</dl>
+<ul class="case-tags" aria-label="핵심 키워드"><li>도시락</li><li>균형 식단</li><li>정기 배송</li></ul>
+</article>
+
+<article class="case-card">
+<div class="case-top"><span class="case-emoji" aria-hidden="true">🍙</span><span class="case-num">02</span></div>
+<h2 class="case-title">바삭 라이스볼</h2>
+<p class="case-concept">간편하게 먹는 한입 크기 쌀 요리</p>
+<dl class="case-meta">
+<div class="meta-row"><dt>타겟 고객</dt><dd>학생 및 간식 구매 고객</dd></div>
+<div class="meta-row"><dt>차별화 포인트</dt><dd>불고기·치즈·버섯을 넣은 구운 주먹밥</dd></div>
+<div class="meta-row"><dt>수익 모델</dt><dd>라이스볼 단품 및 모둠 세트 판매</dd></div>
+</dl>
+<ul class="case-tags" aria-label="핵심 키워드"><li>쌀 요리</li><li>핑거푸드</li><li>간편식</li></ul>
+</article>
+
+<article class="case-card">
+<div class="case-top"><span class="case-emoji" aria-hidden="true">🍝</span><span class="case-num">03</span></div>
+<h2 class="case-title">십분 파스타 키트</h2>
+<p class="case-concept">요리 초보도 쉽게 만드는 파스타</p>
+<dl class="case-meta">
+<div class="meta-row"><dt>타겟 고객</dt><dd>자취생 및 요리 초보자</dd></div>
+<div class="meta-row"><dt>차별화 포인트</dt><dd>토마토·버섯크림 소스와 손질 재료 소분 제공</dd></div>
+<div class="meta-row"><dt>수익 모델</dt><dd>파스타 밀키트 및 소스 판매</dd></div>
+</dl>
+<ul class="case-tags" aria-label="핵심 키워드"><li>밀키트</li><li>간편 조리</li><li>레시피</li></ul>
+</article>
+
+<article class="case-card">
+<div class="case-top"><span class="case-emoji" aria-hidden="true">🥢</span><span class="case-num">04</span></div>
+<h2 class="case-title">한상 반찬 공방</h2>
+<p class="case-concept">혼자서도 골고루 먹는 소포장 반찬</p>
+<dl class="case-meta">
+<div class="meta-row"><dt>타겟 고객</dt><dd>1인 가구 및 맞벌이 부부</dd></div>
+<div class="meta-row"><dt>차별화 포인트</dt><dd>메추리알장조림·감자채볶음·두부조림 소포장</dd></div>
+<div class="meta-row"><dt>수익 모델</dt><dd>반찬 단품 및 주간 반찬 세트 판매</dd></div>
+</dl>
+<ul class="case-tags" aria-label="핵심 키워드"><li>가정식</li><li>소포장</li><li>식생활</li></ul>
+</article>
+
+<article class="case-card">
+<div class="case-top"><span class="case-emoji" aria-hidden="true">🎉</span><span class="case-num">05</span></div>
+<h2 class="case-title">작은 파티 키친</h2>
+<p class="case-concept">소규모 모임을 위한 파티 음식</p>
+<dl class="case-meta">
+<div class="meta-row"><dt>타겟 고객</dt><dd>생일 및 소규모 모임 고객</dd></div>
+<div class="meta-row"><dt>차별화 포인트</dt><dd>미니 샌드위치·카나페·닭꼬치 맞춤 구성</dd></div>
+<div class="meta-row"><dt>수익 모델</dt><dd>예약제 파티 음식 박스 판매</dd></div>
+</dl>
+<ul class="case-tags" aria-label="핵심 키워드"><li>케이터링</li><li>파티 음식</li><li>예약제</li></ul>
+</article>
+</div>
+</div>
+
+<p class="note">※ 이 카드들은 아이디어를 넓히기 위한 예시입니다. 그대로 쓰지 말고, 우리 팀이 겪은 불편함과 관심사로 바꿔 보세요. 실제로 사업을 할 때는 영업신고·위생 기준 같은 준비가 더 필요합니다.</p>
+
+<div class="cta-card">
+<div class="cta-actions">
+<a class="btn ghost" href="startup-idea.html">← 수업 안내로 돌아가기</a>
+<a class="btn" href="startup-idea.html">이제 우리 팀 아이디어 정하러 가기 →</a>
+</div>
+</div>
+</section>
+</main>
+
+<footer>
+<div><span>서울관광고등학교 · 성공적인 직업생활</span><a href="./">← 자료실</a></div>
+</footer>
+
+<script>
+(function () {
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+  var validDepts = ['cafe', 'tour', 'food'];
+
+  function activateTab(dept, moveFocus, updateHash) {
+    if (validDepts.indexOf(dept) === -1) {
+      dept = 'cafe';
+    }
+    tabs.forEach(function (tab) {
+      var isSelected = tab.getAttribute('data-dept') === dept;
+      var panel = document.getElementById(tab.getAttribute('aria-controls'));
+      tab.setAttribute('aria-selected', String(isSelected));
+      tab.setAttribute('tabindex', isSelected ? '0' : '-1');
+      if (panel) {
+        panel.hidden = !isSelected;
+      }
+      if (isSelected && moveFocus) {
+        tab.focus();
+      }
+    });
+    if (updateHash) {
+      try {
+        history.replaceState(null, '', '#' + dept);
+      } catch (e) {}
+    }
+  }
+
+  tabs.forEach(function (tab, index) {
+    tab.addEventListener('click', function () {
+      activateTab(tab.getAttribute('data-dept'), false, true);
+    });
+    tab.addEventListener('keydown', function (event) {
+      var nextIndex = null;
+      if (event.key === 'ArrowRight') {
+        nextIndex = (index + 1) % tabs.length;
+      } else if (event.key === 'ArrowLeft') {
+        nextIndex = (index - 1 + tabs.length) % tabs.length;
+      } else if (event.key === 'Home') {
+        nextIndex = 0;
+      } else if (event.key === 'End') {
+        nextIndex = tabs.length - 1;
+      }
+      if (nextIndex !== null) {
+        event.preventDefault();
+        activateTab(tabs[nextIndex].getAttribute('data-dept'), true, true);
+      }
+    });
+  });
+
+  function syncFromHash() {
+    var hash = (window.location.hash || '').replace(/^#/, '');
+    activateTab(validDepts.indexOf(hash) !== -1 ? hash : 'cafe', false, false);
+  }
+
+  window.addEventListener('hashchange', syncFromHash);
+  syncFromHash();
+})();
+</script>
+</body>
+</html>
