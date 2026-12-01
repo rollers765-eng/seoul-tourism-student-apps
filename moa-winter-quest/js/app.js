@@ -217,21 +217,60 @@
       el('br', {}), el('button', { class: 'reset', onclick: resetAll }, '처음부터 다시 (별명·기록 초기화)')));
   }
 
+  // 마을 지도: 눈 쌓인 마을 배경 위에 단원별 집을 얹고, 집을 누르면 그 단원 문제로 들어간다.
+  const HOUSES = {
+    current: 'images/house-red.webp', inventory: 'images/house-blue.webp', investment: 'images/house-yellow.webp',
+    tangible: 'images/house-green.webp', intangible: 'images/house-purple.webp', liability: 'images/house-pink.webp',
+    capital: 'images/house-mint.webp',
+  };
+  // [단원, 집 x(%), 집이 놓이는 땅 y(%), 집 너비(%)]
+  const VILLAGE = [
+    ['current', 20, 71, 26], ['inventory', 79, 63, 25],
+    ['investment', 16, 55, 26], ['tangible', 77, 44, 25],
+    ['intangible', 18, 40, 26], ['liability', 78, 30, 25],
+    ['capital', 26, 15, 26],
+  ];
+  const zoneTarget = (zone) => (zonePaths(zone).length > 1 ? 'zone/' + zone : 'path/' + zonePaths(zone)[0].id);
+
   function townScreen() {
+    const left = H.dday(new Date());
     app.appendChild(bar('map', '🗺️ 마을 지도'));
-    app.appendChild(hero('어느 마을로 갈까?'));
-    const grid = el('div', { class: 'grid' });
-    ZONES.forEach(([zone, icon, name]) => {
+    app.appendChild(el('p', { class: 'vmap-tip' }, '집을 누르면 그 단원 문제를 풀러 들어가요. ⛄ 는 다 마친 집!'));
+    const map = el('div', { class: 'vmap' });
+    map.appendChild(el('img', { class: 'vmap-bg', src: 'images/village-map.webp', alt: '', decoding: 'async' }));
+    const next = H.nextQuest(QUESTS, state);
+    const here = next ? pathOf(next.id).zone : null;
+    VILLAGE.forEach(([zone, x, y, w]) => {
+      const info = ZONES.find((z) => z[0] === zone);
       const quests = zoneQuests(zone);
       const n = countDone(quests);
       const done = n === quests.length;
-      grid.appendChild(el('button', {
-        class: 'btn zone z-' + zone + (zone === 'first' ? ' wide' : '') + (done ? ' done' : ''),
-        onclick: () => go(zonePaths(zone).length > 1 ? 'zone/' + zone : 'path/' + zonePaths(zone)[0].id),
-      }, el('span', { class: 'icon' }, done ? '⛄' : icon), name, el('small', {}, `${n}/${quests.length}`),
-      done ? el('em', { class: 'stamp' }, '완료!') : null));
+      const cls = 'house' + (done ? ' done' : '') + (zone === here && !done ? ' next' : '');
+      map.appendChild(el('button', {
+        class: cls, style: `left:${x}%;top:${y}%;--w:${w}%`,
+        'aria-label': `${info[2]} ${n}/${quests.length}${done ? ' 완료' : ''}. 눌러서 들어가기`,
+        onclick: () => go(zoneTarget(zone)),
+      },
+        el('img', { src: HOUSES[zone], alt: '', decoding: 'async' }),
+        el('span', { class: 'sign' }, el('b', {}, (done ? '⛄ ' : '') + info[2]), el('small', {}, `${n}/${quests.length}`))));
     });
-    app.appendChild(grid);
+    // 시작점: 광장의 모아
+    const basics = zoneQuests('first');
+    const bn = countDone(basics);
+    map.appendChild(el('button', {
+      class: 'moa-spot' + (bn === basics.length ? ' done' : ''), style: 'left:55%;top:93%',
+      'aria-label': `모아의 첫걸음 ${bn}/${basics.length}. 눌러서 들어가기`,
+      onclick: () => go(zoneTarget('first')),
+    },
+      el('img', { src: MOA, alt: '' }),
+      el('span', { class: 'sign start-sign' }, el('b', {}, (bn === basics.length ? '⛄ ' : '') + '모아의 첫걸음'), el('small', {}, `${bn}/${basics.length}`))));
+    app.appendChild(map);
+    const all = countDone(QUESTS);
+    const track = el('span', {});
+    track.style.width = Math.round((all / QUESTS.length) * 100) + '%';
+    app.appendChild(el('div', { class: 'map-goal' },
+      el('div', {}, el('span', {}, `⛄ 눈사람 부품 ${all}/${QUESTS.length}`), el('span', {}, left ? '📅 ' + left : '📅 기말고사 끝!')),
+      el('div', { class: 'track' }, track)));
   }
 
   function rankingScreen() {
@@ -911,8 +950,10 @@
     const screen = SCREENS[name] || mapScreen;
     // 화면마다 배경음: 퀘스트를 푸는 화면(오답 다시 풀기 포함)은 퀘스트 곡, 나머지는 집 곡. 눈썰매 화면은 그 화면에서 정한다.
     if (screen !== sledScreen) audio.music(name === 'q' || name === 'fix' ? 'quest' : 'home');
-    ground.hidden = screen === mapScreen || screen === sledScreen || screen === snowballScreen;
+    // 놀이 화면(눈썰매·눈싸움)과 첫 화면, 마을 지도를 뺀 곳에는 아래쪽에 눈마을을 깐다.
+    ground.hidden = screen === mapScreen || screen === sledScreen || screen === snowballScreen || screen === townScreen;
     document.getElementById('phone').classList.toggle('home', screen === mapScreen);
+    document.getElementById('phone').classList.toggle('town', screen === townScreen);
     screen(arg);
     nameGate();
     window.scrollTo(0, 0);

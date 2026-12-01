@@ -239,3 +239,30 @@ body{font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun 
 .fix-note{font-size:12.5px;font-weight:700;color:#51627e;text-align:center}
 .wrong-saved{background:#ffe9d6;color:#8a4b12}
 .fix-caption{text-align:center;font-size:13px;font-weight:900;color:#18285c;margin:-6px 0 0}
+
+/* 눈 쌓인 마을 지도: 배경 그림 위에 단원별 집을 얹는다 */
+#phone.town #app{padding-bottom:24px}
+.vmap{position:relative;width:100%;margin:0;aspect-ratio:900/1350;overflow:hidden;background:#dcebfb;border-radius:0 0 26px 26px}
+.vmap-bg{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:fill;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.vmap-tip{margin:0 14px 7px;padding:7px 10px;text-align:center;font-size:12.5px;font-weight:800;color:#23327e;background:rgba(255,255,255,.8);border-radius:12px;box-shadow:0 2px 0 rgba(30,60,130,.12)}
+.house{position:absolute;width:var(--w);transform:translate(-50%,-100%);border:0;padding:0;background:none;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 7px 6px rgba(30,60,130,.22));transition:filter .15s}
+.house img{display:block;width:100%;height:auto;pointer-events:none}
+.house:active{filter:drop-shadow(0 3px 3px rgba(30,60,130,.3)) brightness(1.05)}
+.house:focus-visible,.moa-spot:focus-visible{outline:3px solid #ffd84d;outline-offset:3px;border-radius:12px}
+.sign{position:absolute;left:50%;bottom:0;transform:translate(-50%,42%);min-width:76%;max-width:114%;background:linear-gradient(#fffdf4,#fbeccb);border:2px solid #b4804f;border-radius:11px;padding:3px 7px 4px;box-shadow:0 3px 0 rgba(140,96,54,.75);color:#6a3c17;line-height:1.15;text-align:center}
+.sign b{display:block;font-size:11px;font-weight:900;letter-spacing:-.4px;word-break:keep-all}
+.sign small{display:block;font-size:10.5px;font-weight:800;color:#a2632c}
+.house.done .sign,.moa-spot.done .sign{background:linear-gradient(#f4fff8,#d9f6e3);border-color:#5aa877;color:#1d6b3c;box-shadow:0 3px 0 rgba(46,122,76,.75)}
+.house.done .sign small,.moa-spot.done .sign small{color:#2b7a4c}
+.map-goal{margin:10px 12px 0;padding:9px 12px;background:rgba(255,255,255,.82);border-radius:14px;box-shadow:0 3px 0 rgba(30,60,130,.12);color:#23327e;display:grid;gap:6px}
+.map-goal>div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px;font-weight:900}
+.map-goal .track{height:10px;border-radius:999px;background:rgba(20,30,100,.18);overflow:hidden}
+.map-goal .track span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#7ff0cf,#ffd24d)}
+.house.next img{animation:houseBob 2.4s ease-in-out infinite}
+@keyframes houseBob{50%{transform:translateY(-5px)}}
+.moa-spot{position:absolute;width:17%;transform:translate(-50%,-100%);border:0;padding:0;background:none;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 7px 6px rgba(30,60,130,.25))}
+.moa-spot img{display:block;width:100%;height:auto;pointer-events:none;animation:float 3.4s ease-in-out infinite}
+.moa-spot:active img{animation:none;transform:scale(.94)}
+.start-sign{background:linear-gradient(#fff6e0,#ffe6b8);border-color:#c08a3e;color:#6a4310;white-space:nowrap;max-width:150%;min-width:0;padding:3px 8px 4px}
+@media (prefers-reduced-motion:reduce){.house.next img,.moa-spot img{animation:none}}
+
