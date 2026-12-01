@@ -474,11 +474,14 @@
   function sledScreen() {
     const gate = sledEntry();
     if (!gate.open) {
+      audio.music('home');
       app.appendChild(bar('map', '🛷 눈썰매'));
       app.appendChild(hero(`퀘스트를 절반 이상 마치면 눈썰매 챔피언십이 열려. ${gate.left}개 남았어!`));
       app.appendChild(el('div', { class: 'list' }, el('button', { class: 'btn orange', onclick: () => go('map') }, '퀘스트 하러 가기')));
       return;
     }
+    // 눈썰매에서는 캐럴만 들리도록 배경음을 잠시 끈다.
+    audio.music(false);
     const score = el('b', {}, '❄ 0 · 🪙 0');
     const story = el('span', {});
     const target = el('span', { class: 'target' });
@@ -615,15 +618,13 @@
         },
         onEnd: (battle) => {
           sled.stop();
-          audio.music(false);
           if (battle.status === 'won') return quiz(true);
           if (!revived) { revived = true; return quiz(false); }
           finish();
         },
       });
-      audio.music(true);
       const running = sled;
-      sled = { stop() { running.stop(); audio.music(false); } };
+      sled = { stop() { running.stop(); } };
     }
 
     // 레벨 사이 문제 두 개. 처음에 맞히면 점수, 둘 다 맞히면 하트 보너스.
@@ -725,10 +726,12 @@
 
   const SCREENS = { map: mapScreen, zone: zoneScreen, path: pathScreen, q: questScreen, sled: sledScreen, snowball: snowballScreen, letter: letterScreen, town: townScreen, ranking: rankingScreen };
   function render() {
+    const [name, arg] = location.hash.slice(1).split('/');
     if (sled) { sled.stop(); sled = null; }
     app.textContent = '';
-    const [name, arg] = location.hash.slice(1).split('/');
     const screen = SCREENS[name] || mapScreen;
+    // 화면마다 배경음: 퀘스트를 푸는 화면은 퀘스트 곡, 나머지는 집 곡. 눈썰매 화면은 그 화면에서 정한다.
+    if (screen !== sledScreen) audio.music(name === 'q' ? 'quest' : 'home');
     // 놀이 화면(눈썰매·눈싸움)과 첫 화면을 뺀 곳에는 아래쪽에 눈마을을 깐다.
     ground.hidden = screen === mapScreen || screen === sledScreen || screen === snowballScreen;
     document.getElementById('phone').classList.toggle('home', screen === mapScreen);
