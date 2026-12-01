@@ -284,19 +284,20 @@
     return table;
   };
 
-  function questScreen(id) {
-    const path = pathOf(id);
-    if (!path) return mapScreen();
-    const quest = path.quests.find((q) => q.id === id);
-    const v = quest.versions[L.versionOf(state, id, quest.versions.length)];
-    const steps = L.stepsOf(quest, v);
+  // 한 거래를 푸는 화면. 퀘스트와 오답 다시 풀기가 같은 흐름을 쓴다.
+  // onWrong(info): 한 칸을 틀릴 때마다 부른다. onFinish(result, ui): 마지막 칸을 지나면 부른다.
+  function practice(o) {
+    const quest = o.quest;
+    const v = o.version;
+    const steps = o.steps;
     let step = 0, misses = 0, missed = false, revealed = false;
 
     const dots = el('div', { class: 'dots' });
     const man = snowman();
     const say = el('p', { class: 'bubble', role: 'status' });
     const panel = el('div', { class: 'panel' });
-    app.appendChild(bar('path/' + path.id, quest.title, dots));
+    app.appendChild(bar(o.back, o.barTitle || quest.title, dots));
+    if (o.caption) app.appendChild(el('p', { class: 'fix-caption' }, o.caption));
     app.appendChild(el('div', { class: 'stage' }, el('img', { src: MOA, alt: '모아' }), man));
     app.appendChild(el('div', { class: 'story' }, el('div', { class: 'pics' }, v.pics), v.story));
     app.appendChild(el('div', { class: 'say' }, say));
@@ -304,6 +305,7 @@
 
     const clear = () => { panel.textContent = ''; };
     const next = (label, fn) => panel.appendChild(el('button', { class: 'btn orange', onclick: fn }, label));
+    const wrongInfo = (name, info) => Object.assign({ step: name || steps[step] }, info || {});
 
     // 한 칸을 마치면 눈사람 부품이 붙고, 까닭을 읽은 뒤 넘어간다.
     function complete(why, shown) {
@@ -311,15 +313,17 @@
       const parts = man.querySelectorAll('.part');
       for (let i = 0; i < Math.round((step / steps.length) * parts.length); i++) parts[i].classList.add('on');
       say.textContent = (shown ? '괜찮아, 이렇게 하는 거야. ' : '맞았어! ') + why;
-      if (!shown) cheer(true);
+      if (!shown) cheer(o.smallCheer !== true);
       clear();
       next(step < steps.length ? '다음 칸 ▶' : '눈사람 보기 ⛄', draw);
     }
 
-    // 처음 틀리면 힌트, 두 번째는 정답을 보여 준다.
-    function miss(hint, reveal) {
+    // 처음 틀리면 힌트, 두 번째는 정답을 보여 준다. 틀릴 때마다 오답노트에 남긴다.
+    function miss(hint, reveal, info) {
       missed = true;
       misses++;
+      if (o.onWrong) o.onWrong(wrongInfo(null, info));
+      audio.play('wrong');
       panel.classList.remove('shake'); void panel.offsetWidth; panel.classList.add('shake');
       if (misses < 2) { say.textContent = '💡 ' + hint; return; }
       revealed = true;
@@ -327,30 +331,30 @@
     }
 
     const heading = (text) => panel.appendChild(el('div', { class: 'q' }, `${step + 1}. ${text}`));
-    const choose = (options, label, part, cls) => {
+    const choose = (name, options, label, part, cls) => {
       const row = el('div', { class: cls === 'ox' ? 'cols' : 'stack' });
-      options.forEach((o) => row.appendChild(el('button', {
+      options.forEach((pick) => row.appendChild(el('button', {
         class: 'btn' + (cls === 'ox' ? ' ox' : ''),
-        onclick: () => (o === part.answer ? complete(part.why, false)
-          : miss(part.hint, () => complete(`정답은 "${label(part.answer)}". ${part.why}`, true))),
-      }, label(o))));
+        onclick: () => (pick === part.answer ? complete(part.why, false)
+          : miss(part.hint, () => complete(`정답은 "${label(part.answer)}". ${part.why}`, true), wrongInfo(name, { chosen: pick, part }))),
+      }, label(pick))));
       panel.appendChild(row);
     };
-    const oxStep = (part) => {
+    const oxStep = (name, part) => {
       heading(part.q);
-      choose([true, false], (b) => (b ? 'O' : 'X'), part, 'ox');
+      choose(name, [true, false], (b) => (b ? 'O' : 'X'), part, 'ox');
     };
 
     const views = {
-      ox: () => oxStep(v.ox),
-      stmt: () => oxStep(v.statements[step]),
+      ox: () => oxStep('ox', v.ox),
+      stmt: () => oxStep('stmt', v.statements[step]),
       pick() {
         heading(v.pick.q);
-        choose(L.shuffle(v.pick.options, Math.random), String, v.pick);
+        choose('pick', L.shuffle(v.pick.options, Math.random), String, v.pick);
       },
       amount() {
         heading(v.amount.q);
-        choose(v.amount.options, won, v.amount);
+        choose('amount', v.amount.options, won, v.amount);
       },
       place() {
         const cards = L.shuffle(L.journalSides(v.journal), Math.random);
@@ -374,9 +378,10 @@
         const drop = (side) => {
           if (!picked) { say.textContent = '먼저 위의 카드를 하나 눌러 줘.'; return; }
           if (picked.side !== side) {
+            const wrong = picked;
             picked = null;
             redraw();
-            miss(v.place.hint, () => complete(v.place.why, true));
+            miss(v.place.hint, () => complete(v.place.why, true), wrongInfo('place', { card: wrong }));
             return;
           }
           placed.add(picked.name);
@@ -398,7 +403,7 @@
           v.buckets.forEach((name, bucket) => row.appendChild(el('button', {
             class: 'btn',
             onclick: () => (bucket === c.bucket ? (index < cards.length - 1 && cheer(false), move('맞았어! ' + c.why))
-              : miss(c.why, () => move(`괜찮아. "${v.buckets[c.bucket]}"야. ${c.why}`))),
+              : miss(c.why, () => move(`괜찮아. "${v.buckets[c.bucket]}"야. ${c.why}`), wrongInfo('sort', { card: c }))),
           }, name)));
           panel.appendChild(row);
         };
@@ -413,15 +418,7 @@
     };
 
     function finished() {
-      record(id, { missed, revealed });
-      say.textContent = revealed ? '끝까지 해냈어! 이 거래는 나중에 다시 만나자.' : missed ? '눈사람 완성! 잘했어.' : '⭐ 한 번에 해냈어! 눈꽃 별이야.';
-      if (v.journal) panel.appendChild(journalTable(v.journal));
-      else if (v.amount) panel.appendChild(el('div', { class: 'big' }, won(v.amount.answer)));
-      panel.appendChild(el('p', { class: 'tip' }, '📌 ' + quest.tip));
-      const open = path.quests.find((q) => !state.done[q.id]);
-      if (open) next(`다음 거래: ${open.title} ▶`, () => go('q/' + open.id));
-      else next('눈썰매 타러 가기 🛷', () => go('sled'));
-      panel.appendChild(el('button', { class: 'btn', onclick: () => go('path/' + path.id) }, '길 목록으로'));
+      if (o.onFinish) return o.onFinish({ missed, revealed }, { say, panel, next, clear, man });
     }
 
     function draw() {
@@ -431,9 +428,109 @@
       steps.forEach((_, i) => dots.appendChild(el('span', { class: 'dot' + (i <= step ? ' on' : '') })));
       if (step >= steps.length) return finished();
       say.textContent = '천천히 해 보자.';
-      views[steps[step]]();
+      const name = steps[step];
+      (views[name] || views.ox)();
     }
     draw();
+  }
+
+  // 틀린 칸 하나를 오답노트에 담는다. 그 칸과 이어진 계정과목·개념도 함께 센다.
+  function noteWrong(id, quest, version, path, info) {
+    const index = quest.versions.indexOf(version);
+    state = L.recordWrong(state, id, L.tagsFor(quest, version, info && info.step, info, path.title), Date.now(), index);
+    warn.hidden = L.save(storage, state);
+  }
+
+  function questScreen(id) {
+    const path = pathOf(id);
+    if (!path) return mapScreen();
+    const quest = path.quests.find((q) => q.id === id);
+    const v = quest.versions[L.versionOf(state, id, quest.versions.length)];
+    practice({
+      quest, version: v, steps: L.stepsOf(quest, v), back: 'path/' + path.id,
+      onWrong: (info) => noteWrong(id, quest, v, path, info),
+      onFinish: (result, ui) => {
+        record(id, result);
+        ui.say.textContent = result.revealed ? '끝까지 해냈어! 이 거래는 나중에 다시 만나자.' : result.missed ? '눈사람 완성! 잘했어.' : '⭐ 한 번에 해냈어! 눈꽃 별이야.';
+        if (v.journal) ui.panel.appendChild(journalTable(v.journal));
+        else if (v.amount) ui.panel.appendChild(el('div', { class: 'big' }, won(v.amount.answer)));
+        ui.panel.appendChild(el('p', { class: 'tip' }, '📌 ' + quest.tip));
+        if (result.missed) ui.panel.appendChild(el('p', { class: 'tip wrong-saved' }, '📒 틀린 칸은 오답노트에 담아 뒀어. 나중에 다시 풀어 보자.'));
+        const open = path.quests.find((q) => !state.done[q.id]);
+        if (open) ui.next(`다음 거래: ${open.title} ▶`, () => go('q/' + open.id));
+        else ui.next('눈썰매 타러 가기 🛷', () => go('sled'));
+        ui.panel.appendChild(el('button', { class: 'btn', onclick: () => go('path/' + path.id) }, '길 목록으로'));
+      },
+    });
+  }
+
+  // 🔁 틀린 문제만 다시 풀기: 오답노트의 문제를 같은 화면으로 하나씩 다시 푼다.
+  // 한 번에 맞히면 '복습 완료', 또 틀리면 오답노트에 그대로 남는다.
+  function fixScreen(arg) {
+    const pickable = (id) => !!pathOf(id) && !!(state.wrong && state.wrong[id]);
+    const asked = String(arg || '').split(',').filter(pickable);
+    if (arg && !asked.length) return letterScreen();
+    let queue = asked.length ? asked : L.reviewQueue(state).filter(pickable);
+    let index = 0, fixed = 0;
+
+    if (!queue.length) {
+      app.appendChild(bar('letter', '🔁 틀린 문제 다시 풀기'));
+      app.appendChild(hero('아직 다시 풀 문제가 없어!'));
+      app.appendChild(el('div', { class: 'list' },
+        el('div', { class: 'note-card' }, el('b', {}, '📒 오답노트가 비어 있어요'), el('p', {}, '퀘스트를 풀다 틀린 문제가 생기면 여기에 모여요.')),
+        el('button', { class: 'btn orange', onclick: () => go('letter') }, '📒 오답노트로')));
+      return;
+    }
+
+    function summary() {
+      app.textContent = '';
+      const left = L.wrongList(state).filter((w) => !w.ok).length;
+      app.appendChild(bar('letter', '🔁 복습 결과'));
+      app.appendChild(hero(fixed === queue.length ? '전부 한 번에 맞혔어! 최고야!' : fixed ? `${fixed}문제를 한 번에 맞혔어!` : '끝까지 풀었어. 한 번 더 보면 좋아!'));
+      app.appendChild(el('div', { class: 'list' },
+        el('div', { class: 'note-card' }, el('b', {}, '이번 복습'), el('p', {}, `${queue.length}문제 중 ${fixed}문제를 한 번에 맞혔어요.`),
+          el('p', { class: left ? 'tip' : 'tip' }, left ? `아직 복습할 문제가 ${left}개 남았어요.` : '틀린 문제를 모두 복습했어요! 오답은 기록에 그대로 남아 있어요.')),
+        el('button', { class: 'btn orange', onclick: () => go('letter') }, '📒 오답노트로'),
+        left ? el('button', { class: 'btn', onclick: () => restart() }, `아직 복습 안 된 ${left}문제 다시 풀기 🔁`) : null));
+      window.scrollTo(0, 0);
+    }
+
+    function restart() {
+      queue = L.reviewQueue(state).filter(pickable);
+      index = 0;
+      fixed = 0;
+      paint();
+    }
+
+    function paint() {
+      app.textContent = '';
+      if (index >= queue.length) return summary();
+      const id = queue[index];
+      const path = pathOf(id);
+      const quest = path.quests.find((q) => q.id === id);
+      const v = quest.versions[L.versionFor(state, id, quest.versions.length)] || quest.versions[0];
+      practice({
+        quest, version: v, steps: L.stepsOf(quest, v), back: 'letter', smallCheer: true,
+        barTitle: `🔁 ${index + 1}/${queue.length}`, caption: `${quest.icon} ${quest.title}`,
+        onWrong: (info) => noteWrong(id, quest, v, path, info),
+        onFinish: (result, ui) => {
+          const clean = !result.missed;
+          if (clean) fixed++;
+          state = L.review(state, id, clean);
+          warn.hidden = L.save(storage, state);
+          ui.say.textContent = clean ? '✅ 복습 완료! 이제 시험 때 맞힐 수 있어.' : '한 번 더 보면 좋아. 오답노트에 다시 담아 뒀어.';
+          ui.panel.appendChild(answerCard(quest, v));
+          index++;
+          const last = index >= queue.length;
+          ui.panel.appendChild(el('button', {
+            class: 'btn orange',
+            onclick: () => (last ? summary() : paint()),
+          }, last ? `복습 결과 보기 (${fixed}/${queue.length}문제 완벽 복습) ✅` : `다음 문제 (${index + 1}/${queue.length}) ▶`));
+        },
+      });
+      window.scrollTo(0, 0);
+    }
+    paint();
   }
 
   // 눈썰매 기록: 눈썰매가 열린 학생(퀘스트 절반 이상)이 종합 순위에 올린다.
@@ -667,6 +764,10 @@
             misses++;
             clean = false;
             audio.play('wrong');
+            // 눈싸움 문제에서 틀린 것도 오답노트에 담는다.
+            const quizPath = pathOf(item.id);
+            const quizQuest = quizPath && quizPath.quests.find((q) => q.id === item.id);
+            if (quizQuest) noteWrong(item.id, quizQuest, quizQuest.versions[0], quizPath, { step: item.step, chosen: option });
             if (misses < 2 && item.options.length > 2) { say.textContent = '💡 ' + item.hint; return; }
             done(`괜찮아. 정답은 "${item.answer}". ${item.why}`);
           },
@@ -708,31 +809,108 @@
     lobby();
   }
 
+  // 오답노트·다시 풀기에서 보여 주는 정답과 풀이. 문제 종류에 맞게 그린다.
+  function answerCard(quest, v) {
+    const a = L.answerOf(quest, v);
+    const box = el('div', { class: 'answer' }, el('span', { class: 'answer-label' }, '✏️ 정답과 풀이'));
+    if (a.type === 'journal') {
+      box.appendChild(journalTable(v.journal));
+      if (a.amount) box.appendChild(el('p', { class: 'ans-line' }, `${a.amount.q} → ${won(a.amount.answer)}`));
+    } else if (a.type === 'oxs') {
+      const ul = el('ul', { class: 'ans-list' });
+      a.rows.forEach((r) => ul.appendChild(el('li', {}, el('b', { class: 'ox-mark ' + (r.answer === 'O' ? 'o' : 'x') }, r.answer), r.text)));
+      box.appendChild(ul);
+    } else if (a.type === 'sort') {
+      const ul = el('ul', { class: 'ans-list' });
+      a.rows.forEach((r) => ul.appendChild(el('li', {},
+        el('span', { class: 'ans-tag' }, r.bucket), r.text + (r.value ? ` · ${won(r.value)}` : ''))));
+      box.appendChild(ul);
+      if (a.amount) box.appendChild(el('p', { class: 'ans-line' }, `${a.amount.q} → ${won(a.amount.answer)}`));
+    } else if (a.amount) {
+      box.appendChild(el('div', { class: 'big' }, won(a.amount.answer)));
+    }
+    a.notes.forEach((n) => box.appendChild(el('p', { class: 'ans-line' }, '💡 ' + n)));
+    return box;
+  }
+
+  // 오답노트: 자주 틀리는 계정과목 → 틀린 문제(많이 틀린 순) → 길 진행 요약 → 다시 풀기
   function letterScreen() {
     const l = L.letter(PATHS, state);
+    const wrongs = L.wrongList(state);
+    const accounts = L.accountTotals(state);
+    const pending = wrongs.filter((w) => !w.ok);
+    const queue = pending.length ? pending : wrongs;
     app.appendChild(bar('map', '📒 오답노트'));
-    app.appendChild(hero(countDone(QUESTS) ? '지금까지 한 걸 정리해 봤어!' : '퀘스트를 풀면 편지를 써 줄게.'));
+    app.appendChild(hero(wrongs.length
+      ? `틀린 문제 ${wrongs.length}개를 모아 뒀어! ${pending.length ? '아직 ' + pending.length + '개는 복습 전이야.' : '모두 복습했어!'}`
+      : countDone(QUESTS) ? '지금까지 한 걸 정리해 봤어!' : '퀘스트를 풀면 편지를 써 줄게.'));
+
     const list = el('div', { class: 'list' });
     const section = (title, items) => list.appendChild(el('div', { class: 'note-card' }, el('b', {}, title), items));
-    if (l.great.length) section('⭐ 잘 마친 길', el('p', {}, l.great.join(', ')));
-    if (l.again.length) {
-      section('🔁 한 번 더 연습하면 좋은 것', el('div', { class: 'stack' }, ...l.again.map((q) =>
-        el('div', {}, el('p', {}, '📌 ' + q.tip), el('button', { class: 'btn small', onclick: () => go('q/' + q.id) }, `${q.title} 다시 하기`)))));
+
+    // 1) 자주 틀리는 계정과목
+    if (accounts.length) {
+      const chips = el('div', { class: 'chips' });
+      accounts.slice(0, 12).forEach((a) => chips.appendChild(el('span', { class: 'acc' + (a.n >= 2 ? ' hot' : '') }, `${a.name} ${a.n}회`)));
+      section('🎯 자주 틀리는 계정과목', el('div', { class: 'stack' },
+        chips,
+        accounts.some((a) => a.n >= 2) ? el('p', { class: 'acc-note' }, '🔥 표시는 2번 이상 틀린 것이에요. 시험 전에 꼭 다시 봐요!') : null));
     }
+
+    // 2) 틀린 문제 (여러 번 틀린 문제가 맨 위)
+    if (wrongs.length) {
+      const cards = el('div', { class: 'stack' });
+      wrongs.forEach((w) => {
+        const path = pathOf(w.id);
+        if (!path) return;
+        const quest = path.quests.find((q) => q.id === w.id);
+        const v = quest.versions[L.versionFor(state, w.id, quest.versions.length)] || quest.versions[0];
+        cards.appendChild(el('div', { class: 'wrong-card' },
+          el('div', { class: 'wrong-head' },
+            el('span', { class: 'badge' + (w.n >= 2 ? ' hot' : '') }, w.n >= 2 ? `🔥 ${w.n}번 틀림` : '1번 틀림'),
+            w.ok ? el('span', { class: 'badge ok' }, `✅ 복습 완료 (이전 ${w.n}회 오답)`) : el('span', { class: 'badge todo' }, '아직 복습 전')),
+          el('p', { class: 'wrong-path' }, `${path.icon} ${path.title}`),
+          el('b', { class: 'wrong-title' }, `${quest.icon} ${quest.title}`),
+          el('p', { class: 'wrong-story' }, v.story),
+          answerCard(quest, v),
+          el('p', { class: 'tip' }, '📌 ' + quest.tip),
+          el('button', { class: 'btn small', onclick: () => go('fix/' + w.id) }, '🔁 이 문제 다시 풀기')));
+      });
+      section('📕 틀린 문제 다시 보기', cards);
+    } else {
+      section('📕 틀린 문제 다시 보기', el('p', { class: 'empty' },
+        '아직 틀린 문제가 없어요! 퀘스트를 풀다 틀린 문제가 생기면 여기에 차곡차곡 모일 거예요.'));
+    }
+
+    // 3) 길 진행 요약 (간결하게)
+    if (l.great.length) section('⭐ 잘 마친 길', el('p', {}, l.great.join(', ')));
     if (l.notYet.length) section('👣 아직 안 가 본 길', el('p', {}, l.notYet.join(', ')));
+    if (l.again.length) {
+      section('🔁 정답을 봤던 거래', el('div', { class: 'stack' }, ...l.again.slice(0, 5).map((q) =>
+        el('button', { class: 'btn small', onclick: () => go('q/' + q.id) }, `${q.icon} ${q.title} 다시 하기`))));
+    }
+
+    // 4) 틀린 문제만 다시 풀기
+    list.appendChild(el('div', { class: 'fix-box' },
+      el('button', {
+        class: 'btn orange big-fix', disabled: !queue.length,
+        onclick: () => go('fix'),
+      }, queue.length ? `🔁 틀린 문제만 다시 풀기 (${queue.length}문제)` : '🔁 틀린 문제만 다시 풀기'),
+      el('p', { class: 'fix-note' }, queue.length
+        ? (pending.length ? '아직 복습하지 않은 문제부터 다시 풀어요. 맞히면 ✅ 복습 완료로 바뀌어요.' : '모두 복습했어요. 틀렸던 문제를 통째로 한 번 더 풀어 볼 수 있어요.')
+        : '틀린 문제가 생기면 이 버튼으로 모아서 다시 풀 수 있어요.')));
     list.appendChild(el('button', { class: 'btn', onclick: resetAll }, '처음부터 다시 (별명·기록 초기화)'));
     app.appendChild(list);
   }
 
-  const SCREENS = { map: mapScreen, zone: zoneScreen, path: pathScreen, q: questScreen, sled: sledScreen, snowball: snowballScreen, letter: letterScreen, town: townScreen, ranking: rankingScreen };
+  const SCREENS = { map: mapScreen, zone: zoneScreen, path: pathScreen, q: questScreen, sled: sledScreen, snowball: snowballScreen, letter: letterScreen, fix: fixScreen, town: townScreen, ranking: rankingScreen };
   function render() {
     const [name, arg] = location.hash.slice(1).split('/');
     if (sled) { sled.stop(); sled = null; }
     app.textContent = '';
     const screen = SCREENS[name] || mapScreen;
-    // 화면마다 배경음: 퀘스트를 푸는 화면은 퀘스트 곡, 나머지는 집 곡. 눈썰매 화면은 그 화면에서 정한다.
-    if (screen !== sledScreen) audio.music(name === 'q' ? 'quest' : 'home');
-    // 놀이 화면(눈썰매·눈싸움)과 첫 화면을 뺀 곳에는 아래쪽에 눈마을을 깐다.
+    // 화면마다 배경음: 퀘스트를 푸는 화면(오답 다시 풀기 포함)은 퀘스트 곡, 나머지는 집 곡. 눈썰매 화면은 그 화면에서 정한다.
+    if (screen !== sledScreen) audio.music(name === 'q' || name === 'fix' ? 'quest' : 'home');
     ground.hidden = screen === mapScreen || screen === sledScreen || screen === snowballScreen;
     document.getElementById('phone').classList.toggle('home', screen === mapScreen);
     screen(arg);

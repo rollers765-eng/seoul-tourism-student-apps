@@ -209,3 +209,33 @@ body{font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun 
 .laps li{margin:2px 0}
 .laps li span{display:inline-block;min-width:90px}
 .laps li.me{color:#c2362c}
+
+/* 오답노트: 자주 틀리는 계정과목 · 틀린 문제 카드 · 다시 풀기 */
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.acc{background:#eaf3ff;border:2px solid #b7d4f4;border-radius:999px;padding:4px 12px;font-size:14px;font-weight:800;color:#2e5c9a}
+.acc.hot{background:linear-gradient(#ffe1e1,#ffb3b3);border-color:#ef7c7c;color:#a8261c;box-shadow:0 3px 0 #e08b8b}
+.acc-note{font-size:12.5px;font-weight:800;color:#b5501f}
+.wrong-card{background:#fff;border:3px solid #ffc9a8;border-radius:18px;padding:11px 12px;display:grid;gap:8px;text-align:left}
+.wrong-head{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.badge{font-size:12.5px;font-weight:900;border-radius:999px;padding:3px 10px;background:#eef3fb;color:#3a4a6b}
+.badge.hot{background:linear-gradient(#ff9f6b,#f4573a);color:#fff;box-shadow:0 3px 0 #c33f26}
+.badge.ok{background:#dcf5e3;color:#1d6b3c}
+.badge.todo{background:#fff1c2;color:#8a6100}
+.wrong-path{font-size:12px;font-weight:800;color:#7a86a3}
+.wrong-title{font-size:16px;color:#18285c}
+.wrong-story{font-size:14px;font-weight:700;color:#3a3a55;background:#fffaf0;border-radius:12px;padding:8px 10px}
+.answer{display:grid;gap:7px;background:#f3fbf4;border:2px solid #bfe6c6;border-radius:14px;padding:9px 10px}
+.answer-label{font-size:12.5px;font-weight:900;color:#1d6b3c}
+.ans-list{list-style:none;display:grid;gap:5px;font-size:13.5px;font-weight:700;color:#2f3d52}
+.ans-list li{display:flex;gap:6px;align-items:flex-start;line-height:1.4}
+.ox-mark{flex:0 0 auto;width:20px;height:20px;border-radius:6px;font-size:13px;font-weight:900;color:#fff;display:flex;align-items:center;justify-content:center}
+.ox-mark.o{background:#3d9c5c}
+.ox-mark.x{background:#d1503f}
+.ans-tag{flex:0 0 auto;font-size:12px;font-weight:900;background:#e6f2ff;color:#2e5c9a;border-radius:8px;padding:1px 7px}
+.ans-line{font-size:13px;font-weight:700;color:#3a5a44}
+.empty{font-size:14px;font-weight:700;color:#6d7691;line-height:1.55}
+.fix-box{display:grid;gap:6px}
+.big-fix{font-size:18px;min-height:60px}
+.fix-note{font-size:12.5px;font-weight:700;color:#51627e;text-align:center}
+.wrong-saved{background:#ffe9d6;color:#8a4b12}
+.fix-caption{text-align:center;font-size:13px;font-weight:900;color:#18285c;margin:-6px 0 0}
