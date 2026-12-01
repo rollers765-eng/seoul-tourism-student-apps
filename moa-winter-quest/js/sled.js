@@ -19,15 +19,15 @@
     let party = 0; // 결승선을 통과한 뒤 흐른 시간
     let crossed = false;
 
-    const horizon = R.project(0, W, H).horizon;
+    let horizon = R.project(0, W, H).horizon;
     // 세계 좌표(wx, 거리 z)를 화면으로
     let land = R.terrain(0);
     const at = (wx, z) => {
-      const p = R.project(z, W, H);
+      const p = R.project(z, W, H, land.slope);
       const k = Math.min(1.5, Math.max(0, z) / 100);
       return {
         x: W / 2 + (wx - ride.x * 0.28) * UNIT * p.scale + land.bend * k * k * 135,
-        y: p.y + land.slope * k * k * 55,
+        y: p.y,
         s: p.scale,
       };
     };
@@ -75,18 +75,11 @@
     }
 
     function ground() {
-      // 오르막이면 먼 길이 지평선 위로 올라오므로 눈밭도 따라 올린다.
-      const top = Math.min(horizon, at(0, 150).y);
-      const snow = g.createLinearGradient(0, top, 0, H);
+      const snow = g.createLinearGradient(0, horizon, 0, H);
       snow.addColorStop(0, '#cfe8fb');
       snow.addColorStop(1, '#f7fcff');
       g.fillStyle = snow;
-      g.beginPath();
-      g.moveTo(0, horizon);
-      g.quadraticCurveTo(W / 2 + land.bend * 90, top * 2 - horizon, W, horizon);
-      g.lineTo(W, H);
-      g.lineTo(0, H);
-      g.fill();
+      g.fillRect(0, horizon, W, H - horizon);
       const ice = g.createLinearGradient(0, horizon, 0, H);
       ice.addColorStop(0, '#a9d6f7');
       ice.addColorStop(1, '#e4f4ff');
@@ -95,7 +88,7 @@
       const offset = ride.distance % 12;
       for (let z = 96 - offset; z > -4; z -= 12) {
         const a = at(-TRACK, z), b = at(TRACK, z), c = at(TRACK, z - 4), d = at(-TRACK, z - 4);
-        poly([[a.x, a.y], [b.x, b.y], [c.x, c.y], [d.x, d.y]], 'rgba(255,255,255,.45)');
+        poly([[a.x, a.y], [b.x, b.y], [c.x, c.y], [d.x, d.y]], z > 55 ? '#c4e3fa' : '#d9eefd'); // 비치지 않는 불투명한 얼음 무늬
       }
       // 가운데 점선과 양쪽 둑
       for (let z = 96 - (ride.distance % 8); z > -4; z -= 8) {
@@ -257,8 +250,24 @@
     }
 
     // 빨간 썰매를 탄 모아의 뒷모습
-    function rider() {
+    function grooves(p) {
+      const sway = lean * 70;
+      g.lineCap = 'round';
+      [-1, 1].forEach((side) => {
+        [['#8fc4ec', 11], ['#ffffff', 4]].forEach(([color, width], i) => {
+          g.strokeStyle = color;
+          g.lineWidth = width;
+          g.beginPath();
+          g.moveTo(p.x + side * 38 + i * side * 7, p.y + 24);
+          g.quadraticCurveTo(p.x + side * 44 - sway * 0.4, (p.y + H) / 2, p.x + side * 56 - sway + i * side * 9, H + 12);
+          g.stroke();
+        });
+      });
+    }
+
+    function rider(dt) {
       const p = at(ride.x * 0.72, 0);
+      if (!ride.finished) grooves(p);
       // 결승선을 통과하면 신나서 폴짝 뛴다.
       const bob = crossed && !calm ? -Math.abs(Math.sin(party * 6)) * 26 : Math.sin(time * 14) * 1.6;
       g.save();
@@ -321,10 +330,10 @@
       g.fillText('★', 27, -86);
       g.restore();
 
-      if (!calm && !ride.finished) {
-        for (let i = 0; i < (ride.boost > 0 ? 4 : 2); i++) {
-          [-1, 1].forEach((side) => spray.push({ x: p.x + side * 40, y: p.y + 20, vx: side * (30 + Math.random() * 90) - lean * 60, vy: -20 - Math.random() * 70, r: 2 + Math.random() * 5, life: 0.5 }));
-        }
+      if (!ride.finished) {
+        R.snowSpray({ speed: ride.speed, lean, calm, dt }, Math.random)
+          .forEach((s) => spray.push(Object.assign(s, { x: p.x + s.dx, y: p.y + s.dy, turn: Math.random() * 6 })));
+        if (spray.length > 240) spray.splice(0, spray.length - 240);
       }
     }
 
@@ -335,9 +344,14 @@
         if (s.life <= 0) { spray.splice(i, 1); continue; }
         s.x += s.vx * dt;
         s.y += s.vy * dt;
-        s.vy += 160 * dt;
-        g.globalAlpha = Math.min(1, s.life * 2.4);
-        circle(s.x, s.y, s.r, '#fff');
+        s.vy += 520 * dt;
+        g.globalAlpha = Math.min(1, s.life * 3);
+        if (!s.chunk) { circle(s.x, s.y, s.r, '#fff'); continue; }
+        // 각진 얼음조각
+        s.turn += dt * 11;
+        const c = Math.cos(s.turn) * s.r, d = Math.sin(s.turn) * s.r;
+        poly([[s.x + c, s.y + d], [s.x - d * 0.7, s.y + c * 0.7], [s.x - c, s.y - d], [s.x + d * 0.7, s.y - c * 0.7]], '#bfe4ff');
+        circle(s.x - d * 0.2, s.y - Math.abs(c) * 0.2, s.r * 0.3, '#fff');
       }
       g.globalAlpha = 1;
       if ((ride.boost > 0 || (!ride.finished && land.slope > 0.7)) && !calm) { // 부스터나 가파른 내리막의 속도선
@@ -394,13 +408,14 @@
 
     function draw(dt) {
       land = R.terrain(ride.distance);
+      horizon = R.project(0, W, H, land.slope).horizon;
       g.save();
       if (shake > 0 && !calm) g.translate((Math.random() - 0.5) * 12 * shake, (Math.random() - 0.5) * 8 * shake);
       sky();
       ground();
       scenery();
       if (crossed) crowd();
-      rider();
+      rider(dt);
       effects(dt);
       if (crossed) cheerText();
       meters();

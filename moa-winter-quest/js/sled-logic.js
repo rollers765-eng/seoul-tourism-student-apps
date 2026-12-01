@@ -129,15 +129,38 @@
     }
   }
 
-  // 원근: 거리 z에 있는 것의 크기 비율과 화면 높이
-  function project(z, width, height) {
-    const horizon = height * 0.34;
+  // 썰매날이 눈을 가르며 뒤로 날리는 눈가루와 얼음조각. 위치는 썰매 기준.
+  // 빠를수록 많고, 방향을 바꾸면 바깥쪽으로 크게 뿌린다. lean > 0은 오른쪽으로 도는 중.
+  function snowSpray(opts, rng) {
+    const { speed, lean, calm, dt } = opts;
+    const made = [];
+    [-1, 1].forEach((side) => {
+      const outer = lean * side < -0.075; // 도는 방향의 반대쪽
+      const rate = Math.max(0, speed - 10) * 6 + 14 + (outer ? Math.min(1, Math.abs(lean)) * 320 : 0);
+      const count = Math.floor(rate * dt * (calm ? 0.45 : 1) + rng());
+      for (let i = 0; i < count; i++) {
+        const chunk = i % 3 === 0;
+        const power = outer ? 1.6 : 1;
+        made.push({
+          dx: side * (40 + rng() * 12), dy: 16 + rng() * 12,
+          vx: side * (70 + rng() * 150) * power, vy: -(50 + rng() * 130) * power,
+          r: chunk ? 4 + rng() * 5 : 2 + rng() * 4, chunk, life: 0.4 + rng() * 0.35,
+        });
+      }
+    });
+    return made;
+  }
+
+  // 원근: 거리 z에 있는 것의 크기 비율과 화면 높이.
+  // 언덕은 길 끝(지평선)을 올리고 내려서 표현한다. 먼 곳만 따로 밀면 길이 접혀 겹쳐 보인다.
+  function project(z, width, height, slope) {
+    const horizon = height * 0.34 + (slope || 0) * 40;
     const base = height * 0.84;
     const scale = DEPTH / (DEPTH + Math.max(z, -6));
     return { horizon, scale, y: horizon + (base - horizon) * scale };
   }
 
-  const api = { START_Z, START_SPEED, newRide, stepRide, project, terrain, timeBonus, addLap, loadLaps, saveLaps };
+  const api = { snowSpray, START_Z, START_SPEED, newRide, stepRide, project, terrain, timeBonus, addLap, loadLaps, saveLaps };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.MoaRide = api;
 })(this);
