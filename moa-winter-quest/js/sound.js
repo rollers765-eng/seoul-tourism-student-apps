@@ -141,6 +141,8 @@
     let gustTimer = null;
     let rate = 1;
     let busGain = null;
+    let rideGain = null;
+    let inRide = false;
     let noiseBuf = null;
     try { muted = storage.getItem(KEY) === '1'; } catch (e) { muted = false; }
 
@@ -173,6 +175,16 @@
       return busGain;
     }
 
+    // 눈썰매 캐럴은 성부가 많아 한 단계 더 줄여, 배경음·효과음보다 앞서지 않게 한다.
+    function rideBus() {
+      if (!rideGain) {
+        rideGain = ctx.createGain();
+        rideGain.gain.value = 0.62;
+        rideGain.connect(bus());
+      }
+      return rideGain;
+    }
+
     function envelope(volume, start, length) {
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(volume, start);
@@ -188,7 +200,7 @@
       gain.gain.setValueAtTime(0.0008, start);
       gain.gain.linearRampToValueAtTime(Math.max(volume, 0.002), start + grown);
       gain.gain.exponentialRampToValueAtTime(0.0008, start + length);
-      gain.connect(bus());
+      gain.connect(inRide ? rideBus() : bus());
       return gain;
     }
 
@@ -376,6 +388,15 @@
     // 한 음: 종 멜로디 + 화음 알토 + 마디마다 바뀌는 패드·베이스 + 아르페지오 + 팀파니·슬레이벨
     function rideVoices(note, beats, ms, at, carol) {
       const t = ctx.currentTime;
+      inRide = true;
+      try {
+        rideVoicesIn(note, beats, ms, at, carol, t);
+      } finally {
+        inRide = false;
+      }
+    }
+
+    function rideVoicesIn(note, beats, ms, at, carol, t) {
       const steps = Math.max(1, Math.round(beats * 2)); // 8분음표 칸 수
       const stepSec = ms / 1000 / steps;
       const len = Math.max(0.1, (ms / 1000) * 0.95);
