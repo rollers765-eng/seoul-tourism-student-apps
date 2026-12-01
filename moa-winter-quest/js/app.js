@@ -39,6 +39,11 @@
     return node;
   }
   const won = (n) => n.toLocaleString('ko-KR') + '원';
+  // 회계원리 자료실로 돌아가는 길. 화면 맨 위에 한 줄로 놓아 어느 화면에서든 같은 자리에 보인다.
+  const LIBRARY_HREF = '../accounting-library/';
+  const libraryLink = () => el('a', { class: 'nav-back', href: LIBRARY_HREF, 'aria-label': '회계원리 자료실로 돌아가기' },
+    el('span', { 'aria-hidden': 'true' }, '←'), '회계원리 자료실');
+  const libraryLine = () => el('div', { class: 'library-line' }, libraryLink());
   const go = (hash) => { if (location.hash === '#' + hash) render(); else location.hash = hash; };
   const soundButton = () => {
     const button = el('button', {
@@ -954,6 +959,7 @@
     ground.hidden = screen === mapScreen || screen === sledScreen || screen === snowballScreen || screen === townScreen;
     document.getElementById('phone').classList.toggle('home', screen === mapScreen);
     document.getElementById('phone').classList.toggle('town', screen === townScreen);
+    app.appendChild(libraryLine());
     screen(arg);
     nameGate();
     window.scrollTo(0, 0);

@@ -85,6 +85,14 @@ td,th{padding:6px 8px;border:1px solid #d6e5f5;text-align:center;font-size:14px}
 .top-tools{display:flex;justify-content:flex-end;padding:8px 12px 0}
 .btn.sound{width:auto;flex:none}
 
+/* 회계원리 자료실로 돌아가기 */
+.library-line{display:flex;padding:7px 12px 0}
+.nav-back{display:inline-flex;align-items:center;gap:3px;height:30px;padding:0 12px 0 10px;border-radius:999px;text-decoration:none;white-space:nowrap;font-size:11.5px;font-weight:900;letter-spacing:-.3px;color:#23327e;background:rgba(255,255,255,.92);box-shadow:0 3px 8px rgba(20,40,110,.16)}
+.nav-back:active{transform:translateY(1px)}
+.nav-back:focus-visible{outline:3px solid #ffd84d;outline-offset:3px}
+.nav-back span{font-size:12.5px;line-height:1}
+#phone.home .nav-back{color:#fff;background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.38),0 4px 10px rgba(20,30,100,.18)}
+
 /* 겨울 꾸밈: 첫 화면과 공통 단추 */
 @font-face{font-family:'Dancing Script';font-weight:700;font-display:swap;src:url('fonts/dancing-script.woff2') format('woff2')}
 body{font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
@@ -266,3 +274,12 @@ body{font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun 
 .start-sign{background:linear-gradient(#fff6e0,#ffe6b8);border-color:#c08a3e;color:#6a4310;white-space:nowrap;max-width:150%;min-width:0;padding:3px 8px 4px}
 @media (prefers-reduced-motion:reduce){.house.next img,.moa-spot img{animation:none}}
 
+/* 첫 화면: 위에 자료실 복귀 줄이 한 줄 늘어난 만큼 여백을 조금 줄여 390×844 한 화면에 그대로 담는다. */
+#phone.home .home-top{padding-top:6px}
+#phone.home .library-line{padding:6px 0 0}
+#phone.home #app{gap:8px}
+#phone.home .mission{padding:8px 14px}
+#phone.home .home-actions{gap:10px}
+#phone.home .scene-village{height:96px}
+#phone.home .footnote{padding-top:6px}
+#phone.home .reset{padding:4px}
