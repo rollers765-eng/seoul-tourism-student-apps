@@ -252,16 +252,16 @@
       const t = ctx.currentTime;
       const strong = at === 0 || at === 4;
       try {
-        if (TUNE[pos]) bell(TUNE[pos], t, 0.21, 0.085);
-        if (strong) pad(bar.chord, t, 0.86, 0.028);
+        if (TUNE[pos]) bell(TUNE[pos], t, 0.21, 0.095);
+        if (strong) pad(bar.chord, t, 0.86, 0.025);
         if (at === 0) {
-          osc('sine', bar.bass, t, 0.62, 0.1, 0.01);
+          osc('sine', bar.bass, t, 0.62, 0.075, 0.01);
           osc('triangle', bar.bass * 2, t, 0.3, 0.025, 0.01);
         }
-        if (at === 3) osc('sine', bar.bass, t, 0.18, 0.07, 0.006);
-        if (at === 4) osc('sine', bar.bass * 1.5, t, 0.4, 0.085, 0.008);
-        if (at === 6) osc('triangle', bar.bass * 2, t, 0.16, 0.05, 0.006);
-        if (strong) thump(t, 0.05);
+        if (at === 3) osc('sine', bar.bass, t, 0.18, 0.055, 0.006);
+        if (at === 4) osc('sine', bar.bass * 1.5, t, 0.4, 0.065, 0.008);
+        if (at === 6) osc('triangle', bar.bass * 2, t, 0.16, 0.04, 0.006);
+        if (strong) thump(t, 0.04);
         chiff(t, strong ? 0.05 : 0.03, strong ? 0.03 : 0.018);
         if (at === 6) chiff(t, 0.03, 0.026);
       } catch (e) {
@@ -276,10 +276,10 @@
       const alto = below(note, 2);
       const tenor = below(note, 4);
       const bass = tenor / 2;
-      bell(note, t, len, 0.18);
+      bell(note, t, len, 0.2);
       osc('triangle', alto, t + 0.02, len * 0.92, 0.065, 0.01);
       osc('triangle', tenor, t + 0.03, len * 0.92, 0.045, 0.01);
-      osc('sine', bass, t, len, 0.1, 0.012);
+      osc('sine', bass, t, len, 0.085, 0.012);
       osc('triangle', bass, t + 0.01, len * 0.8, 0.035, 0.02);
       if (ms >= 200) thump(t, 0.055);
       chiff(t, 0.05, 0.02);
