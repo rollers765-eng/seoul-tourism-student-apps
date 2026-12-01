@@ -489,7 +489,7 @@
       app.appendChild(hero(fixed === queue.length ? '전부 한 번에 맞혔어! 최고야!' : fixed ? `${fixed}문제를 한 번에 맞혔어!` : '끝까지 풀었어. 한 번 더 보면 좋아!'));
       app.appendChild(el('div', { class: 'list' },
         el('div', { class: 'note-card' }, el('b', {}, '이번 복습'), el('p', {}, `${queue.length}문제 중 ${fixed}문제를 한 번에 맞혔어요.`),
-          el('p', { class: left ? 'tip' : 'tip' }, left ? `아직 복습할 문제가 ${left}개 남았어요.` : '틀린 문제를 모두 복습했어요! 오답은 기록에 그대로 남아 있어요.')),
+          el('p', { class: 'tip' }, left ? `아직 복습할 문제가 ${left}개 남았어요.` : '틀린 문제를 모두 복습했어요! 오답은 기록에 그대로 남아 있어요.')),
         el('button', { class: 'btn orange', onclick: () => go('letter') }, '📒 오답노트로'),
         left ? el('button', { class: 'btn', onclick: () => restart() }, `아직 복습 안 된 ${left}문제 다시 풀기 🔁`) : null));
       window.scrollTo(0, 0);
