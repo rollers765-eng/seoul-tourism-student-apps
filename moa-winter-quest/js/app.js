@@ -187,6 +187,7 @@
   function mapScreen() {
     const done = countDone(QUESTS);
     const gate = entry();
+    const slope = sledEntry();
     const next = H.nextQuest(QUESTS, state);
     const left = H.dday(new Date());
     app.appendChild(el('div', { class: 'home-top' }, el('span', { class: 'chip glass' }, '🙂 ' + (nickname() || '별명 없음') + (PREVIEW ? ' · 선생님 시험' : '')),
@@ -207,7 +208,7 @@
     app.appendChild(el('nav', { class: 'home-actions' },
       next ? bigButton('gold', '▶', '겨울 퀘스트 시작', done ? `이어서: ${next.title}` : next.title, () => go('q/' + next.id))
         : bigButton('gold', '⛄', '겨울 퀘스트 시작', '모두 완료! 다시 하고 싶은 곳 고르기', () => go('town')),
-      bigButton('mint', '🛷', '눈썰매 분개길 챔피언십', '차변은 왼쪽, 대변은 오른쪽', () => go('sled')),
+      bigButton('mint', slope.open ? '🛷' : '🔒', '눈썰매 분개길 챔피언십', slope.open ? '차변은 왼쪽, 대변은 오른쪽' : `퀘스트 ${slope.left}개를 더 마치면 열려요`, () => go('sled')),
       bigButton('lilac', gate.open ? '☃️' : '🔒', '눈싸움 챔피언십', gate.open ? '출전해서 1~3등에 도전!' : `퀘스트 ${gate.left}개를 더 마치면 열려요`, () => go('snowball')),
       el('div', { class: 'row3' }, roundButton('🗺️', '마을 지도', 'town'), roundButton('📒', '오답노트', 'letter'), roundButton('🏆', '1~20 순위', 'ranking'))));
     app.appendChild(picture('scene-village', window.MoaScenery.village()));
@@ -434,15 +435,10 @@
     draw();
   }
 
-  // 눈썰매 기록: 모든 퀘스트를 마친 학생만 종합 순위에 올린다.
+  // 눈썰매 기록: 눈썰매가 열린 학생(퀘스트 절반 이상)이 종합 순위에 올린다.
   function sledResult(points) {
-    const gate = entry();
     const note = el('p', { class: 'tip', role: 'status' }, `눈썰매 점수 ${points.toLocaleString('ko-KR')}점`);
     const box = el('div', { class: 'stack' }, note);
-    if (!gate.open) {
-      box.appendChild(el('p', { class: 'tip' }, `퀘스트 ${gate.left}개를 더 마치면 종합 순위에 올릴 수 있어.`));
-      return box;
-    }
     const button = el('button', { class: 'btn' }, '🏆 순위판에 올리기');
     button.onclick = async () => {
       const name = nickname();
@@ -461,6 +457,13 @@
   }
 
   function sledScreen() {
+    const gate = sledEntry();
+    if (!gate.open) {
+      app.appendChild(bar('map', '🛷 눈썰매'));
+      app.appendChild(hero(`퀘스트를 절반 이상 마치면 눈썰매 챔피언십이 열려. ${gate.left}개 남았어!`));
+      app.appendChild(el('div', { class: 'list' }, el('button', { class: 'btn orange', onclick: () => go('map') }, '퀘스트 하러 가기')));
+      return;
+    }
     const score = el('b', {}, '❄ 0 · 🪙 0');
     const story = el('span', {});
     const target = el('span', { class: 'target' });
@@ -511,6 +514,7 @@
   const PREVIEW = window.MOA_PREVIEW === true || H.isTeacher(location.search);
   let fightQueue = [];
   const entry = () => (PREVIEW ? { open: true, left: C.unlock(QUESTS, state).left } : C.unlock(QUESTS, state));
+  const sledEntry = () => (PREVIEW ? { open: true, left: C.sledGate(QUESTS, state).left } : C.sledGate(QUESTS, state));
 
   const server = window.MoaServer.createBoard(window.MOA_SERVER, window.fetch ? window.fetch.bind(window) : null);
 

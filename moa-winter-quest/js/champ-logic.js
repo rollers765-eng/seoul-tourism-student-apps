@@ -9,6 +9,13 @@
     return { open: left === 0, left };
   }
 
+  // 눈썰매 챔피언십은 퀘스트의 절반을 마치면 열린다.
+  function sledGate(quests, state) {
+    const done = quests.filter((q) => state.done[q.id]).length;
+    const left = Math.max(0, Math.ceil(quests.length / 2) - done);
+    return { open: left === 0, left };
+  }
+
   function points(event, level) {
     if (event === 'hit') return 10;
     if (event === 'down') return 30;
@@ -59,7 +66,7 @@
     }
   }
 
-  const api = { unlock, points, cleanName, addScore, loadBoard, saveBoard };
+  const api = { sledGate, unlock, points, cleanName, addScore, loadBoard, saveBoard };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.MoaChamp = api;
 })(this);
