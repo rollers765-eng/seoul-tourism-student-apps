@@ -80,6 +80,7 @@
     H.clearName(storage);
     memoryName = null;
     C.saveBoard(storage, []);
+    window.MoaRide.saveLaps(storage, []);
     go('map');
   }
 
@@ -436,6 +437,20 @@
   }
 
   // 눈썰매 기록: 눈썰매가 열린 학생(퀘스트 절반 이상)이 종합 순위에 올린다.
+  // 이번 랩타임을 이 기기의 기록에 넣고 보여 준다.
+  function lapCard(lap, points) {
+    const before = window.MoaRide.loadLaps(storage);
+    const mine = { time: lap, points, at: Date.now() };
+    const laps = window.MoaRide.addLap(before, mine);
+    if (!PREVIEW) window.MoaRide.saveLaps(storage, laps);
+    const best = !before.length || lap < before[0].time;
+    return el('div', { class: 'note-card' },
+      el('b', {}, `⏱ 이번 기록 ${lap.toFixed(1)}초${best ? ' 🎉 새 기록!' : `  (최고 ${before[0].time.toFixed(1)}초)`}`),
+      el('p', {}, `시간 점수 +${window.MoaRide.timeBonus(lap).toLocaleString('ko-KR')}점 · 빠를수록 높아요`),
+      el('ol', { class: 'laps' }, ...laps.map((l) => el('li', { class: l.at === mine.at ? 'me' : '' },
+        el('span', {}, `${l.time.toFixed(1)}초`), el('span', {}, `${l.points.toLocaleString('ko-KR')}점`)))));
+  }
+
   function sledResult(points) {
     const note = el('p', { class: 'tip', role: 'status' }, `눈썰매 점수 ${points.toLocaleString('ko-KR')}점`);
     const box = el('div', { class: 'stack' }, note);
@@ -483,7 +498,7 @@
       cards: L.sledCards(QUESTS, state, Math.random),
       onScore: (n, coins, total) => { points = total; score.textContent = `❄ ${n} · 🪙 ${coins}`; },
       onPace: (speed) => audio.pace(speed),
-      onEvent: (name) => {
+      onEvent: (name, run) => {
         if (name === 'right') { audio.say('start'); window.MoaConfetti.burst(false); }
         if (name === 'wrong') audio.play('boing');
         if (name === 'turn') audio.play('skid');
@@ -495,6 +510,7 @@
         audio.play('party');
         story.textContent = '결승선 통과!';
         target.textContent = '🏆 모아 신났어!';
+        after.appendChild(lapCard(run.lap, points));
         after.appendChild(sledResult(points));
         after.appendChild(el('button', { class: 'btn orange', onclick: render }, '한 번 더 타기'));
       },

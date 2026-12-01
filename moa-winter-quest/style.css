@@ -205,3 +205,7 @@ body{font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun 
   .flake{animation-name:fall!important;animation-timing-function:linear;animation-iteration-count:infinite}
   .puff{display:none}
 }
+.laps{padding-left:22px;font-weight:800}
+.laps li{margin:2px 0}
+.laps li span{display:inline-block;min-width:90px}
+.laps li.me{color:#c2362c}

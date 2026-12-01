@@ -21,9 +21,21 @@
 
     const horizon = R.project(0, W, H).horizon;
     // 세계 좌표(wx, 거리 z)를 화면으로
+    let land = R.terrain(0);
     const at = (wx, z) => {
       const p = R.project(z, W, H);
-      return { x: W / 2 + (wx - ride.x * 0.28) * UNIT * p.scale, y: p.y, s: p.scale };
+      const k = Math.min(1.5, Math.max(0, z) / 100);
+      return {
+        x: W / 2 + (wx - ride.x * 0.28) * UNIT * p.scale + land.bend * k * k * 135,
+        y: p.y + land.slope * k * k * 55,
+        s: p.scale,
+      };
+    };
+    // 길을 여러 토막으로 이어야 굽은 모양이 보인다.
+    const DEPTHS = [400, 150, 120, 95, 72, 52, 36, 23, 13, 5, -6];
+    const ribbon = (left, right, color) => {
+      const a = DEPTHS.map((z) => at(left, z)), b = DEPTHS.map((z) => at(right, z)).reverse();
+      poly(a.concat(b).map((p) => [p.x, p.y]), color);
     };
     const poly = (points, color) => {
       g.fillStyle = color;
@@ -53,7 +65,7 @@
       g.fillRect(0, 0, W, horizon + 2);
       circle(318, horizon * 0.3, 26, '#fff6b8');
       circle(318, horizon * 0.3, 17, '#ffe45c');
-      const shift = -ride.x * 8;
+      const shift = -ride.x * 8 - land.bend * 34;
       [[-40, 110, 150], [90, 150, 170], [240, 125, 180], [350, 95, 150]].forEach(([x, h, w]) => {
         const left = x + shift, top = horizon - h;
         poly([[left, horizon], [left + w / 2, top], [left + w, horizon]], '#6d9fd6');
@@ -63,16 +75,22 @@
     }
 
     function ground() {
-      const snow = g.createLinearGradient(0, horizon, 0, H);
+      // 오르막이면 먼 길이 지평선 위로 올라오므로 눈밭도 따라 올린다.
+      const top = Math.min(horizon, at(0, 150).y);
+      const snow = g.createLinearGradient(0, top, 0, H);
       snow.addColorStop(0, '#cfe8fb');
       snow.addColorStop(1, '#f7fcff');
       g.fillStyle = snow;
-      g.fillRect(0, horizon, W, H - horizon);
-      const farL = at(-TRACK, 400), farR = at(TRACK, 400), nearL = at(-TRACK, -6), nearR = at(TRACK, -6);
+      g.beginPath();
+      g.moveTo(0, horizon);
+      g.quadraticCurveTo(W / 2 + land.bend * 90, top * 2 - horizon, W, horizon);
+      g.lineTo(W, H);
+      g.lineTo(0, H);
+      g.fill();
       const ice = g.createLinearGradient(0, horizon, 0, H);
       ice.addColorStop(0, '#a9d6f7');
       ice.addColorStop(1, '#e4f4ff');
-      poly([[farL.x, farL.y], [farR.x, farR.y], [nearR.x, nearR.y], [nearL.x, nearL.y]], ice);
+      ribbon(-TRACK, TRACK, ice);
       // 흘러오는 눈 줄무늬
       const offset = ride.distance % 12;
       for (let z = 96 - offset; z > -4; z -= 12) {
@@ -84,10 +102,8 @@
         const a = at(-0.03, z), b = at(0.03, z), c = at(0.03, z - 3.5), d = at(-0.03, z - 3.5);
         poly([[a.x, a.y], [b.x, b.y], [c.x, c.y], [d.x, d.y]], '#7fb6e6');
       }
-      [-1, 1].forEach((side) => {
-        const f = at(side * TRACK, 400), n = at(side * TRACK, -6), n2 = at(side * (TRACK + 0.35), -6), f2 = at(side * (TRACK + 0.35), 400);
-        poly([[f.x, f.y], [n.x, n.y], [n2.x, n2.y], [f2.x, f2.y]], '#fff');
-      });
+      ribbon(-TRACK - 0.35, -TRACK, '#fff');
+      ribbon(TRACK, TRACK + 0.35, '#fff');
     }
 
     function pine(x, y, s) {
@@ -247,7 +263,7 @@
       const bob = crossed && !calm ? -Math.abs(Math.sin(party * 6)) * 26 : Math.sin(time * 14) * 1.6;
       g.save();
       g.translate(p.x, p.y + bob);
-      g.rotate(lean * 0.16);
+      g.rotate(lean * 0.16 + (calm ? 0 : land.bend * 0.1));
       g.scale(0.9, 0.9);
       oval(0, 22, 66, 14, 'rgba(50,100,160,.28)');
       // 썰매
@@ -324,7 +340,7 @@
         circle(s.x, s.y, s.r, '#fff');
       }
       g.globalAlpha = 1;
-      if (ride.boost > 0 && !calm) {
+      if ((ride.boost > 0 || (!ride.finished && land.slope > 0.7)) && !calm) { // 부스터나 가파른 내리막의 속도선
         g.strokeStyle = 'rgba(255,255,255,.85)';
         g.lineWidth = 3;
         for (let i = 0; i < 14; i++) {
@@ -348,7 +364,36 @@
       }
     }
 
+    function meters() {
+      const seconds = (ride.lap === null ? ride.time : ride.lap).toFixed(1);
+      g.textBaseline = 'middle';
+      g.fillStyle = 'rgba(20,40,100,.62)';
+      g.fillRect(8, 8, 108, 30);
+      g.fillRect(W - 134, 8, 126, 30);
+      g.fillStyle = '#fff';
+      g.font = '900 17px system-ui';
+      g.textAlign = 'left';
+      g.fillText('⏱ ' + seconds + '초', 16, 24);
+      g.font = '800 12px system-ui';
+      g.fillText('속도', W - 126, 24);
+      const fill = Math.max(0.05, Math.min(1, (ride.speed - 10) / 28));
+      g.fillStyle = 'rgba(255,255,255,.3)';
+      g.fillRect(W - 96, 18, 80, 12);
+      g.fillStyle = ride.boost > 0 ? '#ffd43b' : fill > 0.4 ? '#7ff0cf' : '#bfe0ff';
+      g.fillRect(W - 96, 18, 80 * fill, 12);
+      const word = ride.finished ? '' : land.slope < -0.25 ? '⛰ 오르막 영차!' : land.slope > 0.55 ? '⛷ 내리막 쌩쌩!' : '';
+      if (!word) return;
+      g.font = '900 17px system-ui';
+      g.textAlign = 'center';
+      g.lineWidth = 5;
+      g.strokeStyle = '#fff';
+      g.strokeText(word, W / 2, 58);
+      g.fillStyle = land.slope < 0 ? '#9a4a12' : '#12648f';
+      g.fillText(word, W / 2, 58);
+    }
+
     function draw(dt) {
+      land = R.terrain(ride.distance);
       g.save();
       if (shake > 0 && !calm) g.translate((Math.random() - 0.5) * 12 * shake, (Math.random() - 0.5) * 8 * shake);
       sky();
@@ -358,6 +403,7 @@
       rider();
       effects(dt);
       if (crossed) cheerText();
+      meters();
       g.restore();
     }
 
@@ -371,14 +417,15 @@
       lean = (ride.lane ? 1 : -1) - out.ride.x;
       lean *= 0.5;
       ride = out.ride;
-      if (opts.onPace) opts.onPace(ride.boost > 0 ? 1.7 : 1);
+      if (opts.onPace) opts.onPace(ride.speed / R.START_SPEED);
       out.events.forEach((e) => {
-        if (opts.onEvent) opts.onEvent(e);
+        if (e === 'goal') opts.onScore(ride.score, ride.got, ride.points);
+        if (opts.onEvent) opts.onEvent(e, ride);
         if (e === 'goal') { crossed = true; flashTime = 0; }
         if (e === 'right') { flash = '쌩! 정답이야 ❄'; flashColor = '#1c7a4c'; flashTime = 1.6; opts.onCard(ride.cards[ride.index] || null); }
         if (e === 'wrong') {
           flash = ride.cards[ride.index].side ? '이 카드는 대변! 다시' : '이 카드는 차변! 다시';
-          flashColor = '#c2362c'; flashTime = 2; shake = 1;
+          flashColor = '#c2362c'; flashTime = 2; shake = 1; // 틀리면 속도도 줄어든다.
         }
         if (e === 'right' || e === 'coin') opts.onScore(ride.score, ride.got, ride.points);
       });
