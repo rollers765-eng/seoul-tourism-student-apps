@@ -44,6 +44,8 @@
   const libraryLink = () => el('a', { class: 'nav-back', href: LIBRARY_HREF, 'aria-label': '회계원리 자료실로 돌아가기' },
     el('span', { 'aria-hidden': 'true' }, '←'), '회계원리 자료실');
   const libraryLine = () => el('div', { class: 'library-line' }, libraryLink());
+  // 별명 정하기 창이 떠 있어도 자료실로 돌아갈 수 있게 창 안쪽에도 작은 길을 둔다.
+  const libraryEscape = () => el('a', { class: 'library-escape', href: LIBRARY_HREF }, '← 회계원리 자료실로 돌아가기');
   const go = (hash) => { if (location.hash === '#' + hash) render(); else location.hash = hash; };
   const soundButton = () => {
     const button = el('button', {
@@ -114,7 +116,7 @@
     input.addEventListener('input', () => { message.textContent = ''; button.textContent = '이 별명으로 시작'; });
     const card = el('div', { class: 'name-card' }, el('img', { src: MOA, alt: '' }), el('h2', {}, '반가워! 별명을 정해 줘'),
       el('p', {}, '챔피언십 순위에 이 별명으로 올라가요. 실명·학번·전화번호는 쓰지 마세요.'), input,
-      el('p', { class: 'warn-box' }, '⚠️ 한 번 정하면 바꿀 수 없어요. 욕설·비속어는 쓸 수 없어요.'), message, button);
+      el('p', { class: 'warn-box' }, '⚠️ 한 번 정하면 바꿀 수 없어요. 욕설·비속어는 쓸 수 없어요.'), message, button, libraryEscape());
     document.body.appendChild(el('div', { id: 'veil', role: 'dialog', 'aria-modal': 'true', 'aria-label': '별명 정하기' }, card));
   }
 
