@@ -58,6 +58,9 @@
     };
   }
 
+  // 주소 끝에 ?teacher를 붙이면 선생님 시험 모드(눈싸움 바로 열림, 점수 저장 안 함)
+  const isTeacher = (search) => /[?&]teacher(=|&|$)/.test(String(search || ''));
+
   // 기말고사(2026-12-14)까지. 지나면 빈 글자.
   function dday(now) {
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -67,7 +70,7 @@
 
   const nextQuest = (quests, state) => quests.find((q) => !state.done[q.id]) || null;
 
-  const api = { BANNED, checkName, loadName, setName, clearName, dday, nextQuest, nameStep };
+  const api = { BANNED, checkName, loadName, setName, clearName, dday, nextQuest, nameStep, isTeacher };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.MoaHome = api;
 })(this);

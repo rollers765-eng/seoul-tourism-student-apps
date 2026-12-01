@@ -189,7 +189,7 @@
     const gate = entry();
     const next = H.nextQuest(QUESTS, state);
     const left = H.dday(new Date());
-    app.appendChild(el('div', { class: 'home-top' }, el('span', { class: 'chip glass' }, '🙂 ' + (nickname() || '별명 없음')),
+    app.appendChild(el('div', { class: 'home-top' }, el('span', { class: 'chip glass' }, '🙂 ' + (nickname() || '별명 없음') + (PREVIEW ? ' · 선생님 시험' : '')),
       el('span', { class: 'right-tools' }, soundButton(), el('span', { class: 'chip glass' }, `⛄ ${done}/${QUESTS.length}`))));
     const moa = el('img', { src: MOA, alt: '겨울 차림의 모아. 누르면 인사해요', role: 'button', tabindex: 0 });
     const speech = el('p', { class: 'speech', role: 'status' }, done ? '다시 왔구나! 이어서 눈사람을 만들자.' : '거래를 풀고 눈사람을 같이 만들자!');
@@ -507,7 +507,8 @@
 
   // 눈싸움 챔피언십: 학습을 모두 마친 학생만. 레벨 1부터 겨루고, 한 번만 문제를 풀고 부활한다.
   const C = window.MoaChamp;
-  const PREVIEW = window.MOA_PREVIEW === true; // 교사 미리보기 파일에서만 켠다.
+  // 교사 미리보기 파일이나 ?teacher 주소: 눈싸움이 바로 열리고 점수는 저장하지 않는다.
+  const PREVIEW = window.MOA_PREVIEW === true || H.isTeacher(location.search);
   let fightQueue = [];
   const entry = () => (PREVIEW ? { open: true, left: C.unlock(QUESTS, state).left } : C.unlock(QUESTS, state));
 
@@ -565,7 +566,7 @@
     function lobby() {
       canvas.hidden = true;
       title.textContent = '';
-      say.textContent = PREVIEW && gate.left ? '교사 미리보기라서 바로 열려 있어요.' : '모든 퀘스트 완료! 챔피언에 도전해 봐.';
+      say.textContent = PREVIEW && gate.left ? '선생님 시험 모드라서 바로 열려 있어요. 점수는 저장하지 않아요.' : '모든 퀘스트 완료! 챔피언에 도전해 봐.';
       panel.textContent = '';
       panel.appendChild(boardView());
       panel.appendChild(el('p', { class: 'tip' }, '빨간 모아 팀을 끌어서 피하고, 꾹 눌렀다 놓으면 왼쪽 위 파란 팀에게 던져요. 가운데 눈사람을 세 번 맞히면 분개완료! 모두 쓰러지면 문제를 풀고 딱 한 번 부활해요.'));
@@ -677,7 +678,7 @@
         say.textContent = '연결이 안 됐어. 와이파이를 확인하고 한 번 더 눌러 줘.';
       };
       panel.appendChild(el('div', { class: 'stack' },
-        el('p', { class: 'tip' }, `내 별명 "${nickname()}"과 점수만 서버에 올라가고 다른 학생에게 보여요.`),
+        el('p', { class: 'tip' }, `내 별명("${nickname()}")과 점수만 서버에 올라가고 다른 학생에게 보여요.`),
         el('button', { class: 'btn orange', onclick: send }, '순위판에 올리기'),
         el('button', { class: 'btn', onclick: () => done('') }, '올리지 않기')));
       window.scrollTo(0, 0);
