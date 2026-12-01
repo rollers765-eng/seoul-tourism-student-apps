@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const START_Z = 100;
-  const SPEED = 19; // 문이 약 5초 뒤에 온다
+  const SPEED = 14; // 문이 약 7초 뒤에 온다
   const BOOST_SECONDS = 1.2;
   const MAX_DT = 0.1;
   const DEPTH = 17;
