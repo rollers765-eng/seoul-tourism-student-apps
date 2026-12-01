@@ -2,8 +2,22 @@
 (function (root) {
   'use strict';
   const KEY = 'moaSound.muted';
-  // 배경음: 짧은 겨울 가락(0은 쉼)
-  const TUNE = [659, 0, 659, 0, 659, 0, 0, 0, 659, 0, 659, 0, 659, 0, 0, 0, 659, 784, 523, 587, 659, 0, 0, 0];
+
+  // 일반 배경음: 크리스마스 퀘스트 주선율. 한 칸이 8분음표이고 0은 쉼. 4마디(C–Am–F–G)를 돌고 돈다.
+  const TUNE = [
+    784, 0, 523, 0, 659, 0, 784, 659,
+    880, 0, 784, 659, 0, 523, 0, 659,
+    698, 880, 0, 1047, 880, 0, 698, 659,
+    587, 0, 784, 988, 0, 784, 587, 0,
+  ];
+  // 마디마다 깔리는 화음(가운데 음역)과 베이스
+  const BARS = [
+    { chord: [261.63, 329.63, 392.0], bass: 130.81 }, // C
+    { chord: [220.0, 261.63, 329.63], bass: 110.0 }, // Am
+    { chord: [174.61, 220.0, 261.63], bass: 87.31 }, // F
+    { chord: [196.0, 246.94, 293.66], bass: 98.0 }, // G
+  ];
+  const MUSIC_STEP = 220; // 8분음표 하나(ms). 걸음이 가볍게 들리는 빠르기.
 
   // 눈썰매 캐럴 메들리: 저작권이 끝난 옛 캐럴만 쓴다. [음 높이, 박자]
   const G4 = 392, A4 = 440, B4 = 494, C5 = 523, D5 = 587, E5 = 659, F5 = 698, G5 = 784;
@@ -62,6 +76,9 @@
     let gustTimer = null;
     let rate = 1;
     let step = 0;
+    let musicOn = false; // music(true)로 켜 둔 상태인지. 음소거를 풀면 다시 이어서 튼다.
+    let busGain = null;
+    let noiseBuf = null;
     try { muted = storage.getItem(KEY) === '1'; } catch (e) { muted = false; }
 
     const clips = {};
@@ -83,11 +100,32 @@
       } catch (e) { /* 음성을 지원하지 않는 기기 */ }
     }
 
+    // 배경음·썰매 음악은 이 볼륨을 거쳐 나간다. 효과음은 여기를 거치지 않아 서로 묻히지 않는다.
+    function bus() {
+      if (!busGain) {
+        busGain = ctx.createGain();
+        busGain.gain.value = 0.8;
+        busGain.connect(ctx.destination);
+      }
+      return busGain;
+    }
+
     function envelope(volume, start, length) {
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(volume, start);
       gain.gain.exponentialRampToValueAtTime(0.001, start + length);
       gain.connect(ctx.destination);
+      return gain;
+    }
+
+    // 배경음용: 살짝 열렸다가 부드럽게 잦아드는 소리
+    function softEnvelope(volume, start, length, attack) {
+      const gain = ctx.createGain();
+      const grown = Math.min(Math.max(attack || 0.008, 0.002), length * 0.5);
+      gain.gain.setValueAtTime(0.0008, start);
+      gain.gain.linearRampToValueAtTime(Math.max(volume, 0.002), start + grown);
+      gain.gain.exponentialRampToValueAtTime(0.0008, start + length);
+      gain.connect(bus());
       return gain;
     }
 
@@ -142,18 +180,124 @@
       },
     };
 
+    // 배경음 악기: 밝은 종, 화음 패드, 낮게 울리는 팀파니, 슬레이벨
+    function osc(type, freq, start, length, volume, attack) {
+      const o = ctx.createOscillator();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, start);
+      o.connect(softEnvelope(volume, start, length, attack));
+      o.start(start);
+      o.stop(start + length);
+    }
+
+    function bell(freq, start, length, volume) {
+      osc('triangle', freq, start, length, volume * 0.8, 0.006);
+      osc('sine', freq * 2, start, Math.max(length * 0.6, 0.06), volume * 0.28, 0.004);
+      osc('sine', freq * 3, start, Math.max(length * 0.35, 0.04), volume * 0.08, 0.003);
+    }
+
+    function pad(freqs, start, length, volume) {
+      freqs.forEach((f) => osc('triangle', f, start, length, volume, 0.07));
+    }
+
+    function thump(start, volume) {
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(120, start);
+      o.frequency.exponentialRampToValueAtTime(58, start + 0.18);
+      o.connect(softEnvelope(volume, start, 0.2, 0.004));
+      o.start(start);
+      o.stop(start + 0.2);
+    }
+
+    function chiff(start, length, volume) {
+      if (!noiseBuf) {
+        noiseBuf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.5), ctx.sampleRate);
+        const data = noiseBuf.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      }
+      const source = ctx.createBufferSource();
+      source.buffer = noiseBuf;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      if (filter.Q) filter.Q.value = 1.5;
+      filter.frequency.setValueAtTime(6500, start);
+      source.connect(filter);
+      filter.connect(softEnvelope(volume, start, length, 0.003));
+      source.start(start);
+      source.stop(start + length);
+    }
+
+    // 다장조 음계에서 몇 도 아래 음을 찾는다. 캐럴 화음을 만들 때 쓴다.
+    const SCALE = [0, 2, 4, 5, 7, 9, 11];
+    function below(freq, degrees) {
+      const midi = Math.round(69 + 12 * Math.log(freq / 440) / Math.LN2);
+      const octave = Math.floor(midi / 12);
+      const degree = SCALE.indexOf(midi - octave * 12);
+      if (degree < 0) return freq;
+      const index = octave * 7 + degree - degrees;
+      const o = Math.floor(index / 7);
+      const target = o * 12 + SCALE[index - o * 7];
+      return 440 * Math.pow(2, (target - 69) / 12);
+    }
+
     const hidden = () => !!(root.document && root.document.hidden);
+
+    // 일반 배경음 한 칸: 주선율 + 화음 + 베이스 + 리듬
+    function musicStep() {
+      const pos = beat++ % 32;
+      if (muted || hidden() || !ctx) return;
+      const bar = BARS[pos >> 3];
+      const at = pos & 7;
+      const t = ctx.currentTime;
+      const strong = at === 0 || at === 4;
+      try {
+        if (TUNE[pos]) bell(TUNE[pos], t, 0.21, 0.085);
+        if (strong) pad(bar.chord, t, 0.86, 0.028);
+        if (at === 0) {
+          osc('sine', bar.bass, t, 0.62, 0.1, 0.01);
+          osc('triangle', bar.bass * 2, t, 0.3, 0.025, 0.01);
+        }
+        if (at === 3) osc('sine', bar.bass, t, 0.18, 0.07, 0.006);
+        if (at === 4) osc('sine', bar.bass * 1.5, t, 0.4, 0.085, 0.008);
+        if (at === 6) osc('triangle', bar.bass * 2, t, 0.16, 0.05, 0.006);
+        if (strong) thump(t, 0.05);
+        chiff(t, strong ? 0.05 : 0.03, strong ? 0.03 : 0.018);
+        if (at === 6) chiff(t, 0.03, 0.026);
+      } catch (e) {
+        stopMusic();
+      }
+    }
+
+    // 눈썰매 캐럴 한 음: 종 주선율 + 3도·5도 화음 + 첼로 같은 중저음 + 팀파니·슬레이벨
+    function rideVoices(note, beats, ms) {
+      const t = ctx.currentTime;
+      const len = Math.max(0.1, (ms / 1000) * 0.95);
+      const alto = below(note, 2);
+      const tenor = below(note, 4);
+      const bass = tenor / 2;
+      bell(note, t, len, 0.18);
+      osc('triangle', alto, t + 0.02, len * 0.92, 0.065, 0.01);
+      osc('triangle', tenor, t + 0.03, len * 0.92, 0.045, 0.01);
+      osc('sine', bass, t, len, 0.1, 0.012);
+      osc('triangle', bass, t + 0.01, len * 0.8, 0.035, 0.02);
+      if (ms >= 200) thump(t, 0.055);
+      chiff(t, 0.05, 0.02);
+      // 긴 음 안쪽도 박자를 타고 굴러가게
+      const beatMs = ms / Math.max(1, beats);
+      for (let k = 1; k * beatMs < ms * 0.9; k++) {
+        const p = t + (k * beatMs) / 1000;
+        osc('triangle', alto, p, 0.12, 0.03, 0.008);
+        osc('sine', bass, p, 0.16, 0.045, 0.008);
+        chiff(p, 0.04, 0.012);
+      }
+    }
 
     function rideStep() {
       const [note, beats] = SONG[step++ % SONG.length];
       const ms = (BEAT * beats) / rate;
       try {
-        if (!hidden()) {
-          const length = (ms / 1000) * 0.95;
-          kit.tone('triangle', note, note, length, 0.34);
-          kit.tone('sine', note * 2, note * 2, length * 0.7, 0.1); // 맑은 종소리 겹침
-          kit.tone('sine', 2600, 2500, 0.05, 0.04); // 썰매 방울
-        }
+        if (!hidden()) rideVoices(note, beats, ms);
       } catch (e) { stopRide(); return; }
       rideTimer = setTimeout(rideStep, ms);
     }
@@ -177,6 +321,13 @@
       if (gustTimer) clearTimeout(gustTimer);
       rideTimer = null;
       gustTimer = null;
+    }
+
+    function startMusic() {
+      if (!musicOn || muted || !ctx || timer) return;
+      beat = 0;
+      musicStep();
+      timer = setInterval(musicStep, MUSIC_STEP);
     }
 
     function stopMusic() {
@@ -220,6 +371,7 @@
           ctx = null;
         }
         startRide();
+        startMusic();
       },
       ride(on) {
         stopRide();
@@ -235,19 +387,20 @@
         try { EFFECTS[name](kit); } catch (e) { /* 소리를 낼 수 없는 기기 */ }
       },
       music(on) {
+        musicOn = !!on;
         stopMusic();
-        if (!on || !ctx) return;
-        beat = 0;
-        timer = setInterval(() => {
-          const note = TUNE[beat++ % TUNE.length];
-          if (!note || muted || (root.document && root.document.hidden)) return;
-          try { kit.tone('sine', note, note, 0.24, 0.07); } catch (e) { stopMusic(); }
-        }, 210);
+        if (musicOn) startMusic();
       },
       toggle() {
         muted = !muted;
         try { storage.setItem(KEY, muted ? '1' : '0'); } catch (e) { /* 저장 공간 없음 */ }
-        if (muted) stopRide(); else startRide();
+        if (muted) {
+          stopMusic();
+          stopRide();
+        } else {
+          startMusic();
+          startRide();
+        }
         return muted;
       },
     };
