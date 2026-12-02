@@ -6561,10 +6561,11 @@ function renderFundingBar() {
       showToast('이미 확정한 투자는 수정하거나 취소할 수 없습니다.', 3400);
       loadStudentClass(state.studentClass, { silent: true });
     } else if (code === 'VOTING_CLOSED') {
+      // 마감 직후 확정 시도: 로컬 상태를 직접 닫지 않고 다시 불러와
+      // 폴링이 true→false 전환을 관측하게 해 시황판이 자동으로 뜨게 한다.
       closeInvestConfirm();
-      if (state.studentBoard) state.studentBoard.is_open = false;
       showToast('투자가 마감되었습니다.');
-      renderStudentView();
+      loadStudentClass(state.studentClass, { silent: true });
     } else if (code === 'MY_TEAM') {
       closeInvestConfirm();
       showToast('내 회사에는 투자할 수 없어요.');
