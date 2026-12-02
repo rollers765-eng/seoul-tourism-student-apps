@@ -5,6 +5,7 @@
   const PATHS = window.MoaPaths;
   const QUESTS = L.allQuests(PATHS);
   const MOA = 'moa-winter.webp';
+  const STATUE = 'images/moa-statue.webp';
   const START_VOICE = 'voice/bungae-start.wav'; // "분개하기" (Supertonic F4, 음 높임)
   const DONE_VOICE = 'voice/bungae-done.wav'; // "분개완료"
   const GOAL_VOICE = 'voice/goal-cheer.wav'; // 결승선 박수와 함성
@@ -237,7 +238,26 @@
     ['intangible', 18, 40, 26], ['liability', 78, 30, 25],
     ['capital', 26, 15, 26],
   ];
+  // 살아 있는 모아가 서는 자리 [x(%), y(%), 너비(%)]. 집 이름표를 가리키지 않게 집 앞 길가에 둔다.
+  const MOA_SPOTS = {
+    current: [35, 73, 13], inventory: [62.5, 66.5, 13], investment: [33, 58.5, 13],
+    tangible: [60.5, 47.5, 13], intangible: [36, 44.5, 13], liability: [61.5, 33.5, 13], capital: [43, 18.5, 13],
+  };
+  // 마을을 모두 마쳤을 때는 광장 대신 트리 앞에 선다.
+  const TREE_SPOT = [52, 28, 13];
   const zoneTarget = (zone) => (zonePaths(zone).length > 1 ? 'zone/' + zone : 'path/' + zonePaths(zone)[0].id);
+  // 지금 모아가 서 있어야 할 집을 진행도로 고른다.
+  // 손을 댄 집(부분 완료)이 있으면 그 집, 없으면 아직 못 마친 첫 집, 모두 마쳤으면 트리(null).
+  function currentStop(here) {
+    const rows = VILLAGE.map(([zone, x, y, w]) => {
+      const quests = zoneQuests(zone);
+      return { zone, x, y, w, n: countDone(quests), total: quests.length };
+    });
+    const partial = rows.filter((r) => r.n > 0 && r.n < r.total);
+    return partial.find((r) => r.zone === here) ||
+      partial.slice().sort((a, b) => b.n / b.total - a.n / a.total)[0] ||
+      rows.filter((r) => r.n === 0)[0] || null;
+  }
 
   function townScreen() {
     const left = H.dday(new Date());
@@ -261,16 +281,34 @@
         el('img', { src: HOUSES[zone], alt: '', decoding: 'async' }),
         el('span', { class: 'sign' }, el('b', {}, (done ? '⛄ ' : '') + info[2]), el('small', {}, `${n}/${quests.length}`))));
     });
-    // 시작점: 광장의 모아
+    // 마을 입구 광장에는 모아 조각상이 서 있고, 살아 있는 모아는 지금 풀고 있는 집 앞으로 간다.
     const basics = zoneQuests('first');
     const bn = countDone(basics);
     map.appendChild(el('button', {
-      class: 'moa-spot' + (bn === basics.length ? ' done' : ''), style: 'left:55%;top:93%',
-      'aria-label': `모아의 첫걸음 ${bn}/${basics.length}. 눌러서 들어가기`,
+      class: 'moa-spot statue' + (bn === basics.length ? ' done' : ''), style: 'left:54%;top:80.5%;--w:16%',
+      'aria-label': `마을 입구의 모아 조각상. 모아의 첫걸음 ${bn}/${basics.length}. 눌러서 들어가기`,
       onclick: () => go(zoneTarget('first')),
     },
-      el('img', { src: MOA, alt: '' }),
+      el('img', { src: STATUE, alt: '', decoding: 'async' }),
       el('span', { class: 'sign start-sign' }, el('b', {}, (bn === basics.length ? '⛄ ' : '') + '모아의 첫걸음'), el('small', {}, `${bn}/${basics.length}`))));
+    const stop = currentStop(here);
+    const spot = (stop && MOA_SPOTS[stop.zone]) || TREE_SPOT;
+    const stopName = stop ? ZONES.find((z) => z[0] === stop.zone)[2] : '트리';
+    map.appendChild(el('div', {
+      class: 'moa-spot walking', style: `left:${spot[0]}%;top:${spot[1]}%;--w:${spot[2]}%`,
+    }, el('img', { src: MOA, decoding: 'async', alt: `겨울 차림의 모아가 ${stopName} 집 앞에서 기다려요` })));
+    // 마을 지도 위로도 눈이 내리게 한다. 누르는 것은 막지 않는다(pointer-events:none).
+    const snow = el('div', { class: 'vmap-snow', 'aria-hidden': 'true' });
+    for (let i = 0; i < 46; i++) {
+      const flake = el('i', {}, i % 4 ? '•' : '❄');
+      flake.style.left = (i * 37 + 5) % 100 + '%';
+      flake.style.fontSize = 7 + (i % 6) * 2.4 + 'px';
+      flake.style.animationDuration = 7 + (i % 7) * 1.3 + 's';
+      flake.style.animationDelay = -(i * 0.83) + 's';
+      flake.style.setProperty('--dx', ((i % 5) - 2) * 8 + 'px');
+      snow.appendChild(flake);
+    }
+    map.appendChild(snow);
     app.appendChild(map);
     const all = countDone(QUESTS);
     const track = el('span', {});
