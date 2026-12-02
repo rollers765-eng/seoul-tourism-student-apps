@@ -290,6 +290,8 @@ body{font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun 
 .moa-spot.walking{height:auto;z-index:2;cursor:default;pointer-events:none;filter:drop-shadow(0 6px 5px rgba(30,60,130,.28))}
 /* 마을 입구 광장의 모아 조각상은 움직이지 않는다. */
 .moa-spot.statue img{animation:none;filter:drop-shadow(0 4px 4px rgba(30,50,110,.3))}
+/* 조각상 이름표는 받침대 아래에 걸어 받침을 가리지 않는다. */
+.moa-spot.statue .start-sign{bottom:auto;top:100%;transform:translate(-50%,-6%)}
 .start-sign{background:linear-gradient(#fff6e0,#ffe6b8);border-color:#c08a3e;color:#6a4310;white-space:nowrap;max-width:150%;min-width:0;padding:3px 8px 4px}
 @media (prefers-reduced-motion:reduce){.house.next img,.moa-spot img,.moa-spot.walking{animation:none}}
 

@@ -285,7 +285,7 @@
     const basics = zoneQuests('first');
     const bn = countDone(basics);
     map.appendChild(el('button', {
-      class: 'moa-spot statue' + (bn === basics.length ? ' done' : ''), style: 'left:54%;top:80.5%;--w:16%',
+      class: 'moa-spot statue' + (bn === basics.length ? ' done' : ''), style: 'left:54%;top:84%;--w:16%',
       'aria-label': `마을 입구의 모아 조각상. 모아의 첫걸음 ${bn}/${basics.length}. 눌러서 들어가기`,
       onclick: () => go(zoneTarget('first')),
     },
