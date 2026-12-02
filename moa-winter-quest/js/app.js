@@ -330,6 +330,25 @@
     return table;
   };
 
+  // 바구니(sort) 문제 3단계에서 2단계에 담은 항목과 금액을 다시 보여 준다.
+  // 바구니별 합계는 보여 주지 않고, 더하기·빼기·합계 제외 부호만 붙인다.
+  function sortBoard(v) {
+    const board = el('div', { class: 'sort-board', role: 'group', 'aria-label': '바구니에 담은 항목과 금액' });
+    v.buckets.forEach((name, bucket) => {
+      const items = v.cards.filter((c) => c.bucket === bucket);
+      if (!items.length) return;
+      const sign = v.signs ? v.signs[bucket] : (bucket === 0 ? 1 : 0);
+      const head = el('div', { class: 'sb-head' + (sign ? '' : ' off') }, el('b', { class: 'sb-bucket' }, name));
+      if (sign) head.appendChild(el('span', { class: 'sb-sign' }, sign > 0 ? '+' : '−'));
+      else if (String(name).indexOf('제외') < 0) head.appendChild(el('span', { class: 'sb-sign' }, '합계 제외'));
+      const rows = el('ul', { class: 'sb-items' });
+      items.forEach((c) => rows.appendChild(el('li', {},
+        el('span', {}, c.label), el('b', {}, c.value ? won(c.value) : ''))));
+      board.appendChild(el('div', { class: 'sb-group' + (sign ? '' : ' off') }, head, rows));
+    });
+    return board;
+  }
+
   // 한 거래를 푸는 화면. 퀘스트와 오답 다시 풀기가 같은 흐름을 쓴다.
   // onWrong(info): 한 칸을 틀릴 때마다 부른다. onFinish(result, ui): 마지막 칸을 지나면 부른다.
   function practice(o) {
@@ -400,6 +419,8 @@
       },
       amount() {
         heading(v.amount.q);
+        // 카드로 담은 문제는 무엇을 더해야 하는지 화면에서 바로 볼 수 있게 한다.
+        if (v.cards && v.buckets) panel.appendChild(sortBoard(v));
         choose('amount', v.amount.options, won, v.amount);
       },
       place() {
@@ -499,6 +520,7 @@
         record(id, result);
         ui.say.textContent = result.revealed ? '끝까지 해냈어! 이 거래는 나중에 다시 만나자.' : result.missed ? '눈사람 완성! 잘했어.' : '⭐ 한 번에 해냈어! 눈꽃 별이야.';
         if (v.journal) ui.panel.appendChild(journalTable(v.journal));
+        else if (v.cards && v.buckets && v.amount) { ui.panel.appendChild(sortBoard(v)); ui.panel.appendChild(el('div', { class: 'big' }, won(v.amount.answer))); }
         else if (v.amount) ui.panel.appendChild(el('div', { class: 'big' }, won(v.amount.answer)));
         ui.panel.appendChild(el('p', { class: 'tip' }, '📌 ' + quest.tip));
         if (result.missed) ui.panel.appendChild(el('p', { class: 'tip wrong-saved' }, '📒 틀린 칸은 오답노트에 담아 뒀어. 나중에 다시 풀어 보자.'));
