@@ -6624,9 +6624,6 @@ tbody tr:hover {
           else if (f.kind === 'sketch' && f.slot === 'logo') logoSketch = f;
           else if (f.kind === 'sketch' && f.slot === 'idea') ideaSketch = f;
         }
-        state.gameCount = games.length;
-        state.legacyVideoCount = legacyVideos.length;
-        state.slideCount = slides.length;
         renderSavedSketchCard('logo', logoSketch);
         renderSavedSketchCard('idea', ideaSketch);
         dom.badgeImageCount.textContent = images.length + ' / ' + LIMITS.IMAGE_MAX_COUNT + '장';
