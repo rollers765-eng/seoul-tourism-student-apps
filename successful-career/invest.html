@@ -503,6 +503,197 @@ button:disabled {
   .class-btn { min-width: 0; padding: 0 8px; }
 }
 
+/* ==================================================
+   회사명 인라인 원형 액자 로고
+   Company Inline Logo Frame
+   ================================================== */
+
+.logo-frame {
+  --logo-size: 28px;
+  --logo-inset: 4px;
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: var(--logo-size);
+  height: var(--logo-size);
+  min-width: var(--logo-size);
+  min-height: var(--logo-size);
+  flex: 0 0 var(--logo-size);
+
+  box-sizing: border-box;
+  margin: 0;
+  padding: var(--logo-inset);
+
+  border-radius: 50%;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: #f8fafc;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+
+  vertical-align: middle;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: none;
+}
+
+/* 실제 로고: 로딩 완료 전에는 숨김 */
+.logo-frame img {
+  position: absolute;
+  inset: var(--logo-inset);
+
+  display: block;
+  width: calc(100% - 2 * var(--logo-inset));
+  height: calc(100% - 2 * var(--logo-inset));
+
+  max-width: 100%;
+  max-height: 100%;
+
+  object-fit: contain;
+  object-position: center;
+
+  border: 0;
+  padding: 0;
+  margin: 0;
+  border-radius: 0;
+
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* 회사명 첫 글자 */
+.logo-frame .logo-initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 100%;
+  height: 100%;
+
+  font-size: calc(var(--logo-size) * 0.48);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0;
+
+  color: #64748b;
+  white-space: nowrap;
+  user-select: none;
+}
+
+/* 정상 이미지 로딩 완료 */
+.logo-frame.is-loaded img {
+  opacity: 1;
+  visibility: visible;
+}
+
+.logo-frame.is-loaded .logo-initial {
+  visibility: hidden;
+}
+
+/* 첫 글자 폴백 */
+.logo-frame.is-fallback {
+  background: #eef2f6;
+}
+
+.logo-frame.is-fallback .logo-initial {
+  visibility: visible;
+}
+
+/* 크기 변형 */
+.logo-frame--card {
+  --logo-size: 28px;
+  --logo-inset: 4px;
+}
+
+.logo-frame--board {
+  --logo-size: 30px;
+  --logo-inset: 4px;
+}
+
+.logo-frame--rank {
+  --logo-size: 26px;
+  --logo-inset: 3px;
+}
+
+/* 로고 + 회사명 정렬 */
+.company-name.has-company-logo,
+.bar-company.has-company-logo {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+/* 기존 학생 카드 회사명 블록 구조 유지 */
+.company-name.has-company-logo {
+  display: flex;
+  -webkit-line-clamp: unset;
+  -webkit-box-orient: unset;
+  overflow: visible;
+}
+
+/* 긴 회사명은 로고가 아닌 텍스트 영역에서 줄바꿈 */
+.company-name.has-company-logo .company-name-text,
+.bar-company.has-company-logo .company-name-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* 학생 카드의 기존 최대 두 줄 표시 유지 */
+.company-name.has-company-logo .company-name-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 첫 번째 텍스트 줄의 중앙에 로고 정렬 */
+.has-company-logo > .logo-frame {
+  margin-top: calc(
+    (1lh - var(--logo-size)) / 2
+  );
+}
+
+/* 모바일 */
+@media (max-width: 600px) {
+  .logo-frame--card {
+    --logo-size: 24px;
+    --logo-inset: 3px;
+  }
+
+  .logo-frame--board {
+    --logo-size: 24px;
+    --logo-inset: 3px;
+  }
+
+  .logo-frame--rank {
+    --logo-size: 22px;
+    --logo-inset: 3px;
+  }
+
+  .company-name.has-company-logo,
+  .bar-company.has-company-logo {
+    gap: 5px;
+  }
+}
+
+/* 인쇄 시 그림자 제거 및 테두리 유지 */
+@media print {
+  .logo-frame {
+    box-shadow: none;
+    border-color: #cbd5e1;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    break-inside: avoid;
+  }
+}
+
 /* ① 학생 투자 뷰 레이아웃 */
 .student-wrap {
   max-width: 920px;
@@ -4284,6 +4475,145 @@ function showLiveError(message) {
     bindLiveErrorRetry();
   }
 
+  /* ==================================================
+     회사명 인라인 로고 헬퍼
+     ================================================== */
+
+  /*
+   * 실패한 이미지 주소를 현재 페이지에서 기억한다.
+   * 5초 폴링에 의한 반복적인 404 요청을 방지한다.
+   */
+  const companyLogoFailedUrls = new Set();
+
+  /*
+   * 회사 로고 생성 공통 헬퍼
+   *
+   * size: 'card' | 'board' | 'rank'
+   * asElement:
+   *   false → HTML 문자열
+   *   true  → DOM Element
+   */
+  function buildCompanyLogoHtml(company, size = 'card', asElement = false) {
+    const co = company || {};
+    const name = String(co.name || '').trim();
+    const initial = [...name][0] || '?';
+
+    const safeSize = ['card', 'board', 'rank'].includes(size) ? size : 'card';
+
+    let directUrl = '';
+    let staticUrl = '';
+
+    /* 1순위: HTTPS logo_url */
+    const rawLogoUrl = String(co.logo_url || '').trim();
+
+    if (rawLogoUrl) {
+      try {
+        const parsed = new URL(rawLogoUrl);
+        if (parsed.protocol === 'https:') {
+          directUrl = parsed.href;
+        }
+      } catch (_) {
+        /* 유효하지 않은 URL은 무시 */
+      }
+    }
+
+    /* 2순위: report_url에서 teamId 추출 */
+    const reportUrl = String(co.report_url || '');
+    const teamMatch = reportUrl.match(/[?&]teamId=([^&#]+)/);
+
+    if (teamMatch) {
+      try {
+        const teamId = decodeURIComponent(teamMatch[1]);
+        /* 허용된 팀 ID 형식만 사용한다 (경로 조작 방지) */
+        if (/^T-\d+-\d+-\d+$/.test(teamId)) {
+          staticUrl = new URL(
+            `logos/${encodeURIComponent(teamId)}.png`,
+            document.baseURI
+          ).href;
+        }
+      } catch (_) {
+        /* 잘못된 teamId는 무시 */
+      }
+    }
+
+    /* 중복 URL 및 이전에 실패한 주소 제외 */
+    const candidates = [...new Set([directUrl, staticUrl].filter(Boolean))]
+      .filter((url) => !companyLogoFailedUrls.has(url));
+
+    const primaryUrl = candidates[0] || '';
+    const nextUrl = candidates[1] || '';
+
+    /* 이미지 로딩 전에도 첫 글자와 원형 배경 유지 */
+    const html = `
+      <span class="logo-frame logo-frame--${safeSize}${primaryUrl ? '' : ' is-fallback'}" aria-hidden="true">
+        <span class="logo-initial">${escapeHtml(initial)}</span>
+        ${primaryUrl
+          ? `<img
+               src="${escapeHtml(primaryUrl)}"
+               data-logo-src="${escapeHtml(primaryUrl)}"
+               data-logo-next="${escapeHtml(nextUrl)}"
+               alt=""
+               aria-hidden="true"
+               decoding="async"
+               draggable="false"
+             >`
+          : ''}
+      </span>
+    `.trim();
+
+    /* 문자열 템플릿 렌더링용 */
+    if (!asElement) return html;
+
+    /* renderMarketRank 등 DOM API 렌더링용 */
+    const template = document.createElement('template');
+    template.innerHTML = html;
+
+    return template.content.firstElementChild;
+  }
+
+  /*
+   * 로고 이미지 로딩 이벤트 (인라인 onload / onerror 사용하지 않음)
+   * load/error 이벤트는 일반 버블링을 하지 않으므로 capture=true로 document에서 처리한다.
+   */
+  document.addEventListener('load', function (event) {
+    const img = event.target;
+    if (!(img instanceof HTMLImageElement) || !img.hasAttribute('data-logo-src')) return;
+
+    const frame = img.closest('.logo-frame');
+    if (!frame || img.naturalWidth <= 0) return;
+
+    frame.classList.remove('is-fallback');
+    frame.classList.add('is-loaded');
+  }, true);
+
+  document.addEventListener('error', function (event) {
+    const img = event.target;
+    if (!(img instanceof HTMLImageElement) || !img.hasAttribute('data-logo-src')) return;
+
+    const frame = img.closest('.logo-frame');
+    if (!frame) return;
+
+    /* 실패한 URL 기억 */
+    const failedUrl = img.dataset.logoSrc || '';
+    if (failedUrl) companyLogoFailedUrls.add(failedUrl);
+
+    frame.classList.remove('is-loaded');
+
+    /* 다음 후보 이미지가 있으면 한 번 더 시도 */
+    const nextUrl = img.dataset.logoNext || '';
+    img.removeAttribute('data-logo-next');
+
+    if (nextUrl && nextUrl !== failedUrl && !companyLogoFailedUrls.has(nextUrl)) {
+      img.dataset.logoSrc = nextUrl;
+      img.src = nextUrl;
+      return;
+    }
+
+    /* 모든 이미지 후보 실패: 첫 글자로 전환 */
+    img.remove();
+    frame.classList.add('is-fallback');
+  }, true);
+
   window.InvestApp = {
     CONFIG,
     state,
@@ -4307,7 +4637,8 @@ function showLiveError(message) {
     isNameValid,
     setDemoMode,
     callRpc,
-    demoRpc
+    demoRpc,
+    buildCompanyLogoHtml
   };
 })();
 </script>
@@ -4333,7 +4664,8 @@ function showLiveError(message) {
     clearStudentIdentity,
     isValidStudentNo,
     isNameValid,
-    callRpc
+    callRpc,
+    buildCompanyLogoHtml
   } = app;
 
   const STUDENT_POLL_MS = 15000;
@@ -4641,7 +4973,10 @@ function renderFundingBar() {
               ${thumbBadgeHtml}
             </div>
             <div class="company-card-main">
-              <div class="company-name">${escapeHtml(name)}</div>
+              <div class="company-name has-company-logo">
+                ${buildCompanyLogoHtml(company, 'card')}
+                <span class="company-name-text">${escapeHtml(name)}</span>
+              </div>
               ${company.item ? `<div class="company-item">${escapeHtml(company.item)}</div>` : ''}
               ${company.description ? `<div class="company-desc">${escapeHtml(company.description)}</div>` : ''}
               <div class="card-amount-row">
@@ -5299,7 +5634,8 @@ function renderStudentView() {
     animateCountUp,
     callRpc,
     switchView,
-    initStudentView
+    initStudentView,
+    buildCompanyLogoHtml
   } = app;
 
   const PARTICIPATION_POLL_MS = 5000;
@@ -5500,7 +5836,10 @@ function renderStudentView() {
             <div class="bar-head">
               <div class="bar-name-wrap">
                 <span class="${rankClass}">${idx + 1}</span>
-                <span class="bar-company">${escapeHtml(co.name)}</span>
+                <span class="bar-company has-company-logo">
+                  ${buildCompanyLogoHtml(co, 'board')}
+                  <span class="company-name-text">${escapeHtml(co.name)}</span>
+                </span>
                 ${co.item ? `<span class="bar-item">· ${escapeHtml(co.item)}</span>` : ''}
                 ${isLeader ? '<span class="leader-badge">현재 1위</span>' : ''}
               </div>
@@ -6241,6 +6580,7 @@ function buildMarketCompanyMap(market) {
       map.set(String(c.id), {
         name: typeof c.name === 'string' ? c.name.trim() : '',
         item: typeof c.item === 'string' ? c.item.trim() : '',
+        report_url: typeof c.report_url === 'string' ? c.report_url.trim() : '',
         total: c.total != null ? Number(c.total) || 0 : null,
         count: c.count != null ? Number(c.count) || 0 : null
       });
@@ -6317,6 +6657,7 @@ function buildMarketCompanyMap(market) {
           idx,
           name: (companyInfo && companyInfo.name) || s.name || s.company_name || `회사 ${idx + 1}`,
           item: (companyInfo && companyInfo.item) || s.item || '',
+          report_url: (companyInfo && companyInfo.report_url) || s.report_url || '',
           color: getSeriesColor(s, idx),
           amount,
           count
@@ -6357,8 +6698,14 @@ function buildMarketCompanyMap(market) {
       rankNum.textContent = String(rankIdx + 1);
 
       const companyEl = document.createElement('span');
-      companyEl.className = 'bar-company';
-      companyEl.textContent = entry.name;
+      companyEl.className = 'bar-company has-company-logo';
+
+      const companyNameText = document.createElement('span');
+      companyNameText.className = 'company-name-text';
+      companyNameText.textContent = entry.name;
+
+      companyEl.appendChild(buildCompanyLogoHtml(entry, 'rank', true));
+      companyEl.appendChild(companyNameText);
 
       nameWrap.appendChild(rankNum);
       nameWrap.appendChild(companyEl);
