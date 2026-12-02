@@ -3791,6 +3791,9 @@ tbody tr:hover {
         saveDebounceTimer: null,
         pollTimer: null,
         pollInFlight: false,
+        manualSyncing: false,
+        pollAgainManual: false,
+        lastServerReport: null,
         conflicts: [],
         fileContentCache: {},
         failedUploads: {
@@ -5135,6 +5138,7 @@ tbody tr:hover {
         if (data.version) state.version = Number(data.version);
         if (data.team) state.team = data.team;
         if (data.report) {
+          state.lastServerReport = data.report;
           mergeServerReportSafely(data.report);
         }
 
@@ -5275,9 +5279,58 @@ tbody tr:hover {
         }
       }
 
+      /** [동기화] 버튼 처리: 입력칸 포커스를 풀고, 내 미저장 내용을 먼저 서버에 올린 뒤 최신 상태를 받아옵니다. */
+      async function handleManualSync() {
+        if (!state.token || !state.team || state.manualSyncing) return;
+        state.manualSyncing = true;
+        try {
+          // 아이패드 Safari는 [동기화]를 눌러도 입력칸 포커스가 남아 있어 서버에서 받은 내용이 화면에 반영되지 않습니다.
+          var activeEl = document.activeElement;
+          if (activeEl && typeof activeEl.blur === 'function' && v19IsEditableEl(activeEl)) {
+            activeEl.blur();
+          }
+          if (state.composingField) state.composingField = '';
+          if (state.composing) state.composing = false;
+          state.focusedField = '';
+
+          var hadLocalChanges = !!state.editable && (
+            Object.keys(state.dirtyFields || {}).length > 0 ||
+            Object.keys(state.dirtyPatch || {}).length > 0 ||
+            !!state.lastFailedPatch
+          );
+          if (hadLocalChanges) {
+            setServerStatus('saving', '내가 쓴 내용 저장 중…');
+            await flushDraftSave(false);
+            if (state.activeDraftSave) {
+              try { await state.activeDraftSave; } catch (e1) {}
+            }
+            // 저장 중에 새로 들어온 입력이 남아 있으면 한 번 더 올립니다.
+            if (Object.keys(state.dirtyPatch || {}).length > 0 || state.lastFailedPatch) {
+              await flushDraftSave(false);
+              if (state.activeDraftSave) {
+                try { await state.activeDraftSave; } catch (e2) {}
+              }
+            }
+          }
+
+          await pollTeamState(true);
+
+          if (hadLocalChanges && (state.lastFailedPatch || Object.keys(state.dirtyPatch || {}).length > 0)) {
+            showToast('내가 쓴 내용은 아직 서버에 저장되지 않았습니다. [중간 저장하기]를 다시 눌러 주세요.', 4500);
+          }
+        } finally {
+          state.manualSyncing = false;
+          if (dom.btnSyncNow) dom.btnSyncNow.textContent = '동기화';
+        }
+      }
+
       /** 서버에서 팀원의 변경사항과 첨부·마감 상태를 폴링합니다(변화가 있을 때만 화면을 다시 그립니다). */
       async function pollTeamState(isManual) {
-        if (!state.token || !state.team || state.pollInFlight) return;
+        if (!state.token || !state.team) return;
+        if (state.pollInFlight) {
+          if (isManual) state.pollAgainManual = true;
+          return;
+        }
         if (document.hidden) return;
         if (!isManual && isUserTypingNow()) {
           state.pollDeferred = true;
@@ -5359,6 +5412,7 @@ tbody tr:hover {
 
         if (hasReportChange) {
           state.version = Number(d.version || state.version);
+          state.lastServerReport = d.report;
           mergeServerReportSafely(d.report);
 
           if (d.editedByOther) {
@@ -5384,11 +5438,31 @@ tbody tr:hover {
         }
 
         if (hasReportChange || hasFilesChange || hasTeamChange || hasStateChange) {
-          v19ScheduleServerApply();
+          if (isManual) {
+            // [동기화]는 직접 누른 동작이므로, 포커스가 남아 있어도 화면에 바로 반영합니다.
+            state.pendingApplyFromServer = false;
+            applyReportToInputs(false);
+            renderWorkspaceHeader();
+            applyEditableState();
+            updateProgressUI();
+          } else {
+            v19ScheduleServerApply();
+          }
         }
 
         if (isManual) {
-          showToast('최신 상태로 동기화했습니다.');
+          if (hasReportChange || hasFilesChange) {
+            showToast(d.editedByOther
+              ? '창업멤버가 저장한 최신 내용을 불러왔습니다.'
+              : '최신 상태로 동기화했습니다.');
+          } else {
+            showToast('이미 최신 상태입니다. 짝이 쓴 내용은 짝이 [중간 저장하기] 또는 [동기화]를 눌러야 올라옵니다.', 4000);
+          }
+        }
+
+        if (state.pollAgainManual) {
+          state.pollAgainManual = false;
+          setTimeout(function () { pollTeamState(true); }, 0);
         }
       }
 
@@ -7300,7 +7374,7 @@ tbody tr:hover {
           setTeamType('2인');
         });
         dom.formRegisterTeam.addEventListener('submit', handleRegisterTeam);
-        dom.btnSyncNow.addEventListener('click', function () { pollTeamState(true); });
+        dom.btnSyncNow.addEventListener('click', function () { handleManualSync(); });
         if (dom.btnDismissTeacher) {
           dom.btnDismissTeacher.addEventListener('click', dismissTeacherComment);
         }
@@ -7555,7 +7629,7 @@ tbody tr:hover {
         hint.style.margin = '6px auto 0';
         hint.style.fontSize = '12px';
         hint.style.lineHeight = '1.4';
-        hint.textContent = '입력 중에는 기기에만 임시 보관되고, 서버 저장은 [중간 저장하기]를 누르거나 1분 동안 입력이 없을 때 자동으로 됩니다.';
+        hint.textContent = '입력 중에는 기기에만 임시 보관되고, 서버 저장은 [중간 저장하기]를 누르거나 1분 동안 입력이 없을 때 자동으로 됩니다. 짝과 함께 쓸 때는 [동기화]를 누르면 내 내용이 먼저 저장된 뒤 짝의 최신 내용을 불러옵니다.';
         bar.appendChild(hint);
       }
 
@@ -8667,6 +8741,8 @@ tbody tr:hover {
         if (!state.token || !state.team || document.hidden || isUserTypingNow()) return;
         if (state.pendingApplyFromServer) {
           state.pendingApplyFromServer = false;
+          // 입력 중이라 미뤄 둔 짝의 값을, 포커스가 풀린 지금 다시 병합합니다.
+          if (state.lastServerReport) mergeServerReportSafely(state.lastServerReport);
           applyReportToInputs(false);
           renderWorkspaceHeader();
           applyEditableState();
