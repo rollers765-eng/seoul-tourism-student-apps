@@ -774,16 +774,26 @@ button:disabled {
   transform: none;
 }
 
-/* 카드 썸네일 영역 (16:10) */
+/* 카드 썸네일 영역 (인포그래픽 미리보기 · 높이는 기존 16:10의 50%) */
 .card-thumb {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 32 / 10;
   border-radius: var(--radius-media);
   overflow: hidden;
   display: grid;
   place-items: center;
   background: linear-gradient(135deg, #00C4C4 0%, #5CE1E6 100%);
+  touch-action: manipulation;
+}
+
+.card-thumb.has-infographic {
+  cursor: zoom-in;
+}
+
+.card-thumb:focus-visible {
+  outline: 3px solid var(--mint);
+  outline-offset: 2px;
 }
 
 /* 회사명 첫 글자 기반 썸네일 그라데이션 팔레트 */
@@ -807,12 +817,62 @@ button:disabled {
 }
 
 .thumb-initial {
-  font-size: 56px;
+  font-size: 34px;
   font-weight: 900;
   letter-spacing: -0.04em;
   color: rgba(255, 255, 255, 0.34);
   line-height: 1;
   user-select: none;
+  transition: opacity 0.25s ease;
+}
+
+.card-thumb.has-infographic .thumb-initial {
+  opacity: 0;
+}
+
+/* 인포그래픽 미리보기 (일부만 잘려 보이는 썸네일) */
+.card-thumb-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.card-thumb.has-infographic .card-thumb-media {
+  opacity: 1;
+}
+
+/* 두 번 탭/클릭 안내 배지 */
+.thumb-zoom-hint {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(24, 26, 27, 0.66);
+  color: #FFFFFF;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+
+.card-thumb.has-infographic .thumb-zoom-hint {
+  opacity: 1;
 }
 
 .thumb-badge-cat {
@@ -1671,6 +1731,144 @@ button:disabled {
   color: var(--text);
   margin: 0;
   word-break: keep-all;
+}
+
+/* 인포그래픽 전체보기 모달 */
+body.infographic-open {
+  overflow: hidden;
+}
+
+.infographic-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+
+.infographic-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(12, 16, 18, 0.74);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.infographic-modal-dialog {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(92vw, 1040px);
+  max-height: 94vh;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 24px 64px rgba(8, 12, 14, 0.42);
+  overflow: hidden;
+}
+
+.infographic-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 14px 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.infographic-modal-eyebrow {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--mint-text);
+  letter-spacing: -0.01em;
+  margin-bottom: 2px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.infographic-modal-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text);
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.infographic-modal-sub {
+  margin: 3px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-sub);
+  line-height: 1.45;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.infographic-modal-close {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-sub);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.infographic-modal-close:hover {
+  background: var(--mint-soft);
+  color: var(--mint-text);
+  border-color: var(--mint);
+}
+
+.infographic-modal-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  padding: 10px;
+  background: #0B1012;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.infographic-modal-image {
+  display: block;
+  margin: auto;
+  max-width: 100%;
+  max-height: 85vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.infographic-modal-hint {
+  margin: 0;
+  padding: 9px 16px 11px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-sub);
+  text-align: center;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
 }
 
 /* PART 4 반응형 */
@@ -3325,6 +3523,38 @@ button:disabled {
     </div>
   </div>
 
+  <!-- 인포그래픽 전체보기 모달 -->
+  <div
+    id="infographic-modal"
+    class="infographic-modal hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="infographic-title"
+    aria-hidden="true"
+  >
+    <div class="infographic-modal-backdrop" data-infographic-close></div>
+    <div class="infographic-modal-dialog" role="document">
+      <header class="infographic-modal-head">
+        <div>
+          <span id="infographic-eyebrow" class="infographic-modal-eyebrow">인포그래픽</span>
+          <h2 id="infographic-title" class="infographic-modal-title">인포그래픽</h2>
+          <p id="infographic-sub" class="infographic-modal-sub hidden"></p>
+        </div>
+        <button
+          type="button"
+          id="infographic-close"
+          class="infographic-modal-close"
+          data-infographic-close
+          aria-label="인포그래픽 닫기"
+        >✕</button>
+      </header>
+      <div class="infographic-modal-body">
+        <img id="infographic-image" class="infographic-modal-image" alt="" decoding="async" draggable="false">
+      </div>
+      <p class="infographic-modal-hint">두 손가락으로 확대하거나 배경을 눌러 닫을 수 있어요.</p>
+    </div>
+  </div>
+
   <!-- 공통 알림 토스트 -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
@@ -4486,6 +4716,48 @@ function showLiveError(message) {
   const companyLogoFailedUrls = new Set();
 
   /*
+   * 인포그래픽 미리보기 헬퍼
+   * - 회사 정보에 infographic_url이 있으면 우선 사용
+   * - 없으면 로고와 같은 방식으로 report_url의 teamId에서 infographics/{teamId}.png 유추
+   * - 실패한 주소는 기억해 폴링마다 404를 반복 요청하지 않는다.
+   */
+  const companyInfographicFailedUrls = new Set();
+  const companyInfographicLoadedUrls = new Set();
+
+  function getCompanyInfographicUrls(company) {
+    const co = company || {};
+    const urls = [];
+
+    const rawInfographicUrl = String(co.infographic_url || '').trim();
+    if (rawInfographicUrl) {
+      try {
+        const parsed = new URL(rawInfographicUrl);
+        if (parsed.protocol === 'https:') urls.push(parsed.href);
+      } catch (_) {
+        /* 유효하지 않은 URL은 무시 */
+      }
+    }
+
+    const reportUrl = String(co.report_url || '');
+    const teamMatch = reportUrl.match(/[?&]teamId=([^&#]+)/);
+    if (teamMatch) {
+      try {
+        const teamId = decodeURIComponent(teamMatch[1]);
+        /* 허용된 팀 ID 형식만 사용한다 (경로 조작 방지) */
+        if (/^T-\d+-\d+-\d+$/.test(teamId)) {
+          urls.push(
+            new URL(`infographics/${encodeURIComponent(teamId)}.png`, document.baseURI).href
+          );
+        }
+      } catch (_) {
+        /* 잘못된 teamId는 무시 */
+      }
+    }
+
+    return [...new Set(urls)].filter((url) => !companyInfographicFailedUrls.has(url));
+  }
+
+  /*
    * 회사 로고 생성 공통 헬퍼
    *
    * size: 'card' | 'board' | 'rank'
@@ -4614,6 +4886,67 @@ function showLiveError(message) {
     frame.classList.add('is-fallback');
   }, true);
 
+  /*
+   * 인포그래픽 썸네일 로딩 이벤트 (인라인 onload / onerror 사용하지 않음)
+   * 로딩에 성공해야만 썸네일 모드로 전환하고, 실패하면 첫 글자 커버로 깔끔하게 폴백한다.
+   */
+  document.addEventListener('load', function (event) {
+    const img = event.target;
+    if (!(img instanceof HTMLImageElement) || !img.hasAttribute('data-infographic-src')) return;
+    if (img.naturalWidth <= 0) return;
+
+    const thumb = img.closest('.card-thumb');
+    if (!thumb) return;
+
+    const loadedUrl = img.getAttribute('data-infographic-src') || '';
+    if (loadedUrl) companyInfographicLoadedUrls.add(loadedUrl);
+
+    thumb.classList.add('has-infographic');
+  }, true);
+
+  document.addEventListener('error', function (event) {
+    const img = event.target;
+    if (!(img instanceof HTMLImageElement) || !img.hasAttribute('data-infographic-src')) return;
+
+    const failedUrl = img.getAttribute('data-infographic-src') || '';
+    if (failedUrl) companyInfographicFailedUrls.add(failedUrl);
+
+    const thumb = img.closest('.card-thumb');
+
+    if (!thumb) {
+      img.remove();
+      return;
+    }
+
+    thumb.classList.remove('has-infographic');
+    if (thumb.getAttribute('data-infographic-src') === failedUrl) {
+      thumb.removeAttribute('data-infographic-src');
+    }
+
+    /* 다음 후보 주소가 있으면 한 번 더 시도 */
+    const nextUrl = img.getAttribute('data-infographic-next') || '';
+    img.removeAttribute('data-infographic-next');
+
+    if (nextUrl && nextUrl !== failedUrl && !companyInfographicFailedUrls.has(nextUrl)) {
+      img.setAttribute('data-infographic-src', nextUrl);
+      thumb.setAttribute('data-infographic-src', nextUrl);
+      img.setAttribute('src', nextUrl);
+      return;
+    }
+
+    /* 모든 후보 실패: 그라데이션 + 첫 글자 폴백 */
+    img.remove();
+    thumb.removeAttribute('data-infographic-src');
+    thumb.removeAttribute('data-infographic-name');
+    thumb.removeAttribute('data-infographic-item');
+    thumb.removeAttribute('tabindex');
+    thumb.removeAttribute('role');
+    thumb.removeAttribute('aria-label');
+    thumb.setAttribute('aria-hidden', 'true');
+    const hint = thumb.querySelector('.thumb-zoom-hint');
+    if (hint) hint.remove();
+  }, true);
+
   window.InvestApp = {
     CONFIG,
     state,
@@ -4638,7 +4971,9 @@ function showLiveError(message) {
     setDemoMode,
     callRpc,
     demoRpc,
-    buildCompanyLogoHtml
+    buildCompanyLogoHtml,
+    getCompanyInfographicUrls,
+    companyInfographicLoadedUrls
   };
 })();
 </script>
@@ -4665,7 +5000,9 @@ function showLiveError(message) {
     isValidStudentNo,
     isNameValid,
     callRpc,
-    buildCompanyLogoHtml
+    buildCompanyLogoHtml,
+    getCompanyInfographicUrls,
+    companyInfographicLoadedUrls
   } = app;
 
   const STUDENT_POLL_MS = 15000;
@@ -4714,7 +5051,13 @@ function showLiveError(message) {
     companyList: document.getElementById('company-list'),
     reasonInput: document.getElementById('reason'),
     reasonCount: document.getElementById('reason-count'),
-    fundingOverlay: document.getElementById('funding-overlay')
+    fundingOverlay: document.getElementById('funding-overlay'),
+    infographicModal: document.getElementById('infographic-modal'),
+    infographicImage: document.getElementById('infographic-image'),
+    infographicTitle: document.getElementById('infographic-title'),
+    infographicSub: document.getElementById('infographic-sub'),
+    infographicEyebrow: document.getElementById('infographic-eyebrow'),
+    infographicClose: document.getElementById('infographic-close')
   };
 
   /* ---------- 보조 유틸 ---------- */
@@ -4781,6 +5124,7 @@ function updateFundingBarVisibility() {
         stopStudentPolling();
       }
       if (dom.fundingOverlay) dom.fundingOverlay.classList.add('hidden');
+      closeInfographicModal();
     }
     state.view = target;
 
@@ -4962,14 +5306,43 @@ function renderFundingBar() {
           ? '<span class="check-pill" style="opacity: 1; transform: scale(1);">✓</span>'
           : '<span class="check-pill">✓</span>';
 
+      /* 인포그래픽 미리보기: 이미 받아 둔 주소가 있으면 로딩 전에도 바로 썸네일 모드로 그린다 */
+      const infographicCandidates = getCompanyInfographicUrls(company);
+      const infographicUrl = infographicCandidates[0] || '';
+      const infographicNextUrl = infographicCandidates[1] || '';
+      const infographicReady = Boolean(infographicUrl) && companyInfographicLoadedUrls.has(infographicUrl);
+      const thumbA11y = infographicUrl
+        ? `tabindex="0" role="button" aria-label="${escapeHtml(name)} 인포그래픽 크게 보기 (두 번 탭)"`
+        : 'aria-hidden="true"';
+
       return `
         <div class="company-shell${isMyTeam ? ' is-my-team' : ''}">
           <div
             class="company-card${isInvested ? ' is-invested' : ''}"
             data-company-id="${escapeHtml(companyId)}"
           >
-            <div class="card-thumb thumb-theme-${themeIndex}" aria-hidden="true">
+            <div
+              class="card-thumb thumb-theme-${themeIndex}${infographicReady ? ' has-infographic' : ''}"
+              ${thumbA11y}
+              ${infographicUrl ? `data-infographic-src="${escapeHtml(infographicUrl)}"` : ''}
+              ${infographicUrl ? `data-infographic-name="${escapeHtml(name)}"` : ''}
+              ${infographicUrl && company.item ? `data-infographic-item="${escapeHtml(String(company.item))}"` : ''}
+            >
               <span class="thumb-initial">${escapeHtml(initial)}</span>
+              ${infographicUrl
+                ? `<img
+                     class="card-thumb-media"
+                     src="${escapeHtml(infographicUrl)}"
+                     data-infographic-src="${escapeHtml(infographicUrl)}"
+                     data-infographic-next="${escapeHtml(infographicNextUrl)}"
+                     alt=""
+                     aria-hidden="true"
+                     decoding="async"
+                     draggable="false"
+                     loading="lazy"
+                   >`
+                : ''}
+              ${infographicUrl ? '<span class="thumb-zoom-hint" aria-hidden="true">🔍 두 번 탭해 크게 보기</span>' : ''}
               ${thumbBadgeHtml}
             </div>
             <div class="company-card-main">
@@ -5504,6 +5877,78 @@ function renderStudentView() {
   }
 
   /* ---------- 이벤트 바인딩 & 초기화 ---------- */
+  /* ---------- 인포그래픽 전체보기 모달 ---------- */
+  let infographicModalBound = false;
+
+  function openInfographicModal(src, name, item) {
+    if (!dom.infographicModal || !dom.infographicImage || !src) return;
+
+    const isSameOpen =
+      !dom.infographicModal.classList.contains('hidden') &&
+      dom.infographicImage.getAttribute('src') === src;
+    if (isSameOpen) return;
+
+    dom.infographicImage.setAttribute('src', src);
+    dom.infographicImage.setAttribute('alt', `${name || '회사'} 인포그래픽 전체 보기`);
+    if (dom.infographicTitle) dom.infographicTitle.textContent = name || '인포그래픽';
+    if (dom.infographicEyebrow) dom.infographicEyebrow.textContent = '인포그래픽';
+    if (dom.infographicSub) {
+      const subText = item ? String(item).trim() : '';
+      dom.infographicSub.textContent = subText;
+      dom.infographicSub.classList.toggle('hidden', !subText);
+    }
+    dom.infographicModal.classList.remove('hidden');
+    dom.infographicModal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('infographic-open');
+    if (dom.infographicClose) {
+      try {
+        dom.infographicClose.focus({ preventScroll: true });
+      } catch (_) {
+        /* 구형 브라우저는 focus()만 */
+      }
+    }
+  }
+
+  function closeInfographicModal() {
+    if (!dom.infographicModal) return;
+    if (dom.infographicModal.classList.contains('hidden')) return;
+    dom.infographicModal.classList.add('hidden');
+    dom.infographicModal.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('infographic-open');
+    if (dom.infographicImage) dom.infographicImage.removeAttribute('src');
+  }
+
+  function openInfographicFromThumb(thumb) {
+    if (!thumb) return;
+    const src = thumb.getAttribute('data-infographic-src') || '';
+    if (!src) return;
+    openInfographicModal(
+      src,
+      thumb.getAttribute('data-infographic-name') || '',
+      thumb.getAttribute('data-infographic-item') || ''
+    );
+  }
+
+  function bindInfographicModal() {
+    if (infographicModalBound) return;
+    infographicModalBound = true;
+
+    if (dom.infographicModal) {
+      dom.infographicModal.addEventListener('click', (e) => {
+        if (e.target.closest('[data-infographic-close]') || e.target === dom.infographicModal) {
+          closeInfographicModal();
+        }
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (dom.infographicModal && !dom.infographicModal.classList.contains('hidden')) {
+        closeInfographicModal();
+      }
+    });
+  }
+
   function bindStudentEvents() {
     if (eventsBound) return;
     eventsBound = true;
@@ -5556,15 +6001,56 @@ function renderStudentView() {
     }
 
     if (dom.companyList) {
+      /* 모바일 더블탭 감지용 (350ms 이내 같은 썸네일 두 번 탭) */
+      let lastThumbTap = { thumb: null, time: 0 };
+
       dom.companyList.addEventListener('click', (e) => {
         const btn = e.target.closest('.alloc-btn');
-        if (!btn || btn.disabled) return;
-        const companyId = btn.dataset.companyId;
-        const dir = btn.dataset.stepDir;
-        if (!companyId || !dir) return;
-        changeUnits(companyId, dir === 'up' ? 1 : -1);
+        if (btn) {
+          if (btn.disabled) return;
+          const companyId = btn.dataset.companyId;
+          const dir = btn.dataset.stepDir;
+          if (!companyId || !dir) return;
+          changeUnits(companyId, dir === 'up' ? 1 : -1);
+          return;
+        }
+
+        const thumb = e.target.closest('.card-thumb[data-infographic-src]');
+        if (!thumb) return;
+
+        const now = Date.now();
+        if (lastThumbTap.thumb === thumb && now - lastThumbTap.time <= 350) {
+          lastThumbTap = { thumb: null, time: 0 };
+          e.preventDefault();
+          e.stopPropagation();
+          openInfographicFromThumb(thumb);
+          return;
+        }
+        lastThumbTap = { thumb, time: now };
+      });
+
+      /* 데스크톱 더블클릭 */
+      dom.companyList.addEventListener('dblclick', (e) => {
+        const thumb = e.target.closest('.card-thumb[data-infographic-src]');
+        if (!thumb) return;
+        e.preventDefault();
+        e.stopPropagation();
+        lastThumbTap = { thumb: null, time: 0 };
+        openInfographicFromThumb(thumb);
+      });
+
+      /* 키보드 접근성: 포커스 후 Enter / Space */
+      dom.companyList.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const thumb = e.target.closest('.card-thumb[data-infographic-src]');
+        if (!thumb) return;
+        e.preventDefault();
+        e.stopPropagation();
+        openInfographicFromThumb(thumb);
       });
     }
+
+    bindInfographicModal();
 
     if (dom.reasonInput) {
       dom.reasonInput.addEventListener('input', () => {
