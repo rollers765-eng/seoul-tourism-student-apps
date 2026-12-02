@@ -3110,6 +3110,506 @@ body.infographic-open {
 
 /* ===== v2 추가 스타일 끝 ===== */
 
+/* ===== v3.0 · 개장 연출 · 투자 확정(잠금) · 장 마감 시황판 ===== */
+body.invest-overlay-open {
+  overflow: hidden;
+}
+
+.invest-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(12, 16, 18, 0.72);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.invest-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.invest-overlay-card {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 460px;
+  max-height: 88vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--surface);
+  border-radius: 24px;
+  box-shadow: 0 24px 60px rgba(17, 24, 28, 0.3);
+  padding: 26px 22px;
+  text-align: center;
+}
+
+.invest-eyebrow {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--mint-text);
+}
+
+.invest-opening-card {
+  border: 2px solid var(--mint);
+  animation: investPop 0.42s cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+
+.invest-opening-emoji {
+  font-size: 46px;
+  line-height: 1;
+}
+
+.invest-opening-title {
+  margin: 10px 0 6px;
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.invest-opening-sub {
+  margin: 0 0 20px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--text-sub);
+  word-break: keep-all;
+}
+
+.invest-mute-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.invest-close-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text-sub);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.invest-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.invest-btn-primary {
+  background: var(--mint);
+  border-color: var(--mint);
+  color: #FFFFFF;
+}
+
+.invest-btn-secondary {
+  background: var(--surface);
+  border-color: var(--line-strong, var(--line));
+  color: var(--text-sub);
+}
+
+.invest-btn-danger {
+  background: var(--coral);
+  border-color: var(--coral);
+  color: #FFFFFF;
+}
+
+.invest-btn:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+/* 장 마감 시황판 */
+.invest-market-card {
+  text-align: left;
+}
+
+.invest-market-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.invest-market-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.invest-summary-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 16px 0 6px;
+}
+
+.invest-summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.invest-summary-card strong {
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.invest-section-label {
+  margin: 16px 0 8px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.invest-rank-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.invest-rank-row {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.invest-rank-row.is-first {
+  border-color: var(--gold);
+  background: #FFFBEF;
+}
+
+.invest-rank-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.invest-rank-no {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-sub);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.invest-rank-row.is-first .invest-rank-no {
+  background: var(--gold);
+  color: #FFFFFF;
+}
+
+.invest-rank-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.invest-rank-amount {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--mint-text);
+}
+
+.invest-rank-bar {
+  height: 8px;
+  margin: 8px 0 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.invest-rank-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--mint), var(--gold));
+  transition: width 0.6s ease;
+}
+
+.invest-rank-meta {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.invest-mine-total {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-sub);
+  margin-bottom: 6px;
+}
+
+.invest-mine-total strong {
+  font-size: 18px;
+  color: var(--mint-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.invest-mine-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.invest-mine-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--surface-2);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.invest-mine-list strong {
+  color: var(--mint-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.invest-market-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.invest-market-actions .invest-btn {
+  flex: 1 1 0;
+}
+
+/* 투자 확정 모달 */
+.invest-confirm-card {
+  border-top: 4px solid var(--coral);
+}
+
+.invest-confirm-title {
+  margin: 2px 0 10px;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  word-break: keep-all;
+}
+
+.invest-confirm-amount {
+  font-size: clamp(30px, 8vw, 40px);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: var(--mint-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.invest-confirm-balance {
+  margin: 6px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-sub);
+}
+
+.invest-confirm-warn {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--coral-soft);
+  color: var(--coral-text, var(--coral));
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+
+.invest-confirm-warn strong {
+  font-weight: 900;
+}
+
+.invest-confirm-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.invest-confirm-actions .invest-btn {
+  flex: 1 1 0;
+}
+
+/* 카드 안 확정 버튼 · 확정 대기 표시 */
+.alloc-row-stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.alloc-confirm-btn {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--mint);
+  background: var(--mint);
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.alloc-confirm-btn:disabled {
+  background: var(--surface-2);
+  border-color: var(--line);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.alloc-confirm-btn.is-submitting {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.alloc-locked.is-done {
+  background: #EAFBF3;
+  color: var(--mint-text);
+  flex-direction: column;
+  gap: 2px;
+}
+
+.alloc-locked.is-done small {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.85;
+}
+
+.company-card.is-locked {
+  border-color: var(--mint);
+  background: #F4FFFB;
+}
+
+.company-card.is-draft {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px rgba(255, 176, 32, 0.18);
+}
+
+.pill-draft {
+  background: #FFF6E3;
+  color: #A76A00;
+}
+
+.invest-inline-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 0 12px;
+  margin-left: 8px;
+  border-radius: 999px;
+  border: 1px solid var(--coral);
+  background: #FFFFFF;
+  color: var(--coral-text, var(--coral));
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+#student-closed-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@keyframes investPop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (max-width: 420px) {
+  .invest-overlay-card {
+    padding: 22px 16px;
+    border-radius: 20px;
+  }
+
+  .invest-opening-title {
+    font-size: 21px;
+  }
+
+  .invest-summary-card strong {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .invest-opening-card,
+  .invest-rank-fill {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  #invest-opening-canvas {
+    display: none !important;
+  }
+}
+
   </style>
 </head>
 <body>
@@ -3154,7 +3654,7 @@ body.infographic-open {
       <div class="hero-card">
         <h1 class="hero-title">1억으로 투자하기</h1>
         <p class="hero-sub">학번과 이름은 출석 확인용, 친구들에게는 익명 엔젤 투자자로 보입니다.</p>
-        <p class="hero-tip">📌 1,000만 원 단위로 나눠 투자하고, 마감 전까지 언제든 바꿀 수 있어요.</p>
+        <p class="hero-tip">📌 1,000만 원 단위 · 최소 1,000만 원부터 투자할 수 있어요. 한 번 확정한 투자는 수정·취소할 수 없어요.</p>
       </div>
 
       <div class="panel">
@@ -3213,7 +3713,8 @@ body.infographic-open {
       </div>
 
       <div id="student-closed-notice" class="status-banner closed hidden" role="status">
-        투자가 마감되었습니다. 최종 결과는 현황판에서 확인하세요.
+        <span>투자가 마감되었습니다. 최종 시황을 확인하세요.</span>
+        <button type="button" id="student-market-btn" class="invest-inline-btn">📊 시황 보기</button>
       </div>
 
       <div id="student-form-area" class="panel hidden">
@@ -3223,7 +3724,7 @@ body.infographic-open {
           <div id="my-alloc-progress" class="alloc-progress" aria-hidden="true"></div>
         </div>
         <div id="complete-banner" class="badge-complete hidden" role="status">
-          🎉 1억 원 투자를 완료했어요! 발표가 끝날 때까지 수정할 수 있어요.
+          🎉 1억 원 투자를 모두 확정했어요! 확정한 투자는 변경할 수 없어요.
         </div>
 
         <div id="company-list" class="company-grid" role="group" aria-label="회사 목록"></div>
@@ -3245,6 +3746,87 @@ body.infographic-open {
         </div>
       </div>
     </div>
+      <!-- 개장 선언 연출 -->
+      <div
+        id="invest-opening-overlay"
+        class="invest-overlay hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="invest-opening-title"
+      >
+        <canvas id="invest-opening-canvas" class="invest-canvas" aria-hidden="true"></canvas>
+        <div class="invest-overlay-card invest-opening-card">
+          <button
+            type="button"
+            id="invest-opening-mute"
+            class="invest-mute-btn"
+            aria-label="팡파레 음소거"
+            aria-pressed="false"
+          >🔊</button>
+          <div class="invest-opening-emoji" aria-hidden="true">🎉</div>
+          <h2 id="invest-opening-title" class="invest-opening-title">투자 장이 열렸습니다!</h2>
+          <p id="invest-opening-sub" class="invest-opening-sub">1억 원으로 우리 반 회사에 투자해 보세요.</p>
+          <button type="button" id="invest-opening-start" class="invest-btn invest-btn-primary">투자 시작</button>
+        </div>
+      </div>
+
+      <!-- 장 마감 시황 현황판 -->
+      <div
+        id="invest-market-overlay"
+        class="invest-overlay hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="invest-market-title"
+      >
+        <div class="invest-overlay-card invest-market-card">
+          <div class="invest-market-head">
+            <div>
+              <p class="invest-eyebrow">투자 종료</p>
+              <h2 id="invest-market-title" class="invest-market-title">📊 최종 투자 시황</h2>
+            </div>
+            <button type="button" id="invest-market-x" class="invest-close-btn" aria-label="시황판 닫기">✕</button>
+          </div>
+          <div class="invest-summary-grid">
+            <div class="invest-summary-card">
+              <span>총 펀딩 금액</span>
+              <strong id="invest-market-total">0원</strong>
+            </div>
+            <div class="invest-summary-card">
+              <span>참여 인원</span>
+              <strong id="invest-market-votes">0명</strong>
+            </div>
+          </div>
+          <p class="invest-section-label">회사별 최종 순위</p>
+          <div id="invest-market-list" class="invest-rank-list" aria-live="polite"></div>
+          <p class="invest-section-label">내 투자</p>
+          <div id="invest-market-mine" class="invest-mine"></div>
+          <div class="invest-market-actions">
+            <button type="button" id="invest-market-board" class="invest-btn invest-btn-secondary">현황판 전체 화면</button>
+            <button type="button" id="invest-market-close" class="invest-btn invest-btn-primary">닫기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 투자 확정 확인 모달 -->
+      <div
+        id="invest-confirm-modal"
+        class="invest-overlay hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="invest-confirm-title"
+      >
+        <div class="invest-overlay-card invest-confirm-card">
+          <p class="invest-eyebrow">투자 확정</p>
+          <h2 id="invest-confirm-title" class="invest-confirm-title">이 회사에 투자할까요?</h2>
+          <div id="invest-confirm-amount" class="invest-confirm-amount">0원</div>
+          <p id="invest-confirm-balance" class="invest-confirm-balance"></p>
+          <p class="invest-confirm-warn">한 번 투자하면 <strong>수정·취소할 수 없습니다.</strong></p>
+          <div class="invest-confirm-actions">
+            <button type="button" id="invest-confirm-cancel" class="invest-btn invest-btn-secondary">취소</button>
+            <button type="button" id="invest-confirm-ok" class="invest-btn invest-btn-danger">투자 확정</button>
+          </div>
+        </div>
+      </div>
   </section>
 
     <!-- ② 교실 현황판 뷰 -->
@@ -3588,6 +4170,9 @@ body.infographic-open {
     studentBoard: null,
     studentIdentity: null,
     studentAlloc: {},
+    studentDraft: {},
+    studentConfirmId: '',
+    allocSubmitting: {},
     studentReason: '',
     allocPending: {},
     boardClass: '2-1',
@@ -4323,6 +4908,24 @@ function buildDemoMarket(clsData) {
         (a) => a.student_no === studentNo && a.company_id === target.id
       );
       const prevUnits = idx >= 0 ? clsData.allocations[idx].units : 0;
+
+      if (prevUnits > 0 && nextUnits !== prevUnits) {
+        return {
+          ok: false,
+          code: 'ALREADY_LOCKED',
+          message: '이미 확정한 투자는 수정하거나 취소할 수 없습니다.',
+          units: prevUnits
+        };
+      }
+
+      if (prevUnits === 0 && nextUnits < 1) {
+        return {
+          ok: false,
+          code: 'INVALID_UNITS',
+          message: '최소 1,000만 원부터 투자할 수 있습니다.'
+        };
+      }
+
       const deltaUnits = nextUnits - prevUnits;
       const nowIso = new Date().toISOString();
       const cleanReason = sanitizeReason(params.p_reason);
@@ -4633,6 +5236,17 @@ function showLiveError(message) {
           hideLiveError();
         }
         return fnName === 'invest_board' ? sanitizeBoardResponse(data) : data;
+      }
+
+      // 서버가 업무 규칙 예외(P0001)를 JSON으로 돌려준 경우: 연결 장애가 아니라 거절로 처리
+      if (data && typeof data.message === 'string' && data.message.trim() &&
+          (res.status === 400 || res.status === 409)) {
+        const msg = data.message;
+        return {
+          ok: false,
+          code: msg.indexOf('이미 확정한') >= 0 ? 'ALREADY_LOCKED' : 'RPC_REJECTED',
+          message: msg
+        };
       }
 
       // 응답이 JSON이 아니거나 ok 불리언이 없는 경우 (400/404 포함)
@@ -4969,6 +5583,8 @@ function showLiveError(message) {
     setDemoMode,
     callRpc,
     demoRpc,
+    safeStorageGet,
+    safeStorageSet,
     buildCompanyLogoHtml,
     getCompanyInfographicUrls,
     companyInfographicLoadedUrls
@@ -4998,13 +5614,18 @@ function showLiveError(message) {
     isValidStudentNo,
     isNameValid,
     callRpc,
+    safeStorageGet,
+    safeStorageSet,
     buildCompanyLogoHtml,
     getCompanyInfographicUrls,
     companyInfographicLoadedUrls
   } = app;
 
-  const STUDENT_POLL_MS = 15000;
+  const STUDENT_POLL_MS = 5000;
   const REASON_DEBOUNCE_MS = 500;
+  const OPENED_KEY_PREFIX = 'invest.opened.';
+  const CLOSED_KEY_PREFIX = 'invest.closed.';
+  const SOUND_MUTED_KEY = 'invest.sound.muted';
 
   let studentReqToken = 0;
   let studentPollTimer = null;
@@ -5050,6 +5671,26 @@ function showLiveError(message) {
     reasonInput: document.getElementById('reason'),
     reasonCount: document.getElementById('reason-count'),
     fundingOverlay: document.getElementById('funding-overlay'),
+    closedBtn: document.getElementById('student-market-btn'),
+    openingOverlay: document.getElementById('invest-opening-overlay'),
+    openingCanvas: document.getElementById('invest-opening-canvas'),
+    openingSub: document.getElementById('invest-opening-sub'),
+    openingStart: document.getElementById('invest-opening-start'),
+    openingMute: document.getElementById('invest-opening-mute'),
+    marketOverlay: document.getElementById('invest-market-overlay'),
+    marketTotal: document.getElementById('invest-market-total'),
+    marketVotes: document.getElementById('invest-market-votes'),
+    marketList: document.getElementById('invest-market-list'),
+    marketMine: document.getElementById('invest-market-mine'),
+    marketBoard: document.getElementById('invest-market-board'),
+    marketClose: document.getElementById('invest-market-close'),
+    marketX: document.getElementById('invest-market-x'),
+    confirmModal: document.getElementById('invest-confirm-modal'),
+    confirmTitle: document.getElementById('invest-confirm-title'),
+    confirmAmount: document.getElementById('invest-confirm-amount'),
+    confirmBalance: document.getElementById('invest-confirm-balance'),
+    confirmCancel: document.getElementById('invest-confirm-cancel'),
+    confirmOk: document.getElementById('invest-confirm-ok'),
     infographicModal: document.getElementById('infographic-modal'),
     infographicImage: document.getElementById('infographic-image'),
     infographicTitle: document.getElementById('infographic-title'),
@@ -5109,6 +5750,9 @@ function updateFundingBarVisibility() {
     }
     companyQueues.clear();
     state.allocPending = {};
+    state.studentDraft = {};
+    state.allocSubmitting = {};
+    state.studentConfirmId = '';
   }
 
   /* ---------- 뷰 전환 ---------- */
@@ -5123,6 +5767,7 @@ function updateFundingBarVisibility() {
       }
       if (dom.fundingOverlay) dom.fundingOverlay.classList.add('hidden');
       closeInfographicModal();
+      closeAllInvestOverlays();
     }
     state.view = target;
 
@@ -5211,7 +5856,10 @@ function renderFundingBar() {
     }
 
     if (dom.mySummary) {
-      dom.mySummary.textContent = `내 투자 ${formatManwon(totalUnits)} · 남은 ${formatManwon(remainingUnits)}`;
+      const draftUnits = typeof getDraftTotalUnits === 'function' ? getDraftTotalUnits() : 0;
+      dom.mySummary.textContent = draftUnits > 0
+        ? `내 투자 ${formatManwon(totalUnits)} · 확정 대기 ${formatManwon(draftUnits)} · 남은 ${formatManwon(remainingUnits)}`
+        : `내 투자 ${formatManwon(totalUnits)} · 남은 ${formatManwon(remainingUnits)}`;
     }
 
     if (dom.myAllocProgress) {
@@ -5227,6 +5875,30 @@ function renderFundingBar() {
     }
   }
 
+  function getDraftUnits(companyId) {
+    const val = Number(state.studentDraft[String(companyId)]) || 0;
+    return Math.max(0, Math.min(CONFIG.UNITS_TOTAL, val));
+  }
+
+  function getDraftTotalUnits() {
+    return Object.keys(state.studentDraft || {}).reduce((sum, cid) => {
+      const val = Number(state.studentDraft[cid]) || 0;
+      return sum + (val > 0 ? val : 0);
+    }, 0);
+  }
+
+  function pruneStudentDraft(companies) {
+    const list = Array.isArray(companies) ? companies : [];
+    const active = new Set(list.map((c) => String(c.id)));
+    Object.keys(state.studentDraft || {}).forEach((cid) => {
+      const company = list.find((c) => String(c.id) === cid);
+      const confirmed = (Number(state.studentAlloc[cid]) || 0) > 0;
+      if (!active.has(cid) || confirmed || !company || company.is_my_team) {
+        delete state.studentDraft[cid];
+      }
+    });
+  }
+
   function renderCompanyCards(companies) {
     if (!dom.companyList) return;
 
@@ -5239,8 +5911,9 @@ function renderFundingBar() {
     const sorted = [...companies].sort((a, b) => (a.sort || 0) - (b.sort || 0));
     const isOpen = Boolean(state.studentBoard && state.studentBoard.is_open);
     const sumTotal = sorted.reduce((sum, co) => sum + (Number(co.total) || 0), 0);
-    const totalUsed = getMyTotalUnits();
-    const remainingUnits = Math.max(0, CONFIG.UNITS_TOTAL - totalUsed);
+    const confirmedUnits = getMyTotalUnits();
+    const draftUnitsTotal = getDraftTotalUnits();
+    const remainingUnits = Math.max(0, CONFIG.UNITS_TOTAL - confirmedUnits - draftUnitsTotal);
 
     dom.companyList.innerHTML = sorted.map((company, index) => {
       const companyId = String(company.id);
@@ -5253,7 +5926,10 @@ function renderFundingBar() {
       const shareLabel = share.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
       const isMyTeam = Boolean(company.is_my_team);
       const myUnits = Math.max(0, Math.min(CONFIG.UNITS_TOTAL, Number(state.studentAlloc[companyId]) || 0));
-      const isInvested = !isMyTeam && myUnits > 0;
+      const draftUnits = isMyTeam ? 0 : getDraftUnits(companyId);
+      const isLocked = !isMyTeam && myUnits > 0;
+      const isInvested = isLocked;
+      const isSubmitting = Boolean(state.allocSubmitting[companyId]);
 
       const rawReportUrl = typeof company.report_url === 'string' ? company.report_url.trim() : '';
       const hasReportUrl = /^https:\/\//i.test(rawReportUrl);
@@ -5261,20 +5937,31 @@ function renderFundingBar() {
         ? `<a class="company-report-link" href="${escapeHtml(rawReportUrl)}" target="_blank" rel="noopener" aria-label="${escapeHtml(name)} 보고서 새 창에서 보기">📄 보고서 보기</a>`
         : '';
 
-      const canMinus = isOpen && !isMyTeam && myUnits > 0;
-      const canPlus = isOpen && !isMyTeam && myUnits < CONFIG.UNITS_TOTAL && remainingUnits > 0;
-
       let allocHtml = '';
       if (isMyTeam) {
-        allocHtml = '<div class="alloc-row"><div class="alloc-locked">🔒 내 팀 (투자 불가)</div></div>';
+        allocHtml = '<div class="alloc-row"><div class="alloc-locked">🔒 내 회사 · 투자 불가</div></div>';
+      } else if (isLocked) {
+        allocHtml = `
+          <div class="alloc-row">
+            <div class="alloc-locked is-done">
+              <span>✅ 투자 완료 · ${escapeHtml(formatManwon(myUnits))}</span>
+              <small>확정 완료 · 변경 불가</small>
+            </div>
+          </div>
+        `;
       } else if (!isOpen) {
         allocHtml = `<div class="alloc-row"><div class="alloc-locked is-closed">투표 마감 · 내 투자 ${escapeHtml(formatManwon(myUnits))}</div></div>`;
       } else {
+        const canMinus = draftUnits > 0 && !isSubmitting;
+        const canPlus = draftUnits < CONFIG.UNITS_TOTAL && remainingUnits > 0 && !isSubmitting;
+        const canConfirm = draftUnits >= 1 && !isSubmitting;
+        const confirmLabel = isSubmitting
+          ? '확정 중…'
+          : draftUnits >= 1
+            ? '투자 확정'
+            : '최소 1,000만 원';
         allocHtml = `
-          <div class="alloc-row">
-            <div class="alloc-label-group">
-              <span class="alloc-label">내 투자</span>
-            </div>
+          <div class="alloc-row alloc-row-stack">
             <div class="alloc-controls">
               <button
                 type="button"
@@ -5284,7 +5971,7 @@ function renderFundingBar() {
                 aria-label="${escapeHtml(name)} 투자 1,000만 원 줄이기"
                 ${canMinus ? '' : 'disabled'}
               >−</button>
-              <span class="alloc-value${myUnits > 0 ? ' has-amount' : ''}">${escapeHtml(formatManwon(myUnits))}</span>
+              <span class="alloc-value${draftUnits > 0 ? ' has-amount' : ''}">${escapeHtml(formatManwon(draftUnits))}</span>
               <button
                 type="button"
                 class="alloc-btn alloc-btn-plus${canPlus ? '' : ' is-disabled'}"
@@ -5294,12 +5981,20 @@ function renderFundingBar() {
                 ${canPlus ? '' : 'disabled'}
               >+</button>
             </div>
+            <button
+              type="button"
+              class="alloc-confirm-btn${isSubmitting ? ' is-submitting' : ''}"
+              data-company-id="${escapeHtml(companyId)}"
+              data-action="confirm"
+              aria-label="${escapeHtml(name)} 투자 확정"
+              ${canConfirm ? '' : 'disabled'}
+            >${confirmLabel}</button>
           </div>
         `;
       }
 
       const thumbBadgeHtml = isMyTeam
-        ? '<span class="my-team-badge">🔒 내 팀 (투자 불가)</span>'
+        ? '<span class="my-team-badge">🔒 내 회사 · 투자 불가</span>'
         : isInvested
           ? '<span class="check-pill" style="opacity: 1; transform: scale(1);">✓</span>'
           : '<span class="check-pill">✓</span>';
@@ -5313,10 +6008,15 @@ function renderFundingBar() {
         ? `tabindex="0" role="button" aria-label="${escapeHtml(name)} 인포그래픽 크게 보기 (두 번 탭)"`
         : 'aria-hidden="true"';
 
+      const cardClasses = ['company-card'];
+      if (isInvested) cardClasses.push('is-invested');
+      if (isLocked) cardClasses.push('is-locked');
+      if (!isLocked && draftUnits > 0) cardClasses.push('is-draft');
+
       return `
         <div class="company-shell${isMyTeam ? ' is-my-team' : ''}">
           <div
-            class="company-card${isInvested ? ' is-invested' : ''}"
+            class="${cardClasses.join(' ')}"
             data-company-id="${escapeHtml(companyId)}"
           >
             <div
@@ -5355,6 +6055,7 @@ function renderFundingBar() {
                 <span class="card-pills">
                   <span class="card-pill pill-count">${count}명 참여</span>
                   <span class="card-pill pill-status${isOpen ? '' : ' is-closed'}">${isOpen ? '진행 중' : '마감'}</span>
+                  ${!isLocked && draftUnits > 0 ? '<span class="card-pill pill-draft">확정 대기</span>' : ''}
                 </span>
               </div>
               <div class="card-progress">
@@ -5372,7 +6073,7 @@ function renderFundingBar() {
     }).join('');
   }
 
-function renderStudentView() {
+  function renderStudentView() {
     const identity = state.studentIdentity;
     updateFundingBarVisibility();
 
@@ -5404,6 +6105,7 @@ function renderStudentView() {
     }
 
     const isOpen = Boolean(board.is_open);
+    pruneStudentDraft(board.companies || []);
     if (dom.closedNotice) dom.closedNotice.classList.toggle('hidden', isOpen);
     if (dom.formArea) dom.formArea.classList.remove('hidden');
     if (dom.reasonInput) dom.reasonInput.disabled = !isOpen;
@@ -5446,6 +6148,7 @@ function renderStudentView() {
       return;
     }
 
+    const prevBoardForTransition = state.studentBoard;
     const token = ++studentReqToken;
     const knownRoundId = state.studentBoard && state.studentBoard.round_id
       ? state.studentBoard.round_id
@@ -5509,6 +6212,9 @@ function renderStudentView() {
     if (roundChanged) {
       companyQueues.clear();
       state.allocPending = {};
+      state.studentDraft = {};
+      state.allocSubmitting = {};
+      state.studentConfirmId = '';
       lastTouchedCompanyId = null;
       lastSavedReason = '';
       if (dom.reasonInput && document.activeElement !== dom.reasonInput) {
@@ -5548,6 +6254,7 @@ function renderStudentView() {
         });
       }
       state.studentAlloc = merged;
+      pruneStudentDraft(boardRes.companies || []);
 
       if (!silent && foundReason && dom.reasonInput && !dom.reasonInput.value.trim()) {
         dom.reasonInput.value = foundReason;
@@ -5558,6 +6265,7 @@ function renderStudentView() {
     }
 
     renderStudentView();
+    handleRoundStateChange(prevBoardForTransition, boardRes);
     scheduleStudentPolling();
   }
 
@@ -5635,121 +6343,19 @@ function renderStudentView() {
     if (dom.loginNo) dom.loginNo.focus();
   }
 
-  /* ---------- 분산 투자 배분 (낙관적 UI + 회사별 직렬 큐) ---------- */
-  function applyLocalDelta(companyId, fromUnits, toUnits) {
-    if (toUnits > 0) {
-      state.studentAlloc[companyId] = toUnits;
-    } else {
-      delete state.studentAlloc[companyId];
-    }
-
+  /* ---------- 투자 확정(잠금) 흐름 ---------- */
+  function applyCompanyTotalDelta(companyId, units) {
     const companies = state.studentBoard && state.studentBoard.companies;
-    if (Array.isArray(companies)) {
-      const target = companies.find((c) => String(c.id) === companyId);
-      if (target) {
-        const diff = toUnits - fromUnits;
-        target.total = Math.max(0, (Number(target.total) || 0) + diff * CONFIG.UNIT_AMOUNT);
-        target.total_units = Math.max(0, (Number(target.total_units) || 0) + diff);
-        if (fromUnits === 0 && toUnits > 0) {
-          target.count = (Number(target.count) || 0) + 1;
-        } else if (fromUnits > 0 && toUnits === 0) {
-          target.count = Math.max(0, (Number(target.count) || 0) - 1);
-        }
-      }
-    }
+    if (!Array.isArray(companies)) return;
+    const target = companies.find((c) => String(c.id) === String(companyId));
+    if (!target) return;
+    const deltaUnits = Number(units) || 0;
+    target.total = Math.max(0, (Number(target.total) || 0) + deltaUnits * CONFIG.UNIT_AMOUNT);
+    target.total_units = Math.max(0, (Number(target.total_units) || 0) + deltaUnits);
+    target.count = Math.max(0, (Number(target.count) || 0) + 1);
   }
 
-  async function processCompanyQueue(companyId, cls, roundId, identity) {
-    const entry = companyQueues.get(companyId);
-    if (!entry || entry.running) return;
-    entry.running = true;
-    state.allocPending[companyId] = true;
-
-    try {
-      while (entry.hasDesired) {
-        const targetUnits = entry.desiredUnits;
-        entry.hasDesired = false;
-
-        if (targetUnits === entry.confirmedUnits) {
-          continue;
-        }
-
-        const res = await callRpc('invest_allocate', {
-          p_class: cls,
-          p_round: roundId,
-          p_student_no: identity.student_no,
-          p_student_name: identity.name,
-          p_company: companyId,
-          p_units: targetUnits,
-          p_reason: sanitizeReason(state.studentReason)
-        });
-
-        // 컨텍스트가 바뀌었으면 중단
-        if (
-          state.studentClass !== cls ||
-          !state.studentIdentity ||
-          state.studentIdentity.student_no !== identity.student_no ||
-          !state.studentBoard ||
-          state.studentBoard.round_id !== roundId
-        ) {
-          return;
-        }
-
-        if (res && res.ok) {
-          entry.confirmedUnits = Number(res.units) || 0;
-          if (!entry.hasDesired) {
-            const currentLocal = Number(state.studentAlloc[companyId]) || 0;
-            if (currentLocal !== entry.confirmedUnits) {
-              applyLocalDelta(companyId, currentLocal, entry.confirmedUnits);
-            }
-            renderFundingBar();
-            renderCompanyCards(state.studentBoard.companies || []);
-          }
-          continue;
-        }
-
-        // 실패 시 롤백
-        const currentLocal = Number(state.studentAlloc[companyId]) || 0;
-        applyLocalDelta(companyId, currentLocal, entry.confirmedUnits);
-        entry.hasDesired = false;
-
-        const code = (res && res.code) || 'UNKNOWN';
-        if (code === 'TOTAL_EXCEEDED') {
-          const remainUnits = res.remaining_units != null
-            ? Number(res.remaining_units)
-            : Math.max(0, CONFIG.UNITS_TOTAL - getMyTotalUnits());
-          showToast(`1억 원을 넘을 수 없어요. 남은 금액은 ${formatManwon(remainUnits)}입니다.`);
-        } else if (code === 'VOTING_CLOSED') {
-          if (state.studentBoard) state.studentBoard.is_open = false;
-          showToast('투자가 마감되었습니다.');
-        } else if (code === 'MY_TEAM') {
-          showToast('내 팀에는 투자할 수 없어요.');
-        } else if (code === 'NAME_MISMATCH') {
-          handleNameMismatch(cls);
-          return;
-        } else if (code === 'ROUND_CHANGED') {
-          showToast('새 라운드가 시작되어 목록을 다시 불러옵니다.');
-          loadStudentClass(cls);
-          return;
-        } else {
-          showToast((res && res.message) || '잠시 후 다시 시도해 주세요.');
-        }
-
-        renderStudentView();
-        return;
-      }
-
-      scheduleBoardSync();
-    } finally {
-      entry.running = false;
-      state.allocPending[companyId] = false;
-      if (!entry.hasDesired) {
-        companyQueues.delete(companyId);
-      }
-    }
-  }
-
-  function changeUnits(companyId, delta) {
+  function changeDraft(companyId, delta) {
     const cid = String(companyId || '');
     const step = Number(delta) || 0;
     if (!cid || step === 0) return;
@@ -5769,52 +6375,505 @@ function renderStudentView() {
     if (!target) return;
 
     if (target.is_my_team) {
-      showToast('내 팀에는 투자할 수 없어요.');
+      showToast('내 회사에는 투자할 수 없어요.');
       return;
     }
 
-    const prevUnits = Number(state.studentAlloc[cid]) || 0;
-    const nextUnits = prevUnits + step;
+    if ((Number(state.studentAlloc[cid]) || 0) > 0) {
+      showToast('이미 확정한 투자는 바꿀 수 없습니다.');
+      return;
+    }
 
-    if (nextUnits < 0 || nextUnits > CONFIG.UNITS_TOTAL) return;
+    if (state.allocSubmitting[cid]) return;
 
-    const prevTotal = getMyTotalUnits();
-    const nextTotal = prevTotal - prevUnits + nextUnits;
-    if (nextTotal > CONFIG.UNITS_TOTAL) {
-      const remainUnits = Math.max(0, CONFIG.UNITS_TOTAL - prevTotal);
+    const prevDraft = getDraftUnits(cid);
+    const nextDraft = prevDraft + step;
+    if (nextDraft < 0 || nextDraft > CONFIG.UNITS_TOTAL) return;
+
+    const confirmedUnits = getMyTotalUnits();
+    const draftTotalWithout = Math.max(0, getDraftTotalUnits() - prevDraft);
+    if (confirmedUnits + draftTotalWithout + nextDraft > CONFIG.UNITS_TOTAL) {
+      const remainUnits = Math.max(0, CONFIG.UNITS_TOTAL - confirmedUnits - draftTotalWithout);
       showToast(`1억 원을 넘을 수 없어요. 남은 금액은 ${formatManwon(remainUnits)}입니다.`);
       return;
     }
 
-    lastTouchedCompanyId = cid;
-
-    let entry = companyQueues.get(cid);
-    if (!entry) {
-      entry = {
-        running: false,
-        confirmedUnits: prevUnits,
-        desiredUnits: nextUnits,
-        hasDesired: true
-      };
-      companyQueues.set(cid, entry);
+    if (nextDraft > 0) {
+      state.studentDraft[cid] = nextDraft;
+      lastTouchedCompanyId = cid;
     } else {
-      entry.desiredUnits = nextUnits;
-      entry.hasDesired = true;
+      delete state.studentDraft[cid];
     }
 
-    // 낙관적 반영
-    applyLocalDelta(cid, prevUnits, nextUnits);
     renderFundingBar();
     renderCompanyCards(companies);
+  }
 
-    if (prevTotal < CONFIG.UNITS_TOTAL && nextTotal === CONFIG.UNITS_TOTAL) {
-      if (!prefersReducedMotion()) {
-        showToast('🎉 1억 원 투자를 완료했어요!');
+  function updateInvestConfirmModal() {
+    const cid = state.studentConfirmId;
+    const board = state.studentBoard;
+    if (!cid || !board) return;
+    const target = (board.companies || []).find((c) => String(c.id) === String(cid));
+    if (!target) return;
+    const units = getDraftUnits(cid);
+    const confirmedUnits = getMyTotalUnits();
+    const remainingAfter = Math.max(0, CONFIG.UNITS_TOTAL - confirmedUnits - units);
+
+    if (dom.confirmTitle) {
+      dom.confirmTitle.textContent = `${String(target.name || '회사').trim()}에 투자할까요?`;
+    }
+    if (dom.confirmAmount) {
+      dom.confirmAmount.textContent = formatManwon(units);
+    }
+    if (dom.confirmBalance) {
+      dom.confirmBalance.textContent = `확정 후 남은 투자금: ${formatManwon(remainingAfter)}`;
+    }
+  }
+
+  function openInvestConfirm(companyId) {
+    const cid = String(companyId || '');
+    const board = state.studentBoard;
+    if (!cid || !board || !board.is_open) return;
+    if ((Number(state.studentAlloc[cid]) || 0) > 0) {
+      showToast('이미 확정한 투자는 바꿀 수 없습니다.');
+      return;
+    }
+    const units = getDraftUnits(cid);
+    if (units < 1) {
+      showToast('최소 1,000만 원부터 투자할 수 있어요.');
+      return;
+    }
+    state.studentConfirmId = cid;
+    updateInvestConfirmModal();
+    if (dom.confirmOk) {
+      dom.confirmOk.disabled = false;
+      dom.confirmOk.textContent = '투자 확정';
+    }
+    if (dom.confirmModal) {
+      dom.confirmModal.classList.remove('hidden');
+      setInvestOverlayScrollLock(true);
+      if (dom.confirmCancel) {
+        try {
+          dom.confirmCancel.focus({ preventScroll: true });
+        } catch (_) {
+          /* 구형 브라우저 */
+        }
+      }
+    }
+  }
+
+  function closeInvestConfirm() {
+    state.studentConfirmId = '';
+    if (dom.confirmModal) dom.confirmModal.classList.add('hidden');
+    if (document.body.classList.contains('invest-overlay-open') &&
+        (!dom.marketOverlay || dom.marketOverlay.classList.contains('hidden')) &&
+        (!dom.openingOverlay || dom.openingOverlay.classList.contains('hidden'))) {
+      setInvestOverlayScrollLock(false);
+    }
+  }
+
+  async function confirmInvestment() {
+    const cid = state.studentConfirmId;
+    if (!cid) return;
+    const board = state.studentBoard;
+    const identity = state.studentIdentity;
+    if (!board || !identity || !board.is_open) {
+      closeInvestConfirm();
+      renderStudentView();
+      return;
+    }
+    if (state.allocSubmitting[cid]) return;
+
+    const companies = Array.isArray(board.companies) ? board.companies : [];
+    const target = companies.find((c) => String(c.id) === cid);
+    if (!target) {
+      closeInvestConfirm();
+      return;
+    }
+    if (target.is_my_team) {
+      closeInvestConfirm();
+      showToast('내 회사에는 투자할 수 없어요.');
+      return;
+    }
+    if ((Number(state.studentAlloc[cid]) || 0) > 0) {
+      closeInvestConfirm();
+      showToast('이미 확정한 투자는 바꿀 수 없습니다.');
+      return;
+    }
+
+    const units = getDraftUnits(cid);
+    if (units < 1) {
+      closeInvestConfirm();
+      showToast('최소 1,000만 원부터 투자할 수 있어요.');
+      return;
+    }
+
+    const confirmedUnits = getMyTotalUnits();
+    const otherDrafts = Math.max(0, getDraftTotalUnits() - units);
+    if (confirmedUnits + otherDrafts + units > CONFIG.UNITS_TOTAL) {
+      showToast(`1억 원을 넘을 수 없어요. 남은 금액은 ${formatManwon(Math.max(0, CONFIG.UNITS_TOTAL - confirmedUnits - otherDrafts))}입니다.`);
+      return;
+    }
+
+    state.allocSubmitting[cid] = true;
+    if (dom.confirmOk) {
+      dom.confirmOk.disabled = true;
+      dom.confirmOk.textContent = '확정 중…';
+    }
+
+    const res = await callRpc('invest_allocate', {
+      p_class: state.studentClass,
+      p_round: board.round_id,
+      p_student_no: identity.student_no,
+      p_student_name: identity.name,
+      p_company: cid,
+      p_units: units,
+      p_reason: sanitizeReason(state.studentReason)
+    });
+
+    state.allocSubmitting[cid] = false;
+    if (dom.confirmOk) {
+      dom.confirmOk.disabled = false;
+      dom.confirmOk.textContent = '투자 확정';
+    }
+
+    if (res && res.ok) {
+      const applied = Number(res.units) || units;
+      state.studentAlloc[cid] = applied;
+      delete state.studentDraft[cid];
+      lastTouchedCompanyId = cid;
+      lastSavedReason = sanitizeReason(state.studentReason);
+      applyCompanyTotalDelta(cid, applied);
+      closeInvestConfirm();
+      renderFundingBar();
+      renderCompanyCards(state.studentBoard.companies || []);
+      showToast(`✅ ${formatManwon(applied)} 투자를 확정했어요. 이제 변경할 수 없습니다.`, 3400);
+      if (getMyTotalUnits() >= CONFIG.UNITS_TOTAL && !prefersReducedMotion()) {
+        showToast('🎉 1억 원 투자를 모두 확정했어요!', 3400);
+      }
+      scheduleBoardSync();
+      return;
+    }
+
+    const code = (res && res.code) || 'UNKNOWN';
+    if (code === 'ALREADY_LOCKED') {
+      closeInvestConfirm();
+      showToast('이미 확정한 투자는 수정하거나 취소할 수 없습니다.', 3400);
+      loadStudentClass(state.studentClass, { silent: true });
+    } else if (code === 'VOTING_CLOSED') {
+      closeInvestConfirm();
+      if (state.studentBoard) state.studentBoard.is_open = false;
+      showToast('투자가 마감되었습니다.');
+      renderStudentView();
+    } else if (code === 'MY_TEAM') {
+      closeInvestConfirm();
+      showToast('내 회사에는 투자할 수 없어요.');
+      loadStudentClass(state.studentClass, { silent: true });
+    } else if (code === 'TOTAL_EXCEEDED') {
+      const remainUnits = res.remaining_units != null
+        ? Number(res.remaining_units)
+        : Math.max(0, CONFIG.UNITS_TOTAL - getMyTotalUnits());
+      closeInvestConfirm();
+      showToast(`1억 원을 넘을 수 없어요. 남은 금액은 ${formatManwon(remainUnits)}입니다.`);
+      loadStudentClass(state.studentClass, { silent: true });
+    } else if (code === 'NAME_MISMATCH') {
+      closeInvestConfirm();
+      handleNameMismatch(state.studentClass);
+    } else if (code === 'ROUND_CHANGED') {
+      closeInvestConfirm();
+      showToast('새 라운드가 시작되어 목록을 다시 불러옵니다.');
+      loadStudentClass(state.studentClass);
+    } else {
+      closeInvestConfirm();
+      showToast((res && res.message) || '잠시 후 다시 시도해 주세요.');
+      loadStudentClass(state.studentClass, { silent: true });
+    }
+  }
+
+  /* ---------- 개장 연출 · 팡파레 · 꽃가루 ---------- */
+  let investAudioCtx = null;
+  let investOpeningTimer = null;
+
+  function isSoundMuted() {
+    return safeStorageGet(SOUND_MUTED_KEY) === '1';
+  }
+
+  function updateMuteButton() {
+    if (!dom.openingMute) return;
+    const muted = isSoundMuted();
+    dom.openingMute.textContent = muted ? '🔇' : '🔊';
+    dom.openingMute.setAttribute('aria-pressed', String(muted));
+    dom.openingMute.setAttribute('aria-label', muted ? '팡파레 소리 켜기' : '팡파레 음소거');
+  }
+
+  function toggleSound() {
+    const next = !isSoundMuted();
+    safeStorageSet(SOUND_MUTED_KEY, next ? '1' : '0');
+    updateMuteButton();
+    if (!next) playFanfare();
+  }
+
+  function playFanfare() {
+    if (isSoundMuted()) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!investAudioCtx) investAudioCtx = new AudioCtx();
+      if (investAudioCtx.state === 'suspended') {
+        investAudioCtx.resume().catch(() => {});
+      }
+      const base = investAudioCtx.currentTime + 0.04;
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, idx) => {
+        const start = base + idx * 0.14;
+        const osc = investAudioCtx.createOscillator();
+        const gain = investAudioCtx.createGain();
+        osc.type = idx === notes.length - 1 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.16, start + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.42);
+        osc.connect(gain);
+        gain.connect(investAudioCtx.destination);
+        osc.start(start);
+        osc.stop(start + 0.46);
+      });
+    } catch (_) {
+      // 브라우저 자동재생 정책 등으로 재생할 수 없으면 조용히 넘어간다.
+    }
+  }
+
+  function launchCelebrationConfetti(canvas, durationMs = 3600) {
+    if (!canvas || prefersReducedMotion()) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const width = canvas.clientWidth || window.innerWidth;
+    const height = canvas.clientHeight || window.innerHeight;
+    if (!width || !height) return;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const colors = ['#00C4C4', '#FFB020', '#FA6462', '#7B5BD6', '#17C964', '#2AA7FF', '#F06DB4'];
+    const emojis = ['🎉', '💵', '💰', '✨', '🎊'];
+    const particles = [];
+    const count = 150;
+
+    for (let i = 0; i < count; i++) {
+      const fromLeft = i % 2 === 0;
+      particles.push({
+        x: fromLeft ? -10 + Math.random() * width * 0.25 : width * 0.75 + Math.random() * width * 0.25,
+        y: height * 0.32 + (Math.random() - 0.5) * height * 0.2,
+        vx: (fromLeft ? 1 : -1) * (3 + Math.random() * 5),
+        vy: -(3 + Math.random() * 6),
+        gravity: 0.12 + Math.random() * 0.06,
+        drag: 0.995,
+        size: 7 + Math.random() * 9,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.24,
+        color: colors[i % colors.length],
+        isEmoji: i % 5 === 0,
+        symbol: emojis[i % emojis.length],
+        sway: Math.random() * Math.PI * 2,
+        swaySpeed: 0.03 + Math.random() * 0.04
+      });
+    }
+
+    const start = performance.now();
+    let rafId = 0;
+
+    function frame(now) {
+      const elapsed = now - start;
+      if (elapsed >= durationMs) {
+        ctx.clearRect(0, 0, width, height);
+        return;
+      }
+      const alpha = Math.min(1, Math.max(0, (durationMs - elapsed) / 600));
+      ctx.clearRect(0, 0, width, height);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      particles.forEach((p) => {
+        p.vx *= p.drag;
+        p.vy = p.vy * p.drag + p.gravity;
+        p.sway += p.swaySpeed;
+        p.x += p.vx + Math.sin(p.sway) * 0.6;
+        p.y += p.vy;
+        p.rot += p.vRot;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        if (p.isEmoji) {
+          ctx.font = `${Math.round(p.size + 7)}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(p.symbol, 0, 0);
+        } else {
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size * 0.4, -p.size * 0.24, p.size * 0.8, p.size * 0.48);
+        }
+        ctx.restore();
+      });
+      ctx.restore();
+      rafId = requestAnimationFrame(frame);
+    }
+
+    rafId = requestAnimationFrame(frame);
+    window.setTimeout(() => cancelAnimationFrame(rafId), durationMs + 400);
+  }
+
+  function setInvestOverlayScrollLock(locked) {
+    document.body.classList.toggle('invest-overlay-open', Boolean(locked));
+  }
+
+  function showOpeningOverlay(classCode) {
+    if (!dom.openingOverlay) return;
+    if (dom.openingSub) {
+      dom.openingSub.textContent = `${classCode || state.studentClass}반 · 1억 원으로 우리 반 회사에 투자해 보세요.`;
+    }
+    updateMuteButton();
+    dom.openingOverlay.classList.remove('hidden');
+    setInvestOverlayScrollLock(true);
+    launchCelebrationConfetti(dom.openingCanvas, 3800);
+    playFanfare();
+    if (investOpeningTimer) clearTimeout(investOpeningTimer);
+    if (!prefersReducedMotion()) {
+      investOpeningTimer = setTimeout(() => {
+        closeOpeningOverlay();
+      }, 4600);
+    }
+  }
+
+  function closeOpeningOverlay() {
+    if (investOpeningTimer) {
+      clearTimeout(investOpeningTimer);
+      investOpeningTimer = null;
+    }
+    if (dom.openingOverlay) dom.openingOverlay.classList.add('hidden');
+    if (dom.openingCanvas) {
+      const ctx = dom.openingCanvas.getContext('2d');
+      if (ctx) ctx.clearRect(0, 0, dom.openingCanvas.width, dom.openingCanvas.height);
+    }
+    if (document.body.classList.contains('invest-overlay-open') &&
+        (!dom.marketOverlay || dom.marketOverlay.classList.contains('hidden')) &&
+        (!dom.confirmModal || dom.confirmModal.classList.contains('hidden'))) {
+      setInvestOverlayScrollLock(false);
+    }
+  }
+
+  /* ---------- 장 마감 시황 현황판 ---------- */
+  function renderMarketOverlay() {
+    const board = state.studentBoard;
+    if (!board) return;
+    const companies = Array.isArray(board.companies) ? [...board.companies] : [];
+    companies.sort((a, b) => {
+      const diff = (Number(b.total) || 0) - (Number(a.total) || 0);
+      return diff !== 0 ? diff : (Number(a.sort) || 0) - (Number(b.sort) || 0);
+    });
+
+    if (dom.marketTotal) dom.marketTotal.textContent = formatMoney(Number(board.total_amount) || 0);
+    if (dom.marketVotes) dom.marketVotes.textContent = `${Number(board.vote_count) || 0}명`;
+
+    if (dom.marketList) {
+      if (companies.length === 0) {
+        dom.marketList.innerHTML = '<div class="empty-hint">등록된 회사가 없습니다.</div>';
+      } else {
+        const maxAmount = Math.max(1, ...companies.map((c) => Number(c.total) || 0));
+        dom.marketList.innerHTML = companies.map((co, idx) => {
+          const total = Number(co.total) || 0;
+          const count = Number(co.count) || 0;
+          const pct = total > 0 ? Math.max(3, Math.round((total / maxAmount) * 100)) : 0;
+          const isFirst = idx === 0 && total > 0;
+          return `
+            <div class="invest-rank-row${isFirst ? ' is-first' : ''}">
+              <div class="invest-rank-head">
+                <span class="invest-rank-no">${idx + 1}</span>
+                <span class="invest-rank-name">${escapeHtml(String(co.name || ''))}</span>
+                <span class="invest-rank-amount">${escapeHtml(formatMoney(total))}</span>
+              </div>
+              <div class="invest-rank-bar" aria-hidden="true">
+                <div class="invest-rank-fill" style="width: ${pct}%;"></div>
+              </div>
+              <div class="invest-rank-meta">${count}명 참여${isFirst ? ' · 👑 1위' : ''}</div>
+            </div>
+          `;
+        }).join('');
       }
     }
 
-    if (!entry.running) {
-      processCompanyQueue(cid, state.studentClass, board.round_id, identity);
+    if (dom.marketMine) {
+      const items = Object.entries(state.studentAlloc || {})
+        .map(([cid, units]) => ({
+          cid,
+          units: Number(units) || 0,
+          name: (companies.find((c) => String(c.id) === String(cid)) || {}).name || '회사'
+        }))
+        .filter((item) => item.units > 0);
+
+      if (items.length === 0) {
+        dom.marketMine.innerHTML = '<div class="empty-hint">아직 확정한 투자가 없습니다.</div>';
+      } else {
+        dom.marketMine.innerHTML = `
+          <div class="invest-mine-total">내 투자 <strong>${escapeHtml(formatManwon(getMyTotalUnits()))}</strong></div>
+          <ul class="invest-mine-list">
+            ${items.map((item) => `<li><span>${escapeHtml(String(item.name))}</span><strong>${escapeHtml(formatManwon(item.units))}</strong></li>`).join('')}
+          </ul>
+        `;
+      }
+    }
+  }
+
+  function showMarketOverlay() {
+    if (!dom.marketOverlay) return;
+    renderMarketOverlay();
+    dom.marketOverlay.classList.remove('hidden');
+    setInvestOverlayScrollLock(true);
+    if (dom.marketClose) {
+      try {
+        dom.marketClose.focus({ preventScroll: true });
+      } catch (_) {
+        /* 구형 브라우저 */
+      }
+    }
+  }
+
+  function closeMarketOverlay() {
+    if (!dom.marketOverlay) return;
+    dom.marketOverlay.classList.add('hidden');
+    if (document.body.classList.contains('invest-overlay-open') &&
+        (!dom.openingOverlay || dom.openingOverlay.classList.contains('hidden')) &&
+        (!dom.confirmModal || dom.confirmModal.classList.contains('hidden'))) {
+      setInvestOverlayScrollLock(false);
+    }
+  }
+
+  function closeAllInvestOverlays() {
+    closeOpeningOverlay();
+    closeMarketOverlay();
+    closeInvestConfirm();
+    setInvestOverlayScrollLock(false);
+  }
+
+  function handleRoundStateChange(prevBoard, nextBoard) {
+    if (!prevBoard || !nextBoard) return;
+    if (String(prevBoard.round_id) !== String(nextBoard.round_id)) return;
+    const wasOpen = Boolean(prevBoard.is_open);
+    const isOpen = Boolean(nextBoard.is_open);
+    if (!wasOpen && isOpen) {
+      const key = OPENED_KEY_PREFIX + String(nextBoard.round_id);
+      if (safeStorageGet(key) !== '1') {
+        safeStorageSet(key, '1');
+        showOpeningOverlay(state.studentClass);
+      }
+    } else if (wasOpen && !isOpen) {
+      const key = CLOSED_KEY_PREFIX + String(nextBoard.round_id);
+      if (safeStorageGet(key) !== '1') {
+        safeStorageSet(key, '1');
+        showToast('📢 투자가 마감되었습니다. 최종 시황을 확인하세요.', 3600);
+        showMarketOverlay();
+      }
     }
   }
 
@@ -5943,8 +7002,62 @@ function renderStudentView() {
       if (e.key !== 'Escape') return;
       if (dom.infographicModal && !dom.infographicModal.classList.contains('hidden')) {
         closeInfographicModal();
+        return;
+      }
+      if (dom.openingOverlay && !dom.openingOverlay.classList.contains('hidden')) {
+        closeOpeningOverlay();
+        return;
+      }
+      if (dom.confirmModal && !dom.confirmModal.classList.contains('hidden')) {
+        closeInvestConfirm();
+        return;
+      }
+      if (dom.marketOverlay && !dom.marketOverlay.classList.contains('hidden')) {
+        closeMarketOverlay();
       }
     });
+  }
+
+  function bindInvestOverlayEvents() {
+    if (dom.openingStart) {
+      dom.openingStart.addEventListener('click', () => closeOpeningOverlay());
+    }
+    if (dom.openingMute) {
+      dom.openingMute.addEventListener('click', () => toggleSound());
+    }
+    if (dom.marketClose) {
+      dom.marketClose.addEventListener('click', () => closeMarketOverlay());
+    }
+    if (dom.marketX) {
+      dom.marketX.addEventListener('click', () => closeMarketOverlay());
+    }
+    if (dom.marketOverlay) {
+      dom.marketOverlay.addEventListener('click', (e) => {
+        if (e.target === dom.marketOverlay) closeMarketOverlay();
+      });
+    }
+    if (dom.marketBoard) {
+      dom.marketBoard.addEventListener('click', () => {
+        closeMarketOverlay();
+        switchView('board');
+      });
+    }
+    if (dom.closedBtn) {
+      dom.closedBtn.addEventListener('click', () => {
+        loadStudentClass(state.studentClass, { silent: true }).then(() => showMarketOverlay());
+      });
+    }
+    if (dom.confirmCancel) {
+      dom.confirmCancel.addEventListener('click', () => closeInvestConfirm());
+    }
+    if (dom.confirmOk) {
+      dom.confirmOk.addEventListener('click', () => confirmInvestment());
+    }
+    if (dom.confirmModal) {
+      dom.confirmModal.addEventListener('click', (e) => {
+        if (e.target === dom.confirmModal) closeInvestConfirm();
+      });
+    }
   }
 
   function bindStudentEvents() {
@@ -6003,13 +7116,22 @@ function renderStudentView() {
       let lastThumbTap = { thumb: null, time: 0 };
 
       dom.companyList.addEventListener('click', (e) => {
+        const confirmBtn = e.target.closest('[data-action="confirm"]');
+        if (confirmBtn) {
+          if (confirmBtn.disabled) return;
+          const companyId = confirmBtn.dataset.companyId;
+          if (!companyId) return;
+          openInvestConfirm(companyId);
+          return;
+        }
+
         const btn = e.target.closest('.alloc-btn');
         if (btn) {
           if (btn.disabled) return;
           const companyId = btn.dataset.companyId;
           const dir = btn.dataset.stepDir;
           if (!companyId || !dir) return;
-          changeUnits(companyId, dir === 'up' ? 1 : -1);
+          changeDraft(companyId, dir === 'up' ? 1 : -1);
           return;
         }
 
@@ -6048,6 +7170,7 @@ function renderStudentView() {
       });
     }
 
+    bindInvestOverlayEvents();
     bindInfographicModal();
 
     if (dom.reasonInput) {
@@ -6092,7 +7215,9 @@ function renderStudentView() {
   app.loadStudentClass = loadStudentClass;
   app.renderStudentView = renderStudentView;
   app.renderFundingBar = renderFundingBar;
-  app.changeUnits = changeUnits;
+  app.changeUnits = changeDraft;
+  app.changeDraft = changeDraft;
+  app.showMarketOverlay = showMarketOverlay;
   app.stopStudentPolling = stopStudentPolling;
   app.scheduleStudentPolling = scheduleStudentPolling;
 })();
