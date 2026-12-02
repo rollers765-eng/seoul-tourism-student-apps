@@ -512,6 +512,23 @@
       margin-bottom: 14px;
     }
 
+    .segment-group.seg-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .segment-group.seg-3 .segment-btn {
+      padding: 10px 6px;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 430px) {
+      .segment-group.seg-3 .segment-btn {
+        font-size: 13px;
+        letter-spacing: -0.02em;
+      }
+    }
+
     .segment-btn {
       min-height: 46px;
       padding: 10px 12px;
@@ -2999,7 +3016,7 @@ tbody tr:hover {
           STEP 4 · 역할·출처 <span class="step-count" id="tab-count-4">0/4</span>
         </button>
         <button type="button" class="step-tab" data-step-tab="5" role="tab" aria-selected="false">
-          첨부 · 사진·영상·코드 <span class="step-count" id="tab-count-5">0</span>
+          첨부 · 3D게임 <span class="step-count" id="tab-count-5">0</span>
         </button>
       </nav>
 
@@ -3350,12 +3367,12 @@ tbody tr:hover {
 
         <div class="step-nav-footer">
           <button type="button" class="btn" data-jump-step="3">← 이전: STEP 3</button>
-          <button type="button" class="btn btn-primary" data-jump-step="5">다음: 사진·영상·코드 첨부 →</button>
+          <button type="button" class="btn btn-primary" data-jump-step="5">다음: 3D게임·발표자료 첨부 →</button>
         </div>
       </section>
 
       <!-- ============================================================== -->
-      <!-- STEP 5: 멀티미디어 첨부 (이미지 / 영상 / HTML·코드)              -->
+      <!-- STEP 5: 멀티미디어 첨부 (인포그래픽 이미지 / 3D게임 / 발표자료)      -->
       <!-- ============================================================== -->
       <section id="step-panel-5" class="is-hidden" data-step-panel="5" role="tabpanel">
                 <!-- ⓪ 3단계 AI 산출물 만들기 — 프롬프트 복사 (v1.6) -->
@@ -3393,7 +3410,7 @@ tbody tr:hover {
                           <button type="button" class="btn btn-primary btn-sm" data-prompt-copy="2">2단계 복사</button>
                         </div>
                       </div>
-                      <p class="v16-prompt-desc">2단계 복사를 눌러 제미나이 Canvas에 붙여넣으세요. 상품을 돌려 보거나 고객이 되어 서비스를 체험하는 HTML 게임을 만듭니다. 완성한 파일은 아래 HTML/코드 첨부에 올리세요.</p>
+                      <p class="v16-prompt-desc">2단계 복사를 눌러 제미나이 Canvas에 붙여넣으세요. 상품을 돌려 보거나 고객이 되어 서비스를 체험하는 HTML 게임을 만듭니다. 완성한 파일은 아래 ② 3D 체험 게임에 파일·링크·코드로 올리세요.</p>
                       <details class="v16-prompt-details">
                         <summary>프롬프트 미리보기 펼치기 / 접기</summary>
                         <pre id="v16-prompt-preview-2" class="v16-prompt-pre"></pre>
@@ -3416,12 +3433,12 @@ tbody tr:hover {
                   </div>
                 </div>
 
-        <!-- ① 이미지 파일 삽입 -->
+        <!-- ① 1단계 · 인포그래픽 / 시제품 이미지 -->
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">① 이미지 파일 첨부</h2>
-              <p class="card-sub">팀당 최대 4장 · 1개 최대 5MB (선택 시 긴 변 1600px JPEG로 자동 최적화)</p>
+              <h2 class="card-title">① 1단계 · 인포그래픽 · 시제품 이미지</h2>
+              <p class="card-sub">1단계에서 만든 제품/서비스 인포그래픽과 시제품 사진을 올리세요. 팀당 최대 4장 · 1장 최대 5MB (선택 시 긴 변 1600px JPEG로 자동 최적화)</p>
             </div>
             <span class="badge badge-neutral" id="badge-image-count">0 / 4장</span>
           </div>
@@ -3450,65 +3467,99 @@ tbody tr:hover {
           <div id="image-thumb-grid" class="thumb-grid"></div>
         </div>
 
-        <!-- ② 영상 첨부 (링크 + 파일) -->
+        <!-- ② 2단계 · 창업아이템 3D 체험 게임 (HTML 파일 · 링크 · 코드) -->
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">② 영상 첨부 (링크 또는 파일)</h2>
-              <p class="card-sub">홍보 영상·시제품 시연 영상 등을 링크 또는 파일(최대 20MB)로 첨부하세요. (합산 최대 3개)</p>
+              <h2 class="card-title">② 2단계 · 창업아이템 3D 체험 게임</h2>
+              <p class="card-sub">2단계 프롬프트로 만든 3D 체험 게임 HTML을 <strong>파일 · 링크 · 코드</strong> 중 편한 방법으로 올리세요. 올린 뒤 [실행]을 누르면 이 화면에서 바로 체험할 수 있습니다. (3D게임·발표자료 합계 팀당 3개)</p>
             </div>
-            <span class="badge badge-neutral" id="badge-video-count">0 / 3개</span>
+            <span class="badge badge-neutral" id="badge-game-count">0개</span>
           </div>
 
-          <div class="segment-group" style="max-width: 420px;">
-            <button type="button" id="btn-vtab-link" class="segment-btn is-active">영상 링크 입력</button>
-            <button type="button" id="btn-vtab-file" class="segment-btn">영상 파일 업로드</button>
+          <div class="segment-group seg-3">
+            <button type="button" id="btn-gtab-file" class="segment-btn is-active">HTML 파일</button>
+            <button type="button" id="btn-gtab-link" class="segment-btn">링크 입력</button>
+            <button type="button" id="btn-gtab-paste" class="segment-btn">코드 입력</button>
           </div>
 
-          <!-- 영상 링크 입력 -->
-          <div id="video-panel-link">
+          <!-- 2-1) HTML 파일 업로드 -->
+          <div id="game-panel-file">
+            <div class="upload-box">
+              <input id="input-game-file" class="file-input-hidden" type="file" accept=".html,.htm,.txt,text/html,text/plain">
+              <button type="button" id="btn-pick-game-file" class="btn btn-primary">HTML 파일 선택 (최대 200KB)</button>
+              <span class="field-hint" style="margin:0;">제미나이 Canvas의 <strong>Download code</strong>로 받은 .html 파일을 그대로 올리면 됩니다.</span>
+            </div>
+            <div id="game-retry-file-bar" class="is-hidden" style="margin-top:8px;">
+              <button type="button" id="btn-retry-game-file" class="btn btn-warn btn-sm">실패한 파일 업로드 재시도</button>
+            </div>
+          </div>
+
+          <!-- 2-2) 게임 링크 입력 -->
+          <div id="game-panel-link" class="is-hidden">
             <div class="grid-2">
               <div class="field-group">
-                <label class="field-label" for="input-video-url">YouTube / Google Drive URL</label>
-                <input id="input-video-url" class="input" type="url" placeholder="https://youtu.be/... 또는 https://drive.google.com/file/d/...">
+                <label class="field-label" for="input-game-url">게임 링크(URL)</label>
+                <input id="input-game-url" class="input" type="url" placeholder="https://... (Gemini Canvas 공유 링크 · Drive · GitHub Pages)">
               </div>
               <div class="field-group">
-                <label class="field-label" for="input-video-title">영상 제목 (선택)</label>
-                <input id="input-video-title" class="input" type="text" maxlength="80" placeholder="예: 30초 홍보 영상">
+                <label class="field-label" for="input-game-title">게임 제목 (선택)</label>
+                <input id="input-game-title" class="input" type="text" maxlength="70" placeholder="예: 우리 가게 3D 체험">
               </div>
             </div>
             <div style="margin-top: 10px; display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" id="btn-add-video-link" class="btn btn-primary btn-sm">영상 링크 추가</button>
-              <button type="button" id="btn-retry-video-link" class="btn btn-warn btn-sm is-hidden">링크 등록 재시도</button>
+              <button type="button" id="btn-add-game-link" class="btn btn-primary btn-sm">게임 링크 추가</button>
+              <button type="button" id="btn-retry-game-link" class="btn btn-warn btn-sm is-hidden">링크 등록 재시도</button>
             </div>
           </div>
 
-          <!-- 영상 파일 업로드 -->
-          <div id="video-panel-file" class="is-hidden">
-            <div class="upload-box">
-              <input id="input-video-file" class="file-input-hidden" type="file" accept="video/mp4,video/quicktime,video/webm">
-              <button type="button" id="btn-pick-video" class="btn btn-primary">영상 파일 선택 (최대 20MB)</button>
-              <span class="field-hint" style="margin:0;">MP4, MOV(QuickTime), WebM 지원 · 용량이 크면 YouTube/Drive 링크로 등록하세요.</span>
+          <!-- 2-3) 코드 직접 입력 -->
+          <div id="game-panel-paste" class="is-hidden">
+            <div class="field-group">
+              <label class="field-label" for="input-game-filename">파일 이름</label>
+              <input id="input-game-filename" class="input" type="text" maxlength="60" value="startup-experience.html" placeholder="예: startup-experience.html">
             </div>
-            <button type="button" id="btn-retry-video-file" class="btn btn-warn btn-sm is-hidden">실패한 영상 업로드 재시도</button>
+            <div class="field-group">
+              <label class="field-label" for="input-game-code">HTML 코드 붙여넣기</label>
+              <textarea id="input-game-code" class="textarea code-input" placeholder="제미나이 Canvas 코드 창의 전체 코드를 복사해 붙여넣으세요. (&lt;!doctype html&gt; 부터 &lt;/html&gt; 까지)"></textarea>
+            </div>
+            <button type="button" id="btn-save-game-paste" class="btn btn-primary btn-sm">입력한 코드 저장하고 실행</button>
           </div>
 
-          <div id="video-upload-alert" class="alert alert-danger is-hidden" style="margin-top:10px;" aria-live="polite"></div>
-          <div id="video-list" class="media-list"></div>
+          <div id="game-upload-alert" class="alert alert-danger is-hidden" style="margin-top:10px;" aria-live="polite"></div>
+          <div id="game-list" class="media-list"></div>
+
+          <!-- 3D 체험 게임 실행 박스 -->
+          <div id="game-preview-box" class="html-preview-box is-hidden">
+            <div class="html-preview-bar">
+              <div>
+                <strong id="game-preview-title">3D 체험 게임 실행</strong>
+                <span class="badge badge-warn" style="margin-left:6px;">학생이 만든 코드입니다. 외부 요청은 차단됩니다</span>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" id="btn-game-toggle-source" class="btn btn-sm">소스 보기</button>
+                <a id="btn-game-open-new" class="btn btn-sm is-hidden" href="#" target="_blank" rel="noopener noreferrer">새 창에서 열기</a>
+                <button type="button" id="btn-game-close-preview" class="btn btn-sm">닫기</button>
+              </div>
+            </div>
+            <iframe id="game-sandbox-iframe" class="html-sandbox-frame" sandbox="allow-scripts" title="3D 체험 게임 실행 화면"></iframe>
+            <pre id="game-source-pre" class="html-source-pre is-hidden"></pre>
+            <p class="field-hint" id="game-preview-hint" style="margin:8px 2px 0;"></p>
+          </div>
         </div>
 
         <!-- ③ HTML / 코드 첨부 및 미리보기 -->
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">③ HTML · 코드 첨부 및 미리보기</h2>
-              <p class="card-sub">직접 만든 웹페이지·시제품 HTML 코드를 파일 또는 붙여넣기로 첨부하세요. (최대 200KB, 팀당 3개)</p>
+              <h2 class="card-title">③ 3단계 · 창업설명회 발표자료 (HTML 슬라이드 · 웹페이지)</h2>
+              <p class="card-sub">3단계 프롬프트로 만든 발표 슬라이드나 회사 웹페이지를 파일·코드·링크로 올리고 [미리보기]로 확인하세요. (최대 200KB · 3D게임과 합계 팀당 3개)</p>
             </div>
-            <span class="badge badge-neutral" id="badge-html-count">0 / 3개</span>
+            <span class="badge badge-neutral" id="badge-html-count">0개</span>
           </div>
 
           <div class="segment-group" style="max-width: 420px;">
-            <button type="button" id="btn-htab-file" class="segment-btn is-active">코드 파일 선택</button>
+            <button type="button" id="btn-htab-file" class="segment-btn is-active">파일 업로드</button>
             <button type="button" id="btn-htab-paste" class="segment-btn">코드 직접 입력</button>
           </div>
 
@@ -3516,19 +3567,19 @@ tbody tr:hover {
           <div id="html-panel-file">
             <div class="upload-box">
               <input id="input-html-file" class="file-input-hidden" type="file" accept=".html,.htm,.txt,.js,.css,text/html,text/plain,text/css,application/javascript">
-              <button type="button" id="btn-pick-html" class="btn btn-primary">코드 파일 선택 (.html .txt .js .css)</button>
+              <button type="button" id="btn-pick-html" class="btn btn-primary">발표자료 파일 선택 (.html .txt)</button>
               <span class="field-hint" style="margin:0;">텍스트로 읽어 Drive에 안전하게 저장합니다(최대 200KB).</span>
             </div>
           </div>
 
                     <div class="upload-box" style="flex-direction:column; align-items:stretch; margin-top:10px;">
-                      <label class="field-label" for="input-html-url">HTML 링크(URL)로 추가</label>
+                      <label class="field-label" for="input-html-url">웹페이지 링크(URL)로 추가</label>
                       <div class="grid-2">
                         <input id="input-html-url" class="input" type="url" placeholder="https://... (GitHub Pages·Canva·웹페이지 주소)">
                         <input id="input-html-link-title" class="input" type="text" maxlength="80" placeholder="웹페이지 제목 (선택)">
                       </div>
                       <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:4px;">
-                        <button type="button" id="btn-add-html-link" class="btn btn-primary btn-sm">HTML 링크 추가</button>
+                        <button type="button" id="btn-add-html-link" class="btn btn-primary btn-sm">웹페이지 링크 추가</button>
                         <button type="button" id="btn-retry-html-link" class="btn btn-warn btn-sm is-hidden">링크 등록 재시도</button>
                       </div>
                     </div>
@@ -3537,11 +3588,11 @@ tbody tr:hover {
           <div id="html-panel-paste" class="is-hidden">
             <div class="field-group">
               <label class="field-label" for="input-html-filename">파일 이름</label>
-              <input id="input-html-filename" class="input" type="text" maxlength="60" value="prototype.html" placeholder="예: landing.html">
+              <input id="input-html-filename" class="input" type="text" maxlength="60" value="startup-slides.html" placeholder="예: startup-slides.html">
             </div>
             <div class="field-group">
               <label class="field-label" for="input-html-code">HTML / 코드 내용</label>
-              <textarea id="input-html-code" class="textarea code-input" placeholder="&lt;!doctype html&gt;&#10;&lt;html&gt;&lt;body&gt;&lt;h1&gt;우리 서비스 소개&lt;/h1&gt;&lt;/body&gt;&lt;/html&gt;"></textarea>
+              <textarea id="input-html-code" class="textarea code-input" placeholder="발표 슬라이드나 회사 웹페이지 HTML 코드를 붙여넣으세요."></textarea>
             </div>
             <button type="button" id="btn-save-html-paste" class="btn btn-primary btn-sm">입력한 코드 서버 저장</button>
           </div>
@@ -3800,13 +3851,14 @@ tbody tr:hover {
           image: null,
           sketchLogo: null,
           sketchIdea: null,
-          videoLink: null,
-          videoFile: null,
+          gameHtml: null,
+          gameLink: null,
           html: null
         },
         replacingImageFileId: '',
         previewHtmlFileId: '',
         previewHtmlShowSource: false,
+        previewGameFileId: '',
         submitting: false,
         teamEditType: '1인',
         teamEditSaving: false,
@@ -4786,7 +4838,7 @@ tbody tr:hover {
         var toggleIds = [
           'btn-save-now', 'btn-open-submit', 'btn-open-submit-inline',
           'btn-save-sketch-logo', 'btn-save-sketch-idea',
-          'btn-pick-image', 'btn-add-video-link', 'btn-pick-video',
+          'btn-pick-image', 'btn-add-game-link', 'btn-pick-game-file', 'btn-save-game-paste',
           'btn-pick-html', 'btn-save-html-paste'
         ];
         for (var j = 0; j < toggleIds.length; j++) {
@@ -6041,7 +6093,7 @@ tbody tr:hover {
       }
 
       // ------------------------------------------------------------------------
-      // 9. 멀티미디어 첨부 처리 (이미지 압축 / 영상 / HTML·코드)
+      // 9. 멀티미디어 첨부 처리 (이미지 압축 / 3D 체험 게임 / HTML·코드)
       // ------------------------------------------------------------------------
 
       /** 이미지 파일을 긴 변 1600px, JPEG q0.82로 압축하여 base64와 용량을 반환합니다. */
@@ -6189,114 +6241,250 @@ tbody tr:hover {
         showToast('이미지가 첨부되었습니다.');
       }
 
-      /** 영상 링크(YouTube/Drive)를 등록합니다. */
-      async function handleAddVideoLink(retryPayload) {
-        if (!state.editable) return;
-        setAlert(dom.videoUploadAlert, '');
+      /* --- ② 2단계 · 창업아이템 3D 체험 게임 첨부 (파일 · 링크 · 코드) ---
+         서버(apiUploadFile)가 허용하는 kind는 image·image_link·sketch·video_link·video_file·html·html_link 로
+         고정되어 있어 GAS를 고치지 않고는 새 kind를 추가할 수 없습니다. 그래서 3D 게임은 기존 슬롯을 그대로 쓰되
+         파일은 kind 'html' + note '3D체험게임', 링크는 kind 'html_link' + 제목 앞 '[3D게임]' 표식으로 구분합니다.
+         note·title은 원래부터 저장되던 필드라 예전에 저장된 자료도 그대로 읽히고, 교사용 화면에서도 '3D체험게임'으로 보입니다. */
+      var GAME_NOTE_MARK = '3D체험게임';
+      var GAME_TITLE_MARK = '[3D게임]';
 
-        var payload = retryPayload;
-        if (!payload) {
-          var url = dom.inputVideoUrl.value.trim();
-          var title = dom.inputVideoTitle.value.trim();
-          if (!url) {
-            setAlert(dom.videoUploadAlert, 'YouTube 또는 Google Drive 영상 링크를 입력해 주세요.');
-            return;
-          }
-          payload = {
-            token: state.token,
-            kind: 'video_link',
-            url: url,
-            title: title,
-            requestId: makeRequestId('vlnk')
-          };
-        }
-
-        dom.btnAddVideoLink.disabled = true;
-        dom.btnAddVideoLink.textContent = '등록 중…';
-        dom.btnRetryVideoLink.classList.add('is-hidden');
-
-        var res = await callServer('apiUploadFile', payload);
-        dom.btnAddVideoLink.disabled = !state.editable;
-        dom.btnAddVideoLink.textContent = '영상 링크 추가';
-
-        if (!res.ok) {
-          state.failedUploads.videoLink = payload;
-          dom.btnRetryVideoLink.classList.remove('is-hidden');
-          setAlert(dom.videoUploadAlert, res.message || '영상 링크 등록에 실패했습니다.');
-          return;
-        }
-
-        state.failedUploads.videoLink = null;
-        dom.inputVideoUrl.value = '';
-        dom.inputVideoTitle.value = '';
-        if (res.data && Array.isArray(res.data.files)) {
-          state.files = res.data.files;
-          state.fileStamp = res.data.fileStamp || '';
-        }
-        renderAllAttachments();
-        updateProgressUI();
-        showToast('영상 링크가 등록되었습니다.');
+      /** 첨부 항목이 ② 3D 체험 게임인지 판별합니다(파일: note, 링크: 제목 표식). */
+      function isGameAttachment(f) {
+        if (!f) return false;
+        if (f.kind === 'html') return String(f.note || '').indexOf(GAME_NOTE_MARK) !== -1;
+        if (f.kind === 'html_link') return String(f.linkTitle || '').indexOf(GAME_TITLE_MARK) === 0;
+        return false;
       }
 
-      /** 영상 파일(최대 20MB)을 읽어 Drive에 업로드합니다. */
-      function handleVideoFilePicked(file) {
-        if (!file || !state.editable) return;
-        setAlert(dom.videoUploadAlert, '');
+      /** '[3D게임]' 표식을 떼어낸 표시용 제목을 반환합니다. */
+      function stripGameTitle(title) {
+        var s = String(title || '');
+        return s.indexOf(GAME_TITLE_MARK) === 0 ? s.slice(GAME_TITLE_MARK.length).trim() : s;
+      }
 
-        if (file.size > LIMITS.VIDEO_MAX_BYTES) {
-          setAlert(dom.videoUploadAlert, '영상 파일 용량이 20MB를 초과했습니다(' + formatBytes(file.size) + '). YouTube나 Google Drive에 올린 뒤 링크로 등록해 주세요.');
-          dom.inputVideoFile.value = '';
+      /** ② 카드의 입력 탭(파일·링크·코드)을 전환합니다. */
+      function setGameTab(tab) {
+        var pairs = [
+          { key: 'file', btn: dom.btnGtabFile, panel: dom.gamePanelFile },
+          { key: 'link', btn: dom.btnGtabLink, panel: dom.gamePanelLink },
+          { key: 'paste', btn: dom.btnGtabPaste, panel: dom.gamePanelPaste }
+        ];
+        for (var i = 0; i < pairs.length; i++) {
+          if (!pairs[i].btn || !pairs[i].panel) continue;
+          var on = pairs[i].key === tab;
+          pairs[i].btn.classList.toggle('is-active', on);
+          pairs[i].panel.classList.toggle('is-hidden', !on);
+        }
+      }
+
+      /** 3D 체험 게임 HTML 파일을 텍스트로 읽어 서버에 저장합니다. */
+      function handleGameFilePicked(file) {
+        if (!file || !state.editable) return;
+        setAlert(dom.gameUploadAlert, '');
+
+        if (file.size > LIMITS.HTML_MAX_BYTES) {
+          setAlert(dom.gameUploadAlert, 'HTML 파일은 최대 200KB까지만 올릴 수 있습니다(' + formatBytes(file.size) + '). 코드를 줄이거나 링크 탭으로 등록해 주세요.');
+          dom.inputGameFile.value = '';
           return;
         }
 
         var reader = new FileReader();
         reader.onerror = function () {
-          setAlert(dom.videoUploadAlert, '영상 파일을 읽지 못했습니다.');
-          dom.inputVideoFile.value = '';
+          setAlert(dom.gameUploadAlert, 'HTML 파일을 읽지 못했습니다. .html 또는 .txt로 저장해 다시 선택해 주세요.');
+          dom.inputGameFile.value = '';
         };
         reader.onload = function () {
           var payload = {
             token: state.token,
-            kind: 'video_file',
-            fileName: file.name || 'video.mp4',
-            mimeType: file.type || 'video/mp4',
-            base64Data: String(reader.result || ''),
-            requestId: makeRequestId('vfil')
+            kind: 'html',
+            note: GAME_NOTE_MARK,
+            fileName: file.name || 'startup-experience.html',
+            textContent: String(reader.result || ''),
+            requestId: makeRequestId('game')
           };
-          dom.inputVideoFile.value = '';
-          uploadVideoFilePayload(payload);
+          dom.inputGameFile.value = '';
+          uploadGameHtmlPayload(payload);
         };
-        reader.readAsDataURL(file);
+        reader.readAsText(file, 'UTF-8');
       }
 
-      /** 영상 파일 페이로드를 서버에 전송합니다(재시도 공용). */
-      async function uploadVideoFilePayload(payload) {
-        dom.btnPickVideo.disabled = true;
-        dom.btnPickVideo.textContent = '영상 업로드 중… (잠시 기다려 주세요)';
-        dom.btnRetryVideoFile.classList.add('is-hidden');
+      /** ② 코드 입력 탭에 붙여넣은 HTML을 서버에 저장합니다. */
+      function handleGamePasteSave() {
+        if (!state.editable) return;
+        setAlert(dom.gameUploadAlert, '');
 
-        var res = await callServer('apiUploadFile', payload);
-        dom.btnPickVideo.disabled = !state.editable;
-        dom.btnPickVideo.textContent = '영상 파일 선택 (최대 20MB)';
-
-        if (!res.ok) {
-          state.failedUploads.videoFile = payload;
-          dom.btnRetryVideoFile.classList.remove('is-hidden');
-          setAlert(dom.videoUploadAlert, res.message || '영상 파일 업로드에 실패했습니다.');
+        var fname = dom.inputGameFilename.value.trim() || 'startup-experience.html';
+        if (!/\.(html|htm|txt)$/i.test(fname)) fname += '.html';
+        var code = dom.inputGameCode.value;
+        if (!code || !code.trim()) {
+          setAlert(dom.gameUploadAlert, '붙여넣을 3D 체험 게임 코드를 입력해 주세요.');
+          return;
+        }
+        if (new Blob([code]).size > LIMITS.HTML_MAX_BYTES) {
+          setAlert(dom.gameUploadAlert, '코드 크기가 200KB를 초과했습니다. 내용을 줄이거나 링크 탭으로 등록해 주세요.');
           return;
         }
 
-        state.failedUploads.videoFile = null;
-        setAlert(dom.videoUploadAlert, '');
+        uploadGameHtmlPayload({
+          token: state.token,
+          kind: 'html',
+          note: GAME_NOTE_MARK,
+          fileName: fname,
+          textContent: code,
+          requestId: makeRequestId('gamep')
+        });
+      }
+
+      /** ② 3D 체험 게임 파일 페이로드를 서버에 저장합니다(재시도 공용). */
+      async function uploadGameHtmlPayload(payload) {
+        dom.btnSaveGamePaste.disabled = true;
+        dom.btnPickGameFile.disabled = true;
+        if (dom.gameRetryFileBar) dom.gameRetryFileBar.classList.add('is-hidden');
+
+        var res = await callServer('apiUploadFile', payload);
+
+        dom.btnSaveGamePaste.disabled = !state.editable;
+        dom.btnPickGameFile.disabled = !state.editable;
+
+        if (!res.ok) {
+          state.failedUploads.gameHtml = payload;
+          if (dom.gameRetryFileBar) dom.gameRetryFileBar.classList.remove('is-hidden');
+          setAlert(dom.gameUploadAlert, res.message || '3D 체험 게임 저장에 실패했습니다.');
+          return;
+        }
+
+        state.failedUploads.gameHtml = null;
+        setAlert(dom.gameUploadAlert, '');
+        if (res.data && Array.isArray(res.data.files)) {
+          state.files = res.data.files;
+          state.fileStamp = res.data.fileStamp || '';
+          if (res.data.fileId) {
+            state.fileContentCache[res.data.fileId] = { textContent: payload.textContent };
+            openGamePreviewFile(res.data.fileId, payload.fileName);
+          }
+        }
+        renderAllAttachments();
+        updateProgressUI();
+        showToast('3D 체험 게임이 저장되었습니다. 아래 실행 화면에서 바로 해 볼 수 있어요.');
+      }
+
+      /** ② 3D 체험 게임 링크(https)를 등록합니다. */
+      async function handleAddGameLink(retryPayload) {
+        if (!state.editable) return;
+        setAlert(dom.gameUploadAlert, '');
+
+        var payload = retryPayload;
+        if (!payload) {
+          var url = dom.inputGameUrl.value.trim();
+          var title = dom.inputGameTitle.value.trim();
+          if (!url) {
+            setAlert(dom.gameUploadAlert, '3D 체험 게임 링크(URL)를 입력해 주세요.');
+            return;
+          }
+          if (!/^https:\/\//i.test(url)) {
+            setAlert(dom.gameUploadAlert, 'https://로 시작하는 링크만 등록할 수 있습니다. (Gemini Canvas 공유 링크·Drive·GitHub Pages)');
+            return;
+          }
+          payload = {
+            token: state.token,
+            kind: 'html_link',
+            url: url,
+            title: GAME_TITLE_MARK + (title ? ' ' + title : ''),
+            requestId: makeRequestId('glink')
+          };
+        }
+
+        dom.btnAddGameLink.disabled = true;
+        dom.btnAddGameLink.textContent = '등록 중…';
+        dom.btnRetryGameLink.classList.add('is-hidden');
+
+        var res = await callServer('apiUploadFile', payload);
+
+        dom.btnAddGameLink.disabled = !state.editable;
+        dom.btnAddGameLink.textContent = '게임 링크 추가';
+
+        if (!res.ok) {
+          state.failedUploads.gameLink = payload;
+          dom.btnRetryGameLink.classList.remove('is-hidden');
+          setAlert(dom.gameUploadAlert, res.message || '게임 링크 등록에 실패했습니다.');
+          return;
+        }
+
+        state.failedUploads.gameLink = null;
+        dom.inputGameUrl.value = '';
+        dom.inputGameTitle.value = '';
         if (res.data && Array.isArray(res.data.files)) {
           state.files = res.data.files;
           state.fileStamp = res.data.fileStamp || '';
         }
+        var newGame = null;
+        for (var i = 0; i < state.files.length; i++) {
+          if (state.files[i].fileId === (res.data && res.data.fileId)) { newGame = state.files[i]; break; }
+        }
         renderAllAttachments();
         updateProgressUI();
-        showToast('영상 파일이 업로드되었습니다.');
+        if (newGame) {
+          openGamePreviewLink(newGame.originalUrl || newGame.originalName, stripGameTitle(newGame.linkTitle) || '3D 체험 게임');
+        }
+        showToast('3D 체험 게임 링크가 등록되었습니다.');
       }
 
+      /** ② 3D 체험 게임 실행 박스를 초기화해 엽니다. */
+      function openGamePreviewBox(fileId, url, title) {
+        state.previewGameFileId = fileId || '';
+        dom.gamePreviewTitle.textContent = title || '3D 체험 게임 실행';
+        dom.gamePreviewBox.classList.remove('is-hidden');
+        dom.gameSandboxIframe.classList.remove('is-hidden');
+        dom.gameSourcePre.classList.add('is-hidden');
+        dom.btnGameToggleSource.textContent = '소스 보기';
+        dom.gameSandboxIframe.removeAttribute('srcdoc');
+        dom.gameSandboxIframe.removeAttribute('src');
+
+        if (url) {
+          dom.btnGameOpenNew.setAttribute('href', url);
+          dom.btnGameOpenNew.classList.remove('is-hidden');
+          dom.gameSourcePre.textContent = url;
+          dom.gamePreviewHint.textContent = '실행 화면이 비어 있으면 [새 창에서 열기]로 확인하세요. Gemini Canvas 등 일부 사이트는 화면 안 실행을 막을 수 있습니다.';
+        } else {
+          dom.btnGameOpenNew.classList.add('is-hidden');
+          dom.btnGameOpenNew.setAttribute('href', '#');
+          dom.gameSourcePre.textContent = '';
+          dom.gamePreviewHint.textContent = '외부 인터넷 요청은 차단된 상태로 실행됩니다. 사진·라이브러리를 링크로 불러오는 게임은 일부 기능이 보이지 않을 수 있습니다.';
+        }
+      }
+
+      /** 서버에 저장된 3D 체험 게임 코드를 읽어 격리된 iframe에서 실행합니다. */
+      async function openGamePreviewFile(fileId, fileName) {
+        openGamePreviewBox(fileId, '', fileName || '3D 체험 게임 실행');
+        dom.gameSandboxIframe.srcdoc = '<p style="font-family:sans-serif;padding:16px;color:#475569;">게임 코드를 불러오는 중…</p>';
+        var cachedGame = state.fileContentCache[fileId];
+        var data = (cachedGame && typeof cachedGame.textContent === 'string') ? cachedGame : await fetchFileContent(fileId);
+        var code = (data && typeof data.textContent === 'string') ? data.textContent : '';
+        if (state.previewGameFileId !== fileId) return;
+        var lower = String(fileName || '').toLowerCase();
+        var docHtml = code;
+        if (lower.slice(-4) === '.txt') {
+          docHtml = '<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:monospace;white-space:pre-wrap;padding:12px;margin:0;}</style></head><body>' + escHtml(code) + '</body></html>';
+        }
+        if (!code) {
+          dom.gameSandboxIframe.srcdoc = '<p style="font-family:sans-serif;padding:16px;color:#b91c1c;">저장된 코드 내용을 불러오지 못했습니다. 잠시 후 [실행]을 다시 눌러 주세요.</p>';
+          dom.gamePreviewHint.textContent = '';
+          return;
+        }
+        dom.gameSandboxIframe.srcdoc = docHtml;
+        dom.gameSourcePre.textContent = code;
+      }
+
+      /** 등록된 3D 체험 게임 링크를 격리된 iframe에서 실행합니다. */
+      function openGamePreviewLink(url, title) {
+        if (!url || !/^https:\/\//i.test(url)) {
+          showToast('https:// 링크만 실행 화면에서 열 수 있습니다.');
+          return;
+        }
+        openGamePreviewBox('', url, title || url);
+        dom.gameSandboxIframe.src = url;
+      }
       /** HTML/코드 파일을 텍스트로 읽어 서버에 저장합니다. */
       function handleHtmlFilePicked(file) {
         if (!file || !state.editable) return;
@@ -6422,17 +6610,23 @@ tbody tr:hover {
         return res.data;
       }
 
-      /** 이미지(파일·링크)·스케치·영상·HTML(파일·링크) 첨부 목록을 렌더링합니다. */
+      /** 이미지(파일·링크)·스케치·3D게임·발표자료 첨부 목록을 렌더링합니다. */
       function renderAllAttachments() {
-        var images = [], videos = [], htmls = [], logoSketch = null, ideaSketch = null;
+        var images = [], games = [], legacyVideos = [], slides = [], logoSketch = null, ideaSketch = null;
         for (var i = 0; i < state.files.length; i++) {
           var f = state.files[i];
           if (f.kind === 'image' || f.kind === 'image_link') images.push(f);
-          else if (f.kind === 'video_link' || f.kind === 'video_file') videos.push(f);
-          else if (f.kind === 'html' || f.kind === 'html_link') htmls.push(f);
+          else if (f.kind === 'video_link' || f.kind === 'video_file') legacyVideos.push(f);
+          else if (f.kind === 'html' || f.kind === 'html_link') {
+            if (isGameAttachment(f)) games.push(f);
+            else slides.push(f);
+          }
           else if (f.kind === 'sketch' && f.slot === 'logo') logoSketch = f;
           else if (f.kind === 'sketch' && f.slot === 'idea') ideaSketch = f;
         }
+        state.gameCount = games.length;
+        state.legacyVideoCount = legacyVideos.length;
+        state.slideCount = slides.length;
         renderSavedSketchCard('logo', logoSketch);
         renderSavedSketchCard('idea', ideaSketch);
         dom.badgeImageCount.textContent = images.length + ' / ' + LIMITS.IMAGE_MAX_COUNT + '장';
@@ -6497,20 +6691,55 @@ tbody tr:hover {
             }
           });
         }
-        dom.badgeVideoCount.textContent = videos.length + ' / ' + LIMITS.VIDEO_MAX_COUNT + '개';
-        if (videos.length === 0) {
-          dom.videoList.innerHTML = '<p class="field-hint">아직 첨부된 영상이 없습니다.</p>';
+        dom.badgeGameCount.textContent = games.length + '개';
+        if (games.length === 0 && legacyVideos.length === 0) {
+          dom.gameList.innerHTML = '<p class="field-hint">아직 등록된 3D 체험 게임이 없습니다. 2단계에서 만든 HTML을 파일·링크·코드 중 편한 방법으로 올려 보세요.</p>';
         } else {
-          var vidHtml = [];
-          for (var v = 0; v < videos.length; v++) {
-            var vf = videos[v];
-            if (vf.kind === 'video_link') {
-              var badgeTxt = vf.provider === 'youtube' ? 'YouTube' : (vf.provider === 'drive' ? 'Google Drive' : '영상 링크');
-              vidHtml.push(
+          var gameHtml = [];
+          for (var g = 0; g < games.length; g++) {
+            var gm = games[g];
+            if (gm.kind === 'html') {
+              var gmName = gm.originalName || 'startup-experience.html';
+              gameHtml.push(
                 '<div class="media-item">' +
                   '<div class="media-info">' +
-                    '<div class="media-title"><span class="badge" style="margin-right:6px;">' + badgeTxt + '</span>' + escHtml(vf.linkTitle || vf.originalUrl) + '</div>' +
-                    '<div class="media-sub">' + escHtml(vf.originalUrl) + '</div>' +
+                    '<div class="media-title"><span class="badge" style="margin-right:6px;">HTML</span>' + escHtml(gmName) + '</div>' +
+                    '<div class="media-sub">' + formatBytes(gm.size) + ' · ' + escHtml(extractHHMM(gm.uploadedAt)) + '</div>' +
+                  '</div>' +
+                  '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+                    '<button type="button" class="btn btn-sm btn-primary" data-game-preview="' + escHtml(gm.fileId) + '" data-game-name="' + escHtml(gmName) + '">실행</button>' +
+                    '<button type="button" class="btn btn-sm btn-danger" data-file-delete="' + escHtml(gm.fileId) + '"' + (state.editable ? '' : ' disabled') + '>삭제</button>' +
+                  '</div>' +
+                '</div>'
+              );
+            } else {
+              var gUrl = gm.originalUrl || gm.originalName || '';
+              var gTitle = stripGameTitle(gm.linkTitle) || gUrl;
+              gameHtml.push(
+                '<div class="media-item">' +
+                  '<div class="media-info">' +
+                    '<div class="media-title"><span class="badge" style="margin-right:6px;">링크</span>' + escHtml(gTitle) + '</div>' +
+                    '<div class="media-sub">' + escHtml(gUrl) + '</div>' +
+                  '</div>' +
+                  '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+                    '<button type="button" class="btn btn-sm btn-primary" data-game-link-preview="' + escHtml(gUrl) + '" data-game-name="' + escHtml(gTitle) + '">실행</button>' +
+                    '<a class="btn btn-sm" href="' + escHtml(gUrl) + '" target="_blank" rel="noopener noreferrer">새 창에서 열기</a>' +
+                    '<button type="button" class="btn btn-sm btn-danger" data-file-delete="' + escHtml(gm.fileId) + '"' + (state.editable ? '' : ' disabled') + '>삭제</button>' +
+                  '</div>' +
+                '</div>'
+              );
+            }
+          }
+          // 예전에 저장된 영상 첨부도 사라지지 않도록 그대로 보여 줍니다(삭제 가능).
+          for (var v = 0; v < legacyVideos.length; v++) {
+            var vf = legacyVideos[v];
+            if (vf.kind === 'video_link') {
+              var badgeTxt = vf.provider === 'youtube' ? 'YouTube' : (vf.provider === 'drive' ? 'Google Drive' : '영상 링크');
+              gameHtml.push(
+                '<div class="media-item">' +
+                  '<div class="media-info">' +
+                    '<div class="media-title"><span class="badge badge-neutral" style="margin-right:6px;">' + badgeTxt + '</span>' + escHtml(vf.linkTitle || vf.originalUrl) + '</div>' +
+                    '<div class="media-sub">' + escHtml(vf.originalUrl) + ' · 이전 영상 첨부</div>' +
                   '</div>' +
                   '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
                     '<a class="btn btn-sm" href="' + escHtml(vf.originalUrl) + '" target="_blank" rel="noopener noreferrer">링크 열기</a>' +
@@ -6519,33 +6748,33 @@ tbody tr:hover {
                 '</div>'
               );
             } else {
-              vidHtml.push(
+              gameHtml.push(
                 '<div class="media-item">' +
                   '<div class="media-info">' +
                     '<div class="media-title"><span class="badge badge-neutral" style="margin-right:6px;">영상 파일</span>' + escHtml(vf.originalName) + '</div>' +
-                    '<div class="media-sub">' + formatBytes(vf.size) + ' · 업로드 완료 (' + escHtml(extractHHMM(vf.uploadedAt)) + ')</div>' +
+                    '<div class="media-sub">' + formatBytes(vf.size) + ' · 업로드 완료 (' + escHtml(extractHHMM(vf.uploadedAt)) + ') · 이전 영상 첨부</div>' +
                   '</div>' +
                   '<button type="button" class="btn btn-sm btn-danger" data-file-delete="' + escHtml(vf.fileId) + '"' + (state.editable ? '' : ' disabled') + '>삭제</button>' +
                 '</div>'
               );
             }
           }
-          dom.videoList.innerHTML = vidHtml.join('');
+          dom.gameList.innerHTML = gameHtml.join('');
         }
-        dom.badgeHtmlCount.textContent = htmls.length + ' / ' + LIMITS.HTML_MAX_COUNT + '개';
-        if (htmls.length === 0) {
-          dom.htmlList.innerHTML = '<p class="field-hint">아직 첨부된 HTML/코드 파일이 없습니다.</p>';
+        dom.badgeHtmlCount.textContent = slides.length + '개';
+        if (slides.length === 0) {
+          dom.htmlList.innerHTML = '<p class="field-hint">아직 첨부된 발표자료(HTML 슬라이드·웹페이지)가 없습니다.</p>';
         } else {
           var hHtml = [];
-          for (var h = 0; h < htmls.length; h++) {
-            var hf = htmls[h];
+          for (var h = 0; h < slides.length; h++) {
+            var hf = slides[h];
             if (hf.kind === 'html_link') {
               var hUrl = hf.originalUrl || hf.originalName || '';
               var hTitle = hf.linkTitle || hUrl;
               hHtml.push(
                 '<div class="media-item">' +
                   '<div class="media-info">' +
-                    '<div class="media-title"><span class="badge" style="margin-right:6px;">HTML 링크</span>' + escHtml(hTitle) + '</div>' +
+                    '<div class="media-title"><span class="badge" style="margin-right:6px;">웹페이지 링크</span>' + escHtml(hTitle) + '</div>' +
                     '<div class="media-sub">' + escHtml(hUrl) + '</div>' +
                   '</div>' +
                   '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
@@ -6559,7 +6788,7 @@ tbody tr:hover {
               hHtml.push(
                 '<div class="media-item">' +
                   '<div class="media-info">' +
-                    '<div class="media-title"><span class="badge badge-neutral" style="margin-right:6px;">HTML/코드</span>' + escHtml(hf.originalName) + '</div>' +
+                    '<div class="media-title"><span class="badge badge-neutral" style="margin-right:6px;">발표자료</span>' + escHtml(hf.originalName) + '</div>' +
                     '<div class="media-sub">' + formatBytes(hf.size) + ' · ' + escHtml(extractHHMM(hf.uploadedAt)) + '</div>' +
                   '</div>' +
                   '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
@@ -6808,13 +7037,16 @@ tbody tr:hover {
           stepTotal[f.step]++;
           if (String(state.report[f.key] || '').trim()) stepFilled[f.step]++;
         }
-        var imgCnt = 0, skCnt = 0, vidCnt = 0, htmlCnt = 0;
+        var imgCnt = 0, skCnt = 0, gameCnt = 0, slideCnt = 0, vidCnt = 0;
         for (var m = 0; m < state.files.length; m++) {
-          var fk = state.files[m].kind;
-          if (fk === 'image') imgCnt++;
+          var fItem = state.files[m];
+          var fk = fItem.kind;
+          if (fk === 'image' || fk === 'image_link') imgCnt++;
           else if (fk === 'sketch') skCnt++;
           else if (fk === 'video_link' || fk === 'video_file') vidCnt++;
-          else if (fk === 'html') htmlCnt++;
+          else if (fk === 'html' || fk === 'html_link') {
+            if (isGameAttachment(fItem)) gameCnt++; else slideCnt++;
+          }
         }
         var roleSummary = isTwo
           ? ('창업멤버 역할: ' + (String(state.report.roleMember || '').trim() ? '입력됨' : '미입력(필수)'))
@@ -6826,7 +7058,7 @@ tbody tr:hover {
           ' · STEP2 ' + stepFilled[2] + '/' + stepTotal[2] +
           ' · STEP3 ' + stepFilled[3] + '/' + stepTotal[3] +
           ' · STEP4 ' + stepFilled[4] + '/' + stepTotal[4] + ' (' + escHtml(roleSummary) + ')</div>' +
-          '<div style="margin-top:4px;font-size:13px;">첨부 현황: 이미지 ' + imgCnt + '장 · 스케치 ' + skCnt + '개 · 영상 ' + vidCnt + '개 · 코드 ' + htmlCnt + '개</div>';
+          '<div style="margin-top:4px;font-size:13px;">첨부 현황: 이미지 ' + imgCnt + '장 · 스케치 ' + skCnt + '개 · 3D게임 ' + gameCnt + '개 · 발표자료 ' + slideCnt + '개' + (vidCnt > 0 ? ' · 이전 영상 ' + vidCnt + '개' : '') + '</div>';
         if (missingLabels.length > 0) {
           dom.submitMissingBox.textContent = '아직 작성되지 않은 필수 항목(' + missingLabels.length + '개): ' + missingLabels.join(', ');
           dom.submitMissingBox.classList.remove('is-hidden');
@@ -7235,20 +7467,34 @@ tbody tr:hover {
           imageRetryBar: byId('image-retry-bar'),
           btnRetryImage: byId('btn-retry-image'),
           imageThumbGrid: byId('image-thumb-grid'),
-          badgeVideoCount: byId('badge-video-count'),
-          btnVtabLink: byId('btn-vtab-link'),
-          btnVtabFile: byId('btn-vtab-file'),
-          videoPanelLink: byId('video-panel-link'),
-          videoPanelFile: byId('video-panel-file'),
-          inputVideoUrl: byId('input-video-url'),
-          inputVideoTitle: byId('input-video-title'),
-          btnAddVideoLink: byId('btn-add-video-link'),
-          btnRetryVideoLink: byId('btn-retry-video-link'),
-          inputVideoFile: byId('input-video-file'),
-          btnPickVideo: byId('btn-pick-video'),
-          btnRetryVideoFile: byId('btn-retry-video-file'),
-          videoUploadAlert: byId('video-upload-alert'),
-          videoList: byId('video-list'),
+          badgeGameCount: byId('badge-game-count'),
+          btnGtabFile: byId('btn-gtab-file'),
+          btnGtabLink: byId('btn-gtab-link'),
+          btnGtabPaste: byId('btn-gtab-paste'),
+          gamePanelFile: byId('game-panel-file'),
+          gamePanelLink: byId('game-panel-link'),
+          gamePanelPaste: byId('game-panel-paste'),
+          inputGameFile: byId('input-game-file'),
+          btnPickGameFile: byId('btn-pick-game-file'),
+          gameRetryFileBar: byId('game-retry-file-bar'),
+          btnRetryGameFile: byId('btn-retry-game-file'),
+          inputGameUrl: byId('input-game-url'),
+          inputGameTitle: byId('input-game-title'),
+          btnAddGameLink: byId('btn-add-game-link'),
+          btnRetryGameLink: byId('btn-retry-game-link'),
+          inputGameFilename: byId('input-game-filename'),
+          inputGameCode: byId('input-game-code'),
+          btnSaveGamePaste: byId('btn-save-game-paste'),
+          gameUploadAlert: byId('game-upload-alert'),
+          gameList: byId('game-list'),
+          gamePreviewBox: byId('game-preview-box'),
+          gamePreviewTitle: byId('game-preview-title'),
+          gameSandboxIframe: byId('game-sandbox-iframe'),
+          gameSourcePre: byId('game-source-pre'),
+          btnGameToggleSource: byId('btn-game-toggle-source'),
+          btnGameOpenNew: byId('btn-game-open-new'),
+          btnGameClosePreview: byId('btn-game-close-preview'),
+          gamePreviewHint: byId('game-preview-hint'),
           badgeHtmlCount: byId('badge-html-count'),
           btnHtabFile: byId('btn-htab-file'),
           btnHtabPaste: byId('btn-htab-paste'),
@@ -7462,19 +7708,39 @@ tbody tr:hover {
         dom.btnPickImage.addEventListener('click', function () { state.replacingImageFileId = ''; dom.inputImageFile.click(); });
         dom.inputImageFile.addEventListener('change', function () { if (this.files && this.files[0]) handleImagePicked(this.files[0]); });
         dom.btnRetryImage.addEventListener('click', function () { if (state.failedUploads.image) uploadImagePayload(state.failedUploads.image); });
-        dom.btnVtabLink.addEventListener('click', function () {
-          dom.btnVtabLink.classList.add('is-active'); dom.btnVtabFile.classList.remove('is-active');
-          dom.videoPanelLink.classList.remove('is-hidden'); dom.videoPanelFile.classList.add('is-hidden');
+        dom.btnGtabFile.addEventListener('click', function () { setGameTab('file'); });
+        dom.btnGtabLink.addEventListener('click', function () { setGameTab('link'); });
+        dom.btnGtabPaste.addEventListener('click', function () { setGameTab('paste'); });
+        dom.btnAddGameLink.addEventListener('click', function () { handleAddGameLink(null); });
+        dom.btnRetryGameLink.addEventListener('click', function () { if (state.failedUploads.gameLink) handleAddGameLink(state.failedUploads.gameLink); });
+        dom.btnPickGameFile.addEventListener('click', function () { dom.inputGameFile.click(); });
+        dom.inputGameFile.addEventListener('change', function () { if (this.files && this.files[0]) handleGameFilePicked(this.files[0]); });
+        dom.btnRetryGameFile.addEventListener('click', function () { if (state.failedUploads.gameHtml) uploadGameHtmlPayload(state.failedUploads.gameHtml); });
+        dom.btnSaveGamePaste.addEventListener('click', handleGamePasteSave);
+        dom.btnGameToggleSource.addEventListener('click', function () {
+          var showSource = dom.gameSourcePre.classList.contains('is-hidden');
+          dom.gameSourcePre.classList.toggle('is-hidden', !showSource);
+          dom.gameSandboxIframe.classList.toggle('is-hidden', showSource);
+          dom.btnGameToggleSource.textContent = showSource ? '실행 화면 보기' : '소스 보기';
         });
-        dom.btnVtabFile.addEventListener('click', function () {
-          dom.btnVtabFile.classList.add('is-active'); dom.btnVtabLink.classList.remove('is-active');
-          dom.videoPanelFile.classList.remove('is-hidden'); dom.videoPanelLink.classList.add('is-hidden');
+        dom.btnGameClosePreview.addEventListener('click', function () {
+          dom.gamePreviewBox.classList.add('is-hidden');
+          dom.gameSandboxIframe.removeAttribute('srcdoc');
+          dom.gameSandboxIframe.removeAttribute('src');
+          state.previewGameFileId = '';
         });
-        dom.btnAddVideoLink.addEventListener('click', function () { handleAddVideoLink(null); });
-        dom.btnRetryVideoLink.addEventListener('click', function () { if (state.failedUploads.videoLink) handleAddVideoLink(state.failedUploads.videoLink); });
-        dom.btnPickVideo.addEventListener('click', function () { dom.inputVideoFile.click(); });
-        dom.inputVideoFile.addEventListener('change', function () { if (this.files && this.files[0]) handleVideoFilePicked(this.files[0]); });
-        dom.btnRetryVideoFile.addEventListener('click', function () { if (state.failedUploads.videoFile) uploadVideoFilePayload(state.failedUploads.videoFile); });
+        document.addEventListener('click', function (e) {
+          if (!e.target || !e.target.closest) return;
+          var gFile = e.target.closest('[data-game-preview]');
+          if (gFile) {
+            openGamePreviewFile(gFile.getAttribute('data-game-preview'), gFile.getAttribute('data-game-name'));
+            return;
+          }
+          var gLink = e.target.closest('[data-game-link-preview]');
+          if (gLink) {
+            openGamePreviewLink(gLink.getAttribute('data-game-link-preview'), gLink.getAttribute('data-game-name'));
+          }
+        });
         dom.btnHtabFile.addEventListener('click', function () {
           dom.btnHtabFile.classList.add('is-active'); dom.btnHtabPaste.classList.remove('is-active');
           dom.htmlPanelFile.classList.remove('is-hidden'); dom.htmlPanelPaste.classList.add('is-hidden');
