@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import {database} from './sqlite-fixture.mjs';
+import worker,{rank} from './dist/server/index.js';
+const env={DB:database()};let now=Date.parse('2026-12-05T02:00:00Z');
+const clock={now:()=>now};
+const player=(n)=>'cd08014b-a995-4c16-8e0f-'+String(n).padStart(12,'0');
+const request=async(path,b,idx)=>{const req=new Request('https://arcade.example/api/'+path,b?{method:'POST',body:JSON.stringify(b),headers:{'Content-Type':'application/json'}}:{headers:{'X-Arcade-Player':player(idx??1)}});const r=await rank(req,env,clock);return [r.status,await r.json()]};
+let [status,res]=await request('rank');assert.equal(res.entries.length,0);
+const round=async(n,nick)=>await request('round',{player:player(n),nick});
+const trace=[Math.round(100/.095)];trace.push(trace[0]+Math.round(100/.104));trace.push(trace[1]+Math.round(100/.113));
+async function score(n,token,steps){now+=60100;return request('score',{player:player(n),token,trace:trace.slice(0,steps),end:60000,cause:'time',score:999999});}
+let r=await round(1,'별하나');assert.equal(r[0],200);
+assert.equal((await round(2,'별하나'))[0],409);
+assert.equal((await round(1,'별다섯'))[0],409);
+let invalid=await request('score',{player:player(1),token:r[1].token,trace:[0,1],end:60000,cause:'time'});assert.equal(invalid[0],400);
+let scored=await score(1,r[1].token,2);assert.deepEqual(scored,[200,{saved:true,score:300}]);assert.equal((await score(1,r[1].token,3))[0],409);
+r=await round(2,'별둘');assert.deepEqual(await score(2,r[1].token,3),[200,{saved:true,score:450}]);
+r=await round(3,'별셋');assert.deepEqual(await score(3,r[1].token,2),[200,{saved:true,score:300}]);
+r=await round(1,'별하나');assert.deepEqual(await score(1,r[1].token,1),[200,{saved:false,score:150}]);
+[status,res]=await request('rank',null,3);assert.deepEqual(res.entries.map(x=>x.nickname),['별둘','별하나','별셋']);assert.equal(res.mine.rank,3);assert.equal(res.week,'2026-11-30');
+now=Date.parse('2026-12-06T15:00:00Z');[status,res]=await request('rank');assert.deepEqual(res.entries,[]);assert.equal(res.week,'2026-12-07');
+assert.equal((await round(2,'새별둘'))[0],200);
+const root=await worker.fetch(new Request('https://arcade.example/'),env);assert.equal(root.status,200);assert.match(await root.text(),/이번 주 랭킹/);
+const audio=await worker.fetch(new Request('https://arcade.example/audio/start.mp3'),env);assert.equal(audio.headers.get('Content-Type'),'audio/mpeg');
+console.log('D1-shaped SQLite end-to-end: nickname conflicts, server score, no duplicate submits, high-score, ties, 3 ranks, Monday reset and assets passed.');

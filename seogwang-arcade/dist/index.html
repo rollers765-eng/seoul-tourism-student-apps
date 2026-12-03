@@ -1,0 +1,190 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="description" content="서광 오락실 · 60초 블록 탑을 즐겨보세요."><title>서광 오락실 · 첫 게임</title>
+<style>
+:root{color-scheme:dark;--b:#120f1d;--panel:#21182d;--pink:#fb92cb;--gold:#ffe188;--mint:#9ef6d3;--ink:#fff5e5;--muted:#d6c6df;--line:#65456c}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:radial-gradient(ellipse at 50% 0%,#34203b,transparent 650px),var(--b);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Noto Sans KR",sans-serif}button,a{-webkit-tap-highlight-color:transparent}a{color:var(--gold)}button{font:inherit;cursor:pointer;border:0}button:focus-visible,a:focus-visible{outline:3px solid var(--mint);outline-offset:4px}.wrap{width:min(850px,100%);margin:auto;padding:23px clamp(14px,4vw,40px) 45px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:10px;font-size:13px}.top a{text-decoration:none;min-height:44px;display:inline-flex;align-items:center}.chip{border:1px solid var(--line);border-radius:8px;padding:4px 9px;color:var(--muted)}.sign{position:relative;text-align:center;padding:26px 14px 29px;background:#281529;border:7px solid #bb437e;border-radius:22px;box-shadow:inset 0 0 0 3px #ffac5e,0 5px 0 #581d48,0 12px 26px #0007}.sign::before,.sign::after{content:"";position:absolute;pointer-events:none;left:12px;right:12px;height:6px;background:radial-gradient(circle,var(--gold) 2px,transparent 3px) 0 0/18px 6px repeat-x}.sign::before{top:8px}.sign::after{bottom:8px}.sign small,.over,.lcd,.badge{font:700 .75rem/1.4 ui-monospace,monospace;letter-spacing:.14em;color:var(--mint)}h1,h2,p{margin:0}h1{line-height:1.1;font-size:clamp(40px,10vw,73px);letter-spacing:-.065em;color:var(--gold);text-shadow:3px 3px 0 #a52773,5px 6px 0 #4a153e;margin:7px 0 12px}.sign p{color:var(--muted);font-size:14px}.section{display:flex;align-items:center;justify-content:space-between;margin:27px 0 10px;gap:8px}.section h2{font-size:20px}.feature{display:grid;grid-template-columns:1fr 1fr;gap:0;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:17px}.art{position:relative;min-height:183px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 105%,#773b73,transparent 65%),repeating-linear-gradient(0deg,#35264333 0 1px,transparent 1px 13px),repeating-linear-gradient(90deg,#35264366 0 1px,transparent 1px 13px),#131421}.tower{display:flex;flex-direction:column;align-items:center;gap:5px;filter:drop-shadow(0 5px 0 #0009)}.tower i{display:block;width:var(--w);height:21px;background:var(--c);border:2px solid #fff8;box-shadow:inset 0 -5px 0 #0004;border-radius:3px;transform:translateX(var(--x,0px))}.art .badge{position:absolute;top:12px;left:13px}.copy{padding:19px clamp(16px,4vw,28px)}.copy h2{font-size:26px;margin:3px 0 4px}.copy p,.note{color:var(--muted);font-size:14px}.copy .loc{margin:9px 0 13px;color:var(--gold)}.primary,.ghost{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 17px;border-radius:8px;font-weight:900}.primary{background:var(--gold);color:#221329;box-shadow:0 4px 0 #c17b48}.primary:active{transform:translateY(2px);box-shadow:0 2px 0 #c17b48}.primary:disabled{opacity:.55;cursor:default}.ghost{background:#33253d;color:var(--ink);border:1px solid var(--line);min-height:44px}.quiet{margin-top:17px;border:1px dashed var(--line);border-radius:12px;padding:12px 15px;color:var(--muted);font-size:14px}.quiet strong{color:var(--pink)}.head{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px;gap:10px}.head h2{font-size:clamp(23px,6vw,34px)}.cab{max-width:490px;margin:0 auto;border:1px solid var(--line);border-radius:18px;background:#211930;padding:clamp(10px,3vw,17px)}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;text-align:center;margin-bottom:8px}.stats div{background:#110d19;border:1px solid #4e3659;border-radius:6px;padding:4px 2px;font-size:12px;color:var(--muted)}.stats strong{display:block;color:var(--gold);font:700 clamp(18px,6vw,25px)/1.25 ui-monospace,monospace}.screen{position:relative;background:#171729;border:1px solid #755680;border-radius:8px;overflow:hidden}.screen canvas{display:block;width:100%;height:auto;max-height:min(48vh,440px);object-fit:contain;touch-action:manipulation}.overlay{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#150e22b8;padding:12px}.overlay strong{font-size:clamp(21px,5vw,29px);color:var(--gold)}.overlay p{color:var(--ink);font-size:14px}.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.note{margin-top:9px}.feedback{min-height:24px;color:var(--mint);text-align:center;font-weight:750;font-size:14px}.save-note{margin-top:10px;color:var(--muted);font-size:12px}footer{margin-top:19px;text-align:center;color:var(--muted);font-size:12px}@media(max-width:600px){.feature{grid-template-columns:1fr}.art{min-height:147px}.copy{padding:13px 16px 17px}.copy .primary{width:100%}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important}}
+/* V2 */
+:root{--b:#100f20;--panel:#221c34;--pink:#f8a1bc;--gold:#ffe39b;--mint:#b1f9d9;--ink:#fff4dc;--muted:#d7c9e5;--line:#77527c}
+body{background:radial-gradient(ellipse at 77% 0%,#352554,transparent 580px),#11101f}.wrap{width:min(910px,100%);padding-top:19px}.top{margin:0 0 11px}.chip{font-family:ui-monospace,monospace;font-weight:800;color:#ffe1a0;letter-spacing:.08em;background:#322237;border:1px solid #85615e}.sign{display:flex;min-height:290px;text-align:left;align-items:center;overflow:hidden;padding:34px 26px;background-color:#251c46;background-image:linear-gradient(90deg,rgba(22,17,45,.93),rgba(22,17,45,.66) 40%,transparent 73%),url('art/arcade-front.webp');background-position:center,center 54%;background-size:cover;border:3px solid #b87855;border-radius:15px;box-shadow:inset 0 0 0 3px #442844,0 6px 0 #1d1124,0 12px 30px #0006}
+.sign::before,.sign::after{z-index:1;left:11px;right:11px;background:radial-gradient(circle,#ffe4a5 2px,#c9713c 2.7px,transparent 4px) 0 0/19px 6px repeat-x}.marquee{z-index:2;position:relative}.sign small{color:#ffeab3;font-size:clamp(9px,2vw,13px);letter-spacing:.095em;text-shadow:0 2px 2px #180b25}.sign h1{margin:8px 0 12px;font-size:clamp(44px,8.7vw,88px);-webkit-text-stroke:1px #633052;color:#fff1ac;letter-spacing:-.079em;text-shadow:0 2px #f5a65b,0 5px #8d285c,0 8px #28142d;-webkit-text-fill-color:#fff1ac}.sign h1 span{-webkit-text-fill-color:#ffb98a}.sign p{color:#fff3dc;text-shadow:0 2px 2px #160b22;font-weight:750}.open-sign{z-index:1;position:absolute;right:14px;bottom:17px;border:1px solid #ffcf81;border-radius:4px;background:#231730d9;color:#ffdda0;font:800 10px/1.3 ui-monospace,monospace;letter-spacing:.15em;padding:5px 6px}.open-sign i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#ffbd86;box-shadow:0 0 8px #ff9c66}
+.section{margin-top:23px}.section h2{padding-left:10px;border-left:4px solid #efb976}.feature{border:1px solid #89637a;grid-template-columns:1.05fr 1fr;box-shadow:0 8px 18px #100b1855}.copy{background:linear-gradient(135deg,#312441,#231c38);display:flex;flex-direction:column;align-items:flex-start;justify-content:center}.copy h2{letter-spacing:-.05em;font-size:clamp(24px,5vw,38px);line-height:1.15;margin:5px 0 7px}.copy .primary{width:100%}.primary{border:1px solid #ffd88e;background:linear-gradient(180deg,#fff0a8,#ffc474);box-shadow:0 4px 0 #8b4355,0 6px 8px #180e2066;color:#2c1b31}.feature .art{min-height:215px;background:radial-gradient(ellipse at 52% 55%,#664676,#342747 54%,transparent 80%),repeating-linear-gradient(90deg,#4a315266 0 1px,transparent 1px 12px),#211b35;border-right:1px solid #5d4565}.art .badge{top:auto;left:10px;bottom:8px;color:#f8d48f;font-size:9px;letter-spacing:.14em}
+.cab-art{width:140px;transform:perspective(400px) rotateY(-8deg) rotateZ(-3deg);padding:6px 9px 10px;background:linear-gradient(90deg,#a8656a,#573354 12%,#723c63 86%,#9e5972);border:2px solid #e9a67c;border-radius:9px 9px 10px 10px;box-shadow:9px 8px 0 #1b1327,14px 15px 25px #0f0a1e99}.cab-light{height:7px;margin:2px 4px 8px;border-radius:5px;background:#ffdb8e;box-shadow:0 0 8px #fba96d}.cab-glass{padding:6px 0 7px;border-radius:7px;border:3px solid #20162f;background:repeating-linear-gradient(0deg,#26345999 0px 1px,transparent 1px 4px),radial-gradient(circle at center,#55376e,#1d2447);box-shadow:inset 0 0 11px #110e2a}.tower{gap:3px}.tower i{height:13px;width:calc(var(--w) * .65);position:relative;border:1px solid #fffa;background:linear-gradient(180deg,#fff9,transparent 23%,#0002 79%,#0005 100%),var(--c);border-radius:4px;box-shadow:inset 0 0 0 1px #fff2}.tower i::before{content:"";position:absolute;left:4px;right:5px;top:2px;height:2px;border-radius:3px;background:#fff7}.cab-controls{margin-top:8px;background:#30233e;border:1px solid #8c606f;padding:5px 9px;border-radius:2px;display:flex;align-items:center;gap:5px}.cab-controls span,.cab-controls b{width:10px;height:8px;border-radius:50%;background:#f6ab7d;box-shadow:0 2px 0 #171022}.cab-controls span:nth-child(2){background:#8bf0c3}.cab-controls b{margin-left:auto;background:#facdbc}.quiet{display:flex;align-items:center;gap:10px;background:#251d36;padding:10px 13px}.road-icon{font-size:23px}.soon-tag{margin-left:auto;font:700 9px ui-monospace,monospace;letter-spacing:.11em;color:#e9b77b;text-align:right}
+.cab{max-width:510px;padding:11px;background:linear-gradient(90deg,#543653,#321f46 12%,#2e2145 86%,#51354e);border:2px solid #9f6b88;box-shadow:inset 0 0 0 2px #372445,0 6px 0 #160e1d,0 15px 28px #100916}.cab-label{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:0 1px 7px;color:#ffe399;font:900 10px/1.4 ui-monospace,monospace;letter-spacing:.1em}.cab-label span:last-child{color:#ffdba48a;text-align:right}.stats div{background:linear-gradient(#251932,#171124);border-color:#705278}.stats strong{color:#ffe9a2;text-shadow:0 0 7px #ffbe7455}.screen{border:2px solid #885a80;background:#1e2140;box-shadow:0 0 0 2px #170d23,inset 0 0 13px #180c29;margin:0 1px}.screen canvas{max-height:min(49vh,430px)}.controls{gap:7px}.feedback{color:#fff0ac;margin-top:5px;line-height:1.45}.audio-pane{display:flex;gap:5px;margin-top:11px}.audio-toggle{flex:1;min-height:43px;font-size:12px;font-weight:800;border:1px solid #89648e;color:#e6d5e9;background:#2b2039;border-radius:5px;padding:4px}.audio-toggle[aria-pressed=true]{color:#c2ffe1;background:#29403e;border-color:#557665}.audio-toggle[aria-pressed=true]::before{content:'● ';color:#adf9ca}.audio-toggle[aria-pressed=false]::before{content:'○ '}.audio-toggle[aria-pressed=false]{color:#ceb9cb}.overlay{background:#19112abd;backdrop-filter:blur(2px)}.overlay strong{color:#ffe59c;text-shadow:0 2px #763968}
+@media(max-width:600px){.wrap{padding-top:11px}.sign{min-height:205px;padding:32px 12px;align-items:center;background-position:center,62% center}.sign h1{max-width:320px;margin:8px 0 10px}.sign p{font-size:12px}.section{margin-top:16px}.feature{grid-template-columns:1fr}.feature .art{min-height:156px;border:0;border-bottom:1px solid #5d4565}.copy{padding:14px 13px 17px}.copy .loc{margin:6px 0 10px}.quiet{margin-top:13px}.head{margin-bottom:7px}.save-note{margin-top:4px}.note{font-size:12px;margin-top:7px}}
+@media(max-width:360px){.sign h1{font-size:41px}.top{font-size:11px}.open-sign{font-size:8px}.stats div{font-size:11px}}
+
+body{min-height:100vh;background-repeat:no-repeat}
+.rank-panel{margin-top:19px;padding:16px clamp(11px,3.2vw,26px);background:linear-gradient(160deg,#30243d,#231d35);border:1px solid #785a77;border-radius:15px;box-shadow:0 7px 21px #0a07184f}.rank-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}.rank-heading h2{color:#fff2ce;font-size:25px;line-height:1.2}.rank-heading .ghost{font-size:12px;padding:6px 11px}.rank-period{font-size:13px;color:#e1cee6;margin:6px 0 11px}.rank-panel form label{font-size:13px;font-weight:800;display:block;margin-bottom:3px;color:#ffdfa1}.rank-panel form div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}.rank-panel input{background:#181225;color:#fff6e8;font:inherit;border:1px solid #947396;border-radius:8px;min-width:0;min-height:48px;padding:8px 10px}.rank-panel input:focus-visible{outline:2px solid #aeefcf;outline-offset:2px}.rank-panel form button{white-space:nowrap;padding-inline:11px}.rank-panel form p{font-size:12px;color:var(--muted);margin-top:6px}.rank-status{min-height:0;color:#ffe3a6;font-size:13px;margin-top:7px}.rank-status:empty{display:none}.podium{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:11px 0 0}.podium li{border:1px solid var(--tone);background:#181321;padding:8px 4px;border-radius:8px;text-align:center;color:var(--tone);font-size:12px;min-width:0}.podium b{font-size:16px;display:block;color:#fff3df;overflow-wrap:anywhere}.podium .points{display:block;font:700 .82rem ui-monospace,monospace}.podium .medal{font-size:17px;display:block;line-height:1.3}.gold{--tone:#ffe295}.silver{--tone:#d7ddf3}.bronze{--tone:#f1b595}.rank-mine{border:1px solid #597468;background:#20383b;border-radius:8px;padding:7px 9px;margin-top:10px;color:#d0ffea;font-weight:800;font-size:13px}.rank-others{padding:0;list-style:none;margin:6px 0 0}.rank-others li{display:flex;align-items:center;gap:8px;padding:6px 5px;border-bottom:1px solid #66566b;font-size:13px}.rank-others .points{margin-left:auto;color:#ffe6aa;font-weight:800;white-space:nowrap}.round-mode{font-size:12px;color:#d4f3db;margin:0 2px 8px;font-weight:800}.rank-link{color:#ffe39b;text-decoration:underline;text-underline-offset:3px}.rank-panel form button[disabled]{opacity:.5}.rank-period:empty{display:none}
+
+</style></head><body><main class="wrap">
+<div class="top"><a id="portal" href="https://rollers765-eng.github.io/seoul-tourism-student-apps/">‹ 학생용 웹앱</a><span class="chip">1988 EDITION</span></div>
+<section id="lobby">
+<header class="sign"><div class="marquee"><small>✦ RETRO ’88 · SEOGWANG ARCADE</small><h1><span>서광</span> 오락실</h1><p>한 판 더? 오늘의 기록에 도전!</p></div><span class="open-sign" aria-hidden="true"><i></i> OPEN</span></header>
+<div class="section"><h2>대표 게임</h2><span class="lcd">CARTRIDGE 01</span></div>
+<article class="feature"><div class="art" aria-hidden="true"><div class="cab-art"><div class="cab-light"></div><div class="cab-glass"><div class="tower"><i style="--w:54px;--c:#f8a9ca;--x:12px"></i><i style="--w:67px;--c:#a2f5d3;--x:5px"></i><i style="--w:83px;--c:#ad9fe9;--x:0px"></i><i style="--w:105px;--c:#fdd171;--x:-6px"></i></div></div><div class="cab-controls"><span></span><span></span><b></b></div></div><span class="badge">▰ BLOCK TOWER / 01</span></div><div class="copy"><span class="over">혼자서 · 60초</span><h2>60초 블록 탑</h2><p>움직이는 블록을 내려놓아 탑을 쌓아요. 어긋날수록 다음 블록이 좁아져요.</p><p class="loc">내 최고 <strong id="lobbyBest">0</strong>점</p><button class="primary" id="enter">▶ 플레이하기</button></div></article>
+<section class="rank-panel" aria-labelledby="rankTitle" id="rankBoard">
+<div class="rank-heading"><div><span class="over">WEEKLY CHALLENGE</span><h2 id="rankTitle">이번 주 랭킹</h2></div><button class="ghost" id="rankRefresh" type="button">새로고침</button></div>
+<p class="rank-period" id="rankPeriod">순위는 매주 월요일 0시(한국시간)에 바뀌어요.</p>
+<form id="rankForm"><label for="rankName">게임 별명</label><div><input id="rankName" name="nickname" maxlength="12" placeholder="예: 블록별17" required autocomplete="off" spellcheck="false"><button class="primary" type="submit">랭킹 도전</button></div><p>한글·영문을 포함한 2~12자. 학교·학번·실명 대신 별명을 써 주세요.</p></form>
+<p id="rankMessage" class="rank-status" role="status" aria-live="polite"></p>
+<ol class="podium" id="rankPodium" aria-label="이번 주 금·은·동"></ol>
+<p id="rankMine" class="rank-mine" hidden></p>
+<ol id="rankOthers" class="rank-others" start="4" aria-label="이번 주 4위 이하"></ol>
+<p id="rankEmpty" hidden class="rank-status">아직 등록된 기록이 없어요. 첫 기록을 남겨보세요!</p>
+</section>
+<p class="quiet"><span class="road-icon" aria-hidden="true">🏁</span><span><strong>다음 오락기 · 자동차 레이싱</strong><br>코스 준비 중</span><span class="soon-tag">COMING SOON</span></p>
+</section>
+<section id="game" hidden><div class="head"><h2 id="gameTitle" tabindex="-1">60초 블록 탑</h2><button class="ghost" id="back">‹ 오락실</button></div>
+<div class="cab"><p id="roundMode" class="round-mode">연습 모드 · 기기 기록만 저장</p><div class="cab-label"><span>▰ BLOCK TOWER</span><span>CARTRIDGE 01</span></div><div class="stats"><div>남은 시간<strong id="time">60</strong></div><div>점수<strong id="score">0</strong></div><div>내 최고<strong id="best">0</strong></div></div>
+<div class="screen"><canvas id="canvas" width="320" height="300" aria-hidden="true"></canvas><div class="overlay" id="overlay" aria-live="polite"><div><strong id="result">준비되면 시작!</strong><p id="detail">움직이는 블록을 탑 위에 맞춰요.</p></div></div></div>
+<div class="feedback" id="feedback"></div>
+<div class="controls"><button class="ghost" id="start">시작</button><button class="primary" id="drop" disabled>블록 놓기</button></div>
+<p class="note">화면을 탭하거나 <b>블록 놓기</b>를 누르세요. 키보드는 <b>스페이스</b>. 블록 +100점, 딱 맞으면 +150점.</p>
+<div class="audio-pane" id="audioSettings" role="group" aria-label="게임 사운드"><button type="button" class="audio-toggle" aria-label="음악" data-audio="music" aria-pressed="true">음악</button><button type="button" class="audio-toggle" aria-label="효과음" data-audio="sfx" aria-pressed="true">효과음</button><button type="button" class="audio-toggle" aria-label="게임 음성" data-audio="voice" aria-pressed="true">게임 음성</button></div><p class="rank-status" id="roundRankStatus" role="status" aria-live="polite"></p><p class="save-note" id="save">최고 기록은 이 브라우저에만 저장돼요.</p></div></section>
+<footer>서울관광고 학생용 웹앱 · 서광 오락실 시범판</footer>
+</main><script src="./audio.js"></script><script>
+const CORE=(()=>{
+  const W=320, ROUND=60000;
+  const initial=now=>({start:now,move:now,blocks:[{x:100,width:120}],score:0,streak:0,ended:null});
+  const remaining=(s,now)=>Math.max(0,Math.ceil((s.start+ROUND-now)/1000));
+  const movingX=(span,move,now,speed=.115)=>{
+    if(span<=0)return 0;
+    const v=Math.max(0,now-move)*speed%(2*span);
+    return v<=span?v:2*span-v;
+  };
+  const drop=(s,x,now)=>{
+    if(s.ended)return s;
+    if(!remaining(s,now))return {...s,ended:'time'};
+    const top=s.blocks.at(-1);
+    const safe=Math.max(0,Math.min(W-top.width,x));
+    const exact=Math.abs(safe-top.x)<=5;
+    const l=exact?top.x:Math.max(safe,top.x);
+    const w=exact?top.width:Math.min(safe+top.width,top.x+top.width)-l;
+    if(w<7)return {...s,ended:'miss'};
+    return {...s,move:now,blocks:[...s.blocks,{x:l,width:w}],score:s.score+(exact?150:100),streak:exact?s.streak+1:0};
+  };
+  return {W,initial,remaining,movingX,drop};
+})();
+if(typeof module!=='undefined')module.exports=CORE;
+const RANK=(()=>{
+ const $=id=>document.getElementById(id), disk='seogwang.arcade.rank.v1';
+ let player=null, nick='', canStore=true, weekTimer=0, loading=0, onPlay=null;
+ const f=$('rankForm'), input=$('rankName'), btn=f.querySelector('button'), message=$('rankMessage');
+ try { const old=JSON.parse(localStorage.getItem(disk)||'{}');player=old.player||crypto.randomUUID();nick=old.nick||'';localStorage.setItem(disk,JSON.stringify({player,nick}));input.value=nick; }
+ catch {canStore=false;btn.disabled=true;message.textContent='기록 저장이 꺼진 브라우저에서는 연습만 할 수 있어요.';}
+ const pretty=n=>Number(n).toLocaleString('ko-KR');
+ async function api(path,data){
+  const req={headers:{'Accept':'application/json'}};if(player)req.headers['X-Arcade-Player']=player;
+  if(data){req.method='POST';req.headers['Content-Type']='application/json';req.body=JSON.stringify({player,...data});}
+  const res=await fetch('/api/'+path,req); const b=await res.json();
+  if(!res.ok)throw Object.assign(new Error(b.error||'랭킹에 연결하지 못했어요.'),{nickname:b.nickname});
+  return b;
+ }
+ function el(tag,text,cls){const node=document.createElement(tag);if(cls)node.className=cls;if(text!==null)node.textContent=text;return node;}
+ function render(data){
+  const start=data.week.split('-').slice(1).map(Number).join('/');
+  const close=Date.parse(data.closes);const endParts=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric'}).formatToParts(new Date(close-1));
+  const end=['month','day'].map(k=>endParts.find(p=>p.type===k).value).join('/');
+  $('rankPeriod').textContent=start+' ~ '+end+' · 한국시간 월요일 0시 새 순위';
+  clearTimeout(weekTimer);weekTimer=setTimeout(refresh,Math.max(500,close-Date.now()+700));
+  const podium=$('rankPodium'), others=$('rankOthers');podium.replaceChildren();others.replaceChildren();
+  const medals=[['🥇','금','gold'],['🥈','은','silver'],['🥉','동','bronze']];
+  medals.forEach(([emoji,metal,cls],i)=>{
+   const row=data.entries[i];const m=el('li',null,cls);
+   m.append(el('span',emoji+' '+metal,'medal'),el('b',row?row.nickname:'빈자리'),el('span',row?pretty(row.score)+'점':'—','points'));podium.append(m);
+  });
+  data.entries.slice(3).forEach((r,i)=>{const li=el('li',null);li.append(el('b',(i+4)+'위'),el('span',r.nickname),el('span',pretty(r.score)+'점','points'));others.append(li);});
+  $('rankEmpty').hidden=data.entries.length>0;
+  const mine=$('rankMine');mine.hidden=!data.mine;
+  if(data.mine)mine.textContent='내 순위 '+data.mine.rank+'위 · '+data.mine.nickname+' · '+pretty(data.mine.score)+'점';
+ }
+ async function refresh(){
+  const seq=++loading;
+  try{const data=await api('rank');if(seq===loading){render(data);if(canStore&&message.dataset.error==='1'){message.textContent='';delete message.dataset.error;}}}
+  catch {if(seq===loading){message.textContent='랭킹을 불러오지 못했어요. 새로고침으로 다시 시도해 주세요.';message.dataset.error='1';}}
+ }
+ f.addEventListener('submit',async e=>{
+  e.preventDefault();if(!canStore||btn.disabled)return;
+  const raw=input.value.trim();
+  if(!/^[가-힣A-Za-z0-9_-]{2,12}$/.test(raw)||!/[가-힣A-Za-z]/.test(raw)){message.textContent='한글 또는 영문을 포함한 2~12자 별명을 적어 주세요.';input.focus();return;}
+  btn.disabled=true;message.textContent='도전 기록 준비 중…';
+  try{
+   const round=await api('round',{nick:raw});nick=round.nickname;input.value=nick;try{localStorage.setItem(disk,JSON.stringify({player,nick}));}catch{}
+   message.textContent='';onPlay?.(round);
+  }catch(err){message.textContent=err.message;if(err.nickname)input.value=err.nickname;input.focus();}
+  finally{btn.disabled=false;}
+ });
+ $('rankRefresh').addEventListener('click',refresh);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!$('lobby').hidden)refresh();});
+ const closeControl=el('button','순위 보러 가기','ghost');closeControl.type='button';
+ closeControl.addEventListener('click',()=>{$('back').click();$('rankBoard').scrollIntoView({block:'start'});});
+ async function submit(round,trace,end,cause){
+  const st=$('roundRankStatus');st.textContent='이번 주 순위에 기록을 올리는 중…';
+  try{const res=await api('score',{token:round.token,trace,end,cause});if(!st.isConnected||$('game').hidden||st.dataset.token!==round.token)return;
+   st.textContent=res.saved?'이번 주 랭킹에 기록을 올렸어요.':res.score?'기존 최고 기록이 더 높아 유지했어요.':'한 층 이상 쌓아야 순위에 기록돼요.';
+   st.append(' ',closeControl);refresh();
+  }catch(err){if(!$('game').hidden&&st.dataset.token===round.token)st.textContent=err.message+' 기기 기록은 유지돼요.';}
+ }
+ return {refresh,submit,onPlay:f=>{onPlay=f;}};
+})();
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id), E=Object.fromEntries(['portal','lobby','game','gameTitle','lobbyBest','enter','back','time','score','best','canvas','overlay','result','detail','feedback','start','drop','save'].map(x=>[x,$(x)]));
+const storeKey='seogwang.arcade.blockTower.best.v1', hoverColors=['#ffe28c','#f39fca','#a2f5d3','#b0a4ef','#8cc9fc'];
+const c=E.canvas.getContext('2d'), AUDIO=window.ArcadeAudio;
+const stage=document.createElement('canvas');stage.width=320;stage.height=300;const bg=stage.getContext('2d');
+const sky=bg.createLinearGradient(0,0,0,300);sky.addColorStop(0,'#202953');sky.addColorStop(.58,'#4d356b');sky.addColorStop(1,'#d17a85');bg.fillStyle=sky;bg.fillRect(0,0,320,300);
+for(let i=0;i<22;i++){const x=(19+i*73)%320,y=(11+i*43)%164;bg.fillStyle=i%3?'#ffdfad64':'#ffe8c9b5';bg.fillRect(x,y,i%3?1:2,i%3?1:2);}
+bg.fillStyle='#ffce9e';bg.beginPath();bg.arc(265,56,19,0,Math.PI*2);bg.fill();bg.fillStyle='#252c57';bg.beginPath();bg.arc(273,50,16,0,Math.PI*2);bg.fill();
+for(let layer=0;layer<2;layer++){const bottom=275+layer*2;for(let i=0;i<15;i++){const x=i*24-layer*10,y=bottom-28-(i*23+layer*19)%58;bg.fillStyle=layer?'#342745':'#554067';bg.fillRect(x,y,20+layer*4,bottom-y);bg.fillRect(x+3,y-3,7,3);for(let j=0;j<3;j++){if((i+j+layer)%3!==0){bg.fillStyle=layer?'#f9af7966':'#eaa18555';bg.fillRect(x+4+(j%2)*8,y+9+j*8,3,4);}}}}
+bg.fillStyle='#272033';bg.fillRect(0,275,320,25);bg.fillStyle='#d58b99';bg.fillRect(0,275,320,2);for(let i=0;i<320;i+=17){bg.fillStyle=i%2?'#463450':'#3e2b46';bg.fillRect(i,284,10,2);}
+let sparkle=null;const fancy=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+let best=0,s=null,raf=0,storage=true,dropMessage='',messageUntil=0;
+let queuedRound=null,rankedRound=null,trace=[],lastDrop=-1000;
+const mode=$('roundMode'), rankStatus=$('roundRankStatus');
+try{const probe=storeKey+'.probe';localStorage.setItem(probe,'1');localStorage.removeItem(probe);const b=Number(localStorage.getItem(storeKey));if(Number.isSafeInteger(b)&&b>=0)best=b;}catch{storage=false;}
+if(!storage)E.save.textContent='이 브라우저는 기록을 저장할 수 없어요. 현재 창에서만 기록이 유지됩니다.';
+function record(){E.lobbyBest.textContent=best.toLocaleString('ko-KR');E.best.textContent=E.lobbyBest.textContent;}
+function block(x,y,w,n,active=false){
+ const radius=Math.min(5,w/3);
+ c.fillStyle='#161027aa';c.beginPath();c.roundRect(x+2,y+4,w,19,radius);c.fill();
+ const g=c.createLinearGradient(0,y,0,y+18);g.addColorStop(0,'#fff8');g.addColorStop(.24,hoverColors[n%hoverColors.length]);g.addColorStop(.77,hoverColors[n%hoverColors.length]);g.addColorStop(1,'#3b295b');
+ c.fillStyle=hoverColors[n%hoverColors.length];c.beginPath();c.roundRect(x,y,w,18,radius);c.fill();c.fillStyle=g;c.fill();
+ c.strokeStyle=active?'#fff2cb':'#fff7';c.lineWidth=active?1.3:1;c.stroke();c.lineWidth=1;
+ if(w>13){c.fillStyle='#fff9';c.beginPath();c.roundRect(x+4,y+3,Math.min(w-8,w*.45),2,1);c.fill();}
+}
+function render(now){
+ c.drawImage(stage,0,0);
+ let bs=s?s.blocks:CORE.initial(0).blocks, first=Math.max(0,bs.length-10);
+ for(let i=first;i<bs.length;i++){const item=bs[i];block(item.x,259-(i-first)*22,item.width,i);}
+ if(s&&!s.ended){const upper=bs.at(-1),y=259-(bs.length-first)*22;const x=position(now);
+  c.strokeStyle='#ffdda9a0';c.setLineDash([2,3]);c.beginPath();for(const edge of [upper.x,upper.x+upper.width]){c.moveTo(edge,y-6);c.lineTo(edge,y+19);}c.stroke();c.setLineDash([]);
+  block(x,y,upper.width,bs.length,true);
+ }
+ if(sparkle && fancy && now>sparkle.at){const elapsed=now-sparkle.at, t=elapsed/410;if(t<1){
+  c.save();c.globalAlpha=1-t;for(let i=0;i<9;i++){let angle=i*Math.PI*2/9;const x=sparkle.x+Math.cos(angle)*t*29,y=sparkle.y+Math.sin(angle)*t*16+t*t*11;c.fillStyle=i%2?'#fff0b1':'#ffc084';c.fillRect(x,y,i%3===0?3:2,2);}c.restore();
+ }}
+}
+function position(now){const span=CORE.W-s.blocks.at(-1).width;return CORE.movingX(span,s.move,now,.095+Math.min(s.blocks.length-1,14)*.009);}
+function outputs(now){E.time.textContent=s?CORE.remaining(s,now):60;E.score.textContent=(s?.score??0).toLocaleString('ko-KR');}
+function finish(type){
+ cancelAnimationFrame(raf);raf=0;const prev=best;if(s.score>best){best=s.score;try{if(storage)localStorage.setItem(storeKey,String(best));}catch{storage=false;E.save.textContent='저장되지 않았어요. 현재 창에서만 기록이 유지됩니다.';}}
+ AUDIO?.stopMusic();AUDIO?.play(s.score>prev?'record':type==='time'?'time':'fail');record();E.overlay.hidden=false;E.result.textContent=s.score>prev?'내 최고 기록 갱신!':type==='time'?'60초가 끝났어요!':'탑이 무너졌어요!';
+ E.detail.textContent=s.score.toLocaleString('ko-KR')+'점 · '+(s.blocks.length-1)+'층';const submitted=rankedRound;rankedRound=null;E.start.textContent=submitted?'연습 다시 시작':'다시 시작';E.start.disabled=false;E.drop.disabled=true;E.feedback.textContent='';E.start.focus();
+ if(submitted){const end=type==='time'?60000:trace.at(-1);RANK.submit(submitted,trace.slice(),end,type);}
+}
+function frame(now){if(!s||s.ended)return;outputs(now);if(!CORE.remaining(s,now)){s={...s,ended:'time'};render(now);finish('time');return;}render(now);E.feedback.textContent=now<=messageUntil?dropMessage:'';raf=requestAnimationFrame(frame);}
+function begin(){rankedRound=queuedRound;queuedRound=null;trace=[];lastDrop=-1000;rankStatus.textContent='';rankStatus.dataset.token=rankedRound?.token??'';mode.textContent=rankedRound?'랭킹 도전 · '+rankedRound.nickname:'연습 모드 · 기기 기록만 저장';const now=performance.now();if(AUDIO)void AUDIO.unlock().then(()=>{if(s && !s.ended && s.start===now){AUDIO.play('start');AUDIO.startMusic();}});sparkle=null;cancelAnimationFrame(raf);s=CORE.initial(now);E.overlay.hidden=true;E.start.disabled=true;E.drop.disabled=false;E.drop.focus();messageUntil=0;frame(now);}
+function drop(){if(!s||s.ended)return;const elapsed=Math.floor(performance.now()-s.start);if(elapsed-lastDrop<55)return;lastDrop=elapsed;const now=s.start+elapsed,old=s;if(rankedRound&&elapsed<60000)trace.push(elapsed);s=CORE.drop(s,position(now),now);outputs(now);render(now);
+ if(s.ended){finish(s.ended);return;}
+ const perfect=s.score-old.score===150;AUDIO?.play(perfect?'perfect':'place');if(perfect){const b=s.blocks.at(-1);sparkle={x:b.x+b.width/2,y:259-Math.min(s.blocks.length-1,9)*22,at:now};}
+ dropMessage=perfect?(s.streak>1?'딱 맞았다! '+s.streak+'연속 · +150':'딱 맞았다! +150'):'좋아요! +100';messageUntil=now+720;E.feedback.textContent=dropMessage;
+}
+function open(round=null){queuedRound=round?.token?round:null;mode.textContent=queuedRound?'랭킹 도전 · '+queuedRound.nickname:'연습 모드 · 기기 기록만 저장';rankStatus.textContent='';if(AUDIO)void AUDIO.unlock().then(()=>{if(!E.game.hidden&&!s)AUDIO.play('menu');});E.lobby.hidden=true;E.game.hidden=false;window.scrollTo(0,0);render(0);outputs(0);E.gameTitle.focus();}
+function close(){queuedRound=null;rankedRound=null;rankStatus.dataset.token='';AUDIO?.stopMusic();AUDIO?.play('menu');sparkle=null;cancelAnimationFrame(raf);raf=0;s=null;E.overlay.hidden=false;E.result.textContent='준비되면 시작!';E.detail.textContent='움직이는 블록을 탑 위에 맞춰요.';E.start.textContent='시작';E.start.disabled=false;E.drop.disabled=true;E.feedback.textContent='';E.game.hidden=true;E.lobby.hidden=false;window.scrollTo(0,0);E.enter.focus();RANK.refresh();}
+if(location.pathname.split('/').includes('seogwang-arcade'))E.portal.href='../';
+E.enter.addEventListener('click',open);E.back.addEventListener('click',close);E.start.addEventListener('click',begin);E.drop.addEventListener('click',drop);E.canvas.addEventListener('click',drop);
+document.addEventListener('keydown',e=>{if(e.code!=='Space'||E.game.hidden||!s||s.ended||e.ctrlKey||e.altKey||e.metaKey)return;e.preventDefault();if(!e.repeat)drop();});
+for(const el of document.querySelectorAll('[data-audio]')){const key=el.dataset.audio;el.setAttribute('aria-pressed',String(!!AUDIO?.get(key)));el.disabled=!AUDIO;el.addEventListener('click',()=>{AUDIO?.unlock();const on=!AUDIO.get(key);AUDIO.set(key,on);el.setAttribute('aria-pressed',String(on));if(key==='music'&&on&&s&&!s.ended)AUDIO.startMusic();});}
+RANK.onPlay(open);RANK.refresh();record();
+})();
+
+</script></body></html>

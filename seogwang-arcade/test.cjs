@@ -1,0 +1,11 @@
+const a=require('node:assert/strict'), g=require('./game.cjs');
+const s=g.initial(1000);
+a.equal(g.remaining(s,1000),60);a.equal(g.remaining(s,61000),0);
+a.equal(g.movingX(0,1000,1000),0);
+let p=g.drop(s,200,2000);a.equal(p.blocks[1].width,20);a.equal(g.drop(p,0,2100).ended,'miss');
+p=g.drop(s,101,2000);a.equal(p.blocks[1].x,100);a.equal(p.score,150);a.equal(p.streak,1);
+p=g.drop(p,125,2200);a.equal(p.blocks[2].width,95);a.equal(p.streak,0);a.equal(p.score,250);
+a.equal(g.drop(s,100,61000).ended,'time');a.equal(s.blocks.length,1);
+a.equal(g.drop(p,260,2300).ended,'miss');
+const ended=g.drop(g.drop(s,200,1200),0,1300);a.equal(g.drop(ended,200,1400),ended);
+console.log('Core timing, movement, trim, snap, score and end-state tests passed');

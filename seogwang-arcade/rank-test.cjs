@@ -1,0 +1,14 @@
+const a=require('node:assert/strict'), p=require('./rank-core.cjs'), g=require('./game.cjs');
+a.equal(p.week(Date.parse('2026-12-06T14:59:59.999Z')),'2026-11-30');
+a.equal(p.week(Date.parse('2026-12-06T15:00:00Z')),'2026-12-07');
+a.equal(p.week(Date.parse('2027-01-01T01:00:00Z')),'2026-12-28');
+a.deepEqual(p.nickname('  블록별17  '),{label:'블록별17',key:'블록별17'});
+a.deepEqual(p.nickname('  ARCADE '),{label:'ARCADE',key:'arcade'});
+for(const n of ['<svg>','별','   ','나쁜<script>','01012345678','씨발캐릭터'])a.equal(p.nickname(n),null,n);
+const first=Math.round(100/.095), second=first+Math.round(100/.104);
+a.deepEqual(p.replay([first,second],60000,'time',g),{score:300,floors:2});
+a.equal(p.replay([first,first+2],60000,'time',g),null);
+a.equal(p.replay([first],51000,'time',g),null);
+a.equal(p.replay([first],first,'miss',g),null);
+a.equal(p.replay([first,second],59999,'time',g),null);
+console.log('Week boundary, nickname, deterministic scoring and bogus replay rejection verified.');
