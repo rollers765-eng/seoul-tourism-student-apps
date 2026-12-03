@@ -1,1 +1,1 @@
-{"name":"seogwang-arcade","private":true,"type":"module","scripts":{"dev":"node local-preview.mjs","build":"node build.cjs && node worker-build.cjs","test":"node test.cjs && node rank-test.cjs && node api-test.mjs"}}
+{"name":"seogwang-arcade","private":true,"type":"module","scripts":{"dev":"node local-preview.mjs","build":"node build.cjs && node worker-build.cjs","test":"node test.cjs && node rank-test.cjs && node api-test.mjs && node pop-test.cjs"}}
