@@ -61,6 +61,14 @@ a{color:inherit}.wrap{max-width:1000px;margin:auto;padding:24px 18px 64px}.hero{
 .card-actions .go{margin-top:0;width:100%}
 .go.go-sub{background:#fffaf0;color:var(--brown);border:1.5px solid var(--brown)}
 .go.go-sub:hover{background:#fff4d9}
+/* Seogwang arcade notice */
+.arcade-card{background:#201634;color:#fff4e3;border-color:#623e76;box-shadow:0 5px 16px #20163426}
+.arcade-card .arcade-sign{align-self:flex-start;padding:5px 9px;border:1px solid #f9a3cc;border-radius:8px;color:#ffe2ef;font-size:12px;font-weight:900;letter-spacing:.13em;box-shadow:0 0 10px #f56ab73d}
+.arcade-card h2{color:#ffe29a}.arcade-card p{color:#ecdaef;margin-bottom:12px}
+.arcade-lineup{display:grid;gap:7px;list-style:none;margin:0;padding:0}
+.arcade-lineup li{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:38px;padding:7px 9px;border-radius:8px;background:#352448;font-size:14px;overflow-wrap:anywhere}
+.arcade-lineup small{flex:none;border-radius:5px;padding:3px 6px;background:#e9d4ee;color:#3e214f;font-size:12px;font-weight:800}
+.arcade-lineup .arcade-tower small{background:#ffe29a;color:#38251f}
 </style>
 </head>
 <body><main class="wrap">
@@ -75,6 +83,16 @@ a{color:inherit}.wrap{max-width:1000px;margin:auto;padding:24px 18px 64px}.hero{
 <h2 class="section-title">지금 사용할 수 있어요</h2>
 <section class="grid">
 <article class="card"><div class="icon">🏫</div><h2>경영·금융 교과교실</h2><p>회계원리를 비롯한 경영·금융 교과의 수업자료와 학습 앱을 과목별로 모아두었어요.</p><a class="go" href="./business-finance/">교과교실 들어가기 →</a></article>
+<article class="card arcade-card" id="seogwang-arcade" aria-labelledby="seogwang-arcade-title">
+  <span class="arcade-sign" aria-hidden="true">★ SEOGWANG ARCADE ★</span>
+  <h2 id="seogwang-arcade-title">서광 오락실</h2>
+  <p>서울관광고 학생을 위한 챌린지 게임 코너</p>
+  <ul class="arcade-lineup" aria-label="게임 목록">
+    <li class="arcade-tower"><strong>60초 블록 탑</strong><small>학생 접속 준비 중</small></li>
+    <li><strong>애니팡팡고</strong><small>출시 예정</small></li>
+    <li><strong>SeoulTourRacing (STR)</strong><small>출시 예정</small></li>
+  </ul>
+</article>
 <article class="card"><img class="card-thumb" src="./stbs-live/thumbnail.svg" alt="STBS LIVE 방송반 라이브 그래픽"><span class="beta">학교 방송</span><h2>서울관광고 방송반 라이브</h2><p>방송반의 실시간 방송을 교실에서 바로 시청해요.</p><a class="go" href="./stbs-live/">방송 보러 가기 →</a></article>
 <article class="card"><div class="icon">🌱</div><h2>진로 탐색</h2><p>적성·흥미·가치관을 바탕으로 직업과 전공 키워드를 정리하는 진로 탐색 도구입니다.</p><a class="go" href="./career-explore/">진로 탐색 시작하기 →</a></article>
 <article class="card"><div class="icon">🧭</div><h2>학과 선택 가이드</h2><p>카페경영·관광서비스 등 관심 분야와 학과 활동을 비교해 나에게 맞는 선택을 찾아봅니다.</p><a class="go" href="./major-guide/">학과 찾아보기 →</a></article>
