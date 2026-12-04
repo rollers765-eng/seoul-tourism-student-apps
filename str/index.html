@@ -36,7 +36,9 @@ class Track{
   }
   const mx=this.path.map(p=>p.x),my=this.path.map(p=>p.z);
   const bounds=[Math.min(...mx),Math.max(...mx),Math.min(...my),Math.max(...my)];
-  this.stops=[[bounds[1]+2,bounds[3]+2,'5524번 버스 정류장'],[bounds[0]-2,bounds[3]+2,'2호선 봉천역 입구'],[bounds[0]-2,bounds[2]-2,'관악01 마을버스 정류장']];this.mapCenter=[(bounds[0]+bounds[1])/2,(bounds[2]+bounds[3])/2];this.mapScale=Math.min(120/(bounds[1]-bounds[0]),72/(bounds[3]-bounds[2]));
+  this.stops=[[1,1,'5524번 버스 정류장'],[-1,1,'2호선 봉천역 입구'],[-1,-1,'관악01 마을버스 정류장']].map(([sx,sz,name])=>{
+   const score=p=>sx*p.x+sz*p.z,edge=this.path.reduce((a,b)=>score(a)>score(b)?a:b),out=(this.width+4.4)/Math.SQRT2;
+   return [edge.x+sx*out,edge.z+sz*out,name];});this.mapCenter=[(bounds[0]+bounds[1])/2,(bounds[2]+bounds[3])/2];this.mapScale=Math.min(120/(bounds[1]-bounds[0]),72/(bounds[3]-bounds[2]));
   const first=this.path[0];this.length=len+Math.hypot(first.x-prev.x,first.z-prev.z);this.path.push({...first,d:this.length});
  }
  at(distance){let d=(distance%this.length+this.length)%this.length,a=0,b=this.path.length-1;while(b-a>1){const m=(a+b)>>1;if(this.path[m].d>d)b=m;else a=m;}
@@ -252,7 +254,7 @@ class Game{
  frame(now){const dt=clamp((now-this.last)/1000,0,.16);this.last=now;this.fixed+=dt;while(this.fixed>=1/60){this.tick(1/60);this.fixed-=1/60;}this.render(dt);AudioFX.engine(this.player.speed,this.phase==='race',this.player.contacts);if(['count','race'].includes(this.phase))this.raf=requestAnimationFrame(this.frame);}
  render(dt){$('race').classList.toggle('counting',this.phase==='count');this.world.render(this,dt);const p=this.player,t=this.track;
  $('speed').textContent=Math.round(p.speed*3.6);$('time').textContent=fmt(p.clock-(p.laps.at(-1)||0));$('lap').textContent=Math.min(3,p.laps.length+1)+'/3';$('rank').textContent=this.rank()+'/4';$('charge').value=p.nitro;$('sector').textContent=t.at(p.d).label+' · '+(t.night?'야간 · ':'')+t.weather;
- const m=$('mini').getContext('2d');m.clearRect(0,0,140,90);const mini=(x,z)=>[70+(x-t.mapCenter[0])*t.mapScale,45+(z-t.mapCenter[1])*t.mapScale];line(m,t.path.map(p=>mini(p.x,p.z)),'#6f7464',5);line(m,t.path.map(p=>mini(p.x,p.z)),'#e8dbc1',3);for(const [x,z,label] of t.stops){const [u,v]=mini(x,z);m.fillStyle=label.startsWith("2호")?"#306b39":"#41658b";m.font="bold 9px system-ui";m.textAlign=u>70?"right":"left";m.fillText(label.split(" ")[0],u,v);}for(const r of this.racers.slice().reverse()){const [x,y]=mini(r.x,r.z);oval(m,x,y,r===p?4:2.4,r===p?4:2.4,r===p?'#ffbe77':'#bce5d7');}
+ const m=$('mini').getContext('2d');m.clearRect(0,0,140,90);const mini=(x,z)=>[70+(x-t.mapCenter[0])*t.mapScale,45+(z-t.mapCenter[1])*t.mapScale];line(m,t.path.map(p=>mini(p.x,p.z)),'#6f7464',5);line(m,t.path.map(p=>mini(p.x,p.z)),'#e8dbc1',3);for(const [x,z,label] of t.stops){const [u,v]=mini(x,z);m.fillStyle=label.startsWith("2호")?"#306b39":"#41658b";m.font="bold 9px system-ui";m.textAlign=u>70?"right":"left";m.fillText(label.startsWith("2호")?"봉천역":label.split(" ")[0],clamp(u,3,137),clamp(v,10,86));}for(const r of this.racers.slice().reverse()){const [x,y]=mini(r.x,r.z);oval(m,x,y,r===p?4:2.4,r===p?4:2.4,r===p?'#ffbe77':'#bce5d7');}
  }
 }
 const saveKey='seoul.str.clay.v1',defaults=()=>({cash:0,owned:['peach','mint'],up:[0,0,0],career:0,bests:{},paid:[],muted:false,gentle:false});

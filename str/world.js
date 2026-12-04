@@ -122,7 +122,13 @@ class QuarterWorld {
    b(0x967653,x,base+.45*k,z,.32*k,.88*k,.32*k);
    for(let j=0;j<2;j++)this.put(this.cone,j?0x9abd83:0x689978,x,base+(1.23+j*.8)*k,z,(1.12-j*.29)*k,1.9*k,(1.12-j*.29)*k);
   }
-  for(const [wx,wz,name] of t.stops){const x=wx/Config.courseScale,z=wz/Config.courseScale;b(0x58655e,x,1.25,z,.18,2.5,.18);b(name.startsWith('2호')?0x418f56:0x477993,x,2.5,z,2.2,.75,.25);this.label(name,x,3.55,z);}
+  for(const [wx,wz,name] of t.stops){const x=wx/Config.courseScale,z=wz/Config.courseScale;if(name.startsWith('2호')){
+    b(0x395546,x,0,z,3.1,.18,2.45);for(let j=0;j<5;j++)b(0xb8c2b7,x,.1+j*.09,z-.9+j*.38,2.15,.16,.40);
+    for(const side of [-1,1]){b(0x519a66,x+side*1.38,.64,z,.27,1.17,2.46);b(0xdce5ce,x+side*1.38,1.25,z,.29,.10,2.50);}
+    b(0x378258,x,2.55,z+.8,3.2,.78,.22);for(const side of [-1,1])b(0x60756a,x+side*1.35,1.3,z+.8,.14,2.6,.16);
+   }else{b(0xd6cbb3,x,.05,z,3.25,.18,1.77);for(const side of [-1,1])b(0x596e72,x+side*1.35,1.15,z+.45,.12,2.25,.13);
+    b(0x97b9bd,x,1.21,z+.48,2.62,1.50,.08);b(0xce986a,x,.51,z+.17,2.2,.16,.58);b(name.startsWith('5524')?0x527991:0x60956b,x,2.34,z,3.22,.20,1.62);}
+   this.label(name,x,3.05,z);}
   this.label('국사봉',-32,6,-12);
   let seed=134;const random=()=>((seed=seed*16807%2147483647)/2147483647);const plots=[];
   for(let z=-26;z<=26;z+=6)for(let x=-37;x<=34;x+=7){if((Math.abs(x-gx)<5.4&&Math.abs(z-gz)<4.6)||safe(x,z)<t.width/Config.courseScale+3.5||Math.abs(x)<16&&z>-10&&z<25)continue;const color=[0xc67e6b,0x7c9bb7,0xdba582][plots.length%3];house(x,z,3.6,2.65,2.1,color);
