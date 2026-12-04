@@ -5,10 +5,33 @@ const PitAudio={
  bus(a){if(!this.master){this.master=a.createGain();const limiter=a.createDynamicsCompressor();limiter.threshold.value=-12;limiter.knee.value=4;limiter.ratio.value=12;this.master.connect(limiter).connect(a.destination);this.limiter=limiter;}return this.master;},
  duck(seconds){this.duckUntil=performance.now()+seconds*1000;},
  stop(){clearInterval(this.timer);this.timer=null;this.mode='off';for(const node of this.active){try{node.stop();}catch{}}this.active.clear();this.sliding=false;if(this.squealGain){this.squealGain.gain.cancelScheduledValues(0);this.squealGain.gain.value=0;}},
- play(mode){this.stop();if(AudioFX.muted||document.hidden||!AudioFX.ctx)return;this.mode=mode;this.beat=0;const step=mode==='pit'?235:163;
-  const pulse=()=>{if(document.hidden||AudioFX.muted){this.stop();return;}const a=AudioFX.ctx,t=a.currentTime,i=this.beat++,ch=[0,5,3,7][(i>>3)%4],notes=[0,7,12,10,7,3,5,7],duck=performance.now()<this.duckUntil?.30:1;
-   const note=(hz,gain,length,type)=>{const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=hz;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain*duck,t+.009);g.gain.exponentialRampToValueAtTime(.0001,t+length);o.connect(g).connect(this.bus(a));this.active.add(o);o.start();o.stop(t+length+.01);o.onended=()=>{this.active.delete(o);o.disconnect();g.disconnect();};};
-   if(i%2===0||mode==='race')note(174.61*2**((ch+notes[i%8])/12),mode==='pit'?.013:.019,.16,'triangle');if(i%4===0)note(87.31*2**(ch/12),.024,.22,'sine');};
+ play(mode){this.stop();if(AudioFX.muted||document.hidden||!AudioFX.ctx)return;this.mode=mode;this.beat=0;const race=mode==='race',step=30000/(race?84:76);
+  // Four original electric-piano voicings. A bar has eight eighth notes.
+  const chords=[[53,57,60,64],[50,53,57,60],[46,53,57,62],[48,55,58,62]];
+  const pulse=()=>{
+   if(document.hidden||AudioFX.muted){this.stop();return;}
+   const a=AudioFX.ctx,i=this.beat++,slot=i%8,chord=chords[Math.floor(i/8)%4];
+   const t=a.currentTime+(slot%2?.029:0),duck=performance.now()<this.duckUntil?.30:1;
+   const hz=m=>440*2**((m-69)/12);
+   const voice=(osc,gain,duration,attack=.014)=>{
+    const env=a.createGain();env.gain.setValueAtTime(.00001,t);env.gain.exponentialRampToValueAtTime(gain*duck,t+attack);env.gain.exponentialRampToValueAtTime(.00001,t+duration);
+    osc.connect(env).connect(this.bus(a));this.active.add(osc);osc.start(t);osc.stop(t+duration+.01);
+    osc.onended=()=>{this.active.delete(osc);osc.disconnect();env.disconnect();};
+   };
+   const tone=(freq,gain,length,type='sine')=>{const o=a.createOscillator();o.type=type;o.frequency.value=freq;voice(o,gain,length);};
+   if(mode==='count'){
+    if(i===0||i===4)tone(hz(53),.006,.64);
+    if(i>=5){const pickup=a.createOscillator();pickup.frequency.setValueAtTime(100+4*i,t);pickup.frequency.exponentialRampToValueAtTime(58,t+.07);voice(pickup,.006+Math.min(i-5,3)*.0015,.12,.006);}
+    return;
+   }
+   if(slot===0||slot===5){for(const midi of chord){tone(hz(midi),.0038,slot===0?1.34:.72);tone(hz(midi)*2.004,.0016,.24,'triangle');}}
+   if(slot===0||(race&&(slot===4||slot===7)))tone(hz(chord[0]-12+(slot===7?7:0)),.012,.49);
+   if(slot===0||(race&&slot===5)){const kick=a.createOscillator();kick.frequency.setValueAtTime(98,t);kick.frequency.exponentialRampToValueAtTime(44,t+.13);voice(kick,.013,.19,.005);}
+   if(slot===4||(race&&slot===2)){
+    if(!this.brush){const buf=a.createBuffer(1,Math.ceil(a.sampleRate*.16),a.sampleRate),data=buf.getChannelData(0);let smooth=0;for(let j=0;j<data.length;j++){smooth=.84*smooth+.16*(Math.random()*2-1);data[j]=smooth;}this.brush=buf;}
+    const brush=a.createBufferSource();brush.buffer=this.brush;voice(brush,.012,.14,.007);
+   }
+  };
   pulse();this.timer=setInterval(pulse,step);
  },
  slip(car,track,on){const a=AudioFX.ctx;if(!a)return;const sideways=Math.abs(car.vx*Math.cos(car.yaw)-car.vz*Math.sin(car.yaw));
