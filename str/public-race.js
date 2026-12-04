@@ -14,14 +14,14 @@ const PublicRace=(()=>{
  }
  function speak(s,file){
   if(AudioFX.muted||s.time<s.nextVoice)return;
-  if(voice)voice.pause();voice=new Audio('sound/'+file+'.mp3');voice.volume=.32;voice.play().catch(()=>{});s.nextVoice=s.time+5;
+  if(voice)voice.pause();PitAudio.duck(1.8);voice=new Audio('sound/'+file+'.mp3');voice.volume=.32*volume;voice.play().catch(()=>{});s.nextVoice=s.time+5;
  }
  function celebrate(){
   if(!AudioFX.muted&&AudioFX.ctx){const a=AudioFX.ctx,t=a.currentTime;
-   [523,659,784,1047].forEach((n,i)=>{const osc=a.createOscillator(),g=a.createGain();osc.frequency.value=n;g.gain.setValueAtTime(0,t);g.gain.setValueAtTime(.033,t+i*.11);g.gain.exponentialRampToValueAtTime(.001,t+i*.11+.23);osc.connect(g).connect(a.destination);osc.start(t+i*.11);osc.stop(t+i*.11+.24);});
+   [523,659,784,1047].forEach((n,i)=>{const osc=a.createOscillator(),g=a.createGain();osc.frequency.value=n;g.gain.setValueAtTime(0,t);g.gain.setValueAtTime(.033,t+i*.11);g.gain.exponentialRampToValueAtTime(.001,t+i*.11+.23);osc.connect(g).connect(PitAudio.bus(a));osc.start(t+i*.11);osc.stop(t+i*.11+.24);});
    const buf=a.createBuffer(1,Math.floor(a.sampleRate*.80),a.sampleRate),samples=buf.getChannelData(0);
    for(let i=0;i<samples.length;i++)samples[i]=(Math.random()*2-1)*.05*Math.exp(-((i/a.sampleRate)% .094)*72)*(1-i/samples.length);
-   const src=a.createBufferSource();src.buffer=buf;src.connect(a.destination);src.start(t+.22);
+   const src=a.createBufferSource();src.buffer=buf;src.connect(PitAudio.bus(a));src.start(t+.22);
   }
   if(ui.save.gentle||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const c=document.createElement('canvas');c.id='celebrate';c.width=innerWidth;c.height=innerHeight;document.body.append(c);const g=c.getContext('2d'),begin=performance.now();party={canvas:c,frame:0};
@@ -30,7 +30,7 @@ const PublicRace=(()=>{
  }
  function start(g){
   silence();const form=document.getElementById('claim');form.hidden=true;form.reset();form.querySelector('[role=status]').textContent='';
-  const s=race={course:g.track.id,gid:g.id,step:0,time:0,nextVoice:4,stable:4,seenRank:4,since:0,lap:0,phrases:new Set(),done:false};board(s);
+  const s=race={course:g.track.id+"-v7",gid:g.id,step:0,time:0,nextVoice:4,stable:4,seenRank:4,since:0,lap:0,phrases:new Set(),done:false};board(s);
   let player;try{player=localStorage.getItem('str6-participant')||crypto.randomUUID();localStorage.setItem('str6-participant',player);}catch{player=crypto.randomUUID();}
   s.chain=request('start',{course:s.course,weather:g.track.weather,player}).then(r=>{s.token=r.token;}).catch(()=>{s.offline=true;});
  }
