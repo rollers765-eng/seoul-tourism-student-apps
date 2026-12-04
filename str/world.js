@@ -89,7 +89,7 @@ class QuarterWorld {
    else{m.position.set((i-6.5)*.24,.22,-.03);m.scale.set(.16,.38+u*.34,.18);}});
   if(!gentle)c.body.rotation.z+=Math.sin(time*47)*(stage===2?.025:.012);
  }
- label(name,x,y,z){const T=THREE,c=document.createElement('canvas');c.width=320;c.height=80;const g=c.getContext('2d');const led=name.startsWith('관악01');g.fillStyle=led?'#142925':'#fff5db';g.beginPath();g.roundRect(4,5,312,66,led?7:23);g.fill();g.strokeStyle='#658379';g.lineWidth=5;g.stroke();g.fillStyle=led?'#bef17e':'#304c45';g.font=led?'bold 30px system-ui':'bold 37px system-ui';g.textAlign='center';g.fillText(name,160,52);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;this.textures.push(tex);const m=new T.Sprite(new T.SpriteMaterial({map:tex,depthTest:true}));m.position.set(x*Config.courseScale,y+landHeight(x*Config.courseScale,z*Config.courseScale),z*Config.courseScale);m.scale.set(name.includes('마을버스')?5.4:4,1,1);m.userData.label=name;this.scene.add(m);this.labels.push(m);}
+ label(name,x,y,z){const T=THREE,c=document.createElement('canvas');c.width=320;c.height=80;const g=c.getContext('2d');const led=name.startsWith('관악03');g.fillStyle=led?'#142925':'#fff5db';g.beginPath();g.roundRect(4,5,312,66,led?7:23);g.fill();g.strokeStyle='#658379';g.lineWidth=5;g.stroke();g.fillStyle=led?'#bef17e':'#304c45';g.font=led?'bold 30px system-ui':'bold 37px system-ui';g.textAlign='center';g.fillText(name,160,52);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;this.textures.push(tex);const m=new T.Sprite(new T.SpriteMaterial({map:tex,depthTest:true}));m.position.set(x*Config.courseScale,y+landHeight(x*Config.courseScale,z*Config.courseScale),z*Config.courseScale);m.scale.set(name.includes('마을버스')?5.4:4,1,1);m.userData.label=name;this.scene.add(m);this.labels.push(m);}
  landmarks(t){const b=this.box.bind(this),s=(...a)=>this.put(this.ball,...a),safe=(x,z)=>Math.min(...t.path.map(p=>Math.hypot(x-p.x/Config.courseScale,z-p.z/Config.courseScale)));
   const house=(x,z,w,d,h,col)=>{this.baseHeight=landHeight(x*Config.courseScale,z*Config.courseScale);b(0xbda889,x,-.32,z,w+.2,.82,d+.18);b(0x9db087,x+.34,.01,z+.32,w+.8,.12,d+.5);b(0xe9d0a9,x,h/2,z,w,h,d);b(col,x,h+.16,z,w+.5,.48,d+.55);b(col,x,h+.42,z,w*.87,.25,d*.74);
    for(let k=-w/2+.7;k<w/2-.25;k+=1.35){b(0xffe9c7,x+k,h*.54,z+d/2,1,.94,.10);b(0x73999e,x+k,h*.54,z+d/2+.07,.80,.71,.09);}
@@ -134,7 +134,7 @@ class QuarterWorld {
     b(0x378258,x,2.55,z+.8,3.2,.78,.22);for(const side of [-1,1])b(0x60756a,x+side*1.35,1.3,z+.8,.14,2.6,.16);
    }else{b(0xd6cbb3,x,.05,z,3.25,.18,1.77);for(const side of [-1,1])b(0x596e72,x+side*1.35,1.15,z+.45,.12,2.25,.13);
     b(0x97b9bd,x,1.21,z+.48,2.62,1.50,.08);b(0xce986a,x,.51,z+.17,2.2,.16,.58);b(name.startsWith('5524')?0x527991:0x60956b,x,2.34,z,3.22,.20,1.62);}
-   if(name.startsWith('관악01')){b(0x40534c,x-1.2,2.65,z,.1,1.3,.1);b(0x40534c,x+1.2,2.65,z,.1,1.3,.1);}this.label(name,x,3.65,z);this.baseHeight=null;}
+   if(name.startsWith('관악03')){b(0x40534c,x-1.2,2.65,z,.1,1.3,.1);b(0x40534c,x+1.2,2.65,z,.1,1.3,.1);}this.label(name,x,3.65,z);this.baseHeight=null;}
   this.label('국사봉',-32,6,-12);
   let seed=134;const random=()=>((seed=seed*16807%2147483647)/2147483647);const plots=[];
   for(let z=-26;z<=26;z+=6)for(let x=-37;x<=34;x+=7){if(t.stops.some(([a,b])=>Math.hypot(a-x*Config.courseScale,b-z*Config.courseScale)<8)||(Math.abs(x-gx)<5.4&&Math.abs(z-gz)<4.6)||safe(x,z)<t.width/Config.courseScale+3.5||Math.abs(x)<16&&z>-10&&z<25)continue;const color=[0xc67e6b,0x7c9bb7,0xdba582][plots.length%3];house(x,z,3.6,2.65,2.1,color);
@@ -172,7 +172,7 @@ class QuarterWorld {
   }else if(k===4){b(col,0,.55,0,1.66,.64,l);b(glass,0,.94,-.16,1.40,.58,1.23);b(0xffc276,0,1.23,-.16,1.38,.16,1.12);b(ivory,0,.88,.72,.23,.06,.86);for(const x of [-.4,.4])s(ivory,x,.77,1.17,.20,.16,.11);b(rubber,0,.85,-1.13,1.61,.12,.30);
   }else if(k===5){b(0x428b59,0,.84,0,1.76,1.22,l);b(glass,0,1.49,0,1.66,.67,2.82);b(0x9ed989,0,1.86,0,1.79,.23,3.02);for(const x of [-.85,.85])for(const z of [-.72,0,.72])b(0x71bf7c,x,1.49,z,.07,.68,.09);
    for(const x of [-.57,.57])s(ivory,x,.71,1.48,.18,.15,.09);
-   const texCanvas=document.createElement('canvas');texCanvas.width=256;texCanvas.height=80;const ctx=texCanvas.getContext('2d');ctx.fillStyle='#ae302d';ctx.fillRect(0,0,256,80);ctx.fillStyle='white';ctx.font='bold 60px sans-serif';ctx.textAlign='center';ctx.fillText('관악01',128,60);
+   const texCanvas=document.createElement('canvas');texCanvas.width=256;texCanvas.height=80;const ctx=texCanvas.getContext('2d');ctx.fillStyle='#ae302d';ctx.fillRect(0,0,256,80);ctx.fillStyle='white';ctx.font='bold 60px sans-serif';ctx.textAlign='center';ctx.fillText('관악03',128,60);
    const tex=new T.CanvasTexture(texCanvas);tex.colorSpace=T.SRGBColorSpace;this.textures.push(tex);const mat=new T.MeshBasicMaterial({map:tex});for(const [x,y,z,ry] of [[0,1.78,1.52,0],[-.89,.92,0,-Math.PI/2],[.89,.92,0,Math.PI/2]]){const plate=new T.Mesh(new T.PlaneGeometry(1.23,.38),mat);plate.position.set(x,y,z);plate.rotation.y=ry;body.add(plate);}
   }else{
    const section=new T.Shape();section.moveTo(-1.52,.39);section.lineTo(1.52,.39);section.lineTo(1.48,.69);section.lineTo(.05,1.29);section.lineTo(-1.50,.82);section.closePath();
