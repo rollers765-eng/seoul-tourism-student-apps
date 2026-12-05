@@ -47,11 +47,31 @@ class QuarterWorld {
    if(i%10<4)band(-.045,.045,.016,0xf3dfb4);last=q;}
   this.surface(verts,cols);for(let j=0;j<2;j++){const p=t.at(.3+j*.36);for(let k=-7;k<=7;k++)this.box((j+k)%2?0xffefd0:0x33464c,p.x+p.tz*k*.40,p.h+.035,p.z-p.tx*k*.40,.40,.032,.38,Math.atan2(p.tx,p.tz));}
  }
+ puddleEdge(pool,angle){
+  const phase=pool.d*.117;
+  return 1+.13*Math.sin(angle*3+phase)+.075*Math.cos(angle*5-phase)+.028*Math.sin(angle*9+phase*.7);
+ }
  makePuddles(t){
-  for(const pool of t.pools||[]){const vertices=[],colors=[],point=(angle,r)=>{const p=t.at(pool.d+Math.sin(angle)*pool.rz*r),l=pool.lane+Math.cos(angle)*pool.rx*r;const x=p.x+p.tz*l,z=p.z-p.tx*l;return [x,landHeight(x,z)+.045,z];};
-   for(let i=0;i<32;i++){const a=i*Math.PI/16,b=(i+1)*Math.PI/16;
-    for(const [angle,r] of [[0,0],[a,1],[b,1]]){vertices.push(...point(angle,r));const c=new THREE.Color(r?(i%19<4?0xbfe9ef:0x62909e):0x376a80);colors.push(c.r,c.g,c.b);}}
-   this.surface(vertices,colors);
+  if(!t.pools?.length)return;
+  const T=THREE;
+  const mat=new T.MeshBasicMaterial({vertexColors:true,transparent:true,side:T.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  for(const pool of t.pools||[]){
+   const vertices=[],rgba=[],rings=[0,.54,.84,1,1.12],steps=48,base=new T.Color(t.at(pool.d).surface==='dirt'?0x515354:0x384c53),sky=new T.Color(t.night?0x8893ae:0xaebec5);
+   const alphas=[.68,.70,.62,.34,0];
+   const vertex=(i,k)=>{
+    const ang=(i%steps)*2*Math.PI/steps,r=rings[k]*this.puddleEdge(pool,ang);
+    const along=Math.sin(ang)*pool.rz*r,lateral=Math.cos(ang)*pool.rx*r;
+    const p=t.at(pool.d+along),l=pool.lane+lateral,x=p.x+p.tz*l,z=p.z-p.tx*l;
+    const shine=Math.exp(-((lateral*.70+along*.42-.22)**2)/.075)*rings[k]*.32;
+    const color=base.clone().lerp(sky,shine);
+    vertices.push(x,landHeight(x,z)+.023,z);rgba.push(color.r,color.g,color.b,alphas[k]);
+   };
+   for(let i=0;i<steps;i++){
+    vertex(i,0);vertex(i,1);vertex(i+1,1);
+    for(let k=1;k<rings.length-1;k++){vertex(i,k);vertex(i,k+1);vertex(i+1,k+1);vertex(i,k);vertex(i+1,k+1);vertex(i+1,k);}
+   }
+   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setAttribute('color',new T.Float32BufferAttribute(rgba,4));
+   this.scene.add(new T.Mesh(geo,mat));
   }
  }
  nightKit(body,l){
@@ -79,7 +99,7 @@ class QuarterWorld {
    const q=t.at(pool.d);for(const side of [-1,1])for(const axle of [-.84,.84]){
     const x=r.x+dx*axle+side*.80*dz,z=r.z+dz*axle-side*.80*dx;
     const longitudinal=(x-q.x)*q.tx+(z-q.z)*q.tz,lateral=(x-q.x)*q.tz-(z-q.z)*q.tx-pool.lane;
-    if((longitudinal/pool.rz)**2+(lateral/pool.rx)**2>1)continue;
+    const unitX=lateral/pool.rx,unitZ=longitudinal/pool.rz;if(Math.hypot(unitX,unitZ)>this.puddleEdge(pool,Math.atan2(unitZ,unitX)))continue;
     w.nextSplash=time+.11;const list=this.sprays||(this.sprays=[]);
     for(let i=0;i<6;i++){const f=this.effect(list,36,this.ball,0xc7efff,x,q.h+.16,z,.08,.18,.08,0,time+.44);Object.assign(f,{x,y:q.h+.16,z,born:time,dx:-dx*(1+i*.16)+side*dz*(1+i*.36),dz:-dz*(1+i*.16)-side*dx*(1+i*.36),up:2+i*.26});}return;
    }}
