@@ -1,0 +1,969 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101c20"><meta name="robots" content="noindex,nofollow"><title>서광 타워 · 공항 관제</title><style>:root{color:#ecf2ee;background:#101c20;font:15px/1.4 system-ui,-apple-system,sans-serif;--ink:#ecf2ee;--muted:#b0c5bf;--line:#3d5657;--accent:#adf0d5}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:linear-gradient(160deg,#15292d,#0c1418)}main{max-width:1260px;margin:auto;padding:7px max(9px,env(safe-area-inset-right)) 12px max(9px,env(safe-area-inset-left))}header,.hud,.intro-actions,.buttons{display:flex;align-items:center;gap:6px;flex-wrap:wrap}header{justify-content:space-between;min-height:40px;margin-bottom:6px}header a{color:#e4f0e9;text-decoration:none;font-weight:750}header strong{color:#b0efdb;font-weight:950;letter-spacing:.09em}header strong span{font-size:.64rem;color:#bacfc8;margin-left:5px}button{font:inherit;font-weight:750;cursor:pointer;min-height:43px;padding:5px 12px;border:1px solid #597774;border-radius:8px;background:#203b3e;color:#f0f8f1;touch-action:manipulation}button:hover{background:#2e5150}button:focus-visible,a:focus-visible{outline:3px solid #f5d477;outline-offset:2px}button:disabled{opacity:.52;cursor:default}.primary{color:#132e2c;background:#b3f1d9;border-color:#c7fce8}.primary:hover{background:#ceffe9}.amber{background:#f5d298;color:#32230c;border-color:#f6d083}.field{position:relative;min-width:0;overflow:hidden;border:1px solid #405752;border-radius:13px;background:#425347;line-height:0}canvas{display:block;width:100%;height:auto;aspect-ratio:1200/760;touch-action:manipulation;user-select:none}.intro{position:absolute;inset:0;display:flex;align-items:end;line-height:1.35;background:linear-gradient(85deg,#081619ee 0%,#0a1818a2 39%,transparent 74%),linear-gradient(0deg,#071519e8,transparent 48%)}.intro-inner{padding:clamp(14px,5vw,58px);text-shadow:0 2px 7px #0009}.intro h1{font-size:clamp(2rem,6.2vw,6.5rem);letter-spacing:-.071em;line-height:.97;margin:.17em 0 .18em;font-weight:925}.intro h1 span{display:block;color:#b7f1d9}.subtitle{margin:.5em 0 1em;color:#eef8f3;font-weight:600}.eyebrow{letter-spacing:.15em;font-size:.72rem;font-weight:850;color:#b1eed8;margin:0}.week,.orientation{margin:5px 0 0;color:#c7ddd3;font-size:.78rem}.orientation:empty{display:none}.portrait{display:none;font-size:.75rem;color:#bdcec6;margin:0 0 6px}.hud{margin-bottom:6px}.hud>div{flex:1;min-width:58px;background:#1c3035;border:1px solid var(--line);border-radius:7px;padding:4px 8px;line-height:1.12}.hud small,.controls small{display:block;color:#aac3bb;font-size:.7rem}.hud b{display:block;font-variant-numeric:tabular-nums;font-size:1rem;margin-top:3px;white-space:nowrap}.hud #runwayInfo{flex:1.35}.risk{position:absolute;top:7px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#6c341f;color:#fff2da;padding:7px 12px;line-height:1;border-radius:999px;font-weight:800;font-size:clamp(.7rem,2vw,.9rem)}.controls,.panel{margin-top:6px;background:#192c31;border:1px solid var(--line);border-radius:9px;padding:7px 9px}.controls{display:flex;justify-content:space-between;gap:6px;align-items:center;flex-wrap:wrap}.instructions{flex:1;min-width:130px}.flights{display:flex;gap:4px;max-width:100%;overflow:auto}.flights:empty{display:none}.flights button{min-height:36px;padding:4px 8px;font-size:.74rem}.flights button[aria-pressed=true]{background:#c0f0dd;color:#153534}.flights button[data-runway=B]{border-color:#90aec0}.panel{padding:16px}.panel h2{margin:.2em 0}.panel p{margin:.4em 0}
+@media(orientation:portrait){.portrait{display:block}header strong span{display:none}.intro-inner{padding:13px}.intro h1{font-size:clamp(1.7rem,7vw,2.65rem)}.intro-actions button{padding:4px 8px}.subtitle{font-size:.75rem;max-width:80%;margin:.36em 0 .6em}.hud{gap:3px}.hud>div{min-width:46px;padding:4px}.hud>#runwayInfo{min-width:70px}.hud small{font-size:.62rem}.hud b{font-size:.83rem}.hud button{padding:4px 7px;font-size:.74rem}.controls .buttons{width:100%}}
+@media(orientation:landscape) and (max-height:550px){main{max-width:min(100%,1100px);display:grid;grid-template-columns:minmax(0,1fr) minmax(138px,180px);gap:4px 7px;align-items:start;padding-top:4px}header{grid-column:1/-1;min-height:29px;margin:0}header button{min-height:29px}.portrait{display:none}#play{grid-column:1/-1}.hud{margin:0}.hud button{min-height:33px}.field{grid-column:1;max-width:calc((100dvh - 81px)*1200/760);justify-self:end}.controls{grid-column:2;align-content:start;margin:0}.controls .instructions{min-width:0;flex-basis:100%}.controls .buttons{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:3px}.controls .buttons button{min-height:34px;font-size:.7rem;padding:3px}.flights{flex-wrap:wrap}.flights button{min-height:30px}.panel{grid-column:1/-1}.intro-inner{padding:18px}.intro h1{font-size:clamp(1.8rem,8vh,3.2rem)}main[data-view="title"] .field{grid-column:1/-1;justify-self:center;max-width:calc((100dvh - 41px)*1200/760);width:100%}}
+.hud{padding:3px;background:#111c20ed;border:1px solid #365159;border-radius:9px}
+.hud .round{min-width:35px;min-height:35px;width:35px;height:35px;padding:0;border-radius:50%;font-size:.92rem;background:#233a45}
+@media(orientation:portrait) and (max-width:480px){#runwayInfo{display:none}.hud .round{min-width:29px;width:29px;min-height:29px;height:29px}.hud>div{min-width:32px}.hud small{white-space:nowrap}}
+
+.map-single canvas{aspect-ratio:1200/675}
+#stageSwitch{min-height:34px;padding:3px 8px;font-size:.8rem}
+@media(orientation:landscape) and (max-height:550px){
+ .map-single .field{max-width:calc((100dvh - 81px)*1200/675)}
+ main.map-single[data-view="title"] .field{max-width:calc((100dvh - 41px)*1200/675)}
+}
+#stageSwitch{color:#eef8f3;background:#203b3e;border:1px solid #597774;border-radius:7px;font-weight:750;max-width:min(38vw,210px)}#stageSwitch:focus-visible{outline:3px solid #f5d477}
+
+.flights button{border-left:3px solid var(--aircraft,#90aec0)}
+
+main[data-view="cover"]{display:block;max-width:none;padding:0}
+main[data-view="cover"]>header,main[data-view="cover"]>.portrait{display:none}
+#cover{isolation:isolate;position:relative;min-height:100svh;min-height:100dvh;display:flex;align-items:flex-end;overflow:hidden;background:#111d2e url('./sta-opening.webp?v=1') 57% 47%/cover no-repeat;color:#fff}
+#cover::before{content:"";inset:0;position:absolute;z-index:-1;background:linear-gradient(0deg,#071320 0%,#0a1725f0 11%,#0a17258c 29%,#0a172520 53%,transparent 66%),linear-gradient(180deg,#08132077,transparent 25%)}
+.cover-top{position:absolute;left:max(20px,env(safe-area-inset-left));right:max(20px,env(safe-area-inset-right));top:max(17px,env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cover-top a,.cover-top>span{display:inline-flex;align-items:center;white-space:nowrap;color:#effaff;background:#0b1729cc;border:1px solid #deecf73f;border-radius:100px;padding:9px 14px;text-decoration:none;font-weight:750}
+.cover-top>span{font-size:.69rem;letter-spacing:.1em}
+.cover-copy{margin:0 auto;width:min(100%,1280px);padding:72px max(clamp(20px,6vw,82px),env(safe-area-inset-right)) max(clamp(34px,8vh,84px),calc(16px + env(safe-area-inset-bottom))) max(clamp(20px,6vw,82px),env(safe-area-inset-left))}
+.cover-kicker{font-size:clamp(.72rem,2.5vw,1rem);letter-spacing:.19em;color:#d2f7f6;font-weight:850;margin:0}
+.cover-kicker span{display:inline-block;width:2em;height:2px;vertical-align:middle;margin-right:.35em;background:#64e9db}
+#cover h1{font-size:clamp(3rem,10vw,7rem);line-height:.96;margin:.19em 0 .15em;letter-spacing:-.07em;font-weight:950;text-shadow:0 4px 28px #071322bf}
+#cover h1 span{display:block;color:#abfff0}
+.cover-tagline{font-size:clamp(.86rem,2.9vw,1.2rem);margin:.7em 0 1.1em;font-weight:680;color:#e4edf1}
+.cover-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cover-actions button{min-height:50px;padding:8px 19px;border-radius:12px;font-weight:900}
+.cover-actions .primary{background:#c2fff0;color:#102f35;border-color:#d9fff5}
+.cover-actions .primary:hover{background:#e2fff8}
+.cover-secondary{background:#112439e8;border-color:#d8eef27d}
+.cover-tip{margin:9px 0 0;max-width:34ch;color:#f0faff;font-size:.84rem}
+.cover-tip:empty{display:none}
+@media(orientation:landscape){#cover{background-position:57% 38%}#cover::before{background:linear-gradient(90deg,#091827f5 0%,#091827ad 28%,#09182700 71%),linear-gradient(0deg,#091827cf 0%,transparent 48%)}#cover h1{font-size:clamp(2.4rem,8.8vh,5.6rem)}.cover-copy{padding-bottom:max(clamp(15px,8vh,68px),env(safe-area-inset-bottom))}}
+@media(orientation:landscape) and (max-height:460px){.cover-copy{padding-top:60px}.cover-actions button{min-height:43px}.cover-top{top:8px}.cover-top a,.cover-top>span{padding:6px 11px}}
+@media (max-width:350px){.cover-top>span{display:none}#cover h1{font-size:2.6rem}}
+
+.stage-chip{padding:4px 7px;font-size:.8rem;font-weight:750}.panel #nextHint{color:#b3f1d9;font-weight:750}
+
+#flightHeading{display:none;margin:4px 0 0;color:#e4f8f4;font-size:.83rem}#flightHeading span{color:#a9c1bb;font-size:.68rem;font-weight:550}
+#publishScore{margin:12px 0 6px;background:#0f2229;border:1px solid #496d72;border-radius:9px;padding:8px}
+#publishScore label{display:block;margin-bottom:5px}#publishScore input{font:inherit;color:#e9f8f3;background:#152c34;border:1px solid #799997;border-radius:6px;padding:7px;width:min(210px,55vw);margin-right:6px}
+#publicBoard{padding-left:26px}#publicBoard li{margin:4px 0;font-variant-numeric:tabular-nums}#rankStatus{color:#a5bdbb}
+.controls .flights button{white-space:nowrap;text-align:left}
+@media (orientation:landscape), (min-width:1000px){
+ main[data-view="play"]{display:grid;grid-template-columns:minmax(0,1fr) clamp(155px,23vw,260px);gap:4px 8px;align-items:start}
+ main[data-view="play"]>header,main[data-view="play"]>#play,main[data-view="play"]>.portrait{grid-column:1/-1}
+ main[data-view="play"]>.field{grid-column:1;width:100%;justify-self:end}
+ main[data-view="play"]>.controls{grid-column:2;align-self:start;display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;min-height:0;max-height:calc(100dvh - 81px);overflow:auto;overscroll-behavior:contain}
+ .controls .instructions{flex:none}
+ .controls .flights{display:grid;overflow:visible;grid-template-columns:1fr}
+ .controls .flights button{width:100%;min-height:31px}
+ #flightHeading{display:block}
+}
+@media (orientation:portrait) and (max-width:480px){.stage-chip{font-size:.7rem;max-width:29vw;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.hud>div{min-width:32px}.hud b{font-size:.75rem}}
+</style></head><body><main id="shell" data-view="cover">
+<section id="cover" aria-labelledby="coverTitle">
+ <div class="cover-top"><a href="https://rollers765-eng.github.io/seoul-tourism-student-apps/arcade/">← 서광 오락실</a><span>서광 오락실 04</span></div>
+ <div class="cover-copy">
+  <p class="cover-kicker"><span></span> SEOUL TOUR AIRPORT</p>
+  <h1 id="coverTitle">서광 타워<span>착륙 허가!</span></h1>
+  <p class="cover-tagline">활주로 위의 3분, 당신이 관제탑입니다.</p>
+  <div class="cover-actions">
+   <button id="coverContinue" class="primary">시작하기 <span aria-hidden="true">▸</span></button>
+   <button id="coverLandscape" class="cover-secondary"><span aria-hidden="true">⛶</span> 가로보기</button>
+  </div>
+  <p id="coverTip" class="cover-tip" role="status" aria-live="polite"></p>
+ </div>
+</section>
+<header><a href="https://rollers765-eng.github.io/seoul-tourism-student-apps/arcade/">← 서광 오락실</a><span id="stageSwitch" class="stage-chip"></span><button id="sound" aria-pressed="false">🔊 무전 켜짐</button></header>
+<p class="portrait">가로 화면에서 공항 전체를 더 크게 볼 수 있어요.</p>
+<section id="play" aria-label="관제 정보" hidden><div class="hud">
+<div><small>남은 시간</small><b id="clock">3:00</b></div><div><small>누적 점수</small><b id="points">0</b></div><div><small>이번 공항</small><b id="stagePoints">0</b></div><div><small>이륙</small><b id="departures">0</b></div><div><small>착륙</small><b id="arrivals">0</b></div><div><small>다음 접지</small><b id="eta">—</b></div>
+<div id="runwayInfo"><small>활주로</small><b id="runwayState">A / B</b></div><button id="playLandscape" class="round" aria-label="가로보기" title="가로보기">⛶</button><button id="pause" class="round" aria-label="일시정지" title="일시정지">Ⅱ</button></div></section>
+<div class="field" id="field"><canvas id="airport" width="1200" height="675" aria-label="두 개의 교차 활주로가 있는 서광공항 항공 지도"></canvas>
+<section id="title" class="intro"><div class="intro-inner">
+<p class="eyebrow" id="stageName">SGA / AIR TRAFFIC CONTROL</p><h1>서광 타워<span>착륙 허가!</span></h1>
+<p class="subtitle" id="stageSubtitle">교차하는 두 활주로. 마지막 순간까지 눈을 뗄 수 없는 3분.</p>
+<div class="intro-actions"><button id="start" disabled class="primary">시작하기 ▸</button><button id="landscape">⛶ 가로보기</button><button id="openBoard">순위와 기록</button><button id="newCampaign" hidden>1번 공항부터</button></div>
+<p id="orientationTip" class="orientation" role="status"></p><p id="week" class="week"></p></div></section>
+<span id="risk" class="risk" role="status" hidden>⚠ 교차로 접근 주의</span></div>
+<section id="controls" class="controls" hidden>
+<div class="instructions"><strong id="selected">기체를 선택하세요</strong><small id="hint">지도나 오른쪽 편명을 눌러 관제하세요.</small></div>
+<div class="buttons"><button id="take" class="primary" hidden>이륙 허가</button><button id="lineup" hidden>활주로 진입</button><button id="wait" hidden>대기</button><button id="slow" hidden>감속</button><button id="normal" hidden>보통</button><button id="fast" hidden>가속</button><button id="around" class="amber" hidden>복행</button><button id="landClear" class="primary" hidden>착륙 허가</button></div>
+<h3 id="flightHeading">항공편 <span>편명을 눌러 관제</span></h3><div id="flights" class="flights" aria-labelledby="flightHeading"></div></section>
+<section id="results" class="panel" hidden><p class="eyebrow">관제 리포트</p><h2 id="outcome"></h2><p id="totals"></p><p id="summary"></p><p id="status" role="status"></p><p id="nextHint" role="status" hidden></p><form id="publishScore" hidden><label for="nickname">공유 순위에 올릴 별명</label><input id="nickname" required minlength="2" maxlength="10" autocomplete="off" placeholder="한글·영문·숫자 2~10자"><button type="submit">순위 등록</button><p id="publishStatus" role="status"></p></form><button id="nextStage" class="primary" hidden>다음 공항 ▸</button> <button id="retry" class="primary">다시 도전</button> <button id="resultBoard">순위와 기록</button> <button id="home">타이틀로</button></section>
+<section id="board" class="panel" hidden><p class="eyebrow" id="boardWeek"></p><h2>이번 주 누적 순위</h2><ol id="publicBoard" aria-label="공유 순위"></ol><p id="rankStatus" role="status"></p><p id="boardStatus" role="status"></p><button id="closeBoard">닫기</button></section>
+</main><script>
+// Deterministic fixed-step simulation; rendering can use requestAnimationFrame.
+const FPS=30, END=180*FPS, VERSION='sta-crossing-v1', WIDTH=1200;
+const DEFAULT_STAGE=[2,3,4,5].find(n=>String(n)===new URLSearchParams(location.search).get('stage'))??1;
+let STAGE=DEFAULT_STAGE;
+const HEIGHT=675;
+// Abstract game timings, not real-world aircraft performance data.
+const fleetRow=(name,code,grade,color,size,r,approach,land,take,rotateAt,wait,points)=>({name,code,grade,color,size,r,approach,land,take,rotateAt,wait,points});
+const AIR=[
+ fleetRow('A320','A320','중·소형','#38c9ac',25,10,13,4.40,4.15,.76,35,100),
+ fleetRow('B737-800','B738','중·소형','#304d89',26,10,13.4,4.65,4.35,.78,36,110),
+ fleetRow('A350-900','A359','대형','#43abdf',34,13,15,5.75,5.35,.85,41,160),
+ fleetRow('B787-9 드림라이너','B789','대형','#2357bd',33,13,15.6,6.0,5.6,.87,42,175),
+ fleetRow('B747-8','B748','점보','#dc484a',39,16,17,7.2,6.9,.93,48,220),
+ fleetRow('A380-800','A388','점보','#228668',41,17,17.6,7.75,7.45,.95,50,240),
+ fleetRow('ATR 72 소형 여객기','AT72','소형','#e78830',22,8,14.4,3.45,3.35,.68,32,85),
+ fleetRow('E190 전세기','E190','소형','#af70cf',24,9,13.6,3.95,3.85,.72,34,95),
+ fleetRow('G650 비즈니스 제트','G650','소형','#876a59',20,8,12.6,3.15,3.05,.66,31,90)
+];
+const SPEEDS=[.48,1,1.75];
+const SPEED_RESPONSE=1.8, APPROACH_SCALE=1.4;
+const C=(x,l=0,r=1)=>Math.min(r,Math.max(l,x)),M=(a,b,u)=>a+(b-a)*C(u);
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],sc=(a,f)=>[a[0]*f,a[1]*f];
+const hypot=([x,y])=>Math.hypot(x,y), cross=(a,b)=>a[0]*b[1]-a[1]*b[0];
+const on=(r,f)=>add(r.from,sc(r.vec,f));
+function metric(pts){
+ let length=0;
+ const parts=pts.slice(1).map((p,i)=>{
+  const a=pts[i],dif=sub(p,a),dist=hypot(dif),initial=length;length+=dist;
+  return {a,dif,dist,initial,angle:Math.atan2(dif[1],dif[0])};
+ });
+ return {parts,length};
+}
+function path(p,route,d,orientation=true){
+ const s=route.parts.find(x=>d<=x.initial+x.dist)||route.parts.at(-1);
+ const f=(d-s.initial)/s.dist,[x,y]=add(s.a,sc(s.dif,f));
+ p.x=x;p.y=y;if(orientation)p.angle=s.angle;
+}
+// [x,y] anchors are in the original 1672 x 941 images. All artwork and paths use the same scale.
+const photo=points=>points.map(([x,y])=>[x*WIDTH/1672,y*HEIGHT/941]);
+const maps={
+ 1:[['A',[202,335],[1520,341],.105,174,52,
+  [[762,525],[740,507],[724,487],[718,472],[705,456],[685,447],[350,447],[335,443],[324,434],[319,421],[318,395],[319,382]],
+  [.914,[[1410,342],[1413,394],[1416,426],[1417,453],[1408,467],[1388,476],[755,476],[738,482],[730,497],[736,514],[758,523],[970,523]]]]],
+ 2:[
+  ['A',[373,157],[1187,831],.426,236*APPROACH_SCALE,34,
+   [[1023,209],[1011,228],[988,230],[965,217],[946,214],[922,237],[752,386],[732,404],[730,419],[725,432]],
+   [.941,[[1147,787],[1153,750],[1194,707],[1200,690],[1178,675],[1101,656],[1065,656],[1049,633],[1029,616]]]],
+  ['B',[410,853],[1035,270],.738,190*APPROACH_SCALE,34,
+   [[1083,465],[1049,469],[1020,444],[991,466],[978,484],[958,500],[943,499],[916,476],[898,458],[885,447]],
+   [.951,[[1019,286],[1058,262],[1080,280],[1112,310],[1145,339],[1160,360],[1155,380],[1139,401],[1106,411]]]]
+ ],
+ 3:[
+  ['A',[523,42],[518,878],.041,230,21,
+   [[754,228],[724,205],[673,162],[656,143],[642,114],[614,103],[589,87],[562,64],[546,55],[535,57]],
+   [.963,[[521,857],[549,840],[551,603],[554,584],[573,570],[598,572],[792,634],[881,656],[940,636],[965,613]]]],
+  ['B',[225,819],[902,202],.027,250,21,
+   [[297,806],[290,819],[274,827],[255,825],[243,819],[237,810]],
+   [.960,[[894,210],[923,247],[927,260],[913,277],[866,323],[861,343],[870,364],[894,385]]]],
+  ['C',[1206,790],[1492,579],.055,240,16,
+   [[1070,660],[1104,676],[1104,699],[1090,714],[1163,729],[1190,739],[1197,761],[1209,778]],
+   [.926,[[1485,598],[1450,565],[1438,559],[1422,559],[1398,571],[1371,590],[1347,616],[1326,632]]]]
+ ],
+ 4:[
+  ['A',[370,177],[1336,177],.055,290,19,
+   [[470,456],[442,451],[436,481],[426,502],[405,508],[389,496],[383,462],[379,398],[369,366],[369,220],[381,195],[404,190]],
+   [.954,[[1307,178],[1329,205],[1331,361],[1321,377],[1294,386],[1179,387],[1166,400],[1167,414]]]],
+  ['B',[1335,308],[368,308],.055,266,19,
+   [[1269,412],[1296,401],[1323,388],[1330,365],[1329,337],[1316,323],[1293,321]],
+   [.954,[[400,316],[381,344],[381,366],[396,382],[420,388],[432,403],[435,441],[464,444],[523,445]]]],
+  ['C',[432,433],[1135,101],.090,260,18,
+   [[574,448],[550,437],[520,432],[507,424],[502,415]],
+   [.968,[[1127,110],[1139,136],[1162,136],[1308,136],[1329,145],[1340,171],[1338,370],[1322,388],[1287,394],[1235,408]]]]
+ ],
+ 5:[
+  ['A',[423,88],[367,821],.106,266,24,
+   [[658,182],[643,205],[620,220],[618,252],[606,283],[588,283],[544,244],[490,197],[446,156],[433,147]],
+   [.905,[[372,769],[391,739],[421,714],[502,644],[578,576],[598,554],[620,575],[620,611]]]],
+  ['B',[1297,821],[1244,88],.104,268,24,
+   [[1023,606],[1054,592],[1081,571],[1102,591],[1156,636],[1231,702],[1268,734],[1277,743]],
+   [.923,[[1249,123],[1225,145],[1184,182],[1137,223],[1087,269],[1055,302],[1034,324],[1002,345],[978,367],[965,394]]]]
+ ]
+
+};
+const makeRunways=stage=>maps[stage].map(([id,start,finish,lineFraction,approachLength,width,queue,[at,exit]])=>{
+ const [from,to]=photo([start,finish]),taxi=photo(queue),vec=sub(to,from),length=hypot(vec),unit=sc(vec,1/length),normal=[-unit[1],unit[0]];
+ const info={id,from,to,vec,length,unit,normal,width,lineFraction,approachLength,heading:Math.atan2(unit[1],unit[0]),taxi,taxiMetric:metric(taxi),taxiHold:taxi.at(-1),apron:taxi[0]};
+ const points=[on(info,at),...photo(exit)];
+ info.arrivalApron=points.at(-1);info.exits=[{at,points,metric:metric(points)}];
+ info.approachFrom=add(from,sc(unit,-approachLength));info.touch=on(info,.095);info.linePoint=on(info,lineFraction);
+ return info;
+});
+// Apron connectors follow the airport image's service corridors, not a straight
+// teleport across the map. Route choice is fixed, including the jumbo-safe exit.
+const connectors={
+ 1:{A:['A',[[912,525],[838,525]]]},
+ 2:{A:['B',[[1032,582],[1078,556],[1108,521],[1100,483]]],
+    B:['B',[[1113,429],[1108,450]]]},
+ 3:{A:['C',[[1015,621],[1045,644]]],B:['A',[[862,364],[847,337],[817,290],[779,260]]],
+    C:['C',[[1238,645],[1170,650]]]},
+ 4:{A:['B',[[1201,417],[1243,419]]],B:['C',[[549,446]]],Bjumbo:['A',[[500,447],[482,452]]],
+    C:['B',[[1251,410]]]},
+ 5:{A:['A',[[583,586],[550,541],[550,467],[557,412],[582,373],[601,325],[605,260],[618,234],[639,205]]],
+    B:['B',[[1003,408],[1043,437],[1060,473],[1078,514],[1075,552],[1053,587]]]}
+};
+function yardLink(p,r){
+ const stage=connectors[STAGE],route=stage[p.rwy+'jumbo']&&AIR[p.type].grade==='점보'?stage[p.rwy+'jumbo']:stage[p.rwy];
+ const [to,wps]=route??[r.id,[]],q=get(to);
+ return {rwy:q.id,origin:r.id,metric:metric([r.arrivalApron,...photo(wps),q.apron])};
+}
+function holdingTrack(r){
+ const a=on(r,.24),cx=C(a[0]-r.normal[0]*72,104,WIDTH-104),cy=C(a[1]-r.normal[1]*72,94,HEIGHT-94);
+ const pts=Array.from({length:49},(_,i)=>{
+  const t=i*Math.PI/24;
+  return add([cx,cy],add(sc(r.unit,-84*Math.cos(t)),sc(r.normal,49*Math.sin(t))));
+ });
+ return {start:pts[0],heading:Math.atan2(pts[1][1]-pts[0][1],pts[1][0]-pts[0][0]),metric:metric(pts)};
+}
+const crosses=[];
+let RUNWAYS=[],CROSSING=null;
+function configureStage(stage){
+ if(![1,2,3,4,5].includes(stage))throw new RangeError('Unknown stage');
+ STAGE=stage;RUNWAYS=makeRunways(stage);crosses.length=0;
+ for(let i=0;i<RUNWAYS.length;i++)for(let j=i+1;j<RUNWAYS.length;j++){
+ const a=RUNWAYS[i],b=RUNWAYS[j],delta=sub(b.from,a.from),den=cross(a.vec,b.vec);
+ if(Math.abs(den)<1e-6)continue;
+ const u=cross(delta,b.vec)/den,v=cross(delta,a.vec)/den;
+ if(u>0&&u<1&&v>0&&v<1)crosses.push({a:a.id,b:b.id,u,v,point:on(a,u)});
+}
+ CROSSING=crosses[0]?.point??null;
+}
+configureStage(STAGE);
+const get=id=>RUNWAYS.find(r=>r.id===id)??RUNWAYS[0];
+const approachSeconds=type=>AIR[type].approach*APPROACH_SCALE;
+function weekKey(ms=Date.now()){
+ const k=new Date(ms+9*3600000);k.setUTCHours(0,0,0,0);k.setUTCDate(k.getUTCDate()+4-(k.getUTCDay()||7));
+ const y=k.getUTCFullYear(),w=Math.ceil(((k-Date.UTC(y,0,1))/86400000+1)/7);
+ return y+'-W'+String(w).padStart(2,'0');
+}
+function schedule(week){
+ let h=2166136261;for(const c of VERSION+':'+week)h=Math.imul(h^c.charCodeAt(0),16777619);
+ const rng=()=>{let t=h=h+0x6D2B79F5|0;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};
+ const xs=[{kind:'out',type:0,rwy:'A',when:2*FPS},{kind:'in',type:0,rwy:'A',when:6*FPS},{kind:'out',type:1,rwy:RUNWAYS[1]?.id??'A',when:20*FPS}];
+ let last=6+approachSeconds(0),out=20,t=24,n=0,arr=0,dep=0;
+ const advanced=STAGE>=4,showcase=[6,7,2,3,8,4,5];
+ while(t<173){
+  const slot=n++,kind=slot%2?'out':'in',pick=rng();
+  const type=advanced?(showcase[slot]??[0,1,2,3,4,5,6,7,8][Math.floor(pick*9)]):(t<54?Math.floor(pick*2):Math.floor(pick*4));
+  const a=AIR[type];
+  let runwayIdx=((kind==='in'?arr++:dep++)+1)%RUNWAYS.length;
+  if(STAGE===4&&a.grade==='점보'&&runwayIdx===2)runwayIdx=slot%2;
+  const rwy=RUNWAYS[runwayIdx].id;
+  if(kind==='in'){
+   last=Math.max(t+a.approach,last+(advanced?9:8.4));
+   if(last<177)xs.push({kind,type,rwy,when:Math.round((last-approachSeconds(type))*FPS)});
+  }else{
+   out=Math.max(t,out+(STAGE===5?4.9:5.7));
+   if(out<172)xs.push({kind,type,rwy,when:Math.round(out*FPS)});
+  }
+  const phase=t<45?0:t<100?1:t<144?2:3;
+  const gap=[10.6,8.4,6.1,4.5][phase]-(STAGE-1)*.24-(STAGE===5&&phase>0?.70:0);
+  const burst=phase>=2&&kind==='in'?.75:0;
+  t+=Math.max(3.15,gap-burst)+rng()*(phase>1?1.75:2.45);
+ }
+ return xs.sort((a,b)=>a.when-b.when).map((x,id)=>({...x,id:id+1}));
+}
+const GAP=49,ON_PAVEMENT=['take','land','lined'];
+const qualified=p=>ON_PAVEMENT.includes(p.state)||(p.state==='lineup'&&p.pavement)||(p.state==='exit'&&p.pavement);
+const mov=(a,b,s)=>a+Math.sign(b-a)*Math.min(s,Math.abs(a-b));
+function cubic(p,a,b,c,d,t){
+ const v=1-t,point=add(add(sc(a,v*v*v),sc(b,3*v*v*t)),add(sc(c,3*v*t*t),sc(d,t*t*t)));
+ const heading=add(add(sc(sub(b,a),v*v),sc(sub(c,b),2*v*t)),sc(sub(d,c),t*t));
+ [p.x,p.y]=point;p.angle=Math.atan2(heading[1],heading[0]);
+}
+function onLane(p,r,f){[p.x,p.y]=on(r,f);p.angle=r.heading;p.s=f;}
+function runwayDistance(p,r){const d=sub([p.x,p.y],r.from);return {dist:Math.abs(cross(d,r.unit)),f:(d[0]*r.unit[0]+d[1]*r.unit[1])/r.length};}
+function angles(a,b,s){let d=(b-a+Math.PI*3)%(2*Math.PI)-Math.PI;return a+Math.sign(d)*Math.min(Math.abs(d),s);}
+function canOperate(p){return ['join','taxi','hold','lineup','lined','approach','around','aroundQueued','returning','unload','boarding','apronTaxi'].includes(p.state);}
+const takeEnd=(p,r)=>Math.min(.97,Math.max(AIR[p.type].rotateAt,r.lineFraction+.23));
+const takeTime=(p,r)=>r.lineFraction>.5?AIR[p.type].take*.82:AIR[p.type].take;
+const rollout=(u)=>1-(1-u)**1.7;
+const invLand=x=>1-(1-C(x))**(1/1.7);
+const invTake=x=>C(x)**(1/1.65);
+const crossBuffer=.93;
+function getExit(p,r,v){const need=AIR[p.type].rotateAt-.12+(v-1)*.17;return r.exits.find(x=>x.at>=need)??r.exits.at(-1);}
+function runwaySeconds(p){const r=get(p.rwy);return p.kind==='out'?takeTime(p,r):AIR[p.type].land*(.88+SPEEDS[p.speedMode??1]*.12)+1.67;}
+function touchdownSlot(p,r,g,v=1){const end=getExit(p,r,v).at;return g>end?Infinity:invLand((g-.095)/(end-.095))*AIR[p.type].land*(.88+v*.12);}
+class Sim{
+ constructor(week){
+  this.week=week;this.plan=schedule(week);this.tick=0;this.air=[];this.log=[];this.events=[];this.clear=0;this.departures=0;this.arrivals=0;this.penalty=0;this.points=0;this.complaints=0;this.next=0;this.done='';this.risk=0;
+  this.queueCounter=0;this.inboundCounter=0;this.riskRunways=new Set();this.riskByRunway={A:0,B:0};this.crossingRisk=0;this.activeCrossings=new Map();
+ }
+ get score(){return Math.max(0,this.points-this.penalty+(this.done==='success'?500:0));}
+ set(p,state,duration=0){p.state=state;p.at=this.tick;p.until=this.tick+Math.round(duration*FPS);}
+ say(p,text,kind,voice=null){this.events.push({id:p.id,text,kind,voice});}
+ complaint(p,text,source){
+  if(p.lastComplaintAt!=null&&this.tick-p.lastComplaintAt<12*FPS)return;
+  p.lastComplaintAt=this.tick;this.complaints++;this.say(p,'승객 불만 · '+text,'complaint','complaint');
+  if(source==='air')p.airComplaint=true;
+ }
+ approach(p,seconds){
+  const r=get(p.rwy);this.set(p,'approach');[p.x,p.y]=r.approachFrom;p.alt=62;p.rate=1;p.speedMode=1;p.approachTime=seconds;p.travel=seconds;p.angle=r.heading;
+ }
+ command(id,action){
+  if(this.done||this.log.length>=360)return false;
+  const p=this.air.find(p=>p.id===id);if(!p)return false;
+  if((action==='lineup'||action==='take')&&p.state==='hold'){
+   p.direct=action==='take';this.set(p,'lineup',1.4);
+   this.say(p,p.direct?'활주로 진입 후 이륙을 허가합니다.':'활주로 진입 후 대기하세요.','radio',p.direct?'take':'lineup');
+  }else if(action==='take'&&p.state==='lined'){this.set(p,'take',takeTime(p,get(p.rwy)));this.say(p,'이륙을 허가합니다.','radio','take');}
+  else if(action==='around'&&p.state==='approach'&&this.eta(p)>4){
+   const r=get(p.rwy),hold=holdingTrack(r),from=[p.x,p.y],unit=[Math.cos(p.angle),Math.sin(p.angle)],toward=[Math.cos(hold.heading),Math.sin(hold.heading)];
+   const leg=Math.max(3,Math.min(6,hypot(sub(hold.start,from))/70));
+   p.orbits=(p.orbits||0)+1;p.holdSince=this.tick;p.holdEntry={from,b:add(from,sc(unit,40)),c:add(hold.start,sc(toward,-30)),to:hold.start,alt:p.alt,ticks:Math.round(leg*FPS)};
+   p.holdTrack=hold.metric;p.holdDistance=0;p.returnCheck=this.tick;
+   this.set(p,'around');this.say(p,'복행하세요. 착륙 허가를 기다리세요.','radio','around');if(p.orbits>1)this.complaint(p,'또 선회하나요? 언제 착륙하나요?','air');
+  }else if(action==='land'&&p.state==='around'){
+   this.set(p,'aroundQueued');p.landClearAt=this.tick;
+   this.say(p,'착륙을 허가합니다. 안전한 간격에 다시 접근하세요.','radio','landClear');
+  }else if(p.state==='approach'&&this.eta(p)>4&&['slow','normal','fast'].includes(action)){
+   const n=['slow','normal','fast'].indexOf(action);if(p.speedMode===n)return false;
+   p.speedMode=n;this.say(p,['감속합니다.','정상 속도로 복귀합니다.','가속합니다.'][n],'radio','speed');
+  }else return false;
+  this.log.push([this.tick,id,action]);return true;
+ }
+ eta(p){
+  if(p.state!=='approach')return Math.max(0,(p.until-this.tick)/FPS);
+  const target=SPEEDS[p.speedMode],delta=target-p.rate,t=Math.abs(delta)/SPEED_RESPONSE,reach=(p.rate+target)*t/2;
+  if(p.travel<=reach&&t>0){const a=Math.sign(delta)*SPEED_RESPONSE;return 2*p.travel/(p.rate+Math.sqrt(Math.max(0,p.rate*p.rate+2*a*p.travel)));}
+  return t+Math.max(0,p.travel-reach)/target;
+ }
+ credit(p,text){
+  const departure=p.kind==='out',flag=departure?'departureCredited':'arrivalCredited';if(p[flag])return false;
+  p[flag]=true;this.clear++;if(departure)this.departures++;else this.arrivals++;
+  this.points+=AIR[p.type].points;this.say(p,text,'good',departure?'thanks':'land');return true;
+ }
+ connectApproach(p,r){
+  const from=[p.x,p.y],entry=r.approachFrom,rejoin=14*APPROACH_SCALE;
+  const leg=Math.max(4.2,Math.min(8,hypot(sub(from,entry))/68));
+  const candidate=this.tick+(leg+rejoin)*FPS;
+  const due=o=>o.state==='approach'?this.eta(o):o.state==='returning'?this.eta(o)+o.returnSeconds:Infinity;
+  const near=this.air.some(o=>o!==p&&o.rwy===p.rwy&&Math.abs(this.tick+due(o)*FPS-candidate)<8.8*FPS)
+   ||this.plan.slice(this.next).some(o=>o.kind==='in'&&o.rwy===p.rwy&&Math.abs(o.when+approachSeconds(o.type)*FPS-candidate)<8.8*FPS);
+  if(near)return;
+  for(const cross of crosses.filter(c=>c.a===p.rwy||c.b===p.rwy)){
+   const other=cross.a===p.rwy?cross.b:cross.a, ownG=cross.a===p.rwy?cross.u:cross.v, otherG=cross.a===p.rwy?cross.v:cross.u;
+   const own=leg+rejoin+touchdownSlot(p,r,ownG);
+   if(!Number.isFinite(own))continue;
+   if(this.air.some(o=>o.rwy===other&&Math.abs(this.crossingETA(o,otherG)-own)<3.2)
+     ||this.plan.slice(this.next).some(o=>o.kind==='in'&&o.rwy===other&&Math.abs((o.when-this.tick)/FPS+approachSeconds(o.type)+touchdownSlot(o,get(other),otherG)-own)<3.2))return;
+  }
+  // Waiting permissions are queued in order for each runway.
+  if(this.air.some(o=>o!==p&&o.rwy===p.rwy&&o.state==='aroundQueued'&&(o.landClearAt<p.landClearAt||(o.landClearAt===p.landClearAt&&o.id<p.id))))return;
+  const dir=[Math.cos(p.angle),Math.sin(p.angle)];
+  p.returnLeg={from,b:add(from,sc(dir,Math.min(86,leg*14))),c:add(entry,sc(r.unit,-64)),to:entry,alt:p.alt};
+  p.returnSeconds=rejoin;this.set(p,'returning',leg);
+ }
+ holdFlight(p,r){
+  const prior=p.angle,elapsed=this.tick-p.holdSince,e=p.holdEntry;
+  if(elapsed<=e.ticks){
+   const t=C(elapsed/e.ticks);cubic(p,e.from,e.b,e.c,e.to,t);p.alt=M(e.alt,84,t);
+  }else{
+   p.holdDistance=(p.holdDistance+p.holdTrack.length/(18*FPS))%p.holdTrack.length;
+   path(p,p.holdTrack,p.holdDistance);p.alt=84;
+  }
+  p.angle=angles(prior,p.angle,3.1/FPS);
+  if(!p.airComplaint&&elapsed>=13*FPS)this.complaint(p,'선회가 길어져 승객이 착륙 시간을 묻고 있습니다.','air');
+  if(p.state==='aroundQueued'&&elapsed>=e.ticks&&this.tick>=p.returnCheck){
+   p.returnCheck=this.tick+Math.round(.8*FPS);this.connectApproach(p,r);
+  }
+ }
+ turnaround(p,r,u){
+  if(p.state==='unload'){
+   if(this.tick>=p.until){this.set(p,'boarding',5.2+AIR[p.type].r*.25);this.say(p,'승객 탑승을 시작합니다.','radio','boarding');}
+  }else if(p.state==='boarding'){
+   if(this.tick>=p.until){
+    p.apronLink=yardLink(p,r);p.apronDistance=0;p.apronSince=this.tick;p.kind='out';p.waitAt=undefined;p.warned=false;p.debits=0;
+    this.set(p,'apronTaxi');this.say(p,'탑승을 마쳤습니다. 출발 대기선으로 이동합니다.','radio','taxiOut');
+   }
+  }else{
+   const link=p.apronLink,route=link.metric,dest=get(link.rwy);
+   const canMerge=!this.air.some(o=>o!==p&&o.rwy===dest.id&&['join','taxi','hold'].includes(o.state)&&o.q<GAP);
+   let max=canMerge?route.length:Math.max(0,route.length-24);
+   for(const lead of this.air){
+    if(lead===p||lead.state!=='apronTaxi'||lead.apronLink.origin!==link.origin||lead.apronLink.rwy!==link.rwy)continue;
+    if(lead.apronSince<p.apronSince||(lead.apronSince===p.apronSince&&lead.id<p.id))max=Math.min(max,Math.max(0,lead.apronDistance-42));
+   }
+   const prior=p.angle;
+   p.apronDistance=mov(p.apronDistance,Math.max(p.apronDistance,max),47/FPS);
+   path(p,route,p.apronDistance);p.angle=angles(prior,p.angle,3.8/FPS);
+   if(canMerge&&p.apronDistance>=route.length-.001){
+    p.rwy=dest.id;p.q=0;p.queueOrder=++this.queueCounter;this.set(p,'taxi');
+   }
+  }
+ }
+ taxiQueue(r){
+  let leader=Infinity;
+  for(const p of this.air.filter(p=>p.rwy===r.id&&['join','taxi','hold'].includes(p.state)).sort((a,b)=>(a.queueOrder??a.id)-(b.queueOrder??b.id))){
+   const target=Math.min(r.taxiMetric.length,leader-GAP);
+   p.q=mov(p.q,Math.max(p.q,target),59/FPS);leader=p.q;
+   const lastAngle=p.angle;path(p,r.taxiMetric,p.q);
+   p.angle=angles(lastAngle,p.angle,3.5/FPS);
+   if(p.state==='join'&&p.q>=0)this.set(p,'taxi');
+   if(p.state==='taxi'&&p.q>=r.taxiMetric.length-.001){this.set(p,'hold');p.waitAt=this.tick;}
+  }
+ }
+ warnFor(planes,level,crossing=false){
+  this.risk=Math.max(this.risk,level);if(crossing)this.crossingRisk=Math.max(this.crossingRisk,level);
+  for(const p of planes){this.riskRunways.add(p.rwy);this.riskByRunway[p.rwy]=Math.max(this.riskByRunway[p.rwy],level);}
+ }
+ crossingETA(p,g=crosses.find(c=>c.a===p.rwy||c.b===p.rwy)?.[crosses.find(c=>c.a===p.rwy||c.b===p.rwy)?.a===p.rwy?'u':'v']){
+  const r=get(p.rwy),t=(this.tick-p.at)/FPS;
+  if(!Number.isFinite(g))return Infinity;
+  if(p.state==='returning')return this.eta(p)+p.returnSeconds+touchdownSlot(p,r,g);
+  if(p.state==='approach')return this.eta(p)+touchdownSlot(p,r,g,SPEEDS[p.speedMode]);
+  if(p.state==='land')return g>p.exit.at?Infinity:invLand((g-.095)/(p.exit.at-.095))*((p.until-p.at)/FPS)-t;
+  if(g<r.lineFraction||g>takeEnd(p,r))return Infinity;
+  const time=invTake((g-r.lineFraction)/(takeEnd(p,r)-r.lineFraction))*takeTime(p,r);
+  if(p.state==='take')return time-t;
+  if(p.state==='lineup'&&p.direct)return this.eta(p)+time;
+  return Infinity;
+ }
+ advance(){
+  if(this.done)return;
+  this.tick++;this.events.length=0;
+  while(this.plan[this.next]?.when<=this.tick){
+   const row=this.plan[this.next++],r=get(row.rwy),[x,y]=r.apron;
+   const p={...row,rwy:r.id,x,y,alt:0,angle:r.taxiMetric.parts[0].angle};
+   if(row.kind==='out'){
+    const tail=Math.min(Infinity,...this.air.filter(o=>o.rwy===r.id&&['join','taxi','hold'].includes(o.state)).map(o=>o.q));
+    p.q=Math.min(-22,tail-GAP);p.queueOrder=++this.queueCounter;this.set(p,'join');
+   }else this.approach(p,approachSeconds(p.type));
+   this.air.push(p);
+  }
+  for(const r of RUNWAYS)this.taxiQueue(r);
+  for(const p of this.air){
+   const a=AIR[p.type],r=get(p.rwy),u=C((this.tick-p.at)/Math.max(1,p.until-p.at));
+   p.prev=[p.x,p.y];
+   if(p.state==='approach'){
+    p.rate=mov(p.rate,SPEEDS[p.speedMode],SPEED_RESPONSE/FPS);p.travel=Math.max(0,p.travel-p.rate/FPS);
+    const f=1-p.travel/p.approachTime;[p.x,p.y]=[M(r.approachFrom[0],r.touch[0],f),M(r.approachFrom[1],r.touch[1],f)];p.alt=62*(1-f)**1.12;
+    if(p.travel<=1e-6){
+     p.exit=getExit(p,r,p.rate);
+     this.set(p,'land',a.land*(.88+p.rate*.12));p.alt=0;p.touchAt=this.tick;
+    }
+   }else if(p.state==='land'){
+    onLane(p,r,M(.095,p.exit.at,rollout(u)));
+    if(this.tick>=p.until)this.set(p,'exit',1.67);
+   }else if(p.state==='exit'){
+    const [a,b,c]=p.exit.points;
+    const toward=sub(p.exit.points[3],c);cubic(p,a,b,add(c,sc(toward,-Math.min(18,hypot(toward)*.55)/hypot(toward))),c,u);
+    p.pavement=runwayDistance(p,r).dist<r.width/2+6;
+    if(this.tick>=p.until){p.taxiIn=metric(p.exit.points.slice(2));p.taxiInDistance=0;p.inboundOrder=++this.inboundCounter;this.set(p,'taxiin',p.taxiIn.length/64);}
+   }else if(p.state==='lineup'){
+    const a=r.taxiHold,d=r.linePoint,n=sub(a,r.taxi.at(-2));
+    const b=add(a,sc(n,Math.min(24,hypot(sub(d,a))*.5)/hypot(n))),c=add(d,sc(r.unit,-16));
+    cubic(p,a,b,c,d,u);
+    p.pavement=runwayDistance(p,r).dist<r.width/2+6;
+    if(this.tick>=p.until){if(p.direct)this.set(p,'take',takeTime(p,r));else this.set(p,'lined');}
+   }else if(p.state==='lined'){
+    onLane(p,r,r.lineFraction);
+   }else if(p.state==='take'){
+    onLane(p,r,M(r.lineFraction,takeEnd(p,r),u**1.65));
+    if(this.tick>=p.until){this.set(p,'climb',3.1);p.rotateAt=this.tick;this.credit(p,'서광 타워, 사랑합니다!');}
+   }else if(p.state==='taxiin'){
+    let safeEnd=p.taxiIn.length;
+    for(const lead of this.air){
+     if(lead===p||lead.rwy!==p.rwy)continue;
+     if(['unload','boarding'].includes(lead.state)||(lead.state==='apronTaxi'&&lead.apronDistance<42))safeEnd=Math.min(safeEnd,p.taxiIn.length-45);
+     else if(lead.state==='taxiin'&&lead.inboundOrder<p.inboundOrder)safeEnd=Math.min(safeEnd,lead.taxiInDistance-45);
+    }
+    p.taxiInDistance=mov(p.taxiInDistance,Math.max(p.taxiInDistance,safeEnd),64/FPS);
+    const old=p.angle;path(p,p.taxiIn,p.taxiInDistance);p.angle=angles(old,p.angle,4.2/FPS);
+    if(p.taxiInDistance>=p.taxiIn.length-.001){
+     this.credit(p,'주기장에 도착했습니다. 하기를 시작합니다.');
+     this.set(p,'unload',3.8+a.r*.18);this.say(p,'승객이 내리고 있습니다.','radio','unload');
+    }
+   }else if(['unload','boarding','apronTaxi'].includes(p.state)){
+    this.turnaround(p,r,u);
+   }else if(p.state==='climb'){
+    onLane(p,r,takeEnd(p,r)+u*.47);p.alt=68*Math.sin(u*Math.PI/2);
+    if(this.tick>=p.until)p.state='gone';
+   }else if(p.state==='around'||p.state==='aroundQueued'){
+    this.holdFlight(p,r);
+   }else if(p.state==='returning'){
+    const leg=p.returnLeg,prior=p.angle;cubic(p,leg.from,leg.b,leg.c,leg.to,u);
+    p.angle=angles(prior,p.angle,3.8/FPS);p.alt=M(leg.alt,62,u);
+    if(this.tick>=p.until){this.approach(p,p.returnSeconds);this.say(p,'다시 최종 접근합니다.','radio','reapproach');}
+   }
+   if(['hold','lineup','lined'].includes(p.state)&&p.waitAt!==undefined){
+    const wait=(this.tick-p.waitAt)/FPS;
+    if(!p.warned&&wait>=a.wait*.7){p.warned=true;this.complaint(p,'출발이 늦어지고 있어요. 언제 이륙하나요?','ground');}
+    const n=Math.max(0,Math.floor((wait-a.wait)/5));if(n>(p.debits||0)){this.penalty+=30;p.debits=n;}
+   }
+  }
+  this.risk=0;this.riskRunways.clear();this.riskByRunway.A=0;this.riskByRunway.B=0;this.riskByRunway.C=0;this.crossingRisk=0;this.activeCrossings.clear();
+  const surface=this.air.filter(qualified);
+  for(let i=0;i<surface.length;i++)for(let j=0;j<i;j++){
+   const a=surface[i],b=surface[j],d=Math.hypot(a.x-b.x,a.y-b.y),rr=AIR[a.type].r+AIR[b.type].r;
+   if(d<rr){this.done='crash';this.crash=[(a.x+b.x)/2,(a.y+b.y)/2];this.collisionRunways=[...new Set([a.rwy,b.rwy])];}
+   if(d<rr*2.3)this.warnFor([a,b],2,crosses.some(c=>[c.a,c.b].includes(a.rwy)&&[c.a,c.b].includes(b.rwy)&&a.rwy!==b.rwy));
+  }
+  for(const r of RUNWAYS){
+   const active=surface.filter(p=>p.rwy===r.id),due=this.air.filter(p=>p.state==='approach'&&p.rwy===r.id).sort((a,b)=>this.eta(a)-this.eta(b));
+   if(active.length&&due.length&&this.eta(due[0])<6)this.warnFor([active[0],due[0]],this.eta(due[0])<3?2:1);
+   for(let i=1;i<due.length;i++)if(this.eta(due[i])-this.eta(due[i-1])<6)this.warnFor([due[i-1],due[i]],this.eta(due[i])-this.eta(due[i-1])<3.5?2:1);
+  }
+  for(const {a,b,u,v,point} of crosses){
+   const times=this.air.filter(p=>p.rwy===a||p.rwy===b).map(p=>[p,this.crossingETA(p,p.rwy===a?u:v)]).filter(([,t])=>t>=-crossBuffer&&t<=8);
+   for(let i=0;i<times.length;i++)for(let j=0;j<i;j++){
+    const [p,x]=times[i],[q,y]=times[j];if(p.rwy===q.rwy||Math.abs(x-y)>2*crossBuffer)continue;
+    const level=Math.min(x,y)<3.25?2:1;this.warnFor([p,q],level,true);this.activeCrossings.set(point,Math.max(level,this.activeCrossings.get(point)||0));
+   }
+  }
+  if(this.risk>=2&&this.lastRisk!==2)this.say(surface[0]||this.air.find(p=>p.state==='approach')||{id:-1},this.crossingRisk?'교차점 충돌 경보!':'트래픽 경보! 간격 주의!','warn','warning');
+  this.lastRisk=this.risk;
+  this.air=this.air.filter(p=>p.state!=='gone');
+  if(this.tick>=END&&!this.done)this.done='success';
+ }
+}
+function replay(week,log){
+ if(!Array.isArray(log)||log.length>360)return null;
+ const sim=new Sim(week);for(const row of log){
+  if(!Array.isArray(row)||row.length!==3||!Number.isInteger(row[0])||row[0]<sim.tick||row[0]>=END||!Number.isInteger(row[1])||!['lineup','take','around','slow','normal','fast','land'].includes(row[2]))return null;
+  while(sim.tick<row[0]&&!sim.done)sim.advance();
+  if(!sim.command(row[1],row[2]))return null;
+ }
+ while(!sim.done)sim.advance();return sim;
+}
+function nickname(v){
+ if(typeof v!=='string')return null;
+ const s=v.normalize('NFKC').trim();if(!/^(?:[가-힣A-Za-z0-9]){2,10}$/.test(s)||/^[0-9]+$/.test(s))return null;
+ if(/시발|씨발|ㅅㅂ|병신|새끼|좆|개새|꺼져|fuck|shit|bitch|asshole|admin|관리자/i.test(s))return null;return s;
+}
+
+const {render}=(()=>{
+
+const W=WIDTH,H=HEIGHT,TAU=Math.PI*2;
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const surface=typeof OffscreenCanvas==='function'?new OffscreenCanvas(W*1.5,H*1.5):document.createElement('canvas');
+surface.width=W*1.5;surface.height=H*1.5;
+const bg=surface.getContext('2d');let painted=false,oldTerrain=null;
+const begin=(c,ps,close=false)=>{c.beginPath();ps.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));if(close)c.closePath();};
+const stroke=(c,ps,w,col)=>{begin(c,ps);c.lineWidth=w;c.strokeStyle=col;c.stroke();};
+const polygon=(c,ps,col)=>{begin(c,ps,true);c.fillStyle=col;c.fill();};
+const rect=(c,x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h);};
+const oval=(c,x,y,rx,ry,col)=>{if(rx<=0||ry<=0)return;c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fillStyle=col;c.fill();};
+const rotate=(c,x,y,a,fn)=>{c.save();c.translate(x,y);c.rotate(a);fn();c.restore();};
+const text=(c,s,x,y,size,col='#e6e5d8',weight=650)=>{c.font=(weight>=650?'bold ':'')+size+'px "Noto Sans CJK KR", "Apple SD Gothic Neo", "Malgun Gothic", Arial, sans-serif';c.fillStyle=col;c.fillText(s,x,y);};
+function runwayLocal(c,r,fn){rotate(c,...r.from,r.heading,()=>fn(r.length,r.width));}
+function paintMap(img){
+ const c=bg;c.setTransform(surface.width/W,0,0,surface.height/H,0,0);
+ if(img&&(img.complete??true)&&(img.naturalWidth??img.width)>0){c.drawImage(img,0,0,W,H);}
+ else rect(c,0,0,W,H,'#1a2925');
+}
+const names={join:'지상이동 요청',approach:'착륙 접근',taxi:'유도로 이동',hold:'대기선 정지',lineup:'정대 중',lined:'이륙 허가 대기',ready:'정대 완료',take:'이륙 활주',takeoff:'이륙 활주',climb:'상승',land:'접지',exit:'유도로 이탈',taxiin:'유도로 이탈',around:'선회 · 착륙 허가 대기',aroundQueued:'착륙 허가됨 · 안전 간격 대기',returning:'재접근',unload:'승객 하차',boarding:'승객 탑승',apronTaxi:'재출발 유도'};
+const metallic=(c,y,h,base='#ecf5f6',shade='#87979f')=>{
+ const g=c.createLinearGradient(0,y-h,0,y+h);
+ g.addColorStop(0,shade);g.addColorStop(.28,base);g.addColorStop(.56,'#f3f8f7');g.addColorStop(1,shade);return g;
+};
+// x points toward the nose; draw each family with its own airframe geometry.
+const profiles=[
+ [21,3.05,16,.47,'tail',2], [22.5,2.8,16.5,.54,'tail',2],
+ [28,3.75,24,.67,'blue',2], [27.5,3.5,23,.70,'gold',2],
+ [33,4.25,26,.66,'hump',4], [34.5,5.1,29,.59,'double',4],
+ [18,2.7,14,.15,'prop',2], [20,2.65,15.2,.48,'charter',2],
+ [17,2.25,14.5,.76,'business',2]
+];
+function fuselage(c,L,B,fill){
+ c.beginPath();c.moveTo(L,0);
+ c.bezierCurveTo(L-1,-B*.72,L*.85,-B,L*.62,-B);
+ c.lineTo(-L*.56,-B);c.quadraticCurveTo(-L*.83,-B*.73,-L,0);
+ c.quadraticCurveTo(-L*.83,B*.73,-L*.56,B);c.lineTo(L*.62,B);
+ c.bezierCurveTo(L*.85,B,L-1,B*.72,L,0);c.fillStyle=fill;c.fill();
+}
+function wing(c,L,S,K,side,fill){
+ const y=q=>q*side;
+ c.beginPath();c.moveTo(L*.24,0);c.quadraticCurveTo(-L*K*.35,y(S*.67),-L*K,y(S-1.5));c.lineTo(-L*(K+.08),y(S));
+ c.quadraticCurveTo(-L*(K-.015),y(S*.6),-L*.28,y(S*.20));c.lineTo(-L*.27,0);c.fillStyle=fill;c.fill();
+}
+function airframe(c,type,col,ghost=false){
+ const [L,B,S,K,kind,engines]=profiles[type],dark='#10222b',wingFill=ghost?dark:metallic(c,0,S,'#d4e2e9','#748a95');
+ for(const side of [-1,1]){
+  wing(c,L,S,K,side,wingFill);
+  polygon(c,[[-L*.62,0],[-L*.89,side*S*.37],[-L*.98,side*S*.39],[-L*.85,0]],wingFill);
+  const pods=kind==='business'?[[-L*.64,B+1.1,3.6,1.3]]:engines===4?[[L*.075,S*.37,4.6,2],[-L*.12,S*.64,4.2,1.8]]:[[L*.045,S*.33,kind==='prop'?3.2:4.2,1.65]];
+  for(const [x,y,w,h] of pods){oval(c,x,side*y,w,h,ghost?dark:col);if(!ghost){oval(c,x+w*.54,side*y,w*.23,h*.71,'#b6d3dc');if(kind==='prop'){oval(c,x+w*.95,side*y,1,4.5,'#dfe7e5a0');oval(c,x+w*.95,side*y,1.5,1.25,'#f3c465');}}}
+ }
+ fuselage(c,L,B,ghost?dark:metallic(c,0,B,'#faffff','#8d9eaa'));
+ if(ghost)return;
+ if(kind==='blue'||kind==='gold'){
+  polygon(c,[[L*.86,-B*.79],[L*.63,-B],[L*.05,-B*.91],[-L*.43,0],[L*.05,B*.91],[L*.63,B],[L*.86,B*.79]],col);
+ }
+ if(kind==='gold'||kind==='charter'||kind==='business'){
+  const trim=kind==='gold'?'#f2c96d':col;
+  for(const side of [-1,1])stroke(c,[[L*.66,side*B*.75],[L*.08,side*B*.8],[-L*.65,side*B*.49]],kind==='gold'?.85:.6,trim);
+ }
+ polygon(c,[[-L*.47,0],[-L*.72,-B*.74],[-L*.88,-B*.48],[-L,0],[-L*.88,B*.48],[-L*.72,B*.74]],col);
+ if(kind==='hump')oval(c,L*.42,0,L*.29,B*.60,'#f5fbfc'); // short forward upper deck
+ if(kind==='double')for(const side of [-1,1])stroke(c,[[-L*.40,side*B*.70],[L*.55,side*B*.70]],.5,'#77909d');
+ const cockpitX=L*.72;
+ polygon(c,[[cockpitX-1,-B*.60],[cockpitX+1,-B*.36],[cockpitX+2,0],[cockpitX+1,B*.36],[cockpitX-1,B*.60],[cockpitX-.6,0]],'#183039');
+ for(const side of [-1,1]){
+  stroke(c,[[-L*K,side*(S-1)],[-L*(K+.075),side*S]],1.05,col);
+  oval(c,-L*(K+.065),side*(S-.45),1.25,1.15,side<0?'#ff7d66':'#a0ffb7');
+ }
+}
+function plane(c,p,selected,phase){
+ const type=profiles[p.type]?p.type:0,alt=Math.max(0,Number(p.alt)||0),s=1+Math.min(.35,alt/180),L=profiles[type][0];
+ const ang=p.angle||0,col=AIR[type].color,dx=alt*.42,dy=alt*.54;
+ rotate(c,p.x+3+dx,p.y+3+dy,ang,()=>{c.globalAlpha=alt>20?.29:.51;c.scale(.93,.91);airframe(c,type,col,true);});
+ if(selected){c.beginPath();c.arc(p.x,p.y,(L+7)*s,0,TAU);c.lineWidth=2.1;c.strokeStyle='#caf5ff';c.shadowBlur=5;c.shadowColor='#0b6c8c';c.stroke();c.shadowBlur=0;}
+ rotate(c,p.x,p.y,ang,()=>{c.scale(s,s);airframe(c,type,col);
+  if((phase+(p.id??0)*3)%23<4){oval(c,-L*.3,0,2.0,2.0,'#fce1a999');oval(c,-L*.3,0,1,1,'#fff5cb');}
+ });
+}
+const displayable=p=>!['gone','parked'].includes(p.state);
+function bubble(c,x,y,s,active,radio=false,fs=13){
+ const sz=radio?Math.min(19,fs):fs;c.font='bold '+sz+'px "Noto Sans CJK KR", "Apple SD Gothic Neo", "Malgun Gothic", Arial, sans-serif';const w=c.measureText(s).width+14,h=sz+8;
+ const px=clamp(x-w/2,5,W-w-5),py=clamp(y,4,H-h-5);
+ c.beginPath();c.roundRect(px,py,w,h,4);c.fillStyle=radio==='complaint'?'#ffe2a3f7':radio?'#dbe7dce8':active?'#175667ef':'#142729d9';c.fill();
+ if(active){c.lineWidth=1;c.strokeStyle='#a4e8ee99';c.stroke();}
+ text(c,s,px+7,py+sz+1,sz,radio?'#142829':active?'#f8f5db':'#ffd28b',700);
+}
+function render(canvas,sim,selected=0,radio=new Map(),terrain=null){
+ if(!painted||terrain!==oldTerrain){paintMap(terrain);painted=true;oldTerrain=terrain;}
+ const c=canvas.getContext('2d');if(!c)return;
+ c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);c.drawImage(surface,0,0,W,H);
+ const phase=sim?.tick||0,risk=sim?.riskRunways,fs=clamp(10.7*W/(canvas.clientWidth||canvas.width),13,24);
+ if(sim&&RUNWAYS.length>1){
+  for(const r of RUNWAYS){
+   const x=r.from[0]+r.unit[0]*27+r.normal[0]*27,y=r.from[1]+r.unit[1]*27+r.normal[1]*27;
+   oval(c,x,y,10,10,'#121f23cc');text(c,r.id,x-4.5,y+4.7,13,'#f5df93');
+  }
+ }
+ if(risk?.size||sim?.risk){
+  const color=l=>l>=2?'#fa7847':'#f8d45c';
+  c.globalAlpha=.65+.24*Math.sin(phase*.20);
+  for(const r of RUNWAYS)if(risk?.has(r.id)||(!risk?.size&&sim?.risk)){
+   runwayLocal(c,r,(len,w)=>{c.lineWidth=1.8;c.strokeStyle=color(sim.riskByRunway?.[r.id]??sim.risk);c.strokeRect(-7,-w/2-3,len+14,w+6);});
+  }
+  for(const [point,level] of sim.activeCrossings??[]){c.beginPath();c.arc(...point,26,0,TAU);c.lineWidth=2.7;c.strokeStyle=color(level);c.stroke();}
+  c.globalAlpha=1;
+ }
+ const traffic=(sim?.air??[]).filter(displayable);
+ for(const p of traffic){
+  if(p.x<-45||p.x>W+45||p.y<-45||p.y>H+45)continue;
+  if(Number.isFinite(p.touchAt)&&p.touchAt>0&&phase-p.touchAt>=0&&phase-p.touchAt<27){
+   const t=(phase-p.touchAt)/27;
+   for(let q=0;q<5;q++){
+    const t2=clamp(t+q*.051),dx=-(8+q*3+21*t2)*Math.cos(p.angle),dy=-(8+q*3+21*t2)*Math.sin(p.angle);
+    oval(c,p.x+dx+q-2,p.y+dy+q*.8,1.9+5*t2,1.5+2*t2,'rgba(235,228,204,'+((1-t)*.29)+')');
+   }
+  }
+  plane(c,p,p.id===selected,phase);
+  const e=radio?.get?.(p.id);
+  if(e)bubble(c,p.x,p.y+22,typeof e==='string'?e:e.text??'',false,e.kind==='complaint'?'complaint':true,fs);
+ }
+ if(sim){
+  const tagged=traffic.filter(p=>p.x>=-7&&p.y>=-3&&p.x<=W+7&&p.y<=H+3).sort((a,b)=>Number(b.id===selected)-Number(a.id===selected));
+  const occupied=[];
+  for(const p of tagged){
+   if(!(p.id===selected||['approach','join','taxi','hold','lined','ready','lineup','around','aroundQueued','returning','unload','boarding','apronTaxi'].includes(p.state)))continue;
+   const eta=p.state==='approach'&&typeof sim.eta==='function'?' '+Math.ceil(sim.eta(p))+'초':'';
+   const py=[-36,-36-(fs+10),23,-36-(fs+10)*2,23+fs+10].map(offset=>clamp(p.y+offset,5,H-fs-10)).find(y=>!occupied.some(([px,py])=>Math.abs(p.x-px)<Math.max(145,fs*7.5)&&Math.abs(y-py)<fs+9));
+   if(py===undefined)continue;occupied.push([p.x,py]);
+   const name=fs>18?({join:'이동 요청',taxi:'유도로',hold:'대기',lined:'이륙 대기',approach:'접근'}[p.state]??names[p.state]):names[p.state];
+   bubble(c,p.x,py,'SG'+String(p.id).padStart(2,'0')+' · '+(p.rwy??'A')+' '+(name??'')+eta,p.id===selected,false,fs);
+  }
+ }
+ if(sim?.crash){const [x,y]=sim.crash;oval(c,x,y,13,13,'#c9633c65');c.beginPath();c.arc(x,y,23,0,TAU);c.strokeStyle='#ffd484';c.lineWidth=3;c.stroke();}
+}
+
+return {render};})();
+(()=>{
+
+const $=id=>document.getElementById(id),cv=$('airport'),ids=['cover','title','play','controls','results','board'];
+const publicRelease=new URL(location.href).pathname.endsWith('/sta/')||new URL(location.href).pathname.endsWith('/sta/index.html');
+const ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdGpyZXViYXJta2xja2poZWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxMzk5NjMsImV4cCI6MjEwOTcxNTk2M30.tm-tMip7NkXPCJ7JZ9D95CkOjTGgtT75UaR9zZ53pKw';
+const API='https://tstjreubarmklckjhelv.supabase.co/functions/v1/sta-campaign-v2';
+let device='',pendingShare=null,starting=false;
+try{device=localStorage.getItem('sta-campaign-device-v2')||globalThis.crypto?.randomUUID?.()||'';if(device)localStorage.setItem('sta-campaign-device-v2',device);}catch{}
+async function rankRequest(action,body,wait=6000){
+ const r=await fetch(API+'?action='+action,{method:body?'POST':'GET',cache:'no-store',signal:AbortSignal.timeout(wait),headers:{apikey:ANON,Authorization:'Bearer '+ANON,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
+ if(!r.ok)throw Error(String(r.status));
+ return r.json();
+}
+const recordKey=()=>'sta-aerodrome-stage'+STAGE+(publicRelease?'-public-v2':'-review-v4');
+let sim=null,which='cover',previousView='title',selected=0,raf=0,last=0,lag=0,paused=false,muted=false,actx,flightsSignature='',before=new Map(),hudLast=0;
+const radio=new Map();const time=v=>Math.floor(v/60)+':'+String(v%60).padStart(2,'0');
+const weekLabel=w=>w.replace('-W','년 ')+(publicRelease?'주차':'주차 · 검수판');
+const lerp=(x,y,u)=>x+(y-x)*u;
+let terrain=null;
+const mapsReady=new Map();
+const mapNames=['강변 공항','교차 활주로','복합 공항','창이국제공항','인천국제공항'];
+const intros=['한 활주로를 함께 쓰는 비행기의 이륙·착륙 순서를 정하세요.','활주로 두 개가 교차해요. 항공기 간격을 맞추세요.','교차 활주로와 남동쪽 활주로까지, 세 곳의 교통을 관리하세요.','두 평행 활주로를 가로지르는 세 번째 활주로. 두 교차점을 동시에 살피세요.','두 활주로에서 몰려드는 항공편을 3분 동안 안전하게 처리하세요.'];
+const params=new URLSearchParams(location.search),practice=!publicRelease&&[2,3,4,5].includes(Number(params.get('stage')));
+const campaignKey=publicRelease?'sta-aerodrome-campaign-public-v2':'sta-aerodrome-campaign-v1';
+const campaign={stage:1,score:0,clear:0,week:null,token:null,logs:[]};
+if(!practice){try{const old=JSON.parse(localStorage.getItem(campaignKey));if(old&&Number.isInteger(old.stage)&&old.stage>=1&&old.stage<=5){campaign.stage=old.stage;campaign.score=Math.max(0,Number(old.score)||0);campaign.clear=Math.max(0,Number(old.clear)||0);campaign.week=typeof old.week==='string'?old.week:null;campaign.token=typeof old.token==='string'?old.token:null;campaign.logs=Array.isArray(old.logs)&&old.logs.length===old.stage-1?old.logs:[];}}catch{}}
+if(!practice)configureStage(campaign.stage);
+let stageTimer=0,secondsToGo=0,nextPending=false;
+function cacheMap(stage){
+ if(mapsReady.has(stage))return mapsReady.get(stage);
+ const img=new Image(),entry={img,ready:false,failed:false};mapsReady.set(stage,entry);
+ img.onload=()=>{entry.ready=true;if(stage===STAGE&&which==='title')activateMap();};
+ img.onerror=()=>{entry.failed=true;mapsReady.delete(stage);if(stage===STAGE&&which==='title'){
+  $('orientationTip').textContent='지도를 불러오지 못했습니다. 다시 눌러 주세요.';
+  $('start').disabled=false;$('start').textContent='지도 다시 불러오기';
+ }};
+ img.src='./stage'+stage+'.webp?v=map1';return entry;
+}
+function activateMap(){
+ $('start').disabled=true;
+ $('start').textContent='관제 시작 ▸';
+ const map=cacheMap(STAGE);if(map.failed){$('start').disabled=false;$('start').textContent='지도 다시 불러오기';return;}
+ terrain=map.img;
+ if(map.ready){$('start').disabled=false;$('orientationTip').textContent='';paint(false);}
+}
+$('shell').classList.add('map-single');
+function describeStage(){
+ cv.setAttribute('aria-label','스테이지 '+STAGE+' · '+mapNames[STAGE-1]+' 항공 지도');
+ $('stageSubtitle').textContent=intros[STAGE-1];
+ $('stageName').textContent=(STAGE===5?'FINAL STAGE':'STAGE '+STAGE)+' · '+mapNames[STAGE-1];
+ $('stageSwitch').textContent=STAGE+' / 5 · '+mapNames[STAGE-1];
+ $('newCampaign').hidden=practice||STAGE===1;
+}
+describeStage();
+$('week').textContent=weekLabel(weekKey());
+function view(next){which=next;$('stageSwitch').hidden=next!=='title'&&next!=='play';$('shell').dataset.view=next;for(const x of ids)$(x).hidden=x!==next&&!(x==='controls'&&next==='play');$('field').hidden=next==='cover'||next==='board'||next==='results';if(next==='title')activateMap();}
+function beep(kind){
+ if(muted||!actx||actx.state!=='running')return;
+ const t=actx.currentTime,o=actx.createOscillator(),v=actx.createGain();o.type=kind==='warn'?'triangle':'sine';
+ o.frequency.setValueAtTime(kind==='warn'?370:660,t);o.frequency.setValueAtTime(kind==='warn'?282:515,t+.055);
+ v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.105,t+.012);v.gain.exponentialRampToValueAtTime(.0001,t+.14);
+ o.connect(v).connect(actx.destination);o.start(t);o.stop(t+.15);
+}
+const CUES={
+ start:[0,2.92,'서광 타워입니다. 관제를 시작합니다.'],
+ lineup:[4.32,6.43,'활주로 진입 후 대기하세요.'],take:[7.91,9.28,'이륙을 허가합니다.'],
+ wait:[10.81,12.73,'현재 위치에서 대기하세요.'],speed:[14.16,16.01,'접근 속도를 조정하세요.'],
+ around:[17.52,20.08,'복행하세요. 다시 접근합니다.'],landClear:[35.66,37.22,'착륙을 허가합니다.'],
+ warning:[25.83,28.65,'주의. 활주로 간격을 확인하세요.'],complaint:[30.09,32.42,'지연 안내가 필요합니다.'],
+ thanks:[0,1.86,'서광 타워, 사랑합니다!','pilot'],
+ land:[3.72,6.47,'착륙했습니다. 감사합니다!','pilot'],
+ pilotAround:[7.96,9.21,'복행하겠습니다.','pilot'],
+ pilotLineup:[10.57,12.76,'활주로에 진입해 대기하겠습니다.','pilot'],
+ pilotTake:[14.33,15.62,'이륙하겠습니다.','pilot'],
+ reapproach:[17.08,20.20,'확인했습니다. 착륙하겠습니다.','pilot']
+};
+const voiceClips={};let voiceRequest=null,voiceSource=null,voicePriority=0,voiceUntil=0,firstVoice=null,queuedVoice=null;
+function initVoice(){
+ if(!actx||voiceRequest||voiceClips.tower&&voiceClips.pilot)return;
+ const load=(who,path)=>fetch(path).then(r=>{if(!r.ok)throw Error('radio');return r.arrayBuffer();}).then(data=>actx.decodeAudioData(data)).then(buf=>{voiceClips[who]=buf;});
+ voiceRequest=Promise.allSettled([load('tower','./tower-radio-v2.mp3?v=1'),load('pilot','./pilot-radio.mp3?v=1')]).then(()=>{
+  voiceRequest=false;if(firstVoice&&which==='play'&&!paused&&!muted){const pending=firstVoice;firstVoice=null;radioSpeech(pending,true);}
+ });
+}
+function stopVoice(){
+ if(voiceSource){try{voiceSource.stop();}catch{}voiceSource=null;}
+ try{window.speechSynthesis?.cancel();}catch{}
+ voiceUntil=0;voicePriority=0;firstVoice=null;queuedVoice=null;
+}
+function radioSpeech(id,useFallback=false){
+ if(muted||paused||which!=='play'||!CUES[id])return;
+ const [offset,end,text,role='tower']=CUES[id],voiceClip=voiceClips[role],now=performance.now(),prio=id==='warning'?3:['take','around','lineup','landClear'].includes(id)?2:1;
+ if(now<voiceUntil&&prio<=voicePriority){if(role==='pilot')queuedVoice=id;return;}
+ if(!voiceClip&&voiceRequest&&!useFallback&&id==='start'){firstVoice=id;return;}
+ stopVoice();
+ if(voiceClip&&actx?.state==='running'){
+  const src=actx.createBufferSource(),gain=actx.createGain();src.buffer=voiceClip;gain.gain.value=.62;src.connect(gain).connect(actx.destination);
+  voiceSource=src;voiceUntil=now+(end-offset)*1000;voicePriority=prio;
+  src.onended=()=>{if(voiceSource!==src)return;voiceSource=null;voiceUntil=0;const queued=queuedVoice;queuedVoice=null;if(queued)radioSpeech(queued);};
+  src.start(0,offset,Math.min(end,voiceClip.duration)-offset);
+  queuedVoice=({take:'pilotTake',lineup:'pilotLineup',around:'pilotAround'})[id]||null;
+ }else if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
+  try{const u=new window.SpeechSynthesisUtterance(text);u.lang='ko-KR';u.rate=1;u.volume=.68;
+   const korean=window.speechSynthesis.getVoices().filter(v=>v.lang?.toLowerCase().startsWith('ko'));if(korean.length)u.voice=(role==='pilot'?korean[1]:korean[0])||korean[0];
+   voiceUntil=now+(end-offset)*1000;voicePriority=prio;window.speechSynthesis.speak(u);
+  }catch{}
+ }
+}
+function events(){for(const e of sim.events.splice(0)){
+ const old=radio.get(e.id);
+ if(old?.kind!=='complaint'||old.until<sim.tick||e.kind==='complaint'||e.kind==='warn')radio.set(e.id,{...e,text:(CUES[e.voice]?.[3]==='pilot'?'기장 · ':e.kind==='radio'?'관제 · ':'')+e.text,until:sim.tick+(e.kind==='complaint'?4.3:2.6)*FPS});
+ if(e.kind==='warn'||e.kind==='complaint')beep(e.kind==='warn'?'warn':'radio');
+ if(e.voice)radioSpeech(e.voice);
+ }
+ for(const [id,o] of radio)if(o.until<sim.tick)radio.delete(id);}
+$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'🔇 무전 꺼짐':'🔊 무전 켜짐';$('sound').setAttribute('aria-pressed',String(muted));if(muted)stopVoice();else{actx?.resume().catch(()=>{});initVoice();}};
+async function landscape(opening=false){
+ const shell=$('shell'),tip=$(opening?'coverTip':'orientationTip');tip.textContent='';
+ try{
+  if(!document.fullscreenElement&&!document.webkitFullscreenElement){
+   const enter=shell.requestFullscreen||shell.webkitRequestFullscreen;
+   if(enter)await enter.call(shell);
+  }
+  if(screen.orientation?.lock)await screen.orientation.lock('landscape');
+ }catch{}
+ if(matchMedia('(orientation: portrait)').matches)tip.textContent='자동 회전이 안 되면 회전 잠금을 풀고 휴대폰을 직접 가로로 돌려 주세요.';
+ else if(opening)enterMenu();else tip.textContent='가로 화면이에요. 시작하기를 눌러 관제를 시작하세요.';
+}
+const portrait=matchMedia('(orientation: portrait)');let awaitingLandscape=false;
+function enterMenu(){if(which!=='cover')return;awaitingLandscape=false;view('title');resize();$('start').focus?.({preventScroll:true});}
+function syncOrientation(){
+ if(awaitingLandscape&&!portrait.matches)enterMenu();
+}
+syncOrientation();portrait.addEventListener?.('change',syncOrientation);
+$('coverLandscape').onclick=()=>{awaitingLandscape=true;return landscape(true);};
+$('coverContinue').onclick=enterMenu;
+$('landscape').onclick=()=>landscape(false);$('playLandscape').onclick=()=>landscape(false);
+function paint(interpolate){
+ if($('field').hidden)return;
+ let display=sim;
+ if(interpolate&&sim&&before.size){
+  const alpha=Math.min(1,Math.max(0,lag*FPS/1000));
+  display=Object.create(sim);display.air=sim.air.map(p=>{const old=before.get(p.id);
+   if(!old||Math.hypot(old.x-p.x,old.y-p.y)>50)return p;
+   const d=(p.angle??0)-(old.angle??0);
+   return {...p,x:lerp(old.x,p.x,alpha),y:lerp(old.y,p.y,alpha),alt:lerp(old.alt||0,p.alt||0,alpha),angle:(old.angle??0)+Math.atan2(Math.sin(d),Math.cos(d))*alpha};
+  });
+ }
+ render(cv,display,selected,radio,terrain?.complete&&terrain.naturalWidth?terrain:null);
+}
+function resize(){
+ const b=cv.getBoundingClientRect();if(!b.width)return;
+ const ratio=Math.min(devicePixelRatio||1,1.55),w=Math.round(b.width*ratio),h=Math.round(w*HEIGHT/WIDTH);
+ if(w!==cv.width||h!==cv.height){cv.width=w;cv.height=h;}paint(false);
+}
+new ResizeObserver(resize).observe(cv);
+const visible=p=>!['gone','parked'].includes(p.state);
+const oper=p=>canOperate(p)||visible(p);
+const label=p=>'SG'+String(p.id).padStart(2,'0');
+const states={
+ join:'출발 유도로 진입',taxi:'이륙 대기선으로 이동 중',hold:'대기선 정지',lineup:'활주로 방향으로 정대 중',lined:'정대 완료 · 이륙 허가 대기',
+ take:'이륙 활주',climb:'상승 중',around:'복행 선회 · 착륙 허가를 기다립니다',aroundQueued:'착륙 허가 완료 · 안전 간격 대기',returning:'재접근 중',
+ approach:'착륙 접근',land:'접지 후 감속 중',exit:'활주로 이탈',taxiin:'계류장으로 이동 중',unload:'계류장 · 승객 하차 중',boarding:'계류장 · 새 승객 탑승 중',apronTaxi:'승객 탑승 완료 · 이륙 대기선으로 이동 중'
+};
+const shortState={
+ join:'출발 준비',taxi:'유도 중',hold:'이륙 대기',lineup:'정대 중',lined:'이륙 허가 대기',take:'이륙 활주',climb:'상승',
+ approach:'접근',around:'⚠ 선회',aroundQueued:'착륙 대기',returning:'재접근',land:'접지',exit:'활주로 이탈',taxiin:'계류장 이동',unload:'하차',boarding:'탑승',apronTaxi:'재출발 유도'
+};
+function choose(id){selected=id;actions();paint(false);}
+function actions(){
+ const p=sim?.air.find(p=>p.id===selected&&oper(p)),dep=p?.kind==='out',inbound=p?.state==='approach',actualWait=p?.state==='around',awaiting=p?.state==='aroundQueued',committed=inbound&&sim.eta(p)<=4;
+ $('selected').textContent=p?label(p)+' · '+p.rwy+' 활주로 · '+AIR[p.type].name+' · '+AIR[p.type].grade:'기체를 선택하세요';
+ $('hint').textContent=p?(inbound?(committed?'착륙 확정 · 추가 명령 불가':'접지까지 '+Math.ceil(sim.eta(p))+'초 · '+(['감속','보통','가속'][p.speedMode]||'보통')):(states[p.state]||'이동 중')):'지도나 편명 목록에서 기체를 누르세요.';
+ if(p&&['unload','boarding'].includes(p.state))$('hint').textContent+=' · '+Math.ceil(sim.eta(p))+'초';
+ if(p&&(inbound||p.state==='hold'||p.state==='lined')) $('hint').textContent+=' · '+(dep?'이륙 활주 ':'접지 후 점유 ')+'약 '+Math.ceil(runwaySeconds(p))+'초';
+ const takeReady=dep&&['hold','lined'].includes(p.state);
+ $('take').hidden=!takeReady;$('wait').hidden=!takeReady;$('lineup').hidden=!(dep&&p.state==='hold');$('around').hidden=!inbound;
+ $('take').disabled=paused||!takeReady;$('lineup').disabled=paused||p?.state!=='hold';$('wait').disabled=paused||!takeReady;
+ $('around').disabled=paused||!inbound||committed;$('around').textContent=committed?'착륙 확정':'↻ 복행';
+ $('landClear').hidden=!actualWait&&!awaiting;$('landClear').disabled=paused||!actualWait;$('landClear').textContent=awaiting?'착륙 허가됨':'착륙 허가';
+ ['slow','normal','fast'].forEach((name,i)=>{const b=$(name);b.hidden=!inbound;b.disabled=paused||!inbound||committed||p.speedMode===i;b.setAttribute('aria-pressed',String(inbound&&p.speedMode===i));});
+ const flights=sim?.air.filter(visible)??[],signature=flights.map(a=>a.id+':'+a.state+':'+a.rwy).join(',')+'|'+selected;
+ if(signature!==flightsSignature){
+  flightsSignature=signature;const list=$('flights'),oldScroll=list.scrollTop,focus=document.activeElement?.dataset?.flight;
+  list.replaceChildren(...flights.map(a=>{const b=document.createElement('button');b.textContent=label(a)+' · '+a.rwy+' · '+(shortState[a.state]||AIR[a.type].code);b.title=AIR[a.type].name;
+   b.style.setProperty('--aircraft',AIR[a.type].color);b.dataset.runway=a.rwy;b.dataset.flight=String(a.id);b.setAttribute('aria-pressed',String(selected===a.id));b.onclick=()=>choose(a.id);return b;}));
+  list.scrollTop=oldScroll;if(focus)list.querySelector?.('[data-flight="'+focus+'"]')?.focus({preventScroll:true});
+ }
+}
+function hud(){
+ $('clock').textContent=time(Math.ceil((END-sim.tick)/FPS));$('points').textContent=((practice?0:campaign.score)+sim.score).toLocaleString();$('stagePoints').textContent=sim.score.toLocaleString();$('departures').textContent=sim.departures??0;$('arrivals').textContent=sim.arrivals??0;
+ const nearest=sim.air.filter(p=>p.state==='approach').sort((a,b)=>sim.eta(a)-sim.eta(b))[0];
+ $('eta').textContent=nearest?nearest.rwy+' '+Math.ceil(sim.eta(nearest))+'초':'—';$('risk').hidden=!sim.risk;
+ const active=Array.from(sim.riskRunways||[]);$('risk').textContent=sim.crossingRisk?'⚠ 교차 활주로 · 간격 주의':sim.risk>=2?'⚠ '+(active.length?active.join('·')+' 활주로 · ':'')+'위험 접근':'⚠ 활주로 점유 · 간격 확인';
+ const occupied=new Set(sim.air.filter(p=>['lineup','lined','take','land'].includes(p.state)).map(p=>p.rwy));
+ $('runwayState').textContent=RUNWAYS.map(r=>r.id+(occupied.has(r.id)?' 점유':' 개방')).join(' / ');
+}
+function frame(now){
+ if(which!=='play'||paused)return;
+ lag+=Math.min(100,now-last);last=now;
+ while(lag>=1000/FPS&&!sim.done){before=new Map(sim.air.map(p=>[p.id,{x:p.x,y:p.y,alt:p.alt,angle:p.angle}]));sim.advance();events();lag-=1000/FPS;}
+ paint(true);if(now-hudLast>90){hud();actions();hudLast=now;}if(sim.done){hud();finish();}else raf=requestAnimationFrame(frame);
+}
+async function start(){
+ if(starting)return;
+ const entry=mapsReady.get(STAGE);if(!entry?.ready){activateMap();return;}stopTransition();
+ if(!practice&&STAGE<5)cacheMap(STAGE+1);
+ try{if(!actx){const Audio=window.AudioContext||window.webkitAudioContext;if(Audio)actx=new Audio();}actx?.resume().catch(()=>{});initVoice();}catch{}
+ if(!practice&&!campaign.week){
+  campaign.week=weekKey();
+  if(publicRelease&&device&&STAGE===1){
+   starting=true;$('start').disabled=true;$('start').textContent='관제 준비 중 ···';
+   try{const result=await rankRequest('start',{device},6800);if(/^\d{4}-W\d{2}$/.test(result.week)&&typeof result.token==='string'){campaign.week=result.week;campaign.token=result.token;}}catch{}
+   finally{starting=false;$('start').disabled=false;}
+  }
+  saveCampaign();
+ }
+ pendingShare=null;
+ cancelAnimationFrame(raf);sim=new Sim(practice?weekKey():campaign.week||weekKey());selected=0;paused=false;radio.clear();before.clear();lag=0;last=performance.now();
+ $('pause').textContent='Ⅱ';$('pause').setAttribute('aria-label','일시정지');view('play');resize();hud();actions();radioSpeech('start');raf=requestAnimationFrame(frame);
+}
+function action(act){if(paused||which!=='play')return;if(act==='wait'){const p=sim.air.find(x=>x.id===selected);if(p){radio.set(p.id,{text:'대기 유지합니다.',until:sim.tick+58});radioSpeech('wait');}return;}
+ if(sim.command(selected,act)){events();actions();}}
+for(const cmd of ['take','wait','lineup','slow','normal','fast','around'])$(cmd).onclick=()=>action(cmd);
+$('landClear').onclick=()=>action('land');
+function setPause(v){if(which!=='play'||paused===v)return;paused=v;cancelAnimationFrame(raf);if(v)stopVoice();$('pause').textContent=v?'▶':'Ⅱ';$('pause').setAttribute('aria-label',v?'계속하기':'일시정지');$('pause').title=v?'계속하기':'일시정지';if(!v){last=performance.now();lag=0;raf=requestAnimationFrame(frame);}actions();}
+$('pause').onclick=()=>setPause(!paused);document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true);});
+cv.addEventListener('pointerup',e=>{if(which!=='play'||paused)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*WIDTH/r.width,y=(e.clientY-r.top)*HEIGHT/r.height;
+ const hit=sim.air.filter(oper).map(a=>[a,Math.hypot(x-a.x,y-a.y)]).filter(([a,d])=>d<=Math.max(32,(AIR[a.type].size||22)+12)).sort((a,b)=>a[1]-b[1])[0];choose(hit?.[0].id??0);});
+document.addEventListener('keydown',e=>{
+ if(which!=='play'||paused||e.target.matches('button,input,a,select'))return;
+ if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();const a=sim.air.filter(oper);if(!a.length)return;const i=a.findIndex(p=>p.id===selected);selected=a[i<0?0:(i+(e.key==='ArrowRight'?1:a.length-1))%a.length].id;actions();}
+ else if(e.code==='Space'){e.preventDefault();const p=sim.air.find(p=>p.id===selected);if(p)action(p.state==='around'?'land':p.kind==='in'?'around':'take');}
+});
+function records(){try{return JSON.parse(localStorage.getItem(recordKey()))||{};}catch{return {};}}
+function stopTransition(){if(stageTimer)clearInterval(stageTimer);stageTimer=0;nextPending=false;}
+function saveCampaign(){try{localStorage.setItem(campaignKey,JSON.stringify(campaign));}catch{}}
+function advanceStage(){
+ if(!nextPending||which!=='results'||STAGE>=5||sim?.done!=='success')return;
+ stopTransition();configureStage(STAGE+1);sim=null;terrain=null;selected=0;radio.clear();before.clear();describeStage();view('title');resize();
+ if(mapsReady.get(STAGE)?.ready)start();else $('start').focus?.({preventScroll:true});
+}
+function queueNext(){
+ stopTransition();nextPending=true;secondsToGo=5;
+ $('nextStage').hidden=false;$('nextHint').hidden=false;
+ const line=()=>$('nextHint').textContent=secondsToGo+'초 뒤 '+mapNames[STAGE]+' 관제를 시작합니다.';
+ line();stageTimer=setInterval(()=>{if(which!=='results'||document.hidden)return;if(--secondsToGo<=0)advanceStage();else line();},1000);
+}
+function finish(){
+ stopVoice();
+ const r=records();r[sim.week]=Math.max(r[sim.week]||0,sim.score);let saved=true;
+ try{localStorage.setItem(recordKey(),JSON.stringify(r));}catch{saved=false;}
+ const success=sim.done==='success',step=success&&!practice&&STAGE<5,finale=success&&!practice&&STAGE===5;
+ if(step||finale){if(publicRelease&&campaign.token)campaign.logs.push(sim.log.map(row=>row.slice()));campaign.stage=finale?1:STAGE+1;campaign.score+=sim.score;campaign.clear+=sim.clear;if(finale){try{localStorage.removeItem(campaignKey);}catch{}}else saveCampaign();}
+ if(finale&&publicRelease&&campaign.token&&campaign.logs.length===5)pendingShare={device,token:campaign.token,logs:campaign.logs.map(stage=>stage.slice())};
+ $('publishScore').hidden=!pendingShare;$('nickname').value='';$('nickname').disabled=false;$('publishScore').querySelector?.('button')?.removeAttribute?.('disabled');$('publishStatus').textContent='';
+ if(finale&&publicRelease){try{const best=JSON.parse(localStorage.getItem('sta-campaign-best-v2')||'{}');best[sim.week]=Math.max(best[sim.week]||0,campaign.score);localStorage.setItem('sta-campaign-best-v2',JSON.stringify(best));}catch{}}
+ view('results');
+ $('outcome').textContent=finale?'5개 공항 무사고 관제 완료!':success?'3분 무사고 관제 완료!':'활주로 접촉으로 관제 종료';
+ $('totals').textContent=(finale?campaign.score:sim.score).toLocaleString()+'점 · 안전 처리 '+(finale?campaign.clear:sim.clear)+'대';
+ $('summary').textContent='이번 공항 '+sim.clear+'대 처리 · 지연 −'+sim.penalty+'점 · 승객 불만 '+sim.complaints+'건'+(success?' · 무사고 +500점':'');
+ $('status').textContent=publicRelease?(finale?(pendingShare?'원하면 별명으로 이번 주 누적 순위에 등록할 수 있어요.':'이번 누적 점수는 이 기기에만 저장됩니다.'):'모든 공항을 완료하면 누적 점수를 순위에 올릴 수 있어요.'):(saved?'검수판 기록은 이 기기에만 저장됩니다.':'이 브라우저에는 기록을 저장하지 못했어요.');
+ $('nextStage').hidden=!step;$('nextHint').hidden=!step;$('retry').hidden=step||finale;
+ if(step)queueNext();
+}
+$('publishScore').onsubmit=async e=>{
+ e.preventDefault();const nick=nickname($('nickname').value),status=$('publishStatus');
+ if(!pendingShare)return;if(!nick){status.textContent='한글·영문·숫자 2~10자로 별명을 입력해 주세요.';return;}
+ const submit=$('publishScore').querySelector('button');submit.disabled=true;status.textContent='관제 기록 검증 중…';
+ try{
+  const result=await rankRequest('submit',{...pendingShare,nickname:nick},16000);pendingShare=null;
+  status.textContent=result.saved?'누적 '+Number(result.score||0).toLocaleString()+'점을 등록했어요.':'기존 최고 기록이 더 높아 그대로 유지했어요.';
+  $('nickname').disabled=true;
+ }catch{status.textContent='등록하지 못했어요. 연결을 확인하고 다시 눌러 주세요.';submit.disabled=false;}
+};
+let boardSerial=0;
+async function board(){
+ previousView=which;view('board');const w=sim?.week??weekKey(),v=records()[w];$('boardWeek').textContent=weekLabel(w);
+ const out=$('publicBoard'),status=$('rankStatus');out.replaceChildren();
+ let localBest=null;try{localBest=JSON.parse(localStorage.getItem('sta-campaign-best-v2')||'{}')[w]??null;}catch{}
+ $('boardStatus').textContent=localBest!=null?'이 기기의 누적 최고 '+localBest.toLocaleString()+'점':v!=null?'이 공항의 기기 최고 '+v.toLocaleString()+'점':'이 기기에는 아직 기록이 없어요.';
+ if(!publicRelease){status.textContent='검수판에는 공유 순위가 표시되지 않아요.';return;}
+ const req=++boardSerial;status.textContent='이번 주 공유 순위를 불러오는 중…';
+ try{
+  const board=await rankRequest('board');if(req!==boardSerial||which!=='board')return;
+  $('boardWeek').textContent=weekLabel(board.week||w);
+  const medals=['🥇 ','🥈 ','🥉 '];out.replaceChildren(...(board.entries||[]).map((entry,i)=>{const li=document.createElement('li');li.textContent=(medals[i]||'')+entry.nickname+' · '+Number(entry.score).toLocaleString()+'점 · '+entry.clear+'대';return li;}));
+  status.textContent=(board.entries||[]).length?'공항 5곳 무사고 완료 기록입니다.':'이번 주 등록된 기록이 아직 없어요.';
+ }catch{if(req===boardSerial)status.textContent='공유 순위를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.';}
+}
+function backToTitle(restart=false){
+ stopTransition();stopVoice();sim=null;terrain=null;selected=0;radio.clear();before.clear();
+ if(restart&&!practice){Object.assign(campaign,{stage:1,score:0,clear:0,week:null,token:null,logs:[]});saveCampaign();}
+ if(!practice)configureStage(campaign.stage);
+ describeStage();view('title');resize();
+}
+$('start').onclick=start;$('retry').onclick=start;$('home').onclick=()=>backToTitle(campaign.stage===1&&STAGE===5);$('newCampaign').onclick=()=>backToTitle(true);
+$('nextStage').onclick=advanceStage;$('resultBoard').onclick=board;$('openBoard').onclick=board;
+$('closeBoard').onclick=()=>{view(previousView);if(previousView==='title')resize();};
+view(new URLSearchParams(location.search).get('menu')==='1'?'title':'cover');resize();
+
+})();
+</script></body></html>
