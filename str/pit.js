@@ -5,12 +5,16 @@ const PitAudio={
  bus(a){if(!this.master){this.master=a.createGain();const limiter=a.createDynamicsCompressor();limiter.threshold.value=-12;limiter.knee.value=4;limiter.ratio.value=12;this.master.connect(limiter).connect(a.destination);this.limiter=limiter;}return this.master;},
  duck(seconds){this.duckUntil=Math.max(this.duckUntil,performance.now()+seconds*1000);},speechActive(){return performance.now()<(this.speechUntil||0);},speech(seconds){this.speechUntil=performance.now()+seconds*1000;this.duck(seconds);},clearSpeech(){this.speechUntil=0;},
  stop(){clearInterval(this.timer);this.timer=null;this.mode='off';for(const node of this.active){try{node.stop();}catch{}}this.active.clear();this.sliding=false;if(this.squealGain){this.squealGain.gain.cancelScheduledValues(0);this.squealGain.gain.value=0;}},
- play(mode){this.stop();if(AudioFX.muted||document.hidden||!AudioFX.ctx)return;this.mode=mode;this.beat=0;const race=mode==='race',step=30000/(race?84:76);
+ play(mode,track){this.stop();if(AudioFX.muted||document.hidden||!AudioFX.ctx)return;this.mode=mode;this.beat=0;const race=mode==='race';
+  const mixTheme=!race?'pit':track?.weather==='눈'||track?.night||track?.id==='pass'?'carol':track?.id==='hill'?'hill':'yard';
+  const step=30000/({pit:76,yard:112,hill:124,carol:118}[mixTheme]);
   // Four original electric-piano voicings. A bar has eight eighth notes.
-  const chords=[[53,57,60,64],[50,53,57,60],[46,53,57,62],[48,55,58,62]];
+  const chords=({pit:[[53,57,60,64],[50,53,57,60],[46,53,57,62],[48,55,58,62]],yard:[[55,59,62,66],[52,55,59,62],[48,52,55,59],[50,54,57,60]],hill:[[45,52,57,60],[48,55,60,64],[43,50,55,59],[53,60,65,69]],carol:[[60,64,67,72],[60,64,67,72],[65,69,72,77],[55,59,62,67]]})[mixTheme];
+  const leads={yard:[74,0,71,0,69,71,67,0,71,0,67,64,0,67,69,0,67,0,64,0,62,64,67,0,69,0,72,0,74,72,69,0],hill:[69,0,69,72,0,76,74,72,67,72,0,76,79,0,76,72,67,0,71,74,0,79,74,71,69,0,72,77,0,76,72,67],carol:[76,0,76,0,76,0,0,0,76,0,76,0,76,0,0,0,76,0,79,0,72,0,74,0,76,0,0,0,0,0,0,0,77,0,77,0,77,0,77,0,77,0,76,0,76,76,76,0,76,0,74,0,74,0,76,0,74,0,0,0,79,0,0,0]};
+  const carolRoots=[60,60,60,60,65,60,55,55];
   const pulse=()=>{
    if(document.hidden||AudioFX.muted){this.stop();return;}
-   const a=AudioFX.ctx,i=this.beat++,slot=i%8,chord=chords[Math.floor(i/8)%4];
+   const a=AudioFX.ctx,i=this.beat++,slot=i%8,bar=Math.floor(i/8),chord=mixTheme==='carol'?chords[({60:0,65:2,55:3})[carolRoots[bar%8]]]:chords[bar%4];
    const t=a.currentTime+(slot%2?.029:0),duck=this.speechActive()?.28:performance.now()<this.duckUntil?.68:1,mix=mode==='race'?3.7:mode==='pit'?3.5:2.4;
    const hz=m=>440*2**((m-69)/12);
    const voice=(osc,gain,duration,attack=.014)=>{
@@ -25,10 +29,17 @@ const PitAudio={
     return;
    }
    if(slot===0||slot===5){for(const midi of chord){tone(hz(midi),.0038,slot===0?1.34:.72);tone(hz(midi)*2.004,.0016,.24,'triangle');}}
-   if(slot===2||slot===6)tone(hz(chord[slot===2?2:3]+12),race?.0044:.0035,.36,'triangle');
+   if(!race&&(slot===2||slot===6))tone(hz(chord[slot===2?2:3]+12),.0035,.36,'triangle');
+   if(race){
+    const line=leads[mixTheme],note=line[i%line.length];if(note){
+     tone(hz(note),.010,mixTheme==='carol'?.41:.25,mixTheme==='hill'?'triangle':'sine');
+     if(mixTheme==='carol')tone(hz(note)*2.01,.0037,.17,'triangle');
+     if(mixTheme==='yard')tone(hz(note)*1.5,.0015,.18,'triangle');
+    }
+   }
    if(slot===0||(race&&(slot===4||slot===7)))tone(hz(chord[0]-12+(slot===7?7:0)),.012,.49);
-   if(slot===0||(race&&slot===5)){const kick=a.createOscillator();kick.frequency.setValueAtTime(98,t);kick.frequency.exponentialRampToValueAtTime(44,t+.13);voice(kick,.013,.19,.005);}
-   if(slot===4||(race&&slot===2)){
+   if(slot===0||(race&&(mixTheme==='hill'?slot%2===0:slot===5))){const kick=a.createOscillator();kick.frequency.setValueAtTime(98,t);kick.frequency.exponentialRampToValueAtTime(44,t+.13);voice(kick,.013,.19,.005);}
+   if(slot===4||(race&&(slot===2||(mixTheme==='hill'&&slot===6)))){
     if(!this.brush){const buf=a.createBuffer(1,Math.ceil(a.sampleRate*.16),a.sampleRate),data=buf.getChannelData(0);let smooth=0;for(let j=0;j<data.length;j++){smooth=.84*smooth+.16*(Math.random()*2-1);data[j]=smooth;}this.brush=buf;}
     const brush=a.createBufferSource();brush.buffer=this.brush;voice(brush,.012,.14,.007);
    }

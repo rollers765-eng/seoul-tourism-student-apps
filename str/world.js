@@ -8,7 +8,12 @@ class QuarterWorld {
   this.makeShapes();this.ground(track);this.makePuddles(track);this.onLand=true;this.landmarkScale=Config.courseScale;this.cone=new T.ConeGeometry(1,1,8);this.gable=new T.CylinderGeometry(1,1,1,3);this.gable.rotateZ(Math.PI/2);this.landmarks(track);this.onLand=false;this.landmarkScale=1;
   for(const batch of this.batches.values()){const mesh=new T.InstancedMesh(batch.geo,batch.mat,batch.mats.length);batch.mats.forEach((m,i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,batch.colors[i]);});this.scene.add(mesh);}this.batches.clear();
   this.cars=racers.map((r,i)=>this.car(r,i));this.traces=[];this.clouds=[];this.nextMark=0;
-  if(track.weather!=='맑음'){const snow=track.weather==='눈',points=[];for(let k=0;k<(snow?144:64);k++)points.push((k*13%37)-18,k%9,(k*7%31)-15);const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(points,3));this.rain=new T.Points(geom,new T.PointsMaterial({size:snow?.15:.07,color:snow?0xffffff:0xceecf0}));this.scene.add(this.rain);}
+  if(track.weather!=='맑음'){
+   const snow=track.weather==='눈',geom=new T.BufferGeometry();
+   const position=new T.BufferAttribute(new Float32Array((snow?144:202*2)*3),3);position.setUsage(T.DynamicDrawUsage);geom.setAttribute('position',position);
+   this.rain=snow?new T.Points(geom,new T.PointsMaterial({size:.15,color:0xffffff})):new T.LineSegments(geom,new T.LineBasicMaterial({color:0xc3e9ff,transparent:true,opacity:track.night?.66:.72,depthWrite:false}));
+   this.rain.frustumCulled=false;this.scene.add(this.rain);
+  }
   if(track.night){this.scene.background.set(0x787f98);light.intensity=.80;this.scene.children[0].intensity=1.02;this.scene.children[0].color.set(0xc1c8ec);}
   if(track.weather!=='맑음'){this.scene.background.set(track.night?0x646e84:track.weather==='비'?0xa1b7c3:0xcad4d2);light.intensity*=.76;}
   this.nextDust=0;
@@ -241,10 +246,18 @@ class QuarterWorld {
   for(const m of this.labels){screen.copy(m.position).project(camera);m.visible=m.position.distanceTo(this.focus)<20+42*reveal&&Math.abs(screen.x)<.82&&screen.y>-.56&&screen.y<.68;}
   if(this.rain){
    this.rain.position.set(p.x,p.h,p.z);const snow=t.weather==='눈',a=this.rain.geometry.attributes.position,time=game.elapsed;
-   for(let i=0;i<a.count;i++){const fall=(time*(snow?2.6+i%5*.2:8)+i*1.371)%9;
-    const x=((i*13.27+(snow?time*(3.5+i%3)+Math.sin(time+i)*.6:0))%22)-11;
-    a.setXYZ(i,x,9-fall,(i*7.31%22)-11);}
-   a.needsUpdate=true;this.rain.frustumCulled=false;
+   if(snow){
+    for(let i=0;i<a.count;i++){const fall=(time*(2.6+i%5*.2)+i*1.371)%9;
+     const x=((i*13.27+time*(3.5+i%3)+Math.sin(time+i)*.6)%22)-11;
+     a.setXYZ(i,x,9-fall,(i*7.31%22)-11);}
+   }else{
+    for(let i=0;i<a.count/2;i++){
+     const fall=(time*(14+i%6*.72)+i*1.371)%17;
+     const x=((i*13.27+time*2.4)%35)-17.5,z=(i*7.31%35)-17.5,y=16.5-fall,L=.66+(i%5)*.09;
+     a.setXYZ(2*i,x,y,z);a.setXYZ(2*i+1,x-.22,y+L,z-.14);
+    }
+   }
+   a.needsUpdate=true;
   }
   renderer.render(this.scene,camera);
  }
