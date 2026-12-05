@@ -60,13 +60,11 @@ function lapDelta(lap,best){return best?(lap<best?'−':'+')+Math.abs(lap-best).
 const PitMenu={
  key:'',boardSeq:0,
  refresh(ui){
-  const course=ui.course,personal=ui.save.bests[routes[course].recordKey];
+  const course=ui.course;
   const host=document.getElementById('trackCards');if(!host.children.length){routes.forEach((r,i)=>{const b=document.createElement('button'),cv=document.createElement('canvas'),label=document.createElement('strong');cv.width=120;cv.height=44;const g=cv.getContext('2d'),t=new Track(r);g.strokeStyle=['#78e0bc','#ffcb85','#b6b8ff'][i];g.lineWidth=3;g.beginPath();for(const [n,p] of t.path.entries()){const x=60+(p.x-t.mapCenter[0])*t.mapScale*.52,y=22+(p.z-t.mapCenter[1])*t.mapScale*.52;n?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();label.textContent=r.level+' · '+r.name;b.append(cv,label);b.onclick=()=>{if(ui.mode==='커리어')return;ui.course=i;ui.refresh();};host.append(b);});}
   Array.from(host.children).forEach((b,i)=>{b.setAttribute('aria-pressed',i===course);b.disabled=ui.mode==='커리어'&&i!==course;});
-  document.getElementById('careerInfo').textContent='완료 코스 '+Math.min(3,ui.save.career)+' / 3';
   document.getElementById('medals').textContent=['골드','실버','브론즈'].map((m,i)=>m+' '+medalTargets[course][i]+'초').join('  ·  ');
-  document.getElementById('record').textContent='개인 최고 랩  '+(personal?personal.toFixed(2)+'초':'첫 랩에 도전하세요');
-  document.getElementById('legacy').textContent=[7,6].map(v=>'v'+v+' 개인 기록 '+(ui.save.bests[routes[course].id+'-campus'+v]?.toFixed(2)||'—')).join(' · ');
+  document.getElementById('legacy').textContent='이전 버전 최고 기록 · '+[7,6].map(v=>'v'+v+' '+(ui.save.bests[routes[course].id+'-campus'+v]?.toFixed(2)||'—')).join(' · ');
   document.getElementById('cameraMode').value=cameraMode;
   if(this.key!==routes[course].id){this.key=routes[course].id;this.board(ui);}
  },
@@ -76,13 +74,23 @@ const PitMenu={
 };
 
 class PitStudio {
- constructor(){const T=THREE;this.renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});this.renderer.setSize(480,284);this.renderer.setClearColor(0,0);
+ constructor(){const T=THREE;this.renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});try{this.renderer.setSize(480,284);this.renderer.setClearColor(0,0);
   const w=this.world=Object.create(QuarterWorld.prototype);Object.assign(w,{scene:new T.Scene(),cache:new Map(),textures:[],track:{night:false}});w.makeShapes();this.models=new Map();this.angle=0;
   w.scene.add(new T.HemisphereLight(0xfff9e4,0x697d90,1.50));const key=new T.DirectionalLight(0xffe8bd,2.25),rim=new T.DirectionalLight(0xaee9ff,1.35);key.position.set(-4,8,5);rim.position.set(3,4,-3);w.scene.add(key,rim);
   this.camera=new T.PerspectiveCamera(28,480/284,.1,30);this.camera.position.set(-3.6,2.65,4.65);this.camera.lookAt(0,.66,0);
+  }catch(error){if(this.world)try{this.dispose();}catch{}else{this.renderer.dispose();this.renderer.forceContextLoss?.();}throw error;}
+ }
+ dispose(){
+  if(this.disposed)return;this.disposed=true;
+  const geometry=new Set(),materials=new Set(),textures=new Set(this.world.textures);
+  this.world.scene.traverse(obj=>{if(obj.geometry)geometry.add(obj.geometry);for(const m of (Array.isArray(obj.material)?obj.material:[obj.material]))if(m)materials.add(m);});
+  for(const x of ['boxGeo','plain','ball','cone','gable'])if(this.world[x]?.isBufferGeometry)geometry.add(this.world[x]);
+  for(const m of this.world.cache.values())if(m?.isMaterial)materials.add(m);
+  geometry.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());
+  this.models.clear();this.world.scene.clear();this.renderer.dispose();this.renderer.forceContextLoss?.();this.renderer.domElement.remove();
  }
  draw(ctx,car,team){const key=car.id+team[0];if(this.current)this.current.visible=false;
   if(!this.models.has(key))this.models.set(key,this.world.car({model:car,team,visualShape:car.shape},1).root);
-  this.current=this.models.get(key);this.current.visible=true;this.current.rotation.y=this.angle;this.renderer.render(this.world.scene,this.camera);ctx.drawImage(this.renderer.domElement,180,155,440,300);
+  this.current=this.models.get(key);this.current.visible=true;this.current.rotation.y=this.angle;if(this.renderer.getContext().isContextLost())throw Error('Preview WebGL lost');this.renderer.render(this.world.scene,this.camera);ctx.clearRect(0,0,800,520);ctx.drawImage(this.renderer.domElement,180,155,440,300);
  }
 }

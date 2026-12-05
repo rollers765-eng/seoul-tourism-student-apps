@@ -1,7 +1,19 @@
 // All scenery and car parts are generated locally, in track metres.
 class QuarterWorld {
- constructor(canvas,track,racers){
-  const T=THREE;this.track=track;this.racers=racers;this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'});
+ static create(canvas,track,racers){
+  let last;
+  for(const [antialias,powerPreference] of [[true,'low-power'],[false,'default']]){
+   const fresh=canvas.cloneNode(false);canvas.replaceWith(fresh);canvas=fresh;
+   let renderer;
+   try{renderer=new THREE.WebGLRenderer({canvas,alpha:false,antialias,powerPreference});
+    if(renderer.getContext().isContextLost())throw Error('WebGL context lost during setup');
+    return new QuarterWorld(canvas,track,racers,renderer);
+   }catch(e){last=e;try{renderer?.dispose();renderer?.forceContextLoss?.();}catch{}}
+  }
+  throw last||Error('WebGL unavailable');
+ }
+ constructor(canvas,track,racers,readyRenderer=null){
+  const T=THREE;this.track=track;this.racers=racers;this.renderer=readyRenderer??new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'});
   this.renderer.setPixelRatio(Math.min(devicePixelRatio,Config.mobileQuality.pixelRatio));this.scene=new T.Scene();this.scene.background=new T.Color(track.night?0xaaa9ba:0xf1e5c9);
   this.camera=new T.PerspectiveCamera(40,1,.1,150);this.focus=new T.Vector3();this.first=true;this.waveArms=[];this.labels=[];this.cache=new Map();this.geos=new Set();this.factor=1;this.slow=0;this.textures=[];this.batches=new Map();this.tmp=new T.Object3D();
   this.scene.add(new T.HemisphereLight(0xfff5dc,0xa1ab98,2));const light=new T.DirectionalLight(0xffe5bd,1.9);light.position.set(-16,32,14);this.scene.add(light);
@@ -71,10 +83,7 @@ class QuarterWorld {
   }
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();this.geos.add(geo);this.scene.add(new T.Mesh(geo,new T.MeshLambertMaterial({map:texture,side:T.DoubleSide})));this.surface(caps,capColors);
  }
- puddleEdge(pool,angle){
-  const phase=pool.d*.117;
-  return 1+.13*Math.sin(angle*3+phase)+.075*Math.cos(angle*5-phase)+.028*Math.sin(angle*9+phase*.7);
- }
+ puddleEdge(pool,angle){return puddleShapeEdge(pool,angle);}
  makePuddles(t){
   if(!t.pools?.length)return;
   const T=THREE;
@@ -247,6 +256,26 @@ class QuarterWorld {
   }
   this.landmarkScale=1;this.onLand=false;for(let d=1;d<t.length;d+=2.6){const p=t.at(d);if(p.h<2.7||(d>=t.brickStart-1&&d<=t.brickEnd+1))continue;const x=p.x+p.tz*(t.width+.50),z=p.z-p.tx*(t.width+.50);b(0x977d64,x,landHeight(x,z)+.33,z,.18,.75,.18);b(0xedc89e,x,landHeight(x,z)+.60,z,.16,.19,2.65,Math.atan2(p.tx,p.tz));}
  }
+ leftCampusSites(t){
+  const f=t.frontages[0],edge=f.cx-f.rx,nodes=[];
+  for(let x=edge-3;x>edge-42;x-=1.3)for(let z=f.cz-13;z<f.cz+17;z+=1.3){
+   let distance=Infinity,road=null,side=0;
+   for(let i=1;i<t.path.length;i++){
+    const p=t.path[i-1],q=t.path[i],dx=q.x-p.x,dz=q.z-p.z;
+    const u=clamp(((x-p.x)*dx+(z-p.z)*dz)/(dx*dx+dz*dz||1),0,1),rx=p.x+dx*u,rz=p.z+dz*u,d=Math.hypot(x-rx,z-rz);
+    if(d<distance){distance=d;road={x:rx,z:rz,d:mix(p.d,q.d,u)};side=Math.sign(dx*(z-rz)-dz*(x-rx));}
+   }
+   const yard=Math.min(...t.frontages.map(a=>Math.hypot(Math.max(0,Math.abs(x-a.cx)-a.rx),Math.max(0,Math.abs(z-a.cz)-a.rz))));
+   nodes.push({x,z,edge:Math.min(distance-t.width,yard),road,side});
+  }
+  let best=null;
+  for(const a of nodes)if(a.edge>=4.55)for(const b of nodes)if(b.edge>=6.45&&b.x<a.x-8&&b.x>a.x-22&&Math.abs(a.z-b.z)<15){
+   const score=(edge-a.x)*.48+Math.abs(a.z-f.cz)*.22+(a.edge-4.55)*.8+(b.edge-6.45)*.52+Math.abs(a.x-b.x-12)*.24+(a.side===b.side?1.4:0);
+   if(!best||score<best.score)best={q:a.road,left:b.road,x:a.x,z:a.z,px:b.x,pz:b.z,storeClear:a.edge,pondClear:b.edge,score};
+  }
+  if(!best)throw Error('No clear ground for the western campus landmarks');
+  return best;
+ }
  rallyScenery(t){
   const S=Config.courseScale, box=this.box.bind(this), ball=(c,x,y,z,w,h,d)=>this.put(this.ball,c,x,y,z,w,h,d);
   const sign=(title,x,y,z)=>this.label(title,x/S,y,z/S);
@@ -258,28 +287,24 @@ class QuarterWorld {
    box((i+j)%2?0xfff0cb:0x354659,start.x+lateral*start.tz+.25*start.tx,start.h+5.06+j*.32,start.z-lateral*start.tx+.25*start.tz,span/10,.32,.08,angle);
   }
   sign('서울관광고 서광 랠리',start.x,6,start.z);
-  // Choose opposite shoulders on the south approach. Leave the full race ribbon clear.
-  const candidates=t.path.filter(q=>q.z>16&&q.x>2&&q.tx>.55);
-  const room=(x,z)=>Math.min(...t.path.map(p=>Math.hypot(x-p.x,z-p.z)-t.width),...t.frontages.map(a=>Math.hypot(Math.max(0,Math.abs(x-a.cx)-a.rx),Math.max(0,Math.abs(z-a.cz)-a.rz))));
-  const pairs=candidates.map(q=>{
-   const nx=q.tz,nz=-q.tx,off=t.width+4.2;
-   const x=q.x+nx*off,z=q.z+nz*off;
-   const left=t.at((q.d-9+t.length)%t.length);
-   const px=left.x-left.tz*off,pz=left.z+left.tx*off;
-   return {q,left,x,z,px,pz,score:Math.min(room(x,z),room(px,pz),4)-Math.abs(q.x-17)*.025};
-  }).sort((a,b)=>b.score-a.score);
-  const {q,left,x,z,px,pz}=pairs[0], y=landHeight(x,z), py=landHeight(px,pz);
+  const {q,left,x,z,px,pz}=this.leftCampusSites(t),y=landHeight(x,z),py=landHeight(px,pz);
   box(0xf2c897,x,y+1.15,z,3.8,2.3,2.9);box(0x3d6867,x,y+1.25,z+1.48,2.9,.94,.1);
   for(let i=0;i<7;i++)box([0xea796d,0xffdb87,0x78b5a8][i%3],x+(i-3)*.58,y+2.27,z+1.15,.59,.24,1.65);
   sign('왔다가게',x,3.15,z);
   box(0xa47a54,x+2.85,y+.46,z,.73,.19,1.8);for(const k of [-.65,.65])box(0x566c61,x+2.85,y+.23,z+k,.52,.46,.12);
   ball(0x83c5c5,px,py+.14,pz,5.7,.29,3.35);
+  const wx=px-3.8,wz=pz+2.5,wy=landHeight(wx,wz);
+  this.put(this.cyl,0xa4a7a0,wx,wy+.45,wz,.74,.80,.74);
+  this.put(this.cyl,0x586b65,wx,wy+.87,wz,.57,.06,.57);
+  for(const dx of [-.77,.77])box(0x997250,wx+dx,wy+1.06,wz,.10,2.1,.10);
+  box(0x986a52,wx,wy+2.13,wz,1.75,.18,1.20);
+  sign('우물',wx,2.57,wz);
   const wheel=new THREE.Group();wheel.position.set(px+1.3,py+1.12,pz+.15);this.scene.add(wheel);this.waterwheel=wheel;
   const rim=new THREE.Mesh(new THREE.TorusGeometry(1,.10,5,14),this.material(0x965f40));wheel.add(rim);
   for(let i=0;i<8;i++){const a=Math.PI*i/4;this.put(this.plain,0xb17e50,.48*Math.cos(a),.48*Math.sin(a),0,1,.10,.16,0,wheel,0,a);this.put(this.plain,0xb68051,Math.cos(a),Math.sin(a),0,.36,.16,.58,0,wheel,0,a);}
   for(const [dx,dz] of [[-2,1.65],[1.9,2.25],[-3,-.65]]){box(0x966c57,px+dx,py+1,pz+dz,.31,2,.31);ball(0xf1acc3,px+dx,py+2.55,pz+dz,2.1,1.7,1.95);}
   sign('물레방아 포토존',px,3.65,pz);
-  this.campusFocus=new THREE.Vector3((x+px)*.32,2,(z+pz+t.frontages[0].cz)/3);
+  this.campusFocus=new THREE.Vector3((x+px+t.frontages[0].cx)/3,2,(z+pz+t.frontages[0].cz)/3);
   for(const p of t.path){if(p.label==='정문'||p.label==='후문')continue;if(Math.hypot(p.x-q.x,p.z-q.z)<4.5)p.label='왔다가게';else if(Math.hypot(p.x-left.x,p.z-left.z)<4.5)p.label='물레방아 포토존';}
   const f=t.frontages[0],fx=f.cx-3,fz=f.cz+f.rz+.8,fy=landHeight(fx,fz);
   box(0x9ca5a3,fx,fy+2.2,fz,.12,4.4,.12);box(0xfff7e4,fx+.54,fy+3.96,fz,1.02,.63,.07);
@@ -427,7 +452,7 @@ class QuarterWorld {
   renderer.render(this.scene,camera);
  }
  effect(list,max,geo,col,x,y,z,w,h,d,yaw,until){let e;if(list.length<max){const mesh=new THREE.Mesh(geo,this.material(col));this.scene.add(mesh);e={mesh};}else e=list.shift();e.mesh.material=this.material(col);e.mesh.position.set(x,y,z);e.mesh.rotation.y=yaw;e.mesh.scale.set(w,h,d);e.until=until;list.push(e);return e;}
- dispose(){const materials=new Set(),geos=new Set();this.scene.traverse(m=>{if(m.material)materials.add(m.material);if(m.geometry)geos.add(m.geometry);if(m.isInstancedMesh)m.dispose();});materials.forEach(m=>m.dispose());geos.forEach(g=>g.dispose());this.textures.forEach(t=>t.dispose());this.renderer.dispose();}
+ dispose(){const materials=new Set(),geos=new Set();this.scene.traverse(m=>{if(m.material)materials.add(m.material);if(m.geometry)geos.add(m.geometry);if(m.isInstancedMesh)m.dispose();});materials.forEach(m=>m.dispose());geos.forEach(g=>g.dispose());this.textures.forEach(t=>t.dispose());this.renderer.dispose();this.renderer.forceContextLoss?.();}
 }
 QuarterWorld.campusCenter=new THREE.Vector3(0,1.4,1);
 QuarterWorld.offset=new THREE.Vector3(-6.6,13.0,10.6);
