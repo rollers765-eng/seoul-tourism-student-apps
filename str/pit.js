@@ -15,7 +15,7 @@ const PitAudio={
   const pulse=()=>{
    if(document.hidden||AudioFX.muted){this.stop();return;}
    const a=AudioFX.ctx,i=this.beat++,slot=i%8,bar=Math.floor(i/8),chord=mixTheme==='carol'?chords[({60:0,65:2,55:3})[carolRoots[bar%8]]]:chords[bar%4];
-   const t=a.currentTime+(slot%2?.029:0),duck=this.speechActive()?.28:performance.now()<this.duckUntil?.68:1,mix=mode==='race'?3.7:mode==='pit'?3.5:2.4;
+   const t=a.currentTime+(slot%2?.029:0),duck=this.speechActive()?.28:performance.now()<this.duckUntil?.68:1,mix=mode==='race'?2.4:mode==='pit'?3.5:2.4;
    const hz=m=>440*2**((m-69)/12);
    const voice=(osc,gain,duration,attack=.014)=>{
     const env=a.createGain();env.gain.setValueAtTime(.00001,t);env.gain.exponentialRampToValueAtTime(gain*duck*mix,t+attack);env.gain.exponentialRampToValueAtTime(.00001,t+duration);
