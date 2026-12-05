@@ -17,7 +17,7 @@ class QuarterWorld {
   this.renderer.setPixelRatio(Math.min(devicePixelRatio,Config.mobileQuality.pixelRatio));this.scene=new T.Scene();this.scene.background=new T.Color(track.night?0xaaa9ba:0xf1e5c9);
   this.camera=new T.PerspectiveCamera(40,1,.1,150);this.focus=new T.Vector3();this.first=true;this.waveArms=[];this.labels=[];this.cache=new Map();this.geos=new Set();this.factor=1;this.slow=0;this.textures=[];this.batches=new Map();this.tmp=new T.Object3D();
   this.scene.add(new T.HemisphereLight(0xfff5dc,0xa1ab98,2));const light=new T.DirectionalLight(0xffe5bd,1.9);light.position.set(-16,32,14);this.scene.add(light);
-  this.makeShapes();this.ground(track);this.brickBoundary(track);this.makePuddles(track);this.onLand=true;this.landmarkScale=Config.courseScale;this.cone=new T.ConeGeometry(1,1,8);this.gable=new T.CylinderGeometry(1,1,1,3);this.gable.rotateZ(Math.PI/2);this.westSites=this.leftCampusSites(track);this.landmarks(track);this.onLand=false;this.landmarkScale=1;this.rallyScenery(track);
+  this.makeShapes();this.ground(track);this.brickBoundary(track);this.makePuddles(track);this.onLand=true;this.landmarkScale=Config.courseScale;this.cone=new T.ConeGeometry(1,1,8);this.gable=new T.CylinderGeometry(1,1,1,3);this.gable.rotateZ(Math.PI/2);this.westSites=this.leftCampusSites(track);this.landmarks(track);this.onLand=false;this.landmarkScale=1;this.rallyScenery(track);this.downhillRoadside(track);
   for(const batch of this.batches.values()){const mesh=new T.InstancedMesh(batch.geo,batch.mat,batch.mats.length);batch.mats.forEach((m,i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,batch.colors[i]);});this.scene.add(mesh);}this.batches.clear();
   this.cars=racers.map((r,i)=>this.car(r,i));this.traces=[];this.clouds=[];this.nextMark=0;
   if(track.weather!=='맑음'){
@@ -83,6 +83,52 @@ class QuarterWorld {
     const prev=t.at(t.brickStart+length*(i-1)/steps);for(const pt of [point(prev,width-.06,1.27),point(prev,width+.48,1.27),point(q,width-.06,1.27),point(q,width-.06,1.27),point(prev,width+.48,1.27),point(q,width+.48,1.27)]){caps.push(...pt);capColors.push(.48,.29,.22);}}
   }
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();this.geos.add(geo);this.scene.add(new T.Mesh(geo,new T.MeshLambertMaterial({map:texture,side:T.DoubleSide})));this.surface(caps,capColors);
+ }
+ downhillRoadside(t){
+  if(!['hill','pass'].includes(t.id)||!(t.brickEnd>t.brickStart))return;
+  const begin=t.brickStart-8,end=t.brickEnd+8,vertices=[],colors=[],T=THREE;
+  const side=(q,l,y=0)=>{const x=q.x-q.tz*l,z=q.z+q.tx*l;return [x,landHeight(x,z)+y,z];};
+  const quad=(a,b,c,d,color)=>{const k=new T.Color(color);for(const p of [a,b,c,c,b,d]){vertices.push(...p);colors.push(k.r,k.g,k.b);}};
+  const box=this.box.bind(this),shrub=(c,x,y,z,w,h,d)=>this.put(this.ball,c,x,y,z,w,h,d);
+  const snow=t.weather==='눈',steps=Math.ceil((end-begin)/.85);
+  for(let i=0;i<steps;i++){
+   const d=begin+(end-begin)*i/steps,dd=begin+(end-begin)*(i+1)/steps;
+   const q=t.at(d),n=t.at(dd),w=t.width;
+   // Warm pavers between the shoulder and the original brick wall; tread follows the grade.
+   for(const [inner,outer,lift,col] of [[.78,.92,.06,0x98897a],[.92,1.39,.065,snow?0xc7d4d1:(i%2?0xcbb9a3:0xc4b39f)],[1.39,1.46,.068,0xe3d5b8]]){
+    quad(side(q,w+inner,lift),side(q,w+outer,lift),side(n,w+inner,lift),side(n,w+outer,lift),col);
+   }
+   // Break the bare hillside into short planted terraces instead of masking the slope.
+   if(i%12<9){
+    const base=w+2.85,back=w+3.38;
+    quad(side(q,base,-.16),side(q,base,.46),side(n,base,-.16),side(n,base,.46),i%3?0x8c877c:0xa9a194);
+    quad(side(q,base,.46),side(q,back,.46),side(n,base,.46),side(n,back,.46),0xc4b6a1);
+    quad(side(q,back,-.16),side(q,back,.46),side(n,back,-.16),side(n,back,.46),0x8b8a7f);
+    quad(side(q,back,.09),side(q,w+5.35,.07),side(n,back,.09),side(n,w+5.35,.07),snow?0xb8cbc3:(i%2?0x7e9e75:0x87a681));
+   }
+   if(i%4===1&&i%12<9){
+    const [x,y,z]=side(q,w+4.15);
+    shrub(i%3?0x83a775:0x9bb98a,x,y+.32,z,.55,.56,.60);
+    shrub(i%3?0xb1be8d:0xd6b5a6,x+.11,y+.53,z+.25,.32,.37,.36);
+   }
+   if(i%12===10){
+    const a=Math.atan2(q.tx,q.tz);
+    for(let j=0;j<6;j++){
+     const [x,y,z]=side(q,w+2.57+j*.48);
+     box(j%2?0xc5baaa:0xaea599,x,y+.13,z,.56,.25,1.15,a);
+    }
+    const [x,y,z]=side(q,w+5.75);
+    box(0x977657,x,y+.37,z,.48,.14,1.18,a);
+    for(const b of [-.36,.36])box(0x657276,x+q.tx*b,y+.17,z+q.tz*b,.18,.34,.18,a);
+   }
+   if(i%13===4){
+    const [x,y,z]=side(q,w+1.68),a=Math.atan2(q.tx,q.tz);
+    box(0x565e64,x,y+1.40,z,.105,2.8,.105,a);
+    box(0x665f58,x,y+2.82,z,.36,.13,.28,a);
+    shrub(t.night?0xffdb98:0xf4deb5,x,y+2.73,z,.16,.09,.12);
+   }
+  }
+  this.surface(vertices,colors);
  }
  puddleEdge(pool,angle){return puddleShapeEdge(pool,angle);}
  makePuddles(t){
