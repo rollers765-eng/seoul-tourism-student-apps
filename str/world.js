@@ -191,7 +191,7 @@ class QuarterWorld {
   for(const side of [-1,1])for(let j=0;j<6;j++)for(const y of [1.04,2.20]){
    b(0xbac1bf,gx-2.58+j*1.03,y,gz+side*3.92,.78,.69,.08);b(0x536977,gx-2.58+j*1.03,y,gz+side*3.97,.63,.50,.05);}
   for(let j=0;j<3;j++){b(0xb6b7ae,gx,.1+j*.13,gz+4.7-j*.28,2.2,.2+j*.26,.36);for(const side of [-1,1])b(0x6e7d7d,gx+side*1.06,.54+j*.13,gz+4.7-j*.28,.065,.68,.065);}
-  b(0x283d42,gx,2.38,gz+4.09,3.1,.62,.13);this.label('서광 랠리',gx,2.42,gz+4.03);this.label('체육관',gx,4.22,gz);this.baseHeight=null;
+  b(0x283d42,gx,2.38,gz+4.09,3.1,.62,.13);this.label('서광 랠리',gx,2.42,gz+4.03);this.label('체육관',gx,4.22,gz);this.baseHeight=null;this.building=null;this.basketballCourt();
 
   this.building=main;for(const x of [-4.8,3.2])b(0xc0cfac,x,3.24,13.85,1.05,.23,.64);
   for(let x=-6;x<7;x+=1.5)b(0x8db395,x,3.15,14.1,.045,.04,2.5);
@@ -258,6 +258,34 @@ class QuarterWorld {
   }
   this.landmarkScale=1;this.onLand=false;for(let d=1;d<t.length;d+=2.6){const p=t.at(d);if(p.h<2.7||(d>=t.brickStart-1&&d<=t.brickEnd+1))continue;const x=p.x+p.tz*(t.width+.50),z=p.z-p.tx*(t.width+.50);b(0x977d64,x,landHeight(x,z)+.33,z,.18,.75,.18);b(0xedc89e,x,landHeight(x,z)+.60,z,.16,.19,2.65,Math.atan2(p.tx,p.tz));}
  }
+ basketballCourt(){
+  // A compact half court fits beside the gym without narrowing any of the three courses.
+  const x=17.5,z=-21.5,w=4.3,d=4.3,S=Config.courseScale,b=this.box.bind(this);
+  this.baseHeight=landHeight(x*S,(z-d*.5)*S);
+  b(0x9eacac,x,-.66,z,w+.42,1.43,d+.42);
+  b(0x306db5,x,.085,z,w,.10,d);
+  b(0x789ed2,x,.143,z,.91,.025,1.35);
+  const line=0xfff9e9;
+  for(const k of [-1,1]){
+   b(line,x+k*2,.162,z,.044,.024,4);
+   b(line,x,.162,z+k*2,4,.024,.044);
+   b(line,x+k*.46,.162,z,.044,.024,1.35);
+  }
+  b(line,x,.162,z+.675,.96,.024,.044);
+  for(let i=0;i<16;i++){
+   const a=(i+.5)*Math.PI/16;
+   b(line,x+1.41*Math.cos(a),.162,z-.51+1.41*Math.sin(a),.28,.024,.043,Math.PI/2-a);
+  }
+  b(0x536b7f,x,1.05,z-1.90,.10,1.90,.11);
+  b(0xf5f5e9,x,1.84,z-1.81,.87,.51,.09);
+  b(0x457797,x,1.82,z-1.75,.44,.25,.032);
+  const ring=[.19,.18];for(let j=0;j<8;j++){
+   const a=(j+.5)*Math.PI/4;
+   b(0xf0733d,x+ring[0]*Math.cos(a),1.69,z-1.52+ring[1]*Math.sin(a),.16,.036,.032,Math.PI/2-a);
+  }
+  for(const k of [-1,1])b(0xfff6df,x+k*.14,1.59,z-1.50,.021,.18,.024,0,0,k*.24);
+  this.label('농구장',x,2.28,z);this.baseHeight=null;
+ }
  leftCampusSites(t){
   // Same west-side bend as the annotated driving view. The camera's right axis is (+10.6,+6.6) in X/Z.
   const candidates=t.path.filter(p=>p.x<-12&&p.tz>.45);
@@ -300,20 +328,26 @@ class QuarterWorld {
   for(let i=0;i<7;i++)box([0xea796d,0xffdb87,0x78b5a8][i%3],x+(i-3)*.58,y+2.27,z+1.15,.59,.24,1.65);
   sign('왔다가게',x,3.15,z);
   box(0xa47a54,x+2.85,y+.46,z,.73,.19,1.8);for(const k of [-.65,.65])box(0x566c61,x+2.85,y+.23,z+k,.52,.46,.12);
-  ball(0x83c5c5,px,py+.14,pz,5.7,.29,3.35);
-  const wx=px-.95,wz=pz+3.4,wy=landHeight(wx,wz);
-  this.put(this.cyl,0xa4a7a0,wx,wy+.45,wz,.74,.80,.74);
-  this.put(this.cyl,0x586b65,wx,wy+.87,wz,.57,.06,.57);
-  for(const dx of [-.77,.77])box(0x997250,wx+dx,wy+1.06,wz,.10,2.1,.10);
-  box(0x986a52,wx,wy+2.13,wz,1.75,.18,1.20);
-  sign('우물',wx,2.57,wz);
-  const wheel=new THREE.Group();wheel.position.set(px+1.3,py+1.12,pz+.15);this.scene.add(wheel);this.waterwheel=wheel;
-  const rim=new THREE.Mesh(new THREE.TorusGeometry(1,.10,5,14),this.material(0x965f40));wheel.add(rim);
-  for(let i=0;i<8;i++){const a=Math.PI*i/4;this.put(this.plain,0xb17e50,.48*Math.cos(a),.48*Math.sin(a),0,1,.10,.16,0,wheel,0,a);this.put(this.plain,0xb68051,Math.cos(a),Math.sin(a),0,.36,.16,.58,0,wheel,0,a);}
-  for(const [dx,dz] of [[-3.2,2],[-3.55,-1.8],[-.8,-2.65]]){box(0x966c57,px+dx,py+1,pz+dz,.31,2,.31);ball(0xf1acc3,px+dx,py+2.55,pz+dz,2.1,1.7,1.95);}
-  sign('물레방아 포토존',px,4.65,pz);
+  ball(0x789d83,px,py+.07,pz,5.95,.26,3.58);
+  ball(0x559eab,px,py+.17,pz,5.7,.27,3.35);
+  ball(0x80c2c4,px+.42,py+.20,pz-.24,4.72,.24,2.68);
+  for(let i=0;i<11;i++){
+   const a=i*Math.PI*2/11,k=.68+(i%3)*.14;
+   ball(i%2?0x9caa94:0xbebba2,px+5.57*Math.cos(a),py+.20,pz+3.26*Math.sin(a),k,.31,k*.69);
+  }
+  for(const [dx,dz] of [[-.8,.6],[1.15,-1.1],[2.4,.74]]){
+   ball(0x579d70,px+dx,py+.37,pz+dz,.37,.035,.27);
+   ball(0xf3bed2,px+dx,py+.42,pz+dz,.115,.055,.09);
+  }
+  for(const [dx,dz] of [[-3.2,2],[-3.55,-1.8],[-.8,-2.65]]){
+   const y=landHeight(px+dx,pz+dz);
+   box(0x966c57,px+dx,y+1,pz+dz,.31,2,.31);
+   ball(0xf19dba,px+dx,y+2.55,pz+dz,1.86,1.53,1.74);
+   ball(0xffc9da,px+dx+.48,y+3.05,pz+dz+.24,1.34,1.18,1.33);
+  }
+  sign('벚꽃 연못',px,4.35,pz);
   this.campusFocus=new THREE.Vector3((x+px+t.frontages[0].cx)/3,2,(z+pz+t.frontages[0].cz)/3);
-  for(const p of t.path){if(p.label==='정문'||p.label==='후문')continue;if(Math.hypot(p.x-q.x,p.z-q.z)<4.5)p.label='왔다가게';else if(Math.hypot(p.x-left.x,p.z-left.z)<4.5)p.label='물레방아 포토존';}
+  for(const p of t.path){if(p.label==='정문'||p.label==='후문')continue;if(Math.hypot(p.x-q.x,p.z-q.z)<4.5)p.label='왔다가게';else if(Math.hypot(p.x-left.x,p.z-left.z)<4.5)p.label='벚꽃 연못';}
   const f=t.frontages[0],fx=f.cx-3,fz=f.cz+f.rz+.8,fy=landHeight(fx,fz);
   box(0x9ca5a3,fx,fy+2.2,fz,.12,4.4,.12);box(0xfff7e4,fx+.54,fy+3.96,fz,1.02,.63,.07);
   ball(0xcd565c,fx+.54,fy+4.04,fz+.05,.28,.16,.05);ball(0x527aa3,fx+.54,fy+3.91,fz+.05,.28,.16,.05);
@@ -400,6 +434,31 @@ class QuarterWorld {
    if(!smoke){this.sparkMaterial??=new THREE.MeshBasicMaterial({color:0xffe798});fx.mesh.material=this.sparkMaterial;}fx.mesh.geometry=smoke?this.ball:this.plain;Object.assign(fx,{x,y,z,angle,time,smoke});
   }
  }
+ flutterPetals(game,gentle){
+  const p=game.player,{left}=this.westSites,dx=p.x-left.x,dz=p.z-left.z;
+  const nearby=!gentle&&game.phase==='race'&&dx*dx+dz*dz<14*14;
+  if(!nearby){if(this.petals)this.petals.visible=false;return;}
+  const T=THREE;
+  if(!this.petals){
+   const petal=new T.CircleGeometry(1,5);
+   const mat=new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide});
+   this.petals=new T.InstancedMesh(petal,mat,24);
+   this.petals.frustumCulled=false;this.petals.instanceMatrix.setUsage(T.DynamicDrawUsage);
+   for(let i=0;i<24;i++)this.petals.setColorAt(i,new T.Color([0xf58bb3,0xffbbcf,0xffdbe4][i%3]));
+   this.scene.add(this.petals);
+  }
+  const o=this.tmp,windX=left.x-this.westSites.px,windZ=left.z-this.westSites.pz,a=Math.atan2(windZ,windX);
+  this.petals.visible=true;
+  for(let i=0;i<24;i++){
+   const time=game.elapsed,u=(time*(.35+(i%4)*.025)+i*.137)%1;
+   const lateral=(i*2.03%9)-4.5,drift=(u-.38)*13,bob=Math.sin(time*2.5+i)*.46;
+   const x=left.x+Math.cos(a)*drift-Math.sin(a)*(lateral+bob),z=left.z+Math.sin(a)*drift+Math.cos(a)*(lateral+bob);
+   o.position.set(x,landHeight(x,z)+.4+(1-u)*(1.9+(i%5)*.33),z);
+   const scale=.077+(i%5)*.016;o.scale.set(scale,scale*.66,scale);
+   o.rotation.set(time*2.9+i,time*1.9+i*.61,i*.74+u*3);o.updateMatrix();this.petals.setMatrixAt(i,o.matrix);
+  }
+  this.petals.instanceMatrix.needsUpdate=true;
+ }
  render(game,dt){const {renderer,camera,track:t}=this,p=game.player,canvas=renderer.domElement,w=canvas.clientWidth,h=canvas.clientHeight;
   if(dt>.065)this.slow++;else this.slow=Math.max(0,this.slow-1);
   if(this.slow>=16&&this.factor>.65){this.factor=Math.max(.65,this.factor-.15);renderer.setPixelRatio(Math.min(devicePixelRatio,Config.mobileQuality.pixelRatio)*this.factor);this.slow=0;this.w=0;}
@@ -418,7 +477,7 @@ class QuarterWorld {
   const crest=clamp((p.h-7)/11,0,1);const overlook=crest*(cameraMode==='auto'?clamp(p.speed/p.model.speed,0,1):zoomIndex/3);goal.z+=(crest*3+overlook*16)*(1-this.frontagePull);goal.lerp(this.campusFocus,reveal);this.focus.lerp(goal,f);this.first=false;
   this.pull=mix(this.pull||0,p.boost&&!ui.save.gentle?Config.nitroPullback:0,f);const targetZoom=cameraMode==='auto'?1+.80*clamp(p.speed/(p.model.speed+.32*p.up[0]),0,1):Config.zoomDistances[zoomIndex];
   this.zoom=mix(this.zoom??targetZoom,targetZoom,cameraMode==='auto'?1-Math.exp(-dt*2.9):f);camera.position.copy(this.focus).addScaledVector(QuarterWorld.offset,(this.zoom*(1+this.pull)+.67*this.frontagePull+1.50*overlook+3.65*reveal)*Math.max(1,1.5/camera.aspect));
-  camera.lookAt(this.focus);this.waterwheel.rotation.z=ui.save.gentle?0:game.elapsed*.45;
+  camera.lookAt(this.focus);this.flutterPetals(game,ui.save.gentle||matchMedia('(prefers-reduced-motion: reduce)').matches);
   game.racers.forEach((r,i)=>{const c=this.cars[i];c.root.position.set(r.x,r.h+.032,r.z);c.body.rotation.z=ui.save.gentle?0:r.bump||0;c.root.rotation.y=r.yaw;c.root.rotation.x=0;c.root.rotation.order='YXZ';c.root.rotation.x=-Math.atan(r.grade);c.wheels.forEach(w=>w.rotation.y=-(r.steer||0)*.43);c.flame.visible=r.boost;if(c.night)this.updateNight(c.night,r,t);if(i===0||Math.hypot(r.x-p.x,r.z-p.z)<25){this.water(c,r,t,game.elapsed);this.hood(c,r,game.elapsed,ui.save.gentle);}else if(c.damage)c.damage.visible=false;if(c.damage)c.damage.visible=i===0||Math.hypot(r.x-p.x,r.z-p.z)<25;});
   this.lamp.position.copy(this.cars[0].root.position);this.lamp.position.y+=.6;this.lamp.intensity=p.boost?3:0;
   if((p.slide>0||t.weather==="눈")&&p.speed>2&&game.elapsed>this.nextMark){this.nextMark=game.elapsed+(t.weather==="눈"?.12:.07);for(const side of [-1,1]){const x=p.x-Math.sin(p.yaw)*.8+side*.58*Math.cos(p.yaw),z=p.z-Math.cos(p.yaw)*.8-side*.58*Math.sin(p.yaw);
