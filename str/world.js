@@ -75,7 +75,7 @@ class QuarterWorld {
   const verts=[],uv=[],indices=[],caps=[],capColors=[];
   const point=(q,l,h)=>{const x=q.x+q.tz*l*side,z=q.z-q.tx*l*side;return [x,landHeight(x,z)+h,z];};
   // Negative lateral is the left side in the fixed race camera on this descent.
-  const side=-1,width=t.width+1.50,length=t.brickEnd-t.brickStart,steps=Math.ceil(length/.75);
+  const side=-1,width=t.width+3.05,length=t.brickEnd-t.brickStart,steps=Math.ceil(length/.75);
   for(let i=0;i<=steps;i++){
    const d=length*i/steps,q=t.at(t.brickStart+d),inside=point(q,width,0),top=point(q,width,1.24),back=point(q,width+.42,1.24),outside=point(q,width+.42,0);
    verts.push(...inside,...top,...back,...outside);uv.push(d/2.5,0,d/2.5,1,d/2.5,1,d/2.5,0);
@@ -95,34 +95,34 @@ class QuarterWorld {
    const d=begin+(end-begin)*i/steps,dd=begin+(end-begin)*(i+1)/steps;
    const q=t.at(d),n=t.at(dd),w=t.width;
    // Warm pavers between the shoulder and the original brick wall; tread follows the grade.
-   for(const [inner,outer,lift,col] of [[.78,.92,.06,0x98897a],[.92,1.39,.065,snow?0xc7d4d1:(i%2?0xcbb9a3:0xc4b39f)],[1.39,1.46,.068,0xe3d5b8]]){
+   for(const [inner,outer,lift,col] of [[.78,.92,.06,0x98897a],[.92,2.94,.065,snow?0xc7d4d1:(i%2?0xcbb9a3:0xc4b39f)],[2.94,2.99,.068,0xe3d5b8]]){
     quad(side(q,w+inner,lift),side(q,w+outer,lift),side(n,w+inner,lift),side(n,w+outer,lift),col);
    }
    // Break the bare hillside into short planted terraces instead of masking the slope.
    if(i%12<9){
-    const base=w+2.85,back=w+3.38;
+    const base=w+4.20,back=w+4.73;
     quad(side(q,base,-.16),side(q,base,.46),side(n,base,-.16),side(n,base,.46),i%3?0x8c877c:0xa9a194);
     quad(side(q,base,.46),side(q,back,.46),side(n,base,.46),side(n,back,.46),0xc4b6a1);
     quad(side(q,back,-.16),side(q,back,.46),side(n,back,-.16),side(n,back,.46),0x8b8a7f);
-    quad(side(q,back,.09),side(q,w+5.35,.07),side(n,back,.09),side(n,w+5.35,.07),snow?0xb8cbc3:(i%2?0x7e9e75:0x87a681));
+    quad(side(q,back,.09),side(q,w+6.70,.07),side(n,back,.09),side(n,w+6.70,.07),snow?0xb8cbc3:(i%2?0x7e9e75:0x87a681));
    }
    if(i%4===1&&i%12<9){
-    const [x,y,z]=side(q,w+4.15);
+    const [x,y,z]=side(q,w+5.50);
     shrub(i%3?0x83a775:0x9bb98a,x,y+.32,z,.55,.56,.60);
     shrub(i%3?0xb1be8d:0xd6b5a6,x+.11,y+.53,z+.25,.32,.37,.36);
    }
    if(i%12===10){
     const a=Math.atan2(q.tx,q.tz);
     for(let j=0;j<6;j++){
-     const [x,y,z]=side(q,w+2.57+j*.48);
+     const [x,y,z]=side(q,w+3.91+j*.48);
      box(j%2?0xc5baaa:0xaea599,x,y+.13,z,.56,.25,1.15,a);
     }
-    const [x,y,z]=side(q,w+5.75);
+    const [x,y,z]=side(q,w+7.10);
     box(0x977657,x,y+.37,z,.48,.14,1.18,a);
     for(const b of [-.36,.36])box(0x657276,x+q.tx*b,y+.17,z+q.tz*b,.18,.34,.18,a);
    }
    if(i%13===4){
-    const [x,y,z]=side(q,w+1.68),a=Math.atan2(q.tx,q.tz);
+    const [x,y,z]=side(q,w+3.70),a=Math.atan2(q.tx,q.tz);
     box(0x565e64,x,y+1.40,z,.105,2.8,.105,a);
     box(0x665f58,x,y+2.82,z,.36,.13,.28,a);
     shrub(t.night?0xffdb98:0xf4deb5,x,y+2.73,z,.16,.09,.12);
@@ -291,7 +291,7 @@ class QuarterWorld {
    }
   }
   this.label('국사봉',-32,6,-12);
-  const west=this.westSites,reserved=(x,z)=>{x*=Config.courseScale;z*=Config.courseScale;return Math.hypot(x-west.x,z-west.z)<5.25||Math.hypot(x-west.px,z-west.pz)<7.3;};
+  const west=this.westSites,reserved=(x,z)=>{x*=Config.courseScale;z*=Config.courseScale;return !!west&&(Math.hypot(x-west.x,z-west.z)<5.25||Math.hypot(x-west.px,z-west.pz)<7.3);};
   let seed=134;const random=()=>((seed=seed*16807%2147483647)/2147483647);const plots=[];
   for(let z=-26;z<=26;z+=6)for(let x=-37;x<=34;x+=7){if(reserved(x,z)||t.gates.some(g=>Math.hypot(g.x-x*Config.courseScale,g.z-z*Config.courseScale)<7)||t.stops.some(([a,b])=>Math.hypot(a-x*Config.courseScale,b-z*Config.courseScale)<8)||(Math.abs(x-gx)<5.4&&Math.abs(z-gz)<4.6)||safe(x,z)<t.width/Config.courseScale+3.5||Math.abs(x)<24&&z>-48&&z<38)continue;const color=[0xc67e6b,0x7c9bb7,0xdba582][plots.length%3];house(x,z,3.6,2.65,2.1,color);
   this.put(this.gable,color,x,2.72,z,3.95,1.1,1.75);plots.push([x,z]);}
@@ -302,7 +302,7 @@ class QuarterWorld {
    if(west){const k=.85+(i%3)*.15;this.put(this.cone,0x709775,x,2*k,z,2*k,4*k,2*k);this.put(this.cone,0x98ae82,x,3*k,z,1.45*k,3*k,1.45*k);}
    else if(i%3===1){house(x,z,3.2,2.5,2,[0xbc7f66,0x819eb4][i%2]);}else s(0x92b681,x,1.4,z,1.2,1.7,1.3);
   }
-  this.landmarkScale=1;this.onLand=false;for(let d=1;d<t.length;d+=2.6){const p=t.at(d);if(p.h<2.7||(d>=t.brickStart-1&&d<=t.brickEnd+1))continue;const x=p.x+p.tz*(t.width+.50),z=p.z-p.tx*(t.width+.50);b(0x977d64,x,landHeight(x,z)+.33,z,.18,.75,.18);b(0xedc89e,x,landHeight(x,z)+.60,z,.16,.19,2.65,Math.atan2(p.tx,p.tz));}
+  this.landmarkScale=1;this.onLand=false;for(let d=1;d<t.length;d+=2.6){const p=t.at(d);if(p.h<2.7||(d>=t.brickStart-1&&d<=t.brickEnd+1))continue;const x=p.x+p.tz*(t.width+3.4),z=p.z-p.tx*(t.width+3.4);if(!this.railClear(t,p,x,z,2.65))continue;b(0x977d64,x,landHeight(x,z)+.33,z,.18,.75,.18);b(0xedc89e,x,landHeight(x,z)+.60,z,.16,.19,2.65,Math.atan2(p.tx,p.tz));}
  }
  basketballCourt(){
   // A compact half court fits beside the gym without narrowing any of the three courses.
@@ -332,6 +332,16 @@ class QuarterWorld {
   for(const k of [-1,1])b(0xfff6df,x+k*.14,1.59,z-1.50,.021,.18,.024,0,0,k*.24);
   this.label('농구장',x,2.28,z);this.baseHeight=null;
  }
+ railClear(t,q,x,z,length){
+  // Protect the full rectangular car, including a yawed pickup or bus,
+  // at the existing driving edge (width + .83). No physics changes.
+  const reach=t.width+.83+Math.hypot(1.06,1.61)+.40;
+  for(const step of [-.5,-.25,0,.25,.5]){
+   const xx=x+step*length*q.tx,zz=z+step*length*q.tz;
+   if(t.path.some(p=>Math.hypot(xx-p.x,zz-p.z)<reach))return false;
+  }
+  return true;
+ }
  leftCampusSites(t){
   // Same west-side bend as the annotated driving view. The camera's right axis is (+10.6,+6.6) in X/Z.
   const candidates=t.path.filter(p=>p.x<-12&&p.tz>.45);
@@ -352,9 +362,10 @@ class QuarterWorld {
     const x=q.x+q.tz*lateral,z=q.z-q.tx*lateral;
     if(screenSide*right(x-q.x,z-q.z)>0&&clear(x,z)>=need)return{x,z,at:d};
    }
-   throw Error('No clear western roadside space');
+   return null;
   };
   const store=find(1,6.45,4.6),pond=find(-1,7.55,6.6);
+  if(!store||!pond)return null;
   const q=t.at(store.at-2.9),left=t.at(pond.at+3.1);
   return {q,left,x:store.x,z:store.z,px:pond.x,pz:pond.z,anchor};
  }
@@ -369,21 +380,24 @@ class QuarterWorld {
    box((i+j)%2?0xfff0cb:0x354659,start.x+lateral*start.tz+.25*start.tx,start.h+5.06+j*.32,start.z-lateral*start.tx+.25*start.tz,span/10,.32,.08,angle);
   }
   sign('서울관광고 서광 랠리',start.x,6,start.z);
+  const f=t.frontages[0];
+  this.campusFocus=new THREE.Vector3(f.cx,2,f.cz);
+  if(this.westSites){
   const {q,left,x,z,px,pz}=this.westSites,y=landHeight(x,z),py=landHeight(px,pz);
   box(0xf2c897,x,y+1.15,z,3.8,2.3,2.9);box(0x3d6867,x,y+1.25,z+1.48,2.9,.94,.1);
   for(let i=0;i<7;i++)box([0xea796d,0xffdb87,0x78b5a8][i%3],x+(i-3)*.58,y+2.27,z+1.15,.59,.24,1.65);
   sign('왔다가게',x,3.15,z);
   box(0xa47a54,x+2.85,y+.46,z,.73,.19,1.8);for(const k of [-.65,.65])box(0x566c61,x+2.85,y+.23,z+k,.52,.46,.12);
   ball(0x789d83,px,py+.07,pz,5.95,.26,3.58);
-  ball(0x559eab,px,py+.17,pz,5.7,.27,3.35);
-  ball(0x80c2c4,px+.42,py+.20,pz-.24,4.72,.24,2.68);
+  ball(0x69b3bc,px,py+.19,pz,5.7,.25,3.35);
   for(let i=0;i<11;i++){
    const a=i*Math.PI*2/11,k=.68+(i%3)*.14;
    ball(i%2?0x9caa94:0xbebba2,px+5.57*Math.cos(a),py+.20,pz+3.26*Math.sin(a),k,.31,k*.69);
   }
   for(const [dx,dz] of [[-.8,.6],[1.15,-1.1],[2.4,.74]]){
-   ball(0x579d70,px+dx,py+.37,pz+dz,.37,.035,.27);
-   ball(0xf3bed2,px+dx,py+.42,pz+dz,.115,.055,.09);
+   const top=py+.19+.25*Math.sqrt(1-(dx/5.7)**2-(dz/3.35)**2);
+   ball(0x579d70,px+dx,top+.008,pz+dz,.37,.035,.27);
+   ball(0xf3bed2,px+dx,top+.052,pz+dz,.115,.055,.09);
   }
   for(const [dx,dz] of [[-3.2,2],[-3.55,-1.8],[-.8,-2.65]]){
    const y=landHeight(px+dx,pz+dz);
@@ -394,21 +408,25 @@ class QuarterWorld {
   sign('벚꽃 연못',px,4.35,pz);
   this.campusFocus=new THREE.Vector3((x+px+t.frontages[0].cx)/3,2,(z+pz+t.frontages[0].cz)/3);
   for(const p of t.path){if(p.label==='정문'||p.label==='후문')continue;if(Math.hypot(p.x-q.x,p.z-q.z)<4.5)p.label='왔다가게';else if(Math.hypot(p.x-left.x,p.z-left.z)<4.5)p.label='벚꽃 연못';}
-  const f=t.frontages[0],fx=f.cx-3,fz=f.cz+f.rz+.8,fy=landHeight(fx,fz);
+  }
+  const fx=f.cx-3,fz=f.cz+f.rz+.8,fy=landHeight(fx,fz);
   box(0x9ca5a3,fx,fy+2.2,fz,.12,4.4,.12);box(0xfff7e4,fx+.54,fy+3.96,fz,1.02,.63,.07);
   ball(0xcd565c,fx+.54,fy+4.04,fz+.05,.28,.16,.05);ball(0x527aa3,fx+.54,fy+3.91,fz+.05,.28,.16,.05);
   for(let i=0;i<10;i++)ball(i%2?0xf5b47d:0xe998ac,fx+1+i*.51,fy+.23,fz,.48,.45,.5);
+  if(this.westSites){const {x,z}=this.westSites,y=landHeight(x,z);
   const ax=x-2.8,az=z-.6;box(0x956b4b,ax,y+.95,az,.12,1.9,.12);this.put(this.cone,0xf4a98a,ax,y+2.02,az,1.14,.62,1.14);box(0xdfbb91,ax,y+.75,az,.97,.13,.97);
-  box(0xe3ac66,x,y+.65,z-2.12,2.4,1.3,.85);sign('외식조리 부스',x,1.85,z-2.15);sign('관광 안내',ax,1.4,az-1);
+  box(0xe3ac66,x,y+.65,z-2.12,2.4,1.3,.85);sign('외식조리 부스',x,1.85,z-2.15);sign('관광 안내',ax,1.4,az-1);}
   const glow=(lx,lz)=>{
    if(!t.night)return;
    if(!this.glowMat){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,219,145,.40)');r.addColorStop(1,'rgba(255,219,145,0)');g.fillStyle=r;g.fillRect(0,0,64,64);const tex=new THREE.CanvasTexture(c);this.textures.push(tex);this.glowMat=new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});this.glowGeo=new THREE.PlaneGeometry(5,5);}
    const g=new THREE.Mesh(this.glowGeo,this.glowMat);g.rotation.x=-Math.PI/2;g.position.set(lx,landHeight(lx,lz)+.16,lz);this.scene.add(g);
   };
-  for(const [lx,lz] of [[x,z+2],[px,pz],[t.gates[0].x,t.gates[0].z]])glow(lx,lz);
+  glow(t.gates[0].x,t.gates[0].z);
+  if(this.westSites){const {x,z,px,pz}=this.westSites;glow(x,z+2);glow(px,pz);}
   const rear=t.gates[1].road;for(let i=-2;i<=2;i++){
    const road=t.at((rear.d+i*3.8+t.length)%t.length),side=(t.gates[1].x-rear.x)*rear.tz-(t.gates[1].z-rear.z)*rear.tx>0?1:-1;
-   const lx=road.x+side*(t.width+.85)*road.tz,lz=road.z-side*(t.width+.85)*road.tx,h=landHeight(lx,lz),a=Math.atan2(road.tx,road.tz);
+   const lx=road.x+side*(t.width+3.55)*road.tz,lz=road.z-side*(t.width+3.55)*road.tx,h=landHeight(lx,lz),a=Math.atan2(road.tx,road.tz);
+   if(!this.railClear(t,road,lx,lz,3.8))continue;
    box(0xb1b7af,lx,h+.65,lz,.17,.25,3.8,a);box(0x656d67,lx,h+.6,lz,.16,1.2,.16);
    box(0xf3a252,lx,h+1.37,lz,.14,.77,1.28,a);
    for(const k of [-1,1])this.put(this.plain,0xfff4d5,lx-side*.10*road.tz,h+1.37+k*.135,lz+side*.10*road.tx,.11,.13,.52,a,null,k*.55);
@@ -481,6 +499,7 @@ class QuarterWorld {
   }
  }
  flutterPetals(game,gentle){
+  if(!this.westSites)return;
   const p=game.player,{left}=this.westSites,dx=p.x-left.x,dz=p.z-left.z;
   const nearby=!gentle&&game.phase==='race'&&dx*dx+dz*dz<14*14;
   if(!nearby){if(this.petals)this.petals.visible=false;return;}
