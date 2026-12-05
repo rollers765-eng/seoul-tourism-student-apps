@@ -27,7 +27,7 @@ const PublicRace=(()=>{
   const buffer=await loadClip(file),ctx=AudioFX.ctx;
   if(!buffer||ticket!==voiceGeneration||race!==s||(!priority&&s.done)||AudioFX.muted||document.hidden)return;
   const node=ctx.createBufferSource(),gain=ctx.createGain();
-  node.buffer=buffer;gain.gain.value=file==='greeting'?.76:.80;
+  node.buffer=buffer;gain.gain.value=file==='record'?.80:file==='greeting'?.61:.64;
   node.connect(gain).connect(PitAudio.bus(ctx));voice=node;
   node.onended=()=>{node.disconnect();gain.disconnect();if(voice===node)voice=null;};
   s.nextVoice=Math.max(s.nextVoice,s.time+buffer.duration+.2);PitAudio.speech(buffer.duration+.12);node.start();
