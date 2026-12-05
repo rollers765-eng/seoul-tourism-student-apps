@@ -46,7 +46,7 @@ const PublicRace=(()=>{
  }
  function start(g){
   silence();const form=document.getElementById('claim');form.hidden=true;form.reset();form.querySelector('[role=status]').textContent='';
-  const s=race={course:g.track.id+"-v7",gid:g.id,step:0,time:0,nextVoice:4,stable:g.rank(),seenRank:g.rank(),since:0,leadLine:0,chaseLine:0,nextCheer:9,done:false};board(s);
+  const s=race={course:g.track.id+"-v8c",gid:g.id,step:0,time:0,nextVoice:4,stable:g.rank(),seenRank:g.rank(),since:0,leadLine:0,chaseLine:0,nextCheer:9,done:false};board(s);
   let player;try{player=localStorage.getItem('str6-participant')||crypto.randomUUID();localStorage.setItem('str6-participant',player);}catch{player=crypto.randomUUID();}
   s.chain=request('start',{course:s.course,weather:g.track.weather,player}).then(r=>{s.token=r.token;}).catch(()=>{s.offline=true;});
  }

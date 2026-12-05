@@ -66,12 +66,12 @@ const PitMenu={
   document.getElementById('careerInfo').textContent='완료 코스 '+Math.min(3,ui.save.career)+' / 3';
   document.getElementById('medals').textContent=['골드','실버','브론즈'].map((m,i)=>m+' '+medalTargets[course][i]+'초').join('  ·  ');
   document.getElementById('record').textContent='개인 최고 랩  '+(personal?personal.toFixed(2)+'초':'첫 랩에 도전하세요');
-  document.getElementById('legacy').textContent='v6 개인 기록  '+(ui.save.bests[routes[course].id+'-campus6']?.toFixed(2)+'초').replace('undefined초','—');
+  document.getElementById('legacy').textContent=[7,6].map(v=>'v'+v+' 개인 기록 '+(ui.save.bests[routes[course].id+'-campus'+v]?.toFixed(2)||'—')).join(' · ');
   document.getElementById('cameraMode').value=cameraMode;
   if(this.key!==routes[course].id){this.key=routes[course].id;this.board(ui);}
  },
- async board(ui){const seq=++this.boardSeq,course=routes[ui.course].id,legacy=document.getElementById('oldBoard').checked,host=document.getElementById('pitRanks');host.textContent='조회 중…';
-  try{const r=await fetch('https://seogwang-arcade-preview.rollers765.chatgpt.site/api/str6/board?course='+course+(legacy?'':'-v7'),{signal:AbortSignal.timeout(6000)});if(!r.ok)throw Error();const data=await r.json();if(seq!==this.boardSeq)return;host.textContent=data.entries.map((e,i)=>(i+1)+'. '+e.nickname+' '+(e.ms/1000).toFixed(2)+'초').join('　')||'등록된 기록이 없습니다.';}catch{if(seq===this.boardSeq)host.textContent='순위 연결 대기';}
+ async board(ui){const seq=++this.boardSeq,course=routes[ui.course].id,legacy=document.getElementById('oldBoard').value,host=document.getElementById('pitRanks');host.textContent='조회 중…';
+  try{const r=await fetch('https://seogwang-arcade-preview.rollers765.chatgpt.site/api/str6/board?course='+course+legacy,{signal:AbortSignal.timeout(6000)});if(!r.ok)throw Error();const data=await r.json();if(seq!==this.boardSeq)return;host.textContent=data.entries.map((e,i)=>(i+1)+'. '+e.nickname+' '+(e.ms/1000).toFixed(2)+'초').join('　')||'등록된 기록이 없습니다.';}catch{if(seq===this.boardSeq)host.textContent='순위 연결 대기';}
  }
 };
 
@@ -83,6 +83,6 @@ class PitStudio {
  }
  draw(ctx,car,team){const key=car.id+team[0];if(this.current)this.current.visible=false;
   if(!this.models.has(key))this.models.set(key,this.world.car({model:car,team,visualShape:car.shape},1).root);
-  this.current=this.models.get(key);this.current.visible=true;this.current.rotation.y=this.angle;this.renderer.render(this.world.scene,this.camera);ctx.drawImage(this.renderer.domElement,0,18,800,475);
+  this.current=this.models.get(key);this.current.visible=true;this.current.rotation.y=this.angle;this.renderer.render(this.world.scene,this.camera);ctx.drawImage(this.renderer.domElement,180,155,440,300);
  }
 }
