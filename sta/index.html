@@ -248,6 +248,19 @@ function weekKey(ms=Date.now()){
 function schedule(week){
  let h=2166136261;for(const c of VERSION+':'+week)h=Math.imul(h^c.charCodeAt(0),16777619);
  const rng=()=>{let t=h=h+0x6D2B79F5|0;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};
+ // Riverside is the tutorial: two scheduled departures, then reuse the
+ // arrivals after gate service rather than spawning a second parallel queue.
+ // Schedule by normal touchdown slots so a heavier type can't compress the gap.
+ if(STAGE===1){
+  const rows=[{kind:'out',type:0,rwy:'A',when:2*FPS},{kind:'out',type:1,rwy:'A',when:31*FPS}];
+  const slots=[6+approachSeconds(0),57,85,109,132,154];
+  for(let i=0;i<slots.length;i++){
+   const type=i===0?0:i<=2?Math.floor(rng()*2):[0,1,6,2][Math.floor(rng()*4)];
+   const shift=i===0?0:(rng()-.5)*2.4;
+   rows.push({kind:'in',type,rwy:'A',when:Math.round((slots[i]+shift-approachSeconds(type))*FPS)});
+  }
+  return rows.sort((a,b)=>a.when-b.when).map((row,i)=>({...row,id:i+1}));
+ }
  const xs=[{kind:'out',type:0,rwy:'A',when:2*FPS},{kind:'in',type:0,rwy:'A',when:6*FPS},{kind:'out',type:1,rwy:RUNWAYS[1]?.id??'A',when:20*FPS}];
  let last=6+approachSeconds(0),out=20,t=24,n=0,arr=0,dep=0;
  const advanced=STAGE>=4,showcase=[6,7,2,3,8,4,5];
@@ -433,7 +446,7 @@ class Sim{
  }
  turnaround(p,r,u){
   if(p.state==='unload'){
-   if(this.tick>=p.until){this.set(p,'boarding',5.2+AIR[p.type].r*.25);this.say(p,'승객 탑승을 시작합니다.','radio','boarding');}
+   if(this.tick>=p.until){this.set(p,'boarding',STAGE===1?10.5+AIR[p.type].r*.26:5.2+AIR[p.type].r*.25);this.say(p,'승객 탑승을 시작합니다.','radio','boarding');}
   }else if(p.state==='boarding'){
    if(this.tick>=p.until){
     p.apronLink=yardLink(p,r);p.apronDistance=0;p.apronSince=this.tick;p.kind='out';p.waitAt=undefined;p.warned=false;p.debits=0;
@@ -603,7 +616,7 @@ class Sim{
     const old=p.angle;path(p,p.taxiIn,p.taxiInDistance);p.angle=angles(old,p.angle,4.2/FPS);
     if(p.taxiInDistance>=p.taxiIn.length-.001){
      this.credit(p,'주기장에 도착했습니다. 하기를 시작합니다.');
-     this.set(p,'unload',3.8+a.r*.18);this.say(p,'승객이 내리고 있습니다.','radio','unload');
+     this.set(p,'unload',STAGE===1?7.3+a.r*.22:3.8+a.r*.18);this.say(p,'승객이 내리고 있습니다.','radio','unload');
     }
    }else if(['unload','boarding','apronTaxi'].includes(p.state)){
     this.turnaround(p,r,u);
@@ -816,16 +829,16 @@ return {render};})();
 const $=id=>document.getElementById(id),cv=$('airport'),ids=['cover','title','play','controls','results','board'];
 const publicRelease=new URL(location.href).pathname.endsWith('/sta/')||new URL(location.href).pathname.endsWith('/sta/index.html');
 const ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdGpyZXViYXJta2xja2poZWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxMzk5NjMsImV4cCI6MjEwOTcxNTk2M30.tm-tMip7NkXPCJ7JZ9D95CkOjTGgtT75UaR9zZ53pKw';
-const API='https://tstjreubarmklckjhelv.supabase.co/functions/v1/sta-campaign-v3';
+const API='https://tstjreubarmklckjhelv.supabase.co/functions/v1/sta-campaign-v';
 let device='',pendingShare=null,starting=false;
 try{device=localStorage.getItem('sta-campaign-device-v2')||globalThis.crypto?.randomUUID?.()||'';if(device)localStorage.setItem('sta-campaign-device-v2',device);}catch{}
-async function rankRequest(action,body,wait=6000,archived=false){
- const base=archived&&action==='board'?API.replace(/v3$/,'v2'):API;
+async function rankRequest(action,body,wait=6000,version=campaignVersion){
+ const base=API+version;
  const r=await fetch(base+'?action='+action,{method:body?'POST':'GET',cache:'no-store',signal:AbortSignal.timeout(wait),headers:{apikey:ANON,Authorization:'Bearer '+ANON,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
  if(!r.ok)throw Error(String(r.status));
  return r.json();
 }
-const recordKey=()=>'sta-aerodrome-stage'+STAGE+(publicRelease?'-public-v3':'-review-v4');
+const recordKey=(version=campaignVersion)=>'sta-aerodrome-stage'+STAGE+(publicRelease?'-public-v'+version:'-review-v4');
 let sim=null,which='cover',previousView='title',selected=0,raf=0,last=0,lag=0,paused=false,muted=false,actx,flightsSignature='',before=new Map(),hudLast=0,lastSatis=null,satisUntil=0,satisPraiseUntil=0;
 const radio=new Map();const time=v=>Math.floor(v/60)+':'+String(v%60).padStart(2,'0');
 const weekLabel=w=>w.replace('-W','년 ')+(publicRelease?'주차':'주차 · 검수판');
@@ -833,11 +846,16 @@ const lerp=(x,y,u)=>x+(y-x)*u;
 let terrain=null;
 const mapsReady=new Map();
 const mapNames=['강변 공항','교차 활주로','복합 공항','창이국제공항','인천국제공항'];
-const intros=['한 활주로를 함께 쓰는 비행기의 이륙·착륙 순서를 정하세요.','활주로 두 개가 교차해요. 항공기 간격을 맞추세요.','교차 활주로와 남동쪽 활주로까지, 세 곳의 교통을 관리하세요.','두 평행 활주로를 가로지르는 세 번째 활주로. 두 교차점을 동시에 살피세요.','두 활주로에서 몰려드는 항공편을 3분 동안 안전하게 처리하세요.'];
+const intros=['한 활주로를 함께 쓰는 비행기의 이륙·착륙 순서를 정하세요. 착륙편 사이에 여유가 있을 때 출발기를 보내세요.','활주로 두 개가 교차해요. 항공기 간격을 맞추세요.','교차 활주로와 남동쪽 활주로까지, 세 곳의 교통을 관리하세요.','두 평행 활주로를 가로지르는 세 번째 활주로. 두 교차점을 동시에 살피세요.','두 활주로에서 몰려드는 항공편을 3분 동안 안전하게 처리하세요.'];
 const params=new URLSearchParams(location.search),practice=!publicRelease&&[2,3,4,5].includes(Number(params.get('stage')));
-const campaignKey=publicRelease?'sta-aerodrome-campaign-public-v3':'sta-aerodrome-campaign-v1';
+let campaignVersion=4;
+const campaignKey=()=>publicRelease?'sta-aerodrome-campaign-public-v'+campaignVersion:'sta-aerodrome-campaign-v1';
+if(publicRelease){try{
+ const legacy=JSON.parse(localStorage.getItem('sta-aerodrome-campaign-public-v3'));
+ if(!localStorage.getItem(campaignKey())&&legacy?.stage>=2&&legacy.stage<=5&&legacy.logs?.length===legacy.stage-1&&legacy.week===weekKey())campaignVersion=3;
+}catch{}}
 const campaign={stage:1,score:0,clear:0,week:null,token:null,logs:[]};
-if(!practice){try{const old=JSON.parse(localStorage.getItem(campaignKey));if(old&&Number.isInteger(old.stage)&&old.stage>=1&&old.stage<=5){campaign.stage=old.stage;campaign.score=Math.max(0,Number(old.score)||0);campaign.clear=Math.max(0,Number(old.clear)||0);campaign.week=typeof old.week==='string'?old.week:null;campaign.token=typeof old.token==='string'?old.token:null;campaign.logs=Array.isArray(old.logs)&&old.logs.length===old.stage-1?old.logs:[];}}catch{}}
+if(!practice){try{const old=JSON.parse(localStorage.getItem(campaignKey()));if(old&&Number.isInteger(old.stage)&&old.stage>=1&&old.stage<=5){campaign.stage=old.stage;campaign.score=Math.max(0,Number(old.score)||0);campaign.clear=Math.max(0,Number(old.clear)||0);campaign.week=typeof old.week==='string'?old.week:null;campaign.token=typeof old.token==='string'?old.token:null;campaign.logs=Array.isArray(old.logs)&&old.logs.length===old.stage-1?old.logs:[];}}catch{}}
 if(!practice)configureStage(campaign.stage);
 let stageTimer=0,secondsToGo=0,nextPending=false;
 function cacheMap(stage){
@@ -1062,7 +1080,7 @@ document.addEventListener('keydown',e=>{
 });
 function records(){try{return JSON.parse(localStorage.getItem(recordKey()))||{};}catch{return {};}}
 function stopTransition(){if(stageTimer)clearInterval(stageTimer);stageTimer=0;nextPending=false;}
-function saveCampaign(){try{localStorage.setItem(campaignKey,JSON.stringify(campaign));}catch{}}
+function saveCampaign(){try{localStorage.setItem(campaignKey(),JSON.stringify(campaign));}catch{}}
 function advanceStage(){
  if(!nextPending||which!=='results'||STAGE>=5||sim?.done!=='success')return;
  stopTransition();configureStage(STAGE+1);sim=null;terrain=null;selected=0;radio.clear();before.clear();describeStage();view('title');resize();
@@ -1079,10 +1097,10 @@ function finish(){
  const r=records();r[sim.week]=Math.max(r[sim.week]||0,sim.score);let saved=true;
  try{localStorage.setItem(recordKey(),JSON.stringify(r));}catch{saved=false;}
  const success=sim.done==='success',step=success&&!practice&&STAGE<5,finale=success&&!practice&&STAGE===5;
- if(step||finale){if(publicRelease&&campaign.token)campaign.logs.push(sim.log.map(row=>row.slice()));campaign.stage=finale?1:STAGE+1;campaign.score+=sim.score;campaign.clear+=sim.clear;if(finale){try{localStorage.removeItem(campaignKey);}catch{}}else saveCampaign();}
+ if(step||finale){if(publicRelease&&campaign.token)campaign.logs.push(sim.log.map(row=>row.slice()));campaign.stage=finale?1:STAGE+1;campaign.score+=sim.score;campaign.clear+=sim.clear;if(finale){try{localStorage.removeItem(campaignKey());}catch{}}else saveCampaign();}
  if(finale&&publicRelease&&campaign.token&&campaign.logs.length===5)pendingShare={device,token:campaign.token,logs:campaign.logs.map(stage=>stage.slice())};
  $('publishScore').hidden=!pendingShare;$('nickname').value='';$('nickname').disabled=false;$('publishScore').querySelector?.('button')?.removeAttribute?.('disabled');$('publishStatus').textContent='';
- if(finale&&publicRelease){try{const best=JSON.parse(localStorage.getItem('sta-campaign-best-v3')||'{}');best[sim.week]=Math.max(best[sim.week]||0,campaign.score);localStorage.setItem('sta-campaign-best-v3',JSON.stringify(best));}catch{}}
+ if(finale&&publicRelease){try{const best=JSON.parse(localStorage.getItem('sta-campaign-best-v'+campaignVersion)||'{}');best[sim.week]=Math.max(best[sim.week]||0,campaign.score);localStorage.setItem('sta-campaign-best-v'+campaignVersion,JSON.stringify(best));}catch{}}
  view('results');
  $('outcome').textContent=finale?'5개 공항 무사고 관제 완료!':success?'3분 무사고 관제 완료!':'활주로 접촉으로 관제 종료';
  $('totals').textContent=(finale?campaign.score:sim.score).toLocaleString()+'점 · 안전 처리 '+(finale?campaign.clear:sim.clear)+'대';
@@ -1102,18 +1120,18 @@ $('publishScore').onsubmit=async e=>{
   $('nickname').disabled=true;
  }catch{status.textContent='등록하지 못했어요. 연결을 확인하고 다시 눌러 주세요.';submit.disabled=false;}
 };
-let boardSerial=0,boardArchive=false;
-async function board(archive=false){
- if(which!=='board'){previousView=which;view('board');}boardArchive=archive===true;
- $('archiveBoard').hidden=!publicRelease;$('archiveBoard').textContent=boardArchive?'현재 버전 순위':'이전 버전 순위';
- $('boardTitle').textContent=boardArchive?'이전 버전 누적 순위':'이번 주 누적 순위';const w=sim?.week??weekKey(),v=records()[w];$('boardWeek').textContent=weekLabel(w);
+let boardSerial=0,boardVersion=4;
+async function board(version=campaignVersion){
+ if(which!=='board'){previousView=which;view('board');}boardVersion=version;
+ $('archiveBoard').hidden=!publicRelease;$('archiveBoard').textContent=({4:'이전 버전 순위',3:'더 이전 순위',2:'현재 버전 순위'})[boardVersion];
+ $('boardTitle').textContent=boardVersion===4?'이번 주 누적 순위':(boardVersion===3?'풍향 업데이트 버전 순위':'초기 버전 순위');const w=sim?.week??weekKey(),v=records()[w];$('boardWeek').textContent=weekLabel(w);
  const out=$('publicBoard'),status=$('rankStatus');out.replaceChildren();
- let localBest=null;try{localBest=JSON.parse(localStorage.getItem('sta-campaign-best-v3')||'{}')[w]??null;}catch{}
+ let localBest=null;try{localBest=JSON.parse(localStorage.getItem('sta-campaign-best-v'+campaignVersion)||'{}')[w]??null;}catch{}
  $('boardStatus').textContent=localBest!=null?'이 기기의 누적 최고 '+localBest.toLocaleString()+'점':v!=null?'이 공항의 기기 최고 '+v.toLocaleString()+'점':'이 기기에는 아직 기록이 없어요.';
  if(!publicRelease){status.textContent='검수판에는 공유 순위가 표시되지 않아요.';return;}
  const req=++boardSerial;status.textContent='이번 주 공유 순위를 불러오는 중…';
  try{
-  const board=await rankRequest('board',undefined,6000,boardArchive);if(req!==boardSerial||which!=='board')return;
+  const board=await rankRequest('board',undefined,6000,boardVersion);if(req!==boardSerial||which!=='board')return;
   $('boardWeek').textContent=weekLabel(board.week||w);
   const medals=['🥇 ','🥈 ','🥉 '];out.replaceChildren(...(board.entries||[]).map((entry,i)=>{const li=document.createElement('li');li.textContent=(medals[i]||'')+entry.nickname+' · '+Number(entry.score).toLocaleString()+'점 · '+entry.clear+'대';return li;}));
   status.textContent=(board.entries||[]).length?'공항 5곳 무사고 완료 기록입니다.':'이번 주 등록된 기록이 아직 없어요.';
@@ -1121,12 +1139,12 @@ async function board(archive=false){
 }
 function backToTitle(restart=false){
  stopTransition();stopVoice();sim=null;terrain=null;selected=0;radio.clear();before.clear();
- if(restart&&!practice){Object.assign(campaign,{stage:1,score:0,clear:0,week:null,token:null,logs:[]});saveCampaign();}
+ if(restart&&!practice){try{localStorage.removeItem(campaignKey());}catch{}campaignVersion=4;Object.assign(campaign,{stage:1,score:0,clear:0,week:null,token:null,logs:[]});saveCampaign();}
  if(!practice)configureStage(campaign.stage);
  describeStage();view('title');resize();
 }
 $('start').onclick=start;$('retry').onclick=start;$('home').onclick=()=>backToTitle(campaign.stage===1&&STAGE===5);$('newCampaign').onclick=()=>backToTitle(true);
-$('nextStage').onclick=advanceStage;$('resultBoard').onclick=()=>board();$('openBoard').onclick=()=>board();$('archiveBoard').onclick=()=>board(!boardArchive);
+$('nextStage').onclick=advanceStage;$('resultBoard').onclick=()=>board();$('openBoard').onclick=()=>board();$('archiveBoard').onclick=()=>board(({4:3,3:2,2:4})[boardVersion]);
 $('closeBoard').onclick=()=>{view(previousView);if(previousView==='title')resize();};
 view(new URLSearchParams(location.search).get('menu')==='1'?'title':'cover');resize();
 
