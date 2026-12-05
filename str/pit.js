@@ -52,7 +52,7 @@ const PitAudio={
   if(yes&&!this.sliding&&a.currentTime-this.lastSlip>.20){this.sliding=true;this.lastSlip=a.currentTime;}
   if(!yes)this.sliding=false;
   this.filter.frequency.value=(track.weather==='눈'?1130:track.weather==='비'?1560:2200)+Math.min(500,sideways*70);
-  this.squealGain.gain.setTargetAtTime(this.sliding?.075:0,a.currentTime,.035);
+  this.squealGain.gain.setTargetAtTime(this.sliding?.023:0,a.currentTime,.055);
  }
 };
 const medalTargets=[[18,20,24],[23,25,29],[25,28,32]];
