@@ -6,7 +6,7 @@ else{
  try{
   const unpack=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
   const key=await crypto.subtle.importKey('raw',unpack(code.replace(/-/g,'+').replace(/_/g,'/')+'='),'AES-GCM',false,['decrypt']);
-  const asset=await fetch('./stages.dat?v=opening2',{cache:'no-cache',referrerPolicy:'no-referrer'});if(!asset.ok)throw Error();
+  const asset=await fetch('./stages.dat?v=career1',{cache:'no-cache',referrerPolicy:'no-referrer'});if(!asset.ok)throw Error();
   const bytes=unpack((await asset.text()).trim());
   const html=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12));
   document.open();document.write(new TextDecoder().decode(html));document.close();
