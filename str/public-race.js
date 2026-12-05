@@ -1,7 +1,7 @@
 const PublicRace=(()=>{
  const api='https://seogwang-arcade-preview.rollers765.chatgpt.site/api/str6/';
  let race=null,voice=null,party=null,voiceGeneration=0;
- const urls={greeting:'../asset-moa-village-2/greeting-eleven-v1.mp3',encourage:'sound/encourage-clear2.mp3',pace:'sound/pace-clear2.mp3',record:'sound/record-clear2.mp3'};
+ const urls={greeting:'../asset-moa-village-2/greeting-eleven-v1.mp3',lead1:'sound/teacher-lead1.mp3',lead2:'sound/teacher-lead2.mp3',chase1:'sound/teacher-chase1.mp3',chase2:'sound/teacher-chase2.mp3',record:'sound/teacher-record.mp3'};
  const bank=new Map();
  function loadClip(key){
   const ctx=AudioFX.ctx;if(!ctx||!urls[key])return Promise.resolve(null);
@@ -30,7 +30,7 @@ const PublicRace=(()=>{
   node.buffer=buffer;gain.gain.value=file==='greeting'?.76:.80;
   node.connect(gain).connect(PitAudio.bus(ctx));voice=node;
   node.onended=()=>{node.disconnect();gain.disconnect();if(voice===node)voice=null;};
-  PitAudio.speech(buffer.duration+.12);node.start();
+  s.nextVoice=Math.max(s.nextVoice,s.time+buffer.duration+.2);PitAudio.speech(buffer.duration+.12);node.start();
  }
  function celebrate(quiet=false){
   if(!AudioFX.muted&&AudioFX.ctx){const a=AudioFX.ctx,t=a.currentTime;
@@ -46,7 +46,7 @@ const PublicRace=(()=>{
  }
  function start(g){
   silence();const form=document.getElementById('claim');form.hidden=true;form.reset();form.querySelector('[role=status]').textContent='';
-  const s=race={course:g.track.id+"-v7",gid:g.id,step:0,time:0,nextVoice:4,stable:4,seenRank:4,since:0,lap:0,phrases:new Set(),done:false};board(s);
+  const s=race={course:g.track.id+"-v7",gid:g.id,step:0,time:0,nextVoice:4,stable:4,seenRank:4,since:0,leadLine:0,chaseLine:0,nextCheer:9,done:false};board(s);
   let player;try{player=localStorage.getItem('str6-participant')||crypto.randomUUID();localStorage.setItem('str6-participant',player);}catch{player=crypto.randomUUID();}
   s.chain=request('start',{course:s.course,weather:g.track.weather,player}).then(r=>{s.token=r.token;}).catch(()=>{s.offline=true;});
  }
@@ -57,12 +57,9 @@ const PublicRace=(()=>{
   }).catch(()=>{s.offline=true;});}
   const rank=g.rank();if(rank!==s.seenRank){s.seenRank=rank;s.since=g.elapsed;}
   if(g.elapsed-s.since>.9&&rank!==s.stable){if(rank<s.stable&&g.elapsed>5)speak(s,'greeting');s.stable=rank;}
-  if(p.laps.length>s.lap){
-   s.lap=p.laps.length;
-   const split=p.laps.at(-1)-(p.laps.at(-2)||0);
-   const onPace=(g.oldPB>0&&split<=g.oldPB+0.45)||(s.lap===2&&split+0.1<p.laps[0]);
-   const key=onPace?'pace':'encourage';
-   if(s.lap<3&&!s.phrases.has(key)&&s.time>=s.nextVoice){speak(s,key);s.phrases.add(key);}
+  if(!AudioFX.muted&&!document.hidden&&g.elapsed>=s.nextCheer&&s.time>=s.nextVoice&&g.elapsed-s.since>.9){
+   const line=rank===1?'lead'+(1+s.leadLine++%2):'chase'+(1+s.chaseLine++%2);
+   s.nextCheer=g.elapsed+12;speak(s,line);
   }
  }
  async function finish(g,place,improved){
