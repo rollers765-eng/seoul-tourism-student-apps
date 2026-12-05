@@ -482,13 +482,12 @@ class QuarterWorld {
   if(k===2)b(0x334346,0,1.53,-.36,.86,.08,.75);
   if(k===3)b(0x34454c,0,.85,-1.08,1.35,.06,.45);
   if(number===0){const pointer=new T.Mesh(new T.ConeGeometry(.18,.34,3),this.material(0xffc32e));pointer.position.y=k===5?2.24:k===2?1.94:1.67;pointer.rotation.z=Math.PI;body.add(pointer);}
-  const shadow=this.put(this.ball,0x303536,0,.047,0,1.06,.017,l*.54,0,root);
   const flame=s(0xffbb55,0,.37,-l*.59,.18,.17,.45);flame.visible=false;
   // Body pieces share two instanced draws per car; steering pivots stay independent.
   for(const geom of [this.boxGeo,this.ball]){const parts=body.children.filter(m=>m.isMesh&&m.geometry===geom&&m!==flame);
    if(!parts.length)continue;const merged=new T.InstancedMesh(geom,this.material(0xffffff),parts.length);
    parts.forEach((m,i)=>{m.updateMatrix();merged.setMatrixAt(i,m.matrix);merged.setColorAt(i,m.material.color);body.remove(m);});body.add(merged);}
-  return {root,body,wheels,flame,shadow,night:this.track.night?this.nightKit(body,l):null};}
+  return {root,body,wheels,flame,night:this.track.night?this.nightKit(body,l):null};}
  impact(x,y,z,strong,time,player){
   if(Math.hypot(player.x-x,player.z-z)>26)return;
   const pool=this.impacts||(this.impacts=[]);
