@@ -45,14 +45,14 @@ const PublicRace=(()=>{
   party.frame=requestAnimationFrame(draw);
  }
  function start(g){
-  silence();const form=document.getElementById('claim');form.hidden=true;form.reset();form.querySelector('[role=status]').textContent='';
+  silence();const form=document.getElementById('claim');document.getElementById('claimStatus').hidden=true;form.hidden=true;form.reset();form.querySelector('[role=status]').textContent='';
   const s=race={course:g.track.id+"-v8c",gid:g.id,step:0,time:0,nextVoice:4,stable:g.rank(),seenRank:g.rank(),since:0,leadLine:0,chaseLine:0,nextCheer:9,done:false};board(s);
   let player;try{player=localStorage.getItem('str6-participant')||crypto.randomUUID();localStorage.setItem('str6-participant',player);}catch{player=crypto.randomUUID();}
   s.chain=request('start',{course:s.course,weather:g.track.weather,player}).then(r=>{s.token=r.token;}).catch(()=>{s.offline=true;});
  }
- function tick(g){const s=race;if(!s||s.done)return;const p=g.player;s.time=g.elapsed;
-  const step=Math.min(12,Math.floor(p.d/g.track.length*4));
-  while(s.step<step){const n=++s.step,ms=Math.round(p.clock*1000);s.chain=s.chain.then(async()=>{if(s.offline)return;
+ function tick(g){const s=race;if(!s||s.gid!==g.id||s.done)return;const p=g.player;s.time=g.elapsed;
+  const step=Math.min(12,Math.max(p.laps.length*4,Math.floor(p.d/g.track.length*4)));
+  while(s.step<step){const n=++s.step,ms=Math.round((n%4===0?(p.laps[n/4-1]??p.clock):p.clock)*1000);s.chain=s.chain.then(async()=>{if(s.offline)return;
    const answer=await request('gate',{token:s.token,step:n,ms});if(answer.eligible)s.proof=answer.proof;
   }).catch(()=>{s.offline=true;});}
   const rank=g.rank();if(rank!==s.seenRank){s.seenRank=rank;s.since=g.elapsed;}
@@ -66,8 +66,10 @@ const PublicRace=(()=>{
   const s=race;if(!s||s.done)return;s.done=true;stopVoice();
   if(improved)speak(s,'record',true);
   if(place===1)celebrate(Boolean(improved&&!AudioFX.muted));
+  const status=document.getElementById('claimStatus');status.hidden=false;status.textContent='이 코스의 공개 기록을 확인하고 있어요…';
   await s.chain;if(race!==s||g.phase!=='done')return;const form=document.getElementById('claim');
-  if(s.offline){document.getElementById('detail').append(' · 순위 연결 실패');return;}if(!s.proof)return;form.hidden=false;
+  if(s.offline||!s.proof){status.textContent='개인 기록은 남았지만 이번 주행을 공개 순위에 등록하지 못했어요. 연결을 확인하고 다시 도전해 주세요.';return;}
+  status.hidden=true;form.hidden=false;form.querySelector('p').textContent=g.track.name+' 기록을 공개 순위에 올리려면 별명을 입력하세요. 실명·학번은 쓰지 마세요.';
   form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector('button');btn.disabled=true;try{const r=await request('submit',{token:s.token,proof:s.proof,nickname:form.querySelector('input').value});if(race===s&&(r.saved||r.kept)){form.hidden=true;document.getElementById('detail').append(r.saved?' · 공개 순위에 등록했어요':' · 기존 공개 최고기록을 유지했어요');await Promise.all([board(s),PitMenu.board(ui)]);}}catch{form.querySelector('[role=status]').textContent='별명을 확인하거나 잠시 뒤 다시 등록해 주세요.';}finally{btn.disabled=false;}};
  }
  return {start,tick,finish,silence,preload};

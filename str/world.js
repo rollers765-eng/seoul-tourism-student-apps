@@ -524,21 +524,23 @@ class QuarterWorld {
   this.petals.instanceMatrix.needsUpdate=true;
  }
  render(game,dt){const {renderer,camera,track:t}=this,p=game.player,canvas=renderer.domElement,w=canvas.clientWidth,h=canvas.clientHeight;
-  if(dt>.065)this.slow++;else this.slow=Math.max(0,this.slow-1);
-  if(this.slow>=16&&this.factor>.65){this.factor=Math.max(.65,this.factor-.15);renderer.setPixelRatio(Math.min(devicePixelRatio,Config.mobileQuality.pixelRatio)*this.factor);this.slow=0;this.w=0;}
+  if(dt>.036)this.slow+=Math.min(dt,.075);else this.slow=Math.max(0,this.slow-dt*.55);
+  if(this.slow>=.42&&this.factor>.65){this.factor=Math.max(.65,this.factor-.15);renderer.setPixelRatio(Math.min(devicePixelRatio,Config.mobileQuality.pixelRatio)*this.factor);this.slow=0;this.w=0;}
   if(this.w!==w||this.h!==h){this.w=w;this.h=h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
   const ahead=t.at(p.d+4+p.speed*.30),f=this.first?1:1-Math.exp(-dt*Config.cameraFollowSmoothing);
   const goal=new THREE.Vector3(mix(p.x,ahead.x,.52),mix(p.h,ahead.h,.42),mix(p.z,ahead.z,.52));const reveal=game.phase==='count'&&!ui.save.gentle&&!matchMedia('(prefers-reduced-motion: reduce)').matches?clamp(game.count/3,0,1)**2:0;
   const sector=t.at(p.d).label;
   const site=t.gates.find(g=>g.name===sector)||t.frontages.find(s=>sector===s.name+' 앞길');
   const dist=site?Math.hypot(p.x-site.x,p.z-site.z):Infinity;
-  const weight=.66*clamp((17-dist)/8,0,1);
+  const edge=clamp((17-dist)/8,0,1);const weight=.66*edge*edge*(3-2*edge);
   // Frame the facade and car together without changing the camera heading.
   const framingTarget=site&&weight>0?weight:0;
   this.frontagePull=mix(this.frontagePull||0,framingTarget,1-Math.exp(-dt*3));
   if(site){const x=site.cx===undefined?site.x:mix(site.x,site.cx,.52),z=site.cz===undefined?site.z:mix(site.z,site.cz,.52);
    goal.x=mix(goal.x,x,weight);goal.z=mix(goal.z,z,weight);goal.y=mix(goal.y,landHeight(x,z)+2,weight);}
-  const crest=clamp((p.h-7)/11,0,1);const overlook=crest*(cameraMode==='auto'?clamp(p.speed/p.model.speed,0,1):zoomIndex/3);goal.z+=(crest*3+overlook*16)*(1-this.frontagePull);goal.lerp(this.campusFocus,reveal);this.focus.lerp(goal,f);this.first=false;
+  const crest=clamp((p.h-7)/11,0,1),ease=1-Math.exp(-dt*2.5);
+  const above=crest*(cameraMode==='auto'?clamp(p.speed/topSpeed(p.model,p.up),0,1):zoomIndex/3);
+  const overlook=this.overlook=mix(this.overlook??0,above,ease);goal.z+=(crest*3+overlook*11)*(1-this.frontagePull);goal.lerp(this.campusFocus,reveal);this.focus.lerp(goal,f);this.first=false;
   this.pull=mix(this.pull||0,p.boost&&!ui.save.gentle?Config.nitroPullback:0,f);const targetZoom=cameraMode==='auto'?1+.80*clamp(p.speed/(topSpeed(p.model,p.up)),0,1):Config.zoomDistances[zoomIndex];
   this.zoom=mix(this.zoom??targetZoom,targetZoom,cameraMode==='auto'?1-Math.exp(-dt*2.9):f);camera.position.copy(this.focus).addScaledVector(QuarterWorld.offset,(this.zoom*(1+this.pull)+.67*this.frontagePull+1.50*overlook+3.65*reveal)*Math.max(1,1.5/camera.aspect));
   camera.lookAt(this.focus);this.flutterPetals(game,ui.save.gentle||matchMedia('(prefers-reduced-motion: reduce)').matches);
