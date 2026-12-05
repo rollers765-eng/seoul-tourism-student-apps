@@ -73,8 +73,9 @@ class QuarterWorld {
    ctx.fillRect(col*64+(row%2)*32,32*row,62,30);}
   const texture=new T.CanvasTexture(canvas);texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.colorSpace=T.SRGBColorSpace;this.textures.push(texture);
   const verts=[],uv=[],indices=[],caps=[],capColors=[];
-  const point=(q,l,h)=>{const x=q.x+q.tz*l,z=q.z-q.tx*l;return [x,landHeight(x,z)+h,z];};
-  const width=t.width+1.50,length=t.brickEnd-t.brickStart,steps=Math.ceil(length/.75);
+  const point=(q,l,h)=>{const x=q.x+q.tz*l*side,z=q.z-q.tx*l*side;return [x,landHeight(x,z)+h,z];};
+  // Negative lateral is the left side in the fixed race camera on this descent.
+  const side=-1,width=t.width+1.50,length=t.brickEnd-t.brickStart,steps=Math.ceil(length/.75);
   for(let i=0;i<=steps;i++){
    const d=length*i/steps,q=t.at(t.brickStart+d),inside=point(q,width,0),top=point(q,width,1.24),back=point(q,width+.42,1.24),outside=point(q,width+.42,0);
    verts.push(...inside,...top,...back,...outside);uv.push(d/2.5,0,d/2.5,1,d/2.5,1,d/2.5,0);
