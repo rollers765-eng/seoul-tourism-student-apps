@@ -57,6 +57,86 @@ const PitAudio={
 };
 const medalTargets=[[18,20,24],[23,25,29],[25,28,32]];
 function lapDelta(lap,best){return best?(lap<best?'−':'+')+Math.abs(lap-best).toFixed(2)+'초':'첫 기록';}
+const PitShop={
+ open(ui){
+  this.index=Math.max(0,garageOrder.indexOf(ui.car));this.ui=ui;const rail=$('pitCarRail');
+  if(!this.bound){
+   this.bound=true;
+   const move=step=>this.select(clamp(this.index+step,0,garageOrder.length-1));
+   $('pitPrev').onclick=()=>move(-1);$('pitNext').onclick=()=>move(1);
+   rail.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowRight'?1:-1);rail.children[this.index]?.focus({preventScroll:true});}});
+   let drag=null;
+   rail.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.button===0)drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:rail.scrollLeft};});
+   rail.addEventListener('pointermove',e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(!drag.active&&Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){drag=null;return;}
+    if(!drag.active&&Math.abs(dx)>12){drag.active=true;rail.setPointerCapture?.(e.pointerId);rail.classList.add('is-dragging');}
+    if(drag.active){e.preventDefault();rail.scrollLeft=drag.left-dx;}
+   });
+   const finish=e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    const dx=e.clientX-drag.x,active=drag.active;drag=null;rail.classList.remove('is-dragging');
+    if(active){this.preventClick=performance.now()+250;if(e.type==='pointerup'&&Math.abs(dx)>28)move(dx<0?1:-1);else this.center('instant');}
+   };
+   rail.addEventListener('pointerup',finish);rail.addEventListener('pointercancel',finish);
+   rail.addEventListener('click',e=>{if(performance.now()<(this.preventClick||0)){e.preventDefault();e.stopImmediatePropagation();}},true);
+  }
+  this.sync(ui);this.center('instant');
+ },
+ center(behavior='smooth'){
+  const rail=$('pitCarRail'),card=rail.children[this.index];if(!card)return;
+  const a=rail.getBoundingClientRect(),b=card.getBoundingClientRect();
+  rail.scrollTo({left:rail.scrollLeft+b.left-a.left-(a.width-b.width)/2,behavior});
+ },
+ select(i){
+  const ui=this.ui,idx=garageOrder[i],model=cars[idx];if(!model)return;
+  this.index=i;
+  if(ui.save.owned.includes(model.id)&&!(ui.mode==='커리어'&&CareerCup.setup(ui.save))&&ui.car!==idx){ui.car=idx;ui.refresh();}
+  else this.sync(ui);
+  this.center(matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth');
+ },
+ sync(ui){
+  const save=ui.save,rail=$('pitCarRail'),node=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
+  if(!rail.children.length){
+   garageOrder.forEach((idx,i)=>{
+    const m=cars[idx],card=node('button',null,'pitCar'),badge=node('i'),img=node('img');
+    card.type='button';img.alt='';img.loading='lazy';img.draggable=false;img.src='cars/'+idx+'-0.png';img.onerror=()=>{img.hidden=true;};
+    card.append(badge,img,node('strong',m.name),node('span',m.trait));card.onclick=()=>this.select(i);rail.append(card);
+   });
+  }
+  garageOrder.forEach((idx,i)=>{
+   const m=cars[idx],owned=save.owned.includes(m.id),card=rail.children[i];
+   card.setAttribute('aria-pressed',String(i===this.index));
+   card.firstElementChild.textContent=owned?(ui.car===idx?'출전 차량':'보유'):(m.cost+' 캐시');
+   card.lastElementChild.textContent=Math.round(topSpeed(m,carUp(save,m.id))*3.6)+' km/h · '+m.trait;
+  });
+  const idx=garageOrder[this.index],m=cars[idx],owned=save.owned.includes(m.id),up=carUp(save,m.id);
+  const fixed=ui.mode==='커리어'&&CareerCup.setup(save);
+  $('pitUpCar').textContent=m.name+(owned?' · 최고 '+Math.round(topSpeed(m,up)*3.6)+' km/h':' · 구입 후 업그레이드 가능')+(fixed&&owned?' · 이번 커리어의 차량·성능은 시즌 시작 설정 유지':'');
+  $('pitPrev').disabled=this.index===0;$('pitNext').disabled=this.index===garageOrder.length-1;
+  $('pitShopCash').textContent='보유 '+save.cash.toLocaleString()+' 캐시';
+  const purchase=$('pitBuy');purchase.disabled=owned||save.cash<m.cost;
+  purchase.textContent=owned?'보유 중':save.cash<m.cost?'캐시 부족 · '+m.cost:m.cost+' 캐시로 구매';
+  purchase.onclick=()=>ui.change(v=>{
+   if(v.owned.includes(m.id)||v.cash<m.cost)return;
+   v.cash-=m.cost;v.owned.push(m.id);v.carUpgrades[m.id]=[0,0,0];
+   if(!(ui.mode==='커리어'&&CareerCup.setup(v)))ui.car=idx;
+  });
+  const stock=$('stock');stock.replaceChildren(...upgradeSpec.map((part,index)=>{
+   const current=up[index],price=70+current*45,row=node('article',null,'pitPart');
+   const b=node('button',!owned?'잠김':current===3?'완료':save.cash<price?'캐시 부족 · '+price:'+1 · '+price+' 캐시');b.type='button';b.disabled=!owned||current===3||save.cash<price;
+   b.setAttribute('aria-label',part.name+' '+b.textContent);
+   b.onclick=()=>ui.change(v=>{
+    if(!v.owned.includes(m.id)||v.cash<price||current>=3||carUp(v,m.id)[index]!==current)return;
+    v.cash-=price;v.carUpgrades[m.id][index]++;
+   });
+   row.append(node('strong',part.name),node('span','Lv. '+current+' / 3','pitLevel'),node('span',part.effect),b);
+   return row;
+  }));
+ }
+};
+
 const PitMenu={
  key:'',boardSeq:0,
  refresh(ui){
