@@ -3,7 +3,7 @@
 const PitAudio={
  mode:'off',beat:0,duckUntil:0,active:new Set(),lastSlip:-1,sliding:false,
  bus(a){if(!this.master){this.master=a.createGain();const limiter=a.createDynamicsCompressor();limiter.threshold.value=-12;limiter.knee.value=4;limiter.ratio.value=12;this.master.connect(limiter).connect(a.destination);this.limiter=limiter;}return this.master;},
- duck(seconds){this.duckUntil=performance.now()+seconds*1000;},
+ duck(seconds){this.duckUntil=Math.max(this.duckUntil,performance.now()+seconds*1000);},speechActive(){return performance.now()<(this.speechUntil||0);},speech(seconds){this.speechUntil=performance.now()+seconds*1000;this.duck(seconds);},clearSpeech(){this.speechUntil=0;},
  stop(){clearInterval(this.timer);this.timer=null;this.mode='off';for(const node of this.active){try{node.stop();}catch{}}this.active.clear();this.sliding=false;if(this.squealGain){this.squealGain.gain.cancelScheduledValues(0);this.squealGain.gain.value=0;}},
  play(mode){this.stop();if(AudioFX.muted||document.hidden||!AudioFX.ctx)return;this.mode=mode;this.beat=0;const race=mode==='race',step=30000/(race?84:76);
   // Four original electric-piano voicings. A bar has eight eighth notes.
@@ -11,10 +11,10 @@ const PitAudio={
   const pulse=()=>{
    if(document.hidden||AudioFX.muted){this.stop();return;}
    const a=AudioFX.ctx,i=this.beat++,slot=i%8,chord=chords[Math.floor(i/8)%4];
-   const t=a.currentTime+(slot%2?.029:0),duck=performance.now()<this.duckUntil?.30:1;
+   const t=a.currentTime+(slot%2?.029:0),duck=this.speechActive()?.28:performance.now()<this.duckUntil?.68:1,mix=mode==='race'?3.7:mode==='pit'?3.5:2.4;
    const hz=m=>440*2**((m-69)/12);
    const voice=(osc,gain,duration,attack=.014)=>{
-    const env=a.createGain();env.gain.setValueAtTime(.00001,t);env.gain.exponentialRampToValueAtTime(gain*duck,t+attack);env.gain.exponentialRampToValueAtTime(.00001,t+duration);
+    const env=a.createGain();env.gain.setValueAtTime(.00001,t);env.gain.exponentialRampToValueAtTime(gain*duck*mix,t+attack);env.gain.exponentialRampToValueAtTime(.00001,t+duration);
     osc.connect(env).connect(this.bus(a));this.active.add(osc);osc.start(t);osc.stop(t+duration+.01);
     osc.onended=()=>{this.active.delete(osc);osc.disconnect();env.disconnect();};
    };
@@ -25,6 +25,7 @@ const PitAudio={
     return;
    }
    if(slot===0||slot===5){for(const midi of chord){tone(hz(midi),.0038,slot===0?1.34:.72);tone(hz(midi)*2.004,.0016,.24,'triangle');}}
+   if(slot===2||slot===6)tone(hz(chord[slot===2?2:3]+12),race?.0044:.0035,.36,'triangle');
    if(slot===0||(race&&(slot===4||slot===7)))tone(hz(chord[0]-12+(slot===7?7:0)),.012,.49);
    if(slot===0||(race&&slot===5)){const kick=a.createOscillator();kick.frequency.setValueAtTime(98,t);kick.frequency.exponentialRampToValueAtTime(44,t+.13);voice(kick,.013,.19,.005);}
    if(slot===4||(race&&slot===2)){

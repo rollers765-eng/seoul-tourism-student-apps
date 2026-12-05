@@ -1,7 +1,7 @@
 const PublicRace=(()=>{
  const api='https://seogwang-arcade-preview.rollers765.chatgpt.site/api/str6/';
  let race=null,voice=null,party=null,voiceGeneration=0;
- const urls={greeting:'../asset-moa-village-2/greeting-eleven-v1.mp3',good:'sound/good.mp3',perfect:'sound/perfect.mp3',keep:'sound/keep.mp3'};
+ const urls={greeting:'../asset-moa-village-2/greeting-eleven-v1.mp3',encourage:'sound/encourage-clear2.mp3',pace:'sound/pace-clear2.mp3',record:'sound/record-clear2.mp3'};
  const bank=new Map();
  function loadClip(key){
   const ctx=AudioFX.ctx;if(!ctx||!urls[key])return Promise.resolve(null);
@@ -9,7 +9,7 @@ const PublicRace=(()=>{
   return bank.get(key);
  }
  function preload(){Object.keys(urls).forEach(loadClip);}
- function stopVoice(){voiceGeneration++;if(voice){try{voice.stop();}catch{}voice=null;}}
+ function stopVoice(){voiceGeneration++;PitAudio.clearSpeech();if(voice){try{voice.stop();}catch{}voice=null;}}
  async function request(path,data){
   const res=await fetch(api+path,{method:data?'POST':'GET',headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined,credentials:'omit',signal:AbortSignal.timeout(7000)});
   if(!res.ok)throw new Error(String(res.status));return res.json();
@@ -21,22 +21,22 @@ const PublicRace=(()=>{
    list.replaceChildren(...Array.from({length:3},(_,i)=>{const node=document.createElement('li'),r=entries[i];node.textContent=r?r.nickname+' '+(r.ms/1000).toFixed(2)+'초 '+r.weather:'—';return node;}));
   }catch{if(race===s)list.textContent='순위 연결 대기';}
  }
- async function speak(s,file){
-  if(AudioFX.muted||document.hidden||s.time<s.nextVoice||!AudioFX.ctx)return;
+ async function speak(s,file,priority=false){
+  if(AudioFX.muted||document.hidden||(!priority&&s.time<s.nextVoice)||!AudioFX.ctx)return;
   s.nextVoice=s.time+5;stopVoice();const ticket=voiceGeneration;
   const buffer=await loadClip(file),ctx=AudioFX.ctx;
-  if(!buffer||ticket!==voiceGeneration||race!==s||s.done||AudioFX.muted||document.hidden)return;
+  if(!buffer||ticket!==voiceGeneration||race!==s||(!priority&&s.done)||AudioFX.muted||document.hidden)return;
   const node=ctx.createBufferSource(),gain=ctx.createGain();
-  node.buffer=buffer;gain.gain.value=file==='greeting'?.76:.68;
+  node.buffer=buffer;gain.gain.value=file==='greeting'?.76:.80;
   node.connect(gain).connect(PitAudio.bus(ctx));voice=node;
   node.onended=()=>{node.disconnect();gain.disconnect();if(voice===node)voice=null;};
-  PitAudio.duck(Math.min(2.2,buffer.duration+.2));node.start();
+  PitAudio.speech(buffer.duration+.12);node.start();
  }
- function celebrate(){
+ function celebrate(quiet=false){
   if(!AudioFX.muted&&AudioFX.ctx){const a=AudioFX.ctx,t=a.currentTime;
-   [523,659,784,1047].forEach((n,i)=>{const osc=a.createOscillator(),g=a.createGain();osc.frequency.value=n;g.gain.setValueAtTime(0,t);g.gain.setValueAtTime(.033,t+i*.11);g.gain.exponentialRampToValueAtTime(.001,t+i*.11+.23);osc.connect(g).connect(PitAudio.bus(a));osc.start(t+i*.11);osc.stop(t+i*.11+.24);});
+   [523,659,784,1047].forEach((n,i)=>{const osc=a.createOscillator(),g=a.createGain();osc.frequency.value=n;g.gain.setValueAtTime(0,t);g.gain.setValueAtTime(quiet?.009:.033,t+i*.11);g.gain.exponentialRampToValueAtTime(.001,t+i*.11+.23);osc.connect(g).connect(PitAudio.bus(a));osc.start(t+i*.11);osc.stop(t+i*.11+.24);});
    const buf=a.createBuffer(1,Math.floor(a.sampleRate*.80),a.sampleRate),samples=buf.getChannelData(0);
-   for(let i=0;i<samples.length;i++)samples[i]=(Math.random()*2-1)*.05*Math.exp(-((i/a.sampleRate)% .094)*72)*(1-i/samples.length);
+   for(let i=0;i<samples.length;i++)samples[i]=(Math.random()*2-1)*(quiet?.009:.05)*Math.exp(-((i/a.sampleRate)% .094)*72)*(1-i/samples.length);
    const src=a.createBufferSource();src.buffer=buf;src.connect(PitAudio.bus(a));src.start(t+.22);
   }
   if(ui.save.gentle||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -57,9 +57,18 @@ const PublicRace=(()=>{
   }).catch(()=>{s.offline=true;});}
   const rank=g.rank();if(rank!==s.seenRank){s.seenRank=rank;s.since=g.elapsed;}
   if(g.elapsed-s.since>.9&&rank!==s.stable){if(rank<s.stable&&g.elapsed>5)speak(s,'greeting');s.stable=rank;}
-  if(p.laps.length>s.lap){s.lap=p.laps.length;const improved=s.lap===2&&p.laps[1]-p.laps[0]<p.laps[0],key=improved?'perfect':rank<=2?'good':'keep';if(s.lap<3&&!s.phrases.has(key)){speak(s,key);s.phrases.add(key);}}
+  if(p.laps.length>s.lap){
+   s.lap=p.laps.length;
+   const split=p.laps.at(-1)-(p.laps.at(-2)||0);
+   const onPace=(g.oldPB>0&&split<=g.oldPB+0.45)||(s.lap===2&&split+0.1<p.laps[0]);
+   const key=onPace?'pace':'encourage';
+   if(s.lap<3&&!s.phrases.has(key)&&s.time>=s.nextVoice){speak(s,key);s.phrases.add(key);}
+  }
  }
- async function finish(g,place){const s=race;if(!s||s.done)return;s.done=true;if(place===1)celebrate();
+ async function finish(g,place,improved){
+  const s=race;if(!s||s.done)return;s.done=true;stopVoice();
+  if(improved)speak(s,'record',true);
+  if(place===1)celebrate(Boolean(improved&&!AudioFX.muted));
   await s.chain;if(race!==s||g.phase!=='done')return;const form=document.getElementById('claim');
   if(s.offline){document.getElementById('detail').append(' · 순위 연결 실패');return;}if(!s.proof)return;form.hidden=false;
   form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector('button');btn.disabled=true;try{const r=await request('submit',{token:s.token,proof:s.proof,nickname:form.querySelector('input').value});if(r.saved&&race===s){form.hidden=true;await board(s);}}catch{form.querySelector('[role=status]').textContent='별명 또는 현재 순위를 확인해 주세요.';}finally{btn.disabled=false;}};
