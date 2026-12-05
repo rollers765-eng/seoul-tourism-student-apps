@@ -29,3 +29,44 @@ const stall=new Sim(weekly);while(stall.tick<52*FPS)stall.advance();assert.ok(st
 assert.equal(replay(weekly,[[1,1,'take']]),null);assert.equal(replay(weekly,[[END,1,'take']]),null);
 assert.equal(nickname('＜svg＞'),null);assert.equal(nickname('씨발'),null);assert.equal(nickname('타워7'),'타워7');
 console.log('53 schedules, ISO/KST boundary, playable full runs, replay parity, collision, go-around, late commit and delay passed.');
+
+// Queue follows a single shared taxiway, and aircraft advance continuously.
+const queue=new Sim(weekly);
+queue.plan=[{id:1,kind:'out',type:2,when:1},{id:2,kind:'out',type:2,when:50},{id:3,kind:'out',type:0,when:100}];
+for(let i=0;i<FPS*25;i++)queue.advance();
+const waiting=queue.air.filter(p=>p.state==='hold'||p.state==='taxi').sort((a,b)=>a.lane-b.lane);
+assert.equal(waiting.length,3);assert.equal(waiting.filter(p=>p.state==='hold').length,1);
+for(let i=1;i<waiting.length;i++)assert.ok(waiting[i].lane-waiting[i-1].lane>=46.99);
+const leader=waiting[0],follower=waiting[1];
+assert.equal(queue.command(follower.id,'lineup'),false);
+assert.equal(queue.command(leader.id,'lineup'),true);
+const followBefore=[follower.x,follower.y];
+for(let i=0;i<26;i++){queue.advance();assert.equal(leader.x,225);}
+assert.equal(leader.state,'lineup');assert.ok(leader.y<385&&leader.y>=310);
+assert.ok(Math.hypot(follower.x-followBefore[0],follower.y-followBefore[1])<=50);
+while(leader.state==='lineup')queue.advance();
+assert.equal(leader.state,'lined');assert.equal(leader.angle,0);assert.equal(leader.y,269);
+for(let i=0;i<20;i++)queue.advance();
+assert.equal(leader.state,'lined');assert.equal(queue.command(leader.id,'take'),true);
+while(leader.state==='take')queue.advance();
+for(let i=0;i<15;i++)queue.advance();
+assert.equal(leader.state,'climb');assert.ok(leader.alt>0);
+
+const clocks={};
+for(const mode of ['slow','normal','fast']){
+ const s=new Sim(weekly);s.plan=[{id:1,kind:'in',type:0,when:1}];s.advance();
+ const p=s.air[0],initial=s.eta(p);assert.ok(p.alt>0);
+ if(mode!=='normal'){assert.equal(s.command(1,mode),true);assert.ok(mode==='slow'?s.eta(p)>initial:s.eta(p)<initial);}
+ while(p.state==='approach')s.advance();
+ assert.equal(p.alt,0);assert.equal(p.touchAt,s.tick);clocks[mode]=s.tick;
+ while(p.state==='land')s.advance();
+ assert.equal(p.state,'exit');
+ while(p.state==='exit')s.advance();
+ assert.equal(p.state,'taxiin');assert.ok(p.y>=330);assert.equal(s.clear,1);
+}
+assert.ok(clocks.slow>clocks.normal&&clocks.normal>clocks.fast);
+const ranked=new Sim(weekly);
+while(ranked.tick<7*FPS)ranked.advance();assert.ok(ranked.command(2,'slow'));
+while(ranked.tick<12*FPS)ranked.advance();assert.ok(ranked.command(2,'normal'));
+while(!ranked.done)ranked.advance();assert.equal(replay(weekly,ranked.log).score,ranked.score);
+console.log('Continuous queue, staged/direct lineup, approach speed, rotate and nearest safe turnoff verified.');

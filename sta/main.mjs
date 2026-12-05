@@ -1,4 +1,4 @@
-import {AIR,END,FPS,Sim,weekKey,nickname} from './core.mjs';
+import {AIR,END,FPS,Sim,weekKey,nickname,canOperate} from './core.mjs';
 import {render} from './art.mjs';
 import {device,req,local,saveLocal} from './rank.mjs';
 const $=id=>document.getElementById(id),cv=$('airport'),ids=['title','play','controls','results','board'];
@@ -14,7 +14,7 @@ function beep(kind){
  v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.12,t+.012);v.gain.exponentialRampToValueAtTime(.0001,t+.13);
  o.connect(v).connect(actx.destination);o.start(t);o.stop(t+.14);
 }
-function events(){for(const e of sim.events){radio.set(e.id,{...e,until:sim.tick+2.2*FPS});beep(e.kind);}
+function events(){for(const e of sim.events.splice(0)){radio.set(e.id,{...e,until:sim.tick+2.2*FPS});beep(e.kind);}
  for(const [id,o] of radio)if(o.until<sim.tick)radio.delete(id);}
 $('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'🔇 무전 꺼짐':'🔊 무전 켜짐';$('sound').setAttribute('aria-pressed',String(muted));if(!muted)actx?.resume().catch(()=>{});};
 function resize(){
@@ -23,16 +23,20 @@ function resize(){
  render(cv,sim,selected,radio);
 }
 new ResizeObserver(resize).observe(cv);
-const oper=p=>['taxi','hold','approach'].includes(p.state);
+const oper=p=>canOperate(p)||p.state==='lineup';
 const label=p=>'S'+String(p.id).padStart(2,'0');
 function actions(){
- const p=sim?.air.find(p=>p.id===selected&&oper(p));const dep=p?.kind==='out',inbound=p?.state==='approach';
+ const p=sim?.air.find(p=>p.id===selected&&oper(p)),dep=p?.kind==='out',inbound=p?.state==='approach',committed=inbound&&sim.eta(p)<=4;
+ const states={join:'게이트에서 유도로 진입 중',taxi:'유도로에서 앞 비행기를 따라가는 중',hold:'대기선 · 바로 이륙하거나 먼저 정대할 수 있어요',lineup:'활주로 방향으로 정대 중',lined:'정대 완료 · 이륙 허가 대기'};
  $('selected').textContent=p?label(p)+' · '+AIR[p.type].name:'기체를 선택하세요';
- $('hint').textContent=p?(inbound?(sim.eta(p)<=4?'착륙 확정 · 복행 불가':'접지까지 '+Math.ceil(sim.eta(p))+'초'):(p.state==='hold'?'출발 대기선':'유도로 이동 중')):'기체나 아래 항공편을 누르세요.';
- $('take').hidden=!dep;$('wait').hidden=!dep;$('around').hidden=!inbound;
- $('take').disabled=paused||p?.state!=='hold'||sim?.air.find(a=>a.state==='hold')!==p;
- $('wait').disabled=paused;$('around').disabled=paused||!inbound||sim.eta(p)<=4;
- $('around').textContent=inbound&&sim.eta(p)<=4?'착륙 확정':'↻ 복행';
+ $('hint').textContent=p?(inbound?(committed?'착륙 확정 · 추가 명령 불가':'접지까지 '+Math.ceil(sim.eta(p))+'초 · '+['감속','보통','가속'][p.speedMode]):states[p.state]):'기체나 아래 항공편을 누르세요.';
+ $('take').hidden=!dep;$('wait').hidden=!dep;$('lineup').hidden=!dep||p.state==='lined';$('around').hidden=!inbound;
+ $('take').disabled=paused||!p||!['hold','lined'].includes(p.state);
+ $('lineup').disabled=paused||p?.state!=='hold';$('wait').disabled=paused||!p||p.state==='lineup';
+ $('around').disabled=paused||!inbound||committed;$('around').textContent=committed?'착륙 확정':'↻ 복행';
+ ['slow','normal','fast'].forEach((name,i)=>{
+  const b=$(name);b.hidden=!inbound;b.disabled=paused||!inbound||committed||p.speedMode===i;b.setAttribute('aria-pressed',String(inbound&&p.speedMode===i));
+ });
  const flights=sim?.air.filter(oper)??[],signature=flights.map(a=>a.id+':'+a.state).join(',')+'|'+selected;
  if(signature!==flightsSignature){flightsSignature=signature;$('flights').replaceChildren(...flights.map(a=>{
   const b=document.createElement('button');b.textContent=(a.kind==='out'?'↑ ':'↓ ')+label(a);b.setAttribute('aria-pressed',String(selected===a.id));b.onclick=()=>{selected=a.id;actions();};return b;
@@ -57,7 +61,7 @@ async function start(){
 }
 function action(act){if(paused||which!=='play')return;if(act==='wait'){const p=sim.air.find(x=>x.id===selected);if(p){radio.set(p.id,{text:'대기 유지합니다.',until:sim.tick+58});beep('radio');}return;}
  if(sim.command(selected,act)){events();actions();}}
-$('take').onclick=()=>action('take');$('wait').onclick=()=>action('wait');$('around').onclick=()=>action('around');
+for(const cmd of ['take','wait','lineup','slow','normal','fast','around'])$(cmd).onclick=()=>action(cmd);
 function setPause(v){if(which!=='play'||paused===v)return;paused=v;cancelAnimationFrame(raf);$('pause').textContent=v?'계속하기':'일시정지';if(!v){last=performance.now();lag=0;raf=requestAnimationFrame(frame);}actions();}
 $('pause').onclick=()=>setPause(!paused);document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true);});
 cv.addEventListener('pointerup',e=>{if(which!=='play'||paused)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*960/r.width,y=(e.clientY-r.top)*560/r.height;
