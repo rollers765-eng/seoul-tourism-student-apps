@@ -101,7 +101,7 @@ const PitShop={
   if(!rail.children.length){
    garageOrder.forEach((idx,i)=>{
     const m=cars[idx],card=node('button',null,'pitCar'),badge=node('i'),img=node('img');
-    card.type='button';img.alt='';img.loading='lazy';img.draggable=false;img.src='cars/'+idx+'-0.png';img.onerror=()=>{img.hidden=true;};
+    card.type='button';img.alt='';img.loading='lazy';img.draggable=false;img.src='cars/'+idx+'-0.png?v=clear26';img.onerror=()=>{img.hidden=true;};
     card.append(badge,img,node('strong',m.name),node('span',m.trait));card.onclick=()=>this.select(i);rail.append(card);
    });
   }
