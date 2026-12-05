@@ -68,7 +68,7 @@ const PublicRace=(()=>{
   if(place===1)celebrate(Boolean(improved&&!AudioFX.muted));
   await s.chain;if(race!==s||g.phase!=='done')return;const form=document.getElementById('claim');
   if(s.offline){document.getElementById('detail').append(' · 순위 연결 실패');return;}if(!s.proof)return;form.hidden=false;
-  form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector('button');btn.disabled=true;try{const r=await request('submit',{token:s.token,proof:s.proof,nickname:form.querySelector('input').value});if(r.saved&&race===s){form.hidden=true;await board(s);}}catch{form.querySelector('[role=status]').textContent='별명 또는 현재 순위를 확인해 주세요.';}finally{btn.disabled=false;}};
+  form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector('button');btn.disabled=true;try{const r=await request('submit',{token:s.token,proof:s.proof,nickname:form.querySelector('input').value});if(race===s&&(r.saved||r.kept)){form.hidden=true;document.getElementById('detail').append(r.saved?' · 공개 순위에 등록했어요':' · 기존 공개 최고기록을 유지했어요');await Promise.all([board(s),PitMenu.board(ui)]);}}catch{form.querySelector('[role=status]').textContent='별명을 확인하거나 잠시 뒤 다시 등록해 주세요.';}finally{btn.disabled=false;}};
  }
  return {start,tick,finish,silence,preload};
 })();
