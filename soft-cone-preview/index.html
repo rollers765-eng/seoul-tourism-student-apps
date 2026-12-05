@@ -1,0 +1,15 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>왔다가게 소프트콘 챌린지 검수판</title><style>body{margin:0;display:grid;place-items:center;min-height:100dvh;background:#ecead8;color:#163841;font:1rem/1.55 system-ui,sans-serif}main{max-width:30rem;margin:1rem;padding:1.4rem 1.8rem;background:#fff9e8;border:1px solid #a6ad90;border-radius:18px}h1{margin:.2em 0;font-size:1.8rem}a{color:#194e43;font-weight:750}</style></head><body><main><b>🛫 SEOUL TOUR AIRPORT</b><h1>왔다가게 소프트콘 챌린지 검수판</h1><p id="status" role="status">검수용 링크를 확인하는 중이에요.</p><a href="../arcade/">← 서광 오락실</a></main>
+<script type="module">
+const status=document.querySelector('#status'),code=location.hash.slice(1);
+if(!/^[A-Za-z0-9_-]{43}$/.test(code))status.textContent='아직 출시 전이에요. 게임을 열려면 검수 키가 붙은 전체 링크가 필요해요.';
+else{
+ try{
+  const unpack=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  const key=await crypto.subtle.importKey('raw',unpack(code.replace(/-/g,'+').replace(/_/g,'/')+'='),'AES-GCM',false,['decrypt']);
+  const asset=await fetch('./preview.dat',{cache:'no-cache',referrerPolicy:'no-referrer'});if(!asset.ok)throw Error();
+  const bytes=unpack((await asset.text()).trim());
+  const html=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12));
+  document.open();document.write(new TextDecoder().decode(html));document.close();
+ }catch{status.textContent='검수판을 열지 못했어요. 주소 끝까지 포함된 검수 링크인지 확인해 주세요.';}
+}
+</script></body></html>
