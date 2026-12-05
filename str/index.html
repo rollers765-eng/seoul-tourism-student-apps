@@ -219,7 +219,7 @@ const AudioFX={muted:false,open(){if(this.muted)return;try{if(!this.ctx){this.ct
  const pitch=base+speed*slope+(on&&game.player?.boost?8:0);
  this.osc.frequency.setTargetAtTime(pitch,t,.08);this.engineMid.frequency.setTargetAtTime(pitch*2.92,t,.084);this.sub.frequency.setTargetAtTime(Math.max(28,pitch*.55),t,.10);
  this.engineFilter.frequency.setTargetAtTime(cut+speed*4,t,.10);this.subGain.gain.setTargetAtTime(bass,t,.10);
- this.g.gain.setTargetAtTime(on&&!this.muted?(PitAudio.speechActive()?.42*level:1.4*level):0,t,.065);},
+ this.g.gain.setTargetAtTime(on&&!this.muted?1.10*(PitAudio.speechActive()?.42*level:1.4*level):0,t,.065);},
  stopBoost(){
   if(!this.jetSources)return;
   for(const source of this.jetSources){try{source.stop();}catch{}}
