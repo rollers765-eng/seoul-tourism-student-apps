@@ -150,21 +150,21 @@ const PitMenu={
  },
  async board(ui,page=1){
   const seq=++this.boardSeq,course=routes[ui.course],suffix=$('oldBoard').value,host=$('pitRanks'),status=$('pitRankStatus'),pages=$('pitRankPages'),podium=$('pitPodium'),more=$('pitMore');
-  host.replaceChildren();if(page===1){podium.replaceChildren();more.hidden=true;}status.textContent=course.name+' · 조회 중…';pages.hidden=true;
+  host.replaceChildren();if(page===1){podium.replaceChildren();}more.hidden=true;status.textContent=course.name+' · 조회 중…';pages.hidden=true;
   try{
    const r=await fetch('https://seogwang-arcade-preview.rollers765.chatgpt.site/api/str6/board?view=all&page='+page+'&course='+course.id+suffix,{signal:AbortSignal.timeout(9000)});
    if(!r.ok)throw Error();
    const data=await r.json();if(seq!==this.boardSeq)return;
-   const row=(e,prefix='')=>{const li=document.createElement('li');li.textContent=prefix+(e?e.nickname+' · '+(e.ms/1000).toFixed(2)+'초 · '+e.weather:'아직 기록 없음');return li;};
-   status.textContent=course.name+' · '+(data.entries.length?'공개 순위':'아직 공개 기록이 없어요.');
-   if(page===1){podium.replaceChildren(...['🥇 ','🥈 ','🥉 '].map((label,i)=>row(data.entries[i],label)));more.hidden=data.entries.length<=3;}
+   const row=(e,prefix='')=>{const li=document.createElement('li');li.textContent=prefix+(e?e.nickname+' · '+(e.ms/1000).toFixed(2)+'초 · '+e.weather+(e.team?' · '+e.team:''):'아직 기록 없음');return li;};
+   status.textContent=course.name+' · '+(data.entries.length?'공개 최고 랩타임':'아직 공개 기록이 없어요.');
+   if(page===1){podium.replaceChildren(...['🥇 ','🥈 ','🥉 '].map((label,i)=>row(data.entries[i],label)));}
    host.start=page===1?4:(page-1)*20+1;
    host.replaceChildren(...(page===1?data.entries.slice(3):data.entries).map(e=>row(e)));
-   pages.hidden=page===1&&!data.hasMore;
+   more.hidden=!host.children.length;pages.hidden=page===1&&!data.hasMore;
    $('pitRankPrev').disabled=page===1;$('pitRankNext').disabled=!data.hasMore;
    $('pitRankPage').textContent=page+'쪽';
    $('pitRankPrev').onclick=()=>this.board(ui,page-1);$('pitRankNext').onclick=()=>this.board(ui,page+1);
-  }catch{if(seq===this.boardSeq)status.textContent='공개 순위를 불러오지 못했어요. 접었다 다시 열어 주세요.';}
+  }catch{if(seq===this.boardSeq)status.textContent='공개 순위를 불러오지 못했어요. 다시 불러오기 버튼을 눌러 주세요.';}
  }
 };
 

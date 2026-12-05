@@ -14,6 +14,52 @@ const PublicRace=(()=>{
   const res=await fetch(api+path,{method:data?'POST':'GET',headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined,credentials:'omit',signal:AbortSignal.timeout(7000)});
   if(!res.ok)throw new Error(String(res.status));return res.json();
  }
+
+ const teamMeta=new Map([
+  ['카페경영과',{color:'#893a29',light:'#ffe2a7'}],
+  ['관광서비스과',{color:'#294f7e',light:'#e1f4f0'}],
+  ['외식조리과',{color:'#265b49',light:'#fff0b4'}]
+ ]);
+ const teamCourses=new Map([['yard-v8c','정문 마당'],['hill-v8c','믿음관 언덕'],['pass-v8c','정문~후문 패스']]);
+ function standings(best){
+  const seats=new Map([...teamMeta].map(([team])=>[team,{team,points:0,totalMs:0,courses:0}]));
+  const courseRanks=new Map();
+  for(const [course] of teamCourses){
+   const seen=new Set(),ranked=best.filter(x=>x?.course===course&&teamMeta.has(x.team)&&Number.isSafeInteger(x.ms)&&x.ms>0&&[1,2,3].includes(x.course_position))
+    .sort((a,b)=>a.course_position-b.course_position);
+   for(const r of ranked){if(seen.has(r.team))continue;seen.add(r.team);
+    const team=seats.get(r.team);team.points+=4-r.course_position;team.totalMs+=r.ms;team.courses++;
+    if(r.course_position===1&&!courseRanks.has(course))courseRanks.set(course,r);
+   }
+  }
+  const total=t=>t.courses===teamCourses.size?t.totalMs:Infinity;
+  const order=(a,b)=>b.points-a.points||(total(a)===total(b)?0:total(a)-total(b));
+  const ordered=[...seats.values()].filter(s=>s.points).sort(order);
+  let rank=0;
+  return {league:ordered.map((t,i)=>{if(!i||order(t,ordered[i-1])!==0)rank=i+1;return {...t,rank};}),courseRanks};
+ }
+ let teamSeq=0,cached=false;
+ async function teamBoard(){
+  const id=++teamSeq,status=document.getElementById('strTeamStatus');
+  const league=document.getElementById('strTeamOverall'),courses=document.getElementById('strTeamCourses');
+  if(!status||!league||!courses)return;
+  const make=(left,right)=>{const li=document.createElement('li'),span=document.createElement('span'),b=document.createElement('b');span.textContent=left;b.textContent=right;li.append(span,b);return li;};
+  try {
+   const data=await request('teams');if(id!==teamSeq)return;
+   if(!Array.isArray(data.best))throw Error('Unexpected team data');
+   const {league:teams,courseRanks}=standings(data.best),leaders=teams.filter(t=>t.rank===1);
+   league.replaceChildren(...(teams.length?teams.map(t=>make((teams.filter(x=>x.rank===t.rank).length>1?'공동 ':'')+t.rank+'등 · '+t.team,t.points+'점')):[make('1등 도전!','학과 기록 대기')]));
+   courses.replaceChildren(...[...teamCourses].map(([c,label])=>{const first=courseRanks.get(c);return make(label,first?first.team+' · '+(first.ms/1000).toFixed(2)+'초':'학과 기록 대기');}));
+   document.querySelectorAll('[data-str-flag]').forEach(flag=>{
+    const entry=leaders.length===1?teamMeta.get(leaders[0].team):null;
+    flag.textContent=entry?'1등! '+leaders[0].team:leaders.length?'공동 1등!':'1등 도전!';
+    flag.style.setProperty('--flag',entry?.color||'#243751');
+    flag.style.setProperty('--flag-ink',entry?.light||'#fff0ba');
+   });
+   status.textContent=teams.length?'코스별 학과 최고 랩 기준 · 3점 / 2점 / 1점':'학과가 담긴 공개 기록이 아직 없어요.';
+   cached=true;
+  }catch{if(id===teamSeq)status.textContent=cached?'최신 순위를 불러오지 못했어요.':'학과 순위를 불러오지 못했어요.';}
+ }
  function silence(){stopVoice();if(party){cancelAnimationFrame(party.frame);party.canvas.remove();party=null;}}
  async function board(s){
   const list=document.getElementById('entries');list.replaceChildren();try{
@@ -46,7 +92,7 @@ const PublicRace=(()=>{
  }
  function start(g){
   silence();const form=document.getElementById('claim');document.getElementById('claimStatus').hidden=true;form.hidden=true;form.reset();form.querySelector('[role=status]').textContent='';
-  const s=race={course:g.track.id+"-v8c",gid:g.id,step:0,time:0,nextVoice:4,stable:g.rank(),seenRank:g.rank(),since:0,leadLine:0,chaseLine:0,nextCheer:9,done:false};board(s);
+  const s=race={course:g.track.id+"-v8c",gid:g.id,team:g.player.team[0],step:0,time:0,nextVoice:4,stable:g.rank(),seenRank:g.rank(),since:0,leadLine:0,chaseLine:0,nextCheer:9,done:false};board(s);
   let player;try{player=localStorage.getItem('str6-participant')||crypto.randomUUID();localStorage.setItem('str6-participant',player);}catch{player=crypto.randomUUID();}
   s.chain=request('start',{course:s.course,weather:g.track.weather,player}).then(r=>{s.token=r.token;}).catch(()=>{s.offline=true;});
  }
@@ -69,8 +115,8 @@ const PublicRace=(()=>{
   const status=document.getElementById('claimStatus');status.hidden=false;status.textContent='이 코스의 공개 기록을 확인하고 있어요…';
   await s.chain;if(race!==s||g.phase!=='done')return;const form=document.getElementById('claim');
   if(s.offline||!s.proof){status.textContent='개인 기록은 남았지만 이번 주행을 공개 순위에 등록하지 못했어요. 연결을 확인하고 다시 도전해 주세요.';return;}
-  status.hidden=true;form.hidden=false;form.querySelector('p').textContent=g.track.name+' 기록을 공개 순위에 올리려면 별명을 입력하세요. 실명·학번은 쓰지 마세요.';
-  form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector('button');btn.disabled=true;try{const r=await request('submit',{token:s.token,proof:s.proof,nickname:form.querySelector('input').value});if(race===s&&(r.saved||r.kept)){form.hidden=true;document.getElementById('detail').append(r.saved?' · 공개 순위에 등록했어요':' · 기존 공개 최고기록을 유지했어요');await Promise.all([board(s),PitMenu.board(ui)]);}}catch{form.querySelector('[role=status]').textContent='별명을 확인하거나 잠시 뒤 다시 등록해 주세요.';}finally{btn.disabled=false;}};
+  status.hidden=true;form.hidden=false;form.querySelector('p').textContent=g.track.name+' 기록과 '+s.team+' 소속이 별명과 함께 공개돼요. 실명·학번은 쓰지 마세요.';
+  form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector('button');btn.disabled=true;try{const r=await request('submit',{token:s.token,proof:s.proof,team:s.team,nickname:form.querySelector('input').value});if(race===s&&(r.saved||r.kept)){form.hidden=true;document.getElementById('detail').append(r.saved?' · 공개 순위에 등록했어요':' · 기존 공개 최고기록을 유지했어요');await Promise.all([board(s),PitMenu.board(ui),teamBoard()]);}}catch{form.querySelector('[role=status]').textContent='별명을 확인하거나 잠시 뒤 다시 등록해 주세요.';}finally{btn.disabled=false;}};
  }
- return {start,tick,finish,silence,preload};
+ return {start,tick,finish,silence,preload,teamBoard};
 })();
