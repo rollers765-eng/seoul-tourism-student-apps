@@ -1335,7 +1335,8 @@ const CUES={
  // Null boundaries explicitly select Korean TTS.
  windHold:[null,null,'풍향 전환 중입니다. 활주로 진입을 대기하세요.'],
  windReverse:[null,null,'풍향 전환 완료. 반대 방향으로 이착륙합니다.'],
- praise:[null,null,'안전하고 매끄러운 관제에 감사합니다.','pilot'],
+ // Use only the second sentence of the recorded pilot landing line.
+ praise:[5.52,6.46,'감사합니다.','pilot'],
  unload:[null,null,'승객이 내리고 있습니다.'],
  boarding:[null,null,'승객이 탑승하고 있습니다.'],
  taxiOut:[null,null,'출발 유도로로 이동합니다.'],
@@ -1358,6 +1359,8 @@ function stopVoice(clearQueue=true){
 function radioSpeech(id,useFallback=false){
  if(muted||paused||which!=='play'||!CUES[id])return;
  const [offset,end,text,role='tower',pack=role]=CUES[id],voiceClip=voiceClips[pack],now=performance.now(),prio=id==='warning'?3:['take','around','lineup','landClear','clearA','clearB','clearC','pilotOrbit'].includes(id)?2:1;
+ // A courtesy call must never queue behind or interrupt a control instruction.
+ if(id==='praise'&&(!voiceClip||actx?.state!=='running'||voiceSource||voiceUtterance||now<voiceUntil))return;
  if(now<voiceUntil&&prio<=voicePriority){
   if((role==='pilot'||offset===null||pack==='clearance')&&voiceQueue.length<8)voiceQueue.push(id);
   return;
@@ -1369,13 +1372,15 @@ function radioSpeech(id,useFallback=false){
  if(Number.isFinite(duration)&&duration>.05&&actx?.state==='running'){
   try{
    const src=actx.createBufferSource(),gain=actx.createGain();
-   src.buffer=voiceClip;gain.gain.value=.62;src.connect(gain).connect(actx.destination);
+   src.buffer=voiceClip;gain.gain.value=id==='praise'?.32:.62;src.connect(gain).connect(actx.destination);
    src.start(0,offset,duration);
    voiceSource=src;voiceUntil=now+duration*1000;voicePriority=prio;if(reply)voiceQueue.unshift(reply);
    src.onended=()=>{if(voiceSource===src){voiceSource=null;finishVoice();}};
    return;
   }catch{}
  }
+ // A failed courtesy sample stays silent rather than using an arbitrary system voice.
+ if(id==='praise')return;
  if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
   try{
    const u=new window.SpeechSynthesisUtterance(text);u.lang='ko-KR';u.rate=1;u.volume=.68;
