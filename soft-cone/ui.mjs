@@ -1,6 +1,6 @@
 import {FPS,MAX_POUR_TICKS,clamp,quantize} from './physics.mjs';
 import {atTray} from './cream.mjs';
-import {scene,size,rendering,available} from './render.mjs';
+import {scene,size,rendering,available} from './render.mjs?v=cream-base1';
 import {MonthlyCone,VERSION,cleanNickname} from './monthly-rules.mjs';
 import {MONTHLY_ENDPOINT,RANK_PUBLISHABLE_KEY} from './monthly-config.mjs';
 (()=>{

@@ -1,10 +1,10 @@
 import {clamp,TAU} from './physics.mjs';
 import {CONE_TRAVEL,GUIDE_RADIUS} from './monthly-rules.mjs';
-import {makeCream,NOZZLE_Y,NOZZLE_RADIUS,TRAY_Y,lowering} from './cream.mjs';
+import {makeCream,NOZZLE_Y,NOZZLE_RADIUS,TRAY_Y,lowering,stackY} from './cream.mjs';
 
 const T=globalThis.THREE;
 export const scene=document.getElementById('stage');
-let renderer,world,camera,carrier,cone,cream,ring,guide,landing,lever,leftHand,rightHand,missStream;
+let renderer,world,camera,carrier,cone,cream,creamBed,creamCore,ring,guide,landing,lever,leftHand,rightHand,missStream;
 const drops=[];
 let lastMiss=0,lastClock=0;
 export let available=false;
@@ -106,6 +106,19 @@ function initialize(){
  cream.mesh.castShadow=true;
  cream.mesh.receiveShadow=true;
  cream.mesh.name='cream-ribbon';carrier.add(cream.mesh);
+ // The first serving fills the mouth as a shallow base; the measured ribbon
+ // still follows the player's exact path on top of it.
+ const profile=[[0,-.44],[.48,-.42],[.72,-.32],[.91,-.14],
+  [1.015,-.012],[1.018,.056],[.98,.115],[.88,.158],
+  [.66,.190],[.37,.224],[0,.235]];
+ creamBed=new T.Mesh(new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),64),cream.mesh.material);
+ creamBed.name='cream-bed';creamBed.visible=false;creamBed.receiveShadow=true;
+ carrier.add(creamBed);
+ const coreProfile=[[0,0],[.58,0],[.60,.12],[.585,.45],[.555,.76],
+  [.53,.91],[.48,.95],[.34,.982],[.16,.996],[0,1]];
+ creamCore=new T.Mesh(new T.LatheGeometry(coreProfile.map(([r,y])=>new T.Vector2(r,y)),48),cream.mesh.material);
+ creamCore.name='cream-core';creamCore.visible=false;creamCore.receiveShadow=true;
+ carrier.add(creamCore);
 }
 
 function buildStation(nozzle){
@@ -381,6 +394,15 @@ export function rendering(s){
  rightHand.position.set(.61,-1.18,.24);
  updateSpill(s);
  ring.material.color.set(s.raw>1.13||s.load>.90?0xb45239:0x397260);
+ const fill=clamp(s.tall/5.6),spread=fill*fill*(3-2*fill);
+ creamBed.visible=s.samples.length>0;
+ creamBed.scale.set(.24+.76*spread,.52+.48*fill,.24+.76*spread);
+ creamBed.position.y=-.34*(1-fill);
+ const intact=1-clamp((s.fall||0)/.9);
+ const coreWidth=(.82+.18*spread)*(1-.26*clamp(s.tall/49));
+ creamCore.visible=s.samples.length>0&&s.tall>3.5&&intact>0;
+ creamCore.position.set(0,.08,0);
+ creamCore.scale.set(coreWidth,Math.max(.01,stackY(s.tall)-.12)*intact,coreWidth);
  cream.update(s,carrier.position);
  renderer.render(world,camera);
 }
