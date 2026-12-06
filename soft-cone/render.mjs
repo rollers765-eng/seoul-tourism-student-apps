@@ -1,10 +1,10 @@
 import {clamp,TAU} from './physics.mjs';
 import {CONE_TRAVEL,GUIDE_RADIUS} from './monthly-rules.mjs';
-import {makeCream,NOZZLE_Y,NOZZLE_RADIUS,TRAY_Y,lowering,stackY} from './cream.mjs?v=surface1';
+import {makeCream,NOZZLE_Y,NOZZLE_RADIUS,TRAY_Y,lowering,extraLowering,stackY} from './cream.mjs?v=no-height-cap1';
 
 const T=globalThis.THREE;
 export const scene=document.getElementById('stage');
-let renderer,world,camera,carrier,cone,cream,creamBed,creamCore,ring,guide,landing,lever,leftHand,rightHand,missStream;
+let renderer,world,camera,ground,wall,keyLight,lastExtension=0,carrier,cone,cream,creamBed,creamCore,ring,guide,landing,lever,leftHand,rightHand,missStream;
 const drops=[];
 let lastMiss=0,lastClock=0;
 export let available=false;
@@ -56,6 +56,7 @@ function initialize(){
   const light=new T.DirectionalLight(color,intensity);
   light.position.set(x,y,z);
   if(x<0){
+   keyLight=light;
    light.castShadow=true;
    light.shadow.mapSize.set(1024,1024);
    Object.assign(light.shadow.camera,{left:-4.4,right:4.4,top:5,bottom:-5,near:.1,far:18});
@@ -64,27 +65,28 @@ function initialize(){
   }
   world.add(light);
  }
- world.add(tileWall());
+ wall=tileWall();world.add(wall);
+ ground=new T.Group();world.add(ground);
  const floor=new T.Mesh(new T.PlaneGeometry(200,200),mat(0xd8b68d,.87));
  floor.rotation.x=-Math.PI/2;
  floor.position.y=TRAY_Y-.20;
  floor.receiveShadow=true;
- world.add(floor);
+ ground.add(floor);
  const plate=new T.Mesh(new T.CylinderGeometry(2.56,2.62,.14,96),mat(0x9cbaa8,.57));
  plate.position.y=TRAY_Y-.10;
- plate.name='fixed-tray';world.add(plate);
+ plate.name='fixed-tray';ground.add(plate);
  const inset=new T.Mesh(new T.CylinderGeometry(2.43,2.43,.035,96),mat(0xc0d5be,.78));
  inset.position.y=TRAY_Y-.018;
  inset.receiveShadow=true;
- world.add(inset);
+ ground.add(inset);
  ring=new T.Mesh(new T.TorusGeometry(2.05,.024,8,96),mat(0x397260,.56));
  ring.rotation.x=Math.PI/2;
  ring.position.y=TRAY_Y+.012;
- world.add(ring);
+ ground.add(ring);
  const shadow=contactShadow();
  cone=waffleCone();
  shadow.position.y=TRAY_Y+.016;
- world.add(shadow);
+ ground.add(shadow);
  const nozzle=steelNozzle();
  cone.traverse(object=>{
   if(object.isMesh&&object!==shadow)object.castShadow=true;
@@ -148,11 +150,11 @@ function buildStation(nozzle){
  world.add(leftHand);carrier.add(rightHand);
  const grate=new T.Mesh(new T.BoxGeometry(4.25,.07,1.16),dark);
  grate.position.set(0,TRAY_Y+.020,-1.69);
- world.add(grate);
+ ground.add(grate);
  const bars=new T.InstancedMesh(new T.BoxGeometry(.065,.035,1.07),steel,19);
  const matrix=new T.Matrix4();
  for(let i=0;i<19;i++)bars.setMatrixAt(i,matrix.makeTranslation((i-9)*.217,TRAY_Y+.067,-1.69));
- world.add(bars);
+ ground.add(bars);
 }
 function hand(){
  const group=new T.Group(),skin=mat(0xc88967,.74),sleeve=mat(0x557c69,.86);
@@ -223,12 +225,12 @@ function updateSpill(s){
  lastMiss=s.missSerial;
  for(const drop of drops){
   drop.age+=delta;
-  const a=drop.age, impact=.74;
+  const a=drop.age, tray=TRAY_Y-lastExtension, impact=.74*Math.sqrt((.35-tray)/(.35-TRAY_Y));
   drop.mesh.visible=a<1.65;
   if(!drop.mesh.visible)continue;
   const scatter=Math.max(0,a-impact);
   drop.mesh.position.set(Math.cos(drop.angle)*scatter*.7,
-   a<impact?.35-(.35-TRAY_Y)*(a/impact)**2:TRAY_Y+Math.max(0,2.35*scatter-10*scatter**2),
+   a<impact?.35-(.35-tray)*(a/impact)**2:tray+Math.max(0,2.35*scatter-10*scatter**2),
    Math.sin(drop.angle)*scatter*.7);
   drop.mesh.scale.set(.093+scatter*.10,a<impact?.145:.046,.093+scatter*.10);
  }
@@ -381,6 +383,19 @@ export function size(){
 
 export function rendering(s){
  if(!available)return;
+ const extension=extraLowering(s.tall);
+ if(Math.abs(extension-lastExtension)>.0001){
+  lastExtension=extension;
+  ground.position.y=-extension;
+  // Lengthen the tiled backdrop downward without moving its top or stretching the tiles.
+  wall.scale.y=1+extension/16;wall.position.y=5.35-extension/2;
+  wall.material.map.repeat.y=13.333*wall.scale.y;
+  // Keep the nozzle and the receding cone in frame; preserve the original view at ordinary heights.
+  camera.position.set(0,6.65-extension*.28,12.7+extension*1.55);
+  camera.lookAt(0,.30-extension*.48,0);
+  Object.assign(keyLight.shadow.camera,{bottom:-5-extension,far:18+2*extension});
+  keyLight.shadow.camera.updateProjectionMatrix();
+ }
  carrier.position.set(s.x*CONE_TRAVEL,-lowering(s.tall),s.y*CONE_TRAVEL);
  guide.visible=!!s.guideVisible;
  landing.visible=guide.visible;

@@ -1,7 +1,6 @@
 import {FPS,MAX_POUR_TICKS,clamp,quantize} from './physics.mjs';
 import {makeShopAudio} from './shop-audio.mjs?v=1';
-import {atTray} from './cream.mjs?v=surface1';
-import {scene,size,rendering,available} from './render.mjs?v=surface1';
+import {scene,size,rendering,available} from './render.mjs?v=no-height-cap1';
 import {MonthlyCone,VERSION,cleanNickname} from './monthly-rules.mjs';
 import {MONTHLY_ENDPOINT,RANK_PUBLISHABLE_KEY} from './monthly-config.mjs';
 (()=>{
@@ -98,7 +97,7 @@ function frame(now){
    const flowing=s.flowing,q=s.inputTicks?quantize(controls.x,controls.y):initial;
    packFrame(...q);s.step(...q);
    if(s.flowing&&!flowing)shopAudio.tone('start');
-   if(s.state==='pour'&&(s.inputTicks>=MAX_POUR_TICKS||atTray(s.tall)))release();
+   if(s.state==='pour'&&s.inputTicks>=MAX_POUR_TICKS)release();
   }
   else s.step();
   if(was!=='fall'&&s.state==='fall'){shopAudio.tone('fall');pad.classList.remove('active');}

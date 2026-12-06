@@ -3,12 +3,13 @@ import {clamp,mix,TAU} from './physics.mjs';
 export const NOZZLE_Y=4.26;
 export const NOZZLE_RADIUS=.195;
 export const TRAY_Y=-4.16;
-const TRAVEL=1.66, MAX_HEIGHT=55, MAX_HEAD=.72;
+const FIRST_TRAVEL=1.66, EASE_HEIGHT=55, MAX_HEAD=.72;
 export const stackY=h=>.07+.095*h;
-export const lowering=h=>Math.min(TRAVEL,Math.max(
- TRAVEL*clamp((h-12)/(MAX_HEIGHT-12)),stackY(h)+MAX_HEAD-NOZZLE_Y
-));
-export const atTray=h=>lowering(h)>=TRAVEL;
+// The nozzle stays fixed; the hand keeps lowering to clear the rising swirl.
+export const lowering=h=>Math.max(
+ FIRST_TRAVEL*clamp((h-12)/(EASE_HEIGHT-12)),stackY(h)+MAX_HEAD-NOZZLE_Y
+);
+export const extraLowering=h=>Math.max(0,lowering(h)-FIRST_TRAVEL);
 const STACK_RINGS=480, JOIN_RINGS=28, TIP_RINGS=15, SIDES=36, STRIDE=5;
 const CAPACITY=STACK_RINGS+JOIN_RINGS+TIP_RINGS+4;
 
