@@ -1,7 +1,7 @@
-import {FPS,MAX_POUR_TICKS,clamp,quantize} from './physics.mjs?v=cream-p01';
-import {atTray} from './cream.mjs?v=cream-p01';
-import {scene,size,rendering,available} from './render.mjs?v=cream-p01';
-import {MonthlyCone,VERSION,cleanNickname} from './monthly-rules.mjs?v=cream-p01';
+import {FPS,MAX_POUR_TICKS,clamp,quantize} from './physics.mjs';
+import {atTray} from './cream.mjs?v=surface1';
+import {scene,size,rendering,available} from './render.mjs?v=surface1';
+import {MonthlyCone,VERSION,cleanNickname} from './monthly-rules.mjs';
 import {MONTHLY_ENDPOINT,RANK_PUBLISHABLE_KEY} from './monthly-config.mjs';
 (()=>{
 'use strict';
