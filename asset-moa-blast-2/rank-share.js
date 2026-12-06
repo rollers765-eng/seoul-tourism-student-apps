@@ -6,8 +6,8 @@
   const MAX_LOCAL_RECORDS = 50;
 
   // Supabase 연동 설정 (미설정 시 로컬/명예의 전당 모드로 조용히 동작)
-  const SUPABASE_URL = '';
-  const SUPABASE_ANON_KEY = '';
+  const SUPABASE_URL = 'https://tstjreubarmklckjhelv.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_F3v2CpBvmOtrrHJkWe-fRw_Ia6hc1cN';
 
   // 비속어 및 초성 욕설 필터 목록
   const BANNED_WORDS = [
