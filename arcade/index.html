@@ -207,7 +207,7 @@ body{min-height:100vh;background-repeat:no-repeat}
     <span class="pop-label">소프트아이스크림 쌓기</span>
     <h2 id="soft-coming-title">왔다가게 소프트콘 챌린지</h2>
     <p>콘을 움직여 아이스크림을 높이 쌓고, 손을 뗀 뒤 2초 동안 버티면 기록 인정!</p>
-    <div class="lobby-card-actions"><a class="primary str-release-play" href="../soft-cone/">플레이하기</a><button type="button" class="lobby-rank" data-lobby-rank="soft" aria-label="왔다가게 소프트콘 챌린지 주간 순위 1~20위" aria-haspopup="dialog"><span class="lobby-rank-top"><b>주간 순위</b><span>TOP 20 ›</span></span><span class="lobby-rank-medals"><span><span aria-label="1위 금메달">🥇</span><span data-name>…</span></span><span><span aria-label="2위 은메달">🥈</span><span data-name>…</span></span><span><span aria-label="3위 동메달">🥉</span><span data-name>…</span></span></span></button></div>
+    <div class="lobby-card-actions"><a class="primary str-release-play" href="../soft-cone/?v=retry1">플레이하기</a><button type="button" class="lobby-rank" data-lobby-rank="soft" aria-label="왔다가게 소프트콘 챌린지 주간 순위 1~20위" aria-haspopup="dialog"><span class="lobby-rank-top"><b>주간 순위</b><span>TOP 20 ›</span></span><span class="lobby-rank-medals"><span><span aria-label="1위 금메달">🥇</span><span data-name>…</span></span><span><span aria-label="2위 은메달">🥈</span><span data-name>…</span></span><span><span aria-label="3위 동메달">🥉</span><span data-name>…</span></span></span></button></div>
   </div>
 </article>
 <div class="section"><h2>6번 오락기</h2><span class="lcd">CARTRIDGE 06</span></div>
@@ -964,6 +964,12 @@ report();
   new MutationObserver(()=>{
     if (!lobby.hidden) buttons.forEach(button=>void refreshSummary(button));
   }).observe(lobby,{attributes:true,attributeFilter:['hidden']});
+  window.addEventListener('pageshow',e=>{
+    if(e.persisted&&!lobby.hidden){
+      if(active&&dialog.open&&active.dataset.lobbyRank==='soft')void show(active);
+      else buttons.forEach(button=>{if(button.dataset.lobbyRank==='soft')void refreshSummary(button);});
+    }
+  });
   document.addEventListener('visibilitychange',()=>{
     if (document.visibilityState==='visible' && !lobby.hidden) buttons.forEach(button=>void refreshSummary(button));
   });

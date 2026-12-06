@@ -8,10 +8,19 @@ import {MONTHLY_ENDPOINT,RANK_PUBLISHABLE_KEY} from './monthly-config.mjs';
 const $=id=>document.getElementById(id),pad=$('pad'),result=$('result'),meter=$('meter'),cursor=$('cursor'),dialog=$('shareDialog'),rankDialog=$('rankDialog'),intro=$('intro');
 const s=new MonthlyCone(),controls={x:0,y:0};
 let originX=0,originY=0,dragScale=1;
-let connected=false,attempt=null;
+let attempt=null;
 let pid=null,keyRun=false,keyAngle=0,loop=0,last=0,lag=0,keys=new Set(),actx=null,sound=false,hz=0,best=0,lastStatus='',frames=[],initial=[0,0],submitted=false,submitting=false;
-const deviceStorage='watdaga-soft-public-device-v3', scoreStorage='watdaga-soft-public-best-v3';
+const deviceStorage='watdaga-soft-public-device-v3', scoreStorage='watdaga-soft-public-best-v3', autoStorage='watdaga-soft-public-auto-v1';
 try{best=Number(localStorage.getItem(scoreStorage))||0;}catch{}
+let autoName=null,rankRevision=0;
+try{autoName=cleanNickname(localStorage.getItem(autoStorage));}catch{}
+$('stopAuto').hidden=!autoName;
+$('stopAuto').onclick=()=>{
+ autoName=null;
+ try{localStorage.removeItem(autoStorage);}catch{}
+ $('stopAuto').hidden=true;
+ $('rankStatus').textContent='자동 등록을 껐어요. 이전에 등록한 공개 기록은 유지돼요.';
+};
 let anonDevice=null;
 if(MONTHLY_ENDPOINT)try{anonDevice=localStorage.getItem(deviceStorage);if(!/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(anonDevice??'')){anonDevice=crypto.randomUUID();localStorage.setItem(deviceStorage,anonDevice);}}catch{anonDevice=crypto.randomUUID();}
 const scoreMm=x=>(x/10).toFixed(1)+' cm';
@@ -42,17 +51,18 @@ function hud(){
 }
 function closeShare(){if(dialog.open&&typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');}
 function reset(focus=false){
+ if(submitting)return;
  cancelAnimationFrame(loop);s.reset();pid=null;keys.clear();keyRun=false;frames=[];submitted=false;
  intro.hidden=false;pad.classList.remove('active');result.hidden=true;closeShare();hud();rendering(s);if(focus)pad.focus({preventScroll:true});
 }
 $('retry').onclick=()=>reset(true);
 function show(){
  pad.classList.remove('active');keyRun=false;pid=null;result.hidden=false;
- const share=$('share');share.hidden=!(s.state==='done'&&connected);share.disabled=submitted;share.textContent=submitted?'공유했어요':'기록 공유하기';
+ const share=$('share');share.hidden=!(s.state==='done'&&MONTHLY_ENDPOINT);share.disabled=submitted;share.textContent=submitted?'공유했어요':'기록 공유하기';
  if(s.state==='done'){
   const record=s.score(),improved=record.price>best;
   if(improved){best=record.price;try{localStorage.setItem(scoreStorage,String(best));}catch{}}
-  $('recordType').textContent=connected?'이번 성공 기록':'이 기기 기록';
+  $('recordType').textContent=(improved?'내 신기록! · ':'')+'아직 공개 순위에 등록되지 않았어요.';
   $('shapeDetail').textContent='좌우 균형 '+record.shape.balance+' · 층 간격 '+record.shape.spacing+
    ' · 테두리 채움 '+record.shape.rim+' · 흘림 억제 '+record.shape.clean;
   $('price').textContent=won(record.price);
@@ -71,6 +81,7 @@ function show(){
   $('detail').textContent=s.state==='short'?'원을 그리며 크림을 조금 더 감아 보세요.':s.reason==='range'?'크림이 둥근 허용 범위를 벗어났어요.':s.reason==='mound'?'한쪽에 크림이 뭉쳤어요. 다음엔 고르게 돌려 보세요.':'이번 도전은 기록되지 않아요.';
  }
  $('scoreDetail').hidden=s.state!=='done';hud();
+ if(s.state==='done'&&autoName&&!submitted&&!submitting)void publishRecord(autoName,false);
 }
 function start(x,y){
  if(!available||rankDialog.open||!['idle','done','short','failed'].includes(s.state)||submitting||dialog.open)return false;
@@ -148,32 +159,32 @@ function showRank(j){
   place.textContent=record.rank+'위';nick.textContent=record.nickname;price.textContent=won(record.price);row.append(place,nick,price);
   for(const list of lists)list.append(row.cloneNode(true));
  }
- $('rankStatus').textContent=j.month+' · '+(lists[0].children.length?'한국시간 TOP 5':'아직 등록된 기록이 없어요.');
+ $('rankStatus').textContent=j.month+' · '+(lists[0].children.length?'모두의 공개 월간 TOP 5':'아직 등록된 기록이 없어요.');
  $('miniRankStatus').textContent=lists[0].children.length?'TOP 5':'등록 기록 없음';
 }
 function offline(){
- connected=false;
  $('rankList').replaceChildren();$('miniRankList').replaceChildren();
  $('rankStatus').textContent='이 기기 기록 · 공개 게시판 미연결';
  $('miniRankStatus').textContent='이 기기 기록';
- $('share').hidden=true;
- if(s.state==='done')$('recordType').textContent='이 기기 기록';
+
 }
 let refreshing=false;
 async function refreshRank(){
  if(!MONTHLY_ENDPOINT){offline();$('refreshRank').disabled=true;return;}
- if(refreshing||submitting)return;refreshing=true;$('refreshRank').disabled=true;
+ if(refreshing||submitting)return;refreshing=true;const revision=rankRevision;$('refreshRank').disabled=true;
  try{
-  showRank(await rankRequest('rank'));connected=true;
-  if(s.state==='done'&&!submitted){$('share').hidden=false;$('recordType').textContent='이번 성공 기록';}
- }catch{offline();}
+  const j=await rankRequest('rank');if(revision===rankRevision){showRank(j);}
+ }catch{if(revision===rankRevision)offline();}
  finally{refreshing=false;$('refreshRank').disabled=false;}
 }
 $('refreshRank').onclick=refreshRank;
+window.addEventListener('pageshow',e=>{if(e.persisted)void refreshRank();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshRank();});
 $('openRank').onclick=()=>{
  if(rankDialog.open)return;
  if(typeof rankDialog.showModal==='function')rankDialog.showModal();
  else rankDialog.setAttribute('open','');
+ void refreshRank();
 };
 $('closeRank').onclick=()=>{
  if(typeof rankDialog.close==='function')rankDialog.close();
@@ -181,22 +192,40 @@ $('closeRank').onclick=()=>{
  $('openRank').focus();
 };
 $('share').onclick=()=>{
- if(s.state!=='done'||!connected||submitting||submitted)return;
+ if(s.state!=='done'||!MONTHLY_ENDPOINT||submitting||submitted)return;
+ if(autoName){void publishRecord(autoName,false);return;}
  $('shareHeight').textContent='이번 성공 기록 · '+scoreMm(s.result)+' · '+won(s.score().price);$('shareStatus').textContent='';
  if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');$('nickname').focus?.();
 };
 $('closeShare').onclick=closeShare;
-$('shareForm').addEventListener('submit',async e=>{
+$('shareForm').addEventListener('submit',e=>{
  e.preventDefault();if(submitting||submitted||s.state!=='done')return;
  const nickname=cleanNickname($('nickname').value);
  if(!nickname){$('shareStatus').textContent='사용할 수 없는 별명이에요. 2~10자로 다른 별명을 적어 주세요.';return;}
- submitting=true;$('publish').disabled=true;$('shareStatus').textContent='성공 기록을 확인하고 있어요…';
- try{const j=await rankRequest('submit',{nickname,attempt,proof:{version:VERSION,frames}});showRank(j);submitted=true;
-  $('share').disabled=true;$('share').textContent=j.saved===false?'더 높은 기록이 있어요':'공유했어요';
-  $('shareStatus').textContent=j.saved===false?'주간과 월간에 이 기록 이상의 최고점이 있어요.':'주간·월간 게시판에 기록을 반영했어요.';
- }catch(err){if(!err.status||err.status>=500)offline();$('shareStatus').textContent=err.status===429?'잠시 뒤 다시 시도해 주세요.':err.status===400?'별명과 기록을 다시 확인해 주세요.':'공유하지 못했어요. 연결을 확인한 뒤 다시 눌러 주세요.';}
- finally{submitting=false;$('publish').disabled=submitted;}
+ void publishRecord(nickname,$('autoShare').checked);
 });
+async function publishRecord(nickname,enableAuto){
+ const share=$('share'),retry=$('retry'),publish=$('publish'),recordType=$('recordType'),shareStatus=$('shareStatus');
+ submitting=true;rankRevision++;share.disabled=retry.disabled=publish.disabled=true;
+ const status=text=>{recordType.textContent=text;if(dialog.open)shareStatus.textContent=text;};
+ status('공개 순위에 기록을 확인하고 있어요…');
+ try{
+  const j=await rankRequest('submit',{nickname,attempt,proof:{version:VERSION,frames}});
+  showRank(j);submitted=true;
+  let autoMessage='';
+  if(enableAuto){
+   autoName=nickname;$('stopAuto').hidden=false;
+   try{localStorage.setItem(autoStorage,nickname);autoMessage=' 다음 도전부터 자동으로 확인해요.';}
+   catch{autoMessage=' 이 탭을 닫기 전까지만 자동 등록돼요.';}
+  }
+  share.textContent=j.saved===false?'최고 기록 유지':'공유했어요';
+  status((j.saved===false?'주간·월간의 기존 최고 기록을 유지했어요.':'주간·월간 공개 순위에 반영했어요.')+autoMessage);
+ }catch(err){
+  const note=err.status===429?'요청이 많아요. 잠시 뒤 다시 눌러 주세요.':err.status===400?'기록을 확인하지 못했어요. 다른 별명이나 새 도전으로 다시 시도해 주세요.':'공유하지 못했어요. 연결을 확인한 뒤 다시 눌러 주세요.';
+  share.textContent=autoName?'기록 다시 공유하기':'기록 공유하기';
+  status(note);
+ }finally{submitting=false;retry.disabled=false;share.disabled=publish.disabled=submitted;}
+}
 scene.addEventListener('webglcontextlost',()=>cancel());
 scene.addEventListener('stage-restored',()=>{size();rendering(s);});
 const ro=new ResizeObserver(()=>{size();rendering(s);});ro.observe(scene);
