@@ -1,0 +1,204 @@
+import {FPS,MAX_POUR_TICKS,clamp,quantize} from './physics.mjs';
+import {atTray} from './cream.mjs';
+import {scene,size,rendering,available} from './render.mjs';
+import {MonthlyCone,VERSION,cleanNickname} from './monthly-rules.mjs';
+import {MONTHLY_ENDPOINT,RANK_PUBLISHABLE_KEY} from './monthly-config.mjs';
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id),pad=$('pad'),result=$('result'),meter=$('meter'),cursor=$('cursor'),dialog=$('shareDialog'),rankDialog=$('rankDialog'),intro=$('intro');
+const s=new MonthlyCone(),controls={x:0,y:0};
+let originX=0,originY=0,dragScale=1;
+let connected=false,attempt=null;
+let pid=null,keyRun=false,keyAngle=0,loop=0,last=0,lag=0,keys=new Set(),actx=null,sound=false,hz=0,best=0,lastStatus='',frames=[],initial=[0,0],submitted=false,submitting=false;
+const deviceStorage='watdaga-soft-public-device-v3', scoreStorage='watdaga-soft-public-best-v3';
+try{best=Number(localStorage.getItem(scoreStorage))||0;}catch{}
+let anonDevice=null;
+if(MONTHLY_ENDPOINT)try{anonDevice=localStorage.getItem(deviceStorage);if(!/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(anonDevice??'')){anonDevice=crypto.randomUUID();localStorage.setItem(deviceStorage,anonDevice);}}catch{anonDevice=crypto.randomUUID();}
+const scoreMm=x=>(x/10).toFixed(1)+' cm';
+const won=x=>x.toLocaleString('ko-KR')+'원';
+function tone(kind){
+ if(!sound||!actx||actx.state!=='running')return;const t=actx.currentTime,g=actx.createGain(),o=actx.createOscillator(),win=kind==='done';
+ o.type=kind==='fall'?'triangle':'sine';o.frequency.setValueAtTime(win?660:kind==='fall'?170:470,t);o.frequency.exponentialRampToValueAtTime(win?920:kind==='fall'?70:420,t+.13);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.075,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+.21);
+ o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.23);
+}
+$('sound').onclick=()=>{sound=!sound;if(sound)try{const Audio=window.AudioContext||window.webkitAudioContext;if(Audio)actx??=new Audio();actx?.resume().catch(()=>{});}catch{}$('sound').textContent=sound?'🔊 소리 켬':'🔇 소리 끔';$('sound').setAttribute('aria-pressed',String(sound));};
+function announce(text){if(text!==lastStatus){lastStatus=text;$('message').textContent=text;}}
+function hud(){
+ $('height').textContent=scoreMm(s.state==='done'?s.result:Math.floor(s.tall*10));
+ $('best').textContent=best?won(best):'—';
+ $('padGuide').hidden=!s.guideVisible;
+ $('guideHint').textContent=s.state==='settle'?'2초 균형 확인 중':s.guideVisible?'링을 따라 첫 층을 감아요':'누른 채 자유롭게 돌리기';
+ $('padGuideNote').dataset.miss=String(s.flowing&&!s.hit);
+ meter.style.width=clamp(s.load/1.1)*100+'%';meter.className=s.load>.84?'danger':s.load>.58?'warn':'';
+ $('balance').textContent=s.state==='idle'?'준비':s.state==='settle'?'확인 중':s.state==='done'?'성공':s.state==='failed'?'실패':s.load>.84?'위험':s.load>.58?'흔들림':'안정';
+ if(s.state==='idle')announce('넓은 원 안을 누른 채 부드럽게 돌려 보세요!');
+ else if(s.state==='pour')announce(s.raw>1.15?'바깥쪽이에요. 원 안으로 돌아오세요!':s.load>.86?'무너지기 전 지금 손을 떼도 좋아요!':s.rhythm>7.6?'빠르게 돌리면 크림이 가늘어져요.':s.rhythm<1.9&&s.time>1?'천천히만 돌리면 뭉쳐요. 속도를 조금 올려요.':'이 속도로 고르게 감아 올려요.');
+ else if(s.state==='settle')announce('배출 멈춤 · '+((120-s.settled)/60).toFixed(1)+'초 더 버티면 성공!');
+ else if(s.state==='fall')announce('아, 무너져요!');
+ else if(s.state==='done')announce('2초 균형 통과! 높이를 기록했어요.');
+ else announce('다시 도전해 보세요.');
+ cursor.style.left=50+s.x*42+'%';cursor.style.top=50+s.y*42+'%';
+}
+function closeShare(){if(dialog.open&&typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');}
+function reset(focus=false){
+ cancelAnimationFrame(loop);s.reset();pid=null;keys.clear();keyRun=false;frames=[];submitted=false;
+ intro.hidden=false;pad.classList.remove('active');result.hidden=true;closeShare();hud();rendering(s);if(focus)pad.focus({preventScroll:true});
+}
+$('retry').onclick=()=>reset(true);
+function show(){
+ pad.classList.remove('active');keyRun=false;pid=null;result.hidden=false;
+ const share=$('share');share.hidden=!(s.state==='done'&&connected);share.disabled=submitted;share.textContent=submitted?'공유했어요':'기록 공유하기';
+ if(s.state==='done'){
+  const record=s.score(),improved=record.price>best;
+  if(improved){best=record.price;try{localStorage.setItem(scoreStorage,String(best));}catch{}}
+  $('recordType').textContent=connected?'이번 성공 기록':'이 기기 기록';
+  $('shapeDetail').textContent='좌우 균형 '+record.shape.balance+' · 층 간격 '+record.shape.spacing+
+   ' · 테두리 채움 '+record.shape.rim+' · 흘림 억제 '+record.shape.clean;
+  $('price').textContent=won(record.price);
+  $('headline').textContent=scoreMm(s.result);
+  const {balance,spacing,rim,clean}=record.shape;
+  const sellable=balance>=65&&clean>=90&&rim>=65&&s.load<.98;
+  $('sale').textContent=sellable?'판매 가능':'다시 만들기';
+  $('detail').textContent=clean<90?'다음엔 입구를 벗어나지 않게 감아 보세요.':
+   rim<65?'다음엔 첫 층부터 테두리를 고르게 채워 보세요.':
+   balance<80||s.load>=.85?'다음엔 윗단을 조금 작게 감으면 더 높이 버텨요.':
+   spacing<78?'다음엔 층 사이 간격을 조금 더 고르게 맞춰 보세요.':'고르게 쌓였어요. 다음엔 높이에 도전해 보세요.';
+  tone('done');
+ }else{
+  $('sale').textContent='다시 만들기';
+  $('headline').textContent=s.state==='short'?'한 바퀴부터!':'앗, 무너졌어요!';
+  $('detail').textContent=s.state==='short'?'원을 그리며 크림을 조금 더 감아 보세요.':s.reason==='range'?'크림이 둥근 허용 범위를 벗어났어요.':s.reason==='mound'?'한쪽에 크림이 뭉쳤어요. 다음엔 고르게 돌려 보세요.':'이번 도전은 기록되지 않아요.';
+ }
+ $('scoreDetail').hidden=s.state!=='done';hud();
+}
+function start(x,y){
+ if(!available||rankDialog.open||!['idle','done','short','failed'].includes(s.state)||submitting||dialog.open)return false;
+ intro.hidden=true;result.hidden=true;frames=[];submitted=false;attempt=crypto.randomUUID();initial=quantize(x,y);s.start(...initial);
+ lag=0;last=performance.now();hz=0;pad.classList.add('active');cancelAnimationFrame(loop);loop=requestAnimationFrame(frame);return true;
+}
+function release(){
+ if(s.state!=='pour')return;s.finish();pad.classList.remove('active');rendering(s);if(s.state==='short'){cancelAnimationFrame(loop);rendering(s);show();}
+}
+function packFrame(x,y){
+ const f=frames.at(-1);if(f&&f[0]===x&&f[1]===y)f[2]++;else frames.push([x,y,1]);
+}
+function frame(now){
+ lag+=Math.min(65,now-last);last=now;
+ while(lag>=1000/FPS){
+  if(keyRun&&s.state==='pour'){if(keys.has('ArrowLeft'))keyAngle-=4.4/FPS;if(keys.has('ArrowRight'))keyAngle+=4.4/FPS;
+   const radius=.58;controls.x=Math.cos(keyAngle)*radius;controls.y=Math.sin(keyAngle)*radius;}
+  const was=s.state;
+  if(was==='pour'){
+   const flowing=s.flowing,q=s.inputTicks?quantize(controls.x,controls.y):initial;
+   packFrame(...q);s.step(...q);
+   if(s.flowing&&!flowing)tone('start');
+   if(s.state==='pour'&&(s.inputTicks>=MAX_POUR_TICKS||atTray(s.tall)))release();
+  }
+  else s.step();
+  if(was!=='fall'&&s.state==='fall'){tone('fall');pad.classList.remove('active');}
+  lag-=1000/FPS;
+ }
+ rendering(s);if(now-hz>75){hud();hz=now;}
+ if(['done','short','failed'].includes(s.state))show();else loop=requestAnimationFrame(frame);
+}
+pad.addEventListener('pointerdown',e=>{
+ if(pid!==null||keyRun||e.button>0)return;
+ const b=pad.getBoundingClientRect(),r=Math.max(1,Math.min(b.width,b.height)*.48);
+ if(Math.hypot(e.clientX-b.left-b.width/2,e.clientY-b.top-b.height/2)>r*1.12||!start(0,0))return;
+ originX=e.clientX;originY=e.clientY;dragScale=r;
+ controls.x=0;controls.y=0;pid=e.pointerId;
+ try{pad.setPointerCapture(e.pointerId);}catch{}
+ e.preventDefault();
+});
+pad.addEventListener('pointermove',e=>{
+ if(pid!==e.pointerId)return;
+ controls.x=(e.clientX-originX)/dragScale;
+ controls.y=(e.clientY-originY)/dragScale;
+ e.preventDefault();
+});
+pad.addEventListener('pointerup',e=>{if(pid!==e.pointerId)return;pid=null;release();e.preventDefault();});
+const cancel=e=>{if(e&&pid!==e.pointerId)return;pid=null;if(s.state==='pour'||s.state==='settle'){keyRun=false;keys.clear();s.cancel();cancelAnimationFrame(loop);rendering(s);show();}};
+pad.addEventListener('pointercancel',cancel);pad.addEventListener('lostpointercapture',cancel);
+document.addEventListener('keydown',e=>{if(!keyRun&&e.target!==pad)return;
+ if(e.code==='Space'){e.preventDefault();if(!e.repeat&&!keyRun&&pid===null){keyAngle=-Math.PI/2;controls.x=0;controls.y=-.58;if(start(0,-.58))keyRun=true;}}
+ else if(['ArrowLeft','ArrowRight'].includes(e.key)&&keyRun){e.preventDefault();keys.add(e.key);}});
+document.addEventListener('keyup',e=>{keys.delete(e.key);if(e.code==='Space'&&keyRun){keyRun=false;keys.clear();release();e.preventDefault();}});
+window.addEventListener('blur',()=>{keys.clear();cancel();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();});
+
+async function rankRequest(action,extra={}){
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
+ try{
+  const r=await fetch(MONTHLY_ENDPOINT,{method:'POST',headers:{'content-type':'application/json',apikey:RANK_PUBLISHABLE_KEY,Authorization:'Bearer '+RANK_PUBLISHABLE_KEY},
+   body:JSON.stringify({action,device:anonDevice,...extra}),signal:controller.signal,referrerPolicy:'no-referrer'});
+  const json=await r.json();
+  if(!r.ok||!Array.isArray(json.entries)||!/^\d{4}-\d{2}$/.test(json.month)){
+   const err=new Error('rank request failed');err.status=r.status;throw err;
+  }
+  return json;
+ }finally{clearTimeout(timeout);}
+}
+function showRank(j){
+ const lists=[$('rankList'),$('miniRankList')];
+ for(const list of lists)list.replaceChildren();
+ for(const record of j.entries.slice(0,5)){
+  if(!Number.isInteger(record.rank)||!Number.isInteger(record.price)||typeof record.nickname!=='string')continue;
+  const row=document.createElement('li'),place=document.createElement('span'),nick=document.createElement('strong'),price=document.createElement('span');
+  place.textContent=record.rank+'위';nick.textContent=record.nickname;price.textContent=won(record.price);row.append(place,nick,price);
+  for(const list of lists)list.append(row.cloneNode(true));
+ }
+ $('rankStatus').textContent=j.month+' · '+(lists[0].children.length?'한국시간 TOP 5':'아직 등록된 기록이 없어요.');
+ $('miniRankStatus').textContent=lists[0].children.length?'TOP 5':'등록 기록 없음';
+}
+function offline(){
+ connected=false;
+ $('rankList').replaceChildren();$('miniRankList').replaceChildren();
+ $('rankStatus').textContent='이 기기 기록 · 공개 게시판 미연결';
+ $('miniRankStatus').textContent='이 기기 기록';
+ $('share').hidden=true;
+ if(s.state==='done')$('recordType').textContent='이 기기 기록';
+}
+let refreshing=false;
+async function refreshRank(){
+ if(!MONTHLY_ENDPOINT){offline();$('refreshRank').disabled=true;return;}
+ if(refreshing||submitting)return;refreshing=true;$('refreshRank').disabled=true;
+ try{
+  showRank(await rankRequest('rank'));connected=true;
+  if(s.state==='done'&&!submitted){$('share').hidden=false;$('recordType').textContent='이번 성공 기록';}
+ }catch{offline();}
+ finally{refreshing=false;$('refreshRank').disabled=false;}
+}
+$('refreshRank').onclick=refreshRank;
+$('openRank').onclick=()=>{
+ if(rankDialog.open)return;
+ if(typeof rankDialog.showModal==='function')rankDialog.showModal();
+ else rankDialog.setAttribute('open','');
+};
+$('closeRank').onclick=()=>{
+ if(typeof rankDialog.close==='function')rankDialog.close();
+ else rankDialog.removeAttribute('open');
+ $('openRank').focus();
+};
+$('share').onclick=()=>{
+ if(s.state!=='done'||!connected||submitting||submitted)return;
+ $('shareHeight').textContent='이번 성공 기록 · '+scoreMm(s.result)+' · '+won(s.score().price);$('shareStatus').textContent='';
+ if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');$('nickname').focus?.();
+};
+$('closeShare').onclick=closeShare;
+$('shareForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(submitting||submitted||s.state!=='done')return;
+ const nickname=cleanNickname($('nickname').value);
+ if(!nickname){$('shareStatus').textContent='사용할 수 없는 별명이에요. 2~10자로 다른 별명을 적어 주세요.';return;}
+ submitting=true;$('publish').disabled=true;$('shareStatus').textContent='성공 기록을 확인하고 있어요…';
+ try{const j=await rankRequest('submit',{nickname,attempt,proof:{version:VERSION,frames}});showRank(j);submitted=true;
+  $('share').disabled=true;$('share').textContent=j.saved===false?'더 높은 기록이 있어요':'공유했어요';
+  $('shareStatus').textContent=j.saved===false?'주간과 월간에 이 기록 이상의 최고점이 있어요.':'주간·월간 게시판에 기록을 반영했어요.';
+ }catch(err){if(!err.status||err.status>=500)offline();$('shareStatus').textContent=err.status===429?'잠시 뒤 다시 시도해 주세요.':err.status===400?'별명과 기록을 다시 확인해 주세요.':'공유하지 못했어요. 연결을 확인한 뒤 다시 눌러 주세요.';}
+ finally{submitting=false;$('publish').disabled=submitted;}
+});
+scene.addEventListener('webglcontextlost',()=>cancel());
+scene.addEventListener('stage-restored',()=>{size();rendering(s);});
+const ro=new ResizeObserver(()=>{size();rendering(s);});ro.observe(scene);
+size();hud();rendering(s);refreshRank();
+})();

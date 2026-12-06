@@ -144,6 +144,9 @@ body{min-height:100vh;background-repeat:no-repeat}
 #arcadeStrTeams li.is-awaiting>small{color:#c3d6ea}
 #seoul-tour-racing .arc-str-actions .str-release-play{width:min(100%,119px);flex-shrink:0;margin-top:0;padding-left:9px;padding-right:9px}
 @media(max-width:370px){#seoul-tour-racing .arc-str-actions .str-release-play{width:min(100%,105px)}#arcadeStrTeams{flex-basis:143px}}
+
+.soft-live-card{background:linear-gradient(125deg,#28463f,#242b41);border-color:#779f94}
+#watdaga-soft-cone .lobby-card-actions .str-release-play{width:min(100%,122px);margin-top:0}
 </style></head><body><main class="wrap">
 <div class="top"><a id="portal" href="https://rollers765-eng.github.io/seoul-tourism-student-apps/">‹ 학생용 웹앱</a><span class="chip">1988 EDITION</span></div>
 <section id="lobby">
@@ -195,7 +198,7 @@ body{min-height:100vh;background-repeat:no-repeat}
   </div>
 </article>
 <div class="section"><h2>5번 오락기</h2><span class="lcd">CARTRIDGE 05</span></div>
-<article class="pop-card str-release-card sta-coming-card" id="watdaga-soft-cone" aria-labelledby="soft-coming-title">
+<article class="pop-card str-release-card soft-live-card" id="watdaga-soft-cone" aria-labelledby="soft-coming-title">
   <div class="pop-poster str-release-poster">
     <img src="./art/soft-cone-container.webp" width="760" height="570" loading="lazy" decoding="async" alt="흰 바탕에 붉은 왔다가게 간판을 단 컨테이너 매점 앞에서 소프트아이스크림을 들고 웃는 세 학생">
     <span class="str-release-badge">SOFT CONE CHALLENGE / 05</span>
@@ -204,7 +207,7 @@ body{min-height:100vh;background-repeat:no-repeat}
     <span class="pop-label">소프트아이스크림 쌓기</span>
     <h2 id="soft-coming-title">왔다가게 소프트콘 챌린지</h2>
     <p>콘을 움직여 아이스크림을 높이 쌓고, 손을 뗀 뒤 2초 동안 버티면 기록 인정!</p>
-    <span class="sta-coming-label">🔒 출시 예정</span>
+    <div class="lobby-card-actions"><a class="primary str-release-play" href="../soft-cone/">플레이하기</a><button type="button" class="lobby-rank" data-lobby-rank="soft" aria-label="왔다가게 소프트콘 챌린지 주간 순위 1~20위" aria-haspopup="dialog"><span class="lobby-rank-top"><b>주간 순위</b><span>TOP 20 ›</span></span><span class="lobby-rank-medals"><span><span aria-label="1위 금메달">🥇</span><span data-name>…</span></span><span><span aria-label="2위 은메달">🥈</span><span data-name>…</span></span><span><span aria-label="3위 동메달">🥉</span><span data-name>…</span></span></span></button></div>
   </div>
 </article>
 <div class="section"><h2>6번 오락기</h2><span class="lcd">CARTRIDGE 06</span></div>
@@ -869,7 +872,8 @@ report();
   if (!dialog || typeof dialog.showModal !== 'function') return;
   const games = {
     tower:{name:'60초 블록 탑', path:'https://seogwang-arcade-preview.rollers765.chatgpt.site/api/rank'},
-    pop:{name:'애니팡팡고', path:'https://seogwang-arcade-preview.rollers765.chatgpt.site/api/pop/rank'}
+    pop:{name:'애니팡팡고', path:'https://seogwang-arcade-preview.rollers765.chatgpt.site/api/pop/rank'},
+    soft:{name:'왔다가게 소프트콘 챌린지', path:'https://tstjreubarmklckjhelv.supabase.co/functions/v1/soft-cone-rank-v3?action=board&period=week'}
   };
   const title = document.getElementById('lobbyRankTitle');
   const dates = document.getElementById('lobbyRankWeek');
@@ -888,14 +892,17 @@ report();
     if (pending.has(key)) return pending.get(key);
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(),5000);
-    const request = fetch(games[key].path,{signal:controller.signal,headers:{Accept:'application/json'},cache:'no-store'})
+    const request = fetch(games[key].path,{signal:controller.signal,headers:{Accept:'application/json',...(key==='soft'?{apikey:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdGpyZXViYXJta2xja2poZWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxMzk5NjMsImV4cCI6MjEwOTcxNTk2M30.tm-tMip7NkXPCJ7JZ9D95CkOjTGgtT75UaR9zZ53pKw",Authorization:'Bearer '+"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdGpyZXViYXJta2xja2poZWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxMzk5NjMsImV4cCI6MjEwOTcxNTk2M30.tm-tMip7NkXPCJ7JZ9D95CkOjTGgtT75UaR9zZ53pKw"}:{} )},cache:'no-store'})
       .then(async response => {
         if (!response.ok) throw new Error('Rank unavailable');
         const data = await response.json();
-        if (!Array.isArray(data.entries) || !Number.isFinite(Date.parse(data.closes))) throw new Error('Invalid rank');
+        const asKst = value => /^\d{4}-\d{2}-\d{2}$/.test(value||'') ? Date.parse(value+'T00:00:00+09:00') : Date.parse(value);
+        const begin=key==='soft'?asKst(data.week?.startsOn):NaN;
+        const close=Number.isFinite(begin)?begin+7*86400000:Date.parse(data.closes);
+        if (!Array.isArray(data.entries) || !Number.isFinite(close)) throw new Error('Invalid rank');
         const rows = data.entries.slice(0,20);
         if (rows.some(row => !row || typeof row.nickname !== 'string' || !Number.isFinite(row.score))) throw new Error('Invalid row');
-        const result = {rows,closes:Date.parse(data.closes)};
+        const result = {rows,closes:close};
         cache.set(key,result);
         return result;
       }).finally(() => {clearTimeout(timeout);pending.delete(key);});
@@ -937,7 +944,7 @@ report();
         if (i < 3) row.dataset.medal = String(i+1);
         appendText(row,'strong',(medals[i] ? medals[i]+' ' : '')+(i+1)+'위');
         appendText(row,'span',nickname);
-        appendText(row,'b',scoreFormat.format(score)+'점');
+        appendText(row,'b',scoreFormat.format(score)+(key==='soft'?'원':'점'));
         list.append(row);
       });
     } catch {
