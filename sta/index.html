@@ -110,7 +110,7 @@ main[data-view="cover"]>header,main[data-view="cover"]>.portrait{display:none}
 const FPS=30, END=180*FPS, VERSION='sta-crossing-v1', WIDTH=1200;
 const stageParams=new URLSearchParams(location.search);
 const DEFAULT_STAGE=[1,2,3,4,5].find(n=>String(n)===(stageParams.get('practice')??stageParams.get('stage')))??1;
-let STAGE=DEFAULT_STAGE, thresholdRules=true, clearanceRules=true, terminalRules=true, smoothApproach=true,trafficRules=true;
+let STAGE=DEFAULT_STAGE, thresholdRules=true, clearanceRules=true, terminalRules=true, smoothApproach=true,trafficRules=true,cargoDockRules=false;
 const HEIGHT=675;
 // Abstract game timings, not real-world aircraft performance data.
 const fleetRow=(name,code,grade,color,size,r,approach,land,take,rotateAt,wait,points)=>({name,code,grade,color,size,r,approach,land,take,rotateAt,wait,points});
@@ -1111,7 +1111,6 @@ function replay(week,log){
  }
  while(!sim.done)sim.advance();return sim;
 }
-let cargoDockRules=false;
 function configureRules(revision){thresholdRules=revision>=2;clearanceRules=revision>=3;terminalRules=revision>=4;smoothApproach=revision>=5;trafficRules=revision>=6;cargoDockRules=revision>=7;}
 function nickname(v){
  if(typeof v!=='string')return null;
