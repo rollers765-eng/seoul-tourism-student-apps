@@ -272,6 +272,16 @@ const westPaths={
   [[397,422],[441,398],[489,383],[540,361],[579,343],[623,320],[664,298],[722,270],[787,239],[832,218],[841,233]]
  ]
 };
+// Dedicated marked stands on the outside of the T2 building footprint.
+const cargoBays={A:[460,315],B:[417,451]};
+const cargoLeads={
+ A:[[[457,301],[445,296]],[[482,326],[498,353],[507,379],[528,371]]],
+ B:[[[402,452],[389,444],[369,442],[320,453]],[[438,442],[463,421],[477,396]]]
+};
+const cargoPaths=(id,i)=>{
+ const points=westPaths[id][i];
+ return [cargoBays[id],...cargoLeads[id][i],...points.slice(id==='B'&&!i?3:2)];
+};
 function markedRouteBuild(r,points,i){
  const hold=points[points.length-1],dir=i?-1:1,merge=on(r,i?.953:.047),to=add(merge,sc(r.unit,-17*dir));
  const tangent=sub(hold,points[points.length-2]);
@@ -296,7 +306,7 @@ const makeRunways=stage=>maps[stage].map(([id,start,finish,lineFraction,approach
  }
  if(stage===2&&terminalRules){
   info.routes=eastPaths[id].map((p,i)=>markedRouteBuild(info,annotated(p),i));
-  info.westRoutes=westPaths[id].map((p,i)=>markedRouteBuild(info,annotated(p),i));
+  info.westRoutes=westPaths[id].map((p,i)=>markedRouteBuild(info,annotated(cargoDockRules?cargoPaths(id,i):p),i));
   if(trafficRules){
    const spur=id==='A'?[[304,327],[324,337],[360,339],[409,351]]:[[283,362],[311,384],[336,402],[371,411]];
    info.transportRoutes=westPaths[id].map((p,i)=>markedRouteBuild(info,annotated([...spur,...p]),i));
@@ -328,7 +338,7 @@ const connectors={
     B:['B',[[1003,408],[1043,437],[1060,473],[1078,514],[1075,552],[1053,587]]]}
 };
 function yardLink(p,r){
- if(trafficRules&&STAGE===2&&isFreighter(p)&&p.exit?.freight){
+ if(trafficRules&&STAGE===2&&isFreighter(p)&&(p.exit?.freight||(cargoDockRules&&p.type===9))){
   const dest=get(p.rwy),route=markedRoute({dir:p.dir,terminal:p.terminal},dest),d=route.points[0];
   const at=[p.x,p.y];
   return {rwy:p.rwy,origin:p.rwy,terminal:p.terminal,metric:hypot(sub(at,d))<.01?null:metric([at,d])};
@@ -892,7 +902,10 @@ class Sim{
     if(r.westRoutes&&!trafficRules)p.terminal=row.rwy==='B'||row.id>1?2:1;
     const a=markedRoute(p,r);[p.x,p.y]=a.points[0];p.angle=a.queue.parts[0].angle;
    }
-   if(row.kind==='out'){
+   if(cargoDockRules&&STAGE===2&&row.kind==='out'&&p.type===9){
+    this.set(p,'boarding',gateService(p.type,'boarding'));
+    this.say(p,'제2터미널에서 화물 적재 중입니다.','radio');
+   }else if(row.kind==='out'){
     const tail=Math.min(Infinity,...this.air.filter(o=>o.rwy===r.id&&(!r.westRoutes||(o.terminal??1)===(p.terminal??1))&&['join','taxi','hold'].includes(o.state)).map(o=>o.q));
     p.q=Math.min(-22,tail-GAP);p.queueOrder=++this.queueCounter;this.set(p,'join');
    }else if(clearanceRules){this.outerFlight(p,r);
@@ -1098,7 +1111,8 @@ function replay(week,log){
  }
  while(!sim.done)sim.advance();return sim;
 }
-function configureRules(revision){thresholdRules=revision>=2;clearanceRules=revision>=3;terminalRules=revision>=4;smoothApproach=revision>=5;trafficRules=revision>=6;}
+let cargoDockRules=false;
+function configureRules(revision){thresholdRules=revision>=2;clearanceRules=revision>=3;terminalRules=revision>=4;smoothApproach=revision>=5;trafficRules=revision>=6;cargoDockRules=revision>=7;}
 function nickname(v){
  if(typeof v!=='string')return null;
  const s=v.normalize('NFKC').trim();if(!/^(?:[가-힣A-Za-z0-9]){2,10}$/.test(s)||/^[0-9]+$/.test(s))return null;
@@ -1169,7 +1183,15 @@ function paintTerminalTaxi(c){
   const pad=annotated([[260,291],[306,292],[329,323],[319,364],[278,382],[248,348]]);
   polygon(c,pad,'#929084');stroke(c,[...pad,pad[0]],1.2,'#d5cdb0');
   const [x,y]=annotated([[268,321]])[0];rect(c,x-5,y-11,67,18,'#2e3a3a');text(c,'수송기 계류장',x,y+2,10,'#fff3c7');
-  const [a,b]=annotated([[350,472]])[0];rect(c,a-4,b-11,66,18,'#293a3e');text(c,'T2 화물터미널',a,b+2,10,'#fff3c7');
+  const [a,b]=annotated([[350,472]])[0];rect(c,a-4,b-11,83,18,'#293a3e');text(c,'T2 화물터미널',a,b+2,10,'#fff3c7');
+  if(cargoDockRules)for(const [id,pt] of Object.entries(cargoBays)){
+   const [cx,cy]=annotated([pt])[0],r=RUNWAYS.find(r=>r.id===id),angle=r.westRoutes[0].queue.parts[0].angle;
+   rotate(c,cx,cy,angle,()=>{
+    c.strokeStyle='#f0d47a';c.lineWidth=1.2;c.strokeRect(-15,-11,30,22);
+    stroke(c,[[0,-8],[0,8]],1.4,'#f0d47a');
+   });
+   text(c,'T2-'+id,cx+12,cy+14,9,'#fff3c7',800);
+  }
  }
 }
 function paintMap(img){
@@ -1438,7 +1460,7 @@ if(!practice){try{const old=JSON.parse(localStorage.getItem(campaignKey()));if(o
 // Keep verification compatible with a campaign that already finished old Stage 2.
 const priorRules=campaign.taxiRevision??(campaign.thresholdRules===false?1:campaign.thresholdRules===true?2:campaign.stage>2?1:2);
 campaign.stageModes=Array.from({length:campaign.stage-1},(_,i)=>campaign.stageModes?.[i]??(i<(campaign.legacyStages??0)?(campaign.previousRevision??1):priorRules));
-campaign.taxiRevision=6;configureRules(6);
+campaign.taxiRevision=7;configureRules(7);
 if(!practice)configureStage(campaign.stage);else configureStage(STAGE);
 let stageTimer=0,secondsToGo=0,nextPending=false;
 function cacheMap(stage){
@@ -1786,7 +1808,7 @@ async function board(version=campaignVersion){
 }
 function backToTitle(restart=false){
  stopTransition();stopVoice();sim=null;terrain=null;selected=0;radio.clear();before.clear();
- if(restart&&!practice){try{localStorage.removeItem(campaignKey());}catch{}configureRules(6);Object.assign(campaign,{stage:1,score:0,clear:0,week:null,token:null,logs:[],stageModes:[],thresholdRules:true,taxiRevision:6,legacyStages:0,previousRevision:undefined});saveCampaign();}
+ if(restart&&!practice){try{localStorage.removeItem(campaignKey());}catch{}configureRules(7);Object.assign(campaign,{stage:1,score:0,clear:0,week:null,token:null,logs:[],stageModes:[],thresholdRules:true,taxiRevision:7,legacyStages:0,previousRevision:undefined});saveCampaign();}
  if(!practice)configureStage(campaign.stage);
  describeStage();view('title');resize();
 }
