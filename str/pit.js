@@ -152,9 +152,8 @@ const PitMenu={
   const seq=++this.boardSeq,course=routes[ui.course],suffix=$('oldBoard').value,host=$('pitRanks'),status=$('pitRankStatus'),pages=$('pitRankPages'),podium=$('pitPodium'),more=$('pitMore');
   host.replaceChildren();if(page===1){podium.replaceChildren();}more.hidden=true;status.textContent=course.name+' · 조회 중…';pages.hidden=true;
   try{
-   const r=await fetch('https://seogwang-arcade-preview.rollers765.chatgpt.site/api/str6/board?view=all&page='+page+'&course='+course.id+suffix,{signal:AbortSignal.timeout(9000)});
-   if(!r.ok)throw Error();
-   const data=await r.json();if(seq!==this.boardSeq)return;
+   const data=await PublicRace.request('board?view=all&page='+page+'&course='+course.id+suffix);
+   if(seq!==this.boardSeq)return;
    const row=(e,prefix='')=>{const li=document.createElement('li');li.textContent=prefix+(e?e.nickname+' · '+(e.ms/1000).toFixed(2)+'초 · '+e.weather+(e.team?' · '+e.team:''):'아직 기록 없음');return li;};
    status.textContent=course.name+' · '+(data.entries.length?'공개 최고 랩타임':'아직 공개 기록이 없어요.');
    if(page===1){podium.replaceChildren(...['🥇 ','🥈 ','🥉 '].map((label,i)=>row(data.entries[i],label)));}
