@@ -3,7 +3,7 @@
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden}
 body{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 35%,#4c6b58,#213b34 75%)}
-main{width:100%;height:100dvh;display:grid;grid-template-rows:64% 36%;overflow:hidden;background:#e7f1dc}
+main{width:100%;height:100dvh;display:grid;grid-template-rows:70% 30%;overflow:hidden;background:#e7f1dc}
 @media(min-width:600px){main{width:min(460px,56.25dvh);height:auto;aspect-ratio:9/16;border-radius:22px;box-shadow:0 20px 75px #132a24aa}}
 button{font:inherit;color:var(--ink);font-weight:750;cursor:pointer;touch-action:manipulation}
 button:disabled{opacity:.5;cursor:not-allowed}
@@ -74,5 +74,5 @@ button:focus-visible,a:focus-visible{outline:3px solid #a64930;outline-offset:3p
 <dialog id="shareDialog" class="modal share-dialog"><form id="shareForm"><h2>기록 공유하기</h2><p id="shareHeight"></p><p class="smallprint">별명과 게임 기록이 주간·월간 게시판에 공개돼요. 실명과 학번은 쓰지 마세요.</p><label for="nickname">별명 (2~10자)</label><input id="nickname" name="nickname" minlength="2" maxlength="10" autocomplete="off" required><label for="autoShare" class="smallprint"><input id="autoShare" type="checkbox" style="width:auto"> 다음 도전부터 이 별명으로 주간·월간 최고 기록 자동 등록</label><p id="shareStatus" role="status"></p><div class="result-actions"><button id="publish" type="submit">주간·월간 순위에 등록</button><button id="closeShare" type="button">닫기</button></div></form></dialog>
 </main>
 <script src="../str/vendor/three.min.js"></script>
-<script type="module" src="./ui.mjs?v=cream-base1"></script>
+<script type="module" src="./ui.mjs?v=cream-p01"></script>
 </body></html>

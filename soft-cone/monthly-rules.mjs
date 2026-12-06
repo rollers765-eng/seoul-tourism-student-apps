@@ -1,6 +1,6 @@
-import {Cone,FPS,TAU,RAW_RANGE,MAX_POUR_TICKS,SETTLE_TICKS,clamp,gate,mix} from './physics.mjs';
+import {Cone,FPS,TAU,RAW_RANGE,MAX_POUR_TICKS,MAX_STACK_HEIGHT,SETTLE_TICKS,clamp,gate,mix} from './physics.mjs?v=cream-p01';
 
-export const VERSION=3;
+export const VERSION=4;
 export const PRICE=Object.freeze({wonPerCm:100,maxShapeBonus:500,roundTo:10});
 export const OPENING_RADIUS=1.015, GUIDE_RADIUS=.79, CONE_TRAVEL=1.35;
 const GUIDE_ANGLE=2.5*TAU, LEVER_TICKS=12, SECTORS=16, SUPPORT_TICKS=168;
@@ -124,7 +124,7 @@ export class MonthlyCone extends Cone{
 }
 
 export function replayMonthly(proof){
- if(proof?.version!==VERSION||!Array.isArray(proof.frames)||!proof.frames.length||proof.frames.length>MAX_POUR_TICKS)return null;
+ if(![3,VERSION].includes(proof?.version)||!Array.isArray(proof.frames)||!proof.frames.length||proof.frames.length>MAX_POUR_TICKS)return null;
  let ticks=0;
  for(const item of proof.frames){
   if(!Array.isArray(item)||item.length!==3)return null;
@@ -132,11 +132,13 @@ export function replayMonthly(proof){
   if(!Number.isInteger(x)||Math.abs(x)>127||!Number.isInteger(y)||Math.abs(y)>127||
      !Number.isInteger(count)||count<1||(ticks+=count)>MAX_POUR_TICKS)return null;
  }
- const cone=new MonthlyCone(false);
+ const cone=new MonthlyCone(false,proof.version);
  cone.start(...proof.frames[0].slice(0,2));
+ let inputPosition=0;
  for(const [x,y,count] of proof.frames)for(let i=0;i<count;i++){
   cone.step(x,y);
   if(cone.state!=='pour')return null;
+  if(++inputPosition<ticks&&proof.version===VERSION&&cone.tall>=MAX_STACK_HEIGHT)return null;
  }
  cone.finish();
  for(let i=0;i<SETTLE_TICKS&&cone.state==='settle';i++)cone.step();

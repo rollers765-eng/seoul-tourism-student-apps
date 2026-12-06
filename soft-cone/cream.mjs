@@ -1,15 +1,15 @@
-import {clamp,mix,TAU} from './physics.mjs';
+import {clamp,mix,TAU,MAX_STACK_HEIGHT} from './physics.mjs?v=cream-p01';
 
 export const NOZZLE_Y=4.26;
 export const NOZZLE_RADIUS=.195;
 export const TRAY_Y=-4.16;
-const TRAVEL=1.66, MAX_HEIGHT=55, MAX_HEAD=.72;
-export const stackY=h=>.07+.095*h;
+const TRAVEL=1.66, MAX_HEIGHT=MAX_STACK_HEIGHT, MAX_HEAD=.72;
+export const stackY=h=>.07+.072*h;
 export const lowering=h=>Math.min(TRAVEL,Math.max(
  TRAVEL*clamp((h-12)/(MAX_HEIGHT-12)),stackY(h)+MAX_HEAD-NOZZLE_Y
 ));
 export const atTray=h=>lowering(h)>=TRAVEL;
-const STACK_RINGS=480, JOIN_RINGS=28, TIP_RINGS=11, SIDES=24, STRIDE=5;
+const STACK_RINGS=480, JOIN_RINGS=36, TIP_RINGS=17, SIDES=40, STRIDE=5;
 const CAPACITY=STACK_RINGS+JOIN_RINGS+TIP_RINGS+4;
 
 // Bottom to top. The last deposited point is also the root of the live feed or peak.
@@ -18,7 +18,7 @@ export function creamPath(s,path){
  const spill=fall*fall*(3-2*fall), live=s.state==='pour'&&(s.flowing===undefined||s.flowing&&s.hit);
  const moveX=s.x*1.35,moveY=-lowering(s.tall),moveZ=s.y*1.35;
  let count=0;
- const add=(x,y,z,r,flute=.117)=>{
+ const add=(x,y,z,r,flute=.19)=>{
   const o=count++*STRIDE;
   path[o]=x;path[o+1]=y;path[o+2]=z;path[o+3]=r;path[o+4]=flute;
  };
@@ -26,10 +26,10 @@ export function creamPath(s,path){
   const f=clamp(h/49), orbit=1.35*(1-.40*f);
   const y=stackY(h);
   const bend=(y+.14)**1.25;
-  add(moveX+x*orbit+bend*(s.sx*.45+spill*s.sign*.75),
+  add(moveX+x*orbit+bend*(s.sx*.68+spill*s.sign*.75),
       moveY+y*(1-.87*spill)-bend*spill*.20,
-      moveZ+z*orbit+bend*s.sy*.45,
-      (.269-.078*f)*clamp(flow,.45,1.50)*(1+.24*spill));
+      moveZ+z*orbit+bend*s.sy*.68,
+      (.35-.11*f)*clamp(flow,.45,1.50)*(1+.24*spill));
  };
  if(s.samples.length){
   const first=s.samples[0];
@@ -53,20 +53,20 @@ export function creamPath(s,path){
   const dx=leadX*inverse, dz=leadZ*inverse;
   if(live){
    const gap=NOZZLE_Y-y;
-   const shoulder=Math.min(.33,gap*.31);
+   const shoulder=Math.min(.42,gap*.38);
    for(let i=1;i<=JOIN_RINGS;i++){
     const u=i/JOIN_RINGS,v=1-u;
     // Cubic centerline exits the coil tangentially and meets the stationary opening vertically.
     add(v*v*(x+u*(2*x+3*dx*shoulder)),
         y+gap*(3*v*u*u+u*u*u)+3*v*v*u*shoulder*.38,
         v*v*(z+u*(2*z+3*dz*shoulder)),
-        mix(r,NOZZLE_RADIUS,u**1.35),mix(.117,.205,u**3));
+        mix(r,NOZZLE_RADIUS,u**1.35),mix(.19,.205,u**3));
    }
   }else{
-   const height=r*(s.state==='short'?1.10:1.60);
+   const height=Math.min(NOZZLE_Y-y-.12,r*(s.state==='short'?1.10:2.3));
    for(let i=1;i<=TIP_RINGS;i++){
     const u=i/TIP_RINGS, curl=r*(.8*u-.38*u*u);
-    add(x+dx*curl,y+height*u,z+dz*curl,Math.max(.0005,r*(1-u)**1.4));
+    add(x+dx*curl,y+height*u,z+dz*curl,Math.max(.0005,r*(1-u)**1.8));
    }
   }
  }
@@ -95,7 +95,7 @@ export function makeCream(T){
  geometry.setAttribute('normal',normal);
  geometry.setIndex(new T.BufferAttribute(indices,1));
  const mesh=new T.Mesh(geometry,new T.MeshPhysicalMaterial({
-  color:0xffedcf,roughness:.49,clearcoat:.09,clearcoatRoughness:.49
+  color:0xffedcf,roughness:.38,clearcoat:.18,clearcoatRoughness:.49
  }));
  mesh.frustumCulled=false;
 
@@ -122,7 +122,7 @@ export function makeCream(T){
     const c=j*3,k=(i*SIDES+j)*3;
     const u=radial[c],v=radial[c+1],r=path[o+3]*(1+path[o+4]*radial[c+2]);
     vertices[k]=path[o]-(carrier?.x??0)+r*(across.x*u+binormal.x*v);
-    vertices[k+1]=path[o+1]-(carrier?.y??0)+.89*r*(across.y*u+binormal.y*v);
+    vertices[k+1]=path[o+1]-(carrier?.y??0)+.76*r*(across.y*u+binormal.y*v);
     vertices[k+2]=path[o+2]-(carrier?.z??0)+r*(across.z*u+binormal.z*v);
    }
   }

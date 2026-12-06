@@ -1,8 +1,19 @@
-import {clamp,TAU} from './physics.mjs';
-import {CONE_TRAVEL,GUIDE_RADIUS} from './monthly-rules.mjs';
-import {makeCream,NOZZLE_Y,NOZZLE_RADIUS,TRAY_Y,lowering,stackY} from './cream.mjs';
+import {clamp,TAU} from './physics.mjs?v=cream-p01';
+import {CONE_TRAVEL,GUIDE_RADIUS} from './monthly-rules.mjs?v=cream-p01';
+import {makeCream,NOZZLE_Y,NOZZLE_RADIUS,TRAY_Y,lowering,stackY} from './cream.mjs?v=cream-p01';
 
 const T=globalThis.THREE;
+const CAMERA_FOV=32, CAMERA_Y=5.2, CAMERA_Z=8.8;
+let keyLight,shadowSize=0,lastShadowTime=-Infinity,lastShadowState="";
+export function framing(width,height){
+ const aspect=width/Math.max(1,height),top=Math.min(35,height*.065),bottom=Math.min(20,height*.055);
+ const high=2.26,low=-1.82; // Fixed machine housing and tray edge at nominal 32°.
+ const upper=1-2*top/height,lower=-1+2*bottom/height;
+ const scale=Math.max(1,(high-low)/(upper-lower),1.25/(Math.max(.01,aspect)*.96));
+ // Center the actual projected content, then fit both horizontal and vertical bounds.
+ const offset=(high+low)/(2*scale)-(upper+lower)/2;
+ return {aspect,fov:2*Math.atan(Math.tan(CAMERA_FOV*Math.PI/360)*scale)*180/Math.PI,offset};
+}
 export const scene=document.getElementById('stage');
 let renderer,world,camera,carrier,cone,cream,creamBed,creamCore,ring,guide,landing,lever,leftHand,rightHand,missStream;
 const drops=[];
@@ -39,6 +50,7 @@ if(T){
 
 function initialize(){
  renderer.shadowMap.enabled=true;
+ renderer.shadowMap.autoUpdate=false;
  renderer.shadowMap.type=T.PCFSoftShadowMap;
  renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;
@@ -46,8 +58,8 @@ function initialize(){
  world=new T.Scene();
  world.background=new T.Color(0xe9dfc8);
  world.environment=studioEnvironment();
- camera=new T.PerspectiveCamera(37,1,.1,80);
- camera.position.set(0,6.65,12.7);
+ camera=new T.PerspectiveCamera(CAMERA_FOV,1,.1,80);
+ camera.position.set(0,CAMERA_Y,CAMERA_Z);
  camera.lookAt(0,.30,0);
  world.add(new T.HemisphereLight(0xfff5e4,0xc8a889,1.6));
  for(const [color,intensity,x,y,z] of [
@@ -57,10 +69,10 @@ function initialize(){
   light.position.set(x,y,z);
   if(x<0){
    light.castShadow=true;
-   light.shadow.mapSize.set(256,256);
+   keyLight=light;
    Object.assign(light.shadow.camera,{left:-4.4,right:4.4,top:5,bottom:-5,near:.1,far:18});
    light.shadow.camera.updateProjectionMatrix();
-   light.shadow.normalBias=.028;
+   light.shadow.normalBias=.015;
   }
   world.add(light);
  }
@@ -112,12 +124,12 @@ function initialize(){
   [1.015,-.012],[1.018,.056],[.98,.115],[.88,.158],
   [.66,.190],[.37,.224],[0,.235]];
  creamBed=new T.Mesh(new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),64),cream.mesh.material);
- creamBed.name='cream-bed';creamBed.visible=false;creamBed.receiveShadow=true;
+ creamBed.name='cream-bed';creamBed.visible=false;creamBed.castShadow=true;creamBed.receiveShadow=true;
  carrier.add(creamBed);
  const coreProfile=[[0,0],[.58,0],[.60,.12],[.585,.45],[.555,.76],
   [.53,.91],[.48,.95],[.34,.982],[.16,.996],[0,1]];
  creamCore=new T.Mesh(new T.LatheGeometry(coreProfile.map(([r,y])=>new T.Vector2(r,y)),48),cream.mesh.material);
- creamCore.name='cream-core';creamCore.visible=false;creamCore.receiveShadow=true;
+ creamCore.name='cream-core';creamCore.visible=false;creamCore.castShadow=true;creamCore.receiveShadow=true;
  carrier.add(creamCore);
 }
 
@@ -367,14 +379,18 @@ export function size(){
  if(!available)return;
  const {width,height}=scene.getBoundingClientRect();
  if(!width||!height)return;
- const top=Math.min(136,height*.33),bottom=Math.min(40,height*.10);
- const sceneFraction=(height-top-bottom)/height;
- camera.aspect=width/height;
- camera.fov=2*Math.atan(Math.tan(37*Math.PI/360)/sceneFraction)*180/Math.PI;
- camera.updateProjectionMatrix();
- // Reserve vertical space for the score and idle caption without moving the camera.
- camera.projectionMatrix.elements[9]=(top-bottom)/height;
+ const {aspect,fov,offset}=framing(width,height);
+ camera.aspect=aspect;camera.fov=fov;camera.updateProjectionMatrix();
+ camera.projectionMatrix.elements[9]=offset;
  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+ const dpr=Math.min(window.devicePixelRatio||1,1.6);
+ const resolution=(width*dpr>=600&&height>=450)?1024:512;
+ if(keyLight&&resolution!==shadowSize){
+  shadowSize=resolution;
+  keyLight.shadow.map?.dispose();keyLight.shadow.map=null;
+  keyLight.shadow.mapSize.set(resolution,resolution);
+  keyLight.shadow.needsUpdate=true;renderer.shadowMap.needsUpdate=true;
+ }
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));
  renderer.setSize(width,height,false);
 }
@@ -401,8 +417,12 @@ export function rendering(s){
  const intact=1-clamp((s.fall||0)/.9);
  const coreWidth=(.82+.18*spread)*(1-.26*clamp(s.tall/49));
  creamCore.visible=s.samples.length>0&&s.tall>3.5&&intact>0;
- creamCore.position.set(0,.08,0);
- creamCore.scale.set(coreWidth,Math.max(.01,stackY(s.tall)-.12)*intact,coreWidth);
+ creamCore.position.set(0,.065,0);
+ creamCore.scale.set(coreWidth,Math.max(.01,stackY(s.tall)-.19)*intact,coreWidth);
  cream.update(s,carrier.position);
+ const realTime=performance.now(),shadowState=s.state;
+ if(realTime-lastShadowTime>=30||shadowState!==lastShadowState){
+  renderer.shadowMap.needsUpdate=true;lastShadowTime=realTime;lastShadowState=shadowState;
+ }
  renderer.render(world,camera);
 }
