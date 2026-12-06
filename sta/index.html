@@ -139,7 +139,7 @@ function metric(pts){
  return {parts,length};
 }
 function path(p,route,d,orientation=true){
- const s=route.parts.find(x=>d<=x.initial+x.dist)||route.parts.at(-1);
+ const s=route.parts.find(x=>d<=x.initial+x.dist)||route.parts[route.parts.length-1];
  const f=(d-s.initial)/s.dist,[x,y]=add(s.a,sc(s.dif,f));
  p.x=x;p.y=y;if(orientation)p.angle=s.angle;
 }
@@ -191,9 +191,9 @@ const maps={
 };
 const makeRunways=stage=>maps[stage].map(([id,start,finish,lineFraction,approachLength,width,queue,[at,exit]])=>{
  const [from,to]=photo([start,finish]),taxi=photo(queue),vec=sub(to,from),length=hypot(vec),unit=sc(vec,1/length),normal=[-unit[1],unit[0]];
- const info={id,from,to,vec,length,unit,normal,width,lineFraction,approachLength,heading:Math.atan2(unit[1],unit[0]),taxi,taxiMetric:metric(taxi),taxiHold:taxi.at(-1),apron:taxi[0]};
+ const info={id,from,to,vec,length,unit,normal,width,lineFraction,approachLength,heading:Math.atan2(unit[1],unit[0]),taxi,taxiMetric:metric(taxi),taxiHold:taxi[taxi.length-1],apron:taxi[0]};
  const points=[on(info,at),...photo(exit)];
- info.arrivalApron=points.at(-1);info.exits=[{at,points,metric:metric(points)}];
+ info.arrivalApron=points[points.length-1];info.exits=[{at,points,metric:metric(points)}];
  info.approachFrom=add(from,sc(unit,-approachLength));info.touch=on(info,.095);info.linePoint=on(info,lineFraction);
  return info;
 });
@@ -201,7 +201,7 @@ const makeRunways=stage=>maps[stage].map(([id,start,finish,lineFraction,approach
 // teleport across the map. Route choice is fixed, including the jumbo-safe exit.
 const connectors={
  1:{A:['A',[[912,525],[838,525]]]},
- 2:{A:['B',[[1032,582],[1078,556],[1108,521],[1100,483]]],
+ 2:{A:['B',[[1033,576],[1030,543],[1010,502],[1025,478],[1049,469]]],
     B:['B',[[1113,429],[1108,450]]]},
  3:{A:['C',[[1015,621],[1045,644]]],B:['A',[[862,364],[847,337],[817,290],[779,260]]],
     C:['C',[[1238,645],[1170,650]]]},
@@ -318,15 +318,14 @@ const invTake=x=>C(x)**(1/1.65);
 const crossBuffer=.93;
 function getExit(p,r,v){
  const need=AIR[p.type].rotateAt-.12+(v-1)*.17;
- if(D(p)===1)return r.exits.find(x=>x.at>=need)??r.exits.at(-1);
+ if(D(p)===1)return r.exits.find(x=>x.at>=need)??r.exits[r.exits.length-1];
  const lower=feeder(p,r),end=Math.min(.97,Math.max(lower,need+.06));
- const n=sub(r.taxiHold,r.taxi.at(-2)),back=end>lower+.02,dir=back?sc(r.unit,-D(p)):axis(p,r),entry=r.linePoint;
+ const n=sub(r.taxiHold,r.taxi[r.taxi.length-2]),back=end>lower+.02,dir=back?sc(r.unit,-D(p)):axis(p,r),entry=r.linePoint;
  const b=add(entry,sc(dir,16)),c=add(r.taxiHold,sc(n,Math.min(21,hypot(sub(r.taxiHold,entry))*.5)/hypot(n)));
  // Return via the feeder, then along exactly the original taxiway in reverse.
  return {at:end,feed:lower,reversed:true,back,points:[entry,b,c,r.taxiHold,...r.taxi.slice(0,-1).reverse()]};
 }
 function runwaySeconds(p){const r=get(p.rwy);return p.kind==='out'?takeTime(p,r):AIR[p.type].land*(.88+SPEEDS[p.speedMode??1]*.12)+1.67;}
-function touchdownSlot(p,r,g,v=1){const end=getExit(p,r,v).at;return g<.095||g>end?Infinity:invLand((g-.095)/(end-.095))*AIR[p.type].land*(.88+v*.12);}
 const landingTaxiBack=(r,e)=>Math.max(.8,Math.abs(e.at-e.feed)*r.length/53);
 const landingBackSlot=(r,e,g)=>e.back&&g>=e.feed&&g<=e.at? (e.at-g)/(e.at-e.feed)*landingTaxiBack(r,e):Infinity;
 function fromTouchdown(p,r,g,v=1,e=getExit(p,r,v),roll=AIR[p.type].land*(.88+v*.12)){
@@ -336,7 +335,7 @@ function fromTouchdown(p,r,g,v=1,e=getExit(p,r,v),roll=AIR[p.type].land*(.88+v*.
 }
 class Sim{
  constructor(week){
-  this.week=week;this.plan=schedule(week);this.tick=0;this.air=[];this.log=[];this.events=[];this.clear=0;this.departures=0;this.arrivals=0;this.penalty=0;this.points=0;this.complaints=0;this.next=0;this.done='';this.risk=0;
+  this.week=week;this.plan=schedule(week);this.tick=0;this.air=[];this.log=[];this.events=[];this.clear=0;this.departures=0;this.arrivals=0;this.penalty=0;this.points=0;this.complaints=0;this.next=0;this.reversedArrivals=[];this.done='';this.risk=0;
   this.wind='normal';this.windReversed=false;this.direction=1;this.satisfaction=78;this.praiseAt=-Infinity;this.dangerAt=-Infinity;this.queueCounter=0;this.inboundCounter=0;this.riskRunways=new Set();this.riskByRunway={A:0,B:0};this.crossingRisk=0;this.activeCrossings=new Map();
  }
  get score(){return Math.max(0,this.points-this.penalty+(this.done==='success'?500:0));}
@@ -408,22 +407,64 @@ class Sim{
    this.say({id:-1},'풍향 전환 완료 · 반대 방향으로 이착륙합니다.','radio','windReverse');
   }
  }
+ // Sequencing for automatically dispatched traffic only. Player-issued speed
+ // and departure commands can still create conflicts with visible traffic.
+ arrivalOccupancy(p,r,v){
+  const e=getExit(p,r,v);
+  return AIR[p.type].land*(.88+v*.12)+(e.back?1.1+landingTaxiBack(r,e):0)+1.67;
+ }
+ reverseSlot(p,seconds,v=1){
+  const r=get(p.rwy),end=seconds+this.arrivalOccupancy(p,r,v);
+  for(const o of this.air){
+   if(o.id===p.id)continue;
+   if(o.rwy===p.rwy){
+    if(['lineup','lined','backtrack','turning','windVacate','windExit'].includes(o.state))return false;
+    if(['take','climb'].includes(o.state)&&this.eta(o)+1.4>seconds)return false;
+    if(['land','landTurn','landBacktrack','exit'].includes(o.state)){
+     let left=this.eta(o);
+     if(o.state==='land'&&o.exit.back)left+=1.1+landingTaxiBack(r,o.exit);
+     if(o.state==='landTurn')left+=landingTaxiBack(r,o.exit);
+     if(o.state!=='exit')left+=1.67;
+     if(left+2>seconds)return false;
+    }
+    if(o.state==='approach'||o.state==='returning'){
+     const due=this.eta(o)+(o.state==='returning'?o.returnSeconds:0);
+     const occupiedUntil=due+this.arrivalOccupancy(o,r,SPEEDS[o.speedMode??1]);
+     if(seconds<occupiedUntil+2&&due<end+2)return false;
+    }
+   }
+  }
+  for(const c of crosses){
+   if(c.a!==r.id&&c.b!==r.id)continue;
+   const own=c.a===r.id?c.u:c.v,other=c.a===r.id?c.b:c.a,g=c.a===r.id?c.v:c.u;
+   const arrivals=fromTouchdown(p,r,F(p,own),v).map(t=>seconds+t);
+   if(arrivals.length&&this.air.some(o=>o.rwy===other&&this.crossingWindows(o,g).some(t=>t>=-1&&arrivals.some(a=>Math.abs(a-t)<4.2))))return false;
+  }
+  return true;
+ }
  connectApproach(p,r){
   if(this.wind==='pending'||this.air.some(o=>o!==p&&o.rwy===p.rwy&&['lineup','lined','backtrack','turning','windVacate','windExit'].includes(o.state)))return;
   const from=[p.x,p.y],future={...p,dir:this.direction},entry=inEntry(future,r),rejoin=14*APPROACH_SCALE;
   const leg=Math.max(4.2,Math.min(8,hypot(sub(from,entry))/68));
   const candidate=this.tick+(leg+rejoin)*FPS;
+  if(this.direction===-1&&!this.reverseSlot(future,leg+rejoin,1))return;
   const due=o=>o.state==='approach'?this.eta(o):o.state==='returning'?this.eta(o)+o.returnSeconds:Infinity;
-  const slotGap=this.direction===-1?21:8.8;
+  const slotGap=this.direction===-1?11:8.8;
+  const scheduled=this.plan.slice(this.next).filter(o=>o.kind==='in');
+  const touchdown=o=>o.when+approachSeconds(o.type)*FPS;
   const near=this.air.some(o=>o!==p&&o.rwy===p.rwy&&Math.abs(this.tick+due(o)*FPS-candidate)<slotGap*FPS)
-   ||(this.direction===1&&this.plan.slice(this.next).some(o=>o.kind==='in'&&o.rwy===p.rwy&&Math.abs(o.when+approachSeconds(o.type)*FPS-candidate)<slotGap*FPS));
+   ||scheduled.some(o=>o.rwy===p.rwy&&Math.abs(touchdown(o)-candidate)<slotGap*FPS);
   if(near)return;
   for(const cross of crosses.filter(c=>c.a===p.rwy||c.b===p.rwy)){
    const other=cross.a===p.rwy?cross.b:cross.a, ownG=cross.a===p.rwy?cross.u:cross.v, otherG=cross.a===p.rwy?cross.v:cross.u;
    const own=fromTouchdown(future,r,F(future,ownG)).map(t=>t+leg+rejoin);
    const overlap=slots=>own.some(a=>slots.some(b=>Math.abs(a-b)<3.6));
    if(this.air.some(o=>o.rwy===other&&overlap(this.crossingWindows(o,otherG)))
-     ||(this.direction===1&&this.plan.slice(this.next).some(o=>o.kind==='in'&&o.rwy===other&&overlap([(o.when-this.tick)/FPS+approachSeconds(o.type)+touchdownSlot(o,get(other),otherG)]))))return;
+     ||scheduled.some(o=>{
+      if(o.rwy!==other)return false;
+      const arrival={...o,dir:this.direction};
+      return overlap(fromTouchdown(arrival,get(other),F(arrival,otherG)).map(t=>t+(touchdown(o)-this.tick)/FPS));
+     }))return;
   }
   if(this.air.some(o=>o!==p&&o.rwy===p.rwy&&['aroundQueued','windHold'].includes(o.state)&&(o.landClearAt<p.landClearAt||(o.landClearAt===p.landClearAt&&o.id<p.id))))return;
   const dir=[Math.cos(p.angle),Math.sin(p.angle)];
@@ -479,7 +520,7 @@ class Sim{
    p.angle=angles(lastAngle,p.angle,3.5/FPS);
    if(p.state==='join'&&p.q>=0)this.set(p,'taxi');
    if(p.state==='hold'&&p.q<r.taxiMetric.length-.001)this.set(p,'taxi');
-   if(p.state==='taxi'&&p.q>=r.taxiMetric.length-.001){this.set(p,'hold');p.waitAt=this.tick;}
+   if(p.state==='taxi'&&p.q>=r.taxiMetric.length-.001){this.set(p,'hold');p.waitAt??=this.tick;}
   }
  }
  warnFor(planes,level,crossing=false){
@@ -517,7 +558,7 @@ class Sim{
  crossingETA(p,g){
   if(!Number.isFinite(g)){const found=crosses.find(c=>c.a===p.rwy||c.b===p.rwy);g=found?.[found.a===p.rwy?'u':'v'];}
   const entries=this.crossingWindows(p,g);
-  return entries.find(t=>t>=-crossBuffer)??entries.at(-1)??Infinity;
+  return entries.find(t=>t>=-crossBuffer)??entries[entries.length-1]??Infinity;
  }
  windExit(p,r){
   p.vacateFrom=p.s??F(p,departFraction(p,r));this.set(p,'windVacate',Math.max(.45,Math.abs(p.vacateFrom-r.lineFraction)*r.length/63));
@@ -526,6 +567,7 @@ class Sim{
 
  advance(){
   if(this.done)return;
+  const wasPending=this.wind==='pending';
   this.tick++;this.events.length=0;this.windStep();
   while(this.plan[this.next]?.when<=this.tick){
    const row=this.plan[this.next++],r=get(row.rwy),[x,y]=r.apron;
@@ -533,9 +575,25 @@ class Sim{
    if(row.kind==='out'){
     const tail=Math.min(Infinity,...this.air.filter(o=>o.rwy===r.id&&['join','taxi','hold'].includes(o.state)).map(o=>o.q));
     p.q=Math.min(-22,tail-GAP);p.queueOrder=++this.queueCounter;this.set(p,'join');
-   }else if(this.wind==='normal')this.approach(p,approachSeconds(p.type));
+   }else if(this.wind==='reversed'){
+    this.reversedArrivals.push(p);continue;
+   }else if(this.wind!=='pending'){
+    this.approach(p,approachSeconds(p.type));this.say(p,'최종 접근 중입니다.','radio','approach');
+   }
    else {this.approach(p,approachSeconds(p.type));p.landClearAt=this.tick;this.startHold(p,'windHold');}
    this.air.push(p);
+  }
+  if(this.wind==='reversed'&&this.reversedArrivals.length&&this.tick%6===0){
+   const held=new Set();
+   this.reversedArrivals=this.reversedArrivals.filter(p=>{
+    const seconds=approachSeconds(p.type);
+    if(held.has(p.rwy)||!this.reverseSlot(p,seconds)){held.add(p.rwy);return true;}
+    this.approach(p,seconds);this.say(p,'최종 접근 중입니다.','radio','approach');this.air.push(p);
+    return false;
+   });
+  }
+  if(wasPending||this.wind==='pending')for(const p of this.air){
+   if(p.waitAt!==undefined)p.waitAt++;
   }
   for(const r of RUNWAYS)this.taxiQueue(r);
   for(const p of this.air){
@@ -571,7 +629,7 @@ class Sim{
      this.set(p,'taxiin',p.taxiIn.length/64);
     }
    }else if(p.state==='lineup'){
-    const a=r.taxiHold,d=r.linePoint,n=sub(a,r.taxi.at(-2)),forward=needsBacktrack(p,r)?-D(p):D(p);
+    const a=r.taxiHold,d=r.linePoint,n=sub(a,r.taxi[r.taxi.length-2]),forward=needsBacktrack(p,r)?-D(p):D(p);
     const b=add(a,sc(n,Math.min(24,hypot(sub(d,a))*.5)/hypot(n))),c=add(d,sc(r.unit,-16*forward));
     cubic(p,a,b,c,d,u);
     p.pavement=runwayDistance(p,r).dist<r.width/2+6;
@@ -596,11 +654,11 @@ class Sim{
     onLane(p,r,M(p.vacateFrom,r.lineFraction,u),dir);
     if(this.tick>=p.until){p.exitFacing=dir;this.set(p,'windExit',1.7);}
    }else if(p.state==='windExit'){
-    const a=r.linePoint,d=r.taxiHold,n=sub(d,r.taxi.at(-2)),c=add(d,sc(n,Math.min(19,hypot(sub(a,d))*.51)/hypot(n)));
+    const a=r.linePoint,d=r.taxiHold,n=sub(d,r.taxi[r.taxi.length-2]),c=add(d,sc(n,Math.min(19,hypot(sub(a,d))*.51)/hypot(n)));
     cubic(p,a,add(a,sc(r.unit,15*p.exitFacing)),c,d,u);p.pavement=runwayDistance(p,r).dist<r.width/2+6;
     if(this.tick>=p.until){
      p.q=r.taxiMetric.length;p.queueOrder=Math.min(this.queueCounter+1,...this.air.filter(o=>o!==p&&o.rwy===r.id&&['join','taxi','hold'].includes(o.state)).map(o=>o.queueOrder??o.id))-.5;
-     this.set(p,'hold');p.waitAt??=this.tick;
+     this.set(p,'hold');p.waitAt=this.tick;p.debits=0;
     }
    }else if(p.state==='take'){
     onActive(p,r,M(departFraction(p,r),takeEnd(p,r),u**1.65));
@@ -630,7 +688,7 @@ class Sim{
     p.angle=angles(prior,p.angle,3.8/FPS);p.alt=M(leg.alt,62,u);
     if(this.tick>=p.until){this.approach(p,p.returnSeconds);this.say(p,'다시 최종 접근합니다.','radio','reapproach');}
    }
-   if(['hold','lineup','lined'].includes(p.state)&&p.waitAt!==undefined){
+   if(this.wind!=='pending'&&!wasPending&&['hold','lineup','lined'].includes(p.state)&&p.waitAt!==undefined){
     const wait=(this.tick-p.waitAt)/FPS;
     if(!p.warned&&wait>=a.wait*.7){p.warned=true;this.complaint(p,'출발이 늦어지고 있어요. 언제 이륙하나요?','ground');}
     const n=Math.max(0,Math.floor((wait-a.wait)/5));if(n>(p.debits||0)){this.penalty+=30;p.debits=n;}
@@ -638,6 +696,24 @@ class Sim{
   }
   this.risk=0;this.riskRunways.clear();this.riskByRunway.A=0;this.riskByRunway.B=0;this.riskByRunway.C=0;this.crossingRisk=0;this.activeCrossings.clear();
   const surface=this.air.filter(qualified);
+  const lowClimbs=this.air.filter(p=>p.state==='climb'&&p.alt<=12);
+  for(const {a,b,u,v,point} of crosses){
+   for(const p of lowClimbs){
+    if(p.rwy!==a&&p.rwy!==b)continue;
+    const r=get(p.rwy),g=F(p,p.rwy===a?u:v),start=takeEnd(p,r);
+    const lowEnd=start+.47*2/Math.PI*Math.asin(12/68);
+    if(g<start||g>lowEnd)continue;
+    for(const q of surface){
+     if(q.rwy!==(p.rwy===a?b:a))continue;
+     const rr=AIR[p.type].r+AIR[q.type].r,limit=rr*2.3;
+     if(hypot(sub([p.x,p.y],point))>=limit||hypot(sub([q.x,q.y],point))>=limit)continue;
+     const d=Math.hypot(p.x-q.x,p.y-q.y);
+     if(d>=limit)continue;
+     this.warnFor([p,q],2,true);this.activeCrossings.set(point,2);
+     if(d<rr){this.done='crash';this.crash=[(p.x+q.x)/2,(p.y+q.y)/2];this.collisionRunways=[p.rwy,q.rwy];}
+    }
+   }
+  }
   for(let i=0;i<surface.length;i++)for(let j=0;j<i;j++){
    const a=surface[i],b=surface[j],d=Math.hypot(a.x-b.x,a.y-b.y),rr=AIR[a.type].r+AIR[b.type].r;
    if(d<rr){this.done='crash';this.crash=[(a.x+b.x)/2,(a.y+b.y)/2];this.collisionRunways=[...new Set([a.rwy,b.rwy])];}
@@ -719,12 +795,12 @@ function fuselage(c,L,B,fill){
  c.bezierCurveTo(L-1,-B*.72,L*.85,-B,L*.62,-B);
  c.lineTo(-L*.56,-B);c.quadraticCurveTo(-L*.83,-B*.73,-L,0);
  c.quadraticCurveTo(-L*.83,B*.73,-L*.56,B);c.lineTo(L*.62,B);
- c.bezierCurveTo(L*.85,B,L-1,B*.72,L,0);c.fillStyle=fill;c.fill();
+ c.bezierCurveTo(L*.85,B,L-1,B*.72,L,0);c.closePath();c.fillStyle=fill;c.fill();c.lineWidth=.9;c.strokeStyle='#102028';c.stroke();
 }
 function wing(c,L,S,K,side,fill){
  const y=q=>q*side;
  c.beginPath();c.moveTo(L*.24,0);c.quadraticCurveTo(-L*K*.35,y(S*.67),-L*K,y(S-1.5));c.lineTo(-L*(K+.08),y(S));
- c.quadraticCurveTo(-L*(K-.015),y(S*.6),-L*.28,y(S*.20));c.lineTo(-L*.27,0);c.fillStyle=fill;c.fill();
+ c.quadraticCurveTo(-L*(K-.015),y(S*.6),-L*.28,y(S*.20));c.lineTo(-L*.27,0);c.closePath();c.fillStyle=fill;c.fill();c.lineWidth=.9;c.strokeStyle='#102028';c.stroke();
 }
 function airframe(c,type,col,ghost=false){
  const [L,B,S,K,kind,engines]=profiles[type],dark='#10222b',wingFill=ghost?dark:metallic(c,0,S,'#d4e2e9','#748a95');
@@ -757,16 +833,21 @@ function plane(c,p,selected,phase){
  const type=profiles[p.type]?p.type:0,alt=Math.max(0,Number(p.alt)||0),s=1+Math.min(.35,alt/180),L=profiles[type][0];
  const ang=p.angle||0,col=AIR[type].color,dx=alt*.42,dy=alt*.54;
  rotate(c,p.x+3+dx,p.y+3+dy,ang,()=>{c.globalAlpha=alt>20?.29:.51;c.scale(.93,.91);airframe(c,type,col,true);});
- if(selected){c.beginPath();c.arc(p.x,p.y,(L+7)*s,0,TAU);c.lineWidth=2.1;c.strokeStyle='#caf5ff';c.shadowBlur=5;c.shadowColor='#0b6c8c';c.stroke();c.shadowBlur=0;}
+ if(selected){c.beginPath();c.arc(p.x,p.y,(L+7)*s,0,TAU);c.lineWidth=3.2;c.strokeStyle='#ffe17d';c.shadowBlur=5;c.shadowColor='#0b6c8c';c.stroke();c.shadowBlur=0;}
  rotate(c,p.x,p.y,ang,()=>{c.scale(s,s);airframe(c,type,col);
   if((phase+(p.id??0)*3)%23<4){oval(c,-L*.3,0,2.0,2.0,'#fce1a999');oval(c,-L*.3,0,1,1,'#fff5cb');}
  });
 }
 const displayable=p=>!['gone','parked'].includes(p.state);
-function bubble(c,x,y,s,active,radio=false,fs=13){
+function bubbleBounds(c,x,y,s,radio,fs){
  const sz=radio?Math.min(19,fs):fs;c.font='bold '+sz+'px "Noto Sans CJK KR", "Apple SD Gothic Neo", "Malgun Gothic", Arial, sans-serif';const w=c.measureText(s).width+14,h=sz+8;
  const px=clamp(x-w/2,5,W-w-5),py=clamp(y,4,H-h-5);
- c.beginPath();c.roundRect(px,py,w,h,4);c.fillStyle=radio==='complaint'?'#ffe2a3f7':radio?'#dbe7dce8':active?'#175667ef':'#142729d9';c.fill();
+ return [px,py,w,h,sz];
+}
+function bubble(c,x,y,s,active,radio=false,fs=13){
+ const [px,py,w,h,sz]=bubbleBounds(c,x,y,s,radio,fs);
+ c.beginPath();
+ if(typeof c.roundRect==='function')c.roundRect(px,py,w,h,4);else c.rect(px,py,w,h);c.fillStyle=radio==='complaint'?'#ffe2a3f7':radio?'#dbe7dce8':active?'#175667ef':'#142729d9';c.fill();
  if(active){c.lineWidth=1;c.strokeStyle='#a4e8ee99';c.stroke();}
  text(c,s,px+7,py+sz+1,sz,radio?'#142829':active?'#f8f5db':'#ffd28b',700);
 }
@@ -774,7 +855,7 @@ function render(canvas,sim,selected=0,radio=new Map(),terrain=null){
  if(!painted||terrain!==oldTerrain){paintMap(terrain);painted=true;oldTerrain=terrain;}
  const c=canvas.getContext('2d');if(!c)return;
  c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);c.drawImage(surface,0,0,W,H);
- const phase=sim?.tick||0,risk=sim?.riskRunways,fs=clamp(10.7*W/(canvas.clientWidth||canvas.width),13,24);
+ const phase=sim?.tick||0,risk=sim?.riskRunways,fs=clamp(10.7*W/(canvas.clientWidth||canvas.width),13,18);
  if(sim){
   for(const r of RUNWAYS){
    const reversed=Boolean(sim.windReversed),sgn=reversed?-1:1,tip=reversed?r.to:r.from;
@@ -795,6 +876,7 @@ function render(canvas,sim,selected=0,radio=new Map(),terrain=null){
   c.globalAlpha=1;
  }
  const traffic=(sim?.air??[]).filter(displayable);
+ const occupied=[];
  for(const p of traffic){
   if(p.x<-45||p.x>W+45||p.y<-45||p.y>H+45)continue;
   if(Number.isFinite(p.touchAt)&&p.touchAt>0&&phase-p.touchAt>=0&&phase-p.touchAt<27){
@@ -806,18 +888,25 @@ function render(canvas,sim,selected=0,radio=new Map(),terrain=null){
   }
   plane(c,p,p.id===selected,phase);
   const e=radio?.get?.(p.id);
-  if(e)bubble(c,p.x,p.y+22,typeof e==='string'?e:e.text??'',false,e.kind==='complaint'?'complaint':true,fs);
+  if(e){
+   const message=typeof e==='string'?e:e.text??'';
+   occupied.push(bubbleBounds(c,p.x,p.y+22,message,true,fs));
+   bubble(c,p.x,p.y+22,message,false,e.kind==='complaint'?'complaint':true,fs);
+  }
  }
  if(sim){
   const tagged=traffic.filter(p=>p.x>=-7&&p.y>=-3&&p.x<=W+7&&p.y<=H+3).sort((a,b)=>Number(b.id===selected)-Number(a.id===selected));
-  const occupied=[];
   for(const p of tagged){
    if(!(p.id===selected||['approach','join','taxi','hold','lined','ready','lineup','backtrack','turning','windHold','around','aroundQueued','returning','unload','boarding','apronTaxi'].includes(p.state)))continue;
    const eta=p.state==='approach'&&typeof sim.eta==='function'?' '+Math.ceil(sim.eta(p))+'초':'';
-   const py=[-36,-36-(fs+10),23,-36-(fs+10)*2,23+fs+10].map(offset=>clamp(p.y+offset,5,H-fs-10)).find(y=>!occupied.some(([px,py])=>Math.abs(p.x-px)<Math.max(145,fs*7.5)&&Math.abs(y-py)<fs+9));
-   if(py===undefined)continue;occupied.push([p.x,py]);
-   const name=fs>18?({join:'이동 요청',taxi:'유도로',hold:'대기',lined:'이륙 대기',approach:'접근'}[p.state]??names[p.state]):names[p.state];
-   bubble(c,p.x,py,'SG'+String(p.id).padStart(2,'0')+' · '+(p.rwy??'A')+' '+(name??'')+eta,p.id===selected,false,fs);
+   const label='SG'+String(p.id).padStart(2,'0')+' · '+(p.rwy??'A')+' '+(names[p.state]??'')+eta;
+   const py=[-36,-36-(fs+10),23,-36-(fs+10)*2,23+fs+10].map(offset=>p.y+offset).find(y=>{
+    const [x,top,w,h]=bubbleBounds(c,p.x,y,label,false,fs);
+    return !occupied.some(([ox,oy,ow,oh])=>x<ox+ow&&x+w>ox&&top<oy+oh&&top+h>oy);
+   });
+   if(py===undefined)continue;
+   occupied.push(bubbleBounds(c,p.x,py,label,false,fs));
+   bubble(c,p.x,py,label,p.id===selected,false,fs);
   }
  }
  if(sim?.crash){const [x,y]=sim.crash;oval(c,x,y,13,13,'#c9633c65');c.beginPath();c.arc(x,y,23,0,TAU);c.strokeStyle='#ffd484';c.lineWidth=3;c.stroke();}
@@ -825,18 +914,33 @@ function render(canvas,sim,selected=0,radio=new Map(),terrain=null){
 
 return {render};})();
 (()=>{
-
 const $=id=>document.getElementById(id),cv=$('airport'),ids=['cover','title','play','controls','results','board'];
 const publicRelease=new URL(location.href).pathname.endsWith('/sta/')||new URL(location.href).pathname.endsWith('/sta/index.html');
 const ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdGpyZXViYXJta2xja2poZWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxMzk5NjMsImV4cCI6MjEwOTcxNTk2M30.tm-tMip7NkXPCJ7JZ9D95CkOjTGgtT75UaR9zZ53pKw';
 const API='https://tstjreubarmklckjhelv.supabase.co/functions/v1/sta-campaign-v';
+function anonymousDevice(){
+ const crypto=window.crypto;
+ try{if(typeof crypto?.randomUUID==='function')return crypto.randomUUID();}catch{}
+ try{
+  const bytes=crypto.getRandomValues(new Uint8Array(16));
+  bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+  const hex=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+  return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
+ }catch{return '';}
+}
 let device='',pendingShare=null,starting=false;
-try{device=localStorage.getItem('sta-campaign-device-v2')||globalThis.crypto?.randomUUID?.()||'';if(device)localStorage.setItem('sta-campaign-device-v2',device);}catch{}
+try{device=localStorage.getItem('sta-campaign-device-v2')||'';}catch{}
+if(!device){
+ device=anonymousDevice();
+ try{if(device)localStorage.setItem('sta-campaign-device-v2',device);}catch{}
+}
 async function rankRequest(action,body,wait=6000,version=campaignVersion){
- const base=API+version;
- const r=await fetch(base+'?action='+action,{method:body?'POST':'GET',cache:'no-store',signal:AbortSignal.timeout(wait),headers:{apikey:ANON,Authorization:'Bearer '+ANON,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
- if(!r.ok)throw Error(String(r.status));
- return r.json();
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),wait);
+ try{
+  const r=await fetch(API+version+'?action='+action,{method:body?'POST':'GET',cache:'no-store',signal:controller.signal,headers:{apikey:ANON,Authorization:'Bearer '+ANON,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
+  if(!r.ok)throw Error(String(r.status));
+  return await r.json();
+ }finally{clearTimeout(timer);}
 }
 const recordKey=(version=campaignVersion)=>'sta-aerodrome-stage'+STAGE+(publicRelease?'-public-v'+version:'-review-v4');
 let sim=null,which='cover',previousView='title',selected=0,raf=0,last=0,lag=0,paused=false,muted=false,actx,flightsSignature='',before=new Map(),hudLast=0,lastSatis=null,satisUntil=0,satisPraiseUntil=0;
@@ -848,14 +952,10 @@ const mapsReady=new Map();
 const mapNames=['강변 공항','교차 활주로','복합 공항','창이국제공항','인천국제공항'];
 const intros=['한 활주로를 함께 쓰는 비행기의 이륙·착륙 순서를 정하세요. 착륙편 사이에 여유가 있을 때 출발기를 보내세요.','활주로 두 개가 교차해요. 항공기 간격을 맞추세요.','교차 활주로와 남동쪽 활주로까지, 세 곳의 교통을 관리하세요.','두 평행 활주로를 가로지르는 세 번째 활주로. 두 교차점을 동시에 살피세요.','두 활주로에서 몰려드는 항공편을 3분 동안 안전하게 처리하세요.'];
 const params=new URLSearchParams(location.search),practice=!publicRelease&&[2,3,4,5].includes(Number(params.get('stage')));
-let campaignVersion=4;
+const campaignVersion=5;
 const campaignKey=()=>publicRelease?'sta-aerodrome-campaign-public-v'+campaignVersion:'sta-aerodrome-campaign-v1';
-if(publicRelease){try{
- const legacy=JSON.parse(localStorage.getItem('sta-aerodrome-campaign-public-v3'));
- if(!localStorage.getItem(campaignKey())&&legacy?.stage>=2&&legacy.stage<=5&&legacy.logs?.length===legacy.stage-1&&legacy.week===weekKey())campaignVersion=3;
-}catch{}}
 const campaign={stage:1,score:0,clear:0,week:null,token:null,logs:[]};
-if(!practice){try{const old=JSON.parse(localStorage.getItem(campaignKey()));if(old&&Number.isInteger(old.stage)&&old.stage>=1&&old.stage<=5){campaign.stage=old.stage;campaign.score=Math.max(0,Number(old.score)||0);campaign.clear=Math.max(0,Number(old.clear)||0);campaign.week=typeof old.week==='string'?old.week:null;campaign.token=typeof old.token==='string'?old.token:null;campaign.logs=Array.isArray(old.logs)&&old.logs.length===old.stage-1?old.logs:[];}}catch{}}
+if(!practice){try{const old=JSON.parse(localStorage.getItem(campaignKey()));if(old?.week===weekKey()&&Number.isInteger(old.stage)&&old.stage>=1&&old.stage<=5){campaign.stage=old.stage;campaign.score=Math.max(0,Number(old.score)||0);campaign.clear=Math.max(0,Number(old.clear)||0);campaign.week=typeof old.week==='string'?old.week:null;campaign.token=typeof old.token==='string'?old.token:null;campaign.logs=Array.isArray(old.logs)&&old.logs.length===old.stage-1?old.logs:[];}}catch{}}
 if(!practice)configureStage(campaign.stage);
 let stageTimer=0,secondsToGo=0,nextPending=false;
 function cacheMap(stage){
@@ -891,7 +991,8 @@ function beep(kind){
  const t=actx.currentTime,o=actx.createOscillator(),v=actx.createGain();o.type=kind==='warn'?'triangle':'sine';
  o.frequency.setValueAtTime(kind==='warn'?370:660,t);o.frequency.setValueAtTime(kind==='warn'?282:515,t+.055);
  v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.105,t+.012);v.gain.exponentialRampToValueAtTime(.0001,t+.14);
- o.connect(v).connect(actx.destination);o.start(t);o.stop(t+.15);
+ o.connect(v).connect(actx.destination);
+ try{o.start(t);o.stop(t+.15);}catch{}
 }
 const CUES={
  start:[0,2.92,'서광 타워입니다. 관제를 시작합니다.'],
@@ -904,39 +1005,71 @@ const CUES={
  pilotAround:[7.96,9.21,'복행하겠습니다.','pilot'],
  pilotLineup:[10.57,12.76,'활주로에 진입해 대기하겠습니다.','pilot'],
  pilotTake:[14.33,15.62,'이륙하겠습니다.','pilot'],
- reapproach:[17.08,20.20,'확인했습니다. 착륙하겠습니다.','pilot']
+ reapproach:[17.08,20.20,'확인했습니다. 착륙하겠습니다.','pilot'],
+ // Null boundaries explicitly select Korean TTS.
+ windHold:[null,null,'풍향 전환 중입니다. 활주로 진입을 대기하세요.'],
+ windReverse:[null,null,'풍향 전환 완료. 반대 방향으로 이착륙합니다.'],
+ praise:[null,null,'안전하고 매끄러운 관제에 감사합니다.','pilot'],
+ unload:[null,null,'승객이 내리고 있습니다.'],
+ boarding:[null,null,'승객이 탑승하고 있습니다.'],
+ taxiOut:[null,null,'출발 유도로로 이동합니다.'],
+ approach:[null,null,'최종 접근 중입니다.','pilot']
 };
-const voiceClips={};let voiceRequest=null,voiceSource=null,voicePriority=0,voiceUntil=0,firstVoice=null,queuedVoice=null;
+const voiceClips={};let voiceRequest=null,voiceSource=null,voiceUtterance=null,voicePriority=0,voiceUntil=0,firstVoice=null;const voiceQueue=[];
 function initVoice(){
  if(!actx||voiceRequest||voiceClips.tower&&voiceClips.pilot)return;
- const load=(who,path)=>fetch(path).then(r=>{if(!r.ok)throw Error('radio');return r.arrayBuffer();}).then(data=>actx.decodeAudioData(data)).then(buf=>{voiceClips[who]=buf;});
+ const load=(who,path)=>fetch(path).then(r=>{if(!r.ok)throw Error('radio');return r.arrayBuffer();}).then(data=>new Promise((resolve,reject)=>{actx.decodeAudioData(data,resolve,reject)?.then(resolve,reject);})).then(buf=>{voiceClips[who]=buf;});
  voiceRequest=Promise.allSettled([load('tower','./tower-radio-v2.mp3?v=1'),load('pilot','./pilot-radio.mp3?v=1')]).then(()=>{
   voiceRequest=false;if(firstVoice&&which==='play'&&!paused&&!muted){const pending=firstVoice;firstVoice=null;radioSpeech(pending,true);}
  });
 }
-function stopVoice(){
+function stopVoice(clearQueue=true){
  if(voiceSource){try{voiceSource.stop();}catch{}voiceSource=null;}
+ voiceUtterance=null;
  try{window.speechSynthesis?.cancel();}catch{}
- voiceUntil=0;voicePriority=0;firstVoice=null;queuedVoice=null;
+ voiceUntil=0;voicePriority=0;firstVoice=null;if(clearQueue)voiceQueue.length=0;
 }
 function radioSpeech(id,useFallback=false){
  if(muted||paused||which!=='play'||!CUES[id])return;
  const [offset,end,text,role='tower']=CUES[id],voiceClip=voiceClips[role],now=performance.now(),prio=id==='warning'?3:['take','around','lineup','landClear'].includes(id)?2:1;
- if(now<voiceUntil&&prio<=voicePriority){if(role==='pilot')queuedVoice=id;return;}
+ if(now<voiceUntil&&prio<=voicePriority){
+  if((role==='pilot'||offset===null)&&voiceQueue.length<8)voiceQueue.push(id);
+  return;
+ }
  if(!voiceClip&&voiceRequest&&!useFallback&&id==='start'){firstVoice=id;return;}
- stopVoice();
- if(voiceClip&&actx?.state==='running'){
-  const src=actx.createBufferSource(),gain=actx.createGain();src.buffer=voiceClip;gain.gain.value=.62;src.connect(gain).connect(actx.destination);
-  voiceSource=src;voiceUntil=now+(end-offset)*1000;voicePriority=prio;
-  src.onended=()=>{if(voiceSource!==src)return;voiceSource=null;voiceUntil=0;const queued=queuedVoice;queuedVoice=null;if(queued)radioSpeech(queued);};
-  src.start(0,offset,Math.min(end,voiceClip.duration)-offset);
-  queuedVoice=({take:'pilotTake',lineup:'pilotLineup',around:'pilotAround'})[id]||null;
- }else if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
-  try{const u=new window.SpeechSynthesisUtterance(text);u.lang='ko-KR';u.rate=1;u.volume=.68;
-   const korean=window.speechSynthesis.getVoices().filter(v=>v.lang?.toLowerCase().startsWith('ko'));if(korean.length)u.voice=(role==='pilot'?korean[1]:korean[0])||korean[0];
-   voiceUntil=now+(end-offset)*1000;voicePriority=prio;window.speechSynthesis.speak(u);
+ stopVoice(false);
+ const reply=({take:'pilotTake',lineup:'pilotLineup',around:'pilotAround'})[id]||null;
+ const duration=voiceClip&&Number.isFinite(offset)&&offset>=0&&Number.isFinite(end)?Math.min(end,voiceClip.duration)-offset:0;
+ if(Number.isFinite(duration)&&duration>.05&&actx?.state==='running'){
+  try{
+   const src=actx.createBufferSource(),gain=actx.createGain();
+   src.buffer=voiceClip;gain.gain.value=.62;src.connect(gain).connect(actx.destination);
+   src.start(0,offset,duration);
+   voiceSource=src;voiceUntil=now+duration*1000;voicePriority=prio;if(reply)voiceQueue.unshift(reply);
+   src.onended=()=>{if(voiceSource===src){voiceSource=null;finishVoice();}};
+   return;
   }catch{}
  }
+ if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
+  try{
+   const u=new window.SpeechSynthesisUtterance(text);u.lang='ko-KR';u.rate=1;u.volume=.68;
+   const korean=window.speechSynthesis.getVoices().filter(v=>v.lang?.toLowerCase().startsWith('ko'));
+   if(korean.length)u.voice=(role==='pilot'?korean[1]:korean[0])||korean[0];
+   const duration=Math.max(1500,text.length*100);
+   voiceUntil=now+duration;voicePriority=prio;
+   const timer=setTimeout(()=>{if(voiceUtterance===u){voiceUtterance=null;finishVoice();}},duration+1500);
+   voiceUtterance=u;
+   u.onend=u.onerror=()=>{clearTimeout(timer);if(voiceUtterance===u){voiceUtterance=null;finishVoice();}};
+   window.speechSynthesis.speak(u);if(reply)voiceQueue.unshift(reply);
+   return;
+  }catch{voiceUtterance=null;}
+ }
+ finishVoice();
+}
+function finishVoice(){
+ voiceUntil=0;voicePriority=0;
+ const next=voiceQueue.shift();
+ if(next)radioSpeech(next);
 }
 function events(){for(const e of sim.events.splice(0)){
  const old=radio.get(e.id);
@@ -1016,7 +1149,7 @@ function actions(){
  const flights=sim?.air.filter(visible)??[],signature=flights.map(a=>a.id+':'+a.state+':'+a.rwy).join(',')+'|'+selected;
  if(signature!==flightsSignature){
   flightsSignature=signature;const list=$('flights'),oldScroll=list.scrollTop,focus=document.activeElement?.dataset?.flight;
-  list.replaceChildren(...flights.map(a=>{const b=document.createElement('button');b.textContent=label(a)+' · '+a.rwy+' · '+(shortState[a.state]||AIR[a.type].code);b.title=AIR[a.type].name;
+  list.textContent='';list.append(...flights.map(a=>{const b=document.createElement('button');b.textContent=label(a)+' · '+a.rwy+' · '+(shortState[a.state]||AIR[a.type].code);b.title=AIR[a.type].name;
    b.style.setProperty('--aircraft',AIR[a.type].color);b.dataset.runway=a.rwy;b.dataset.flight=String(a.id);b.setAttribute('aria-pressed',String(selected===a.id));b.onclick=()=>choose(a.id);return b;}));
   list.scrollTop=oldScroll;if(focus)list.querySelector?.('[data-flight="'+focus+'"]')?.focus({preventScroll:true});
  }
@@ -1069,16 +1202,27 @@ function action(act){if(paused||which!=='play')return;if(act==='wait'){const p=s
  if(sim.command(selected,act)){events();actions();}else if(sim.wind==='pending')$('hint').textContent='풍향 전환 중입니다. 활주로가 비면 다시 지시하세요.';}
 for(const cmd of ['take','wait','lineup','slow','normal','fast','around'])$(cmd).onclick=()=>action(cmd);
 $('landClear').onclick=()=>action('land');
-function setPause(v){if(which!=='play'||paused===v)return;paused=v;cancelAnimationFrame(raf);if(v)stopVoice();$('pause').textContent=v?'▶':'Ⅱ';$('pause').setAttribute('aria-label',v?'계속하기':'일시정지');$('pause').title=v?'계속하기':'일시정지';if(!v){last=performance.now();lag=0;raf=requestAnimationFrame(frame);}actions();}
+function setPause(v){if(which!=='play'||paused===v)return;paused=v;cancelAnimationFrame(raf);if(v)stopVoice();$('pause').textContent=v?'▶':'Ⅱ';$('pause').setAttribute('aria-label',v?'계속하기':'일시정지');$('pause').title=v?'계속하기':'일시정지';if(!v){if(!muted)actx?.resume().catch(()=>{});last=performance.now();lag=0;raf=requestAnimationFrame(frame);}actions();}
 $('pause').onclick=()=>setPause(!paused);document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true);});
-cv.addEventListener('pointerup',e=>{if(which!=='play'||paused)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*WIDTH/r.width,y=(e.clientY-r.top)*HEIGHT/r.height;
- const hit=sim.air.filter(oper).map(a=>[a,Math.hypot(x-a.x,y-a.y)]).filter(([a,d])=>d<=Math.max(32,(AIR[a.type].size||22)+12)).sort((a,b)=>a[1]-b[1])[0];choose(hit?.[0].id??0);});
+cv.addEventListener('pointerup',e=>{
+ if(which!=='play'||paused)return;
+ const r=cv.getBoundingClientRect();if(!r.width||!r.height)return;
+ const scale=WIDTH/r.width,x=(e.clientX-r.left)*scale,y=(e.clientY-r.top)*HEIGHT/r.height;
+ const radius=Math.max(32,26*scale);
+ let hit=null,best=Infinity;
+ for(const p of sim.air){
+  if(!oper(p))continue;
+  const distance=Math.hypot(x-p.x,y-p.y);
+  if(distance<=radius&&distance<best){hit=p;best=distance;}
+ }
+ if(hit)choose(hit.id);
+});
 document.addEventListener('keydown',e=>{
  if(which!=='play'||paused||e.target.matches('button,input,a,select'))return;
  if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();const a=sim.air.filter(oper);if(!a.length)return;const i=a.findIndex(p=>p.id===selected);selected=a[i<0?0:(i+(e.key==='ArrowRight'?1:a.length-1))%a.length].id;actions();}
  else if(e.code==='Space'){e.preventDefault();const p=sim.air.find(p=>p.id===selected);if(p)action(p.state==='around'?'land':p.kind==='in'?'around':'take');}
 });
-function records(){try{return JSON.parse(localStorage.getItem(recordKey()))||{};}catch{return {};}}
+function records(version=campaignVersion){try{return JSON.parse(localStorage.getItem(recordKey(version)))||{};}catch{return {};}}
 function stopTransition(){if(stageTimer)clearInterval(stageTimer);stageTimer=0;nextPending=false;}
 function saveCampaign(){try{localStorage.setItem(campaignKey(),JSON.stringify(campaign));}catch{}}
 function advanceStage(){
@@ -1120,33 +1264,32 @@ $('publishScore').onsubmit=async e=>{
   $('nickname').disabled=true;
  }catch{status.textContent='등록하지 못했어요. 연결을 확인하고 다시 눌러 주세요.';submit.disabled=false;}
 };
-let boardSerial=0,boardVersion=4;
+let boardSerial=0,boardVersion=5;
 async function board(version=campaignVersion){
  if(which!=='board'){previousView=which;view('board');}boardVersion=version;
- $('archiveBoard').hidden=!publicRelease;$('archiveBoard').textContent=({4:'이전 버전 순위',3:'더 이전 순위',2:'현재 버전 순위'})[boardVersion];
- $('boardTitle').textContent=boardVersion===4?'이번 주 누적 순위':(boardVersion===3?'풍향 업데이트 버전 순위':'초기 버전 순위');const w=sim?.week??weekKey(),v=records()[w];$('boardWeek').textContent=weekLabel(w);
- const out=$('publicBoard'),status=$('rankStatus');out.replaceChildren();
- let localBest=null;try{localBest=JSON.parse(localStorage.getItem('sta-campaign-best-v'+campaignVersion)||'{}')[w]??null;}catch{}
+ $('archiveBoard').hidden=!publicRelease;$('archiveBoard').textContent=({5:'이전 버전 순위',4:'더 이전 순위',3:'초기 버전 순위',2:'현재 버전 순위'})[boardVersion];
+ $('boardTitle').textContent=({5:'이번 주 누적 순위',4:'이전 버전 순위 · 강변 공항 개선판',3:'풍향 업데이트 버전 순위',2:'초기 버전 순위'})[boardVersion];const w=sim?.week??weekKey(),v=records(boardVersion)[w];$('boardWeek').textContent=weekLabel(w);
+ const out=$('publicBoard'),status=$('rankStatus');out.textContent='';
+ let localBest=null;try{localBest=JSON.parse(localStorage.getItem('sta-campaign-best-v'+boardVersion)||'{}')[w]??null;}catch{}
  $('boardStatus').textContent=localBest!=null?'이 기기의 누적 최고 '+localBest.toLocaleString()+'점':v!=null?'이 공항의 기기 최고 '+v.toLocaleString()+'점':'이 기기에는 아직 기록이 없어요.';
  if(!publicRelease){status.textContent='검수판에는 공유 순위가 표시되지 않아요.';return;}
  const req=++boardSerial;status.textContent='이번 주 공유 순위를 불러오는 중…';
  try{
   const board=await rankRequest('board',undefined,6000,boardVersion);if(req!==boardSerial||which!=='board')return;
   $('boardWeek').textContent=weekLabel(board.week||w);
-  const medals=['🥇 ','🥈 ','🥉 '];out.replaceChildren(...(board.entries||[]).map((entry,i)=>{const li=document.createElement('li');li.textContent=(medals[i]||'')+entry.nickname+' · '+Number(entry.score).toLocaleString()+'점 · '+entry.clear+'대';return li;}));
+  const medals=['🥇 ','🥈 ','🥉 '];out.append(...(board.entries||[]).map((entry,i)=>{const li=document.createElement('li');li.textContent=(medals[i]||'')+entry.nickname+' · '+Number(entry.score).toLocaleString()+'점 · '+entry.clear+'대';return li;}));
   status.textContent=(board.entries||[]).length?'공항 5곳 무사고 완료 기록입니다.':'이번 주 등록된 기록이 아직 없어요.';
  }catch{if(req===boardSerial)status.textContent='공유 순위를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.';}
 }
 function backToTitle(restart=false){
  stopTransition();stopVoice();sim=null;terrain=null;selected=0;radio.clear();before.clear();
- if(restart&&!practice){try{localStorage.removeItem(campaignKey());}catch{}campaignVersion=4;Object.assign(campaign,{stage:1,score:0,clear:0,week:null,token:null,logs:[]});saveCampaign();}
+ if(restart&&!practice){try{localStorage.removeItem(campaignKey());}catch{}Object.assign(campaign,{stage:1,score:0,clear:0,week:null,token:null,logs:[]});saveCampaign();}
  if(!practice)configureStage(campaign.stage);
  describeStage();view('title');resize();
 }
 $('start').onclick=start;$('retry').onclick=start;$('home').onclick=()=>backToTitle(campaign.stage===1&&STAGE===5);$('newCampaign').onclick=()=>backToTitle(true);
-$('nextStage').onclick=advanceStage;$('resultBoard').onclick=()=>board();$('openBoard').onclick=()=>board();$('archiveBoard').onclick=()=>board(({4:3,3:2,2:4})[boardVersion]);
+$('nextStage').onclick=advanceStage;$('resultBoard').onclick=()=>board();$('openBoard').onclick=()=>board();$('archiveBoard').onclick=()=>board(({5:4,4:3,3:2,2:5})[boardVersion]);
 $('closeBoard').onclick=()=>{view(previousView);if(previousView==='title')resize();};
 view(new URLSearchParams(location.search).get('menu')==='1'?'title':'cover');resize();
-
 })();
 </script></body></html>
