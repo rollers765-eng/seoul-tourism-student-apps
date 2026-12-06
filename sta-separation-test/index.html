@@ -212,10 +212,24 @@ const connectors={
     C:['C',[[1238,645],[1170,650]]]},
  4:{A:['B',[[1201,417],[1243,419]]],B:['C',[[549,446]]],Bjumbo:['A',[[500,447],[482,452]]],
     C:['B',[[1251,410]]]},
- 5:{A:['A',[[583,586],[550,541],[550,467],[557,412],[582,373],[601,325],[605,260],[618,234],[639,205]]],
-    B:['B',[[1003,408],[1043,437],[1060,473],[1078,514],[1075,552],[1053,587]]]}
+ 5:{A:['A',[[640,571],[668,530],[688,482],[696,427],[694,371],[688,322],[670,302],[657,274],[650,243],[656,204]]],
+    B:['B',[[948,420],[947,457],[963,477],[978,511],[982,550],[980,587],[995,606]]]}
 };
-function yardLink(p,r){
+// Incheon game map: separate arrival exit and departure return routes,
+ // including when the player is using the opposite landing direction.
+ const reverseIncheon={
+  A:{f:.951,arrival:[[441,116],[459,124],[482,139],[509,163],[532,188],[552,214],[585,246],[614,278],[639,310],[676,334],[700,360],[701,398]],
+     departure:[[728,394],[736,351],[721,321],[691,288],[661,260],[646,231],[641,207],[648,194]]},
+  B:{f:.951,arrival:[[1280,791],[1268,807],[1237,817],[1203,816],[1186,795],[1165,753],[1136,745],[1102,744],[1086,728],[1085,647],[1084,597],[1073,553],[1065,523],[1044,482],[1007,462],[985,443],[976,418]],
+     departure:[[948,435],[947,473],[968,505],[991,532],[1022,563],[1046,588]]}
+ };
+ const groundTaxiStates=new Set(['join','taxi','hold','taxiin','unload','boarding','apronTaxi','exit','windExit','lineup']);
+ function apronStop(p,o){return AIR[p.type].r+AIR[o.type].r+2;}
+ function yardLink(p,r){
+  if(STAGE===5&&p.reverseAlt){
+   const lane=reverseIncheon[r.id];
+   return {rwy:r.id,origin:r.id,metric:metric([...photo([lane.arrival[lane.arrival.length-1],...lane.departure]),r.apron])};
+  }
  if(p.dir===-1&&p.reversedApron)return {rwy:r.id,origin:r.id,metric:null};
  const stage=connectors[STAGE],route=stage[p.rwy+'jumbo']&&AIR[p.type].grade==='점보'?stage[p.rwy+'jumbo']:stage[p.rwy];
  const [to,wps]=route??[r.id,[]],q=get(to);
@@ -324,6 +338,10 @@ const crossBuffer=.93;
 function getExit(p,r,v){
  const need=AIR[p.type].rotateAt-.12+(v-1)*.17;
  if(D(p)===1)return r.exits.find(x=>x.at>=need)??r.exits[r.exits.length-1];
+ if(STAGE===5){
+  const lane=reverseIncheon[r.id],entry=on(r,F(p,lane.f));
+  return {at:lane.f,feed:lane.f,reversed:true,alternate:true,back:false,points:[entry,...photo(lane.arrival)]};
+ }
  const lower=feeder(p,r),end=Math.min(.97,Math.max(lower,need+.06));
  const n=sub(r.taxiHold,r.taxi[r.taxi.length-2]),back=end>lower+.02,dir=back?sc(r.unit,-D(p)):axis(p,r),entry=r.linePoint;
  const b=add(entry,sc(dir,16)),c=add(r.taxiHold,sc(n,Math.min(21,hypot(sub(r.taxiHold,entry))*.5)/hypot(n)));
@@ -340,7 +358,7 @@ function fromTouchdown(p,r,g,v=1,e=getExit(p,r,v),roll=AIR[p.type].land*(.88+v*.
 }
 class Sim{
  constructor(week){
-  this.week=week;this.plan=schedule(week);this.tick=0;this.air=[];this.log=[];this.events=[];this.clear=0;this.departures=0;this.arrivals=0;this.penalty=0;this.points=0;this.complaints=0;this.next=0;this.reversedArrivals=[];this.done='';this.risk=0;
+  this.week=week;this.plan=schedule(week);this.tick=0;this.air=[];this.log=[];this.events=[];this.clear=0;this.departures=0;this.arrivals=0;this.penalty=0;this.points=0;this.complaints=0;this.next=0;this.reversedArrivals=[];this.apronSpawnQueue=[];this.done='';this.risk=0;
   this.wind='normal';this.windReversed=false;this.direction=1;this.satisfaction=78;this.praiseAt=-Infinity;this.dangerAt=-Infinity;this.queueCounter=0;this.inboundCounter=0;this.riskRunways=new Set();this.riskByRunway={A:0,B:0};this.crossingRisk=0;this.activeCrossings=new Map();
  }
  get score(){return Math.max(0,this.points-this.penalty+(this.done==='success'?500:0));}
@@ -490,6 +508,19 @@ class Sim{
    p.returnCheck=this.tick+Math.round(.8*FPS);this.connectApproach(p,r);
   }
  }
+ // Check the nose against every nearby ground aircraft, not just aircraft
+ // on the same named runway/path. Backing clear is allowed from a tight gap.
+ groundProgress(p,route,current,target){
+  if(STAGE!==5||target===current)return target;
+  const step={};path(step,route,target,false);
+  for(const o of this.air){
+   if(o.id===p.id||!groundTaxiStates.has(o.state))continue;
+   const gap=apronStop(p,o),prev=(p.x-o.x)**2+(p.y-o.y)**2;
+   const next=(step.x-o.x)**2+(step.y-o.y)**2;
+   if(next<gap*gap&&next<prev-1e-5){p.groundHeldAt=this.tick;return current;}
+  }
+  return target;
+ }
  turnaround(p,r,u){
   if(p.state==='unload'){
    if(this.tick>=p.until){this.set(p,'boarding',STAGE===1?10.5+AIR[p.type].r*.26:5.2+AIR[p.type].r*.25);this.say(p,'승객 탑승을 시작합니다.','radio','boarding');}
@@ -500,7 +531,7 @@ class Sim{
    }
   }else{
    const link=p.apronLink,route=link.metric,dest=get(link.rwy);
-   const canMerge=!this.air.some(o=>o!==p&&o.rwy===dest.id&&['join','taxi','hold'].includes(o.state)&&o.q<GAP);
+   const canMerge=!this.air.some(o=>o!==p&&o.rwy===dest.id&&['join','taxi','hold'].includes(o.state)&&(STAGE===5?Math.abs(o.q)<50:o.q<GAP));
    if(!route){if(canMerge){p.rwy=dest.id;p.q=0;p.queueOrder=++this.queueCounter;this.set(p,'taxi');}return;}
    let max=canMerge?route.length:Math.max(0,route.length-24);
    for(const lead of this.air){
@@ -508,7 +539,7 @@ class Sim{
     if(lead.apronSince<p.apronSince||(lead.apronSince===p.apronSince&&lead.id<p.id))max=Math.min(max,Math.max(0,lead.apronDistance-42));
    }
    const prior=p.angle;
-   p.apronDistance=mov(p.apronDistance,Math.max(p.apronDistance,max),47/FPS);
+   p.apronDistance=this.groundProgress(p,route,p.apronDistance,mov(p.apronDistance,Math.max(p.apronDistance,max),47/FPS));
    path(p,route,p.apronDistance);p.angle=angles(prior,p.angle,3.8/FPS);
    if(canMerge&&p.apronDistance>=route.length-.001){
     p.rwy=dest.id;p.q=0;p.queueOrder=++this.queueCounter;this.set(p,'taxi');
@@ -520,7 +551,7 @@ class Sim{
   let leader=evacuating?r.taxiMetric.length:Infinity;
   for(const p of this.air.filter(p=>p.rwy===r.id&&['join','taxi','hold'].includes(p.state)).sort((a,b)=>(a.queueOrder??a.id)-(b.queueOrder??b.id))){
    const target=Math.min(r.taxiMetric.length,leader-GAP);
-   p.q=mov(p.q,evacuating?target:Math.max(p.q,target),(evacuating&&p.q>target?40:59)/FPS);leader=p.q;
+   p.q=this.groundProgress(p,r.taxiMetric,p.q,mov(p.q,evacuating?target:Math.max(p.q,target),(evacuating&&p.q>target?40:59)/FPS));leader=p.q;
    const lastAngle=p.angle;path(p,r.taxiMetric,p.q);
    p.angle=angles(lastAngle,p.angle,3.5/FPS);
    if(p.state==='join'&&p.q>=0)this.set(p,'taxi');
@@ -578,6 +609,7 @@ class Sim{
    const row=this.plan[this.next++],r=get(row.rwy),[x,y]=r.apron;
    const p={...row,rwy:r.id,dir:this.direction,x,y,alt:0,angle:r.taxiMetric.parts[0].angle};
    if(row.kind==='out'){
+    if(STAGE===5){this.apronSpawnQueue.push(p);continue;}
     const tail=Math.min(Infinity,...this.air.filter(o=>o.rwy===r.id&&['join','taxi','hold'].includes(o.state)).map(o=>o.q));
     p.q=Math.min(-22,tail-GAP);p.queueOrder=++this.queueCounter;this.set(p,'join');
    }else if(this.wind==='reversed'){
@@ -595,6 +627,19 @@ class Sim{
     if(held.has(p.rwy)||!this.reverseSlot(p,seconds)){held.add(p.rwy);return true;}
     this.approach(p,seconds);this.say(p,'최종 접근 중입니다.','radio','approach');this.air.push(p);
     return false;
+   });
+  }
+  if(STAGE===5&&this.apronSpawnQueue.length){
+   const handled=new Set();
+   this.apronSpawnQueue=this.apronSpawnQueue.filter(p=>{
+    const r=get(p.rwy);
+    if(handled.has(r.id))return true;
+    handled.add(r.id);
+    if(this.air.some(o=>
+        (groundTaxiStates.has(o.state)&&Math.hypot(o.x-r.apron[0],o.y-r.apron[1])<Math.max(apronStop(p,o)+6,40))
+        ||(o.state==='apronTaxi'&&o.apronLink.rwy===r.id&&o.apronLink.metric&&o.apronLink.metric.length-o.apronDistance<74)))return true;
+    p.dir=this.direction;p.q=0;p.queueOrder=++this.queueCounter;path(p,r.taxiMetric,0);
+    this.set(p,'taxi');this.air.push(p);return false;
    });
   }
   if(wasPending||this.wind==='pending')for(const p of this.air){
@@ -630,7 +675,7 @@ class Sim{
     }
     p.pavement=runwayDistance(p,r).dist<r.width/2+6;
     if(this.tick>=p.until){
-     p.reversedApron=!!p.exit.reversed;p.taxiIn=metric(p.exit.points.slice(p.exit.reversed?3:2));p.taxiInDistance=0;p.inboundOrder=++this.inboundCounter;
+     p.reversedApron=!!p.exit.reversed;p.reverseAlt=!!p.exit.alternate;p.taxiIn=metric(p.exit.points.slice(p.exit.reversed?3:2));p.taxiInDistance=0;p.inboundOrder=++this.inboundCounter;
      this.set(p,'taxiin',p.taxiIn.length/64);
     }
    }else if(p.state==='lineup'){
@@ -675,7 +720,7 @@ class Sim{
      if(['unload','boarding'].includes(lead.state)||(lead.state==='apronTaxi'&&lead.apronDistance<42))safeEnd=Math.min(safeEnd,p.taxiIn.length-45);
      else if(lead.state==='taxiin'&&lead.inboundOrder<p.inboundOrder)safeEnd=Math.min(safeEnd,lead.taxiInDistance-45);
     }
-    p.taxiInDistance=mov(p.taxiInDistance,Math.max(p.taxiInDistance,safeEnd),64/FPS);
+    p.taxiInDistance=this.groundProgress(p,p.taxiIn,p.taxiInDistance,mov(p.taxiInDistance,Math.max(p.taxiInDistance,safeEnd),64/FPS));
     const old=p.angle;path(p,p.taxiIn,p.taxiInDistance);p.angle=angles(old,p.angle,4.2/FPS);
     if(p.taxiInDistance>=p.taxiIn.length-.001){
      this.credit(p,'주기장에 도착했습니다. 하기를 시작합니다.');
@@ -1174,6 +1219,7 @@ function actions(){
  const p=sim?.air.find(p=>p.id===selected&&oper(p)),dep=p?.kind==='out',inbound=p?.state==='approach',actualWait=p?.state==='around',awaiting=p?.state==='aroundQueued',committed=inbound&&sim.eta(p)<=4;
  $('selected').textContent=p?label(p)+' · '+p.rwy+' 활주로 · '+AIR[p.type].name+' · '+AIR[p.type].grade:'기체를 선택하세요';
  $('hint').textContent=p?(inbound?(committed?'착륙 확정 · 추가 명령 불가':'접지까지 '+Math.ceil(sim.eta(p))+'초 · '+(['감속','보통','가속'][p.speedMode]||'보통')):(states[p.state]||'이동 중')):'지도나 편명 목록에서 기체를 누르세요.';
+ if(p&&p.groundHeldAt>=sim.tick-3)$('hint').textContent='유도로 합류 대기 · 앞 항공기가 지나가면 자동으로 이동합니다.';
  if(p&&['unload','boarding'].includes(p.state))$('hint').textContent+=' · '+Math.ceil(sim.eta(p))+'초';
  if(p&&(inbound||p.state==='hold'||p.state==='lined')) $('hint').textContent+=' · '+(dep?'이륙 활주 ':'접지 후 점유 ')+'약 '+Math.ceil(runwaySeconds(p))+'초';
  const takeReady=dep&&['hold','lined'].includes(p.state);
