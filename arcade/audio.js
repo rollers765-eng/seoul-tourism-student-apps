@@ -26,7 +26,29 @@ const tones={
  time:[[65,0,.15,.08],[60,.16,.25,.08,'triangle']],
  record:[[72,0,.09,.1],[76,.085,.09,.1],[79,.17,.09,.1],[84,.255,.28,.105]]
 };
-const bpm=126, step=60/bpm/4;
+// One original music loop per career stage. Tower keeps its original theme.
+const tracks=[
+ {bpm:126,bars,wave:'square'},
+ {bpm:112,wave:'sine',bars:[
+  {bass:48,arp:[64,67,72,71],lead:[76,null,79,76,74,72,null,67]},
+  {bass:45,arp:[60,64,67,72],lead:[72,76,74,null,72,69,null,67]},
+  {bass:41,arp:[57,60,65,69],lead:[69,null,72,76,77,null,76,72]},
+  {bass:43,arp:[59,62,65,71],lead:[74,71,67,null,69,71,74,null]}
+ ]},
+ {bpm:128,wave:'triangle',bars:[
+  {bass:50,arp:[62,65,69,74],lead:[74,77,81,null,84,81,77,76]},
+  {bass:46,arp:[58,62,65,70],lead:[77,74,70,72,null,74,77,81]},
+  {bass:53,arp:[65,69,72,77],lead:[81,null,84,86,84,81,77,null]},
+  {bass:48,arp:[60,64,67,72],lead:[79,76,72,76,74,72,67,null]}
+ ]},
+ {bpm:148,wave:'square',bars:[
+  {bass:45,arp:[57,60,64,69],lead:[81,84,88,84,81,79,76,79]},
+  {bass:48,arp:[60,64,67,72],lead:[84,88,91,88,86,84,79,76]},
+  {bass:41,arp:[57,60,65,69],lead:[81,84,89,88,null,84,81,77]},
+  {bass:43,arp:[59,62,67,71],lead:[79,83,86,91,86,83,79,76]}
+ ]}
+];
+let style=0;
 const pitch=m=>440*(2**((m-69)/12));
 function audible(p,target){p.gain.cancelScheduledValues(context.currentTime);p.gain.setTargetAtTime(target,context.currentTime,.03)}
 function note(m,t,d,vol,dest,type='square'){
@@ -42,12 +64,13 @@ function hiss(t,len,vol,dest,cutoff){
 }
 function musicTick(){
  if(!context||context.state!=='running')return;
+ const track=tracks[style], step=60/track.bpm/4;
  const now=context.currentTime;if(next<now-.11) next=now+.018;
  while(next<now+.14){
-   const n=cursor%16,b=bars[Math.floor(cursor/16)%bars.length],t=next;
+   const n=cursor%16,b=track.bars[Math.floor(cursor/16)%track.bars.length],t=next;
    if(n%4===0){note(b.bass+((n===8)?12:0),t,n===12?.30:.20,.082,music,'triangle');if(n===0||n===8)note(32,t,.085,.080,music,'sine')}
    if(n%2===1)note(b.arp[Math.floor(n/2)%4],t,.075,.016,music,'square');
-   if(n%2===0&&b.lead[n/2]!=null)note(b.lead[n/2],t,.185,.028,music,'square');
+   if(n%2===0&&b.lead[n/2]!=null)note(b.lead[n/2],t,.185,style===1?.050:.028,music,track.wave);
    if(n%4===2)hiss(t,.038,.011,music,4700);
    if(n===4||n===12)hiss(t,.085,.029,music,990);
    cursor++;next+=step;
@@ -120,7 +143,7 @@ function set(channel,v){
  update();return cfg[channel];
 }
 function stopMusic(){loopWanted=false;update();}
-function startMusic(){if(!loopWanted)cursor=0;loopWanted=true;update();}
+function startMusic(mode=0){mode=Number.isInteger(mode)&&tracks[mode]?mode:0;if(!loopWanted||style!==mode){cursor=0;if(context)next=context.currentTime+.035;}style=mode;loopWanted=true;update();}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){try{window.speechSynthesis?.cancel();voiceNode?.stop()}catch{}}update()});
 document.addEventListener('pagehide',stopMusic);
 window.ArcadeAudio=Object.freeze({unlock,startMusic,stopMusic,play,set,get:channel=>!!cfg[channel]});
