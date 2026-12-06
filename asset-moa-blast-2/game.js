@@ -1,0 +1,1254 @@
+/* game.js - 자산모아블록모아 블라스트2 코어 엔진 */
+(() => {
+  'use strict';
+
+  const GRID_SIZE = 8;
+  const STORAGE_KEY = 'blast2.board.v1';
+  const COLORS = ['c-cyan', 'c-coral', 'c-gold', 'c-sky', 'c-mint', 'c-purple'];
+  const COLOR_HEX = {
+    'c-cyan': '#22e6ff',
+    'c-coral': '#ff5c7c',
+    'c-gold': '#ffd43b',
+    'c-sky': '#4da3ff',
+    'c-mint': '#2ee89e',
+    'c-purple': '#b56bff',
+  };
+
+  // 19종 표준 아케이드 조각 풀
+  const PIECE_POOL = [
+    { id: '1x1', shape: [[1]], weight: 6 },
+    { id: '1x2', shape: [[1, 1]], weight: 9 },
+    { id: '2x1', shape: [[1], [1]], weight: 9 },
+    { id: '1x3', shape: [[1, 1, 1]], weight: 10 },
+    { id: '3x1', shape: [[1], [1], [1]], weight: 10 },
+    { id: '1x4', shape: [[1, 1, 1, 1]], weight: 7 },
+    { id: '4x1', shape: [[1], [1], [1], [1]], weight: 7 },
+    { id: '1x5', shape: [[1, 1, 1, 1, 1]], weight: 4 },
+    { id: '5x1', shape: [[1], [1], [1], [1], [1]], weight: 4 },
+    { id: '2x2', shape: [[1, 1], [1, 1]], weight: 11 },
+    { id: '3x3', shape: [[1, 1, 1], [1, 1, 1], [1, 1, 1]], weight: 4 },
+    { id: 'L2a', shape: [[1, 0], [1, 1]], weight: 8 },
+    { id: 'L2b', shape: [[0, 1], [1, 1]], weight: 8 },
+    { id: 'L3a', shape: [[1, 0], [1, 0], [1, 1]], weight: 6 },
+    { id: 'L3b', shape: [[0, 1], [0, 1], [1, 1]], weight: 6 },
+    { id: 'L3c', shape: [[1, 1, 1], [1, 0, 0]], weight: 6 },
+    { id: 'T',   shape: [[1, 1, 1], [0, 1, 0]], weight: 7 },
+    { id: 'Z',   shape: [[1, 1, 0], [0, 1, 1]], weight: 6 },
+    { id: 'S',   shape: [[0, 1, 1], [1, 1, 0]], weight: 6 },
+  ];
+
+  // DOM 참조
+  const dom = {
+    boardWrap: document.getElementById('board-wrap'),
+    board: document.getElementById('board'),
+    fxCanvas: document.getElementById('fx-canvas'),
+    dragLayer: document.getElementById('drag-layer'),
+    bannerLayer: document.getElementById('banner-layer'),
+    tray: document.getElementById('tray'),
+    traySlots: Array.from(document.querySelectorAll('.tray-slot')),
+    scoreValue: document.getElementById('score-value'),
+    bestValue: document.getElementById('best-value'),
+    comboBadge: document.getElementById('combo-badge'),
+    comboCount: document.getElementById('combo-count'),
+    comboGaugeBar: document.getElementById('combo-gauge-bar'),
+    comboLeft: document.getElementById('combo-left'),
+    moaAvatar: document.getElementById('moa-avatar'),
+    btnRank: document.getElementById('btn-rank'),
+    btnSound: document.getElementById('btn-sound'),
+    // 모달
+    modalNickname: document.getElementById('modal-nickname'),
+    nicknameForm: document.getElementById('nickname-form'),
+    inputNickname: document.getElementById('input-nickname'),
+    inputDept: document.getElementById('input-dept'),
+    nicknameError: document.getElementById('nickname-error'),
+    modalRank: document.getElementById('modal-rank'),
+    btnEditNick: document.getElementById('btn-edit-nick'),
+    modalGameover: document.getElementById('modal-gameover'),
+    overNewBest: document.getElementById('over-new-best'),
+    overScore: document.getElementById('over-score'),
+    overBest: document.getElementById('over-best'),
+    overCombo: document.getElementById('over-combo'),
+    overLines: document.getElementById('over-lines'),
+    btnOpenShare: document.getElementById('btn-open-share'),
+    btnRestart: document.getElementById('btn-restart'),
+    btnOverRank: document.getElementById('btn-over-rank'),
+    modalShare: document.getElementById('modal-share'),
+  };
+
+  // 보드 셀 캐시
+  const cells = [];
+
+  // 상태
+  const state = {
+    grid: createEmptyGrid(),
+    tray: [null, null, null],
+    score: 0,
+    displayScore: 0,
+    bestScore: 0,
+    bestCombo: 0,
+    bestLines: 0,
+    combo: 0,
+    maxComboThisGame: 0,
+    linesThisGame: 0,
+    trayClearedLine: false,
+    trayPlacedCount: 0,
+    isGameOver: false,
+    isAnimating: false,
+    profile: {
+      nickname: '',
+      dept: '일반',
+    },
+    lastGame: null,
+  };
+
+  // 보드 메트릭스 (리사이즈/회전 시 재계산)
+  const metrics = {
+    wrapRect: null,
+    boardRect: null,
+    boardOffsetX: 0,
+    boardOffsetY: 0,
+    cellSize: 40,
+    gap: 4,
+    step: 44,
+  };
+
+  // 드래그 상태
+  const drag = {
+    active: false,
+    pointerId: null,
+    slotIndex: -1,
+    piece: null,
+    el: null,
+    isTouch: false,
+    snapRow: -1,
+    snapCol: -1,
+    lastPreviewKey: '',
+  };
+
+  // 파티클 시스템
+  const fx = {
+    ctx: null,
+    dpr: 1,
+    particles: [],
+    rafId: 0,
+  };
+
+  let scoreAnimRaf = 0;
+
+  /* ================= 유틸 & 스토리지 ================= */
+
+  function createEmptyGrid() {
+    return Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+  }
+
+  function loadStore() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      state.bestScore = Number(data.bestScore) || 0;
+      state.bestCombo = Number(data.bestCombo) || 0;
+      state.bestLines = Number(data.bestLines) || 0;
+      if (data.nickname) state.profile.nickname = String(data.nickname);
+      if (data.dept) state.profile.dept = String(data.dept);
+      if (data.lastGame) state.lastGame = data.lastGame;
+    } catch (_) {
+      // ignore storage errors
+    }
+  }
+
+  function saveStore() {
+    try {
+      const existing = (() => {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        } catch (_) {
+          return {};
+        }
+      })();
+      const payload = {
+        ...existing,
+        bestScore: state.bestScore,
+        bestCombo: state.bestCombo,
+        bestLines: state.bestLines,
+        nickname: state.profile.nickname,
+        dept: state.profile.dept,
+        lastGame: state.lastGame,
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch (_) {
+      // ignore storage errors
+    }
+  }
+
+  function audioCall(method, ...args) {
+    if (window.BlastAudio && typeof window.BlastAudio[method] === 'function') {
+      try {
+        return window.BlastAudio[method](...args);
+      } catch (_) {}
+    }
+    return undefined;
+  }
+
+  function rankCall(method, ...args) {
+    if (window.BlastRank && typeof window.BlastRank[method] === 'function') {
+      try {
+        return window.BlastRank[method](...args);
+      } catch (_) {}
+    }
+    return undefined;
+  }
+
+  /* ================= 보드 초기화 & 메트릭 ================= */
+
+  function buildBoardDOM() {
+    dom.board.innerHTML = '';
+    cells.length = 0;
+    const frag = document.createDocumentFragment();
+    for (let r = 0; r < GRID_SIZE; r++) {
+      cells[r] = [];
+      for (let c = 0; c < GRID_SIZE; c++) {
+        const div = document.createElement('div');
+        div.className = 'cell';
+        div.dataset.r = String(r);
+        div.dataset.c = String(c);
+        div.setAttribute('role', 'gridcell');
+        cells[r][c] = div;
+        frag.appendChild(div);
+      }
+    }
+    dom.board.appendChild(frag);
+  }
+
+  function updateMetrics() {
+    const wrapRect = dom.boardWrap.getBoundingClientRect();
+    const boardRect = dom.board.getBoundingClientRect();
+    const cs = getComputedStyle(dom.board);
+    const gap = parseFloat(cs.columnGap || cs.gap) || 4;
+    const cellSize = (boardRect.width - gap * (GRID_SIZE - 1)) / GRID_SIZE;
+
+    metrics.wrapRect = wrapRect;
+    metrics.boardRect = boardRect;
+    metrics.boardOffsetX = boardRect.left - wrapRect.left;
+    metrics.boardOffsetY = boardRect.top - wrapRect.top;
+    metrics.cellSize = cellSize;
+    metrics.gap = gap;
+    metrics.step = cellSize + gap;
+
+    resizeFxCanvas();
+  }
+
+  function resizeFxCanvas() {
+    if (!dom.fxCanvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    fx.dpr = dpr;
+    const w = Math.max(1, Math.round(metrics.wrapRect ? metrics.wrapRect.width : dom.boardWrap.clientWidth));
+    const h = Math.max(1, Math.round(metrics.wrapRect ? metrics.wrapRect.height : dom.boardWrap.clientHeight));
+    dom.fxCanvas.width = Math.round(w * dpr);
+    dom.fxCanvas.height = Math.round(h * dpr);
+    fx.ctx = dom.fxCanvas.getContext('2d');
+    if (fx.ctx) {
+      fx.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+  }
+
+  /* ================= 보드 로직 & 스마트 스폰 ================= */
+
+  function canPlace(piece, row, col, grid = state.grid) {
+    const { shape } = piece;
+    const rows = shape.length;
+    const cols = shape[0].length;
+    if (row < 0 || col < 0 || row + rows > GRID_SIZE || col + cols > GRID_SIZE) {
+      return false;
+    }
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (shape[r][c] && grid[row + r][col + c] !== null) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  function findValidPlacements(piece, grid = state.grid) {
+    const list = [];
+    const maxR = GRID_SIZE - piece.shape.length;
+    const maxC = GRID_SIZE - piece.shape[0].length;
+    for (let r = 0; r <= maxR; r++) {
+      for (let c = 0; c <= maxC; c++) {
+        if (canPlace(piece, r, c, grid)) {
+          list.push({ r, c });
+        }
+      }
+    }
+    return list;
+  }
+
+  function countFilledCells(grid = state.grid) {
+    let count = 0;
+    for (let r = 0; r < GRID_SIZE; r++) {
+      for (let c = 0; c < GRID_SIZE; c++) {
+        if (grid[r][c] !== null) count++;
+      }
+    }
+    return count;
+  }
+
+  function simulateClearCount(piece, row, col, grid = state.grid) {
+    const temp = grid.map((r) => r.slice());
+    for (let r = 0; r < piece.shape.length; r++) {
+      for (let c = 0; c < piece.shape[0].length; c++) {
+        if (piece.shape[r][c]) {
+          temp[row + r][col + c] = piece.color || 'x';
+        }
+      }
+    }
+    let lines = 0;
+    for (let r = 0; r < GRID_SIZE; r++) {
+      if (temp[r].every((v) => v !== null)) lines++;
+    }
+    for (let c = 0; c < GRID_SIZE; c++) {
+      let full = true;
+      for (let r = 0; r < GRID_SIZE; r++) {
+        if (temp[r][c] === null) {
+          full = false;
+          break;
+        }
+      }
+      if (full) lines++;
+    }
+    return lines;
+  }
+
+  function makePieceInstance(proto) {
+    const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+    let cellCount = 0;
+    for (let r = 0; r < proto.shape.length; r++) {
+      for (let c = 0; c < proto.shape[0].length; c++) {
+        if (proto.shape[r][c]) cellCount++;
+      }
+    }
+    return {
+      id: proto.id,
+      shape: proto.shape,
+      color,
+      cellCount,
+    };
+  }
+
+  function weightedPick(items) {
+    const total = items.reduce((acc, it) => acc + it.w, 0);
+    if (total <= 0) return items[0]?.proto || PIECE_POOL[0];
+    let rnd = Math.random() * total;
+    for (const it of items) {
+      rnd -= it.w;
+      if (rnd <= 0) return it.proto;
+    }
+    return items[items.length - 1].proto;
+  }
+
+  function spawnTray() {
+    const fillRatio = countFilledCells() / (GRID_SIZE * GRID_SIZE);
+    const highPressure = fillRatio >= 0.6;
+
+    const candidates = PIECE_POOL.map((proto) => {
+      const placements = findValidPlacements(proto);
+      let maxClears = 0;
+      if (highPressure && placements.length > 0) {
+        for (let i = 0; i < placements.length; i++) {
+          const cl = simulateClearCount(proto, placements[i].r, placements[i].c);
+          if (cl > maxClears) maxClears = cl;
+        }
+      }
+      return { proto, placeable: placements.length > 0, maxClears };
+    });
+
+    const placeableList = candidates.filter((c) => c.placeable);
+    const nextTray = [];
+
+    for (let i = 0; i < 3; i++) {
+      // 최소 1~2개는 현재 보드에 배치 가능한 조각 우선 선택
+      const forcePlaceable = i < 2 && placeableList.length > 0;
+      const pool = forcePlaceable ? placeableList : candidates;
+
+      const weighted = pool.map((c) => {
+        let w = c.proto.weight;
+        if (highPressure && c.maxClears > 0) {
+          w *= 1 + c.maxClears * 2.2;
+        }
+        return { proto: c.proto, w };
+      });
+
+      const picked = weightedPick(weighted);
+      nextTray.push(makePieceInstance(picked));
+    }
+
+    state.tray = nextTray;
+    state.trayPlacedCount = 0;
+    state.trayClearedLine = false;
+    renderTray();
+    updateComboUI();
+    updateMoaMood();
+    checkGameOver();
+  }
+
+  /* ================= 렌더링 ================= */
+
+  function renderBoard() {
+    for (let r = 0; r < GRID_SIZE; r++) {
+      for (let c = 0; c < GRID_SIZE; c++) {
+        const el = cells[r][c];
+        const color = state.grid[r][c];
+        el.className = color ? `cell filled ${color}` : 'cell';
+      }
+    }
+  }
+
+  function renderTray() {
+    dom.traySlots.forEach((slotEl, idx) => {
+      slotEl.innerHTML = '';
+      slotEl.classList.remove('is-empty', 'is-dragging', 'is-unplaceable');
+      const piece = state.tray[idx];
+      if (!piece) {
+        slotEl.classList.add('is-empty');
+        return;
+      }
+
+      const rows = piece.shape.length;
+      const cols = piece.shape[0].length;
+      const mini = document.createElement('div');
+      mini.className = 'mini-piece';
+      mini.style.gridTemplateColumns = `repeat(${cols}, auto)`;
+      mini.style.gridTemplateRows = `repeat(${rows}, auto)`;
+
+      // 5칸 긴 블록은 트레이 안에 깔끔히 들어가도록 축소
+      if (Math.max(rows, cols) >= 5) {
+        mini.style.transform = 'scale(0.84)';
+      } else if (Math.max(rows, cols) === 4) {
+        mini.style.transform = 'scale(0.92)';
+      }
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cell = document.createElement('div');
+          cell.className = piece.shape[r][c]
+            ? `mini-cell filled ${piece.color}`
+            : 'mini-cell empty';
+          mini.appendChild(cell);
+        }
+      }
+
+      slotEl.appendChild(mini);
+
+      if (findValidPlacements(piece).length === 0) {
+        slotEl.classList.add('is-unplaceable');
+      }
+    });
+  }
+
+  function animateScoreTo(target) {
+    cancelAnimationFrame(scoreAnimRaf);
+    const start = state.displayScore;
+    const diff = target - start;
+    if (diff === 0) {
+      dom.scoreValue.textContent = target.toLocaleString();
+      return;
+    }
+    const duration = Math.min(360, Math.max(140, Math.abs(diff) * 0.4));
+    const t0 = performance.now();
+
+    function step(now) {
+      const p = Math.min(1, (now - t0) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      state.displayScore = Math.round(start + diff * eased);
+      dom.scoreValue.textContent = state.displayScore.toLocaleString();
+      if (p < 1) {
+        scoreAnimRaf = requestAnimationFrame(step);
+      } else {
+        state.displayScore = target;
+        dom.scoreValue.textContent = target.toLocaleString();
+      }
+    }
+    scoreAnimRaf = requestAnimationFrame(step);
+  }
+
+  function updateScoreUI() {
+    animateScoreTo(state.score);
+    dom.bestValue.textContent = state.bestScore.toLocaleString();
+  }
+
+  function updateComboUI() {
+    const active = state.combo > 0;
+    dom.comboBadge.dataset.active = active ? 'true' : 'false';
+    dom.comboCount.textContent = String(state.combo);
+
+    const remaining = 3 - state.trayPlacedCount;
+    const pct = active
+      ? (state.trayClearedLine ? 100 : Math.max(0, (remaining / 3) * 100))
+      : 0;
+    dom.comboGaugeBar.style.width = `${pct}%`;
+    dom.comboLeft.textContent = `${remaining}/3`;
+  }
+
+  function updateMoaMood() {
+    if (!dom.moaAvatar) return;
+    if (state.isGameOver) {
+      dom.moaAvatar.dataset.mood = 'over';
+      return;
+    }
+    if (state.combo >= 2) {
+      dom.moaAvatar.dataset.mood = 'combo';
+      return;
+    }
+    const fillRatio = countFilledCells() / (GRID_SIZE * GRID_SIZE);
+    const unplaceableCount = state.tray.filter(
+      (p) => p && findValidPlacements(p).length === 0
+    ).length;
+    if (fillRatio >= 0.72 || unplaceableCount > 0) {
+      dom.moaAvatar.dataset.mood = 'tense';
+      return;
+    }
+    dom.moaAvatar.dataset.mood = 'normal';
+  }
+
+  /* ================= 드래그 & 자석 스냅 ================= */
+
+  function clearPreview() {
+    if (!drag.lastPreviewKey) return;
+    drag.lastPreviewKey = '';
+    for (let r = 0; r < GRID_SIZE; r++) {
+      for (let c = 0; c < GRID_SIZE; c++) {
+        const el = cells[r][c];
+        if (el.classList.contains('ghost')) {
+          el.classList.remove('ghost', ...COLORS);
+          if (state.grid[r][c]) {
+            el.classList.add('filled', state.grid[r][c]);
+          }
+        }
+        el.classList.remove('line-preview');
+      }
+    }
+  }
+
+  function findBestSnap(piece, centerXInBoard, centerYInBoard) {
+    const rows = piece.shape.length;
+    const cols = piece.shape[0].length;
+    const pieceW = cols * metrics.cellSize + (cols - 1) * metrics.gap;
+    const pieceH = rows * metrics.cellSize + (rows - 1) * metrics.gap;
+
+    const rawCol = (centerXInBoard - pieceW / 2) / metrics.step;
+    const rawRow = (centerYInBoard - pieceH / 2) / metrics.step;
+
+    const baseRow = Math.round(rawRow);
+    const baseCol = Math.round(rawCol);
+
+    // 보드 바깥으로 크게 벗어나면 스냅 해제
+    if (
+      rawRow < -1.2 ||
+      rawCol < -1.2 ||
+      rawRow > GRID_SIZE - rows + 1.2 ||
+      rawCol > GRID_SIZE - cols + 1.2
+    ) {
+      return null;
+    }
+
+    if (canPlace(piece, baseRow, baseCol)) {
+      return { r: baseRow, c: baseCol };
+    }
+
+    // 자석 스냅: 반경 1칸 내 가장 가까운 유효 위치 탐색
+    let best = null;
+    let bestDist = Infinity;
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        const nr = baseRow + dr;
+        const nc = baseCol + dc;
+        if (!canPlace(piece, nr, nc)) continue;
+        const dist = Math.hypot(nr - rawRow, nc - rawCol);
+        if (dist < bestDist && dist <= 1.25) {
+          bestDist = dist;
+          best = { r: nr, c: nc };
+        }
+      }
+    }
+    return best;
+  }
+
+  function applyPreview(piece, row, col) {
+    const key = `${row},${col}`;
+    if (drag.lastPreviewKey === key) return;
+    clearPreview();
+    drag.lastPreviewKey = key;
+
+    // 고스트 표시
+    for (let r = 0; r < piece.shape.length; r++) {
+      for (let c = 0; c < piece.shape[0].length; c++) {
+        if (piece.shape[r][c]) {
+          cells[row + r][col + c].classList.add('ghost', piece.color);
+        }
+      }
+    }
+
+    // 완성 예정 줄 계산
+    const temp = state.grid.map((r) => r.slice());
+    for (let r = 0; r < piece.shape.length; r++) {
+      for (let c = 0; c < piece.shape[0].length; c++) {
+        if (piece.shape[r][c]) temp[row + r][col + c] = piece.color;
+      }
+    }
+
+    for (let r = 0; r < GRID_SIZE; r++) {
+      if (temp[r].every((v) => v !== null)) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          cells[r][c].classList.add('line-preview');
+        }
+      }
+    }
+    for (let c = 0; c < GRID_SIZE; c++) {
+      let full = true;
+      for (let r = 0; r < GRID_SIZE; r++) {
+        if (temp[r][c] === null) {
+          full = false;
+          break;
+        }
+      }
+      if (full) {
+        for (let r = 0; r < GRID_SIZE; r++) {
+          cells[r][c].classList.add('line-preview');
+        }
+      }
+    }
+  }
+
+  function createDragElement(piece) {
+    const rows = piece.shape.length;
+    const cols = piece.shape[0].length;
+    const el = document.createElement('div');
+    el.className = 'drag-piece';
+    el.style.gridTemplateColumns = `repeat(${cols}, ${metrics.cellSize}px)`;
+    el.style.gridTemplateRows = `repeat(${rows}, ${metrics.cellSize}px)`;
+    el.style.gap = `${metrics.gap}px`;
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const cell = document.createElement('div');
+        if (piece.shape[r][c]) {
+          cell.className = `drag-cell ${piece.color}`;
+        } else {
+          cell.style.visibility = 'hidden';
+        }
+        el.appendChild(cell);
+      }
+    }
+    dom.dragLayer.innerHTML = '';
+    dom.dragLayer.appendChild(el);
+    return el;
+  }
+
+  function positionDragElement(clientX, clientY) {
+    if (!drag.el || !drag.piece) return;
+    const liftY = drag.isTouch ? 60 : 0;
+    const rows = drag.piece.shape.length;
+    const cols = drag.piece.shape[0].length;
+    const pieceW = cols * metrics.cellSize + (cols - 1) * metrics.gap;
+    const pieceH = rows * metrics.cellSize + (rows - 1) * metrics.gap;
+
+    const xInWrap = clientX - metrics.wrapRect.left;
+    const yInWrap = clientY - metrics.wrapRect.top - liftY;
+
+    const tx = xInWrap - pieceW / 2;
+    const ty = yInWrap - pieceH / 2;
+    drag.el.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
+
+    const centerXInBoard = xInWrap - metrics.boardOffsetX;
+    const centerYInBoard = yInWrap - metrics.boardOffsetY;
+    const snap = findBestSnap(drag.piece, centerXInBoard, centerYInBoard);
+
+    if (snap) {
+      drag.snapRow = snap.r;
+      drag.snapCol = snap.c;
+      applyPreview(drag.piece, snap.r, snap.c);
+    } else {
+      drag.snapRow = -1;
+      drag.snapCol = -1;
+      clearPreview();
+    }
+  }
+
+  function startDrag(e, slotIndex) {
+    if (state.isGameOver || state.isAnimating || drag.active) return;
+    const piece = state.tray[slotIndex];
+    if (!piece) return;
+
+    audioCall('unlock');
+    audioCall('playPick');
+    updateMetrics();
+
+    drag.active = true;
+    drag.pointerId = e.pointerId;
+    drag.slotIndex = slotIndex;
+    drag.piece = piece;
+    drag.isTouch = e.pointerType === 'touch' || e.pointerType === 'pen';
+    drag.snapRow = -1;
+    drag.snapCol = -1;
+    drag.el = createDragElement(piece);
+
+    dom.traySlots[slotIndex].classList.add('is-dragging');
+    positionDragElement(e.clientX, e.clientY);
+
+    window.addEventListener('pointermove', onPointerMove, { passive: false });
+    window.addEventListener('pointerup', onPointerUp, { passive: false });
+    window.addEventListener('pointercancel', onPointerCancel, { passive: false });
+  }
+
+  function onPointerMove(e) {
+    if (!drag.active || e.pointerId !== drag.pointerId) return;
+    e.preventDefault();
+    positionDragElement(e.clientX, e.clientY);
+  }
+
+  function onPointerUp(e) {
+    if (!drag.active || e.pointerId !== drag.pointerId) return;
+    e.preventDefault();
+    const { slotIndex, piece, snapRow, snapCol } = drag;
+    cleanupDrag();
+
+    if (snapRow >= 0 && snapCol >= 0 && canPlace(piece, snapRow, snapCol)) {
+      placePiece(slotIndex, piece, snapRow, snapCol);
+    }
+  }
+
+  function onPointerCancel(e) {
+    if (!drag.active || (e && e.pointerId !== drag.pointerId)) return;
+    cleanupDrag();
+  }
+
+  function cleanupDrag() {
+    clearPreview();
+    if (drag.slotIndex >= 0 && dom.traySlots[drag.slotIndex]) {
+      dom.traySlots[drag.slotIndex].classList.remove('is-dragging');
+    }
+    dom.dragLayer.innerHTML = '';
+    drag.active = false;
+    drag.pointerId = null;
+    drag.slotIndex = -1;
+    drag.piece = null;
+    drag.el = null;
+    drag.snapRow = -1;
+    drag.snapCol = -1;
+
+    window.removeEventListener('pointermove', onPointerMove);
+    window.removeEventListener('pointerup', onPointerUp);
+    window.removeEventListener('pointercancel', onPointerCancel);
+  }
+
+  /* ================= 배치 · 줄 클리어 · 콤보 · 연출 ================= */
+
+  function placePiece(slotIndex, piece, row, col) {
+    // 보드에 기록
+    for (let r = 0; r < piece.shape.length; r++) {
+      for (let c = 0; c < piece.shape[0].length; c++) {
+        if (piece.shape[r][c]) {
+          state.grid[row + r][col + c] = piece.color;
+          const cellEl = cells[row + r][col + c];
+          cellEl.className = `cell filled ${piece.color} just-placed`;
+        }
+      }
+    }
+
+    audioCall('playPlace');
+
+    // 트레이에서 제거
+    state.tray[slotIndex] = null;
+    state.trayPlacedCount += 1;
+
+    // 배치 점수 (칸 수 × 10)
+    addScore(piece.cellCount * 10);
+
+    // 완성된 줄 탐색
+    const fullRows = [];
+    const fullCols = [];
+    for (let r = 0; r < GRID_SIZE; r++) {
+      if (state.grid[r].every((v) => v !== null)) fullRows.push(r);
+    }
+    for (let c = 0; c < GRID_SIZE; c++) {
+      let full = true;
+      for (let r = 0; r < GRID_SIZE; r++) {
+        if (state.grid[r][c] === null) {
+          full = false;
+          break;
+        }
+      }
+      if (full) fullCols.push(c);
+    }
+
+    const totalLines = fullRows.length + fullCols.length;
+    if (totalLines > 0) {
+      executeLineClear(fullRows, fullCols);
+    } else {
+      afterTurnResolved();
+    }
+  }
+
+  function executeLineClear(fullRows, fullCols) {
+    state.isAnimating = true;
+    const totalLines = fullRows.length + fullCols.length;
+    state.trayClearedLine = true;
+    state.combo += 1;
+    state.linesThisGame += totalLines;
+    if (state.combo > state.maxComboThisGame) state.maxComboThisGame = state.combo;
+    if (state.combo > state.bestCombo) state.bestCombo = state.combo;
+    if (state.linesThisGame > state.bestLines) state.bestLines = state.linesThisGame;
+
+    // 줄 클리어 점수: 100 * 줄수² * 콤보배수
+    const comboMult = Math.max(1, state.combo);
+    const lineScore = 100 * totalLines * totalLines * comboMult;
+    addScore(lineScore);
+
+    // 삭제할 셀 수집
+    const toClear = new Map();
+    fullRows.forEach((r) => {
+      for (let c = 0; c < GRID_SIZE; c++) {
+        toClear.set(`${r},${c}`, { r, c, color: state.grid[r][c] });
+      }
+    });
+    fullCols.forEach((c) => {
+      for (let r = 0; r < GRID_SIZE; r++) {
+        toClear.set(`${r},${c}`, { r, c, color: state.grid[r][c] });
+      }
+    });
+
+    const clearList = Array.from(toClear.values());
+    audioCall('playClear', totalLines, state.combo);
+
+    // 순차 팝 애니메이션 + 파티클
+    clearList.forEach((item, idx) => {
+      const delay = Math.min(idx * 14, 140);
+      setTimeout(() => {
+        const el = cells[item.r][item.c];
+        el.classList.add('clearing');
+        spawnCellParticles(item.r, item.c, item.color);
+      }, delay);
+    });
+
+    // 진동 & 배너
+    if (totalLines >= 2 || state.combo >= 3) {
+      triggerBoardShake();
+    }
+    if (totalLines >= 4 || state.combo >= 5) {
+      showBanner('UNBELIEVABLE!');
+    } else if (totalLines === 3 || state.combo >= 3) {
+      showBanner('AMAZING!');
+    } else if (totalLines === 2 || state.combo === 2) {
+      showBanner('GREAT!');
+    }
+
+    updateComboUI();
+    updateMoaMood();
+
+    setTimeout(() => {
+      clearList.forEach(({ r, c }) => {
+        state.grid[r][c] = null;
+        cells[r][c].className = 'cell';
+      });
+
+      // ALL CLEAR 체크
+      if (countFilledCells() === 0) {
+        addScore(1500);
+        showBanner('ALL CLEAR! +1500', true);
+        triggerBoardShake();
+        audioCall('playAllClear');
+        spawnAllClearBurst();
+      }
+
+      state.isAnimating = false;
+      afterTurnResolved();
+    }, 340);
+  }
+
+  function afterTurnResolved() {
+    const remainingPieces = state.tray.filter(Boolean).length;
+    if (remainingPieces === 0) {
+      // 한 트레이(3개) 안에 줄을 못 지웠으면 콤보 초기화
+      if (!state.trayClearedLine && state.combo > 0) {
+        state.combo = 0;
+      }
+      spawnTray();
+    } else {
+      renderTray();
+      updateComboUI();
+      updateMoaMood();
+      checkGameOver();
+    }
+    saveStore();
+  }
+
+  function addScore(points) {
+    state.score += points;
+    if (state.score > state.bestScore) {
+      state.bestScore = state.score;
+    }
+    updateScoreUI();
+  }
+
+  function triggerBoardShake() {
+    dom.boardWrap.classList.remove('shake');
+    void dom.boardWrap.offsetWidth;
+    dom.boardWrap.classList.add('shake');
+  }
+
+  function showBanner(text, isAllClear = false) {
+    const el = document.createElement('div');
+    el.className = isAllClear ? 'float-banner all-clear' : 'float-banner';
+    el.textContent = text;
+    dom.bannerLayer.appendChild(el);
+    setTimeout(() => el.remove(), 980);
+  }
+
+  /* ================= 파티클 엔진 (#fx-canvas) ================= */
+
+  function spawnCellParticles(r, c, colorClass) {
+    const cx = metrics.boardOffsetX + c * metrics.step + metrics.cellSize / 2;
+    const cy = metrics.boardOffsetY + r * metrics.step + metrics.cellSize / 2;
+    const hex = COLOR_HEX[colorClass] || '#ffffff';
+
+    for (let i = 0; i < 6; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 1.6 + Math.random() * 3.6;
+      fx.particles.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 1.2,
+        size: 3 + Math.random() * 4,
+        color: hex,
+        life: 1,
+        decay: 0.032 + Math.random() * 0.025,
+      });
+    }
+    startFxLoop();
+  }
+
+  function spawnAllClearBurst() {
+    const cx = (metrics.wrapRect ? metrics.wrapRect.width : 320) / 2;
+    const cy = (metrics.wrapRect ? metrics.wrapRect.height : 320) / 2;
+    const palette = Object.values(COLOR_HEX);
+    for (let i = 0; i < 48; i++) {
+      const angle = (Math.PI * 2 * i) / 48 + Math.random() * 0.2;
+      const speed = 2.5 + Math.random() * 6;
+      fx.particles.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        size: 4 + Math.random() * 5,
+        color: palette[i % palette.length],
+        life: 1,
+        decay: 0.018 + Math.random() * 0.015,
+      });
+    }
+    startFxLoop();
+  }
+
+  function startFxLoop() {
+    if (fx.rafId || !fx.ctx) return;
+    const tick = () => {
+      const w = dom.fxCanvas.width / fx.dpr;
+      const h = dom.fxCanvas.height / fx.dpr;
+      fx.ctx.clearRect(0, 0, w, h);
+
+      for (let i = fx.particles.length - 1; i >= 0; i--) {
+        const p = fx.particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.16;
+        p.life -= p.decay;
+        if (p.life <= 0) {
+          fx.particles.splice(i, 1);
+          continue;
+        }
+        fx.ctx.globalAlpha = Math.max(0, p.life);
+        fx.ctx.fillStyle = p.color;
+        fx.ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+      }
+      fx.ctx.globalAlpha = 1;
+
+      if (fx.particles.length > 0) {
+        fx.rafId = requestAnimationFrame(tick);
+      } else {
+        fx.rafId = 0;
+      }
+    };
+    fx.rafId = requestAnimationFrame(tick);
+  }
+
+  /* ================= 게임 오버 & 재시작 ================= */
+
+  function checkGameOver() {
+    const activePieces = state.tray.filter(Boolean);
+    if (activePieces.length === 0) return;
+    const anyPlaceable = activePieces.some((p) => findValidPlacements(p).length > 0);
+    if (!anyPlaceable) {
+      triggerGameOver();
+    }
+  }
+
+  function triggerGameOver() {
+    if (state.isGameOver) return;
+    state.isGameOver = true;
+    updateMoaMood();
+    audioCall('playGameOver');
+
+    const prevBest = state.lastGame ? Number(state.lastGame.prevBest || 0) : 0;
+    const isNewBest = state.score > 0 && state.score >= state.bestScore && state.score > prevBest;
+
+    const record = {
+      nickname: state.profile.nickname || '플레이어',
+      dept: state.profile.dept || '일반',
+      score: state.score,
+      maxCombo: state.maxComboThisGame,
+      lines: state.linesThisGame,
+      date: new Date().toISOString(),
+      prevBest: state.bestScore,
+    };
+    state.lastGame = record;
+    saveStore();
+
+    rankCall('submitScore', record);
+
+    dom.overScore.textContent = state.score.toLocaleString();
+    dom.overBest.textContent = state.bestScore.toLocaleString();
+    dom.overCombo.textContent = String(state.maxComboThisGame);
+    dom.overLines.textContent = String(state.linesThisGame);
+    dom.overNewBest.classList.toggle('hidden', !isNewBest);
+
+    setTimeout(() => openModal(dom.modalGameover), 380);
+  }
+
+  function startNewGame() {
+    cleanupDrag();
+    state.grid = createEmptyGrid();
+    state.tray = [null, null, null];
+    state.score = 0;
+    state.displayScore = 0;
+    state.combo = 0;
+    state.maxComboThisGame = 0;
+    state.linesThisGame = 0;
+    state.trayClearedLine = false;
+    state.trayPlacedCount = 0;
+    state.isGameOver = false;
+    state.isAnimating = false;
+
+    closeAllModals();
+    renderBoard();
+    updateScoreUI();
+    updateComboUI();
+    updateMoaMood();
+    updateMetrics();
+    spawnTray();
+  }
+
+  /* ================= 모달 제어 ================= */
+
+  function openModal(modalEl) {
+    if (!modalEl) return;
+    modalEl.classList.remove('hidden');
+  }
+
+  function closeModal(modalEl) {
+    if (!modalEl) return;
+    modalEl.classList.add('hidden');
+  }
+
+  function closeAllModals() {
+    [dom.modalNickname, dom.modalRank, dom.modalGameover, dom.modalShare].forEach(closeModal);
+  }
+
+  function openNicknameModal(prefill = false) {
+    if (prefill) {
+      dom.inputNickname.value = state.profile.nickname || '';
+      dom.inputDept.value = state.profile.dept || '일반';
+    }
+    dom.nicknameError.textContent = '';
+    openModal(dom.modalNickname);
+    setTimeout(() => dom.inputNickname.focus(), 60);
+  }
+
+  function openRankModal() {
+    rankCall('renderLeaderboard', {
+      nickname: state.profile.nickname,
+      dept: state.profile.dept,
+      bestScore: state.bestScore,
+      bestCombo: state.bestCombo,
+      bestLines: state.bestLines,
+    });
+    openModal(dom.modalRank);
+  }
+
+  function openShareModal() {
+    const payload = state.lastGame || {
+      nickname: state.profile.nickname || '플레이어',
+      dept: state.profile.dept || '일반',
+      score: state.score,
+      maxCombo: state.maxComboThisGame,
+      lines: state.linesThisGame,
+      date: new Date().toISOString(),
+    };
+    rankCall('prepareShareCard', payload);
+    openModal(dom.modalShare);
+  }
+
+  /* ================= 이벤트 바인딩 ================= */
+
+  function bindEvents() {
+    // 트레이 드래그 시작
+    dom.traySlots.forEach((slotEl, idx) => {
+      slotEl.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+        e.preventDefault();
+        startDrag(e, idx);
+      });
+    });
+
+    // 상단바 버튼
+    dom.btnRank.addEventListener('click', () => {
+      audioCall('unlock');
+      openRankModal();
+    });
+
+    dom.btnSound.addEventListener('click', () => {
+      audioCall('unlock');
+      const muted = audioCall('toggleMute');
+      const isMuted = Boolean(muted);
+      dom.btnSound.textContent = isMuted ? '🔇' : '🔊';
+      dom.btnSound.setAttribute('aria-pressed', String(!isMuted));
+    });
+
+    // 별명 폼 제출
+    dom.nicknameForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const rawName = dom.inputNickname.value.trim();
+      const dept = dom.inputDept.value || '일반';
+
+      const validated = rankCall('validateNickname', rawName);
+      if (validated && validated.ok === false) {
+        dom.nicknameError.textContent = validated.message || '올바른 별명을 입력하세요.';
+        return;
+      }
+      if (!validated) {
+        if (rawName.length < 2 || rawName.length > 10) {
+          dom.nicknameError.textContent = '별명은 2~10자로 입력해 주세요.';
+          return;
+        }
+      }
+
+      state.profile.nickname = (validated && validated.value) || rawName;
+      state.profile.dept = dept;
+      saveStore();
+      closeModal(dom.modalNickname);
+      audioCall('unlock');
+    });
+
+    // 순위 모달 내 별명 변경
+    dom.btnEditNick.addEventListener('click', () => {
+      closeModal(dom.modalRank);
+      openNicknameModal(true);
+    });
+
+    // 게임오버 버튼
+    dom.btnRestart.addEventListener('click', () => {
+      audioCall('unlock');
+      startNewGame();
+    });
+    dom.btnOpenShare.addEventListener('click', () => openShareModal());
+    dom.btnOverRank.addEventListener('click', () => openRankModal());
+
+    // data-close 공통 닫기
+    document.querySelectorAll('[data-close]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const targetId = el.getAttribute('data-close');
+        closeModal(document.getElementById(targetId));
+      });
+    });
+
+    // 리사이즈 / 회전 대응
+    let resizeTimer = 0;
+    const onResize = () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        cleanupDrag();
+        updateMetrics();
+      }, 80);
+    };
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+
+    // 백그라운드 전환 시 정리
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        cleanupDrag();
+        audioCall('pauseBgm');
+      } else {
+        updateMetrics();
+        audioCall('resumeBgm');
+      }
+    });
+  }
+
+  /* ================= 부트스트랩 ================= */
+
+  function init() {
+    loadStore();
+    buildBoardDOM();
+    bindEvents();
+    updateMetrics();
+    updateScoreUI();
+    spawnTray();
+
+    if (!state.profile.nickname) {
+      openNicknameModal(false);
+    }
+
+    // 외부 모듈 연동용 최소 API 노출
+    window.BlastGame = {
+      restart: startNewGame,
+      getState: () => ({
+        score: state.score,
+        bestScore: state.bestScore,
+        combo: state.combo,
+        maxCombo: state.maxComboThisGame,
+        lines: state.linesThisGame,
+        profile: { ...state.profile },
+      }),
+    };
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+
+/*
+ * ============================================================
+ * 외부 모듈 연동 인터페이스 명세 (PART 3 / PART 4 구현 대상)
+ * ============================================================
+ * 1. audio.js -> window.BlastAudio
+ *    - unlock()                         : 첫 사용자 제스처 시 AudioContext.resume() + BGM 시작
+ *    - toggleMute() -> boolean          : 음소거 토글, 현재 muted 상태 반환
+ *    - playPick()                       : 블록 집기 효과음(pop)
+ *    - playPlace()                      : 블록 놓기 효과음(thud)
+ *    - playClear(lineCount, combo)      : 줄 클리어 펜타토닉 상승음 + 멀티라인 화음
+ *    - playAllClear()                   : ALL CLEAR 축하 팡파레
+ *    - playGameOver()                   : 게임오버 하강 효과음
+ *    - pauseBgm() / resumeBgm()         : visibilitychange 대응 BGM 일시정지/재개
+ *
+ * 2. rank-share.js -> window.BlastRank
+ *    - validateNickname(name) -> { ok: boolean, value?: string, message?: string }
+ *    - submitScore(record)              : 로컬 기록 저장 + Supabase RPC(blast2_submit) 훅
+ *    - renderLeaderboard(mySummary)     : #modal-rank 내 내 요약 및 전체/로컬 순위 렌더링
+ *    - prepareShareCard(record)         : #share-canvas(800x1000) 렌더링 및 PNG/복사/공유 바인딩
+ * ============================================================
+ */

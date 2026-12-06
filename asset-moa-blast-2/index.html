@@ -1,0 +1,248 @@
+<!-- index.html -->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>자산모아블록모아 블라스트2</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="app">
+    <!-- 상단 바 -->
+    <header class="topbar">
+      <a href="../arcade/" class="btn-icon btn-back" aria-label="오락실로 돌아가기">◀ 오락실</a>
+      <h1 class="game-title">
+        <span class="title-badge">#6</span>
+        <span>블라스트2</span>
+      </h1>
+      <div class="topbar-actions">
+        <button id="btn-rank" class="btn-icon" type="button" aria-label="순위 보기">🏆 순위</button>
+        <button id="btn-sound" class="btn-icon btn-sound" type="button" aria-label="사운드 토글" aria-pressed="true">🔊</button>
+      </div>
+    </header>
+
+    <!-- 메인 플레이 영역 -->
+    <main class="play-stage">
+      <!-- 점수 & 콤보 HUD -->
+      <section class="hud" aria-label="게임 상태">
+        <div class="hud-main">
+          <!-- 모아 캐릭터 미니 아바타 -->
+          <div id="moa-avatar" class="moa-avatar" data-mood="normal" aria-hidden="true">
+            <svg viewBox="0 0 64 64" class="moa-svg">
+              <defs>
+                <radialGradient id="moaBg" cx="35%" cy="30%" r="70%">
+                  <stop offset="0%" stop-color="#ffe787" />
+                  <stop offset="100%" stop-color="#ff9f43" />
+                </radialGradient>
+              </defs>
+              <circle cx="32" cy="34" r="24" fill="url(#moaBg)" stroke="#fff3c4" stroke-width="2.5" />
+              <ellipse cx="16" cy="18" rx="7" ry="10" transform="rotate(-22 16 18)" fill="#ffb84d" stroke="#fff3c4" stroke-width="2" />
+              <ellipse cx="48" cy="18" rx="7" ry="10" transform="rotate(22 48 18)" fill="#ffb84d" stroke="#fff3c4" stroke-width="2" />
+              <!-- 볼터치 -->
+              <ellipse cx="19" cy="39" rx="4.5" ry="2.6" fill="#ff6b81" opacity="0.65" />
+              <ellipse cx="45" cy="39" rx="4.5" ry="2.6" fill="#ff6b81" opacity="0.65" />
+              <!-- 평소 눈 -->
+              <g class="face face-normal">
+                <circle cx="23" cy="32" r="3.4" fill="#2b174a" />
+                <circle cx="41" cy="32" r="3.4" fill="#2b174a" />
+                <circle cx="24.2" cy="30.8" r="1.2" fill="#ffffff" />
+                <circle cx="42.2" cy="30.8" r="1.2" fill="#ffffff" />
+                <path d="M27 40 Q32 45 37 40" fill="none" stroke="#2b174a" stroke-width="2.6" stroke-linecap="round" />
+              </g>
+              <!-- 콤보 환호 -->
+              <g class="face face-combo">
+                <path d="M19 32 L23 28 L27 32" fill="none" stroke="#2b174a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M37 32 L41 28 L45 32" fill="none" stroke="#2b174a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M25 38 Q32 48 39 38 Z" fill="#ff4757" stroke="#2b174a" stroke-width="2" />
+                <path d="M10 12 L12 7 L14 12 L19 14 L14 16 L12 21 L10 16 L5 14 Z" fill="#fff200" />
+                <path d="M51 9 L52.5 5 L54 9 L58 10.5 L54 12 L52.5 16 L51 12 L47 10.5 Z" fill="#00f2fe" />
+              </g>
+              <!-- 긴장 -->
+              <g class="face face-tense">
+                <circle cx="23" cy="32" r="4" fill="#ffffff" stroke="#2b174a" stroke-width="2" />
+                <circle cx="41" cy="32" r="4" fill="#ffffff" stroke="#2b174a" stroke-width="2" />
+                <circle cx="23" cy="32" r="1.7" fill="#2b174a" />
+                <circle cx="41" cy="32" r="1.7" fill="#2b174a" />
+                <path d="M27 42 Q32 39 37 42" fill="none" stroke="#2b174a" stroke-width="2.5" stroke-linecap="round" />
+                <path d="M51 22 C54 27 54 30 51 30 C48 30 48 27 51 22 Z" fill="#48dbfb" />
+              </g>
+              <!-- 게임오버 -->
+              <g class="face face-over">
+                <path d="M20 29 L26 35 M26 29 L20 35" stroke="#2b174a" stroke-width="2.6" stroke-linecap="round" />
+                <path d="M38 29 L44 35 M44 29 L38 35" stroke="#2b174a" stroke-width="2.6" stroke-linecap="round" />
+                <path d="M26 44 Q32 38 38 44" fill="none" stroke="#2b174a" stroke-width="2.6" stroke-linecap="round" />
+              </g>
+            </svg>
+          </div>
+
+          <div class="hud-scores">
+            <div class="score-box score-current">
+              <span class="score-label">SCORE</span>
+              <strong id="score-value" class="score-value">0</strong>
+            </div>
+            <div class="score-box score-best">
+              <span class="score-label">👑 BEST</span>
+              <strong id="best-value" class="score-value">0</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-combo">
+          <div id="combo-badge" class="combo-badge" data-active="false">
+            <span class="combo-flame">🔥</span>
+            <span class="combo-text">COMBO x<span id="combo-count">0</span></span>
+          </div>
+          <div class="combo-gauge-wrap" aria-label="콤보 유지 게이지">
+            <div id="combo-gauge-bar" class="combo-gauge-bar" style="width: 0%"></div>
+          </div>
+          <span id="combo-left" class="combo-left">0/3</span>
+        </div>
+      </section>
+
+      <!-- 8x8 보드 래퍼 -->
+      <section class="board-stage" aria-label="8x8 퍼즐 보드">
+        <div id="board-wrap" class="board-wrap">
+          <div id="board" class="board" role="grid" aria-label="블록 퍼즐 보드"></div>
+          <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
+          <div id="drag-layer" class="drag-layer" aria-hidden="true"></div>
+          <div id="banner-layer" class="banner-layer" aria-hidden="true"></div>
+        </div>
+      </section>
+
+      <!-- 3칸 블록 트레이 -->
+      <section id="tray" class="tray" aria-label="블록 트레이">
+        <div class="tray-slot" data-slot="0"></div>
+        <div class="tray-slot" data-slot="1"></div>
+        <div class="tray-slot" data-slot="2"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 1. 별명 설정 모달 -->
+  <div id="modal-nickname" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="nick-modal-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="nick-modal-title" class="modal-title">🎮 플레이어 등록</h2>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">순위에 기록될 별명과 학과를 선택하세요.</p>
+        <form id="nickname-form" class="form-stack" novalidate>
+          <label class="field">
+            <span class="field-label">별명 (2~10자)</span>
+            <input id="input-nickname" class="field-input" type="text" maxlength="10" autocomplete="off" placeholder="예: 블라스트왕" required />
+          </label>
+          <label class="field">
+            <span class="field-label">학과 (선택)</span>
+            <select id="input-dept" class="field-select">
+              <option value="일반">일반</option>
+              <option value="외식조리과">외식조리과</option>
+              <option value="카페경영과">카페경영과</option>
+              <option value="관광서비스과">관광서비스과</option>
+            </select>
+          </label>
+          <p id="nickname-error" class="form-error" role="alert"></p>
+          <button type="submit" class="btn-primary btn-full">게임 시작하기</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 순위 모달 -->
+  <div id="modal-rank" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="rank-modal-title">
+    <div class="modal-backdrop" data-close="modal-rank"></div>
+    <div class="modal-card modal-rank-card">
+      <div class="modal-header">
+        <h2 id="rank-modal-title" class="modal-title">🏆 블라스트2 순위</h2>
+        <button type="button" class="btn-close" data-close="modal-rank" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="rank-my-summary" class="rank-my-summary">
+          <div class="my-profile">
+            <strong id="rank-my-name">-</strong>
+            <span id="rank-my-dept" class="dept-chip">일반</span>
+          </div>
+          <div class="my-stats">
+            <span>최고 <strong id="rank-my-best">0</strong></span>
+            <span>콤보 <strong id="rank-my-combo">0</strong></span>
+            <span>줄 <strong id="rank-my-lines">0</strong></span>
+          </div>
+          <button id="btn-edit-nick" type="button" class="btn-mini">별명 변경</button>
+        </div>
+
+        <div class="rank-tabs" role="tablist">
+          <button type="button" class="rank-tab active" data-rank-tab="all" role="tab" aria-selected="true">전체 순위</button>
+          <button type="button" class="rank-tab" data-rank-tab="local" role="tab" aria-selected="false">내 기기 기록</button>
+        </div>
+
+        <div id="rank-list" class="rank-list" role="list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 게임오버 모달 -->
+  <div id="modal-gameover" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="over-modal-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card modal-over-card">
+      <div class="modal-header">
+        <h2 id="over-modal-title" class="modal-title">GAME OVER</h2>
+        <span id="over-new-best" class="new-best-pill hidden">🎉 NEW BEST!</span>
+      </div>
+      <div class="modal-body">
+        <div class="over-score-wrap">
+          <span class="over-score-label">FINAL SCORE</span>
+          <strong id="over-score" class="over-score-value">0</strong>
+        </div>
+        <div class="over-stats-grid">
+          <div class="over-stat">
+            <span class="over-stat-label">👑 최고 기록</span>
+            <strong id="over-best" class="over-stat-val">0</strong>
+          </div>
+          <div class="over-stat">
+            <span class="over-stat-label">🔥 최고 콤보</span>
+            <strong id="over-combo" class="over-stat-val">0</strong>
+          </div>
+          <div class="over-stat">
+            <span class="over-stat-label">✨ 클리어 줄</span>
+            <strong id="over-lines" class="over-stat-val">0</strong>
+          </div>
+        </div>
+        <div class="over-actions">
+          <button id="btn-open-share" type="button" class="btn-accent btn-full">📸 기록 자랑하기</button>
+          <button id="btn-restart" type="button" class="btn-primary btn-full">🔄 다시 도전</button>
+          <button id="btn-over-rank" type="button" class="btn-ghost btn-full">🏆 순위 보기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 자랑하기 카드 모달 -->
+  <div id="modal-share" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+    <div class="modal-backdrop" data-close="modal-share"></div>
+    <div class="modal-card modal-share-card">
+      <div class="modal-header">
+        <h2 id="share-modal-title" class="modal-title">📸 기록 자랑 카드</h2>
+        <button type="button" class="btn-close" data-close="modal-share" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="share-preview-wrap">
+          <canvas id="share-canvas" width="800" height="1000" class="share-canvas"></canvas>
+        </div>
+        <p id="share-feedback" class="share-feedback" aria-live="polite"></p>
+        <div class="share-actions">
+          <button id="btn-save-png" type="button" class="btn-primary">이미지 저장 (PNG)</button>
+          <button id="btn-copy-text" type="button" class="btn-accent">텍스트 자랑 복사</button>
+          <button id="btn-native-share" type="button" class="btn-ghost hidden">공유하기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="rank-share.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

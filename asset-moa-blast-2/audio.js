@@ -1,0 +1,467 @@
+/* audio.js - 자산모아블록모아 블라스트2 Web Audio API 합성 엔진 */
+(() => {
+  'use strict';
+
+  const MUTE_STORAGE_KEY = 'blast2.audio.muted.v1';
+
+  // 펜타토닉 스케일 기본 주파수 (C5, D5, E5, G5, A5, C6, D6, E6)
+  const PENTATONIC_BASE = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
+
+  // 경쾌한 칩튠 BGM 패턴 (16스텝, BPM 132 -> 16분음표 약 0.1136초)
+  const BGM_TEMPO = 132;
+  const STEP_SEC = 60 / BGM_TEMPO / 4;
+
+  // MIDI 노트 번호 (0 = 쉼표)
+  const BGM_MELODY = [
+    72, 0, 76, 0, 79, 0, 76, 79,
+    84, 0, 79, 0, 76, 0, 74, 0,
+    72, 0, 74, 0, 76, 0, 79, 0,
+    81, 0, 79, 76, 74, 0, 0, 0,
+  ];
+
+  const BGM_BASS = [
+    48, 0, 0, 48, 55, 0, 48, 0,
+    53, 0, 0, 53, 55, 0, 52, 0,
+    45, 0, 0, 45, 52, 0, 48, 0,
+    50, 0, 55, 0, 55, 0, 43, 0,
+  ];
+
+  let ctx = null;
+  let masterGain = null;
+  let sfxGain = null;
+  let bgmGain = null;
+  let compressor = null;
+  let noiseBuffer = null;
+
+  let muted = loadMuteState();
+  let unlocked = false;
+  let bgmRunning = false;
+  let bgmPausedByVisibility = false;
+  let bgmTimer = 0;
+  let nextNoteTime = 0;
+  let currentStep = 0;
+
+  function loadMuteState() {
+    try {
+      return localStorage.getItem(MUTE_STORAGE_KEY) === '1';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function saveMuteState(value) {
+    try {
+      localStorage.setItem(MUTE_STORAGE_KEY, value ? '1' : '0');
+    } catch (_) {}
+  }
+
+  function syncSoundButtonUI() {
+    try {
+      const btn = document.getElementById('btn-sound');
+      if (!btn) return;
+      btn.textContent = muted ? '🔇' : '🔊';
+      btn.setAttribute('aria-pressed', String(!muted));
+    } catch (_) {}
+  }
+
+  function midiToFreq(midi) {
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  function ensureContext() {
+    try {
+      if (ctx) return ctx;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+
+      ctx = new AudioCtx();
+
+      // 클리핑 방지용 다이나믹 컴프레서
+      compressor = ctx.createDynamicsCompressor();
+      compressor.threshold.setValueAtTime(-16, ctx.currentTime);
+      compressor.knee.setValueAtTime(18, ctx.currentTime);
+      compressor.ratio.setValueAtTime(6, ctx.currentTime);
+      compressor.attack.setValueAtTime(0.003, ctx.currentTime);
+      compressor.release.setValueAtTime(0.18, ctx.currentTime);
+
+      masterGain = ctx.createGain();
+      masterGain.gain.setValueAtTime(muted ? 0 : 0.72, ctx.currentTime);
+
+      sfxGain = ctx.createGain();
+      sfxGain.gain.setValueAtTime(0.95, ctx.currentTime);
+
+      bgmGain = ctx.createGain();
+      bgmGain.gain.setValueAtTime(0.22, ctx.currentTime);
+
+      sfxGain.connect(compressor);
+      bgmGain.connect(compressor);
+      compressor.connect(masterGain);
+      masterGain.connect(ctx.destination);
+
+      // 퍼커션/노이즈용 0.1초 버퍼
+      const sampleCount = Math.floor(ctx.sampleRate * 0.1);
+      noiseBuffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < sampleCount; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+
+      return ctx;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function playSilentUnlockBuffer() {
+    try {
+      if (!ctx) return;
+      const buf = ctx.createBuffer(1, 1, 22050);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+      src.start(0);
+    } catch (_) {}
+  }
+
+  function playTone({
+    freq = 440,
+    endFreq = null,
+    type = 'sine',
+    startTime = null,
+    duration = 0.1,
+    volume = 0.25,
+    attack = 0.006,
+    target = null,
+  }) {
+    try {
+      const c = ensureContext();
+      if (!c || muted) return;
+      const t0 = startTime !== null ? startTime : c.currentTime;
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(Math.max(20, freq), t0);
+      if (endFreq !== null) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t0 + duration);
+      }
+
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(volume, t0 + attack);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+
+      osc.connect(gain);
+      gain.connect(target || sfxGain);
+
+      osc.start(t0);
+      osc.stop(t0 + duration + 0.02);
+    } catch (_) {}
+  }
+
+  function playNoiseHit(startTime, duration, volume, filterFreq, target) {
+    try {
+      const c = ensureContext();
+      if (!c || muted || !noiseBuffer) return;
+      const src = c.createBufferSource();
+      src.buffer = noiseBuffer;
+
+      const filter = c.createBiquadFilter();
+      filter.type = 'highpass';
+      filter.frequency.setValueAtTime(filterFreq || 3200, startTime);
+
+      const gain = c.createGain();
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.linearRampToValueAtTime(volume, startTime + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(target || bgmGain);
+
+      src.start(startTime);
+      src.stop(startTime + duration + 0.01);
+    } catch (_) {}
+  }
+
+  /* ================= BGM 칩튠 스케줄러 ================= */
+
+  function scheduleBgmStep(stepIdx, time) {
+    const melMidi = BGM_MELODY[stepIdx % BGM_MELODY.length];
+    const bassMidi = BGM_BASS[stepIdx % BGM_BASS.length];
+
+    if (melMidi > 0) {
+      playTone({
+        freq: midiToFreq(melMidi),
+        type: 'square',
+        startTime: time,
+        duration: STEP_SEC * 0.85,
+        volume: 0.16,
+        attack: 0.004,
+        target: bgmGain,
+      });
+    }
+
+    if (bassMidi > 0) {
+      playTone({
+        freq: midiToFreq(bassMidi),
+        type: 'triangle',
+        startTime: time,
+        duration: STEP_SEC * 1.4,
+        volume: 0.28,
+        attack: 0.005,
+        target: bgmGain,
+      });
+    }
+
+    // 경쾌한 칩튠 하이햇 펄스
+    if (stepIdx % 4 === 2) {
+      playNoiseHit(time, 0.035, 0.08, 4800, bgmGain);
+    }
+  }
+
+  function bgmSchedulerTick() {
+    try {
+      if (!ctx || !bgmRunning || muted || document.hidden) return;
+      const lookahead = 0.14;
+      while (nextNoteTime < ctx.currentTime + lookahead) {
+        scheduleBgmStep(currentStep, nextNoteTime);
+        nextNoteTime += STEP_SEC;
+        currentStep = (currentStep + 1) % BGM_MELODY.length;
+      }
+    } catch (_) {}
+  }
+
+  function startBgm() {
+    try {
+      const c = ensureContext();
+      if (!c || bgmRunning || muted || document.hidden) return;
+      bgmRunning = true;
+      nextNoteTime = c.currentTime + 0.06;
+      clearInterval(bgmTimer);
+      bgmTimer = setInterval(bgmSchedulerTick, 35);
+    } catch (_) {}
+  }
+
+  function stopBgm() {
+    bgmRunning = false;
+    clearInterval(bgmTimer);
+    bgmTimer = 0;
+  }
+
+  /* ================= 공개 API ================= */
+
+  function unlock() {
+    try {
+      const c = ensureContext();
+      if (!c) return;
+      if (c.state === 'suspended') {
+        c.resume().catch(() => {});
+      }
+      if (!unlocked) {
+        unlocked = true;
+        playSilentUnlockBuffer();
+      }
+      if (!muted && !bgmRunning && !document.hidden) {
+        startBgm();
+      }
+    } catch (_) {}
+  }
+
+  function isMuted() {
+    return muted;
+  }
+
+  function toggleMute() {
+    try {
+      muted = !muted;
+      saveMuteState(muted);
+      syncSoundButtonUI();
+
+      const c = ensureContext();
+      if (c && masterGain) {
+        const now = c.currentTime;
+        masterGain.gain.cancelScheduledValues(now);
+        masterGain.gain.setTargetAtTime(muted ? 0 : 0.72, now, 0.015);
+      }
+
+      if (muted) {
+        stopBgm();
+      } else {
+        unlock();
+        startBgm();
+      }
+    } catch (_) {}
+    return muted;
+  }
+
+  function playPick() {
+    try {
+      const c = ensureContext();
+      if (!c || muted) return;
+      const now = c.currentTime;
+      playTone({
+        freq: 380,
+        endFreq: 690,
+        type: 'sine',
+        startTime: now,
+        duration: 0.065,
+        volume: 0.24,
+      });
+    } catch (_) {}
+  }
+
+  function playPlace() {
+    try {
+      const c = ensureContext();
+      if (!c || muted) return;
+      const now = c.currentTime;
+      // 묵직한 thud + 짧은 클릭감
+      playTone({
+        freq: 175,
+        endFreq: 68,
+        type: 'triangle',
+        startTime: now,
+        duration: 0.095,
+        volume: 0.38,
+        attack: 0.003,
+      });
+      playTone({
+        freq: 320,
+        endFreq: 180,
+        type: 'sine',
+        startTime: now,
+        duration: 0.045,
+        volume: 0.16,
+        attack: 0.002,
+      });
+    } catch (_) {}
+  }
+
+  function playClear(lineCount = 1, combo = 1) {
+    try {
+      const c = ensureContext();
+      if (!c || muted) return;
+      const now = c.currentTime;
+      const lines = Math.max(1, Number(lineCount) || 1);
+      const comboStep = Math.max(0, (Number(combo) || 1) - 1);
+
+      // 콤보마다 반음씩 상승 (최대 +12반음)
+      const pitchShift = Math.pow(2, Math.min(comboStep, 12) / 12);
+      const baseIndex = Math.min(comboStep % 5, PENTATONIC_BASE.length - 4);
+      const noteCount = Math.min(3 + lines, 6);
+
+      // 펜타토닉 상승 아르페지오
+      for (let i = 0; i < noteCount; i++) {
+        const f = PENTATONIC_BASE[(baseIndex + i) % PENTATONIC_BASE.length] * pitchShift;
+        playTone({
+          freq: f,
+          type: lines >= 2 ? 'triangle' : 'sine',
+          startTime: now + i * 0.048,
+          duration: 0.18,
+          volume: 0.26,
+          attack: 0.005,
+        });
+      }
+
+      // 2줄 이상 동시 클리어 시 반짝이는 화음 추가
+      if (lines >= 2) {
+        const root = PENTATONIC_BASE[0] * pitchShift;
+        const chord = [root, root * 1.25, root * 1.5];
+        if (lines >= 3) chord.push(root * 2);
+        chord.forEach((freq) => {
+          playTone({
+            freq,
+            type: 'square',
+            startTime: now + 0.05,
+            duration: 0.34,
+            volume: 0.12,
+            attack: 0.01,
+          });
+        });
+      }
+    } catch (_) {}
+  }
+
+  function playAllClear() {
+    try {
+      const c = ensureContext();
+      if (!c || muted) return;
+      const now = c.currentTime;
+      const fanfare = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
+      fanfare.forEach((freq, idx) => {
+        playTone({
+          freq,
+          type: idx % 2 === 0 ? 'square' : 'triangle',
+          startTime: now + idx * 0.065,
+          duration: idx === fanfare.length - 1 ? 0.55 : 0.22,
+          volume: 0.22,
+          attack: 0.006,
+        });
+      });
+    } catch (_) {}
+  }
+
+  function playGameOver() {
+    try {
+      const c = ensureContext();
+      if (!c || muted) return;
+      const now = c.currentTime;
+      const notes = [440, 392, 349.23, 293.66, 220];
+      notes.forEach((freq, idx) => {
+        playTone({
+          freq,
+          endFreq: freq * 0.94,
+          type: 'sawtooth',
+          startTime: now + idx * 0.11,
+          duration: idx === notes.length - 1 ? 0.42 : 0.16,
+          volume: 0.16,
+          attack: 0.008,
+        });
+      });
+    } catch (_) {}
+  }
+
+  function pauseBgm() {
+    try {
+      if (bgmRunning) {
+        bgmPausedByVisibility = true;
+        stopBgm();
+      }
+      if (ctx && ctx.state === 'running') {
+        ctx.suspend().catch(() => {});
+      }
+    } catch (_) {}
+  }
+
+  function resumeBgm() {
+    try {
+      if (ctx && ctx.state === 'suspended' && !muted) {
+        ctx.resume().catch(() => {});
+      }
+      if (bgmPausedByVisibility && !muted && !document.hidden) {
+        bgmPausedByVisibility = false;
+        startBgm();
+      }
+    } catch (_) {}
+  }
+
+  // 초기 로드 시 저장된 음소거 상태를 버튼 아이콘에 반영 (클릭 리스너는 game.js가 담당)
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncSoundButtonUI);
+  } else {
+    syncSoundButtonUI();
+  }
+
+  window.BlastAudio = {
+    unlock,
+    toggleMute,
+    isMuted,
+    playPick,
+    playPlace,
+    playClear,
+    playAllClear,
+    playGameOver,
+    pauseBgm,
+    resumeBgm,
+  };
+})();
