@@ -154,7 +154,7 @@ const PitMenu={
   try{
    const data=await PublicRace.request('board?view=all&page='+page+'&course='+course.id+suffix);
    if(seq!==this.boardSeq)return;
-   const row=(e,prefix='')=>{const li=document.createElement('li');li.textContent=prefix+(e?e.nickname+' · '+(e.ms/1000).toFixed(2)+'초 · '+e.weather+(e.team?' · '+e.team:''):'아직 기록 없음');return li;};
+   const row=(e,prefix='')=>{const li=document.createElement('li');if(e)PublicRace.rankText(li,prefix,e,' · '+e.weather);else li.textContent=prefix+'아직 기록 없음';return li;};
    status.textContent=course.name+' · '+(data.entries.length?'공개 최고 랩타임':'아직 공개 기록이 없어요.');
    if(page===1){podium.replaceChildren(...['🥇 ','🥈 ','🥉 '].map((label,i)=>row(data.entries[i],label)));}
    host.start=page===1?4:(page-1)*20+1;
