@@ -54,7 +54,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #a64930;outline-offset:3p
 <canvas class="stage" id="stage" width="390" height="540" aria-label="왔다가게 소프트아이스크림 기계와 콘"></canvas>
 <header class="topbar" aria-label="소프트콘 메뉴">
 <a href="https://rollers765-eng.github.io/seoul-tourism-student-apps/arcade/">← 서광 오락실</a>
-<button id="sound" type="button" aria-pressed="false">🔇 소리 끔</button>
+<button id="sound" type="button" aria-pressed="true">🔊 소리 켬</button>
 <button id="openRank" type="button" aria-haspopup="dialog">이달의 우수직원</button>
 </header>
 <aside class="mini-board" aria-label="이달의 우수직원"><span id="miniRankStatus">이 기기 기록</span><ol id="miniRankList"></ol></aside>
@@ -74,5 +74,5 @@ button:focus-visible,a:focus-visible{outline:3px solid #a64930;outline-offset:3p
 <dialog id="shareDialog" class="modal share-dialog"><form id="shareForm"><h2>기록 공유하기</h2><p id="shareHeight"></p><p class="smallprint">별명과 게임 기록이 주간·월간 게시판에 공개돼요. 실명과 학번은 쓰지 마세요.</p><label for="nickname">별명 (2~10자)</label><input id="nickname" name="nickname" minlength="2" maxlength="10" autocomplete="off" required><label for="autoShare" class="smallprint"><input id="autoShare" type="checkbox" style="width:auto"> 다음 도전부터 이 별명으로 주간·월간 최고 기록 자동 등록</label><p id="shareStatus" role="status"></p><div class="result-actions"><button id="publish" type="submit">주간·월간 순위에 등록</button><button id="closeShare" type="button">닫기</button></div></form></dialog>
 </main>
 <script src="../str/vendor/three.min.js"></script>
-<script type="module" src="./ui.mjs?v=surface1"></script>
+<script type="module" src="./ui.mjs?v=shop-audio1"></script>
 </body></html>

@@ -1,4 +1,5 @@
 import {FPS,MAX_POUR_TICKS,clamp,quantize} from './physics.mjs';
+import {makeShopAudio} from './shop-audio.mjs?v=1';
 import {atTray} from './cream.mjs?v=surface1';
 import {scene,size,rendering,available} from './render.mjs?v=surface1';
 import {MonthlyCone,VERSION,cleanNickname} from './monthly-rules.mjs';
@@ -6,10 +7,10 @@ import {MONTHLY_ENDPOINT,RANK_PUBLISHABLE_KEY} from './monthly-config.mjs';
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id),pad=$('pad'),result=$('result'),meter=$('meter'),cursor=$('cursor'),dialog=$('shareDialog'),rankDialog=$('rankDialog'),intro=$('intro');
-const s=new MonthlyCone(),controls={x:0,y:0};
+const s=new MonthlyCone(),controls={x:0,y:0},shopAudio=makeShopAudio($('sound'));
 let originX=0,originY=0,dragScale=1;
 let attempt=null;
-let pid=null,keyRun=false,keyAngle=0,loop=0,last=0,lag=0,keys=new Set(),actx=null,sound=false,hz=0,best=0,lastStatus='',frames=[],initial=[0,0],submitted=false,submitting=false;
+let pid=null,keyRun=false,keyAngle=0,loop=0,last=0,lag=0,keys=new Set(),hz=0,best=0,lastStatus='',frames=[],initial=[0,0],submitted=false,submitting=false;
 const deviceStorage='watdaga-soft-public-device-v3', scoreStorage='watdaga-soft-public-best-v3', autoStorage='watdaga-soft-public-auto-v1';
 try{best=Number(localStorage.getItem(scoreStorage))||0;}catch{}
 let autoName=null,rankRevision=0;
@@ -25,13 +26,6 @@ let anonDevice=null;
 if(MONTHLY_ENDPOINT)try{anonDevice=localStorage.getItem(deviceStorage);if(!/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(anonDevice??'')){anonDevice=crypto.randomUUID();localStorage.setItem(deviceStorage,anonDevice);}}catch{anonDevice=crypto.randomUUID();}
 const scoreMm=x=>(x/10).toFixed(1)+' cm';
 const won=x=>x.toLocaleString('ko-KR')+'원';
-function tone(kind){
- if(!sound||!actx||actx.state!=='running')return;const t=actx.currentTime,g=actx.createGain(),o=actx.createOscillator(),win=kind==='done';
- o.type=kind==='fall'?'triangle':'sine';o.frequency.setValueAtTime(win?660:kind==='fall'?170:470,t);o.frequency.exponentialRampToValueAtTime(win?920:kind==='fall'?70:420,t+.13);
- g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.075,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+.21);
- o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.23);
-}
-$('sound').onclick=()=>{sound=!sound;if(sound)try{const Audio=window.AudioContext||window.webkitAudioContext;if(Audio)actx??=new Audio();actx?.resume().catch(()=>{});}catch{}$('sound').textContent=sound?'🔊 소리 켬':'🔇 소리 끔';$('sound').setAttribute('aria-pressed',String(sound));};
 function announce(text){if(text!==lastStatus){lastStatus=text;$('message').textContent=text;}}
 function hud(){
  $('height').textContent=scoreMm(s.state==='done'?s.result:Math.floor(s.tall*10));
@@ -52,7 +46,7 @@ function hud(){
 function closeShare(){if(dialog.open&&typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');}
 function reset(focus=false){
  if(submitting)return;
- cancelAnimationFrame(loop);s.reset();pid=null;keys.clear();keyRun=false;frames=[];submitted=false;
+ shopAudio.clearRound();cancelAnimationFrame(loop);s.reset();pid=null;keys.clear();keyRun=false;frames=[];submitted=false;
  intro.hidden=false;pad.classList.remove('active');result.hidden=true;closeShare();hud();rendering(s);if(focus)pad.focus({preventScroll:true});
 }
 $('retry').onclick=()=>reset(true);
@@ -74,7 +68,7 @@ function show(){
    rim<65?'다음엔 첫 층부터 테두리를 고르게 채워 보세요.':
    balance<80||s.load>=.85?'다음엔 윗단을 조금 작게 감으면 더 높이 버텨요.':
    spacing<78?'다음엔 층 사이 간격을 조금 더 고르게 맞춰 보세요.':'고르게 쌓였어요. 다음엔 높이에 도전해 보세요.';
-  tone('done');
+  shopAudio.complete();
  }else{
   $('sale').textContent='다시 만들기';
   $('headline').textContent=s.state==='short'?'한 바퀴부터!':'앗, 무너졌어요!';
@@ -85,11 +79,11 @@ function show(){
 }
 function start(x,y){
  if(!available||rankDialog.open||!['idle','done','short','failed'].includes(s.state)||submitting||dialog.open)return false;
- intro.hidden=true;result.hidden=true;frames=[];submitted=false;attempt=crypto.randomUUID();initial=quantize(x,y);s.start(...initial);
+ shopAudio.unlock();shopAudio.clearRound();intro.hidden=true;result.hidden=true;frames=[];submitted=false;attempt=crypto.randomUUID();initial=quantize(x,y);s.start(...initial);
  lag=0;last=performance.now();hz=0;pad.classList.add('active');cancelAnimationFrame(loop);loop=requestAnimationFrame(frame);return true;
 }
 function release(){
- if(s.state!=='pour')return;s.finish();pad.classList.remove('active');rendering(s);if(s.state==='short'){cancelAnimationFrame(loop);rendering(s);show();}
+ if(s.state!=='pour')return;s.finish();shopAudio.setPour(false);pad.classList.remove('active');rendering(s);if(s.state==='short'){cancelAnimationFrame(loop);rendering(s);show();}
 }
 function packFrame(x,y){
  const f=frames.at(-1);if(f&&f[0]===x&&f[1]===y)f[2]++;else frames.push([x,y,1]);
@@ -103,13 +97,14 @@ function frame(now){
   if(was==='pour'){
    const flowing=s.flowing,q=s.inputTicks?quantize(controls.x,controls.y):initial;
    packFrame(...q);s.step(...q);
-   if(s.flowing&&!flowing)tone('start');
+   if(s.flowing&&!flowing)shopAudio.tone('start');
    if(s.state==='pour'&&(s.inputTicks>=MAX_POUR_TICKS||atTray(s.tall)))release();
   }
   else s.step();
-  if(was!=='fall'&&s.state==='fall'){tone('fall');pad.classList.remove('active');}
+  if(was!=='fall'&&s.state==='fall'){shopAudio.tone('fall');pad.classList.remove('active');}
   lag-=1000/FPS;
  }
+ shopAudio.setPour(s.state==='pour'&&s.flowing);
  rendering(s);if(now-hz>75){hud();hz=now;}
  if(['done','short','failed'].includes(s.state))show();else loop=requestAnimationFrame(frame);
 }
@@ -129,14 +124,14 @@ pad.addEventListener('pointermove',e=>{
  e.preventDefault();
 });
 pad.addEventListener('pointerup',e=>{if(pid!==e.pointerId)return;pid=null;release();e.preventDefault();});
-const cancel=e=>{if(e&&pid!==e.pointerId)return;pid=null;if(s.state==='pour'||s.state==='settle'){keyRun=false;keys.clear();s.cancel();cancelAnimationFrame(loop);rendering(s);show();}};
+const cancel=e=>{if(e&&pid!==e.pointerId)return;pid=null;if(s.state==='pour'||s.state==='settle'){keyRun=false;keys.clear();shopAudio.clearRound();s.cancel();cancelAnimationFrame(loop);rendering(s);show();}};
 pad.addEventListener('pointercancel',cancel);pad.addEventListener('lostpointercapture',cancel);
 document.addEventListener('keydown',e=>{if(!keyRun&&e.target!==pad)return;
  if(e.code==='Space'){e.preventDefault();if(!e.repeat&&!keyRun&&pid===null){keyAngle=-Math.PI/2;controls.x=0;controls.y=-.58;if(start(0,-.58))keyRun=true;}}
  else if(['ArrowLeft','ArrowRight'].includes(e.key)&&keyRun){e.preventDefault();keys.add(e.key);}});
 document.addEventListener('keyup',e=>{keys.delete(e.key);if(e.code==='Space'&&keyRun){keyRun=false;keys.clear();release();e.preventDefault();}});
 window.addEventListener('blur',()=>{keys.clear();cancel();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();});
+document.addEventListener('visibilitychange',()=>{shopAudio.setVisible(!document.hidden);if(document.hidden)cancel();});
 
 async function rankRequest(action,extra={}){
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
