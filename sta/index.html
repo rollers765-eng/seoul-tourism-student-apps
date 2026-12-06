@@ -110,7 +110,7 @@ main[data-view="cover"]>header,main[data-view="cover"]>.portrait{display:none}
 const FPS=30, END=180*FPS, VERSION='sta-crossing-v1', WIDTH=1200;
 const stageParams=new URLSearchParams(location.search);
 const DEFAULT_STAGE=[1,2,3,4,5].find(n=>String(n)===(stageParams.get('practice')??stageParams.get('stage')))??1;
-let STAGE=DEFAULT_STAGE, thresholdRules=true, clearanceRules=true, terminalRules=true;
+let STAGE=DEFAULT_STAGE, thresholdRules=true, clearanceRules=true, terminalRules=true, smoothApproach=true;
 const HEIGHT=675;
 // Abstract game timings, not real-world aircraft performance data.
 const fleetRow=(name,code,grade,color,size,r,approach,land,take,rotateAt,wait,points)=>({name,code,grade,color,size,r,approach,land,take,rotateAt,wait,points});
@@ -138,6 +138,15 @@ function metric(pts){
   return {a,dif,dist,initial,angle:Math.atan2(dif[1],dif[0])};
  });
  return {parts,length};
+}
+function returnRoute(from,b,c,to){
+ const points=[from];
+ for(let k=1;k<=64;k++){
+  const t=k/64,v=1-t;
+  points.push([v*v*v*from[0]+3*v*v*t*b[0]+3*v*t*t*c[0]+t*t*t*to[0],
+   v*v*v*from[1]+3*v*v*t*b[1]+3*v*t*t*c[1]+t*t*t*to[1]]);
+ }
+ return metric(points);
 }
 function path(p,route,d,orientation=true){
  const s=route.parts.find(x=>d<=x.initial+x.dist)||route.parts[route.parts.length-1];
@@ -450,12 +459,22 @@ class Sim{
   const side=sc(r.normal,(index-1.5)*31),guide=add(on(r,F(d,.13)),side);
   const stop=[C(guide[0]-u[0]*145,62,WIDTH-62),C(guide[1]-u[1]*145,65,HEIGHT-65)];
   const at=add(start,sc(side,.45));if(at[0]<320&&at[1]<164)at[1]=164;
-  p.outer={from:[C(at[0],10,WIDTH-10),C(at[1],10,HEIGHT-10)],to:stop};
-  [p.x,p.y]=p.outer.from;p.angle=Math.atan2(stop[1]-p.y,stop[0]-p.x);p.alt=89;
-  this.set(p,'outer',9);
+  const from=[C(at[0],10,WIDTH-10),C(at[1],10,HEIGHT-10)];
+  let to=stop,seconds=9;
+  if(smoothApproach){
+   // Edge clamping can leave almost no approach distance. Keep the aircraft visible
+   // long enough to answer the clearance request at a normal game speed.
+   if(hypot(sub(to,from))<190){const toward=sub([WIDTH*.5,HEIGHT*.5],from);to=add(from,sc(toward,190/Math.max(190,hypot(toward))));}
+   seconds=hypot(sub(to,from))/34;
+  }
+  p.outer={from,to,seconds};
+  [p.x,p.y]=from;p.angle=Math.atan2(to[1]-p.y,to[0]-p.x);p.alt=89;
+  this.set(p,'outer',seconds);
  }
- approach(p,seconds){
-  const r=get(p.rwy);this.set(p,'approach');[p.x,p.y]=inEntry(p,r);p.alt=62;p.rate=1;p.speedMode=1;p.approachTime=seconds;p.travel=seconds;p.angle=heading(p,r);
+ approach(p,seconds,entry=null,carry=0){
+  const r=get(p.rwy);this.set(p,'approach');p.approachEntry=entry;const start=entry??inEntry(p,r);
+  p.alt=62;p.rate=1;p.speedMode=1;p.approachTime=seconds;p.travel=Math.max(0,seconds-carry);p.angle=heading(p,r);
+  const end=touch(p,r),f=1-p.travel/seconds;[p.x,p.y]=[M(start[0],end[0],f),M(start[1],end[1],f)];
  }
  command(id,action){
   if(this.done||this.log.length>=360)return false;
@@ -592,8 +611,22 @@ class Sim{
  }
  connectApproach(p,r){
   if((clearanceRules&&!p.cleared)||this.wind==='pending'||this.air.some(o=>o!==p&&o.rwy===p.rwy&&['lineup','lined','backtrack','turning','windVacate','windExit'].includes(o.state)))return;
-  const from=[p.x,p.y],future={...p,dir:this.direction},entry=inEntry(future,r),rejoin=clearanceRules?approachSeconds(p.type)*.76:14*APPROACH_SCALE;
-  const leg=clearanceRules?Math.max(2.4,Math.min(6,hypot(sub(from,entry))/90)):Math.max(4.2,Math.min(8,hypot(sub(from,entry))/68));
+  const from=[p.x,p.y],future={...p,dir:this.direction},dir=[Math.cos(p.angle),Math.sin(p.angle)];
+  let entry=inEntry(future,r),rejoin=clearanceRules?approachSeconds(p.type)*.76:14*APPROACH_SCALE;
+  let leg=clearanceRules?Math.max(2.4,Math.min(6,hypot(sub(from,entry))/90)):Math.max(4.2,Math.min(8,hypot(sub(from,entry))/68));
+  let curve;
+  if(smoothApproach){
+   const u=axis(future,r),threshold=on(r,F(future,0)),delta=sub(from,threshold),lead=-(delta[0]*u[0]+delta[1]*u[1]);
+   entry=add(threshold,sc(u,-C(lead,105,Math.max(105,r.approachLength*.88))));
+   const d=hypot(sub(from,entry)),reach=C(d*.36,24,105);
+   const b=add(from,sc(dir,reach)),c=add(entry,sc(u,-reach));
+   const track=returnRoute(from,b,c,entry);
+   const measured=p.prev?hypot(sub(from,p.prev))*FPS:0;
+   const fallback=p.outer&&!p.holdTrack?hypot(sub(p.outer.to,p.outer.from))/(p.outer.seconds??9):p.holdTrack?.length/18;
+   const speed=measured>1?measured:(fallback>1?fallback:28);
+   leg=track.length/speed;rejoin=hypot(sub(touch(future,r),entry))/speed;
+   curve={from,b,c,to:entry,alt:p.alt,track,speed,distance:0};
+  }
   const candidate=this.tick+(leg+rejoin)*FPS;
   if((clearanceRules||this.direction===-1)&&!this.reverseSlot(future,leg+rejoin,1))return;
   const due=o=>o.state==='approach'?this.eta(o):o.state==='returning'?this.eta(o)+o.returnSeconds:Infinity;
@@ -615,9 +648,9 @@ class Sim{
      }))return;
   }
   if(this.air.some(o=>o!==p&&o.rwy===p.rwy&&['aroundQueued','windHold'].includes(o.state)&&(o.landClearAt<p.landClearAt||(o.landClearAt===p.landClearAt&&o.id<p.id))))return;
-  const dir=[Math.cos(p.angle),Math.sin(p.angle)];
-  p.dir=this.direction;p.returnLeg={from,b:add(from,sc(dir,Math.min(86,leg*14))),c:add(entry,sc(axis(p,r),-64)),to:entry,alt:p.alt};
+  p.dir=this.direction;p.returnLeg=curve??{from,b:add(from,sc(dir,Math.min(86,leg*14))),c:add(entry,sc(axis(p,r),-64)),to:entry,alt:p.alt};
   p.returnSeconds=rejoin;this.set(p,'returning',leg);
+  if(curve)p.until=this.tick+Math.ceil(leg*FPS);
   if(clearanceRules){this.say(p,'승인합니다. 활주로 '+r.id+'로 착륙하세요.','radio','clear'+r.id);}
   return true;
  }
@@ -808,13 +841,13 @@ class Sim{
    p.prev=[p.x,p.y];
    if(p.state==='outer'||p.state==='requesting'){
     if(p.outerAt===undefined)p.outerAt=p.at;
-    const f=C((this.tick-p.outerAt)/(9*FPS));
+    const f=C((this.tick-p.outerAt)/((p.outer.seconds??9)*FPS));
     [p.x,p.y]=[M(p.outer.from[0],p.outer.to[0],f),M(p.outer.from[1],p.outer.to[1],f)];p.alt=M(89,75,f);
     if(p.state==='outer'&&f>=.38){this.set(p,'requesting');this.say(p,'서광 타워, 착륙을 허가해 주세요.','radio','requestLand');}
     if(f>=1)this.startHold(p,'around');
    }else if(p.state==='approach'){
     p.rate=mov(p.rate,SPEEDS[p.speedMode],SPEED_RESPONSE/FPS);p.travel=Math.max(0,p.travel-p.rate/FPS);
-    const f=1-p.travel/p.approachTime,entry=inEntry(p,r),ground=touch(p,r);
+    const f=1-p.travel/p.approachTime,entry=p.approachEntry??inEntry(p,r),ground=touch(p,r);
     [p.x,p.y]=[M(entry[0],ground[0],f),M(entry[1],ground[1],f)];p.alt=62*(1-f)**1.12;
     if(p.travel<=1e-6){
      p.exit=getExit(p,r,p.rate);
@@ -903,9 +936,15 @@ class Sim{
    }else if(p.state==='around'||p.state==='aroundQueued'||p.state==='windHold'){
     this.holdFlight(p,r);
    }else if(p.state==='returning'){
-    const leg=p.returnLeg,prior=p.angle;cubic(p,leg.from,leg.b,leg.c,leg.to,u);
-    p.angle=angles(prior,p.angle,3.8/FPS);p.alt=M(leg.alt,62,u);
-    if(this.tick>=p.until){this.approach(p,p.returnSeconds);this.say(p,'다시 최종 접근합니다.','radio','reapproach');}
+    const leg=p.returnLeg,prior=p.angle;
+    if(leg.track){
+     const remaining=leg.track.length-leg.distance,stride=leg.speed/FPS;
+     if(remaining<=stride+1e-8){this.approach(p,p.returnSeconds,leg.to,Math.max(0,(stride-remaining)/leg.speed));this.say(p,'다시 최종 접근합니다.','radio','reapproach');}
+     else{leg.distance+=stride;path(p,leg.track,leg.distance);p.angle=angles(prior,p.angle,3.8/FPS);p.alt=M(leg.alt,62,leg.distance/leg.track.length);}
+    }else{
+     cubic(p,leg.from,leg.b,leg.c,leg.to,u);p.angle=angles(prior,p.angle,3.8/FPS);p.alt=M(leg.alt,62,u);
+     if(this.tick>=p.until){this.approach(p,p.returnSeconds);this.say(p,'다시 최종 접근합니다.','radio','reapproach');}
+    }
    }
    if(this.wind!=='pending'&&!wasPending&&['hold','lineup','lined'].includes(p.state)&&p.waitAt!==undefined){
     const wait=(this.tick-p.waitAt)/FPS;
@@ -973,7 +1012,7 @@ function replay(week,log){
  }
  while(!sim.done)sim.advance();return sim;
 }
-function configureRules(revision){thresholdRules=revision>=2;clearanceRules=revision>=3;terminalRules=revision>=4;}
+function configureRules(revision){thresholdRules=revision>=2;clearanceRules=revision>=3;terminalRules=revision>=4;smoothApproach=revision>=5;}
 function nickname(v){
  if(typeof v!=='string')return null;
  const s=v.normalize('NFKC').trim();if(!/^(?:[가-힣A-Za-z0-9]){2,10}$/.test(s)||/^[0-9]+$/.test(s))return null;
@@ -1167,6 +1206,35 @@ function bubble(c,x,y,s,active,radio=false,fs=13){
  if(active){c.lineWidth=1;c.strokeStyle='#a4e8ee99';c.stroke();}
  text(c,s,px+7,py+sz+1,sz,radio?'#142829':active?'#f8f5db':'#ffd28b',700);
 }
+function landingGuides(c,sim,selected){
+ const active=(sim?.air??[]).filter(p=>p.kind==='in'&&p.cleared&&['returning','approach'].includes(p.state));
+ if(!active.length)return;
+ c.save();
+ const lit=new Set();
+ for(const p of active){
+  const r=get(p.rwy);if(!r)continue;
+  const aim=touch(p,r),leg=p.state==='returning'?p.returnLeg:null;
+  const dir=axis(p,r);
+  c.beginPath();c.moveTo(p.x,p.y);
+  if(leg?.track){
+   let n=0;for(const part of leg.track.parts){if(part.initial>leg.distance&&(n++%2===0))c.lineTo(...part.a);}c.lineTo(...leg.to);
+  }else if(leg)c.bezierCurveTo(...leg.b,...leg.c,...leg.to);
+  c.lineTo(...aim);
+  c.strokeStyle='rgba(255,255,255,0.30)';c.lineWidth=p.id===selected?2.6:1.7;c.lineCap='round';c.stroke();
+  const key=r.id+':'+D(p);if(lit.has(key))continue;lit.add(key);
+  const at=on(r,F(p,0)),side=r.normal;
+  for(let i=0;i<9;i++){
+   const x=at[0]-dir[0]*(9+11*i),y=at[1]-dir[1]*(9+11*i);
+   for(const j of (i%3===0?[-1,0,1]:[0])){
+    const px=x+side[0]*j*7,py=y+side[1]*j*7;
+    if(px<0||px>W||py<0||py>H)continue;
+    oval(c,px,py,4.6,4.6,'rgba(255,203,67,0.23)');
+    oval(c,px,py,1.65,1.65,'#ffdc77');
+   }
+  }
+ }
+ c.restore();
+}
 function render(canvas,sim,selected=0,radio=new Map(),terrain=null){
  if(!painted||terrain!==oldTerrain){paintMap(terrain);painted=true;oldTerrain=terrain;}
  const c=canvas.getContext('2d');if(!c)return;
@@ -1191,6 +1259,7 @@ function render(canvas,sim,selected=0,radio=new Map(),terrain=null){
   for(const [point,level] of sim.activeCrossings??[]){c.beginPath();c.arc(...point,26,0,TAU);c.lineWidth=2.7;c.strokeStyle=color(level);c.stroke();}
   c.globalAlpha=1;
  }
+ landingGuides(c,sim,selected);
  const traffic=(sim?.air??[]).filter(displayable);
  const ratio=W/(canvas.clientWidth||canvas.width),hudArea=sim?[0,0,Math.min(155*ratio,W*.40)+12,Math.min(88*ratio,H*.34)]:null;
  const occupied=hudArea?[hudArea]:[];
@@ -1276,7 +1345,7 @@ if(!practice){try{const old=JSON.parse(localStorage.getItem(campaignKey()));if(o
 // Keep verification compatible with a campaign that already finished old Stage 2.
 const priorRules=campaign.taxiRevision??(campaign.thresholdRules===false?1:campaign.thresholdRules===true?2:campaign.stage>2?1:2);
 campaign.stageModes=Array.from({length:campaign.stage-1},(_,i)=>campaign.stageModes?.[i]??(i<(campaign.legacyStages??0)?(campaign.previousRevision??1):priorRules));
-campaign.taxiRevision=4;configureRules(4);
+campaign.taxiRevision=5;configureRules(5);
 if(!practice)configureStage(campaign.stage);else configureStage(STAGE);
 let stageTimer=0,secondsToGo=0,nextPending=false;
 function cacheMap(stage){
@@ -1624,7 +1693,7 @@ async function board(version=campaignVersion){
 }
 function backToTitle(restart=false){
  stopTransition();stopVoice();sim=null;terrain=null;selected=0;radio.clear();before.clear();
- if(restart&&!practice){try{localStorage.removeItem(campaignKey());}catch{}configureRules(4);Object.assign(campaign,{stage:1,score:0,clear:0,week:null,token:null,logs:[],stageModes:[],thresholdRules:true,taxiRevision:4,legacyStages:0,previousRevision:undefined});saveCampaign();}
+ if(restart&&!practice){try{localStorage.removeItem(campaignKey());}catch{}configureRules(5);Object.assign(campaign,{stage:1,score:0,clear:0,week:null,token:null,logs:[],stageModes:[],thresholdRules:true,taxiRevision:5,legacyStages:0,previousRevision:undefined});saveCampaign();}
  if(!practice)configureStage(campaign.stage);
  describeStage();view('title');resize();
 }
@@ -1634,3 +1703,4 @@ $('closeBoard').onclick=()=>{view(previousView);if(previousView==='title')resize
 view(new URLSearchParams(location.search).get('menu')==='1'?'title':'cover');resize();
 })();
 </script></body></html>
+
