@@ -126,12 +126,24 @@ body{min-height:100vh;background-repeat:no-repeat}
 .sta-coming-card{background:linear-gradient(125deg,#28463f,#242b41);border-color:#779f94}.sta-coming-card .str-release-poster>img{object-position:center 49%}.sta-coming-label{display:inline-flex;align-items:center;min-height:40px;padding:4px 13px;margin-top:6px;border:1px solid #f9e29a99;border-radius:9px;background:#493e2c;color:#ffe7a7;font-weight:800}
 #watdaga-soft-cone .str-release-poster>img{object-position:center 7%}
 #watdaga-soft-cone .str-release-badge{top:auto;bottom:10px}
-@media(max-width:640px){#watdaga-soft-cone .str-release-poster{min-height:0;aspect-ratio:1.66}}#seoul-tour-airport .str-release-poster>img{object-position:53% 46%}
-.arcade-upcoming-card .str-release-poster{min-height:0;aspect-ratio:4/3}
+#seoul-tour-airport .str-release-poster>img{object-position:53% 46%}
+
 .arcade-upcoming-card .str-release-poster>img{object-position:center 52%}
 #claw-machine-3d .str-release-poster>img{object-position:center 47%}
 #playground-territory .str-release-poster>img{object-position:center 46%}
-@media (max-width:640px){.arcade-upcoming-card .str-release-poster{aspect-ratio:4/3}}
+
+
+.arc-str-actions{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 11px}
+#arcadeStrTeams{flex:1 1 153px;min-width:0;max-width:230px;padding:5px 8px;border:1px solid #87a0bc;border-radius:9px;background:#202d49;text-align:left;line-height:1.25;color:#e5efff}
+#arcadeStrTeams>strong{display:block;color:#ffdb8b;font:800 .75rem system-ui}
+#arcadeStrTeams>small{color:#c3d6ea;font-size:.61rem}
+#arcadeStrTeams ol{list-style:none;padding:0;margin:4px 0 2px;display:grid;gap:3px}
+#arcadeStrTeams li{display:grid;grid-template-columns:1em minmax(0,1fr) auto;align-items:center;gap:4px;margin:0}
+#arcadeStrTeams li>b{font-size:.69rem;overflow-wrap:anywhere}
+#arcadeStrTeams li>small{font-size:.62rem;white-space:nowrap;color:#ffdf97}
+#arcadeStrTeams li.is-awaiting>small{color:#c3d6ea}
+#seoul-tour-racing .arc-str-actions .str-release-play{width:min(100%,119px);flex-shrink:0;margin-top:0;padding-left:9px;padding-right:9px}
+@media(max-width:370px){#seoul-tour-racing .arc-str-actions .str-release-play{width:min(100%,105px)}#arcadeStrTeams{flex-basis:143px}}
 </style></head><body><main class="wrap">
 <div class="top"><a id="portal" href="https://rollers765-eng.github.io/seoul-tourism-student-apps/">‹ 학생용 웹앱</a><span class="chip">1988 EDITION</span></div>
 <section id="lobby">
@@ -160,7 +172,13 @@ body{min-height:100vh;background-repeat:no-repeat}
       <span class="pop-label">3D 캠퍼스 레이싱</span>
       <h2 id="str-release-title">SeoulTourRacing <small>(STR)</small></h2>
       <p>서울관광고와 국사봉 언덕을 달리며 코스별 최단 랩에 도전!</p>
+      <div class="arc-str-actions">
       <a class="primary str-release-play" href="https://rollers765-eng.github.io/seoul-tourism-student-apps/str/">플레이하기</a>
+      <section id="arcadeStrTeams" aria-labelledby="arcStrTeamTitle">
+        <strong id="arcStrTeamTitle">학과 대항전</strong><ol aria-label="현재 학과 종합순위"></ol>
+        <small role="status">학과 순위 확인 중…</small>
+      </section>
+    </div>
     </div>
   </article>
 <div class="section"><h2>4번 오락기</h2><span class="lcd">CARTRIDGE 04</span></div>
@@ -944,5 +962,5 @@ report();
   });
 })();
 
-</script></body></html>
+</script><script src="./str-team-lobby.js?v=1" defer></script></body></html>
 
