@@ -140,7 +140,13 @@ main[data-view=play] .field{width:100%;margin-left:auto}
 .statMeter[data-mood=mid]{--meter-color:#ffd083}
 @media (orientation:landscape),(min-width:1000px){
  main[data-view=play] #mapArea{grid-column:1;display:flex;flex-direction:column;align-items:stretch}
- main[data-view=play] #statsSide{position:absolute;left:0;top:0;bottom:auto;width:56px;display:grid;align-content:space-between;gap:4px;margin:0;height:var(--map-painted-height,auto);justify-content:stretch}
+ main[data-view=play] #mapArea{--metric-rail:36px}
+ main[data-view=play][data-rail=side] #statsSide{position:absolute;left:0;top:0;width:calc(var(--metric-rail) - 4px);height:var(--map-painted-height,auto);display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:4px;margin:0}
+ main[data-view=play][data-rail=side] #statsSide .statMeter{display:grid;grid-template-rows:auto minmax(0,1fr) auto;align-items:center;justify-items:center;gap:3px;min-width:0;min-height:0;padding:3px 1px;text-align:center}
+ main[data-view=play][data-rail=side] .statMeter>span:last-child{display:contents}
+ main[data-view=play][data-rail=side] .statMeter small{grid-row:1;min-height:0;font-size:8px;letter-spacing:-.25px}
+ main[data-view=play][data-rail=side] .statMeter .statTrack{grid-row:2;align-self:stretch;width:6px;min-height:0}
+ main[data-view=play][data-rail=side] .statMeter b{grid-row:3;min-height:0;font-size:9px;letter-spacing:-.2px}
  main[data-view=play] #statsSide .statMeter{min-height:26px;min-width:0;padding-inline:3px;gap:3px}
  main[data-view=play] #commandArea{grid-column:2;min-width:0;align-self:start}
  main[data-view=play] #commandArea>.controls{margin-top:0;max-height:var(--sta-fit-height,calc(100dvh - 58px))}
@@ -2563,7 +2569,7 @@ function fitAirport(){
   const pad=parseFloat(getComputedStyle(root).paddingBottom)||0;
   const top=$('staTop').getBoundingClientRect().bottom,area=$('mapArea'),columns=matchMedia('(orientation:landscape), (min-width:1000px)').matches;
   const gap=columns?4:0,raw=Math.max(1,Math.floor(bottom-top-gap-pad-3));
-  const rail=columns&&area.clientWidth>=278?60:0;
+  const rail=columns&&area.clientWidth>=254?(parseFloat(getComputedStyle(area).getPropertyValue('--metric-rail'))||36):0;
   root.dataset.rail=rail?'side':columns?'right':'top';
   const stats=$('statsSide'),home=root.dataset.rail==='right'?$('commandArea'):area;
   if(stats.parentNode!==home){if(home===area)area.prepend(stats);else home.append(stats);}
