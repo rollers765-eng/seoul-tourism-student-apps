@@ -69,6 +69,7 @@ main[data-view="cover"]>header,main[data-view="cover"]>.portrait{display:none}
 .satis-note{margin:3px 0 0;color:#c1ffdc;font-size:.64rem;font-weight:700}.satis-note[data-negative=true]{color:#ffdb9d}
 @media(max-width:420px) and (orientation:portrait){#windHud{min-width:91px;left:4px;top:4px;padding:4px 5px;font-size:.65rem}.wind-row svg{width:24px;height:20px}.wind-row b{font-size:.65rem}.wind-row small,.satis-note{font-size:.58rem}.risk{left:auto;right:4px;transform:none;top:4px}}
 @media(prefers-reduced-motion:reduce){.wind-sock,.satisfaction-row progress::-webkit-progress-value{transition:none}}
+#paxHud{display:flex;align-items:center;gap:10px;margin:0 0 5px;padding:3px 8px;border:1px solid #45696b;border-radius:8px;background:#142832;color:#cce5e2;line-height:1.15;font-size:.71rem;white-space:nowrap;font-variant-numeric:tabular-nums}#paxHud b{color:#f6f6ea}#paxHud span:last-child b{color:#a9f5d6}
 #compactOps{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 #halfNotice{margin:0 0 5px;display:inline-flex;align-items:center;min-height:21px;padding:2px 7px;border-radius:6px;background:#314d42;color:#e1f4c1;font-size:.72rem;font-weight:800}
 #play #windHud{position:static;display:flex;align-items:center;gap:9px;top:auto;left:auto;min-width:0;max-width:none;width:max-content;max-inline-size:100%;margin:0 0 5px;padding:3px 8px;background:#142832;border-color:#45696b;line-height:1.13}
@@ -98,7 +99,7 @@ main[data-view="cover"]>header,main[data-view="cover"]>.portrait{display:none}
 <p class="portrait">가로 화면에서 공항 전체를 더 크게 볼 수 있어요.</p>
 <section id="play" aria-label="관제 정보" hidden><div class="hud">
 <div><small id="timeLabel">남은 시간</small><b id="clock">3:00</b></div><div><small>누적 점수</small><b id="points">0</b></div><div><small>이번 공항</small><b id="stagePoints">0</b></div><div><small>이륙</small><b id="departures">0</b></div><div><small>착륙</small><b id="arrivals">0</b></div><div><small>다음 접지</small><b id="eta">—</b></div>
-<div id="runwayInfo"><small>활주로</small><b id="runwayState">A / B</b></div><button id="playLandscape" class="round" aria-label="가로보기" title="가로보기">⛶</button><button id="pause" class="round" aria-label="일시정지" title="일시정지">Ⅱ</button></div><div id="compactOps"><span id="halfNotice" role="status" hidden>후반부 시작</span></div></section>
+<div id="runwayInfo"><small>활주로</small><b id="runwayState">A / B</b></div><button id="playLandscape" class="round" aria-label="가로보기" title="가로보기">⛶</button><button id="pause" class="round" aria-label="일시정지" title="일시정지">Ⅱ</button></div><div id="compactOps"><div id="paxHud" aria-label="이번 공항 승객 수" hidden><span>하차 <b id="paxOff">0</b>명</span><span>탑승 <b id="paxOn">0</b>명</span><span>총 이용 <b id="paxTotal">0</b>명</span></div><span id="halfNotice" role="status" hidden>후반부 시작</span></div></section>
 <div class="field" id="field"><canvas id="airport" width="1200" height="675" aria-label="두 개의 교차 활주로가 있는 서광공항 항공 지도"></canvas>
 <section id="title" class="intro"><div class="intro-inner">
 <p class="eyebrow" id="stageName">SGA / AIR TRAFFIC CONTROL</p><h1>서광 타워<span>착륙 허가!</span></h1>
@@ -121,7 +122,7 @@ main[data-view="cover"]>header,main[data-view="cover"]>.portrait{display:none}
 const FPS=30, HALF=180*FPS, VERSION='sta-crossing-v1', WIDTH=1200;
 const stageParams=new URLSearchParams(location.search);
 const DEFAULT_STAGE=[1,2,3,4,5].find(n=>String(n)===(stageParams.get('practice')??stageParams.get('stage')))??1;
-let STAGE=DEFAULT_STAGE, thresholdRules=true, clearanceRules=true, terminalRules=true, smoothApproach=true,trafficRules=true,cargoDockRules=false,junctionRules=false,finalExpansion=false,finalGates=false,timingTraffic=false,splitShifts=false;
+let STAGE=DEFAULT_STAGE, thresholdRules=true, clearanceRules=true, terminalRules=true, smoothApproach=true,trafficRules=true,cargoDockRules=false,junctionRules=false,finalExpansion=false,finalGates=false,timingTraffic=false,splitShifts=false,sectorTraffic=false;
 const HEIGHT=675;
 const twoHalves=()=>splitShifts&&STAGE>=4;
 const endTick=()=>twoHalves()?2*HALF:HALF;
@@ -636,6 +637,21 @@ function schedule(week){
  }
  return xs.sort((a,b)=>a.when-b.when).map((x,id)=>({...x,id:id+1}));
 }
+// Published weekly seed: independent shuffled directions, same traffic volume.
+const sectorNames=['서쪽','북쪽','동쪽','남쪽'];
+const seats=[180,189,325,290,410,525,72,100,19,0,0]; // simulated capacity, not aircraft specifications
+const paxLoad=(p,out)=>Math.round((seats[p.type]||0)*(.72+((p.id*17+p.type*11+(out?9:0))%23)/100));
+const airSpeedStates=['outer','requesting','returning'];
+function assignSectors(plan,week){
+ let h=2166136261;for(const k of week+':entry:'+STAGE)h=Math.imul(h^k.charCodeAt(0),16777619);
+ const pick=n=>{h^=h<<13;h^=h>>>17;h^=h<<5;return (h>>>0)%n;};
+ let bag=[],last=-1;
+ for(const row of plan)if(row.kind==='in'){
+  if(!bag.length){bag=[0,1,2,3];for(let i=3;i>0;i--){const j=pick(i+1);[bag[i],bag[j]]=[bag[j],bag[i]];}if(bag[3]===last)[bag[3],bag[2]]=[bag[2],bag[3]];}
+  row.sector=last=bag.pop();row.lateral=(pick(81)-40)/100;
+ }
+ return plan;
+}
 const GAP=49,ON_PAVEMENT=['take','land','lined','backtrack','turning','landBacktrack','landTurn','windVacate'];
 const thresholdTaxi=p=>['thresholdTaxi','thresholdReturn'].includes(p.state);
 const qualified=p=>(thresholdTaxi(p)&&p.pavement)||ON_PAVEMENT.includes(p.state)||(p.state==='lineup'&&p.pavement)||(['exit','windExit'].includes(p.state)&&p.pavement);
@@ -706,7 +722,7 @@ function fromTouchdown(p,r,g,v=1,e=getExit(p,r,v),roll=AIR[p.type].land*(.88+v*.
 }
 class Sim{
  constructor(week){
-  this.week=week;this.end=endTick();this.plan=schedule(week);this.tick=0;this.air=[];this.log=[];this.events=[];this.clear=0;this.departures=0;this.arrivals=0;this.penalty=0;this.points=0;this.complaints=0;this.next=0;this.reversedArrivals=[];this.done='';this.risk=0;
+  this.week=week;this.end=endTick();this.plan=schedule(week);if(sectorTraffic)assignSectors(this.plan,week);this.paxOff=0;this.paxOn=0;this.tick=0;this.air=[];this.log=[];this.events=[];this.clear=0;this.departures=0;this.arrivals=0;this.penalty=0;this.points=0;this.complaints=0;this.next=0;this.reversedArrivals=[];this.done='';this.risk=0;
   this.wind='normal';this.windReversed=false;this.direction=1;this.satisfaction=78;this.praiseAt=-Infinity;this.dangerAt=-Infinity;this.queueCounter=0;this.inboundCounter=0;this.riskRunways=new Set();this.riskByRunway={A:0,B:0,C:0,D:0};this.waitingGates=[];this.crossingRisk=0;this.activeCrossings=new Map();
  }
  get score(){return Math.max(0,this.points-this.penalty+(this.done==='success'?500:0));}
@@ -719,6 +735,19 @@ class Sim{
   if(source==='air')p.airComplaint=true;
  }
  outerFlight(p,r){
+  if(sectorTraffic){
+   const f=p.lateral||0;
+   const outer=[
+    [[-20,HEIGHT*(.58+f*.42)],[245,HEIGHT*(.59+f*.37)]],
+    [[WIDTH*(.54+f*.64),-20],[WIDTH*(.48+f*.53),224]],
+    [[WIDTH+20,HEIGHT*(.55+f*.42)],[WIDTH-245,HEIGHT*(.58+f*.37)]],
+    [[WIDTH*(.52+f*.64),HEIGHT+20],[WIDTH*(.55+f*.53),HEIGHT-224]]
+   ];
+   const [from,to]=outer[p.sector??0];const length=hypot(sub(to,from));
+   p.outer={from,to,length,seconds:length/34};p.outerDistance=0;p.rate=1;p.speedMode=1;p.airSpeed=34;
+   [p.x,p.y]=from;p.angle=Math.atan2(to[1]-p.y,to[0]-p.x);p.alt=89;
+   this.set(p,'outer',p.outer.seconds);return;
+  }
   const d={...p,dir:this.direction},entry=inEntry(d,r),u=axis(d,r),index=(p.id-1)%4;
   const start=[C(entry[0]-u[0]*120,14,WIDTH-14),C(entry[1]-u[1]*120,13,HEIGHT-13)];
   const side=sc(r.normal,(index-1.5)*31),guide=add(on(r,F(d,.13)),side);
@@ -754,6 +783,7 @@ class Sim{
   if((action==='lineup'||action==='take')&&this.wind==='pending')return false;
   if((action==='lineup'||action==='take')&&p.state==='hold'){
    p.dir=this.direction;const r=get(p.rwy),back=needsBacktrack(p,r);
+   if(sectorTraffic&&this.taxiBlocksRunway(p,r))return false;
    if(r.routes&&p.routeDir!==this.direction)return false;
    if(hasThreshold(p,r)){
     if(this.thresholdBusy(p))return false;
@@ -771,14 +801,14 @@ class Sim{
    p.rwy=lane;p.cleared=true;p.landClearAt=this.tick;
    const first=p.state==='requesting';if(first)this.startHold(p,'aroundQueued');else p.state='aroundQueued';
    if(!this.connectApproach(p,r)){this.say(p,'활주로 '+lane+' 대기 · 안전 간격이 생기면 착륙 허가를 전송합니다.','radio','wait');}
-  }else if(action==='take'&&p.state==='lined'){if(!this.riskByRunway[p.rwy]&&!(this.risk>1))this.satisfy(1);this.set(p,'take',takeTime(p,get(p.rwy)));this.say(p,'이륙을 허가합니다.','radio','take');}
-  else if(action==='around'&&p.state==='approach'&&this.eta(p)>4){
+  }else if(action==='take'&&p.state==='lined'){if(sectorTraffic&&this.taxiBlocksRunway(p,get(p.rwy)))return false;if(!this.riskByRunway[p.rwy]&&!(this.risk>1))this.satisfy(1);this.set(p,'take',takeTime(p,get(p.rwy)));this.say(p,'이륙을 허가합니다.','radio','take');}
+  else if(action==='around'&&((p.state==='approach'&&this.eta(p)>4)||(sectorTraffic&&p.state==='returning'))){
    p.orbits=(p.orbits||0)+1;if(clearanceRules){p.cleared=false;}this.startHold(p,'around');
    this.say(p,'복행하세요. 착륙 허가를 기다리세요.','radio','around');if(!clearanceRules&&p.orbits>1)this.complaint(p,'또 선회하나요? 언제 착륙하나요?','air');
   }else if(!clearanceRules&&action==='land'&&p.state==='around'){
    this.set(p,'aroundQueued');p.landClearAt=this.tick;if(this.risk<2)this.satisfy(1);
    this.say(p,'착륙을 허가합니다. 안전한 간격에 다시 접근하세요.','radio','landClear');
-  }else if(p.state==='approach'&&this.eta(p)>4&&['slow','normal','fast'].includes(action)){
+  }else if(((p.state==='approach'&&this.eta(p)>4)||(sectorTraffic&&airSpeedStates.includes(p.state)))&&['slow','normal','fast'].includes(action)){
    const n=['slow','normal','fast'].indexOf(action);if(p.speedMode===n)return false;
    p.speedMode=n;this.say(p,['감속합니다.','정상 속도로 복귀합니다.','가속합니다.'][n],'radio','speed');
   }else return false;
@@ -786,7 +816,7 @@ class Sim{
  }
  thresholdBusy(p){
   const r=get(p.rwy);
-  return this.air.some(o=>o!==p&&(thresholdTaxi(o)||(o.rwy===p.rwy&&['lined','take','lineup','windVacate','windExit'].includes(o.state))||
+  return (sectorTraffic&&this.taxiBlocksRunway(p,r))||this.air.some(o=>o!==p&&(thresholdTaxi(o)||(o.rwy===p.rwy&&['lined','take','lineup','windVacate','windExit'].includes(o.state))||
    (gateNetwork()&&['taxi','taxiin'].includes(o.state)&&o.alt===0&&(()=>{
     const q=runwayDistance(o,r);return q.f>=-.02&&q.f<=1.02&&q.dist<r.width/2+9;
    })())));
@@ -813,7 +843,7 @@ class Sim{
    p.waitAt=this.tick;p.debits=0;p.pavement=false;this.set(p,'hold');
   }else if(!returning&&p.accessDistance>=access.length){
    onActive(p,r,departFraction(p,r));
-   if(p.direct)this.set(p,'take',takeTime(p,r));else this.set(p,'lined');
+   if(p.direct&&(!sectorTraffic||!this.taxiBlocksRunway(p,r)))this.set(p,'take',takeTime(p,r));else this.set(p,'lined');
   }
  }
  eta(p){
@@ -867,7 +897,19 @@ class Sim{
   return this.air.some(o=>{
    if(o===p||!['taxi','hold','taxiin'].includes(o.state)||o.alt!==0)return false;
    const q=runwayDistance(o,r);
-   return q.f>=-.012&&q.f<=1.012&&q.dist<r.width/2+12;
+   const gap=sectorTraffic?Math.max(r.width/2+12,AIR[p.type].r+AIR[o.type].r+9):r.width/2+12;
+   const blocked=a=>a.f>=-.012&&a.f<=1.012&&a.dist<gap;
+   if(blocked(q))return true;
+   if(sectorTraffic){
+    const or=get(o.rwy), inbound=o.state==='taxiin',
+     track=inbound?o.taxiIn:o.state==='taxi'?(or.routes?markedRoute(o,or)?.queue:or.taxiMetric):null,
+     distance=inbound?o.taxiInDistance:o.q;
+    if(track&&Number.isFinite(distance))for(const lead of [32,64,96,128,160,192]){
+     const test={};path(test,track,Math.min(track.length,distance+lead));
+     if(blocked(runwayDistance(test,r)))return true;
+    }
+   }
+   return false;
   });
  }
  arrivalOccupancy(p,r,v){
@@ -876,7 +918,7 @@ class Sim{
  }
  reverseSlot(p,seconds,v=1){
   const r=get(p.rwy),end=seconds+this.arrivalOccupancy(p,r,v);
-  if(twoHalves()&&this.taxiBlocksRunway(p,r))return false;
+  if((twoHalves()||sectorTraffic)&&this.taxiBlocksRunway(p,r))return false;
   for(const o of this.air){
    if(o.id===p.id)continue;
    if(o.rwy===p.rwy){
@@ -950,6 +992,11 @@ class Sim{
   if(this.air.some(o=>o!==p&&o.rwy===p.rwy&&['aroundQueued','windHold'].includes(o.state)&&(o.landClearAt<p.landClearAt||(o.landClearAt===p.landClearAt&&o.id<p.id))))return;
   p.dir=this.direction;p.returnLeg=curve??{from,b:add(from,sc(dir,Math.min(86,leg*14))),c:add(entry,sc(axis(p,r),-64)),to:entry,alt:p.alt};
   p.returnSeconds=rejoin;this.set(p,'returning',leg);
+  if(sectorTraffic&&curve){
+   p.rate=C(curve.speed/34,SPEEDS[0],SPEEDS[2]);
+   p.speedMode=SPEEDS.reduce((n,v,i)=>Math.abs(v-p.rate)<Math.abs(SPEEDS[n]-p.rate)?i:n,1);
+   p.normalReturnSeconds=rejoin*curve.speed/34;curve.speed=34;
+  }
   if(curve)p.until=this.tick+Math.ceil(leg*FPS);
   if(clearanceRules){this.say(p,'승인합니다. 활주로 '+r.id+'로 착륙하세요.','radio','clear'+r.id);}
   return true;
@@ -988,6 +1035,7 @@ class Sim{
  turnaround(p,r,u){
   if(terminalRules&&serviceStates.indexOf(p.state)>=0&&p.state!=='boarding'){
    if(this.tick>=p.until){
+    if(sectorTraffic&&p.state==='unload')this.paxOff+=paxLoad(p,false);
     const next=serviceStates[serviceStates.indexOf(p.state)+1];this.set(p,next,gateService(p.type,next));
     if(next==='boarding'){if(trafficRules&&isFreighter(p))this.say(p,'화물 적재를 시작합니다.','radio');else this.say(p,'승객 탑승을 시작합니다.','radio','boarding');}
    }
@@ -995,6 +1043,7 @@ class Sim{
    if(this.tick>=p.until){this.set(p,'boarding',STAGE===1?10.5+AIR[p.type].r*.26:5.2+AIR[p.type].r*.25);this.say(p,'승객 탑승을 시작합니다.','radio','boarding');}
   }else if(p.state==='boarding'){
    if(this.tick>=p.until){
+    if(sectorTraffic)this.paxOn+=paxLoad(p,true);
     p.apronLink=yardLink(p,r);p.apronDistance=0;p.apronSince=this.tick;p.kind='out';p.waitAt=undefined;p.warned=false;p.debits=0;
     this.set(p,'apronTaxi');if(trafficRules&&isFreighter(p))this.say(p,'화물 적재를 마쳤습니다. 출발 대기선으로 이동합니다.','radio','taxiOut');else this.say(p,'탑승을 마쳤습니다. 출발 대기선으로 이동합니다.','radio','taxiOut');
    }
@@ -1043,6 +1092,11 @@ class Sim{
   }
  }
  crossingHeld(p,pose){
+  if(sectorTraffic&&this.air.some(o=>{
+   if(o===p||!qualified(o))return false;
+   const a=Math.hypot(o.x-p.x,o.y-p.y),b=Math.hypot(o.x-pose.x,o.y-pose.y);
+   return b+1e-7<a&&b<AIR[p.type].r+AIR[o.type].r+13;
+  }))return true;
   return RUNWAYS.some(r=>{
    const a=runwayDistance(p,r),b=runwayDistance(pose,r),size=r.width/2+(trafficRules?35:22);
    if(!trafficRules){
@@ -1070,7 +1124,7 @@ class Sim{
  }
  parkDeparture(p,r){
   [p.x,p.y]=r.apron;p.angle=markedRoute({dir:this.direction},r).queue.parts[0].angle;
-  this.set(p,'gateWait',3+(p.id%3)*.54);this.air.push(p);
+  this.set(p,'gateWait',3+(p.id%3)*.54);this.air.push(p);if(sectorTraffic)this.paxOn+=paxLoad(p,true);
   this.say(p,'계류장에서 출발을 준비합니다.','radio');
  }
  taxiConflict(p,pose){
@@ -1149,6 +1203,7 @@ class Sim{
   while(this.plan[this.next]?.when<=this.tick){
    const row=this.plan[this.next++],r=get(row.rwy),[x,y]=r.apron;
    const p={...row,rwy:r.id,dir:this.direction,routeDir:this.direction,x,y,alt:0,angle:r.taxiMetric.parts[0].angle};
+   if(sectorTraffic&&row.kind==='out'&&!gateNetwork())this.paxOn+=paxLoad(p,true);
    if(trafficRules&&STAGE===2)p.terminal=terminalFor(p);
    if(r.routes&&row.kind==='out'){
     if(r.westRoutes&&!trafficRules)p.terminal=row.rwy==='B'||row.id>1?2:1;
@@ -1194,7 +1249,8 @@ class Sim{
    p.prev=[p.x,p.y];
    if(p.state==='outer'||p.state==='requesting'){
     if(p.outerAt===undefined)p.outerAt=p.at;
-    const f=C((this.tick-p.outerAt)/((p.outer.seconds??9)*FPS));
+    if(sectorTraffic){p.rate=mov(p.rate,SPEEDS[p.speedMode],SPEED_RESPONSE/FPS);p.airSpeed=34*p.rate;p.outerDistance+=p.airSpeed/FPS;}
+    const f=C(sectorTraffic?p.outerDistance/p.outer.length:(this.tick-p.outerAt)/((p.outer.seconds??9)*FPS));
     [p.x,p.y]=[M(p.outer.from[0],p.outer.to[0],f),M(p.outer.from[1],p.outer.to[1],f)];p.alt=M(89,75,f);
     if(p.state==='outer'&&f>=.38){this.set(p,'requesting');this.say(p,'서광 타워, 착륙을 허가해 주세요.','radio','requestLand');}
     if(f>=1)this.startHold(p,'around');
@@ -1204,7 +1260,7 @@ class Sim{
      this.say(p,'계류장을 나와 이륙 대기선으로 이동합니다.','radio','taxiOut');
     }
    }else if(p.state==='approach'){
-    if(twoHalves()&&this.eta(p)<=5&&this.taxiBlocksRunway(p,r)){
+    if((twoHalves()||sectorTraffic)&&this.eta(p)<=5&&this.taxiBlocksRunway(p,r)){
      this.startHold(p,'aroundQueued');this.say(p,'유도로 기체가 아직 활주로를 지나고 있습니다. 잠시 뒤 다시 접근합니다.','radio','around');continue;
     }
     p.rate=mov(p.rate,SPEEDS[p.speedMode],SPEED_RESPONSE/FPS);p.travel=Math.max(0,p.travel-p.rate/FPS);
@@ -1288,7 +1344,7 @@ class Sim{
     }
     const proposed=mov(p.taxiInDistance,Math.max(p.taxiInDistance,safeEnd),64/FPS),next={},old=p.angle;
     path(next,p.taxiIn,proposed);
-    if(!((p.exit.freight||p.exit.apronExit)&&(this.crossingHeld(p,next)||this.taxiConflict(p,next)))){p.taxiInDistance=proposed;Object.assign(p,next);p.angle=angles(old,p.angle,4.2/FPS);}
+    if(!((p.exit.freight||p.exit.apronExit||sectorTraffic)&&(this.crossingHeld(p,next)||this.taxiConflict(p,next)))){p.taxiInDistance=proposed;Object.assign(p,next);p.angle=angles(old,p.angle,4.2/FPS);}
     if(p.taxiInDistance>=p.taxiIn.length-.001){
      this.credit(p,trafficRules&&isFreighter(p)?standName(p)+'에 도착했습니다.':'주기장에 도착했습니다. 하기를 시작합니다.');
      this.set(p,'unload',terminalRules?gateService(p.type,'unload'):STAGE===1?7.3+a.r*.22:3.8+a.r*.18);
@@ -1304,8 +1360,17 @@ class Sim{
    }else if(p.state==='returning'){
     const leg=p.returnLeg,prior=p.angle;
     if(leg.track){
-     const remaining=leg.track.length-leg.distance,stride=leg.speed/FPS;
-     if(remaining<=stride+1e-8){this.approach(p,p.returnSeconds,leg.to,Math.max(0,(stride-remaining)/leg.speed));this.say(p,'다시 최종 접근합니다.','radio','reapproach');}
+     if(sectorTraffic){
+      p.rate=mov(p.rate,SPEEDS[p.speedMode],SPEED_RESPONSE/FPS);p.airSpeed=leg.speed*p.rate;
+      p.until=this.tick+Math.ceil((leg.track.length-leg.distance)/p.airSpeed*FPS);p.returnSeconds=p.normalReturnSeconds/p.rate;
+     }
+     const speed=sectorTraffic?p.airSpeed:leg.speed,remaining=leg.track.length-leg.distance,stride=speed/FPS;
+     if(remaining<=stride+1e-8){
+      const rate=p.rate,mode=p.speedMode,carry=Math.max(0,(stride-remaining)/speed);
+      this.approach(p,sectorTraffic?p.normalReturnSeconds:p.returnSeconds,leg.to,sectorTraffic?carry*rate:carry);
+      if(sectorTraffic){p.rate=rate;p.speedMode=mode;p.airSpeed=speed;}
+      this.say(p,'다시 최종 접근합니다.','radio','reapproach');
+     }
      else{leg.distance+=stride;path(p,leg.track,leg.distance);p.angle=angles(prior,p.angle,3.8/FPS);p.alt=M(leg.alt,62,leg.distance/leg.track.length);}
     }else{
      cubic(p,leg.from,leg.b,leg.c,leg.to,u);p.angle=angles(prior,p.angle,3.8/FPS);p.alt=M(leg.alt,62,u);
@@ -1347,6 +1412,39 @@ class Sim{
    if(d<rr){this.done='crash';this.crash=[(a.x+b.x)/2,(a.y+b.y)/2];this.collisionRunways=[...new Set([a.rwy,b.rwy])];}
    if(d<rr*2.3)this.warnFor([a,b],2,crosses.some(c=>[c.a,c.b].includes(a.rwy)&&[c.a,c.b].includes(b.rwy)&&a.rwy!==b.rwy));
   }
+  this.airGap=null;
+  if(sectorTraffic){
+   const flying=this.air.filter(p=>p.state==='approach'||p.state==='returning');
+   const sample=(p,t)=>{
+    if(p.state==='returning'){
+     const leg=p.returnLeg,d=leg.distance+(p.airSpeed||leg.speed)*t;
+     if(d<leg.track.length){const q={};path(q,leg.track,d);return [q.x,q.y,M(leg.alt,62,d/leg.track.length)];}
+     const r=get(p.rwy),end=touch(p,r),f=(d-leg.track.length)/Math.max(1,hypot(sub(end,leg.to)));
+     return f>=1?null:[M(leg.to[0],end[0],f),M(leg.to[1],end[1],f),62*(1-f)**1.12];
+    }
+    const f=1-(p.travel-t*p.rate)/p.approachTime;if(f>=1)return null;
+    const r=get(p.rwy),entry=p.approachEntry??inEntry(p,r),end=touch(p,r);
+    return [M(entry[0],end[0],f),M(entry[1],end[1],f),62*(1-f)**1.12];
+   };
+   for(let i=0;i<flying.length;i++)for(let j=0;j<i;j++){
+    const a=flying[i],b=flying[j],dx=a.x-b.x,dy=a.y-b.y;
+    if(Math.abs(dx)>410||Math.abs(dy)>410)continue;
+    const rr=AIR[a.type].r+AIR[b.type].r;
+    if(Math.abs(a.alt-b.alt)<9&&Math.hypot(dx,dy)<rr*.72){
+     this.done='crash';this.crash=[(a.x+b.x)/2,(a.y+b.y)/2];this.airCollision=true;this.airGap=[a,b,0];this.warnFor([a,b],2);continue;
+    }
+    if(this.tick%6!==0&&Math.hypot(dx,dy)>rr*2)continue;
+    for(let t=0;t<=5;t+=.5){
+     const q=sample(a,t),r=sample(b,t);if(!q||!r||Math.abs(q[2]-r[2])>=12||Math.hypot(q[0]-r[0],q[1]-r[1])>=rr*1.8)continue;
+     if(!this.airGap||t<this.airGap[2])this.airGap=[a,b,t];this.warnFor([a,b],t<2?2:1);break;
+    }
+   }
+   // Preserve the five-second advisory between forecast updates.
+   if(this.airGap)this.lastAirGap={pair:this.airGap,tick:this.tick};
+   else if(this.tick%6!==0&&this.lastAirGap&&this.tick-this.lastAirGap.tick<6&&this.lastAirGap.pair.slice(0,2).every(p=>flying.includes(p))){
+    this.airGap=this.lastAirGap.pair;this.warnFor(this.airGap.slice(0,2),this.airGap[2]<2?2:1);
+   }
+  }
   for(const r of RUNWAYS){
    const active=surface.filter(p=>p.rwy===r.id),due=this.air.filter(p=>p.state==='approach'&&p.rwy===r.id).sort((a,b)=>this.eta(a)-this.eta(b));
    if(active.length&&due.length&&this.eta(due[0])<6)this.warnFor([active[0],due[0]],this.eta(due[0])<3?2:1);
@@ -1361,7 +1459,7 @@ class Sim{
   }
   if(this.risk>=2&&this.lastRisk!==2){
    if(this.tick-this.dangerAt>10*FPS){this.dangerAt=this.tick;this.satisfy(-6);}
-   this.say(surface[0]||this.air.find(p=>p.state==='approach')||{id:-1},this.crossingRisk?'교차점 충돌 경보!':'트래픽 경보! 간격 주의!','warn','warning');
+   this.say(surface[0]||this.air.find(p=>p.state==='approach')||{id:-1},this.airGap?'공중 항공기 간격 주의!':this.crossingRisk?'교차점 충돌 경보!':'트래픽 경보! 간격 주의!','warn','warning');
   }
   if(this.done==='crash')this.satisfy(-18);
   this.lastRisk=this.risk;
@@ -1378,7 +1476,7 @@ function replay(week,log){
  }
  while(!sim.done)sim.advance();return sim;
 }
-function configureRules(revision){thresholdRules=revision>=2;clearanceRules=revision>=3;terminalRules=revision>=4;smoothApproach=revision>=5;trafficRules=revision>=6;cargoDockRules=revision>=7;junctionRules=revision>=8;finalExpansion=revision>=9;finalGates=revision>=10;timingTraffic=revision>=11;splitShifts=revision>=12;}
+function configureRules(revision){thresholdRules=revision>=2;clearanceRules=revision>=3;terminalRules=revision>=4;smoothApproach=revision>=5;trafficRules=revision>=6;cargoDockRules=revision>=7;junctionRules=revision>=8;finalExpansion=revision>=9;finalGates=revision>=10;timingTraffic=revision>=11;splitShifts=revision>=12;sectorTraffic=revision>=13;}
 function nickname(v){
  if(typeof v!=='string')return null;
  const s=v.normalize('NFKC').trim();if(!/^(?:[가-힣A-Za-z0-9]){2,10}$/.test(s)||/^[0-9]+$/.test(s))return null;
@@ -1832,7 +1930,7 @@ function render(canvas,sim,selected=0,radio=new Map(),terrain=null){
  }
  landingGuides(c,sim,selected);finalSignal(c,sim);
  const traffic=(sim?.air??[]).filter(displayable);
- const ratio=W/(canvas.clientWidth||canvas.width),hudArea=sim&&STAGE<4?[0,0,Math.min(155*ratio,W*.40)+12,Math.min(88*ratio,H*.34)]:null;
+ const ratio=W/(canvas.clientWidth||canvas.width),hudArea=sim&&STAGE<4&&!sectorTraffic?[0,0,Math.min(155*ratio,W*.40)+12,Math.min(88*ratio,H*.34)]:null;
  const occupied=hudArea?[hudArea]:[];
  const clear=b=>!occupied.some(([ox,oy,ow,oh])=>b[0]<ox+ow&&b[0]+b[2]>ox&&b[1]<oy+oh&&b[1]+b[3]>oy);
  for(const p of traffic){
@@ -1899,7 +1997,7 @@ async function rankRequest(action,body,wait=6000,version=campaignVersion){
   return await r.json();
  }finally{clearTimeout(timer);}
 }
-const recordKey=(version=campaignVersion)=>'sta-aerodrome-stage'+STAGE+(publicRelease&&!practice?'-public-v'+version:(twoHalves()?'-practice-v6':'-practice-v3'));
+const recordKey=(version=campaignVersion)=>'sta-aerodrome-stage'+STAGE+(publicRelease&&!practice?'-public-v'+version:(sectorTraffic?'-practice-v7':twoHalves()?'-practice-v6':'-practice-v3'));
 let sim=null,which='cover',previousView='title',selected=0,raf=0,last=0,lag=0,paused=false,muted=false,actx,flightsSignature='',before=new Map(),hudLast=0,lastSatis=null,satisUntil=0,satisPraiseUntil=0;
 const radio=new Map();const time=v=>Math.floor(v/60)+':'+String(v%60).padStart(2,'0');
 const weekLabel=w=>w.replace('-W','년 ')+(publicRelease?'주차':'주차 · 검수판');
@@ -1907,21 +2005,21 @@ const lerp=(x,y,u)=>x+(y-x)*u;
 let terrain=null;
 const mapsReady=new Map();
 const mapNames=['강변 공항','교차 활주로','복합 공항','창이국제공항','인천국제공항'];
-const intros=['착륙 요청이 오면 편명을 눌러 A 활주로를 지정하세요. 허가하지 않으면 상공에서 선회해요.','착륙 요청마다 A·B 중 활주로를 지정하세요. 혼잡하면 상공에서 선회합니다.','A·C 평행 활주로, B 교차 활주로, 남동쪽 D 활주로의 교통을 관제하세요.','두 평행 활주로를 가로지르는 세 번째 활주로. 두 교차점을 동시에 살피세요.','두 활주로에서 몰려드는 항공편을 3분 동안 안전하게 처리하세요.'];
+const intros=['사방에서 오는 항공기의 속도를 조절하고 A 활주로를 배정하세요. 착륙과 이륙이 겹치면 감속하거나 복행할 수 있어요.','착륙 요청마다 A·B 중 활주로를 지정하세요. 혼잡하면 상공에서 선회합니다.','A·C 평행 활주로, B 교차 활주로, 남동쪽 D 활주로의 교통을 관제하세요.','두 평행 활주로를 가로지르는 세 번째 활주로. 두 교차점을 동시에 살피세요.','다양한 방향에서 접근하는 항공편을 여러 활주로에 분산해 보세요.'];
 const params=new URLSearchParams(location.search),practice=/^[1-5]$/.test(params.get('practice')??'')||!publicRelease&&[2,3,4,5].includes(Number(params.get('stage')));
-const latestCampaignVersion=6;let campaignVersion=latestCampaignVersion;
+const latestCampaignVersion=7;let campaignVersion=latestCampaignVersion;
 const campaignKey=(version=campaignVersion)=>publicRelease?'sta-aerodrome-campaign-public-v'+version:'sta-aerodrome-campaign-v1';
 const campaign={stage:1,score:0,clear:0,week:null,token:null,logs:[]};
 if(!practice){try{let old=JSON.parse(localStorage.getItem(campaignKey()));
  if(!old&&publicRelease){
-  const legacy=JSON.parse(localStorage.getItem(campaignKey(5)));
-  if(legacy?.week===weekKey()&&legacy.stage>1&&legacy.stage<=5){old=legacy;campaignVersion=5;}
+  for(const v of [6,5]){const legacy=JSON.parse(localStorage.getItem(campaignKey(v)));
+   if(legacy?.week===weekKey()&&legacy.stage>1&&legacy.stage<=5){old=legacy;campaignVersion=v;break;}}
  }
  if(old?.week===weekKey()&&Number.isInteger(old.stage)&&old.stage>=1&&old.stage<=5){campaign.stage=old.stage;campaign.score=Math.max(0,Number(old.score)||0);campaign.clear=Math.max(0,Number(old.clear)||0);campaign.week=typeof old.week==='string'?old.week:null;campaign.token=typeof old.token==='string'?old.token:null;campaign.thresholdRules=old.thresholdRules;campaign.taxiRevision=old.taxiRevision;campaign.legacyStages=old.legacyStages;campaign.previousRevision=old.previousRevision;campaign.stageModes=old.stageModes;campaign.logs=Array.isArray(old.logs)&&old.logs.length===old.stage-1?old.logs:[];}}catch{}}
 // Keep verification compatible with a campaign that already finished old Stage 2.
 const priorRules=campaign.taxiRevision??(campaign.thresholdRules===false?1:campaign.thresholdRules===true?2:campaign.stage>2?1:2);
 campaign.stageModes=Array.from({length:campaign.stage-1},(_,i)=>campaign.stageModes?.[i]??(i<(campaign.legacyStages??0)?(campaign.previousRevision??1):priorRules));
-campaign.taxiRevision=campaignVersion===5?11:12;configureRules(campaign.taxiRevision);
+campaign.taxiRevision=campaignVersion+6;configureRules(campaign.taxiRevision);
 if(!practice)configureStage(campaign.stage);else configureStage(STAGE);
 let stageTimer=0,secondsToGo=0,nextPending=false;
 function cacheMap(stage){
@@ -1947,14 +2045,14 @@ function describeStage(){
  $('stageSubtitle').textContent=intros[STAGE-1]+(twoHalves()?' 전반 3분과 후반 3분이 이어집니다.':'');
  $('stageName').textContent=(STAGE===5?'FINAL STAGE':'STAGE '+STAGE)+' · '+mapNames[STAGE-1];
  $('stageSwitch').textContent=STAGE+' / 5 · '+mapNames[STAGE-1];
- $('newCampaign').hidden=practice||STAGE===1;$('newCampaign').textContent=campaignVersion===5?'새 6분 규칙으로 1번부터':'1번 공항부터';
+ $('newCampaign').hidden=practice||STAGE===1;$('newCampaign').textContent=campaignVersion<7?'새 다방향 규칙으로 1번부터':'1번 공항부터';
 }
 describeStage();
 $('week').textContent=weekLabel(weekKey());
 function view(next){which=next;
- const ops=$('windHud'),home=STAGE>=4?$('compactOps'):$('field');
+ const ops=$('windHud'),home=sectorTraffic||STAGE>=4?$('compactOps'):$('field');
  if(ops.parentNode!==home)home.append(ops);
- ops.hidden=next!=='play';if(next!=='play')$('halfNotice').hidden=true;$('stageSwitch').hidden=next!=='title'&&next!=='play';$('shell').dataset.view=next;for(const x of ids)$(x).hidden=x!==next&&!(x==='controls'&&next==='play');$('field').hidden=next==='cover'||next==='board'||next==='results';if(next==='title')activateMap();}
+ $('paxHud').hidden=next!=='play'||!sectorTraffic;ops.hidden=next!=='play';if(next!=='play')$('halfNotice').hidden=true;$('stageSwitch').hidden=next!=='title'&&next!=='play';$('shell').dataset.view=next;for(const x of ids)$(x).hidden=x!==next&&!(x==='controls'&&next==='play');$('field').hidden=next==='cover'||next==='board'||next==='results';if(next==='title')activateMap();}
 function beep(kind){
  if(muted||!actx||actx.state!=='running')return;
  const t=actx.currentTime,o=actx.createOscillator(),v=actx.createGain();o.type=kind==='warn'?'triangle':'sine';
@@ -2154,20 +2252,22 @@ function actions(){
  if(p&&serviceStates.includes(p.state))$('hint').textContent+=' · '+Math.ceil(sim.eta(p))+'초';
  if(p&&(inbound||p.state==='hold'||p.state==='lined')) $('hint').textContent+=' · '+(dep?'이륙 활주 ':'접지 후 점유 ')+'약 '+Math.ceil(runwaySeconds(p))+'초';
  const takeReady=dep&&['hold','lined'].includes(p.state);
- const accessBusy=p?.state==='hold'&&hasThreshold({...p,dir:sim.direction},get(p.rwy))&&sim.thresholdBusy(p);
+ const accessBusy=!!p&&((p.state==='hold'&&hasThreshold({...p,dir:sim.direction},get(p.rwy))&&sim.thresholdBusy(p))||(sectorTraffic&&takeReady&&sim.taxiBlocksRunway(p,get(p.rwy))));
  if(accessBusy)$('hint').textContent='앞 기체가 출발 유도로를 비울 때까지 대기하세요.';
- const cue=timingCue(sim,p),tag=$('gapCue');
+ const cue=sectorTraffic&&p&&sim.airGap?.slice(0,2).includes(p)?['conflict','공중 접근 경보 · 감속하거나 복행해 간격을 벌리세요']:timingCue(sim,p),tag=$('gapCue');
  tag.hidden=!cue;if(cue){tag.dataset.level=cue[0];tag.textContent=cue[1];}
- $('take').hidden=!takeReady;$('wait').hidden=!takeReady;$('lineup').hidden=!(dep&&p.state==='hold');$('around').hidden=!inbound;
+ const speedable=inbound||(sectorTraffic&&p&&airSpeedStates.includes(p.state)),canTurn=inbound||(sectorTraffic&&p?.state==='returning');
+ if(sectorTraffic&&p?.kind==='in'&&p.sector!=null&&airSpeedStates.includes(p.state))$('hint').textContent+=' · '+sectorNames[p.sector]+' 진입 · '+(['감속','보통','가속'][p.speedMode]||'보통');
+ $('take').hidden=!takeReady;$('wait').hidden=!takeReady;$('lineup').hidden=!(dep&&p.state==='hold');$('around').hidden=!canTurn;
  $('take').disabled=paused||!takeReady||accessBusy;$('lineup').disabled=paused||p?.state!=='hold'||accessBusy;$('wait').disabled=paused||!takeReady;
- $('around').disabled=paused||!inbound||committed;$('around').textContent=committed?'착륙 확정':'↻ 복행';
+ $('around').disabled=paused||!canTurn||committed;$('around').textContent=committed?'착륙 확정':'↻ 복행';
  for(const id of FINAL_KEYS){
   const b=$('land'+id),allowed=RUNWAYS.some(r=>r.id===id)&&!(STAGE===4&&id==='C'&&p&&AIR[p.type].grade==='점보');
   b.hidden=!clearanceRules||!p||p.kind!=='in'||!clearanceStates.includes(p.state)||!allowed;
   b.disabled=paused||(p?.rwy===id&&p?.cleared);b.textContent=id+(p?.rwy===id&&p?.cleared?' 배정됨':' 착륙 허가');
  }
  $('landClear').hidden=clearanceRules||!actualWait&&!awaiting;$('landClear').disabled=paused||!actualWait;$('landClear').textContent=awaiting?'착륙 허가됨':'착륙 허가';
- ['slow','normal','fast'].forEach((name,i)=>{const b=$(name);b.hidden=!inbound;b.disabled=paused||!inbound||committed||p.speedMode===i;b.setAttribute('aria-pressed',String(inbound&&p.speedMode===i));});
+ ['slow','normal','fast'].forEach((name,i)=>{const b=$(name);b.hidden=!speedable;b.disabled=paused||!speedable||committed||p.speedMode===i;b.setAttribute('aria-pressed',String(!!speedable&&p.speedMode===i));});
  const flights=sim?.air.filter(visible)??[],signature=flights.map(a=>a.id+':'+a.state+':'+a.rwy).join(',')+'|'+selected;
  if(signature!==flightsSignature){
   flightsSignature=signature;const list=$('flights'),oldScroll=list.scrollTop,focus=document.activeElement?.dataset?.flight;
@@ -2188,7 +2288,7 @@ function opsHud(){
  if(lastSatis!==null&&lastSatis!==s&&(s<lastSatis||sim.tick>satisPraiseUntil))satisfactionNote((s>lastSatis?'칭찬 +':'만족도 −')+Math.abs(s-lastSatis),s<lastSatis);
  lastSatis=s;if(sim.tick>satisUntil)$('satisNote').hidden=true;
 }
-function hud(){opsHud();
+function hud(){opsHud();if(sectorTraffic){$('paxOff').textContent=sim.paxOff.toLocaleString();$('paxOn').textContent=sim.paxOn.toLocaleString();$('paxTotal').textContent=(sim.paxOff+sim.paxOn).toLocaleString();}
  const second=twoHalves()&&sim.tick>=HALF, end=twoHalves()&&!second?HALF:sim.end;
  $('timeLabel').textContent=twoHalves()?(second?'후반 남은 시간':'전반 남은 시간'):'남은 시간';
  $('halfNotice').hidden=!(second&&sim.tick<HALF+FPS*5);
@@ -2196,7 +2296,7 @@ function hud(){opsHud();
  const untilLanding=p=>sim.eta(p)+(p.state==='returning'?p.returnSeconds:0);
  const nearest=sim.air.filter(p=>p.state==='approach'||clearanceRules&&p.state==='returning').sort((a,b)=>untilLanding(a)-untilLanding(b))[0];
  $('eta').textContent=nearest?nearest.rwy+' '+Math.ceil(untilLanding(nearest))+'초':'—';$('risk').hidden=!sim.risk;
- const active=Array.from(sim.riskRunways||[]);$('risk').textContent=sim.crossingRisk?'⚠ 교차 활주로 · 간격 주의':sim.risk>=2?'⚠ '+(active.length?active.join('·')+' 활주로 · ':'')+'위험 접근':'⚠ 활주로 점유 · 간격 확인';
+ const active=Array.from(sim.riskRunways||[]);$('risk').textContent=sim.airGap?'⚠ 공중 접근 · 간격 주의':sim.crossingRisk?'⚠ 교차 활주로 · 간격 주의':sim.risk>=2?'⚠ '+(active.length?active.join('·')+' 활주로 · ':'')+'위험 접근':'⚠ 활주로 점유 · 간격 확인';
  const occupied=new Set(sim.air.filter(p=>['lineup','backtrack','turning','lined','take','land'].includes(p.state)).map(p=>p.rwy));
  $('runwayState').textContent=finalExpansion&&STAGE===5?(sim.wind==='pending'?(finalGates?'A–J 전환 대기':'A–H 전환 대기'):'개방 '+(RUNWAYS.length-occupied.size)+' / '+RUNWAYS.length+(occupied.size?' · 점유 '+[...occupied].join('·'):'')):RUNWAYS.map(r=>r.id+(occupied.has(r.id)?' 점유':sim.wind==='pending'?' 전환 대기':' 개방')).join(' / ');
 }
@@ -2272,10 +2372,10 @@ function finish(){
  $('publishScore').hidden=!pendingShare;$('nickname').value='';$('nickname').disabled=false;$('publishScore').querySelector?.('button')?.removeAttribute?.('disabled');$('publishStatus').textContent='';
  if(finale&&publicRelease){try{const best=JSON.parse(localStorage.getItem('sta-campaign-best-v'+campaignVersion)||'{}');best[sim.week]=Math.max(best[sim.week]||0,campaign.score);localStorage.setItem('sta-campaign-best-v'+campaignVersion,JSON.stringify(best));}catch{}}
  view('results');
- $('outcome').textContent=finale?'5개 공항 무사고 관제 완료!':success?(twoHalves()?'전·후반 6분 무사고 관제 완료!':'3분 무사고 관제 완료!'):'활주로 접촉으로 관제 종료';
+ $('outcome').textContent=finale?'5개 공항 무사고 관제 완료!':success?(twoHalves()?'전·후반 6분 무사고 관제 완료!':'3분 무사고 관제 완료!'):sim.airCollision?'공중 접촉으로 관제 종료':'활주로 접촉으로 관제 종료';
  $('totals').textContent=(finale?campaign.score:sim.score).toLocaleString()+'점 · 안전 처리 '+(finale?campaign.clear:sim.clear)+'대';
  $('satisResult').textContent='최종 고객 만족도 '+Math.round(sim.satisfaction??75)+'%';
- $('summary').textContent='이번 공항 '+sim.clear+'대 처리 · 지연 −'+sim.penalty+'점 · 승객 불만 '+sim.complaints+'건'+(success?' · 무사고 +500점':'');
+ $('summary').textContent='이번 공항 '+sim.clear+'대 처리 · 지연 −'+sim.penalty+'점 · 승객 불만 '+sim.complaints+'건'+(success?' · 무사고 +500점':'')+(sectorTraffic?' · 공항 이용 '+(sim.paxOn+sim.paxOff).toLocaleString()+'명':'');
  $('status').textContent=publicRelease?(finale?(pendingShare?'원하면 별명으로 이번 주 누적 순위에 등록할 수 있어요.':'이번 누적 점수는 이 기기에만 저장됩니다.'):'모든 공항을 완료하면 누적 점수를 순위에 올릴 수 있어요.'):(saved?'검수판 기록은 이 기기에만 저장됩니다.':'이 브라우저에는 기록을 저장하지 못했어요.');
  $('nextStage').hidden=!step;$('nextHint').hidden=!step;$('retry').hidden=step||finale;
  if(step)queueNext();
@@ -2293,8 +2393,8 @@ $('publishScore').onsubmit=async e=>{
 let boardSerial=0,boardVersion=latestCampaignVersion;
 async function board(version=campaignVersion){
  if(which!=='board'){previousView=which;view('board');}boardVersion=version;
- $('archiveBoard').hidden=!publicRelease;$('archiveBoard').textContent=({6:'이전 3분 순위',5:'더 이전 순위',4:'더 이전 순위',3:'초기 버전 순위',2:'현재 버전 순위'})[boardVersion];
- $('boardTitle').textContent=({6:'이번 주 누적 순위 · 전·후반 관제',5:'이전 순위 · 공항별 3분',4:'이전 버전 순위 · 강변 공항 개선판',3:'풍향 업데이트 버전 순위',2:'초기 버전 순위'})[boardVersion];const w=sim?.week??weekKey(),v=records(boardVersion)[w];$('boardWeek').textContent=weekLabel(w);
+ $('archiveBoard').hidden=!publicRelease;$('archiveBoard').textContent=({7:'이전 6분 순위',6:'이전 3분 순위',5:'더 이전 순위',4:'더 이전 순위',3:'초기 버전 순위',2:'현재 버전 순위'})[boardVersion];
+ $('boardTitle').textContent=({7:'이번 주 누적 순위 · 다방향 관제',6:'이전 순위 · 전·후반 관제',5:'이전 순위 · 공항별 3분',4:'이전 버전 순위 · 강변 공항 개선판',3:'풍향 업데이트 버전 순위',2:'초기 버전 순위'})[boardVersion];const w=sim?.week??weekKey(),v=records(boardVersion)[w];$('boardWeek').textContent=weekLabel(w);
  const out=$('publicBoard'),status=$('rankStatus');out.textContent='';
  let localBest=null;try{localBest=JSON.parse(localStorage.getItem('sta-campaign-best-v'+boardVersion)||'{}')[w]??null;}catch{}
  $('boardStatus').textContent=localBest!=null?'이 기기의 누적 최고 '+localBest.toLocaleString()+'점':v!=null?'이 공항의 기기 최고 '+v.toLocaleString()+'점':'이 기기에는 아직 기록이 없어요.';
@@ -2309,12 +2409,12 @@ async function board(version=campaignVersion){
 }
 function backToTitle(restart=false){
  stopTransition();stopVoice();sim=null;terrain=null;selected=0;radio.clear();before.clear();
- if(restart&&!practice){try{localStorage.removeItem(campaignKey());}catch{}campaignVersion=latestCampaignVersion;configureRules(12);Object.assign(campaign,{stage:1,score:0,clear:0,week:null,token:null,logs:[],stageModes:[],thresholdRules:true,taxiRevision:12,legacyStages:0,previousRevision:undefined});saveCampaign();}
+ if(restart&&!practice){try{localStorage.removeItem(campaignKey());}catch{}campaignVersion=latestCampaignVersion;configureRules(13);Object.assign(campaign,{stage:1,score:0,clear:0,week:null,token:null,logs:[],stageModes:[],thresholdRules:true,taxiRevision:13,legacyStages:0,previousRevision:undefined});saveCampaign();}
  if(!practice)configureStage(campaign.stage);
  describeStage();view('title');resize();
 }
 $('start').onclick=start;$('retry').onclick=start;$('home').onclick=()=>backToTitle(campaign.stage===1&&STAGE===5);$('newCampaign').onclick=()=>backToTitle(true);
-$('nextStage').onclick=advanceStage;$('resultBoard').onclick=()=>board();$('openBoard').onclick=()=>board();$('archiveBoard').onclick=()=>board(({6:5,5:4,4:3,3:2,2:6})[boardVersion]);
+$('nextStage').onclick=advanceStage;$('resultBoard').onclick=()=>board();$('openBoard').onclick=()=>board();$('archiveBoard').onclick=()=>board(({7:6,6:5,5:4,4:3,3:2,2:7})[boardVersion]);
 $('closeBoard').onclick=()=>{view(previousView);if(previousView==='title')resize();};
 view(new URLSearchParams(location.search).get('menu')==='1'?'title':'cover');resize();
 })();
