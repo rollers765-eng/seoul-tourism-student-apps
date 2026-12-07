@@ -8770,10 +8770,14 @@ function formatMarketYAxisLabel(amount, compact) {
 
     const adminClassTabs = document.getElementById('admin-class-tabs');
     if (adminClassTabs) {
-      adminClassTabs.addEventListener('click', (e) => {
+      adminClassTabs.addEventListener('click', async (e) => {
         const btn = e.target.closest('.class-btn');
         if (!btn || !btn.dataset.class) return;
-        loadAdminState(btn.dataset.class);
+        const res = await loadAdminState(btn.dataset.class);
+        // 반을 바꾸면 전광판은 그 반 데이터로 한 번만 다시 불러온다(이후에는 갱신 버튼으로만).
+        if (res && state.view === 'admin' && state.adminTab === 'market') {
+          loadMarket();
+        }
       });
     }
 
