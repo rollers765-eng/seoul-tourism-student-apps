@@ -4063,7 +4063,8 @@ body.invest-overlay-open {
               </span>
             </div>
             <div class="market-controls">
-              <span id="market-updated" class="market-updated" aria-live="polite">4초마다 자동 갱신 · 방금 전</span>
+              <span id="market-updated" class="market-updated" aria-live="polite">수동 갱신 · 아직 갱신 전</span>
+              <button type="button" id="market-refresh-btn" class="btn-secondary" title="최신 시장 데이터를 불러옵니다">🔄 갱신</button>
               <button type="button" id="market-fullscreen" class="btn-secondary">⛶ 전체화면</button>
             </div>
           </div>
@@ -4086,7 +4087,7 @@ body.invest-overlay-open {
           </div>
         </div>
 
-        <p class="market-footnote">3~5초마다 자동으로 새로 그립니다. 학생에게는 이름·학번이 보이지 않습니다.</p>
+        <p class="market-footnote">🔄 갱신 버튼을 눌렀을 때만 새로 그립니다. 학생에게는 이름·학번이 보이지 않습니다.</p>
       </div>
     </div>
   </div>
@@ -4152,7 +4153,6 @@ body.invest-overlay-open {
     RPC_TIMEOUT_MS: 8000,
     POLL_FOREGROUND_MS: 5000,
     POLL_BACKGROUND_MS: 30000,
-    MARKET_POLL_MS: 4000,
     DEMO_PINS: ['11345', '2026'],
     STORAGE_KEYS: {
       LAST_CLASS: 'invest.lastClass',
@@ -7335,6 +7335,7 @@ function renderFundingBar() {
     marketLive: document.getElementById('market-live'),
     marketLiveText: document.getElementById('market-live-text'),
     marketUpdated: document.getElementById('market-updated'),
+    marketRefreshBtn: document.getElementById('market-refresh-btn'),
     marketFullscreen: document.getElementById('market-fullscreen'),
     marketChart: document.getElementById('market-chart'),
     marketEmpty: document.getElementById('market-empty'),
@@ -8014,7 +8015,6 @@ function renderFundingBar() {
       scheduleParticipationPolling();
     } else if (target === 'market') {
       loadMarket();
-      scheduleMarketPolling();
     }
   }
 
@@ -8579,8 +8579,26 @@ function formatMarketYAxisLabel(amount, compact) {
     ctx.restore();
   }
 
+  let marketLoading = false;
+
+  function formatMarketUpdatedAt(date = new Date()) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `수동 갱신 · ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+  }
+
   async function loadMarket() {
     if (!state.adminClass || !state.adminPin) return;
+    if (marketLoading) return;
+
+    marketLoading = true;
+    const refreshBtn = dom.marketRefreshBtn;
+    const refreshLabel = refreshBtn ? refreshBtn.textContent : '';
+    const startedAt = Date.now();
+    if (refreshBtn) {
+      refreshBtn.disabled = true;
+      refreshBtn.setAttribute('aria-busy', 'true');
+      refreshBtn.textContent = '⏳ 갱신 중...';
+    }
 
     try {
       const res = await callRpc('invest_admin_market', {
@@ -8611,7 +8629,7 @@ function formatMarketYAxisLabel(amount, compact) {
       }
 
       if (dom.marketUpdated) {
-        dom.marketUpdated.textContent = '4초마다 자동 갱신 · 방금 전';
+        dom.marketUpdated.textContent = formatMarketUpdatedAt();
       }
 
       renderMarketLegend();
@@ -8619,33 +8637,19 @@ function formatMarketYAxisLabel(amount, compact) {
       drawMarketChart();
     } catch (err) {
       console.error('[Market] loadMarket 실패:', err);
-    }
-  }
-
-  function scheduleMarketPolling() {
-    if (state.marketTimer) {
-      clearTimeout(state.marketTimer);
-      state.marketTimer = null;
-    }
-
-    const pane = document.getElementById('admin-pane-market');
-    const isMarketTabActive = pane ? !pane.hidden && pane.classList.contains('is-active') !== false : true;
-    const isLoggedIn = Boolean(state.adminClass && state.adminPin);
-
-    if (!isLoggedIn || document.hidden || !isMarketTabActive) {
-      return;
-    }
-
-    state.marketTimer = setTimeout(async () => {
-      state.marketTimer = null;
-      const currentPane = document.getElementById('admin-pane-market');
-      const stillActive = currentPane ? !currentPane.hidden : true;
-      if (!state.adminClass || !state.adminPin || document.hidden || !stillActive) {
-        return;
+    } finally {
+      // 짧은 요청에서도 '갱신 중...' 표시가 눈에 보이도록 최소 시간을 둔다.
+      const elapsed = Date.now() - startedAt;
+      if (elapsed < 450) {
+        await new Promise((resolve) => setTimeout(resolve, 450 - elapsed));
       }
-      await loadMarket();
-      scheduleMarketPolling();
-    }, CONFIG.MARKET_POLL_MS);
+      marketLoading = false;
+      if (refreshBtn) {
+        refreshBtn.disabled = false;
+        refreshBtn.removeAttribute('aria-busy');
+        refreshBtn.textContent = refreshLabel;
+      }
+    }
   }
 
   function bindMarketEvents() {
@@ -8657,6 +8661,12 @@ function formatMarketYAxisLabel(amount, compact) {
         drawMarketChart();
       });
       marketResizeObserver.observe(dom.marketChart.parentElement);
+    }
+
+    if (dom.marketRefreshBtn) {
+      dom.marketRefreshBtn.addEventListener('click', () => {
+        loadMarket();
+      });
     }
 
     if (dom.marketFullscreen) {
@@ -8842,7 +8852,6 @@ function formatMarketYAxisLabel(amount, compact) {
           scheduleParticipationPolling();
         } else if (state.adminTab === 'market') {
           loadMarket();
-          scheduleMarketPolling();
         }
       }
     });
@@ -8880,7 +8889,6 @@ function formatMarketYAxisLabel(amount, compact) {
           scheduleParticipationPolling();
         } else if (activeTab === 'market') {
           loadMarket();
-          scheduleMarketPolling();
         }
       }
     }
