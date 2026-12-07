@@ -41,12 +41,17 @@
     } catch (_) {}
   }
 
-  function isSupabaseConfigured() {
+  function hasSupabaseConfig() {
     return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
   }
 
+  function isSupabaseConfigured() {
+    // 점수 제출과 전체 순위 화면은 정식 게시 주소에서만 사용한다.
+    return window.location.hostname === 'rollers765-eng.github.io' && hasSupabaseConfig();
+  }
+
   async function callSupabaseRpc(fnName, payload) {
-    if (!isSupabaseConfigured()) return null;
+    if (!hasSupabaseConfig()) return null;
     try {
       const res = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/rpc/${fnName}`, {
         method: 'POST',
@@ -108,7 +113,8 @@
     store.records = list.slice(0, MAX_LOCAL_RECORDS);
     writeStore(store);
 
-    if (isSupabaseConfigured() && cleanRecord.score > 0) {
+    // 별명을 정하지 않은 게스트 기록은 내 기기에만 보관한다.
+    if (isSupabaseConfigured() && cleanRecord.score > 0 && cleanRecord.nickname !== '게스트') {
       callSupabaseRpc('blast2_submit', {
         p_nickname: cleanRecord.nickname,
         p_dept: cleanRecord.dept,
@@ -150,6 +156,34 @@
       return (b.maxCombo || 0) - (a.maxCombo || 0);
     });
     return records.slice(0, 20);
+  }
+
+  async function renderOpeningTop3() {
+    const listEl = document.getElementById('opening-top3');
+    if (!listEl) return;
+
+    let rows = null;
+    if (hasSupabaseConfig()) {
+      rows = await callSupabaseRpc('blast2_leaderboard', { p_limit: 3 });
+    }
+    if (!Array.isArray(rows) || rows.length === 0) rows = getLocalTopRecords();
+    rows = rows.slice().sort((a, b) => {
+      if (Number(b.score || 0) !== Number(a.score || 0)) return Number(b.score || 0) - Number(a.score || 0);
+      return Number(b.max_combo || b.maxCombo || 0) - Number(a.max_combo || a.maxCombo || 0);
+    }).slice(0, 3);
+
+    if (rows.length === 0) {
+      listEl.innerHTML = '<li class="opening-rank-empty">아직 기록이 없어요. 첫 TOP 3에 도전해 보세요!</li>';
+      return;
+    }
+
+    const medals = ['🥇', '🥈', '🥉'];
+    listEl.innerHTML = rows.map((item, index) => `
+      <li class="opening-rank-row${index === 0 ? ' is-first' : ''}">
+        <span class="opening-rank-medal" aria-label="${index + 1}위">${medals[index]}</span>
+        <span class="opening-rank-name">${escapeHtml(item.nickname || '플레이어')}</span>
+        <strong class="opening-rank-score">${Number(item.score || 0).toLocaleString()}</strong>
+      </li>`).join('');
   }
 
   function renderRankRows(rows, myNickname, modeNotice) {
@@ -333,7 +367,7 @@
     ctx.font = `900 24px ${fontFamily}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('서광오락실 #6 블라스트2', W / 2, 105);
+    ctx.fillText('서광오락실 #6 Blast 2', W / 2, 105);
 
     // 타이틀
     ctx.save();
@@ -341,7 +375,7 @@
     ctx.font = `900 44px ${fontFamily}`;
     ctx.shadowColor = 'rgba(34, 230, 255, 0.65)';
     ctx.shadowBlur = 18;
-    ctx.fillText('BLOCK BLAST RECORD', W / 2, 192);
+    ctx.fillText('BLOCK BLAST 2 RECORD', W / 2, 192);
     ctx.restore();
 
     // 장식용 젤리 블록 6개
@@ -430,13 +464,13 @@
 
     ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
     ctx.font = `700 20px ${fontFamily}`;
-    ctx.fillText('자산모아블록모아 블라스트2 · 도전해 봐!', W / 2, 916);
+    ctx.fillText('자산모아블록모아 Blast 2 · 도전해 봐!', W / 2, 916);
   }
 
   function getShareText(record) {
     const score = Number(record.score || 0).toLocaleString();
     const combo = Number(record.maxCombo || 0);
-    return `🎮 서광오락실 블라스트2에서 ${score}점(🔥${combo}콤보) 달성! 도전해 봐!`;
+    return `🎮 서광오락실 Blast 2에서 ${score}점(🔥${combo}콤보) 달성! 도전해 봐!`;
   }
 
   function setShareFeedback(msg) {
@@ -546,12 +580,12 @@
             if (blob) {
               const file = new File([blob], 'blast2-record.png', { type: 'image/png' });
               if (navigator.canShare({ files: [file] })) {
-                await navigator.share({ title: '서광오락실 블라스트2', text, files: [file] });
+                await navigator.share({ title: '서광오락실 Blast 2', text, files: [file] });
                 return;
               }
             }
           }
-          await navigator.share({ title: '서광오락실 블라스트2', text });
+          await navigator.share({ title: '서광오락실 Blast 2', text });
         } catch (_) {
           // 사용자가 공유 취소한 경우 조용히 무시
         }
@@ -569,6 +603,7 @@
     validateNickname,
     submitScore,
     renderLeaderboard,
+    renderOpeningTop3,
     prepareShareCard,
   };
 })();

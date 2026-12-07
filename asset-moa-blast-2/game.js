@@ -3,38 +3,46 @@
   'use strict';
 
   const GRID_SIZE = 8;
+  const TOTAL_ROUNDS = 30;
+  const LINES_PER_ROUND = 2;
+  const MOA_ROUND_MAP = ['0011100', '0111110', '1111111', '1101011', '1111111', '0011100'];
   const STORAGE_KEY = 'blast2.board.v1';
   const COLORS = ['c-cyan', 'c-coral', 'c-gold', 'c-sky', 'c-mint', 'c-purple'];
   const COLOR_HEX = {
-    'c-cyan': '#22e6ff',
-    'c-coral': '#ff5c7c',
-    'c-gold': '#ffd43b',
-    'c-sky': '#4da3ff',
-    'c-mint': '#2ee89e',
-    'c-purple': '#b56bff',
+    'c-cyan': '#58d8d2',
+    'c-coral': '#ff8eae',
+    'c-gold': '#f6c94f',
+    'c-sky': '#78aef5',
+    'c-mint': '#6bcf9b',
+    'c-purple': '#b78be8',
   };
+  const PARTICLE_COLORS = ['#fff5aa', '#ffffff', '#ffb8ce', '#b8f3e8', '#cbb8ff', '#ffe0a6'];
 
-  // 19종 표준 아케이드 조각 풀
+  // 큰 조각을 기본으로, 좁은 틈을 메울 작은 조각은 드물게 배정
   const PIECE_POOL = [
-    { id: '1x1', shape: [[1]], weight: 6 },
-    { id: '1x2', shape: [[1, 1]], weight: 9 },
-    { id: '2x1', shape: [[1], [1]], weight: 9 },
-    { id: '1x3', shape: [[1, 1, 1]], weight: 10 },
-    { id: '3x1', shape: [[1], [1], [1]], weight: 10 },
-    { id: '1x4', shape: [[1, 1, 1, 1]], weight: 7 },
-    { id: '4x1', shape: [[1], [1], [1], [1]], weight: 7 },
-    { id: '1x5', shape: [[1, 1, 1, 1, 1]], weight: 4 },
-    { id: '5x1', shape: [[1], [1], [1], [1], [1]], weight: 4 },
-    { id: '2x2', shape: [[1, 1], [1, 1]], weight: 11 },
-    { id: '3x3', shape: [[1, 1, 1], [1, 1, 1], [1, 1, 1]], weight: 4 },
-    { id: 'L2a', shape: [[1, 0], [1, 1]], weight: 8 },
-    { id: 'L2b', shape: [[0, 1], [1, 1]], weight: 8 },
-    { id: 'L3a', shape: [[1, 0], [1, 0], [1, 1]], weight: 6 },
-    { id: 'L3b', shape: [[0, 1], [0, 1], [1, 1]], weight: 6 },
-    { id: 'L3c', shape: [[1, 1, 1], [1, 0, 0]], weight: 6 },
-    { id: 'T',   shape: [[1, 1, 1], [0, 1, 0]], weight: 7 },
-    { id: 'Z',   shape: [[1, 1, 0], [0, 1, 1]], weight: 6 },
-    { id: 'S',   shape: [[0, 1, 1], [1, 1, 0]], weight: 6 },
+    { id: '1x2', shape: [[1, 1]], weight: 1 },
+    { id: '2x1', shape: [[1], [1]], weight: 1 },
+    { id: '1x3', shape: [[1, 1, 1]], weight: 2 },
+    { id: '3x1', shape: [[1], [1], [1]], weight: 2 },
+    { id: '1x4', shape: [[1, 1, 1, 1]], weight: 4 },
+    { id: '4x1', shape: [[1], [1], [1], [1]], weight: 4 },
+    { id: '1x5', shape: [[1, 1, 1, 1, 1]], weight: 3 },
+    { id: '5x1', shape: [[1], [1], [1], [1], [1]], weight: 3 },
+    { id: '2x2', shape: [[1, 1], [1, 1]], weight: 12 },
+    { id: '2x3', shape: [[1, 1, 1], [1, 1, 1]], weight: 9 },
+    { id: '3x2', shape: [[1, 1], [1, 1], [1, 1]], weight: 9 },
+    { id: '3x3', shape: [[1, 1, 1], [1, 1, 1], [1, 1, 1]], weight: 1 },
+    { id: 'L3a', shape: [[1, 0], [1, 1]], weight: 2 },
+    { id: 'L3b', shape: [[0, 1], [1, 1]], weight: 2 },
+    { id: 'L4a', shape: [[1, 0], [1, 0], [1, 1]], weight: 6 },
+    { id: 'L4b', shape: [[0, 1], [0, 1], [1, 1]], weight: 6 },
+    { id: 'L4c', shape: [[1, 1, 1], [1, 0, 0]], weight: 6 },
+    { id: 'L4d', shape: [[1, 1, 1], [0, 0, 1]], weight: 6 },
+    { id: 'T4', shape: [[1, 1, 1], [0, 1, 0]], weight: 6 },
+    { id: 'Z4', shape: [[1, 1, 0], [0, 1, 1]], weight: 5 },
+    { id: 'S4', shape: [[0, 1, 1], [1, 1, 0]], weight: 5 },
+    { id: 'P5', shape: [[1, 1], [1, 1], [1, 0]], weight: 6 },
+    { id: 'U5', shape: [[1, 0, 1], [1, 1, 1]], weight: 5 },
   ];
 
   // DOM 참조
@@ -48,14 +56,18 @@
     traySlots: Array.from(document.querySelectorAll('.tray-slot')),
     scoreValue: document.getElementById('score-value'),
     bestValue: document.getElementById('best-value'),
-    comboBadge: document.getElementById('combo-badge'),
-    comboCount: document.getElementById('combo-count'),
-    comboGaugeBar: document.getElementById('combo-gauge-bar'),
-    comboLeft: document.getElementById('combo-left'),
-    moaAvatar: document.getElementById('moa-avatar'),
+    roundValue: document.getElementById('round-value'),
+    roundLines: document.getElementById('round-lines'),
+    roundBar: document.getElementById('round-bar'),
+    missionCount: document.getElementById('mission-count'),
+    missionBar: document.getElementById('mission-bar'),
+    openingMissionCount: document.getElementById('opening-mission-count'),
+    moaMap: document.getElementById('moa-map'),
     btnRank: document.getElementById('btn-rank'),
     btnSound: document.getElementById('btn-sound'),
     // 모달
+    modalOpening: document.getElementById('modal-opening'),
+    btnStart: document.getElementById('btn-start'),
     modalNickname: document.getElementById('modal-nickname'),
     nicknameForm: document.getElementById('nickname-form'),
     inputNickname: document.getElementById('input-nickname'),
@@ -64,6 +76,7 @@
     modalRank: document.getElementById('modal-rank'),
     btnEditNick: document.getElementById('btn-edit-nick'),
     modalGameover: document.getElementById('modal-gameover'),
+    overTitle: document.getElementById('over-modal-title'),
     overNewBest: document.getElementById('over-new-best'),
     overScore: document.getElementById('over-score'),
     overBest: document.getElementById('over-best'),
@@ -77,6 +90,7 @@
 
   // 보드 셀 캐시
   const cells = [];
+  const moaNodes = [];
 
   // 상태
   const state = {
@@ -90,6 +104,10 @@
     combo: 0,
     maxComboThisGame: 0,
     linesThisGame: 0,
+    round: 1,
+    roundLines: 0,
+    moaFragments: 0,
+    isWin: false,
     trayClearedLine: false,
     trayPlacedCount: 0,
     isGameOver: false,
@@ -123,6 +141,9 @@
     snapRow: -1,
     snapCol: -1,
     lastPreviewKey: '',
+    moveRaf: 0,
+    latestClientX: 0,
+    latestClientY: 0,
   };
 
   // 파티클 시스템
@@ -188,6 +209,12 @@
       } catch (_) {}
     }
     return undefined;
+  }
+
+  function haptic(pattern) {
+    if (typeof navigator.vibrate === 'function') {
+      try { navigator.vibrate(pattern); } catch (_) {}
+    }
   }
 
   function rankCall(method, ...args) {
@@ -349,37 +376,14 @@
   }
 
   function spawnTray() {
-    const fillRatio = countFilledCells() / (GRID_SIZE * GRID_SIZE);
-    const highPressure = fillRatio >= 0.6;
-
-    const candidates = PIECE_POOL.map((proto) => {
-      const placements = findValidPlacements(proto);
-      let maxClears = 0;
-      if (highPressure && placements.length > 0) {
-        for (let i = 0; i < placements.length; i++) {
-          const cl = simulateClearCount(proto, placements[i].r, placements[i].c);
-          if (cl > maxClears) maxClears = cl;
-        }
-      }
-      return { proto, placeable: placements.length > 0, maxClears };
-    });
-
-    const placeableList = candidates.filter((c) => c.placeable);
+    // 트레이가 뜨는 순간 놓을 수 없는 조각이 섞이지 않게 한다.
+    // 보드가 꽉 막힌 경우에는 게임오버 판정을 위해 전체 풀에서 만든다.
+    const placeable = PIECE_POOL.filter((proto) => findValidPlacements(proto).length > 0);
+    const pool = placeable.length > 0 ? placeable : PIECE_POOL;
     const nextTray = [];
 
     for (let i = 0; i < 3; i++) {
-      // 최소 1~2개는 현재 보드에 배치 가능한 조각 우선 선택
-      const forcePlaceable = i < 2 && placeableList.length > 0;
-      const pool = forcePlaceable ? placeableList : candidates;
-
-      const weighted = pool.map((c) => {
-        let w = c.proto.weight;
-        if (highPressure && c.maxClears > 0) {
-          w *= 1 + c.maxClears * 2.2;
-        }
-        return { proto: c.proto, w };
-      });
-
+      const weighted = pool.map((proto) => ({ proto, w: proto.weight }));
       const picked = weightedPick(weighted);
       nextTray.push(makePieceInstance(picked));
     }
@@ -476,9 +480,76 @@
   function updateScoreUI() {
     animateScoreTo(state.score);
     dom.bestValue.textContent = state.bestScore.toLocaleString();
+    updateRoundUI();
+  }
+
+  function updateRoundUI() {
+    dom.roundValue.textContent = String(state.round);
+    dom.roundLines.textContent = String(Math.min(state.roundLines, LINES_PER_ROUND));
+    dom.roundBar.style.width = `${Math.min(100, state.roundLines / LINES_PER_ROUND * 100)}%`;
+    updateMissionUI();
+  }
+
+  function renderMoaMap() {
+    if (!dom.moaMap) return;
+    dom.moaMap.innerHTML = '';
+    moaNodes.length = 0;
+    let round = 0;
+    MOA_ROUND_MAP.forEach((row) => {
+      for (const cell of row) {
+        const node = document.createElement('span');
+        if (cell !== '1') {
+          node.className = 'moa-round-gap';
+          node.setAttribute('aria-hidden', 'true');
+          dom.moaMap.appendChild(node);
+          continue;
+        }
+        round += 1;
+        node.className = 'moa-round-node';
+        node.dataset.round = String(round);
+        node.textContent = String(round);
+        node.setAttribute('aria-hidden', 'true');
+        node.title = `${round}라운드 조각`;
+        moaNodes.push(node);
+        dom.moaMap.appendChild(node);
+      }
+    });
+    updateMissionUI();
+  }
+
+  function updateMissionUI() {
+    const collected = Math.min(TOTAL_ROUNDS, state.moaFragments);
+    const percent = (collected / TOTAL_ROUNDS) * 100;
+    if (dom.missionCount) dom.missionCount.textContent = String(collected);
+    if (dom.openingMissionCount) dom.openingMissionCount.textContent = String(collected);
+    if (dom.missionBar) dom.missionBar.style.width = `${percent}%`;
+    moaNodes.forEach((node) => {
+      const round = Number(node.dataset.round);
+      const isCollected = round <= collected;
+      node.classList.toggle('is-collected', isCollected);
+      node.classList.toggle('is-current', !isCollected && round === state.round);
+    });
+  }
+
+  function advanceRounds(clearedLines) {
+    state.roundLines += clearedLines;
+    while (state.roundLines >= LINES_PER_ROUND && !state.isWin) {
+      if (state.round === TOTAL_ROUNDS) {
+        state.roundLines = LINES_PER_ROUND;
+        state.isWin = true;
+        state.moaFragments = TOTAL_ROUNDS;
+      } else {
+        state.roundLines -= LINES_PER_ROUND;
+        state.round += 1;
+        state.moaFragments = Math.max(state.moaFragments, state.round - 1);
+        showBanner(`ROUND ${state.round}!`);
+      }
+    }
+    updateRoundUI();
   }
 
   function updateComboUI() {
+    if (!dom.comboBadge) return;
     const active = state.combo > 0;
     dom.comboBadge.dataset.active = active ? 'true' : 'false';
     dom.comboCount.textContent = String(state.combo);
@@ -692,6 +763,8 @@
     drag.isTouch = e.pointerType === 'touch' || e.pointerType === 'pen';
     drag.snapRow = -1;
     drag.snapCol = -1;
+    drag.latestClientX = e.clientX;
+    drag.latestClientY = e.clientY;
     drag.el = createDragElement(piece);
 
     dom.traySlots[slotIndex].classList.add('is-dragging');
@@ -705,12 +778,21 @@
   function onPointerMove(e) {
     if (!drag.active || e.pointerId !== drag.pointerId) return;
     e.preventDefault();
-    positionDragElement(e.clientX, e.clientY);
+    drag.latestClientX = e.clientX;
+    drag.latestClientY = e.clientY;
+    if (drag.moveRaf) return;
+    drag.moveRaf = requestAnimationFrame(() => {
+      drag.moveRaf = 0;
+      if (drag.active) positionDragElement(drag.latestClientX, drag.latestClientY);
+    });
   }
 
   function onPointerUp(e) {
     if (!drag.active || e.pointerId !== drag.pointerId) return;
     e.preventDefault();
+    drag.latestClientX = e.clientX;
+    drag.latestClientY = e.clientY;
+    positionDragElement(e.clientX, e.clientY);
     const { slotIndex, piece, snapRow, snapCol } = drag;
     cleanupDrag();
 
@@ -725,6 +807,8 @@
   }
 
   function cleanupDrag() {
+    if (drag.moveRaf) cancelAnimationFrame(drag.moveRaf);
+    drag.moveRaf = 0;
     clearPreview();
     if (drag.slotIndex >= 0 && dom.traySlots[drag.slotIndex]) {
       dom.traySlots[drag.slotIndex].classList.remove('is-dragging');
@@ -737,6 +821,8 @@
     drag.el = null;
     drag.snapRow = -1;
     drag.snapCol = -1;
+    drag.latestClientX = 0;
+    drag.latestClientY = 0;
 
     window.removeEventListener('pointermove', onPointerMove);
     window.removeEventListener('pointerup', onPointerUp);
@@ -758,6 +844,7 @@
     }
 
     audioCall('playPlace');
+    haptic(10);
 
     // 트레이에서 제거
     state.tray[slotIndex] = null;
@@ -787,6 +874,7 @@
     if (totalLines > 0) {
       executeLineClear(fullRows, fullCols);
     } else {
+      state.combo = 0;
       afterTurnResolved();
     }
   }
@@ -797,6 +885,7 @@
     state.trayClearedLine = true;
     state.combo += 1;
     state.linesThisGame += totalLines;
+    advanceRounds(totalLines);
     if (state.combo > state.maxComboThisGame) state.maxComboThisGame = state.combo;
     if (state.combo > state.bestCombo) state.bestCombo = state.combo;
     if (state.linesThisGame > state.bestLines) state.bestLines = state.linesThisGame;
@@ -821,6 +910,7 @@
 
     const clearList = Array.from(toClear.values());
     audioCall('playClear', totalLines, state.combo);
+    haptic(totalLines > 1 ? [20, 20, 35] : [18, 12, 22]);
 
     // 순차 팝 애니메이션 + 파티클
     clearList.forEach((item, idx) => {
@@ -863,17 +953,17 @@
       }
 
       state.isAnimating = false;
-      afterTurnResolved();
-    }, 340);
+      if (state.isWin) {
+        triggerGameOver();
+      } else {
+        afterTurnResolved();
+      }
+    }, 300);
   }
 
   function afterTurnResolved() {
     const remainingPieces = state.tray.filter(Boolean).length;
     if (remainingPieces === 0) {
-      // 한 트레이(3개) 안에 줄을 못 지웠으면 콤보 초기화
-      if (!state.trayClearedLine && state.combo > 0) {
-        state.combo = 0;
-      }
       spawnTray();
     } else {
       renderTray();
@@ -913,18 +1003,22 @@
     const cy = metrics.boardOffsetY + r * metrics.step + metrics.cellSize / 2;
     const hex = COLOR_HEX[colorClass] || '#ffffff';
 
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 14; i++) {
       const angle = Math.random() * Math.PI * 2;
-      const speed = 1.6 + Math.random() * 3.6;
+      const speed = 2.8 + Math.random() * 5.4;
+      const typeRoll = Math.random();
       fx.particles.push({
         x: cx,
         y: cy,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed - 1.2,
-        size: 3 + Math.random() * 4,
-        color: hex,
+        size: 2.4 + Math.random() * 4.2,
+        color: Math.random() < 0.42 ? PARTICLE_COLORS[Math.floor(Math.random() * PARTICLE_COLORS.length)] : hex,
+        type: typeRoll < 0.55 ? 'petal' : typeRoll < 0.78 ? 'pollen' : 'spark',
+        rotation: angle,
+        spin: (Math.random() - 0.5) * 0.22,
         life: 1,
-        decay: 0.032 + Math.random() * 0.025,
+        decay: 0.017 + Math.random() * 0.012,
       });
     }
     startFxLoop();
@@ -944,6 +1038,9 @@
         vy: Math.sin(angle) * speed,
         size: 4 + Math.random() * 5,
         color: palette[i % palette.length],
+        type: i % 3 === 0 ? 'petal' : 'spark',
+        rotation: angle,
+        spin: (Math.random() - 0.5) * 0.2,
         life: 1,
         decay: 0.018 + Math.random() * 0.015,
       });
@@ -962,7 +1059,9 @@
         const p = fx.particles[i];
         p.x += p.vx;
         p.y += p.vy;
-        p.vy += 0.16;
+        p.vx *= 0.992;
+        p.vy += 0.13;
+        p.rotation = (p.rotation || 0) + (p.spin || 0);
         p.life -= p.decay;
         if (p.life <= 0) {
           fx.particles.splice(i, 1);
@@ -970,7 +1069,31 @@
         }
         fx.ctx.globalAlpha = Math.max(0, p.life);
         fx.ctx.fillStyle = p.color;
-        fx.ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+        if (p.type === 'petal') {
+          fx.ctx.save();
+          fx.ctx.translate(p.x, p.y);
+          fx.ctx.rotate(p.rotation);
+          fx.ctx.beginPath();
+          fx.ctx.ellipse(0, 0, p.size * 0.76, p.size * 0.43, 0, 0, Math.PI * 2);
+          fx.ctx.fill();
+          fx.ctx.restore();
+        } else if (p.type === 'pollen') {
+          fx.ctx.beginPath();
+          fx.ctx.arc(p.x, p.y, p.size * 0.48, 0, Math.PI * 2);
+          fx.ctx.fill();
+        } else {
+          fx.ctx.save();
+          fx.ctx.translate(p.x, p.y);
+          fx.ctx.rotate(p.rotation);
+          fx.ctx.beginPath();
+          fx.ctx.moveTo(0, -p.size);
+          fx.ctx.lineTo(p.size * 0.48, 0);
+          fx.ctx.lineTo(0, p.size);
+          fx.ctx.lineTo(-p.size * 0.48, 0);
+          fx.ctx.closePath();
+          fx.ctx.fill();
+          fx.ctx.restore();
+        }
       }
       fx.ctx.globalAlpha = 1;
 
@@ -1017,6 +1140,7 @@
 
     rankCall('submitScore', record);
 
+    dom.overTitle.textContent = state.isWin ? '🎉 30라운드 클리어!' : 'GAME OVER';
     dom.overScore.textContent = state.score.toLocaleString();
     dom.overBest.textContent = state.bestScore.toLocaleString();
     dom.overCombo.textContent = String(state.maxComboThisGame);
@@ -1035,6 +1159,10 @@
     state.combo = 0;
     state.maxComboThisGame = 0;
     state.linesThisGame = 0;
+    state.round = 1;
+    state.roundLines = 0;
+    state.moaFragments = 0;
+    state.isWin = false;
     state.trayClearedLine = false;
     state.trayPlacedCount = 0;
     state.isGameOver = false;
@@ -1062,7 +1190,7 @@
   }
 
   function closeAllModals() {
-    [dom.modalNickname, dom.modalRank, dom.modalGameover, dom.modalShare].forEach(closeModal);
+    [dom.modalOpening, dom.modalNickname, dom.modalRank, dom.modalGameover, dom.modalShare].forEach(closeModal);
   }
 
   function openNicknameModal(prefill = false) {
@@ -1102,6 +1230,11 @@
   /* ================= 이벤트 바인딩 ================= */
 
   function bindEvents() {
+    dom.btnStart.addEventListener('click', () => {
+      closeModal(dom.modalOpening);
+      audioCall('unlock');
+    });
+
     // 트레이 드래그 시작
     dom.traySlots.forEach((slotEl, idx) => {
       slotEl.addEventListener('pointerdown', (e) => {
@@ -1200,15 +1333,19 @@
 
   function init() {
     loadStore();
+    if (!state.profile.nickname) {
+      state.profile.nickname = '게스트';
+      state.profile.dept = '일반';
+      saveStore();
+    }
     buildBoardDOM();
+    renderMoaMap();
     bindEvents();
     updateMetrics();
     updateScoreUI();
     spawnTray();
-
-    if (!state.profile.nickname) {
-      openNicknameModal(false);
-    }
+    openModal(dom.modalOpening);
+    rankCall('renderOpeningTop3');
 
     // 외부 모듈 연동용 최소 API 노출
     window.BlastGame = {
@@ -1219,6 +1356,9 @@
         combo: state.combo,
         maxCombo: state.maxComboThisGame,
         lines: state.linesThisGame,
+        round: state.round,
+        roundLines: state.roundLines,
+        isWin: state.isWin,
         profile: { ...state.profile },
       }),
     };

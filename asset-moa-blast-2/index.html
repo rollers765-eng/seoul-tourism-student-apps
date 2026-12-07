@@ -6,7 +6,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>자산모아블록모아 블라스트2</title>
+  <title>자산모아블록모아 Blast 2</title>
+  <meta name="description" content="보라색 블록 퍼즐 게임, 자산모아블록모아 Blast 2. 30라운드 미션에 도전해 보세요." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="자산모아블록모아 Blast 2" />
+  <meta property="og:description" content="30라운드 블록 퍼즐 미션, 자산모아블록모아 Blast 2에 도전해 보세요." />
+  <meta property="og:url" content="https://rollers765-eng.github.io/seoul-tourism-student-apps/asset-moa-blast-2/" />
+  <meta property="og:image" content="https://rollers765-eng.github.io/seoul-tourism-student-apps/arcade/art/arcade-blast2-moa-title.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1920" />
+  <meta property="og:image:height" content="1012" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="자산모아블록모아 Blast 2" />
+  <meta name="twitter:description" content="30라운드 블록 퍼즐 미션, 자산모아블록모아 Blast 2에 도전해 보세요." />
+  <meta name="twitter:image" content="https://rollers765-eng.github.io/seoul-tourism-student-apps/arcade/art/arcade-blast2-moa-title.jpg" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -16,7 +29,7 @@
       <a href="../arcade/" class="btn-icon btn-back" aria-label="오락실로 돌아가기">◀ 오락실</a>
       <h1 class="game-title">
         <span class="title-badge">#6</span>
-        <span>블라스트2</span>
+        <span class="title-name">자산모아블록모아<br />Blast 2</span>
       </h1>
       <div class="topbar-actions">
         <button id="btn-rank" class="btn-icon" type="button" aria-label="순위 보기">🏆 순위</button>
@@ -26,79 +39,31 @@
 
     <!-- 메인 플레이 영역 -->
     <main class="play-stage">
-      <!-- 점수 & 콤보 HUD -->
+      <!-- 핵심 정보만 남긴 점수판 -->
       <section class="hud" aria-label="게임 상태">
-        <div class="hud-main">
-          <!-- 모아 캐릭터 미니 아바타 -->
-          <div id="moa-avatar" class="moa-avatar" data-mood="normal" aria-hidden="true">
-            <svg viewBox="0 0 64 64" class="moa-svg">
-              <defs>
-                <radialGradient id="moaBg" cx="35%" cy="30%" r="70%">
-                  <stop offset="0%" stop-color="#ffe787" />
-                  <stop offset="100%" stop-color="#ff9f43" />
-                </radialGradient>
-              </defs>
-              <circle cx="32" cy="34" r="24" fill="url(#moaBg)" stroke="#fff3c4" stroke-width="2.5" />
-              <ellipse cx="16" cy="18" rx="7" ry="10" transform="rotate(-22 16 18)" fill="#ffb84d" stroke="#fff3c4" stroke-width="2" />
-              <ellipse cx="48" cy="18" rx="7" ry="10" transform="rotate(22 48 18)" fill="#ffb84d" stroke="#fff3c4" stroke-width="2" />
-              <!-- 볼터치 -->
-              <ellipse cx="19" cy="39" rx="4.5" ry="2.6" fill="#ff6b81" opacity="0.65" />
-              <ellipse cx="45" cy="39" rx="4.5" ry="2.6" fill="#ff6b81" opacity="0.65" />
-              <!-- 평소 눈 -->
-              <g class="face face-normal">
-                <circle cx="23" cy="32" r="3.4" fill="#2b174a" />
-                <circle cx="41" cy="32" r="3.4" fill="#2b174a" />
-                <circle cx="24.2" cy="30.8" r="1.2" fill="#ffffff" />
-                <circle cx="42.2" cy="30.8" r="1.2" fill="#ffffff" />
-                <path d="M27 40 Q32 45 37 40" fill="none" stroke="#2b174a" stroke-width="2.6" stroke-linecap="round" />
-              </g>
-              <!-- 콤보 환호 -->
-              <g class="face face-combo">
-                <path d="M19 32 L23 28 L27 32" fill="none" stroke="#2b174a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
-                <path d="M37 32 L41 28 L45 32" fill="none" stroke="#2b174a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
-                <path d="M25 38 Q32 48 39 38 Z" fill="#ff4757" stroke="#2b174a" stroke-width="2" />
-                <path d="M10 12 L12 7 L14 12 L19 14 L14 16 L12 21 L10 16 L5 14 Z" fill="#fff200" />
-                <path d="M51 9 L52.5 5 L54 9 L58 10.5 L54 12 L52.5 16 L51 12 L47 10.5 Z" fill="#00f2fe" />
-              </g>
-              <!-- 긴장 -->
-              <g class="face face-tense">
-                <circle cx="23" cy="32" r="4" fill="#ffffff" stroke="#2b174a" stroke-width="2" />
-                <circle cx="41" cy="32" r="4" fill="#ffffff" stroke="#2b174a" stroke-width="2" />
-                <circle cx="23" cy="32" r="1.7" fill="#2b174a" />
-                <circle cx="41" cy="32" r="1.7" fill="#2b174a" />
-                <path d="M27 42 Q32 39 37 42" fill="none" stroke="#2b174a" stroke-width="2.5" stroke-linecap="round" />
-                <path d="M51 22 C54 27 54 30 51 30 C48 30 48 27 51 22 Z" fill="#48dbfb" />
-              </g>
-              <!-- 게임오버 -->
-              <g class="face face-over">
-                <path d="M20 29 L26 35 M26 29 L20 35" stroke="#2b174a" stroke-width="2.6" stroke-linecap="round" />
-                <path d="M38 29 L44 35 M44 29 L38 35" stroke="#2b174a" stroke-width="2.6" stroke-linecap="round" />
-                <path d="M26 44 Q32 38 38 44" fill="none" stroke="#2b174a" stroke-width="2.6" stroke-linecap="round" />
-              </g>
-            </svg>
+        <div class="hud-scores">
+          <div class="score-box score-current">
+            <span class="score-label">점수</span>
+            <strong id="score-value" class="score-value">0</strong>
           </div>
-
-          <div class="hud-scores">
-            <div class="score-box score-current">
-              <span class="score-label">SCORE</span>
-              <strong id="score-value" class="score-value">0</strong>
-            </div>
-            <div class="score-box score-best">
-              <span class="score-label">👑 BEST</span>
-              <strong id="best-value" class="score-value">0</strong>
-            </div>
+          <div class="score-box score-best">
+            <span class="score-label">최고 점수</span>
+            <strong id="best-value" class="score-value">0</strong>
+          </div>
+          <div class="score-box score-lines">
+            <span class="score-label">라운드</span>
+            <strong class="score-value"><span id="round-value">1</span><small class="round-total"> / 30</small></strong>
           </div>
         </div>
-
-        <div class="hud-combo">
-          <div id="combo-badge" class="combo-badge" data-active="false">
-            <span class="combo-flame">🔥</span>
-            <span class="combo-text">COMBO x<span id="combo-count">0</span></span>
-          </div>
-          <div class="combo-gauge-wrap" aria-label="콤보 유지 게이지">
-            <div id="combo-gauge-bar" class="combo-gauge-bar" style="width: 0%"></div>
-          </div>
-          <span id="combo-left" class="combo-left">0/3</span>
+        <div class="round-progress" aria-label="라운드 진행 상황">
+          <span>다음 라운드까지</span>
+          <div class="round-track"><div id="round-bar" class="round-bar"></div></div>
+          <strong><span id="round-lines">0</span> / 2줄</strong>
+        </div>
+        <div class="mission-progress" aria-label="모아 조각상 수집 진행 상황">
+          <span class="mission-progress-label">모아 조각상</span>
+          <div class="mission-track"><div id="mission-bar" class="mission-bar"></div></div>
+          <strong><span id="mission-count">0</span> / 30</strong>
         </div>
       </section>
 
@@ -119,6 +84,37 @@
         <div class="tray-slot" data-slot="2"></div>
       </section>
     </main>
+  </div>
+
+  <!-- 게임 시작 오프닝 -->
+  <div id="modal-opening" class="modal opening-modal hidden" role="dialog" aria-modal="true" aria-labelledby="opening-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card opening-card">
+      <div class="opening-kicker">STAGE 1 · 모아 조각상 찾기</div>
+      <h2 id="opening-title">자산모아블록모아<br /><strong>Blast 2</strong></h2>
+      <p class="opening-subtitle">라운드마다 조각 하나씩!<br /><b>30개 블록을 모아 모아 조각상을 찾아요.</b></p>
+      <section class="mission-card" aria-label="30라운드 모아 조각상 미션">
+        <div class="mission-card-heading">
+          <div><span class="stage-chip">첫 번째 스테이지</span><strong>모아 조각상 복원</strong></div>
+          <span class="mission-total"><span id="opening-mission-count">0</span><small> / 30</small></span>
+        </div>
+        <div id="moa-map" class="moa-map" role="img" aria-label="30개 라운드 조각으로 만든 모아 캐릭터 지도"></div>
+        <p class="mission-caption">30라운드의 블록 조각을 모으면 모아가 완성돼요!</p>
+      </section>
+      <section class="opening-leaderboard" aria-label="현재 상위 기록">
+        <div class="opening-leaderboard-heading"><strong>🏆 현재 TOP 3</strong><span>누가 1등일까요?</span></div>
+        <ol id="opening-top3" class="opening-top3" aria-live="polite">
+          <li class="opening-rank-empty">순위를 불러오는 중이에요…</li>
+        </ol>
+      </section>
+      <div class="opening-rules">
+        <p><b>01</b> 블록을 끌어 놓아 가로·세로 줄을 채워요</p>
+        <p><b>02</b> 2줄을 지울 때마다 조각 하나를 얻어요</p>
+      </div>
+      <p class="opening-note">남은 블록을 모두 놓을 수 없으면 게임이 끝나요.</p>
+      <button id="btn-start" type="button" class="btn-primary btn-full opening-start">첫 스테이지 시작하기</button>
+      <p class="opening-footnote">별명 없이 바로 시작 · 순위에서 별명 변경 가능</p>
+    </div>
   </div>
 
   <!-- 1. 별명 설정 모달 -->
@@ -156,7 +152,7 @@
     <div class="modal-backdrop" data-close="modal-rank"></div>
     <div class="modal-card modal-rank-card">
       <div class="modal-header">
-        <h2 id="rank-modal-title" class="modal-title">🏆 블라스트2 순위</h2>
+        <h2 id="rank-modal-title" class="modal-title">🏆 Blast 2 순위</h2>
         <button type="button" class="btn-close" data-close="modal-rank" aria-label="닫기">✕</button>
       </div>
       <div class="modal-body">
