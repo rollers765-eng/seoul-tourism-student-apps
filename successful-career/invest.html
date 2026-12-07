@@ -875,6 +875,30 @@ button:disabled {
   opacity: 1;
 }
 
+/* 인포그래픽 미제출 안내 배지 (이미지가 없거나 404로 폴백된 카드) */
+.thumb-missing-badge {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(24, 26, 27, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  box-shadow: 0 2px 8px rgba(16, 18, 20, 0.18);
+  pointer-events: none;
+}
+
 .thumb-badge-cat {
   position: absolute;
   top: 10px;
@@ -1112,6 +1136,7 @@ button:disabled {
 @media (max-width: 390px) {
   .thumb-badge-cat,
   .thumb-badge-fund,
+  .thumb-missing-badge,
   .card-pill,
   .card-progress-meta {
     font-size: 13px;
@@ -5514,6 +5539,10 @@ function showLiveError(message) {
     if (loadedUrl) companyInfographicLoadedUrls.add(loadedUrl);
 
     thumb.classList.add('has-infographic');
+    /* 이전에 떠 있던 미제출 표기는 지운다 */
+    thumb.classList.remove('is-no-infographic');
+    const staleBadge = thumb.querySelector('.thumb-missing-badge');
+    if (staleBadge) staleBadge.remove();
   }, true);
 
   document.addEventListener('error', function (event) {
@@ -5557,6 +5586,16 @@ function showLiveError(message) {
     thumb.setAttribute('aria-hidden', 'true');
     const hint = thumb.querySelector('.thumb-zoom-hint');
     if (hint) hint.remove();
+
+    /* 인포그래픽이 없는 카드임을 명확히 표기한다 */
+    thumb.classList.add('is-no-infographic');
+    if (!thumb.querySelector('.thumb-missing-badge')) {
+      const missingBadge = document.createElement('span');
+      missingBadge.className = 'thumb-missing-badge';
+      missingBadge.setAttribute('aria-hidden', 'true');
+      missingBadge.textContent = '인포그래픽 미제출';
+      thumb.appendChild(missingBadge);
+    }
   }, true);
 
   window.InvestApp = {
@@ -6020,7 +6059,7 @@ function renderFundingBar() {
             data-company-id="${escapeHtml(companyId)}"
           >
             <div
-              class="card-thumb thumb-theme-${themeIndex}${infographicReady ? ' has-infographic' : ''}"
+              class="card-thumb thumb-theme-${themeIndex}${infographicReady ? ' has-infographic' : ''}${infographicUrl ? '' : ' is-no-infographic'}"
               ${thumbA11y}
               ${infographicUrl ? `data-infographic-src="${escapeHtml(infographicUrl)}"` : ''}
               ${infographicUrl ? `data-infographic-name="${escapeHtml(name)}"` : ''}
@@ -6041,6 +6080,7 @@ function renderFundingBar() {
                    >`
                 : ''}
               ${infographicUrl ? '<span class="thumb-zoom-hint" aria-hidden="true">🔍 두 번 탭해 크게 보기</span>' : ''}
+              ${infographicUrl ? '' : '<span class="thumb-missing-badge" aria-hidden="true">인포그래픽 미제출</span>'}
               ${thumbBadgeHtml}
             </div>
             <div class="company-card-main">
