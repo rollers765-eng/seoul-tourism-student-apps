@@ -92,11 +92,17 @@ body{background:radial-gradient(ellipse at 8% 3%,#e4f6ef,transparent 45%),linear
 .hero-copy{background:repeating-linear-gradient(0deg,transparent 0 29px,#dce6dd 30px,transparent 31px),#fffcf2;border-color:#b4cebd}
 .hero-copy:before{height:10px;background:repeating-linear-gradient(125deg,#ad394a 0 14px,#fbf0df 14px 27px);border-bottom:0}
 .hero-text h1 em{color:#9c3343}.friend-caption{color:#254e44;background:#e6f3e6}.hero-mascot{filter:drop-shadow(0 6px 4px #42645223)}
+.library-return-row{max-width:1180px;margin:0 auto;padding:4px 28px 0}
+.library-return{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 12px;border:1px solid #b8d3c7;border-radius:12px;background:#edf7ee;color:#284f45;text-decoration:none;font-size:14px;font-weight:750;line-height:1.2}
+.library-return:hover{background:#deefe4}
+@media(max-width:620px){.library-return-row{padding-inline:18px}}
+@media(max-width:375px){.library-return-row{padding-inline:14px}}
 </style>
 </head>
 <body>
  <a class="skip-link" href="#app">본문으로 건너뛰기</a>
  <header class="site-header">
+  <div class="library-return-row"><a class="library-return" href="../accounting-library/">회계원리 자료실로 <span aria-hidden="true">→</span></a></div>
   <div class="header-inner">
    <button class="brand" data-view="home" aria-label="모아의 회계 시험 공부 노트 공부방"><span class="brand-icon" aria-hidden="true">≡</span><span>모아의 <strong>회계 시험 공부 노트</strong><small>기말고사 연습장</small></span></button>
    <nav aria-label="학습 메뉴"><button data-view="home">공부방</button><button data-view="concepts">개념 노트</button><button data-view="report">내 학습</button></nav>
