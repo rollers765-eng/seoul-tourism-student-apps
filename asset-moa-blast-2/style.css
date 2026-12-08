@@ -543,8 +543,8 @@ body::before {
 }
 
 .mini-cell {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border-radius: 4px;
 }
 
@@ -2319,9 +2319,192 @@ body::before {
   outline-offset: 3px;
 }
 
+/* 게임오버 즉시 TOP 10과 내 별명 편집 */
+.over-rank-panel {
+  margin: 0 0 12px;
+  padding: 10px;
+  border: 1px solid rgba(220, 190, 255, 0.32);
+  border-radius: 14px;
+  background: rgba(48, 21, 89, 0.72);
+}
+
+.over-rank-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.over-rank-heading strong {
+  color: #fff;
+  font-size: 0.82rem;
+}
+
+.over-rank-heading span {
+  color: #d9c8f3;
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.over-top10 {
+  display: grid;
+  gap: 3px;
+  margin: 0 0 9px;
+  padding: 0;
+  list-style: none;
+}
+
+.over-rank-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 21px;
+  padding: 3px 7px;
+  border-radius: 8px;
+  color: #fff;
+  background: rgba(47, 22, 87, 0.72);
+  font-size: 0.74rem;
+}
+
+.over-rank-row.is-me {
+  border: 1px solid rgba(83, 244, 231, 0.55);
+  background: rgba(83, 244, 231, 0.18);
+}
+
+.over-rank-num {
+  color: #ffe15f;
+  font-weight: 900;
+  text-align: center;
+}
+
+.over-rank-name {
+  overflow: hidden;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.over-rank-score {
+  color: #ffe15f;
+  font-variant-numeric: tabular-nums;
+}
+
+.over-rank-empty {
+  padding: 12px 6px;
+  color: #d9c8f3;
+  font-size: 0.72rem;
+  text-align: center;
+}
+
+.over-my-card {
+  padding: 8px;
+  border-radius: 10px;
+  background: rgba(16, 8, 36, 0.42);
+}
+
+.over-my-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.over-my-identity {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.over-my-identity span {
+  color: #d9c8f3;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.over-my-identity strong {
+  overflow: hidden;
+  color: #fff;
+  font-size: 0.84rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.over-my-rank {
+  color: #ffe15f;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.over-nickname-form {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.over-nickname-label {
+  color: #d9c8f3;
+  font-size: 0.68rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.over-nickname-input {
+  min-width: 0;
+  height: 34px;
+  padding: 0 8px;
+  font-size: 0.82rem;
+}
+
+.over-nickname-form .btn-mini {
+  height: 34px;
+  padding: 0 12px;
+}
+
+.over-nickname-feedback {
+  min-height: 15px;
+  margin: 5px 0 0;
+  color: #9bffe7;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.float-banner.round-clear {
+  color: #fff8cf;
+  font-size: 1.28rem;
+  text-shadow: 0 3px 0 #7b1fa2, 0 0 20px rgba(255, 221, 76, 0.95);
+  animation-duration: 0.5s;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .moa-round-node,
   .mission-bar {
     transition: none;
+  }
+}
+
+/* 가로 화면에서도 세 블록은 보드 아래에 나란히 제시한다. */
+@media (orientation: landscape) and (min-width: 640px) {
+  .play-stage {
+    grid-template-areas: "hud board" "hud tray";
+    grid-template-rows: minmax(0, 1fr) clamp(66px, 16dvh, 100px);
+  }
+  .board-wrap {
+    width: min(100%, calc(100dvh - 46px - clamp(66px, 16dvh, 100px) - 36px), 560px);
+    max-height: 100%;
+  }
+  .tray {
+    width: min(100%, 560px);
+    height: 100%;
+    justify-self: center;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+    align-content: stretch;
   }
 }

@@ -23,6 +23,7 @@
   let lastSummary = null;
   let currentShareRecord = null;
   let boundUI = false;
+  let gameOverRenderToken = 0;
 
   /* ================= 스토리지 헬퍼 ================= */
 
@@ -38,7 +39,21 @@
   function writeStore(data) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch (_) {}
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function makeEditToken() {
+    try {
+      if (!window.crypto || typeof window.crypto.getRandomValues !== 'function') return null;
+      const bytes = new Uint8Array(32);
+      window.crypto.getRandomValues(bytes);
+      return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+    } catch (_) {
+      return null;
+    }
   }
 
   function hasSupabaseConfig() {
@@ -52,6 +67,8 @@
 
   async function callSupabaseRpc(fnName, payload) {
     if (!hasSupabaseConfig()) return null;
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timeout = controller ? setTimeout(() => controller.abort(), 5000) : null;
     try {
       const res = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/rpc/${fnName}`, {
         method: 'POST',
@@ -61,11 +78,14 @@
           Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
         },
         body: JSON.stringify(payload || {}),
+        ...(controller ? { signal: controller.signal } : {}),
       });
       if (!res.ok) return null;
       return await res.json();
     } catch (_) {
       return null;
+    } finally {
+      if (timeout) clearTimeout(timeout);
     }
   }
 
@@ -95,8 +115,8 @@
 
   /* ================= 점수 저장 & Supabase 훅 ================= */
 
-  function submitScore(record) {
-    if (!record || typeof record.score !== 'number') return;
+  async function submitScore(record) {
+    if (!record || typeof record.score !== 'number') return { localSaved: false, remoteSaved: null };
 
     const cleanRecord = {
       nickname: String(record.nickname || '플레이어').trim() || '플레이어',
@@ -109,20 +129,37 @@
 
     const store = readStore();
     const list = Array.isArray(store.records) ? store.records : [];
+    const duplicateIndex = list.findIndex((item) => item.date === cleanRecord.date && Number(item.score) === cleanRecord.score);
+    const previous = duplicateIndex >= 0 ? list[duplicateIndex] : null;
+    const wantsRemote = isSupabaseConfigured() && cleanRecord.score > 0 && cleanRecord.nickname !== '게스트';
+    const token = (previous && previous.editToken) || record.editToken || (wantsRemote ? makeEditToken() : null);
+    if (token) cleanRecord.editToken = token;
+    if (duplicateIndex >= 0) list.splice(duplicateIndex, 1);
     list.unshift(cleanRecord);
     store.records = list.slice(0, MAX_LOCAL_RECORDS);
-    writeStore(store);
+    if (store.lastGame && store.lastGame.date === cleanRecord.date && token) {
+      store.lastGame.editToken = token;
+    }
+    const localSaved = writeStore(store);
+    if (!localSaved) return { localSaved: false, remoteSaved: null, reason: 'storage' };
 
     // 별명을 정하지 않은 게스트 기록은 내 기기에만 보관한다.
-    if (isSupabaseConfigured() && cleanRecord.score > 0 && cleanRecord.nickname !== '게스트') {
-      callSupabaseRpc('blast2_submit', {
+    let remoteSaved = null;
+    let reason = null;
+    if (wantsRemote) {
+      if (!token) return { localSaved: true, remoteSaved: false, reason: 'secure_token_unavailable' };
+      const result = await callSupabaseRpc('blast2_submit_owned', {
+        p_token: token,
         p_nickname: cleanRecord.nickname,
         p_dept: cleanRecord.dept,
         p_score: cleanRecord.score,
         p_max_combo: cleanRecord.maxCombo,
         p_lines: cleanRecord.lines,
       });
+      remoteSaved = Boolean(result && result.ok === true);
+      reason = result && result.reason ? result.reason : remoteSaved ? null : 'network_or_server';
     }
+    return { localSaved: true, remoteSaved, reason };
   }
 
   /* ================= 순위표 렌더링 ================= */
@@ -155,7 +192,7 @@
       if (b.score !== a.score) return b.score - a.score;
       return (b.maxCombo || 0) - (a.maxCombo || 0);
     });
-    return records.slice(0, 20);
+    return records.slice(0, MAX_LOCAL_RECORDS);
   }
 
   async function renderOpeningTop3() {
@@ -275,6 +312,95 @@
     }
 
     renderRankRows(getLocalTopRecords(), summary.nickname, '명예의 전당 (내 기기 모드)');
+  }
+
+  function compareRankRecords(a, b) {
+    if (Number(b.score || 0) !== Number(a.score || 0)) return Number(b.score || 0) - Number(a.score || 0);
+    const comboDiff = Number(b.maxCombo || b.max_combo || 0) - Number(a.maxCombo || a.max_combo || 0);
+    if (comboDiff) return comboDiff;
+    return String(a.date || a.created_at || '').localeCompare(String(b.date || b.created_at || ''));
+  }
+
+  function uniqueRankRecords(rows) {
+    const byNickname = new Map();
+    (Array.isArray(rows) ? rows : []).forEach((item) => {
+      const nickname = String(item.nickname || '플레이어');
+      const record = {
+        nickname,
+        dept: String(item.dept || '일반'),
+        score: Number(item.score || 0),
+        maxCombo: Number(item.maxCombo ?? item.max_combo ?? 0),
+        lines: Number(item.lines || 0),
+        date: item.date || item.created_at || '',
+      };
+      const previous = byNickname.get(nickname);
+      if (!previous || compareRankRecords(record, previous) < 0) byNickname.set(nickname, record);
+    });
+    return Array.from(byNickname.values()).sort(compareRankRecords);
+  }
+
+  async function renderGameOverLeaderboard(currentRecord, myNickname, options = {}) {
+    const token = ++gameOverRenderToken;
+    const nickname = String(myNickname || (currentRecord && currentRecord.nickname) || '게스트');
+    const listEl = document.getElementById('over-top10');
+    const sourceEl = document.getElementById('over-rank-source');
+    const nameEl = document.getElementById('over-my-name');
+    const rankEl = document.getElementById('over-my-rank');
+    if (nameEl) nameEl.textContent = nickname;
+    if (rankEl) rankEl.textContent = '순위 확인 중…';
+    if (listEl) listEl.innerHTML = '<li class="over-rank-empty">TOP 10을 불러오는 중…</li>';
+    if (sourceEl) sourceEl.textContent = '순위 확인 중…';
+
+    let rows = null;
+    let isGlobal = false;
+    if (hasSupabaseConfig()) {
+      const remote = await callSupabaseRpc('blast2_leaderboard', { p_limit: 50 });
+      if (Array.isArray(remote) && remote.length > 0) {
+        rows = remote;
+        isGlobal = true;
+      }
+    }
+    if (!Array.isArray(rows)) rows = getLocalTopRecords();
+    rows = uniqueRankRecords(rows).slice(0, 50);
+
+    if (currentRecord && Number(currentRecord.score || 0) > 0) {
+      const pending = { ...currentRecord, nickname, date: currentRecord.date || new Date().toISOString() };
+      rows = uniqueRankRecords([...rows, pending]).slice(0, 50);
+    }
+
+    if (token !== gameOverRenderToken) return { stale: true };
+
+    const myIndex = rows.findIndex((item) => item.nickname === nickname);
+    const myRank = myIndex >= 0 ? myIndex + 1 : null;
+    const isSubmitted = Boolean(options.submitted);
+    if (rankEl) {
+      rankEl.textContent = myRank
+        ? `${myRank}위${isSubmitted ? '' : ' 예상'}`
+        : Number(currentRecord && currentRecord.score || 0) > 0 ? 'TOP 50 밖' : '기록 없음';
+    }
+    if (sourceEl) {
+      sourceEl.textContent = `${isGlobal ? '전체 TOP 10' : '내 기기 TOP 10'}${isSubmitted ? '' : ' · 예상 포함'}`;
+    }
+
+    if (!listEl) return { myRank, isGlobal };
+    const topRows = rows.slice(0, 10);
+    if (topRows.length === 0) {
+      listEl.innerHTML = '<li class="over-rank-empty">아직 기록이 없어요. 첫 TOP 10에 도전해 보세요!</li>';
+      return { myRank, isGlobal };
+    }
+
+    const medals = ['🥇', '🥈', '🥉'];
+    listEl.innerHTML = topRows.map((item, index) => {
+      const place = index + 1;
+      const rankMark = medals[index] || String(place);
+      const isMe = item.nickname === nickname;
+      return `<li class="over-rank-row${isMe ? ' is-me' : ''}">
+        <span class="over-rank-num">${rankMark}</span>
+        <span class="over-rank-name">${escapeHtml(item.nickname)}</span>
+        <strong class="over-rank-score">${Number(item.score || 0).toLocaleString()}</strong>
+      </li>`;
+    }).join('');
+    return { myRank, isGlobal };
   }
 
   /* ================= 자랑하기 Canvas 카드 (800×1000) ================= */
@@ -603,6 +729,7 @@
     validateNickname,
     submitScore,
     renderLeaderboard,
+    renderGameOverLeaderboard,
     renderOpeningTop3,
     prepareShareCard,
   };

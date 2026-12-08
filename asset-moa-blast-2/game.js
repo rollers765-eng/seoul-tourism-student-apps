@@ -18,31 +18,44 @@
   };
   const PARTICLE_COLORS = ['#fff5aa', '#ffffff', '#ffb8ce', '#b8f3e8', '#cbb8ff', '#ffe0a6'];
 
-  // 큰 조각을 기본으로, 좁은 틈을 메울 작은 조각은 드물게 배정
+  // 표준 블록 퍼즐 조각: 큰 도형을 자주, 좁은 틈용 짧은 막대는 드물게 배정
   const PIECE_POOL = [
-    { id: '1x2', shape: [[1, 1]], weight: 1 },
-    { id: '2x1', shape: [[1], [1]], weight: 1 },
-    { id: '1x3', shape: [[1, 1, 1]], weight: 2 },
-    { id: '3x1', shape: [[1], [1], [1]], weight: 2 },
-    { id: '1x4', shape: [[1, 1, 1, 1]], weight: 4 },
-    { id: '4x1', shape: [[1], [1], [1], [1]], weight: 4 },
-    { id: '1x5', shape: [[1, 1, 1, 1, 1]], weight: 3 },
-    { id: '5x1', shape: [[1], [1], [1], [1], [1]], weight: 3 },
-    { id: '2x2', shape: [[1, 1], [1, 1]], weight: 12 },
-    { id: '2x3', shape: [[1, 1, 1], [1, 1, 1]], weight: 9 },
-    { id: '3x2', shape: [[1, 1], [1, 1], [1, 1]], weight: 9 },
-    { id: '3x3', shape: [[1, 1, 1], [1, 1, 1], [1, 1, 1]], weight: 1 },
-    { id: 'L3a', shape: [[1, 0], [1, 1]], weight: 2 },
-    { id: 'L3b', shape: [[0, 1], [1, 1]], weight: 2 },
-    { id: 'L4a', shape: [[1, 0], [1, 0], [1, 1]], weight: 6 },
-    { id: 'L4b', shape: [[0, 1], [0, 1], [1, 1]], weight: 6 },
-    { id: 'L4c', shape: [[1, 1, 1], [1, 0, 0]], weight: 6 },
-    { id: 'L4d', shape: [[1, 1, 1], [0, 0, 1]], weight: 6 },
-    { id: 'T4', shape: [[1, 1, 1], [0, 1, 0]], weight: 6 },
-    { id: 'Z4', shape: [[1, 1, 0], [0, 1, 1]], weight: 5 },
-    { id: 'S4', shape: [[0, 1, 1], [1, 1, 0]], weight: 5 },
-    { id: 'P5', shape: [[1, 1], [1, 1], [1, 0]], weight: 6 },
-    { id: 'U5', shape: [[1, 0, 1], [1, 1, 1]], weight: 5 },
+    { id: 'line-2-h', label: '짧은 직선', shape: [[1, 1]], weight: 1 },
+    { id: 'line-2-v', label: '짧은 직선', shape: [[1], [1]], weight: 1 },
+    { id: 'line-3-h', label: '직선', shape: [[1, 1, 1]], weight: 2 },
+    { id: 'line-3-v', label: '직선', shape: [[1], [1], [1]], weight: 2 },
+    { id: 'line-4-h', label: '긴 직선', shape: [[1, 1, 1, 1]], weight: 3 },
+    { id: 'line-4-v', label: '긴 직선', shape: [[1], [1], [1], [1]], weight: 3 },
+    { id: 'line-5-h', label: '아주 긴 직선', shape: [[1, 1, 1, 1, 1]], weight: 3 },
+    { id: 'line-5-v', label: '아주 긴 직선', shape: [[1], [1], [1], [1], [1]], weight: 3 },
+    { id: 'square-2', label: '정사각형', shape: [[1, 1], [1, 1]], weight: 13 },
+    { id: 'rectangle-2x3', label: '직사각형', shape: [[1, 1, 1], [1, 1, 1]], weight: 10 },
+    { id: 'rectangle-3x2', label: '직사각형', shape: [[1, 1], [1, 1], [1, 1]], weight: 10 },
+    { id: 'square-3', label: '큰 정사각형', shape: [[1, 1, 1], [1, 1, 1], [1, 1, 1]], weight: 1 },
+    { id: 'corner-3a', label: '작은 꺾임', shape: [[1, 0], [1, 1]], weight: 3 },
+    { id: 'corner-3b', label: '작은 꺾임', shape: [[0, 1], [1, 1]], weight: 3 },
+    { id: 'corner-3c', label: '작은 꺾임', shape: [[1, 1], [1, 0]], weight: 3 },
+    { id: 'corner-3d', label: '작은 꺾임', shape: [[1, 1], [0, 1]], weight: 3 },
+    { id: 'L4a', label: 'L자', shape: [[1, 0], [1, 0], [1, 1]], weight: 4 },
+    { id: 'L4b', label: 'L자', shape: [[0, 1], [0, 1], [1, 1]], weight: 4 },
+    { id: 'L4c', label: 'L자', shape: [[1, 1], [1, 0], [1, 0]], weight: 4 },
+    { id: 'L4d', label: 'L자', shape: [[1, 1], [0, 1], [0, 1]], weight: 4 },
+    { id: 'L4e', label: 'L자', shape: [[1, 0, 0], [1, 1, 1]], weight: 4 },
+    { id: 'L4f', label: 'L자', shape: [[0, 0, 1], [1, 1, 1]], weight: 4 },
+    { id: 'L4g', label: 'L자', shape: [[1, 1, 1], [1, 0, 0]], weight: 4 },
+    { id: 'L4h', label: 'L자', shape: [[1, 1, 1], [0, 0, 1]], weight: 4 },
+    { id: 'T4a', label: 'T자', shape: [[1, 1, 1], [0, 1, 0]], weight: 4 },
+    { id: 'T4b', label: 'T자', shape: [[0, 1], [1, 1], [0, 1]], weight: 4 },
+    { id: 'T4c', label: 'T자', shape: [[0, 1, 0], [1, 1, 1]], weight: 4 },
+    { id: 'T4d', label: 'T자', shape: [[1, 0], [1, 1], [1, 0]], weight: 4 },
+    { id: 'Z4-h', label: '계단', shape: [[1, 1, 0], [0, 1, 1]], weight: 4 },
+    { id: 'Z4-v', label: '계단', shape: [[0, 1], [1, 1], [1, 0]], weight: 4 },
+    { id: 'S4-h', label: '역계단', shape: [[0, 1, 1], [1, 1, 0]], weight: 4 },
+    { id: 'S4-v', label: '역계단', shape: [[1, 0], [1, 1], [0, 1]], weight: 4 },
+    { id: 'plus-5', label: '십자', shape: [[0, 1, 0], [1, 1, 1], [0, 1, 0]], weight: 3 },
+    { id: 'U5', label: 'U자', shape: [[1, 0, 1], [1, 1, 1]], weight: 4 },
+    { id: 'P5', label: '모서리', shape: [[1, 1], [1, 1], [1, 0]], weight: 4 },
+    { id: 'T5', label: '큰 T자', shape: [[1, 1, 1], [0, 1, 0], [0, 1, 0]], weight: 3 },
   ];
 
   // DOM 참조
@@ -85,6 +98,14 @@
     btnOpenShare: document.getElementById('btn-open-share'),
     btnRestart: document.getElementById('btn-restart'),
     btnOverRank: document.getElementById('btn-over-rank'),
+    overRankSource: document.getElementById('over-rank-source'),
+    overTop10: document.getElementById('over-top10'),
+    overMyName: document.getElementById('over-my-name'),
+    overMyRank: document.getElementById('over-my-rank'),
+    overNicknameForm: document.getElementById('over-nickname-form'),
+    overNicknameInput: document.getElementById('input-over-nickname'),
+    overNicknameFeedback: document.getElementById('over-nickname-feedback'),
+    btnSaveOverNickname: document.getElementById('btn-save-over-nickname'),
     modalShare: document.getElementById('modal-share'),
   };
 
@@ -155,6 +176,10 @@
   };
 
   let scoreAnimRaf = 0;
+  let gameoverScoreSubmitted = false;
+  let gameoverSubmitPromise = null;
+  let gameoverSubmitResult = null;
+  let gameoverSubmittedNickname = '';
 
   /* ================= 유틸 & 스토리지 ================= */
 
@@ -358,6 +383,7 @@
     }
     return {
       id: proto.id,
+      label: proto.label || '',
       shape: proto.shape,
       color,
       cellCount,
@@ -423,12 +449,14 @@
       const cols = piece.shape[0].length;
       const mini = document.createElement('div');
       mini.className = 'mini-piece';
+      mini.setAttribute('aria-label', `${piece.label || '블록'} 모양 블록`);
+      slotEl.setAttribute('aria-label', piece.label ? `${piece.label} 모양 블록` : `블록 ${idx + 1}`);
       mini.style.gridTemplateColumns = `repeat(${cols}, auto)`;
       mini.style.gridTemplateRows = `repeat(${rows}, auto)`;
 
       // 5칸 긴 블록은 트레이 안에 깔끔히 들어가도록 축소
       if (Math.max(rows, cols) >= 5) {
-        mini.style.transform = 'scale(0.84)';
+        mini.style.transform = 'scale(0.88)';
       } else if (Math.max(rows, cols) === 4) {
         mini.style.transform = 'scale(0.92)';
       }
@@ -532,20 +560,23 @@
   }
 
   function advanceRounds(clearedLines) {
+    const completedRounds = [];
     state.roundLines += clearedLines;
     while (state.roundLines >= LINES_PER_ROUND && !state.isWin) {
       if (state.round === TOTAL_ROUNDS) {
         state.roundLines = LINES_PER_ROUND;
         state.isWin = true;
         state.moaFragments = TOTAL_ROUNDS;
+        completedRounds.push(TOTAL_ROUNDS);
       } else {
+        completedRounds.push(state.round);
         state.roundLines -= LINES_PER_ROUND;
         state.round += 1;
         state.moaFragments = Math.max(state.moaFragments, state.round - 1);
-        showBanner(`ROUND ${state.round}!`);
       }
     }
     updateRoundUI();
+    return completedRounds;
   }
 
   function updateComboUI() {
@@ -885,7 +916,7 @@
     state.trayClearedLine = true;
     state.combo += 1;
     state.linesThisGame += totalLines;
-    advanceRounds(totalLines);
+    const completedRounds = advanceRounds(totalLines);
     if (state.combo > state.maxComboThisGame) state.maxComboThisGame = state.combo;
     if (state.combo > state.bestCombo) state.bestCombo = state.combo;
     if (state.linesThisGame > state.bestLines) state.bestLines = state.linesThisGame;
@@ -912,6 +943,32 @@
     audioCall('playClear', totalLines, state.combo);
     haptic(totalLines > 1 ? [20, 20, 35] : [18, 12, 22]);
 
+    let announcementsFinished = 0;
+    let boardClearReady = false;
+    let turnFinished = false;
+    const finishTurnIfReady = () => {
+      if (turnFinished || !boardClearReady || announcementsFinished < completedRounds.length) return;
+      turnFinished = true;
+      state.isAnimating = false;
+      if (state.isWin) {
+        triggerGameOver();
+      } else {
+        afterTurnResolved();
+      }
+    };
+
+    completedRounds.forEach((roundNumber, index) => {
+      setTimeout(() => {
+        showBanner(`ROUND ${roundNumber} CLEAR!`, false, 'round-clear');
+        spawnRoundClearBurst();
+        audioCall('playRoundClear', roundNumber);
+        speakRoundClear(() => {
+          announcementsFinished += 1;
+          finishTurnIfReady();
+        });
+      }, index * 360);
+    });
+
     // 순차 팝 애니메이션 + 파티클
     clearList.forEach((item, idx) => {
       const delay = Math.min(idx * 14, 140);
@@ -926,17 +983,20 @@
     if (totalLines >= 2 || state.combo >= 3) {
       triggerBoardShake();
     }
-    if (totalLines >= 4 || state.combo >= 5) {
-      showBanner('UNBELIEVABLE!');
-    } else if (totalLines === 3 || state.combo >= 3) {
-      showBanner('AMAZING!');
-    } else if (totalLines === 2 || state.combo === 2) {
-      showBanner('GREAT!');
+    if (completedRounds.length === 0) {
+      if (totalLines >= 4 || state.combo >= 5) {
+        showBanner('UNBELIEVABLE!');
+      } else if (totalLines === 3 || state.combo >= 3) {
+        showBanner('AMAZING!');
+      } else if (totalLines === 2 || state.combo === 2) {
+        showBanner('GREAT!');
+      }
     }
 
     updateComboUI();
     updateMoaMood();
 
+    const clearResolveDelay = Math.max(300, (completedRounds.length - 1) * 360 + 300);
     setTimeout(() => {
       clearList.forEach(({ r, c }) => {
         state.grid[r][c] = null;
@@ -952,13 +1012,9 @@
         spawnAllClearBurst();
       }
 
-      state.isAnimating = false;
-      if (state.isWin) {
-        triggerGameOver();
-      } else {
-        afterTurnResolved();
-      }
-    }, 300);
+      boardClearReady = true;
+      finishTurnIfReady();
+    }, clearResolveDelay);
   }
 
   function afterTurnResolved() {
@@ -988,12 +1044,43 @@
     dom.boardWrap.classList.add('shake');
   }
 
-  function showBanner(text, isAllClear = false) {
+  function showBanner(text, isAllClear = false, extraClass = '') {
     const el = document.createElement('div');
-    el.className = isAllClear ? 'float-banner all-clear' : 'float-banner';
+    el.className = `float-banner${isAllClear ? ' all-clear' : ''}${extraClass ? ` ${extraClass}` : ''}`;
     el.textContent = text;
     dom.bannerLayer.appendChild(el);
     setTimeout(() => el.remove(), 980);
+  }
+
+  function speakRoundClear(onComplete) {
+    const synthesis = window.speechSynthesis;
+    const Utterance = window.SpeechSynthesisUtterance;
+    if (!synthesis || !Utterance || audioCall('isMuted')) {
+      onComplete();
+      return;
+    }
+
+    let finished = false;
+    let fallbackTimer = 0;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(fallbackTimer);
+      onComplete();
+    };
+    try {
+      const utterance = new Utterance('Clear!');
+      utterance.lang = 'en-US';
+      utterance.rate = 0.96;
+      utterance.pitch = 1.12;
+      utterance.volume = 1;
+      utterance.onend = finish;
+      utterance.onerror = finish;
+      fallbackTimer = setTimeout(finish, 1400);
+      synthesis.speak(utterance);
+    } catch (_) {
+      finish();
+    }
   }
 
   /* ================= 파티클 엔진 (#fx-canvas) ================= */
@@ -1043,6 +1130,29 @@
         spin: (Math.random() - 0.5) * 0.2,
         life: 1,
         decay: 0.018 + Math.random() * 0.015,
+      });
+    }
+    startFxLoop();
+  }
+
+  function spawnRoundClearBurst() {
+    const cx = (metrics.wrapRect ? metrics.wrapRect.width : 320) / 2;
+    const cy = (metrics.wrapRect ? metrics.wrapRect.height : 320) / 2;
+    for (let i = 0; i < 56; i++) {
+      const angle = (Math.PI * 2 * i) / 56 + Math.random() * 0.18;
+      const speed = 2 + Math.random() * 5.2;
+      fx.particles.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 1.1,
+        size: 3 + Math.random() * 4.5,
+        color: PARTICLE_COLORS[Math.floor(Math.random() * PARTICLE_COLORS.length)],
+        type: i % 4 === 0 ? 'spark' : i % 3 === 0 ? 'pollen' : 'petal',
+        rotation: angle,
+        spin: (Math.random() - 0.5) * 0.24,
+        life: 1,
+        decay: 0.02 + Math.random() * 0.012,
       });
     }
     startFxLoop();
@@ -1136,9 +1246,11 @@
       prevBest: state.bestScore,
     };
     state.lastGame = record;
+    gameoverScoreSubmitted = false;
+    gameoverSubmitPromise = null;
+    gameoverSubmitResult = null;
+    gameoverSubmittedNickname = '';
     saveStore();
-
-    rankCall('submitScore', record);
 
     dom.overTitle.textContent = state.isWin ? '🎉 30라운드 클리어!' : 'GAME OVER';
     dom.overScore.textContent = state.score.toLocaleString();
@@ -1146,8 +1258,93 @@
     dom.overCombo.textContent = String(state.maxComboThisGame);
     dom.overLines.textContent = String(state.linesThisGame);
     dom.overNewBest.classList.toggle('hidden', !isNewBest);
+    dom.overNicknameInput.value = state.profile.nickname || '플레이어';
+    dom.overNicknameFeedback.textContent = '';
+    if (dom.btnSaveOverNickname) dom.btnSaveOverNickname.disabled = false;
 
-    setTimeout(() => openModal(dom.modalGameover), 380);
+    setTimeout(() => {
+      openModal(dom.modalGameover);
+      refreshGameOverLeaderboard(false);
+    }, 380);
+  }
+
+  async function submitGameoverRecord() {
+    if (!state.lastGame) return null;
+    if (gameoverScoreSubmitted && gameoverSubmittedNickname === state.lastGame.nickname) {
+      return gameoverSubmitResult || { localSaved: true, remoteSaved: null };
+    }
+    if (gameoverSubmitPromise) {
+      const waitingFor = state.lastGame.date;
+      await gameoverSubmitPromise;
+      if (!state.lastGame || state.lastGame.date !== waitingFor) return null;
+      return submitGameoverRecord();
+    }
+
+    const record = { ...state.lastGame };
+    const submitPromise = (async () => {
+      const result = await rankCall('submitScore', record);
+      if (result && result.localSaved && result.remoteSaved !== false && state.lastGame && state.lastGame.date === record.date) {
+        gameoverScoreSubmitted = true;
+        gameoverSubmittedNickname = record.nickname;
+        gameoverSubmitResult = result;
+      }
+      return result;
+    })();
+    gameoverSubmitPromise = submitPromise;
+    try {
+      return await submitPromise;
+    } finally {
+      if (gameoverSubmitPromise === submitPromise) gameoverSubmitPromise = null;
+    }
+  }
+
+  function refreshGameOverLeaderboard(submitted = gameoverScoreSubmitted) {
+    return rankCall('renderGameOverLeaderboard', state.lastGame, state.profile.nickname, { submitted });
+  }
+
+  async function saveGameoverNickname(e) {
+    e.preventDefault();
+    const rawName = dom.overNicknameInput.value.trim();
+    const validated = rankCall('validateNickname', rawName);
+    if (validated && validated.ok === false) {
+      dom.overNicknameFeedback.textContent = validated.message || '올바른 별명을 입력해 주세요.';
+      return;
+    }
+    if (!validated && (rawName.length < 2 || rawName.length > 10)) {
+      dom.overNicknameFeedback.textContent = '별명은 2~10자로 입력해 주세요.';
+      return;
+    }
+
+    const nickname = (validated && validated.value) || rawName;
+    state.profile.nickname = nickname;
+    if (state.lastGame) {
+      state.lastGame.nickname = nickname;
+      state.lastGame.dept = state.profile.dept || '일반';
+    }
+    if (dom.overMyName) dom.overMyName.textContent = nickname;
+    dom.overNicknameFeedback.textContent = '별명과 기록을 저장하고 있어요…';
+    if (dom.btnSaveOverNickname) dom.btnSaveOverNickname.disabled = true;
+    saveStore();
+
+    const result = await submitGameoverRecord();
+    if (dom.btnSaveOverNickname) dom.btnSaveOverNickname.disabled = false;
+    if (!result || !result.localSaved) {
+      dom.overNicknameFeedback.textContent = '저장할 수 없었어요. 다시 시도해 주세요.';
+      return;
+    }
+
+    if (result.remoteSaved === true) {
+      dom.overNicknameFeedback.textContent = '별명과 기록을 전체 순위에 저장했어요.';
+    } else if (result.reason === 'nickname_in_use') {
+      dom.overNicknameFeedback.textContent = '이미 사용 중인 별명이에요. 다른 별명으로 다시 저장해 주세요.';
+    } else if (result.remoteSaved === false) {
+      dom.overNicknameFeedback.textContent = '기기에는 저장했지만 전체 순위 저장은 실패했어요.';
+    } else if (state.lastGame && state.lastGame.score > 0 && nickname !== '게스트') {
+      dom.overNicknameFeedback.textContent = '미리보기에서는 별명과 기록이 이 기기에만 저장돼요.';
+    } else {
+      dom.overNicknameFeedback.textContent = '별명을 저장했어요. 점수를 기록하면 순위에 올라가요.';
+    }
+    await refreshGameOverLeaderboard(result.remoteSaved === true);
   }
 
   function startNewGame() {
@@ -1278,10 +1475,17 @@
 
       state.profile.nickname = (validated && validated.value) || rawName;
       state.profile.dept = dept;
+      if (state.isGameOver && state.lastGame) {
+        state.lastGame.nickname = state.profile.nickname;
+        state.lastGame.dept = dept;
+      }
       saveStore();
       closeModal(dom.modalNickname);
       audioCall('unlock');
+      if (state.isGameOver && state.lastGame) submitGameoverRecord();
     });
+
+    dom.overNicknameForm.addEventListener('submit', saveGameoverNickname);
 
     // 순위 모달 내 별명 변경
     dom.btnEditNick.addEventListener('click', () => {
@@ -1292,10 +1496,17 @@
     // 게임오버 버튼
     dom.btnRestart.addEventListener('click', () => {
       audioCall('unlock');
+      submitGameoverRecord();
       startNewGame();
     });
-    dom.btnOpenShare.addEventListener('click', () => openShareModal());
-    dom.btnOverRank.addEventListener('click', () => openRankModal());
+    dom.btnOpenShare.addEventListener('click', () => {
+      submitGameoverRecord();
+      openShareModal();
+    });
+    dom.btnOverRank.addEventListener('click', async () => {
+      await submitGameoverRecord();
+      openRankModal();
+    });
 
     // data-close 공통 닫기
     document.querySelectorAll('[data-close]').forEach((el) => {

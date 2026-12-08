@@ -206,6 +206,30 @@
             <strong id="over-lines" class="over-stat-val">0</strong>
           </div>
         </div>
+        <section class="over-rank-panel" aria-label="게임오버 현재 순위와 별명">
+          <div class="over-rank-heading">
+            <strong>🏆 현재 TOP 10</strong>
+            <span id="over-rank-source" aria-live="polite">순위를 불러오는 중…</span>
+          </div>
+          <ol id="over-top10" class="over-top10" aria-live="polite">
+            <li class="over-rank-empty">순위를 불러오는 중…</li>
+          </ol>
+          <div class="over-my-card">
+            <div class="over-my-summary">
+              <div class="over-my-identity">
+                <span>내 기록</span>
+                <strong id="over-my-name">게스트</strong>
+              </div>
+              <strong id="over-my-rank" class="over-my-rank">순위 확인 중…</strong>
+            </div>
+            <form id="over-nickname-form" class="over-nickname-form" novalidate>
+              <label class="over-nickname-label" for="input-over-nickname">별명 수정 (2~10자)</label>
+              <input id="input-over-nickname" class="field-input over-nickname-input" type="text" maxlength="10" autocomplete="off" placeholder="한글·영문·숫자" required />
+              <button id="btn-save-over-nickname" type="submit" class="btn-mini">저장</button>
+            </form>
+            <p id="over-nickname-feedback" class="over-nickname-feedback" role="status" aria-live="polite"></p>
+          </div>
+        </section>
         <div class="over-actions">
           <button id="btn-open-share" type="button" class="btn-accent btn-full">📸 기록 자랑하기</button>
           <button id="btn-restart" type="button" class="btn-primary btn-full">🔄 다시 도전</button>

@@ -40,6 +40,7 @@
   let bgmTimer = 0;
   let nextNoteTime = 0;
   let currentStep = 0;
+  let clearSoundCursor = 0;
 
   function loadMuteState() {
     try {
@@ -345,23 +346,32 @@
       const lines = Math.max(1, Number(lineCount) || 1);
       const comboStep = Math.max(0, (Number(combo) || 1) - 1);
 
-      // 콤보마다 반음씩 상승 (최대 +12반음)
+      // 콤보마다 높아지고, 터질 때마다 세 가지 음색을 번갈아 사용한다.
       const pitchShift = Math.pow(2, Math.min(comboStep, 12) / 12);
       const baseIndex = Math.min(comboStep % 5, PENTATONIC_BASE.length - 4);
-      const noteCount = Math.min(3 + lines, 6);
+      const motifs = [
+        { type: 'sine', glide: 1.38, offset: 0, volume: 0.22, duration: 0.12, noise: 0.055, filter: 5200 },
+        { type: 'triangle', glide: 0.76, offset: 2, volume: 0.2, duration: 0.15, noise: 0.07, filter: 3600 },
+        { type: 'square', glide: 1.12, offset: 4, volume: 0.13, duration: 0.1, noise: 0.085, filter: 6200 },
+      ];
+      const motif = motifs[clearSoundCursor % motifs.length];
+      clearSoundCursor += 1;
+      const noteCount = Math.min(2 + lines, 5);
 
-      // 펜타토닉 상승 아르페지오
+      // 짧은 버블·튕김·반짝임 계열을 번갈아 들려준다.
       for (let i = 0; i < noteCount; i++) {
-        const f = PENTATONIC_BASE[(baseIndex + i) % PENTATONIC_BASE.length] * pitchShift;
+        const f = PENTATONIC_BASE[(baseIndex + i + motif.offset) % PENTATONIC_BASE.length] * pitchShift;
         playTone({
           freq: f,
-          type: lines >= 2 ? 'triangle' : 'sine',
-          startTime: now + i * 0.048,
-          duration: 0.18,
-          volume: 0.26,
+          endFreq: f * motif.glide,
+          type: motif.type,
+          startTime: now + i * 0.038,
+          duration: motif.duration,
+          volume: motif.volume,
           attack: 0.005,
         });
       }
+      playNoiseHit(now + 0.012, 0.03, motif.noise, motif.filter, sfxGain);
 
       // 2줄 이상 동시 클리어 시 반짝이는 화음 추가
       if (lines >= 2) {
@@ -379,6 +389,27 @@
           });
         });
       }
+    } catch (_) {}
+  }
+
+  function playRoundClear(roundNumber = 1) {
+    try {
+      const c = ensureContext();
+      if (!c || muted) return;
+      const now = c.currentTime;
+      const start = Math.max(0, Number(roundNumber) || 1) % PENTATONIC_BASE.length;
+      const notes = [0, 1, 3, 5].map((step) => PENTATONIC_BASE[(start + step) % PENTATONIC_BASE.length]);
+      notes.forEach((freq, idx) => {
+        playTone({
+          freq: freq * (idx === notes.length - 1 ? 2 : 1),
+          type: idx % 2 ? 'triangle' : 'sine',
+          startTime: now + idx * 0.075,
+          duration: idx === notes.length - 1 ? 0.28 : 0.16,
+          volume: idx === notes.length - 1 ? 0.22 : 0.18,
+          attack: 0.006,
+        });
+      });
+      playNoiseHit(now + 0.19, 0.045, 0.075, 5000, sfxGain);
     } catch (_) {}
   }
 
@@ -459,6 +490,7 @@
     playPick,
     playPlace,
     playClear,
+    playRoundClear,
     playAllClear,
     playGameOver,
     pauseBgm,
