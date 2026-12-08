@@ -213,7 +213,7 @@ main[data-view=play] .field{width:100%;margin-left:auto}
 const FPS=30, HALF=180*FPS, VERSION='sta-crossing-v1', WIDTH=1200;
 const stageParams=new URLSearchParams(location.search);
 const DEFAULT_STAGE=[1,2,3,4,5].find(n=>String(n)===(stageParams.get('practice')??stageParams.get('stage')))??1;
-let departureDispatch=false,approvalRules=false,changiTaxi=false,changiSketch=false,changiFlow=false,changiGates=false,complexFlow=false;
+let departureDispatch=false,approvalRules=false,changiTaxi=false,changiSketch=false,changiFlow=false,changiGates=false,complexFlow=false,complexFlow21=false;
 let STAGE=DEFAULT_STAGE, thresholdRules=true, clearanceRules=true, terminalRules=true, smoothApproach=true,trafficRules=true,cargoDockRules=false,junctionRules=false,finalExpansion=false,finalGates=false,timingTraffic=false,splitShifts=false,sectorTraffic=false;
 const HEIGHT=675;
 const twoHalves=()=>splitShifts&&STAGE>=4;
@@ -365,7 +365,7 @@ const stage3Paths={
 };
 // Stage 3 uses a one-way taxi circuit. The eight runway thresholds branch
 // off it; runway exits merge beyond the hold bays rather than through them.
-const loop3=[
+const loop20=[
  [892,387],[938,510],[896,576],[920,632],[1000,649],[1078,642],[1154,654],
  [1180,708],[1203,736],[1211,789],[1220,817],[1244,810],[1340,738],[1440,665],[1511,607],
  [1535,579],[1491,544],[1437,551],[1364,596],[1286,655],[1199,710],
@@ -374,13 +374,13 @@ const loop3=[
  [330,340],[328,105],[322,65],[310,35],[340,28],[388,28],[445,29],[509,28],[556,36],[578,66],
  [597,96],[647,137],[699,182],[746,226],[796,270],[841,309],[865,340]
 ];
-const end3={
+const ends20={
  A:[{out:48,hold:[587,55],back:49,leave:[[604,78]],clear:[566,153],in:51,merge:[[601,169],[646,171]]},{out:30,hold:[614,870],back:31,leave:[[608,906],[571,916]],clear:[602,797],in:31,merge:[[601,843],[592,876],[571,900]]}],
  B:[{out:36,hold:[250,858],back:36,clear:[293,762],in:37},{out:0,via:[[912,349],[940,307],[946,269]],hold:[935,236],back:0,leave:[[943,274],[928,328]],clear:[925,278],in:0,merge:[[937,315],[919,352]]}],
  C:[{out:34,hold:[434,850],back:33,clear:[395,789],in:34,merge:[[407,834],[417,870],[415,917],[375,919]]},{out:41,hold:[277,76],back:42,clear:[303,158],in:41,merge:[[303,102],[307,69]]}],
  D:[{out:8,hold:[1149,768],back:8,clear:[1236,737],in:22,merge:[[1203,737],[1130,758],[1072,748]]},{out:14,hold:[1578,578],back:15,clear:[1468,596],in:17}]
 };
-const docks3={
+const docks20={
  G1:{at:[973,324],in:55,out:0,lead:[[910,334]],depart:[[951,348],[921,369]]},
  G2:{at:[968,392],in:0,out:1,lead:[[949,386]],depart:[[974,466]]},
  G3:{at:[899,475],in:0,out:1,lead:[[867,432]],depart:[[916,482]]},
@@ -388,12 +388,21 @@ const docks3={
  G5:{at:[1033,612],in:4,out:5,lead:[[1014,634]]},
  G6:{at:[1115,628],in:5,out:6,lead:[[1100,646]]}
 };
+const loop21=[...loop20,[911,442]];
+const ends21={...ends20,D:[{...ends20.D[0],back:23,leave:[[1114,774],[1056,758],[1007,736]]},ends20.D[1]]};
+const docks21={...docks20,
+ G2:{at:[982,392],in:0,out:56,lead:[[951,386]],depart:[[973,430],[949,447]]},
+ G3:{at:[1006,504],in:1,out:2,lead:[[961,500],[983,495]],depart:[[1006,530],[981,547],[933,563]]},
+ G4:{at:[1031,582],in:4,out:5,lead:[[1010,616]],depart:[[1055,613],[1073,634]]}
+};
+let loop3=loop20,end3=ends20,docks3=docks20;
 const flowStage3=()=>complexFlow&&STAGE===3;
 const sharedFlow=()=>flowStage3()||changiFlow&&STAGE===4;
 const route3=pts=>metric(photo(pts).filter((p,i,a)=>!i||hypot(sub(p,a[i-1]))>1e-6));
 function loopPath3(a,b){
  // The D runway loop is a branch, not a mandatory detour for the other strips.
  const edges=loop3.map((_,i)=>[(i+1)%loop3.length]);edges[3].push(24);
+ if(complexFlow21){edges[0]=[56];edges[56]=[1];edges[55]=[0];}
  const ds=loop3.map(()=>Infinity),prev=loop3.map(()=>-1),todo=new Set(loop3.keys());ds[a]=0;
  while(todo.size){
   const u=[...todo].reduce((x,y)=>ds[x]<=ds[y]?x:y);if(u===b||!Number.isFinite(ds[u]))break;
@@ -2198,7 +2207,7 @@ function replay(week,log){
  }
  while(!sim.done)sim.advance();return sim;
 }
-function configureRules(revision){thresholdRules=revision>=2;clearanceRules=revision>=3;terminalRules=revision>=4;smoothApproach=revision>=5;trafficRules=revision>=6;cargoDockRules=revision>=7;junctionRules=revision>=8;finalExpansion=revision>=9;finalGates=revision>=10;timingTraffic=revision>=11;splitShifts=revision>=12;sectorTraffic=revision>=13;departureDispatch=revision>=14;approvalRules=revision>=15;changiTaxi=revision>=16;changiSketch=revision>=17;changiFlow=revision>=18;changiGates=revision>=19;complexFlow=revision>=20;}
+function configureRules(revision){thresholdRules=revision>=2;clearanceRules=revision>=3;terminalRules=revision>=4;smoothApproach=revision>=5;trafficRules=revision>=6;cargoDockRules=revision>=7;junctionRules=revision>=8;finalExpansion=revision>=9;finalGates=revision>=10;timingTraffic=revision>=11;splitShifts=revision>=12;sectorTraffic=revision>=13;departureDispatch=revision>=14;approvalRules=revision>=15;changiTaxi=revision>=16;changiSketch=revision>=17;changiFlow=revision>=18;changiGates=revision>=19;complexFlow=revision>=20;complexFlow21=revision>=21;loop3=complexFlow21?loop21:loop20;end3=complexFlow21?ends21:ends20;docks3=complexFlow21?docks21:docks20;}
 function nickname(v){
  if(typeof v!=='string')return null;
  const s=v.normalize('NFKC').trim();if(!/^(?:[가-힣A-Za-z0-9]){2,10}$/.test(s)||/^[0-9]+$/.test(s))return null;
@@ -2286,13 +2295,14 @@ function paintGateTaxi(c){
  const g=layer.getContext('2d');g.scale(layer.width/W,layer.height/H);g.lineCap='round';g.lineJoin='round';
  if(flowStage3()){
   const lane=pts=>{stroke(g,pts,10,'#55534ca8');stroke(g,pts,7,'#75766b');stroke(g,pts,1.34,'#e8c551');};
-   lane(photo([...loop3,loop3[0]]));lane(photo([loop3[3],loop3[24]]));
+   lane(photo(complexFlow21?[loop3[0],loop3[56],...loop3.slice(1,56),loop3[0]]:[...loop3,loop3[0]]));lane(photo([loop3[3],loop3[24]]));
    for(const d of Object.values(docks3)){
     lane(photo([loop3[d.in],...d.lead,d.at,...(d.depart??d.lead.slice().reverse()),loop3[d.out]]));
    }
    for(const r of RUNWAYS)for(let i=0;i<2;i++){
     const e=end3[r.id][i],route=r.routes[i],exit=exit3({dir:i?1:-1},r);
     lane([...photo([loop3[e.out],...(e.via??[])]),...route.curve]);
+    if(complexFlow21&&e.leave)lane([route.hold,...photo([...e.leave,loop3[e.back]])]);
     lane([...exit.rollExit.parts.map(p=>p.a),...photo([e.clear,...(e.merge??[]),loop3[e.in]])]);
     const d=dir(route.access.parts[0].angle),n=left(route.access.parts[0].angle);
     for(const q of [-3,1]){const c=add(route.hold,sc(d,q));stroke(g,[add(c,sc(n,-6)),add(c,sc(n,6))],1.6,'#ffe178');}
@@ -2784,7 +2794,7 @@ if(!practice){try{let old=JSON.parse(localStorage.getItem(campaignKey()));
 // Keep verification compatible with a campaign that already finished old Stage 2.
 const priorRules=campaign.taxiRevision??(campaign.thresholdRules===false?1:campaign.thresholdRules===true?2:campaign.stage>2?1:2);
 campaign.stageModes=Array.from({length:campaign.stage-1},(_,i)=>campaign.stageModes?.[i]??(i<(campaign.legacyStages??0)?(campaign.previousRevision??1):priorRules));
-campaign.taxiRevision=campaignVersion===8?20:campaignVersion+6;configureRules(campaign.taxiRevision);
+campaign.taxiRevision=campaignVersion===8?21:campaignVersion+6;configureRules(campaign.taxiRevision);
 if(!practice)configureStage(campaign.stage);else configureStage(STAGE);
 let stageTimer=0,secondsToGo=0,nextPending=false;
 function cacheMap(stage){
@@ -3235,7 +3245,7 @@ async function board(version=campaignVersion){
 }
 function backToTitle(restart=false){
  stopTransition();stopVoice();sim=null;terrain=null;selected=0;radio.clear();before.clear();
- if(restart&&!practice){try{localStorage.removeItem(campaignKey());}catch{}campaignVersion=latestCampaignVersion;configureRules(20);Object.assign(campaign,{stage:1,score:0,clear:0,week:null,token:null,logs:[],stageModes:[],thresholdRules:true,taxiRevision:20,legacyStages:0,previousRevision:undefined});saveCampaign();}
+ if(restart&&!practice){try{localStorage.removeItem(campaignKey());}catch{}campaignVersion=latestCampaignVersion;configureRules(21);Object.assign(campaign,{stage:1,score:0,clear:0,week:null,token:null,logs:[],stageModes:[],thresholdRules:true,taxiRevision:21,legacyStages:0,previousRevision:undefined});saveCampaign();}
  if(!practice)configureStage(campaign.stage);
  describeStage();view('title');resize();
 }
