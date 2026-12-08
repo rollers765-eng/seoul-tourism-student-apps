@@ -7,24 +7,10 @@
   // 펜타토닉 스케일 기본 주파수 (C5, D5, E5, G5, A5, C6, D6, E6)
   const PENTATONIC_BASE = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
 
-  // 경쾌한 칩튠 BGM 패턴 (16스텝, BPM 132 -> 16분음표 약 0.1136초)
-  const BGM_TEMPO = 132;
-  const STEP_SEC = 60 / BGM_TEMPO / 4;
-
-  // MIDI 노트 번호 (0 = 쉼표)
-  const BGM_MELODY = [
-    72, 0, 76, 0, 79, 0, 76, 79,
-    84, 0, 79, 0, 76, 0, 74, 0,
-    72, 0, 74, 0, 76, 0, 79, 0,
-    81, 0, 79, 76, 74, 0, 0, 0,
-  ];
-
-  const BGM_BASS = [
-    48, 0, 0, 48, 55, 0, 48, 0,
-    53, 0, 0, 53, 55, 0, 52, 0,
-    45, 0, 0, 45, 52, 0, 48, 0,
-    50, 0, 55, 0, 55, 0, 43, 0,
-  ];
+  // 4성부 화음과 따뜻한 중저음을 담은 게임 BGM 루프
+  const BGM_ASSET_URL = document.currentScript && document.currentScript.src
+    ? new URL('blast2-bgm.mp3', document.currentScript.src).href
+    : 'blast2-bgm.mp3';
 
   let ctx = null;
   let masterGain = null;
@@ -37,9 +23,12 @@
   let unlocked = false;
   let bgmRunning = false;
   let bgmPausedByVisibility = false;
-  let bgmTimer = 0;
-  let nextNoteTime = 0;
-  let currentStep = 0;
+  let bgmBuffer = null;
+  let bgmLoadPromise = null;
+  let bgmSource = null;
+  let bgmStartOffset = 0;
+  let bgmStartedAt = 0;
+  let bgmRequestId = 0;
   let clearSoundCursor = 0;
 
   function loadMuteState() {
@@ -65,10 +54,6 @@
     } catch (_) {}
   }
 
-  function midiToFreq(midi) {
-    return 440 * Math.pow(2, (midi - 69) / 12);
-  }
-
   function ensureContext() {
     try {
       if (ctx) return ctx;
@@ -92,7 +77,7 @@
       sfxGain.gain.setValueAtTime(0.95, ctx.currentTime);
 
       bgmGain = ctx.createGain();
-      bgmGain.gain.setValueAtTime(0.22, ctx.currentTime);
+      bgmGain.gain.setValueAtTime(0.28, ctx.currentTime);
 
       sfxGain.connect(compressor);
       bgmGain.connect(compressor);
@@ -184,52 +169,27 @@
     } catch (_) {}
   }
 
-  /* ================= BGM 칩튠 스케줄러 ================= */
+  /* ================= BGM player ================= */
 
-  function scheduleBgmStep(stepIdx, time) {
-    const melMidi = BGM_MELODY[stepIdx % BGM_MELODY.length];
-    const bassMidi = BGM_BASS[stepIdx % BGM_BASS.length];
-
-    if (melMidi > 0) {
-      playTone({
-        freq: midiToFreq(melMidi),
-        type: 'square',
-        startTime: time,
-        duration: STEP_SEC * 0.85,
-        volume: 0.16,
-        attack: 0.004,
-        target: bgmGain,
-      });
+  function loadBgmBuffer(context) {
+    if (bgmBuffer) return Promise.resolve(bgmBuffer);
+    if (!bgmLoadPromise) {
+      bgmLoadPromise = fetch(BGM_ASSET_URL)
+        .then((response) => {
+          if (!response.ok) throw new Error('BGM asset could not be loaded');
+          return response.arrayBuffer();
+        })
+        .then((arrayBuffer) => context.decodeAudioData(arrayBuffer))
+        .then((buffer) => {
+          bgmBuffer = buffer;
+          return buffer;
+        })
+        .catch(() => {
+          bgmLoadPromise = null;
+          return null;
+        });
     }
-
-    if (bassMidi > 0) {
-      playTone({
-        freq: midiToFreq(bassMidi),
-        type: 'triangle',
-        startTime: time,
-        duration: STEP_SEC * 1.4,
-        volume: 0.28,
-        attack: 0.005,
-        target: bgmGain,
-      });
-    }
-
-    // 경쾌한 칩튠 하이햇 펄스
-    if (stepIdx % 4 === 2) {
-      playNoiseHit(time, 0.035, 0.08, 4800, bgmGain);
-    }
-  }
-
-  function bgmSchedulerTick() {
-    try {
-      if (!ctx || !bgmRunning || muted || document.hidden) return;
-      const lookahead = 0.14;
-      while (nextNoteTime < ctx.currentTime + lookahead) {
-        scheduleBgmStep(currentStep, nextNoteTime);
-        nextNoteTime += STEP_SEC;
-        currentStep = (currentStep + 1) % BGM_MELODY.length;
-      }
-    } catch (_) {}
+    return bgmLoadPromise;
   }
 
   function startBgm() {
@@ -237,16 +197,39 @@
       const c = ensureContext();
       if (!c || bgmRunning || muted || document.hidden) return;
       bgmRunning = true;
-      nextNoteTime = c.currentTime + 0.06;
-      clearInterval(bgmTimer);
-      bgmTimer = setInterval(bgmSchedulerTick, 35);
+      const requestId = ++bgmRequestId;
+      loadBgmBuffer(c).then((buffer) => {
+        if (requestId !== bgmRequestId || !bgmRunning || muted || document.hidden) return;
+        if (!buffer) {
+          bgmRunning = false;
+          return;
+        }
+        const source = c.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        source.connect(bgmGain);
+        bgmSource = source;
+        bgmStartedAt = c.currentTime;
+        source.start(0, bgmStartOffset % buffer.duration);
+      }).catch(() => {
+        if (requestId === bgmRequestId) bgmRunning = false;
+      });
     } catch (_) {}
   }
 
   function stopBgm() {
     bgmRunning = false;
-    clearInterval(bgmTimer);
-    bgmTimer = 0;
+    bgmRequestId += 1;
+    if (!bgmSource) return;
+    if (ctx && bgmBuffer && bgmBuffer.duration > 0) {
+      const elapsed = Math.max(0, ctx.currentTime - bgmStartedAt);
+      bgmStartOffset = (bgmStartOffset + elapsed) % bgmBuffer.duration;
+    }
+    try {
+      bgmSource.stop();
+      bgmSource.disconnect();
+    } catch (_) {}
+    bgmSource = null;
   }
 
   /* ================= 공개 API ================= */
