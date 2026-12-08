@@ -5,6 +5,13 @@
   const GRID_SIZE = 8;
   const TOTAL_ROUNDS = 30;
   const LINES_PER_ROUND = 2;
+  const MOA_MILESTONES = [5, 10, 20, 30];
+  const MOA_MILESTONE_MESSAGES = {
+    5: '모아 5조각 완성!',
+    10: '모아 10조각! 잘 모았어요!',
+    20: '모아 20조각! 조각상이 보여요!',
+    30: '모아 조각상 완성!',
+  };
   const MOA_ROUND_MAP = ['0011100', '0111110', '1111111', '1101011', '1111111', '0011100'];
   const STORAGE_KEY = 'blast2.board.v1';
   const COLORS = ['c-cyan', 'c-coral', 'c-gold', 'c-sky', 'c-mint', 'c-purple'];
@@ -68,12 +75,16 @@
     tray: document.getElementById('tray'),
     traySlots: Array.from(document.querySelectorAll('.tray-slot')),
     scoreValue: document.getElementById('score-value'),
+    comboBadge: document.getElementById('combo-badge'),
+    comboCount: document.getElementById('combo-count'),
     bestValue: document.getElementById('best-value'),
     roundValue: document.getElementById('round-value'),
     roundLines: document.getElementById('round-lines'),
     roundBar: document.getElementById('round-bar'),
     missionCount: document.getElementById('mission-count'),
     missionBar: document.getElementById('mission-bar'),
+    missionTrack: document.getElementById('mission-track'),
+    missionMilestones: Array.from(document.querySelectorAll('.mission-milestone')),
     openingMissionCount: document.getElementById('opening-mission-count'),
     moaMap: document.getElementById('moa-map'),
     btnRank: document.getElementById('btn-rank'),
@@ -180,6 +191,8 @@
   let gameoverSubmitPromise = null;
   let gameoverSubmitResult = null;
   let gameoverSubmittedNickname = '';
+  let scorePopupStack = 0;
+  let scorePopupTimestamp = 0;
 
   /* ================= 유틸 & 스토리지 ================= */
 
@@ -508,6 +521,7 @@
   function updateScoreUI() {
     animateScoreTo(state.score);
     dom.bestValue.textContent = state.bestScore.toLocaleString();
+    updateComboUI();
     updateRoundUI();
   }
 
@@ -551,6 +565,17 @@
     if (dom.missionCount) dom.missionCount.textContent = String(collected);
     if (dom.openingMissionCount) dom.openingMissionCount.textContent = String(collected);
     if (dom.missionBar) dom.missionBar.style.width = `${percent}%`;
+    if (dom.missionTrack) {
+      dom.missionTrack.setAttribute('aria-valuenow', String(collected));
+      const nextMilestone = MOA_MILESTONES.find((milestone) => milestone > collected);
+      dom.missionTrack.setAttribute('aria-valuetext', nextMilestone
+        ? `${collected} / ${TOTAL_ROUNDS} 조각, 다음 기념 ${nextMilestone}조각`
+        : `${collected} / ${TOTAL_ROUNDS} 조각, 모아 조각상 완성`);
+    }
+    dom.missionMilestones.forEach((node) => {
+      const milestone = Number(node.dataset.milestone);
+      node.classList.toggle('is-reached', collected >= milestone);
+    });
     moaNodes.forEach((node) => {
       const round = Number(node.dataset.round);
       const isCollected = round <= collected;
@@ -580,17 +605,20 @@
   }
 
   function updateComboUI() {
-    if (!dom.comboBadge) return;
+    const multiplier = Math.max(1, state.combo);
     const active = state.combo > 0;
-    dom.comboBadge.dataset.active = active ? 'true' : 'false';
-    dom.comboCount.textContent = String(state.combo);
+    if (dom.comboBadge) {
+      dom.comboBadge.dataset.active = active ? 'true' : 'false';
+      dom.comboBadge.setAttribute('aria-label', `현재 콤보 배수 ${multiplier}배`);
+    }
+    if (dom.comboCount) dom.comboCount.textContent = `×${multiplier}`;
 
     const remaining = 3 - state.trayPlacedCount;
     const pct = active
       ? (state.trayClearedLine ? 100 : Math.max(0, (remaining / 3) * 100))
       : 0;
-    dom.comboGaugeBar.style.width = `${pct}%`;
-    dom.comboLeft.textContent = `${remaining}/3`;
+    if (dom.comboGaugeBar) dom.comboGaugeBar.style.width = `${pct}%`;
+    if (dom.comboLeft) dom.comboLeft.textContent = `${remaining}/3`;
   }
 
   function updateMoaMood() {
@@ -906,6 +934,7 @@
       executeLineClear(fullRows, fullCols);
     } else {
       state.combo = 0;
+      updateComboUI();
       afterTurnResolved();
     }
   }
@@ -924,7 +953,7 @@
     // 줄 클리어 점수: 100 * 줄수² * 콤보배수
     const comboMult = Math.max(1, state.combo);
     const lineScore = 100 * totalLines * totalLines * comboMult;
-    addScore(lineScore);
+    addScore(lineScore, comboMult);
 
     // 삭제할 셀 수집
     const toClear = new Map();
@@ -959,7 +988,11 @@
 
     completedRounds.forEach((roundNumber, index) => {
       setTimeout(() => {
-        showBanner(`ROUND ${roundNumber} CLEAR!`, false, 'round-clear');
+        if (MOA_MILESTONES.includes(roundNumber)) {
+          celebrateMoaMilestone(roundNumber);
+        } else {
+          showBanner(`ROUND ${roundNumber} CLEAR!`, false, 'round-clear');
+        }
         spawnRoundClearBurst();
         audioCall('playRoundClear', roundNumber);
         speakRoundClear(() => {
@@ -1030,12 +1063,27 @@
     saveStore();
   }
 
-  function addScore(points) {
+  function addScore(points, multiplier = 1) {
     state.score += points;
     if (state.score > state.bestScore) {
       state.bestScore = state.score;
     }
     updateScoreUI();
+    showScorePopup(points, multiplier);
+  }
+
+  function showScorePopup(points, multiplier = 1) {
+    const numericPoints = Number(points) || 0;
+    if (numericPoints <= 0 || !dom.bannerLayer) return;
+    const now = Date.now();
+    scorePopupStack = now - scorePopupTimestamp < 260 ? (scorePopupStack + 1) % 3 : 0;
+    scorePopupTimestamp = now;
+    const el = document.createElement('div');
+    el.className = `score-pop score-pop-stack-${scorePopupStack}${multiplier > 1 ? ' has-multiplier' : ''}`;
+    el.setAttribute('aria-hidden', 'true');
+    el.textContent = `+${numericPoints.toLocaleString()}${multiplier > 1 ? `  ×${multiplier} 배수` : ''}`;
+    dom.bannerLayer.appendChild(el);
+    setTimeout(() => el.remove(), 1050);
   }
 
   function triggerBoardShake() {
@@ -1049,7 +1097,15 @@
     el.className = `float-banner${isAllClear ? ' all-clear' : ''}${extraClass ? ` ${extraClass}` : ''}`;
     el.textContent = text;
     dom.bannerLayer.appendChild(el);
-    setTimeout(() => el.remove(), 980);
+    setTimeout(() => el.remove(), extraClass.includes('moa-milestone') ? 1300 : 980);
+  }
+
+  function celebrateMoaMilestone(fragments) {
+    const message = MOA_MILESTONE_MESSAGES[fragments];
+    if (!message) return;
+    showBanner(message, false, 'moa-milestone');
+    triggerBoardShake();
+    haptic(fragments === 30 ? [35, 30, 65, 30, 100] : [24, 24, 45]);
   }
 
   function speakRoundClear(onComplete) {

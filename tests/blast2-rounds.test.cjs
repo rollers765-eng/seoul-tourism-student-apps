@@ -9,19 +9,34 @@ function loadEngine() {
   const elements = new Map();
   const pending = [];
   function element(id = '') {
+    const classes = new Set();
     return {
-      id, textContent: '', style: {}, dataset: {}, innerHTML: '',
-      classList: { add() {}, remove() {}, toggle() {} },
-      appendChild() {}, setAttribute() {}, addEventListener() {}, remove() {},
+      id, textContent: '', style: {}, dataset: {}, innerHTML: '', children: [],
+      classList: {
+        add(name) { classes.add(name); },
+        remove(name) { classes.delete(name); },
+        toggle(name, force) {
+          const shouldAdd = force === undefined ? !classes.has(name) : Boolean(force);
+          if (shouldAdd) classes.add(name); else classes.delete(name);
+          return shouldAdd;
+        },
+        contains(name) { return classes.has(name); },
+      },
+      appendChild(child) { this.children.push(child); }, setAttribute() {}, addEventListener() {}, remove() {},
     };
   }
+  const missionMilestones = [5, 10, 20, 30].map((milestone) => {
+    const node = element();
+    node.dataset.milestone = String(milestone);
+    return node;
+  });
   const document = {
     readyState: 'loading',
     getElementById(id) {
       if (!elements.has(id)) elements.set(id, element(id));
       return elements.get(id);
     },
-    querySelectorAll() { return []; },
+    querySelectorAll(selector) { return selector === '.mission-milestone' ? missionMilestones : []; },
     createElement() { return element(); },
     createDocumentFragment() { return element(); },
     addEventListener() {},
@@ -30,7 +45,7 @@ function loadEngine() {
   const filename = path.join(__dirname, '..', 'asset-moa-blast-2', 'game.js');
   const source = fs.readFileSync(filename, 'utf8').replace(
     "  if (document.readyState === 'loading') {",
-    "  window.__test = { state, advanceRounds, canPlace, createEmptyGrid, buildBoardDOM, executeLineClear, MOA_ROUND_MAP, PIECE_POOL, spawnTray, submitGameoverRecord };\n  if (document.readyState === 'loading') {"
+    "  window.__test = { state, advanceRounds, canPlace, createEmptyGrid, buildBoardDOM, executeLineClear, MOA_ROUND_MAP, MOA_MILESTONES, PIECE_POOL, spawnTray, submitGameoverRecord, updateComboUI, addScore, celebrateMoaMilestone };\n  if (document.readyState === 'loading') {"
   );
   const context = {
     window, document, navigator: {}, console,
@@ -46,7 +61,7 @@ function loadEngine() {
       pending.shift().fn();
     }
   }
-  return { ...window.__test, window, elements, runTimeouts };
+  return { ...window.__test, window, elements, runTimeouts, missionMilestones };
 }
 
 test('2줄을 지우면 다음 라운드로 진행하고 게이지가 초기화된다', () => {
@@ -91,6 +106,16 @@ test('모아 캐릭터 지도는 정확히 30개 라운드 조각으로 구성�
   assert.equal(MOA_ROUND_MAP.length, 6);
   assert.ok(MOA_ROUND_MAP.every((row) => row.length === 7));
   assert.equal(Array.from(MOA_ROUND_MAP).flatMap((row) => Array.from(row)).filter((cell) => cell === '1').length, 30);
+});
+
+test('조각상 진행바에 5·10·20·30 기념 단계가 반영된다', () => {
+  const { state, advanceRounds, elements, missionMilestones, MOA_MILESTONES } = loadEngine();
+  assert.deepEqual(Array.from(MOA_MILESTONES), [5, 10, 20, 30]);
+  advanceRounds(10);
+  assert.equal(state.moaFragments, 5);
+  assert.equal(elements.get('mission-count').textContent, '5');
+  assert.equal(elements.get('mission-bar').style.width, `${(5 / 30) * 100}%`);
+  assert.deepEqual(missionMilestones.map((node) => node.classList.contains('is-reached')), [true, false, false, false]);
 });
 
 test('블록은 빈칸에서만 놓을 수 있고 보드 밖으로 나갈 수 없다', () => {
@@ -149,6 +174,49 @@ test('30라운드 목표를 달성하면 완료 화면으로 게임이 끝난다
   assert.equal(state.isGameOver, true);
   assert.equal(state.round, 30);
   assert.match(elements.get('over-modal-title').textContent, /30라운드 클리어/);
+});
+
+test('점수판에 콤보 배수가 보이고 점수를 얻으면 +점수 팝업이 뜬다', () => {
+  const { state, elements, updateComboUI, addScore } = loadEngine();
+  state.combo = 4;
+  updateComboUI();
+  assert.equal(elements.get('combo-count').textContent, '×4');
+  assert.equal(elements.get('combo-badge').dataset.active, 'true');
+  addScore(3200, 4);
+  assert.equal(state.score, 3200);
+  const popup = elements.get('banner-layer').children.find((node) => node.className.includes('score-pop'));
+  assert.ok(popup);
+  assert.match(popup.textContent, /\+3,200/);
+  assert.match(popup.textContent, /×4 배수/);
+});
+
+test('5·10·20·30 조각 milestone마다 모아 축하 배너가 나온다', () => {
+  const expected = [
+    [5, '모아 5조각 완성!'],
+    [10, '모아 10조각! 잘 모았어요!'],
+    [20, '모아 20조각! 조각상이 보여요!'],
+    [30, '모아 조각상 완성!'],
+  ];
+  for (const [milestone, message] of expected) {
+    const { elements, celebrateMoaMilestone } = loadEngine();
+    celebrateMoaMilestone(milestone);
+    const banner = elements.get('banner-layer').children.find((node) => node.className.includes('moa-milestone'));
+    assert.ok(banner, `${milestone}조각 기념 배너가 표시되어야 한다`);
+    assert.equal(banner.textContent, message);
+  }
+});
+
+test('5라운드 조각을 모으면 게임 진행 중 축하 연출이 실행된다', () => {
+  const { state, buildBoardDOM, executeLineClear, runTimeouts, elements } = loadEngine();
+  buildBoardDOM();
+  state.round = 5;
+  state.roundLines = 1;
+  state.grid[0].fill('c-cyan');
+  state.tray = [{ id: 'test', shape: [[1]], color: 'c-cyan', cellCount: 1 }, null, null];
+  executeLineClear([0], []);
+  runTimeouts();
+  assert.equal(state.moaFragments, 5);
+  assert.ok(elements.get('banner-layer').children.some((node) => node.className.includes('moa-milestone')));
 });
 
 test('기록 전송 중 별명이 바뀌면 앞선 전송 후 새 별명을 같은 판에 저장한다', async () => {

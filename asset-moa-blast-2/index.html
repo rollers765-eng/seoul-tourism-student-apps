@@ -43,7 +43,12 @@
       <section class="hud" aria-label="게임 상태">
         <div class="hud-scores">
           <div class="score-box score-current">
-            <span class="score-label">점수</span>
+            <div class="score-current-heading">
+              <span class="score-label">점수</span>
+              <span id="combo-badge" class="combo-badge score-multiplier" data-active="false" aria-live="polite" aria-label="현재 콤보 배수 1배">
+                <span id="combo-count">×1</span><span class="combo-badge-label">배수</span>
+              </span>
+            </div>
             <strong id="score-value" class="score-value">0</strong>
           </div>
           <div class="score-box score-best">
@@ -62,7 +67,13 @@
         </div>
         <div class="mission-progress" aria-label="모아 조각상 수집 진행 상황">
           <span class="mission-progress-label">모아 조각상</span>
-          <div class="mission-track"><div id="mission-bar" class="mission-bar"></div></div>
+          <div id="mission-track" class="mission-track" role="progressbar" aria-label="모아 조각상 진행" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0">
+            <div id="mission-bar" class="mission-bar"></div>
+            <span class="mission-milestone" data-milestone="5" style="--milestone:16.6667%">5</span>
+            <span class="mission-milestone" data-milestone="10" style="--milestone:33.3333%">10</span>
+            <span class="mission-milestone" data-milestone="20" style="--milestone:66.6667%">20</span>
+            <span class="mission-milestone" data-milestone="30" style="--milestone:100%">30</span>
+          </div>
           <strong><span id="mission-count">0</span> / 30</strong>
         </div>
       </section>
