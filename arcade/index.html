@@ -779,6 +779,7 @@ try {const o=JSON.parse(localStorage.getItem(key)||'{}');const prev=JSON.parse(l
 function save(){try{localStorage.setItem(key,JSON.stringify({best,sound}));}catch{}}
 function snd(k,n){if(!sound)return;const fx=popAudio();if(fx&&['pop','combo','perfect','good','nice','end'].includes(k))fx.play(k,n);else pico?.play(({pop:'place',combo:'perfect',good:'place',nice:'perfect',end:'time'})[k]||k);}
 function unlock(){return Promise.allSettled([pico?.unlock(),popAudio()?.unlock()]);}
+function startMusic(){const fx=popAudio();if(!fx?.startMusic){pico?.startMusic(stage+1);return;}void fx.startMusic(stage+1).then(ok=>{if(!ok&&sound&&playing)pico?.startMusic(stage+1);});}
 function report(){ $('popGoal').textContent='이번 단계 '+fmt(score)+' / '+fmt(POP.classicTargets[stage])+'점'; $('popScore').textContent=fmt(stageScores.reduce((a,b)=>a+b,0)+(playing?score:0));$('popIce').textContent=String(ice.size);$('popBest').textContent=fmt(best);$('popLobbyBest').textContent=fmt(best); }
 function status(text){live.textContent=text;}
 function render(data=b,iceState=ice){
@@ -808,14 +809,14 @@ function show(){
  window.scrollTo(0,0);$('popTitle').focus();
 }
 function back(){
- round++;playing=false;busy=false;preparing=false;session=null;stageScores=[];clearDrag();fxLayer.replaceChildren();$('popOverlayStart').disabled=false;clearInterval(clock);clearTimeout(comboTimer);$('popCombo').classList.remove('shown');pico?.stopPopCall?.();pico?.stopMusic();snd('menu');
+ round++;playing=false;busy=false;preparing=false;session=null;stageScores=[];clearDrag();fxLayer.replaceChildren();$('popOverlayStart').disabled=false;clearInterval(clock);clearTimeout(comboTimer);$('popCombo').classList.remove('shown');pico?.stopPopCall?.();popAudio()?.stopMusic();pico?.stopMusic();snd('menu');
  $('popGame').hidden=true;$('lobby').hidden=false;window.scrollTo(0,0);$('popEnter').focus();
 }
 function timer(){const left=Math.max(0,deadline-performance.now());$('popTime').textContent=String(Math.ceil(left/1000));$('popMeter').style.transform='scaleX('+left/stageMs+')';if(!busy&&(score>=POP.classicTargets[stage]||!left))finishStage(score>=POP.classicTargets[stage]);}
 function startStage(audioReady){
  prepare();stageMoveStart=moves.length;playing=true;busy=false;roundStart=performance.now();deadline=roundStart+stageMs;overlay.hidden=true;$('popHint').disabled=false;
  status((stage+1)+'단계 시작! 60초 안에 '+fmt(POP.classicTargets[stage])+'점에 도전하세요.'+(rankTicket?'':' · 순위 서버에 연결되지 않아 연습 모드로 진행해요.'));
- if(sound)void audioReady.then(()=>{if(playing&&session===round&&sound){snd('menu');pico?.startMusic(stage+1);}});
+ if(sound)void audioReady.then(()=>{if(playing&&session===round&&sound){snd('menu');startMusic();}});
  clearInterval(clock);clock=setInterval(timer,100);timer();cells[focus].focus({preventScroll:true});
 }
 async function begin(){
@@ -970,7 +971,7 @@ board.addEventListener('pointercancel',clearDrag);
 board.addEventListener('lostpointercapture',e=>{if(pointer?.id===e.pointerId)clearDrag();});
 board.addEventListener('keydown',e=>{const off={ArrowUp:-gridSize,ArrowDown:gridSize,ArrowLeft:-1,ArrowRight:1}[e.key];if(!off)return;e.preventDefault();const next=focus+off;if(POP.adjacent(focus,next,gridSize)&&b[next]){focus=next;render();cells[focus].focus();}});
 $('popHint').addEventListener('click',()=>{if(playing&&!busy){const h=POP.hint(b);hinted=new Set(h||[]);render();if(h)status(h.length===1?'반짝이는 특수 블록을 두 번 눌러 보세요.':'테두리가 반짝이는 두 칸을 바꿔 보세요.');}});
-$('popSound').setAttribute('aria-pressed',String(sound));$('popSound').addEventListener('click',()=>{sound=!sound;$('popSound').setAttribute('aria-pressed',String(sound));if(sound)void unlock().then(()=>{if(sound&&playing)pico?.startMusic(stage+1);});else {pico?.stopMusic();pico?.stopPopCall?.();}save();});
+$('popSound').setAttribute('aria-pressed',String(sound));$('popSound').addEventListener('click',()=>{sound=!sound;$('popSound').setAttribute('aria-pressed',String(sound));if(sound)void unlock().then(()=>{if(sound&&playing)startMusic();});else {popAudio()?.stopMusic();pico?.stopMusic();pico?.stopPopCall?.();}save();});
 $('popEnter').addEventListener('click',show);$('popBack').addEventListener('click',back);$('popOverlayStart').addEventListener('click',begin);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&playing)timer();});
 $('popTeaser').innerHTML=[0,1,3,4].map((i,n)=>'<span class="p-tile c'+i+'" style="--float:'+([-1,-13,5,-5][n])+'px">'+faces[i]+'</span>').join('');
