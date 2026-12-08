@@ -213,7 +213,7 @@ main[data-view=play] .field{width:100%;margin-left:auto}
 const FPS=30, HALF=180*FPS, VERSION='sta-crossing-v1', WIDTH=1200;
 const stageParams=new URLSearchParams(location.search);
 const DEFAULT_STAGE=[1,2,3,4,5].find(n=>String(n)===(stageParams.get('practice')??stageParams.get('stage')))??1;
-let departureDispatch=false,approvalRules=false,changiTaxi=false,changiSketch=false,changiFlow=false,changiGates=false,complexFlow=false,complexFlow21=false;
+let departureDispatch=false,approvalRules=false,changiTaxi=false,changiSketch=false,changiFlow=false,changiGates=false,complexFlow=false,complexFlow21=false,finalTaxi=false;
 let STAGE=DEFAULT_STAGE, thresholdRules=true, clearanceRules=true, terminalRules=true, smoothApproach=true,trafficRules=true,cargoDockRules=false,junctionRules=false,finalExpansion=false,finalGates=false,timingTraffic=false,splitShifts=false,sectorTraffic=false;
 const HEIGHT=675;
 const twoHalves=()=>splitShifts&&STAGE>=4;
@@ -397,7 +397,7 @@ const docks21={...docks20,
 };
 let loop3=loop20,end3=ends20,docks3=docks20;
 const flowStage3=()=>complexFlow&&STAGE===3;
-const sharedFlow=()=>flowStage3()||changiFlow&&STAGE===4;
+const sharedFlow=()=>flowStage3()||finalFlow()||changiFlow&&STAGE===4;
 const route3=pts=>metric(photo(pts).filter((p,i,a)=>!i||hypot(sub(p,a[i-1]))>1e-6));
 function loopPath3(a,b){
  // The D runway loop is a branch, not a mandatory detour for the other strips.
@@ -526,6 +526,108 @@ const FINAL_STANDS={
  G:[[580,323],[567,340],[609,305]],H:[[579,154],[563,135],[608,166]],
  I:[[447,310],[458,326],[426,280]],J:[[554,310],[545,326],[576,281]]
 };
+// The finale has two directed perimeter circuits and two apron service loops.
+// All ground movements use this same surveyed game-map graph; the former
+// point-to-point shortcuts through adjacent stands are not used.
+const finalNet=(()=>{
+ const pts={},edges={},bays={};
+ const set=(id,p)=>{pts[id]=p;return id;};
+ const chain=ids=>{for(let j=1;j<ids.length;j++)(edges[ids[j-1]]??=[]).push(ids[j]);};
+ const n=(id,x,y)=>set(id,[x,y]);
+ const strips=[...FINAL_RUNWAYS,...OUTER_FINAL];
+ const offsets={A:[12,17],B:[3,-1],C:[17,14],D:[4,4],E:[21,-13],F:[4,-15],G:[6,-13],H:[9,-7],I:[4,6],J:[-7,-8]};
+ const exitOffsets={A:[-14,40],B:[20,23],C:[-19,-16],D:[20,-21],E:[48,-30],F:[24,-31],G:[49,-31],H:[33,-24],I:[-18,-13],J:[17,17]};
+
+ for(const [id,a,b] of strips){
+  const end=(p,i)=>{
+   const north=p[1]<260,sign=north?-1:1,west=p[0]<500,zone=(west?'L':'R')+(north?'N':'S');
+   const hold=[p[0]+offsets[id][i],north?43:487],x=hold[0],y=north?9:528;
+   const branch=n(id+i+'branch',Math.max(west?9:655,Math.min(west?350:994,x)),y);
+   const ex=p[0]+exitOffsets[id][i];
+   const eastOuter=id==='J'&&north;
+   const exit=eastOuter?n(id+i+'merge',999,142):n(id+i+'merge',Math.max(west?1:650,Math.min(west?350:999,ex)),y);
+   const split=eastOuter?n(id+i+'exit',992,111):n(id+i+'exit',ex,north?32:501);
+   (edges[split]??=[]).push(exit);
+   return {zone,branch,exit,split,hold,bank:west?'L':'R',north};
+  };
+  bays[id]=[end(a,0),end(b,1)];
+ }
+ const bank=(side,x0,x1,dockX,apronX)=>{
+  const nw=n(side+'nw',x0,9),ne=n(side+'ne',x1,9),sw=n(side+'sw',x0,528),se=n(side+'se',x1,528);
+  const north=[],south=[];
+  for(const ends of Object.values(bays))for(const e of ends)if(e.bank===side){const side=e.north?north:south;side.push(e.branch);if(pts[e.exit][1]===pts[e.branch][1])side.push(e.exit);}
+  chain([nw,...north.sort((a,b)=>pts[a][0]-pts[b][0]),ne]);
+  chain([se,...south.sort((a,b)=>pts[b][0]-pts[a][0]),sw]);
+  const west=side==='L',inner=west?x1:x0,outer=west?x0:x1;
+  const innerTop=n(side+'upper',inner,95),innerBottom=n(side+'lower',inner,447);
+  chain(west?[ne,innerTop,innerBottom,se]:[sw,innerBottom,innerTop,nw]);
+  chain(west?[sw,n(side+'outerS',outer,460),n(side+'outerN',outer,63),nw]:
+             [ne,n(side+'outerN',outer,64),bays.J[0].exit,n(side+'outerS',outer,463),se]);
+  const live=[];
+  for(const [id,[at,,lead]] of Object.entries(FINAL_STANDS)){
+   if((at[0]<500)!==west)continue;
+   const y=at[1],gate=n('gate'+id,...at);
+   const special={
+    E:[366,338,[406,348],[411,334]], I:[303,274,[417,304],[422,292]],
+    G:[343,376,[594,343],[585,350]], J:[272,301,[581,277],[583,306]]
+   }[id];
+   const arrival=n('in'+id,dockX,special?.[0]??y+(west?20:-20)),departure=n('out'+id,dockX,special?.[1]??y+(west?-20:20));
+   const d=Math.sign(at[0]-dockX),entry=special?set('lead'+id,special[2]):n('lead'+id,dockX+d*27,y+(west?9:-9)),push=special?set('push'+id,special[3]):n('push'+id,dockX+d*27,y+(west?-11:11));
+   chain([arrival,entry,gate,push,departure]);live.push(arrival,departure);
+   pts[gate]=at;
+  }
+  live.sort((a,b)=>(pts[b][1]-pts[a][1])*(west?1:-1));
+  const low=n(side+'apronS',dockX,394),high=n(side+'apronN',dockX,105);
+  chain(west?[innerBottom,n('LinC',405,454),n('Lwide',414,417),low,...live,high,n('LoutC',apronX,77),innerTop]:
+             [innerTop,n('RinC0',650,54),n('RinC',598,69),high,...live,low,n('RoutC',apronX,426),innerBottom]);
+ };
+ bank('L',1,350,385,373);bank('R',650,999,615,630);
+ chain(['Lne',n('bridgeE1',435,9),n('bridgeE2',565,9),'Rnw']);
+ chain(['Rupper',n('bridgeW1',632,49),n('bridgeW2',552,49),n('bridgeW3',449,49),n('bridgeW4',371,56),'Lupper']);
+ // A short east-to-west transfer avoids sending taxiing planes around a
+ // runway island before they can cross to the other terminal bank.
+ chain(['RoutC',n('bridgeS1',612,398),n('bridgeS2',558,385),n('bridgeS3',447,385),n('bridgeS4',436,406),'Lwide']);
+ return {pts,edges,bays};
+})();
+const finalFlow=()=>finalTaxi&&STAGE===5;
+const fchart=pts=>photo(finalChart(pts));
+const finalRouteCache=new Map();
+function finalPath(a,b){
+ const key=a+'>'+b;if(finalRouteCache.has(key))return finalRouteCache.get(key);
+ const {pts,edges}=finalNet,ds={[a]:0},previous={},todo=new Set(Object.keys(pts));
+ while(todo.size){
+  let u=null;for(const k of todo)if(ds[k]!=null&&(u===null||ds[k]<ds[u]))u=k;
+  if(u===null||u===b)break;todo.delete(u);
+  for(const v of edges[u]??[]){
+   // Live gates are not allowed as shortcuts while going somewhere else.
+   if(v!==b&&v.startsWith('gate'))continue;
+   const d=ds[u]+hypot(sub(pts[u],pts[v]));
+   if(d<(ds[v]??Infinity)){ds[v]=d;previous[v]=u;}
+  }
+ }
+ if(ds[b]==null)throw new Error('Unconnected taxi lane: '+key);
+ const path=[];for(let u=b;u;u=previous[u])path.unshift(pts[u]);
+ finalRouteCache.set(key,path);return path;
+}
+function finalMetric(list){
+ const p=fchart(list);return metric(p.filter((q,i)=>!i||hypot(sub(q,p[i-1]))>1e-6));
+}
+function finalDeparture(stand,r,d){
+ const e=finalNet.bays[r.id][d===1?0:1];
+ return finalMetric([...finalPath('gate'+stand,e.branch),e.hold]);
+}
+function finalExit(p,r){
+ const e=finalNet.bays[r.id][D(p)===1?1:0],at=.920,origin=on(r,F(p,at)),[target]=fchart([finalNet.pts[e.split]]);
+ // Clear the threshold before the exit lane curves away. No turn onto a
+ // departure hold or a stand is made while rolling down the runway.
+ const v=axis(p,r),last=on(r,F(p,1.015)),x=sub(target,last);
+ const rollExit=returnRoute(origin,add(origin,sc(v,19)),sub(target,sc(x,.30)),target);
+ return {at,apronExit:true,rollExit,finalBay:e};
+}
+function finalArrival(e,stand){
+ return finalMetric(finalPath(e.split,'gate'+stand));
+}
+
 const finalOuterPaths={
  I:[
   [[373,264],[347,248],[342,204],[341,157],[339,92],[335,56],[310,36],[250,36],[187,32],[128,32],[75,34],[57,43],[59,62]],
@@ -685,6 +787,10 @@ const makeRunways=stage=>(stage===3&&junctionRules?stage3Lanes():stage===5&&fina
  if(stage>=3&&junctionRules){
   const network=stage===3?stage3Paths:stage===4?(changiSketch?{[id]:thresholds4(id).map(a=>[stand4(id).gate,ring4()[a.out],a.hold])}:stage4Paths):finalExpansion?{[id]:(finalGates?finalRoutes(id):finalGatePaths[id]).map(finalChart)}:stage5Paths;
   info.routes=network[id].map((p,i)=>{
+   if(finalTaxi&&stage===5){
+    const e=finalNet.bays[id][i],pts=fchart([finalNet.pts[e.branch],e.hold]);
+    return markedRouteBuild(info,pts,i);
+   }
    let stand=stage===3&&complexFlow?[...loopPath3(0,end3[id][i].out),...(end3[id][i].via??[]),end3[id][i].hold]:p;
    if(!changiSketch&&departureDispatch&&stage===4&&id==='C')stand=[[676,447],[678,429],[684,415],...p];
    // Pull the west stand clear of the C feeder; a parked jet must not
@@ -705,7 +811,7 @@ const makeRunways=stage=>(stage===3&&junctionRules?stage3Lanes():stage===5&&fina
    }
    return {...markedRouteBuild(info,pts,i),inbound};
   });
-  info.apron=info.arrivalApron=info.routes[0].points[0];
+  info.apron=info.arrivalApron=finalTaxi&&stage===5?fchart([FINAL_STANDS[id][0]])[0]:info.routes[0].points[0];
  }else if(stage===2&&terminalRules){
   info.routes=eastPaths[id].map((p,i)=>markedRouteBuild(info,annotated(p),i));
   info.westRoutes=westPaths[id].map((p,i)=>markedRouteBuild(info,annotated(cargoDockRules?cargoPaths(id,i):p),i));
@@ -756,6 +862,7 @@ function yardLink(p,r){
  return {rwy:q.id,origin:r.id,metric:metric([r.arrivalApron,...photo(wps),q.routes?.[0].points[0]??q.apron])};
 }
 function departureRoutes(p,direction){
+ if(finalFlow())return Object.fromEntries(RUNWAYS.map(r=>[r.id,finalDeparture(p.stand5,r,direction)]));
  if(flowStage3())return Object.fromEntries(RUNWAYS.map(r=>[r.id,departure3(docks3[p.stand3],r,direction)]));
  if(changiSketch&&STAGE===4){
   const from=p.stand4??p.rwy;
@@ -1012,6 +1119,7 @@ function dockPath4(lane,stand){
  return metric(pts.filter((q,i)=>!i||hypot(sub(q,pts[i-1]))>.001));
 }
 function getExit(p,r,v){
+ if(finalFlow())return finalExit(p,r);
  if(flowStage3())return exit3(p,r);
  if(changiFlow&&STAGE===4)return exit4(p,r);
  if(gateNetwork()){
@@ -1155,6 +1263,7 @@ class Sim{
  }
  takeBlock(p){
   if(this.wind==='pending'||p.state==='hold'&&get(p.rwy).routes&&p.routeDir!==this.direction)return '풍향 전환을 기다립니다.';
+  if(finalFlow()&&this.air.some(o=>o!==p&&o.rwy===p.rwy&&(o.state==='land'||o.state==='exit'||thresholdTaxi(o))))return '활주로를 벗어나는 항공기를 기다립니다.';
   if(changiTaxi)return '';
   const r=get(p.rwy);
   for(const o of this.air){
@@ -1217,7 +1326,7 @@ class Sim{
    p.waitAt=this.tick;p.debits=0;p.pavement=false;this.set(p,'hold');
   }else if(!returning&&p.accessDistance>=access.length){
    onActive(p,r,departFraction(p,r));
-   if(changiSketch&&STAGE===4&&this.wind==='pending'&&p.direct)this.set(p,'take',takeTime(p,r));
+   if((changiSketch&&STAGE===4||finalFlow())&&this.wind==='pending'&&p.direct)this.set(p,'take',takeTime(p,r));
    else if(approvalRules){this.set(p,'lined');this.releaseTake(p);}
    else if(p.direct&&(!sectorTraffic||!this.taxiBlocksRunway(p,r)))this.set(p,'take',takeTime(p,r));else this.set(p,'lined');
   }
@@ -1480,6 +1589,13 @@ class Sim{
   return null;
  }
  flowArrivalCap(p){
+  if(finalFlow()){
+   const busy=this.air.some(o=>o!==p&&o.stand5===p.stand5&&o.alt===0&&(
+    ['gateWait','departRequest',...serviceStates].includes(o.state)||
+    o.state==='apronTaxi'&&o.apronDistance<43||
+    o.state==='taxiin'&&o.inboundOrder<p.inboundOrder));
+   return busy?Math.max(0,p.taxiIn.length-45):p.taxiIn.length;
+  }
   if(flowStage3()){
    const busy=this.air.some(o=>o!==p&&o.stand3===p.stand3&&o.alt===0&&(
     ['gateWait','departRequest',...serviceStates].includes(o.state)||o.state==='apronTaxi'&&o.apronDistance<42||
@@ -1533,7 +1649,7 @@ class Sim{
    p.taxiYield='유도로 되돌아가는 중';return step;
   }
   const sign=Math.sign(end-at),step=mov(at,end,speed/FPS),pos={};path(pos,route,step);
-  const blocker=hard(pos);let yieldTo=flowStage3()?null:this.flowWest(p,pos);
+  const blocker=hard(pos);let yieldTo=flowStage3()||finalFlow()?null:this.flowWest(p,pos);
   // Compare the next two short legs, not just the aircraft noses. Yield
   // early at intersecting approaches, but never stop a leader for a follower.
   if(!blocker&&!yieldTo&&!this.flowOnPavement(p)){
@@ -1541,7 +1657,7 @@ class Sim{
    for(let d=0;d<=look;d+=8){if(d>0&&d>Math.abs(end-at)+7)break;a.push(sample(route,at,end,d));}
    for(const o of nearby){
     if(o.flowBacking||distance(p,o)<clearance(o)+4)continue;
-     if(flowStage3()){
+     if(flowStage3()||finalFlow()){
       let follower=false;
       for(let j=14;j<=65;j+=8){
        const behind={};path(behind,route,Math.max(0,Math.min(route.length,at-sign*j)));
@@ -1590,6 +1706,8 @@ class Sim{
  sketchDeparture(p,r,route){
   if(!p.apronReleased){
    if(this.wind==='pending')return;
+   if(finalFlow()&&p.stand5&&this.air.some(o=>o!==p&&o.state==='taxiin'&&o.stand5&&o.stand5!==p.stand5&&
+    Math.hypot(o.x-p.x,o.y-p.y)<44&&o.taxiIn.length-o.taxiInDistance<60))return;
    if(changiFlow&&STAGE===4&&this.air.some(o=>o!==p&&o.state==='exit'&&Math.hypot(o.x-p.x,o.y-p.y)<70))return;
    if(this.air.some(o=>o!==p&&((o.state==='hold'||thresholdTaxi(o))&&o.rwy===r.id||
      o.state==='apronTaxi'&&o.apronReleased&&o.apronLink.rwy===r.id)))return;
@@ -1608,7 +1726,7 @@ class Sim{
   }
  }
  dispatchTaxi(p){
-  if((flowStage3()||changiTaxi&&STAGE===4)&&!p.apronReleased){
+  if((flowStage3()||finalFlow()||changiTaxi&&STAGE===4)&&!p.apronReleased){
    if(this.wind==='pending')return;
    if(p.dispatchDir!==this.direction){
     const options=this.departOptions(p);
@@ -1620,7 +1738,7 @@ class Sim{
   }
   const {rwy,metric:route}=p.apronLink,r=get(rwy),dir=p.dispatchDir;
   const queue=markedRoute({...p,dir},r)?.queue??r.taxiMetric;
-  if(flowStage3()||changiSketch&&STAGE===4){this.sketchDeparture(p,r,route);return;}
+  if(flowStage3()||finalFlow()||changiSketch&&STAGE===4){this.sketchDeparture(p,r,route);return;}
   const local=changiTaxi&&STAGE===4,entry=local?(route?.entry??0):0;
   if(local&&!p.apronReleased){
    // Meter conflicting directions at the gate, before nose-to-nose
@@ -1684,6 +1802,16 @@ class Sim{
   }
  }
  markedQueue(r,terminal=1){
+  if(finalFlow()){
+   if(this.wind==='pending')return;
+   const p=this.air.find(p=>p.rwy===r.id&&p.state==='hold'&&p.routeDir!==this.direction);
+   if(p){
+    const i=p.routeDir===1?0:1,[a,b]=i?finalNet.bays[r.id].slice().reverse():finalNet.bays[r.id];
+    p.apronLink={origin:r.id,rwy:r.id,metric:finalMetric([a.hold,...finalPath(a.branch,b.branch),b.hold])};
+    p.apronDistance=0;p.apronSince=this.tick;p.apronReleased=true;p.dispatchDir=this.direction;this.set(p,'apronTaxi');
+   }
+   return;
+  }
   if(flowStage3()){
    if(this.wind==='pending')return;
    const p=this.air.find(p=>p.rwy===r.id&&p.state==='hold'&&p.routeDir!==this.direction);
@@ -1749,7 +1877,7 @@ class Sim{
    return b+1e-7<a&&b<AIR[p.type].r+AIR[o.type].r+13;
   }))return true;
   return RUNWAYS.some(r=>{
-   const a=runwayDistance(p,r),b=runwayDistance(pose,r),size=r.width/2+(trafficRules?35:22);
+   const a=runwayDistance(p,r),b=runwayDistance(pose,r),size=r.width/2+(finalFlow()?11:trafficRules?35:22);
    if(!trafficRules){
     if(a.dist<=size||b.dist>size||b.f<0||b.f>1)return false;
     return this.air.some(o=>o!==p&&((o.rwy===r.id&&o.state==='approach'&&this.eta(o)<4.2)||(qualified(o)&&Math.hypot(o.x-pose.x,o.y-pose.y)<125)));
@@ -1758,7 +1886,7 @@ class Sim{
    if(within(a)||!within(b))return false;
    return this.air.some(o=>{
     if(o===p)return false;
-    if(qualified(o)&&Math.hypot(o.x-pose.x,o.y-pose.y)<165)return true;
+    if(qualified(o)&&Math.hypot(o.x-pose.x,o.y-pose.y)<(finalFlow()?80:165))return true;
     if(o.rwy!==r.id)return false;
     if(['take','land','landTurn','landBacktrack','lineup','lined','turning','backtrack'].includes(o.state))return true;
     if(o.state==='returning'||o.state==='approach'){
@@ -1768,6 +1896,11 @@ class Sim{
     return false;
    });
   });
+ }
+ standUsers5(id,except){
+  return this.air.filter(o=>o!==except&&o.stand5===id&&(
+   ['land','exit','taxiin','gateWait','departRequest',...serviceStates].includes(o.state)||
+   o.state==='apronTaxi'&&o.apronDistance<43)).length;
  }
  standUsers3(id,except){
   return this.air.filter(o=>o!==except&&o.stand3===id&&
@@ -1779,6 +1912,15 @@ class Sim{
    (['land','exit','taxiin','gateWait','departRequest',...serviceStates].includes(o.state)||o.state==='apronTaxi'&&o.apronDistance<47)).length;
  }
  gateAvailable(r,p){
+  if(finalFlow()){
+   const a=FINAL_STANDS[r.id][0],ordered=Object.keys(FINAL_STANDS).sort((x,y)=>hypot(sub(FINAL_STANDS[x][0],a))-hypot(sub(FINAL_STANDS[y][0],a)));
+   for(const id of ordered){
+    const [x,y]=fchart([FINAL_STANDS[id][0]])[0];
+    if(this.standUsers5(id,p)||this.air.some(o=>o.alt===0&&o.state!=='gone'&&Math.hypot(o.x-x,o.y-y)<36))continue;
+    p.stand5=id;p.gate=[x,y];return true;
+   }
+   return false;
+  }
   if(flowStage3()){
    for(const [id,stand] of Object.entries(docks3)){
     const [x,y]=photo([stand.at])[0];
@@ -1804,6 +1946,9 @@ class Sim{
   [p.x,p.y]=departureDispatch?(p.gate??r.apron):r.apron;p.angle=(markedRoute({dir:this.direction,terminal:p.terminal},r)?.queue??r.taxiMetric).parts[0].angle;
   if(changiSketch&&STAGE===4&&!changiGates)p.stand4=r.id;
   if(changiGates&&STAGE===4){const stand=stand4(p.stand4),[a,b]=chart4([stand.gate,stand.depart?.[0]??ring4()[stand.out]]);p.angle=Math.atan2(b[1]-a[1],b[0]-a[0]);}
+  if(finalFlow()){
+   const t=finalDeparture(p.stand5,r,this.direction);p.angle=t.parts[0].angle;
+  }
   this.set(p,'gateWait',3+(p.id%3)*.54);this.air.push(p);if(sectorTraffic)this.paxOn+=paxLoad(p,true);
   this.say(p,'계류장에서 출발을 준비합니다.','radio');
  }
@@ -1952,7 +2097,11 @@ class Sim{
     [p.x,p.y]=[M(entry[0],ground[0],f),M(entry[1],ground[1],f)];p.alt=62*(1-f)**1.12;
     if(p.travel<=1e-6){
      p.exit=getExit(p,r,p.rate);
-     if(flowStage3()){
+     if(finalFlow()){
+      const e=p.exit,choices=Object.keys(FINAL_STANDS).map(id=>({id,route:finalArrival(e.finalBay,id),busy:this.standUsers5(id,p)}));
+      choices.sort((a,b)=>a.busy-b.busy||a.route.length-b.route.length);
+      p.stand5=choices[0].id;p.exit={...e,yard:choices[0].route};
+     }else if(flowStage3()){
        const e=p.exit, choices=Object.entries(docks3).map(([id,stand])=>({id,route:arrival3(e.end3,stand),busy:this.standUsers3(id,p)}));
        choices.sort((a,b)=>a.busy-b.busy||a.route.length-b.route.length);
        p.stand3=choices[0].id;p.exit={...e,yard:choices[0].route};
@@ -1999,7 +2148,7 @@ class Sim{
      this.set(p,'taxiin',p.taxiIn.length/64);
     }
    }else if(thresholdTaxi(p)){
-    if(this.wind==='pending'&&p.state==='thresholdTaxi'&&!(changiSketch&&STAGE===4&&p.direct))this.set(p,'thresholdReturn',p.accessDistance/64);
+    if(this.wind==='pending'&&p.state==='thresholdTaxi'&&!((changiSketch&&STAGE===4||finalFlow())&&p.direct))this.set(p,'thresholdReturn',p.accessDistance/64);
     this.thresholdStep(p,r);
    }else if(p.state==='lineup'){
     const a=r.taxiHold,d=r.linePoint,n=sub(a,r.taxi[r.taxi.length-2]),forward=needsBacktrack(p,r)?-D(p):D(p);
@@ -2207,7 +2356,7 @@ function replay(week,log){
  }
  while(!sim.done)sim.advance();return sim;
 }
-function configureRules(revision){thresholdRules=revision>=2;clearanceRules=revision>=3;terminalRules=revision>=4;smoothApproach=revision>=5;trafficRules=revision>=6;cargoDockRules=revision>=7;junctionRules=revision>=8;finalExpansion=revision>=9;finalGates=revision>=10;timingTraffic=revision>=11;splitShifts=revision>=12;sectorTraffic=revision>=13;departureDispatch=revision>=14;approvalRules=revision>=15;changiTaxi=revision>=16;changiSketch=revision>=17;changiFlow=revision>=18;changiGates=revision>=19;complexFlow=revision>=20;complexFlow21=revision>=21;loop3=complexFlow21?loop21:loop20;end3=complexFlow21?ends21:ends20;docks3=complexFlow21?docks21:docks20;}
+function configureRules(revision){thresholdRules=revision>=2;clearanceRules=revision>=3;terminalRules=revision>=4;smoothApproach=revision>=5;trafficRules=revision>=6;cargoDockRules=revision>=7;junctionRules=revision>=8;finalExpansion=revision>=9;finalGates=revision>=10;timingTraffic=revision>=11;splitShifts=revision>=12;sectorTraffic=revision>=13;departureDispatch=revision>=14;approvalRules=revision>=15;changiTaxi=revision>=16;changiSketch=revision>=17;changiFlow=revision>=18;changiGates=revision>=19;complexFlow=revision>=20;complexFlow21=revision>=21;finalTaxi=revision>=22;loop3=complexFlow21?loop21:loop20;end3=complexFlow21?ends21:ends20;docks3=complexFlow21?docks21:docks20;}
 function nickname(v){
  if(typeof v!=='string')return null;
  const s=v.normalize('NFKC').trim();if(!/^(?:[가-힣A-Za-z0-9]){2,10}$/.test(s)||/^[0-9]+$/.test(s))return null;
@@ -2293,7 +2442,33 @@ function paintGateTaxi(c){
  const layer=typeof OffscreenCanvas==='function'?new OffscreenCanvas(1800,1013):document.createElement('canvas');
  layer.width=1800;layer.height=1013;
  const g=layer.getContext('2d');g.scale(layer.width/W,layer.height/H);g.lineCap='round';g.lineJoin='round';
- if(flowStage3()){
+ if(finalFlow()){
+  const lane=pts=>{stroke(g,pts,11,'#494b46');stroke(g,pts,8,'#717369');stroke(g,pts,1.45,'#e8cf63');};
+   const {pts,edges,bays}=finalNet;
+   for(const [x0,x1] of [[2,350],[650,998]]){
+    const shelf=fchart([[x0,511],[x0+13,505],[x1-11,505],[x1,513],[x1,533],[x1-10,538],[x0+12,538],[x0,532]]);
+    polygon(c,shelf,'#4f5547');stroke(c,[...shelf,shelf[0]],2,'#788074');
+    stroke(c,fchart([[x0+12,534],[x1-10,534]]),1.3,'#b1ac86');
+   }
+   const guide=new Set(['Lne>bridgeE1','bridgeW2>bridgeW3','Lupper>Llower','Rlower>Rupper','LouterS>LouterN','RouterN>RouterS','bridgeS2>bridgeS3']);
+   for(const [a,list] of Object.entries(edges))for(const b of list){
+    const xy=fchart([pts[a],pts[b]]);lane(xy);
+    if(guide.has(a+'>'+b)){
+     const m=sc(add(xy[0],xy[1]),.5),v=sub(xy[1],xy[0]),d=sc(v,1/hypot(v)),n=[-d[1],d[0]];
+     for(const shift of [-19,7]){
+      const c=add(m,sc(d,shift)),back=add(c,sc(d,-5));
+      stroke(g,[add(back,sc(n,-2.9)),c,add(back,sc(n,2.9))],1.2,'#fbe18c');
+     }
+    }
+   }
+   for(const r of RUNWAYS)for(let i=0;i<2;i++){
+    const route=r.routes[i],e=bays[r.id][i],exit=finalExit({dir:i?1:-1},r);
+    lane([...fchart([pts[e.branch]]),...route.curve]);
+    lane([...exit.rollExit.parts.map(p=>p.a),...fchart([pts[e.split]])]);
+    const d=dir(route.access.parts[0].angle),n=left(route.access.parts[0].angle);
+    for(const offset of [-3,1]){const p=add(route.hold,sc(d,offset));stroke(g,[add(p,sc(n,-7)),add(p,sc(n,7))],1.6,'#ffe178');}
+   }
+  }else if(flowStage3()){
   const lane=pts=>{stroke(g,pts,10,'#55534ca8');stroke(g,pts,7,'#75766b');stroke(g,pts,1.34,'#e8c551');};
    lane(photo(complexFlow21?[loop3[0],loop3[56],...loop3.slice(1,56),loop3[0]]:[...loop3,loop3[0]]));lane(photo([loop3[3],loop3[24]]));
    for(const d of Object.values(docks3)){
@@ -2333,7 +2508,7 @@ function paintGateTaxi(c){
   stroke(g,route.inbound,8,'#66685fc7');
   g.setLineDash([3,4]);stroke(g,route.inbound,1.05,'#d6be71');g.setLineDash([]);
  }
- if(!flowStage3()&&!(changiSketch&&STAGE===4))for(const r of RUNWAYS)for(const route of r.routes){
+ if(!flowStage3()&&!finalFlow()&&!(changiSketch&&STAGE===4))for(const r of RUNWAYS)for(const route of r.routes){
   const pts=[...route.points,...route.curve.slice(1)];
   if(finalExpansion&&STAGE===5){stroke(g,pts,13,'#676653aa');stroke(g,pts,10,'#77776ac7');stroke(g,pts,6.5,'#666962e8');stroke(g,pts,1.18,'#eac968');}
   else{stroke(g,pts,10,'#55534ca8');stroke(g,pts,7,'#75766b');stroke(g,pts,1.34,'#e8c551');}
@@ -2522,8 +2697,8 @@ function finalSignal(c,sim){
  // An active blue docking marker and bridge extension only while the plane
  // is parked at its passenger gate.
  for(const p of sim.air){
-  if(!['gateWait',...serviceStates].includes(p.state)||!FINAL_STANDS[p.rwy])continue;
-  const [nose,base,lead]=photo(finalChart(FINAL_STANDS[p.rwy])),q=add(nose,sc(sub(lead,nose),.33));
+  if(!['gateWait',...serviceStates].includes(p.state)||!FINAL_STANDS[p.stand5??p.rwy])continue;
+  const [nose,base,lead]=photo(finalChart(FINAL_STANDS[p.stand5??p.rwy])),q=add(nose,sc(sub(lead,nose),.33));
   stroke(c,[base,q],2.6,'#7dc9e1');
   oval(c,nose[0],nose[1],5.5,5.5,'#62d9ff46');
   oval(c,nose[0],nose[1],2.1,2.1,'#b6efff');
@@ -2794,7 +2969,7 @@ if(!practice){try{let old=JSON.parse(localStorage.getItem(campaignKey()));
 // Keep verification compatible with a campaign that already finished old Stage 2.
 const priorRules=campaign.taxiRevision??(campaign.thresholdRules===false?1:campaign.thresholdRules===true?2:campaign.stage>2?1:2);
 campaign.stageModes=Array.from({length:campaign.stage-1},(_,i)=>campaign.stageModes?.[i]??(i<(campaign.legacyStages??0)?(campaign.previousRevision??1):priorRules));
-campaign.taxiRevision=campaignVersion===8?21:campaignVersion+6;configureRules(campaign.taxiRevision);
+campaign.taxiRevision=campaignVersion===8?22:campaignVersion+6;configureRules(campaign.taxiRevision);
 if(!practice)configureStage(campaign.stage);else configureStage(STAGE);
 let stageTimer=0,secondsToGo=0,nextPending=false;
 function cacheMap(stage){
@@ -3057,13 +3232,14 @@ function timingCue(sim,p){
 }
 function actions(){
  const p=sim?.air.find(p=>p.id===selected&&oper(p)),dep=p?.kind==='out',inbound=p?.state==='approach',actualWait=p?.state==='around',awaiting=p?.state==='aroundQueued',committed=inbound&&sim.eta(p)<=4;
- $('selected').textContent=p?label(p)+' · '+(clearanceRules&&(p.state==='departRequest'||p.kind==='in'&&!p.cleared&&['outer',...clearanceStates].includes(p.state))?'활주로 미지정':(departureDispatch&&p.state==='apronTaxi'?p.apronLink.rwy:p.rwy)+' 활주로')+(finalGates&&STAGE===5&&['gateWait','taxiin',...serviceStates].includes(p.state)?' · G'+p.rwy+' 탑승구':trafficRules&&STAGE===2?' · '+standName(p):p.terminal===2&&p.kind==='out'?' · 제2터미널':'')+' · '+AIR[p.type].name+' · '+AIR[p.type].grade:'기체를 선택하세요';
+ $('selected').textContent=p?label(p)+' · '+(clearanceRules&&(p.state==='departRequest'||p.kind==='in'&&!p.cleared&&['outer',...clearanceStates].includes(p.state))?'활주로 미지정':(departureDispatch&&p.state==='apronTaxi'?p.apronLink.rwy:p.rwy)+' 활주로')+(finalGates&&STAGE===5&&['gateWait','taxiin',...serviceStates].includes(p.state)?' · G'+(p.stand5??p.rwy)+' 탑승구':trafficRules&&STAGE===2?' · '+standName(p):p.terminal===2&&p.kind==='out'?' · 제2터미널':'')+' · '+AIR[p.type].name+' · '+AIR[p.type].grade:'기체를 선택하세요';
  $('hint').textContent=p?(inbound?(committed?'착륙 확정 · 추가 명령 불가':'접지까지 '+Math.ceil(sim.eta(p))+'초 · '+(['감속','보통','가속'][p.speedMode]||'보통')):((trafficRules&&isFreighter(p)&&p.state==='unload'?'화물 하역 중':trafficRules&&isFreighter(p)&&p.state==='boarding'?'화물 적재 중':states[p.state])||'이동 중')):'지도나 편명 목록에서 기체를 누르세요.';
  if(p?.state==='aroundQueued'&&clearanceRules)$('hint').textContent=p.rwy+' 활주로 배정 · 안전한 착륙 간격을 기다리는 중';
  if(changiTaxi&&STAGE===4&&p?.state==='apronTaxi'&&!p.apronReleased)$('hint').textContent='계류장 대기 · 유도로가 비면 출발합니다.';
  if(p?.accessHeld&&thresholdTaxi(p))$('hint').textContent='교차 유도로 · 지나가는 항공기를 기다리는 중';
  if(sharedFlow()&&p?.taxiYield)$('hint').textContent=p.taxiYield;
  if(changiGates&&STAGE===4&&p?.stand4&&['taxiin','exit','gateWait','departRequest',...serviceStates].includes(p.state))$('hint').textContent+=' · G'+p.stand4;
+ if(finalFlow()&&p?.stand5&&["taxiin","exit","gateWait","departRequest",...serviceStates].includes(p.state))$("hint").textContent+=" · G"+p.stand5;
  if(flowStage3()&&p?.stand3&&["taxiin","exit","gateWait","departRequest",...serviceStates].includes(p.state))$("hint").textContent+=" · "+p.stand3;
  if(p&&serviceStates.includes(p.state))$('hint').textContent+=' · '+Math.ceil(sim.eta(p))+'초';
  if(changiTaxi&&inbound)$('hint').textContent=committed?'최종 접근 · 착륙 중':'착륙 접근 · '+(['감속','보통','가속'][p.speedMode]||'보통');
@@ -3245,7 +3421,7 @@ async function board(version=campaignVersion){
 }
 function backToTitle(restart=false){
  stopTransition();stopVoice();sim=null;terrain=null;selected=0;radio.clear();before.clear();
- if(restart&&!practice){try{localStorage.removeItem(campaignKey());}catch{}campaignVersion=latestCampaignVersion;configureRules(21);Object.assign(campaign,{stage:1,score:0,clear:0,week:null,token:null,logs:[],stageModes:[],thresholdRules:true,taxiRevision:21,legacyStages:0,previousRevision:undefined});saveCampaign();}
+ if(restart&&!practice){try{localStorage.removeItem(campaignKey());}catch{}campaignVersion=latestCampaignVersion;configureRules(22);Object.assign(campaign,{stage:1,score:0,clear:0,week:null,token:null,logs:[],stageModes:[],thresholdRules:true,taxiRevision:22,legacyStages:0,previousRevision:undefined});saveCampaign();}
  if(!practice)configureStage(campaign.stage);
  describeStage();view('title');resize();
 }
