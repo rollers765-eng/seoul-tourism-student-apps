@@ -213,7 +213,7 @@ main[data-view=play] .field{width:100%;margin-left:auto}
 const FPS=30, HALF=180*FPS, VERSION='sta-crossing-v1', WIDTH=1200;
 const stageParams=new URLSearchParams(location.search);
 const DEFAULT_STAGE=[1,2,3,4,5].find(n=>String(n)===(stageParams.get('practice')??stageParams.get('stage')))??1;
-let departureDispatch=false,approvalRules=false,changiTaxi=false,changiSketch=false,changiFlow=false,changiGates=false,complexFlow=false,complexFlow21=false,finalTaxi=false,changiTaxi23=false;
+let departureDispatch=false,approvalRules=false,changiTaxi=false,changiSketch=false,changiFlow=false,changiGates=false,complexFlow=false,complexFlow21=false,finalTaxi=false,changiTaxi23=false,changiCurve24=false;
 let STAGE=DEFAULT_STAGE, thresholdRules=true, clearanceRules=true, terminalRules=true, smoothApproach=true,trafficRules=true,cargoDockRules=false,junctionRules=false,finalExpansion=false,finalGates=false,timingTraffic=false,splitShifts=false,sectorTraffic=false;
 const HEIGHT=675;
 const twoHalves=()=>splitShifts&&STAGE>=4;
@@ -444,7 +444,7 @@ const baseThresholds4={
  C:[{hold:[58,255],out:22,in:24,leave:[[32,247],[19,228],[18,208]]},{hold:[497,72],out:4,in:6,leave:[[518,73],[548,66]]}]
 };
 const changiChords=[[20,2,[[174,180],[174,143],[174,109]]],[17,4,[[410,179],[410,144],[416,122],[451,101]]],[4,16,[[487,115],[458,132],[440,151],[441,180],[443,210]]]];
-const changiLinks=()=>flowChangi()?[...changiChords,[2,19,[[201,105],[201,152],[201,189],[221,209]]],[16,4,[[458,210],[458,184],[445,146],[438,112],[435,78],[437,57]]]]:changiFlow?[...changiChords,[2,19,[[201,105],[201,152],[201,189],[221,209]]],[16,5,[[458,210],[466,184],[466,136],[482,100],[514,73]]]]:changiChords;
+const changiLinks=()=>flowChangi()?[...changiChords,changiCurve24?[2,27,[[195,89],[227,107],[236,146],[236,180],[229,201]]]:[2,19,[[201,105],[201,152],[201,189],[221,209]]],[16,4,[[458,210],[458,184],[445,146],[438,112],[435,78],[437,57]]]]:changiFlow?[...changiChords,[2,19,[[201,105],[201,152],[201,189],[221,209]]],[16,5,[[458,210],[466,184],[466,136],[482,100],[514,73]]]]:changiChords;
 const thresholds4=id=>changiFlow&&id==='A'?[{hold:[65,144],out:25,in:26,leave:[[45,135]]},baseThresholds4.A[1]]:baseThresholds4[id];
 function loop4(from,to){
  const n=ring4().length,dist=Array(n).fill(Infinity),paths=[],visited=new Set();
@@ -2397,7 +2397,7 @@ function replay(week,log){
  }
  while(!sim.done)sim.advance();return sim;
 }
-function configureRules(revision){thresholdRules=revision>=2;clearanceRules=revision>=3;terminalRules=revision>=4;smoothApproach=revision>=5;trafficRules=revision>=6;cargoDockRules=revision>=7;junctionRules=revision>=8;finalExpansion=revision>=9;finalGates=revision>=10;timingTraffic=revision>=11;splitShifts=revision>=12;sectorTraffic=revision>=13;departureDispatch=revision>=14;approvalRules=revision>=15;changiTaxi=revision>=16;changiSketch=revision>=17;changiFlow=revision>=18;changiGates=revision>=19;complexFlow=revision>=20;complexFlow21=revision>=21;finalTaxi=revision>=22;changiTaxi23=revision>=23;loop3=complexFlow21?loop21:loop20;end3=complexFlow21?ends21:ends20;docks3=complexFlow21?docks21:docks20;}
+function configureRules(revision){thresholdRules=revision>=2;clearanceRules=revision>=3;terminalRules=revision>=4;smoothApproach=revision>=5;trafficRules=revision>=6;cargoDockRules=revision>=7;junctionRules=revision>=8;finalExpansion=revision>=9;finalGates=revision>=10;timingTraffic=revision>=11;splitShifts=revision>=12;sectorTraffic=revision>=13;departureDispatch=revision>=14;approvalRules=revision>=15;changiTaxi=revision>=16;changiSketch=revision>=17;changiFlow=revision>=18;changiGates=revision>=19;complexFlow=revision>=20;complexFlow21=revision>=21;finalTaxi=revision>=22;changiTaxi23=revision>=23;changiCurve24=revision>=24;loop3=complexFlow21?loop21:loop20;end3=complexFlow21?ends21:ends20;docks3=complexFlow21?docks21:docks20;}
 function nickname(v){
  if(typeof v!=='string')return null;
  const s=v.normalize('NFKC').trim();if(!/^(?:[가-힣A-Za-z0-9]){2,10}$/.test(s)||/^[0-9]+$/.test(s))return null;
@@ -3026,7 +3026,7 @@ if(!practice){try{let old=JSON.parse(localStorage.getItem(campaignKey()));
 // Keep verification compatible with a campaign that already finished old Stage 2.
 const priorRules=campaign.taxiRevision??(campaign.thresholdRules===false?1:campaign.thresholdRules===true?2:campaign.stage>2?1:2);
 campaign.stageModes=Array.from({length:campaign.stage-1},(_,i)=>campaign.stageModes?.[i]??(i<(campaign.legacyStages??0)?(campaign.previousRevision??1):priorRules));
-campaign.taxiRevision=campaignVersion===8?23:campaignVersion+6;configureRules(campaign.taxiRevision);
+campaign.taxiRevision=campaignVersion===8?24:campaignVersion+6;configureRules(campaign.taxiRevision);
 if(!practice)configureStage(campaign.stage);else configureStage(STAGE);
 let stageTimer=0,secondsToGo=0,nextPending=false;
 function cacheMap(stage){
@@ -3478,7 +3478,7 @@ async function board(version=campaignVersion){
 }
 function backToTitle(restart=false){
  stopTransition();stopVoice();sim=null;terrain=null;selected=0;radio.clear();before.clear();
- if(restart&&!practice){try{localStorage.removeItem(campaignKey());}catch{}campaignVersion=latestCampaignVersion;configureRules(23);Object.assign(campaign,{stage:1,score:0,clear:0,week:null,token:null,logs:[],stageModes:[],thresholdRules:true,taxiRevision:23,legacyStages:0,previousRevision:undefined});saveCampaign();}
+ if(restart&&!practice){try{localStorage.removeItem(campaignKey());}catch{}campaignVersion=latestCampaignVersion;configureRules(24);Object.assign(campaign,{stage:1,score:0,clear:0,week:null,token:null,logs:[],stageModes:[],thresholdRules:true,taxiRevision:24,legacyStages:0,previousRevision:undefined});saveCampaign();}
  if(!practice)configureStage(campaign.stage);
  describeStage();view('title');resize();
 }
