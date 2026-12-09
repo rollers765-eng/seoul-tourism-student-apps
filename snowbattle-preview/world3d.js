@@ -1,9 +1,6 @@
 (function (global) {
   'use strict';
 
-  const { CONFIG, getGroundY, SnowbattleGame } = global.SnowbattleRules;
-
-  // DOM 요소
   const container = document.getElementById('game-container');
   const enemyPipsEl = document.getElementById('enemy-pips');
   const allyPipsEl = document.getElementById('ally-pips');
@@ -20,25 +17,57 @@
   const statAllies = document.getElementById('stat-allies');
   const statTime = document.getElementById('stat-time');
 
+  const errorOverlay = document.getElementById('error-overlay');
+  const errorDetail = document.getElementById('error-detail');
+
   const btnStart = document.getElementById('btn-start');
   const btnRestart = document.getElementById('btn-restart');
+
+  function showInitError(message) {
+    startOverlay.classList.add('hidden');
+    resultOverlay.classList.add('hidden');
+    errorDetail.textContent = message;
+    errorOverlay.classList.remove('hidden');
+    roundStatusEl.textContent = '3D 오류';
+  }
+
+  // Three.js 내장 파일 로드 확인
+  if (typeof global.THREE === 'undefined') {
+    showInitError('vendor/three.min.js 파일을 불러오지 못했습니다. 저장소에 파일이 올바른 경로로 업로드되어 있는지 확인해 주세요.');
+    return;
+  }
+
+  if (!global.SnowbattleRules) {
+    showInitError('rules.js 게임 규칙 스크립트를 불러오지 못했습니다.');
+    return;
+  }
+
+  const THREE = global.THREE;
+  const { CONFIG, getGroundY, SnowbattleGame } = global.SnowbattleRules;
+
+  // WebGLRenderer 초기화 예외 처리
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+  } catch (err) {
+    showInitError('WebGL 3D 렌더러를 생성할 수 없습니다. 브라우저 설정에서 하드웨어 가속(WebGL)을 활성화하거나 다른 브라우저로 접속해 주세요. (' + (err && err.message ? err.message : 'WebGL Error') + ')');
+    return;
+  }
 
   // 게임 규칙 엔진 인스턴스
   const game = new SnowbattleGame();
 
-  // Three.js 기본 구성
+  // Three.js 씬 & 카메라
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xd8ebfa);
   scene.fog = new THREE.Fog(0xd8ebfa, 38, 80);
 
   const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.5, 140);
-
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  container.appendChild(renderer.domElement);
 
   // 조명 (파스텔톤 또렷한 복셀 음영)
   const hemiLight = new THREE.HemisphereLight(0xf6fbff, 0xc7b8c4, 0.82);
@@ -59,7 +88,7 @@
   dirLight.shadow.bias = -0.0008;
   scene.add(dirLight);
 
-  // 반응형 고정 쿼터뷰 카메라 (모바일 세로 화면에서도 전장이 한눈에 들어오도록 자동 보정)
+  // 반응형 고정 쿼터뷰 카메라 (모바일 세로 화면 여백 최소화: distScale 상한 1.48)
   const BASE_CAM_POS = new THREE.Vector3(0, 22.5, 20.5);
   const CAM_LOOK_AT = new THREE.Vector3(0, -0.25, 0.35);
 
@@ -71,8 +100,8 @@
     camera.aspect = aspect;
     let distScale = 1.0;
     if (aspect < 1.18) {
-      camera.fov = 41;
-      distScale = Math.min(1.88, 1.18 / Math.max(aspect, 0.48));
+      camera.fov = 42;
+      distScale = Math.min(1.48, 1.18 / Math.max(aspect, 0.48));
     } else {
       camera.fov = 36;
       distScale = 1.0;
@@ -87,7 +116,7 @@
   window.addEventListener('resize', updateCameraLayout);
 
   // ---------------------------------------------------------------------------
-  // 맵 구성: '후문 붉은 벽돌길' 1차 임시 맵
+  // 맵 구성: 'STR 후문 붉은 벽돌길' + 눈사람 엄폐물 + SeoulTourRacing 소품
   // ---------------------------------------------------------------------------
   let groundMesh = null;
 
@@ -108,7 +137,7 @@
     groundMesh.receiveShadow = true;
     scene.add(groundMesh);
 
-    // 2. 살짝 꺾이는 붉은 벽돌길 (좌상단 후문 -> 중앙 부근에서 완만하게 꺾임 -> 우하단)
+    // 2. 살짝 꺾이는 붉은 벽돌길
     const brickPalette = [0xc96f5b, 0xd47d68, 0xbf6552, 0xd88e79];
     const brickMats = brickPalette.map(c => new THREE.MeshLambertMaterial({ color: c }));
     const curbMat = new THREE.MeshLambertMaterial({ color: 0xe6d7cf });
@@ -116,8 +145,7 @@
     const roadGroup = new THREE.Group();
     const steps = 26;
     for (let i = 0; i <= steps; i++) {
-      const t = i / steps; // 0(좌상단) -> 1(우하단)
-      // 대각선을 따라 내려오다 중간에서 살짝 S자로 꺾이는 길
+      const t = i / steps;
       const cx = -11.5 + t * 23.0 + Math.sin(t * Math.PI * 1.35) * 1.7;
       const cz = -11.0 + t * 22.0 - Math.sin(t * Math.PI * 1.15) * 1.2;
 
@@ -125,7 +153,6 @@
       const cols = 4;
       for (let c = 0; c < cols; c++) {
         const offset = (c - (cols - 1) * 0.5) * (tileWidth / cols);
-        // 길에 수직인 방향(+1, -1)으로 타일 배치
         const tx = cx + offset * Math.SQRT1_2;
         const tz = cz - offset * Math.SQRT1_2;
         const ty = getGroundY(tx, tz);
@@ -138,7 +165,6 @@
         roadGroup.add(tile);
       }
 
-      // 길 양옆 연석 블록
       if (i % 2 === 0) {
         [-1.85, 1.85].forEach(side => {
           const sx = cx + side * Math.SQRT1_2;
@@ -153,7 +179,7 @@
     }
     scene.add(roadGroup);
 
-    // 3. 대각선 진영 경계 점선 (눈 위의 파스텔 경계 마커)
+    // 3. 대각선 진영 경계 점선
     const lineMat = new THREE.MeshLambertMaterial({ color: 0xb7d4ec });
     for (let k = -9; k <= 9; k += 1.3) {
       const lx = k * Math.SQRT1_2;
@@ -165,8 +191,12 @@
       scene.add(dash);
     }
 
-    // 4. 경기장 외곽 가이드(낮은 눈둑) + 좌상단 후문 붉은 벽돌 기둥
+    // 4. 후문 기둥 + STR(SeoulTourRacing) 체커기 깃발·트래픽 콘 소품 + 소나무
     buildBackGate(-10.8, -10.5);
+    buildTrafficCone(-8.2, -9.8);
+    buildTrafficCone(-10.2, -7.8);
+    buildTrafficCone(9.4, 8.2);
+
     buildPineTree(-12.2, -4.5, 1.15);
     buildPineTree(-12.4, 3.2, 1.0);
     buildPineTree(-5.2, -12.2, 1.1);
@@ -176,17 +206,84 @@
     buildPineTree(-4.8, 11.8, 0.9);
     buildPineTree(5.2, 11.8, 1.05);
 
-    // 5. 물리 판정과 1:1 일치하는 눈 덮인 담장(엄폐물) 3개
-    game.fences.forEach(buildFenceMesh);
+    // 5. 물리 판정과 1:1 일치하는 엄폐물(담장 3개 + 양 팀 눈사람 2개)
+    game.obstacles.forEach(obs => {
+      if (obs.type === 'snowman') {
+        buildSnowmanMesh(obs);
+      } else {
+        buildFenceMesh(obs);
+      }
+    });
+  }
+
+  function buildTrafficCone(x, z) {
+    const group = new THREE.Group();
+    const y = getGroundY(x, z);
+    const orangeMat = new THREE.MeshLambertMaterial({ color: 0xf4845f });
+    const whiteMat = new THREE.MeshLambertMaterial({ color: 0xfafcff });
+
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.1, 0.56), orangeMat);
+    base.position.y = 0.05;
+    base.castShadow = true;
+    group.add(base);
+
+    const lower = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.24, 0.38), orangeMat);
+    lower.position.y = 0.22;
+    lower.castShadow = true;
+    group.add(lower);
+
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.18, 0.3), whiteMat);
+    stripe.position.y = 0.43;
+    stripe.castShadow = true;
+    group.add(stripe);
+
+    const tip = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.2, 0.18), orangeMat);
+    tip.position.y = 0.62;
+    tip.castShadow = true;
+    group.add(tip);
+
+    group.position.set(x, y, z);
+    scene.add(group);
+  }
+
+  function buildCheckeredFlag(x, y, z) {
+    const flagGroup = new THREE.Group();
+    const poleMat = new THREE.MeshLambertMaterial({ color: 0xdbe4ee });
+    const darkMat = new THREE.MeshLambertMaterial({ color: 0x2c3a4b });
+    const lightMat = new THREE.MeshLambertMaterial({ color: 0xfafcff });
+
+    const pole = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.75, 0.1), poleMat);
+    pole.position.y = 0.88;
+    pole.castShadow = true;
+    flagGroup.add(pole);
+
+    // 3x2 체커기 복셀 깃발
+    for (let row = 0; row < 2; row++) {
+      for (let col = 0; col < 3; col++) {
+        const isDark = (row + col) % 2 === 0;
+        const cell = new THREE.Mesh(
+          new THREE.BoxGeometry(0.28, 0.28, 0.06),
+          isDark ? darkMat : lightMat
+        );
+        cell.position.set(0.19 + col * 0.28, 1.56 - row * 0.28, 0);
+        cell.castShadow = true;
+        flagGroup.add(cell);
+      }
+    }
+
+    flagGroup.position.set(x, y, z);
+    flagGroup.rotation.y = Math.PI / 4;
+    scene.add(flagGroup);
   }
 
   function buildBackGate(x, z) {
     const group = new THREE.Group();
     const brickMat = new THREE.MeshLambertMaterial({ color: 0xb85c49 });
     const capMat = new THREE.MeshLambertMaterial({ color: 0xf4f8fc });
-    const signMat = new THREE.MeshLambertMaterial({ color: 0x384d68 });
+    const signMat = new THREE.MeshLambertMaterial({ color: 0x304763 });
+    const stripeMat = new THREE.MeshLambertMaterial({ color: 0xf56565 });
 
-    [-2.4, 2.4].forEach(offset => {
+    [-2.4, 2.4].forEach((offset, idx) => {
       const px = x + offset * Math.SQRT1_2;
       const pz = z - offset * Math.SQRT1_2;
       const py = getGroundY(px, pz);
@@ -203,15 +300,27 @@
       snowCap.rotation.y = Math.PI / 4;
       snowCap.castShadow = true;
       group.add(snowCap);
+
+      // 왼쪽 기둥 위에 STR 서광 랠리 체커기 깃발 배치
+      if (idx === 0) {
+        buildCheckeredFlag(px, py + 3.05, pz);
+      }
     });
 
-    // 작은 후문 명패 블록
-    const sign = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.42, 0.14), signMat);
+    // STR 안내판 블록 (레드 포인트 바 포함)
     const sx = x + 2.4 * Math.SQRT1_2 + 0.45;
     const sz = z - 2.4 * Math.SQRT1_2 + 0.45;
-    sign.position.set(sx, getGroundY(sx, sz) + 1.85, sz);
+    const sy = getGroundY(sx, sz);
+
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.48, 0.14), signMat);
+    sign.position.set(sx, sy + 1.85, sz);
     sign.rotation.y = Math.PI / 4;
     group.add(sign);
+
+    const signStripe = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.1, 0.16), stripeMat);
+    signStripe.position.set(sx, sy + 1.98, sz);
+    signStripe.rotation.y = Math.PI / 4;
+    group.add(signStripe);
 
     scene.add(group);
   }
@@ -272,7 +381,6 @@
       body.receiveShadow = true;
       group.add(body);
 
-      // 벽돌 기둥 양끝 포인트
       [-1, 1].forEach(side => {
         const post = new THREE.Mesh(
           new THREE.BoxGeometry(0.42, bodyHeight + 0.04, fence.depth + 0.1),
@@ -283,7 +391,6 @@
         group.add(post);
       });
     } else {
-      // 목재 담장
       const woodMat = new THREE.MeshLambertMaterial({ color: 0xb68a63 });
       const postMat = new THREE.MeshLambertMaterial({ color: 0x916a49 });
 
@@ -307,7 +414,6 @@
       });
     }
 
-    // 꼭대기 눈 덮개 (총 높이 = 정확히 fence.height)
     const snowCap = new THREE.Mesh(
       new THREE.BoxGeometry(fence.width + 0.12, snowHeight, fence.depth + 0.14),
       new THREE.MeshLambertMaterial({ color: 0xf7fbff })
@@ -322,6 +428,61 @@
     scene.add(group);
   }
 
+  /**
+   * 복셀 눈사람 엄폐물 (높이 obs.height = 1.55와 1:1 일치)
+   */
+  function buildSnowmanMesh(obs) {
+    const group = new THREE.Group();
+    const baseY = getGroundY(obs.x, obs.z);
+    const snowMat = new THREE.MeshLambertMaterial({ color: 0xf9fcff });
+    const coalMat = new THREE.MeshLambertMaterial({ color: 0x2d3748 });
+    const carrotMat = new THREE.MeshLambertMaterial({ color: 0xf28c38 });
+    const accentColor = obs.team === 'ally' ? 0xf25c5c : 0x4397e8;
+    const accentMat = new THREE.MeshLambertMaterial({ color: accentColor });
+
+    // 아래 몸통 (0 ~ 0.86)
+    const lower = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.86, 1.18), snowMat);
+    lower.position.y = 0.43;
+    lower.castShadow = true;
+    lower.receiveShadow = true;
+    group.add(lower);
+
+    // 목도리 띠
+    const scarf = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.14, 0.88), accentMat);
+    scarf.position.y = 0.88;
+    scarf.castShadow = true;
+    group.add(scarf);
+
+    // 머리 (0.90 ~ 1.46)
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.56, 0.76), snowMat);
+    head.position.y = 1.18;
+    head.castShadow = true;
+    head.receiveShadow = true;
+    group.add(head);
+
+    // 양동이 모자 상단 (총 높이 약 1.55)
+    const hat = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.18, 0.56), accentMat);
+    hat.position.y = 1.50;
+    hat.castShadow = true;
+    group.add(hat);
+
+    // 당근 코 & 석탄 눈
+    const nose = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.34), carrotMat);
+    nose.position.set(0, 1.16, 0.44);
+    group.add(nose);
+
+    [-0.16, 0.16].forEach(ex => {
+      const eye = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.06), coalMat);
+      eye.position.set(ex, 1.26, 0.39);
+      group.add(eye);
+    });
+
+    // 앞면이 중앙을 향하도록 회전
+    group.rotation.y = obs.team === 'ally' ? -Math.PI * 0.75 : Math.PI * 0.25;
+    group.position.set(obs.x, baseY, obs.z);
+    scene.add(group);
+  }
+
   buildEnvironment();
 
   // ---------------------------------------------------------------------------
@@ -332,7 +493,6 @@
   function createCharacterVisual(ch) {
     const root = new THREE.Group();
 
-    // 발밑 팀 컬러 링
     const teamColor = ch.team === 'ally' ? 0xf25c5c : 0x4397e8;
     const ringGeo = new THREE.RingGeometry(0.56, 0.78, 24);
     ringGeo.rotateX(-Math.PI / 2);
@@ -346,7 +506,6 @@
     ring.position.y = 0.06;
     root.add(ring);
 
-    // 쓰러짐 / 스턴 흔들림을 적용할 바디 피벗
     const bodyPivot = new THREE.Group();
     root.add(bodyPivot);
 
@@ -360,7 +519,6 @@
     const accentMat = new THREE.MeshLambertMaterial({ color: isBrown ? 0xefe3d0 : 0xdfe9f5 });
     const pantsMat = new THREE.MeshLambertMaterial({ color: isBrown ? 0x57453b : 0x2c3d5c });
 
-    // 다리 (왼/오른)
     const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.5, 0.26), pantsMat);
     leftLeg.position.set(-0.16, 0.25, 0);
     leftLeg.castShadow = true;
@@ -371,19 +529,16 @@
     rightLeg.castShadow = true;
     bodyPivot.add(rightLeg);
 
-    // 몸통 (갈색 교복 또는 남색 체육복)
     const torso = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.68, 0.42), torsoMat);
     torso.position.y = 0.84;
     torso.castShadow = true;
     torso.receiveShadow = true;
     bodyPivot.add(torso);
 
-    // 교복 셔츠/체육복 앞 포인트
     const chestAccent = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.44, 0.44), accentMat);
     chestAccent.position.set(0, 0.86, 0.01);
     bodyPivot.add(chestAccent);
 
-    // 팀 목도리 + 뒤로 펄럭이는 목도리 끝
     const scarf = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.2, 0.5), scarfMat);
     scarf.position.y = 1.18;
     scarf.castShadow = true;
@@ -394,7 +549,6 @@
     scarfTail.rotation.x = 0.25;
     bodyPivot.add(scarfTail);
 
-    // 머리 + 머리카락 + 눈
     const head = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.54, 0.54), skinMat);
     head.position.y = 1.54;
     head.castShadow = true;
@@ -415,7 +569,6 @@
       bodyPivot.add(eye);
     });
 
-    // 왼팔 / 오른팔 피벗 (차징 및 투척 모션)
     const leftArmPivot = new THREE.Group();
     leftArmPivot.position.set(-0.44, 1.08, 0);
     const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.54, 0.22), torsoMat);
@@ -431,7 +584,6 @@
     rightArm.castShadow = true;
     rightArmPivot.add(rightArm);
 
-    // 차징 중 손에 쥐는 눈덩이
     const handBall = new THREE.Mesh(
       new THREE.SphereGeometry(0.18, 10, 10),
       new THREE.MeshLambertMaterial({ color: 0xffffff })
@@ -441,7 +593,6 @@
     rightArmPivot.add(handBall);
     bodyPivot.add(rightArmPivot);
 
-    // 스턴 시 몸에 묻은 눈 효과 블록
     const stunSnow = new THREE.Mesh(
       new THREE.BoxGeometry(0.76, 0.22, 0.62),
       new THREE.MeshLambertMaterial({ color: 0xffffff })
@@ -450,7 +601,6 @@
     stunSnow.visible = false;
     bodyPivot.add(stunSnow);
 
-    // 머리 위 HP 점 3개
     const hpGroup = new THREE.Group();
     hpGroup.position.y = 2.28;
     const hpDots = [];
@@ -465,7 +615,6 @@
     }
     root.add(hpGroup);
 
-    // 모바일 터치 픽킹용 넉넉한 투명 히트박스
     const hitMesh = new THREE.Mesh(
       new THREE.CylinderGeometry(1.15, 1.15, 2.3, 12),
       new THREE.MeshBasicMaterial({ visible: false })
@@ -548,7 +697,7 @@
   scene.add(landingMarker);
 
   // ---------------------------------------------------------------------------
-  // 눈덩이 & 지면 그림자(높이감 강조) 관리
+  // 눈덩이 & 지면 그림자 관리
   // ---------------------------------------------------------------------------
   const snowballMeshes = new Map();
   const snowballGeo = new THREE.SphereGeometry(CONFIG.SNOWBALL_RADIUS, 12, 12);
@@ -635,7 +784,7 @@
         particles.splice(i, 1);
         continue;
       }
-      p.vy -= 16.0 * dt;
+      p.vy -= 18.0 * dt;
       p.mesh.position.x += p.vx * dt;
       p.mesh.position.y += p.vy * dt;
       p.mesh.position.z += p.vz * dt;
@@ -648,7 +797,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // 터치 / 마우스 입력 바인딩 (Raycaster + 넉넉한 모바일 히트 반경)
+  // 터치 / 마우스 입력 바인딩 (pointerup = 투척, pointercancel = 취소)
   // ---------------------------------------------------------------------------
   const raycaster = new THREE.Raycaster();
   const pointerNDC = new THREE.Vector2();
@@ -676,7 +825,6 @@
   }
 
   function pickAllyCharacter(e, groundPoint) {
-    // 1) 투명 히트박스 Raycaster 직접 충돌 체크
     const allyHitMeshes = [];
     game.characters.forEach(ch => {
       if (ch.team === 'ally' && ch.state !== 'stunned' && ch.state !== 'ko') {
@@ -695,7 +843,6 @@
       return game.getCharacter(directHits[0].object.userData.charId);
     }
 
-    // 2) 손가락 터치 오차를 감안한 넉넉한 지면 반경(2.15) 내 가장 가까운 아군 선택
     if (!groundPoint) return null;
     let best = null;
     let bestDist = 2.15;
@@ -745,7 +892,7 @@
     }
   }, { passive: false });
 
-  function handlePointerRelease(e) {
+  canvasEl.addEventListener('pointerup', (e) => {
     if (activePointerId === null || e.pointerId !== activePointerId) return;
     e.preventDefault();
     activePointerId = null;
@@ -754,12 +901,15 @@
       hasThrownOnce = true;
       controlTipEl.classList.add('faded');
     }
-  }
+  }, { passive: false });
 
-  canvasEl.addEventListener('pointerup', handlePointerRelease, { passive: false });
-  canvasEl.addEventListener('pointercancel', handlePointerRelease, { passive: false });
+  canvasEl.addEventListener('pointercancel', (e) => {
+    if (activePointerId === null || e.pointerId !== activePointerId) return;
+    e.preventDefault();
+    activePointerId = null;
+    game.cancelAllyDrag();
+  }, { passive: false });
 
-  // 모바일 제스처/컨텍스트 메뉴 차단
   window.addEventListener('contextmenu', e => e.preventDefault());
 
   // ---------------------------------------------------------------------------
@@ -825,7 +975,6 @@
     startOverlay.classList.add('hidden');
     resultOverlay.classList.add('hidden');
 
-    // 기존 눈덩이 및 파티클 정리
     snowballMeshes.forEach(entry => {
       scene.remove(entry.mesh);
       scene.remove(entry.shadow);
@@ -858,7 +1007,6 @@
       v.stunSnow.visible = false;
       v.handBall.visible = false;
 
-      // HP 점 3개 갱신 (항상 카메라를 향하도록 빌보드)
       v.hpGroup.visible = ch.state !== 'ko';
       v.hpGroup.lookAt(camera.position);
       for (let h = 0; h < v.hpDots.length; h++) {
@@ -867,7 +1015,6 @@
         v.hpDots[h].scale.setScalar(aliveDot ? 1.0 : 0.55);
       }
 
-      // 선택된 아군 발밑 링 강조
       const isSelected = game.selectedAllyId === ch.id;
       if (ch.state === 'ko') {
         v.ringMat.opacity = 0.16;
@@ -881,9 +1028,7 @@
         v.ring.scale.setScalar(1.0);
       }
 
-      // 상태별 애니메이션
       if (ch.state === 'ko') {
-        // 3타 KO: 눈밭에 뒤로 90도 푹 쓰러짐
         const p = ch.koProgress;
         const ease = 1 - Math.pow(1 - p, 3);
         v.bodyPivot.rotation.order = 'YXZ';
@@ -895,7 +1040,6 @@
         v.leftLeg.rotation.x = 0;
         v.rightLeg.rotation.x = 0;
       } else if (ch.state === 'stunned') {
-        // 1·2타 피격 스턴: 1초간 몸을 빠르게 흔들어 눈을 털어냄
         const shake = Math.sin(nowSec * 38) * 0.22;
         v.bodyPivot.rotation.z = shake;
         v.bodyPivot.position.x = Math.sin(nowSec * 44) * 0.08;
@@ -905,12 +1049,10 @@
         v.rightArmPivot.rotation.x = -0.4;
         v.stunSnow.visible = true;
 
-        // 스턴 중 간헐적으로 작은 눈가루 떨어짐
         if (Math.random() < 0.22) {
           spawnSnowBurst(ch.x, ch.y + 1.4, ch.z, 1, 1.8);
         }
       } else if (ch.state === 'charging') {
-        // 차징 중: 오른팔을 뒤로 젖히며 눈덩이 준비
         v.rightArmPivot.rotation.x = -1.65 - ch.charge * 0.75;
         v.rightArmPivot.rotation.z = -0.15;
         v.leftArmPivot.rotation.x = -0.45;
@@ -928,7 +1070,6 @@
           v.rightLeg.rotation.x = 0;
         }
       } else if (ch.state === 'throwing') {
-        // 투척 스윙 모션
         v.rightArmPivot.rotation.x = 0.95;
         v.rightArmPivot.rotation.z = 0;
         v.leftArmPivot.rotation.x = -0.35;
@@ -936,7 +1077,6 @@
         v.leftLeg.rotation.x = 0;
         v.rightLeg.rotation.x = 0;
       } else {
-        // 기본 대기 / 이동
         const speed = Math.hypot(ch.vx, ch.vz);
         if (speed > 0.35) {
           const swing = Math.sin(ch.walkPhase) * 0.55;
@@ -968,7 +1108,7 @@
     }
 
     const pts = traj.points;
-    const dotMat = traj.hitFence ? arcBlockedMat : arcClearMat;
+    const dotMat = traj.hitObstacle ? arcBlockedMat : arcClearMat;
 
     for (let i = 0; i < arcDots.length; i++) {
       const dot = arcDots[i];
@@ -981,12 +1121,11 @@
       dot.visible = true;
     }
 
-    // 바닥 착지점 링/마커 표시
     landingMarker.visible = true;
-    outerRingMat.color.setHex(traj.hitFence ? 0xf59e0b : 0xff4d4d);
+    outerRingMat.color.setHex(traj.hitObstacle ? 0xf59e0b : 0xff4d4d);
     const lx = traj.landing.x;
     const lz = traj.landing.z;
-    const ly = traj.hitFence ? traj.landing.y : getGroundY(lx, lz) + 0.07;
+    const ly = traj.hitObstacle ? traj.landing.y : getGroundY(lx, lz) + 0.07;
     landingMarker.position.set(lx, ly, lz);
 
     const pulse = 1.0 + Math.sin(nowSec * 10) * 0.1;
@@ -997,14 +1136,14 @@
     const events = game.consumeEvents();
     for (let i = 0; i < events.length; i++) {
       const ev = events[i];
-      if (ev.type === 'hit_fence') {
-        spawnSnowBurst(ev.x, ev.y, ev.z, 12, 4.4);
+      if (ev.type === 'hit_obstacle') {
+        spawnSnowBurst(ev.x, ev.y, ev.z, 12, 4.6);
       } else if (ev.type === 'hit_ground') {
         spawnSnowBurst(ev.x, ev.y, ev.z, 7, 2.8);
       } else if (ev.type === 'char_hit') {
-        spawnSnowBurst(ev.x, ev.y, ev.z, 16, 5.2);
+        spawnSnowBurst(ev.x, ev.y, ev.z, 16, 5.4);
       } else if (ev.type === 'char_ko') {
-        spawnSnowBurst(ev.x, ev.y, ev.z, 24, 6.2);
+        spawnSnowBurst(ev.x, ev.y, ev.z, 24, 6.4);
       } else if (ev.type === 'match_end') {
         setTimeout(() => {
           if (game.phase === 'victory' || game.phase === 'defeat') {
@@ -1019,7 +1158,6 @@
   // 메인 렌더 루프
   // ---------------------------------------------------------------------------
   let lastTime = performance.now();
-  let hudTick = 0;
 
   function animate(now) {
     requestAnimationFrame(animate);
@@ -1033,12 +1171,7 @@
     syncSnowballs();
     syncTrajectoryPreview(nowSec);
     updateParticles(dt);
-
-    hudTick += dt;
-    if (hudTick >= 0.1) {
-      hudTick = 0;
-      updateHUD();
-    }
+    updateHUD();
 
     renderer.render(scene, camera);
   }
