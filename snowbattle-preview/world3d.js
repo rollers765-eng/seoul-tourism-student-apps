@@ -6,32 +6,34 @@
   const allyPipsEl = document.getElementById('ally-pips');
   const enemyCountEl = document.getElementById('enemy-count');
   const allyCountEl = document.getElementById('ally-count');
-  const roundStatusEl = document.getElementById('round-status');
+  const roundLabelEl = document.getElementById('round-label');
+  const roundScoreEl = document.getElementById('round-score');
   const controlTipEl = document.getElementById('control-tip');
+  const btnMute = document.getElementById('btn-mute');
 
   const startOverlay = document.getElementById('start-overlay');
   const resultOverlay = document.getElementById('result-overlay');
+  const resultBadge = document.getElementById('result-badge');
   const resultIcon = document.getElementById('result-icon');
   const resultTitle = document.getElementById('result-title');
   const resultDesc = document.getElementById('result-desc');
-  const statAllies = document.getElementById('stat-allies');
+  const statScore = document.getElementById('stat-score');
   const statTime = document.getElementById('stat-time');
 
   const errorOverlay = document.getElementById('error-overlay');
   const errorDetail = document.getElementById('error-detail');
 
   const btnStart = document.getElementById('btn-start');
-  const btnRestart = document.getElementById('btn-restart');
+  const btnResultAction = document.getElementById('btn-result-action');
 
   function showInitError(message) {
     startOverlay.classList.add('hidden');
     resultOverlay.classList.add('hidden');
     errorDetail.textContent = message;
     errorOverlay.classList.remove('hidden');
-    roundStatusEl.textContent = '3D 오류';
+    roundLabelEl.textContent = '3D 오류';
   }
 
-  // Three.js 내장 파일 로드 확인
   if (typeof global.THREE === 'undefined') {
     showInitError('vendor/three.min.js 파일을 불러오지 못했습니다. 저장소에 파일이 올바른 경로로 업로드되어 있는지 확인해 주세요.');
     return;
@@ -45,7 +47,202 @@
   const THREE = global.THREE;
   const { CONFIG, getGroundY, SnowbattleGame } = global.SnowbattleRules;
 
-  // WebGLRenderer 초기화 예외 처리
+  // ---------------------------------------------------------------------------
+  // Web Audio API 효과음 5종 합성기 (외부 파일 없음)
+  // ---------------------------------------------------------------------------
+  const SoundFX = {
+    ctx: null,
+    noiseBuffer: null,
+    muted: false,
+
+    ensureContext() {
+      if (this.muted) return null;
+      if (!this.ctx) {
+        const AudioCtx = global.AudioContext || global.webkitAudioContext;
+        if (!AudioCtx) return null;
+        this.ctx = new AudioCtx();
+      }
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      if (!this.noiseBuffer && this.ctx) {
+        const sr = this.ctx.sampleRate;
+        const buf = this.ctx.createBuffer(1, sr * 0.6, sr);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < data.length; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        this.noiseBuffer = buf;
+      }
+      return this.ctx;
+    },
+
+    unlock() {
+      const ctx = this.ensureContext();
+      if (ctx && ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+    },
+
+    toggleMute() {
+      this.muted = !this.muted;
+      btnMute.textContent = this.muted ? '🔇' : '🔊';
+      if (!this.muted) this.unlock();
+    },
+
+    // 1) 가벼운 눈 던지기 (charge < 0.55) / 2) 힘껏 던지기 (charge >= 0.55)
+    playThrow(charge) {
+      const ctx = this.ensureContext();
+      if (!ctx || !this.noiseBuffer) return;
+      const now = ctx.currentTime;
+      const strong = charge >= 0.55;
+
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.Q.value = strong ? 2.4 : 1.8;
+      filter.frequency.setValueAtTime(strong ? 620 : 950, now);
+      filter.frequency.exponentialRampToValueAtTime(strong ? 2100 : 1850, now + (strong ? 0.14 : 0.08));
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(strong ? 0.24 : 0.13, now + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + (strong ? 0.22 : 0.12));
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      src.start(now);
+      src.stop(now + (strong ? 0.24 : 0.14));
+
+      if (strong) {
+        const osc = ctx.createOscillator();
+        const oGain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.12);
+        oGain.gain.setValueAtTime(0.09, now);
+        oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(oGain);
+        oGain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      }
+    },
+
+    // 3) 바닥·담장·눈사람(1·2타) 눈 파쇄음
+    playSnowBreak(isLight) {
+      const ctx = this.ensureContext();
+      if (!ctx || !this.noiseBuffer) return;
+      const now = ctx.currentTime;
+
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(isLight ? 1400 : 900, now);
+
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(isLight ? 0.12 : 0.18, now);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+      src.connect(hp);
+      hp.connect(nGain);
+      nGain.connect(ctx.destination);
+      src.start(now);
+      src.stop(now + 0.16);
+
+      const osc = ctx.createOscillator();
+      const oGain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(isLight ? 160 : 135, now);
+      osc.frequency.exponentialRampToValueAtTime(55, now + 0.09);
+      oGain.gain.setValueAtTime(isLight ? 0.12 : 0.2, now);
+      oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      osc.connect(oGain);
+      oGain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.11);
+    },
+
+    // 4) 캐릭터 피격 타격음
+    playCharHit() {
+      const ctx = this.ensureContext();
+      if (!ctx || !this.noiseBuffer) return;
+      const now = ctx.currentTime;
+
+      const osc = ctx.createOscillator();
+      const oGain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(320, now);
+      osc.frequency.exponentialRampToValueAtTime(95, now + 0.12);
+      oGain.gain.setValueAtTime(0.28, now);
+      oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      osc.connect(oGain);
+      oGain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.15);
+
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(2200, now);
+      bp.Q.value = 1.2;
+
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.22, now);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+      src.connect(bp);
+      bp.connect(nGain);
+      nGain.connect(ctx.destination);
+      src.start(now);
+      src.stop(now + 0.15);
+    },
+
+    // 5) 캐릭터 KO 쓰러짐 & 눈사람 3타 파괴음
+    playHeavyCollapse() {
+      const ctx = this.ensureContext();
+      if (!ctx || !this.noiseBuffer) return;
+      const now = ctx.currentTime;
+
+      const osc = ctx.createOscillator();
+      const oGain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(140, now);
+      osc.frequency.exponentialRampToValueAtTime(38, now + 0.28);
+      oGain.gain.setValueAtTime(0.34, now);
+      oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      osc.connect(oGain);
+      oGain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.34);
+
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(1600, now);
+      lp.frequency.exponentialRampToValueAtTime(380, now + 0.34);
+
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.24, now);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+      src.connect(lp);
+      lp.connect(nGain);
+      nGain.connect(ctx.destination);
+      src.start(now);
+      src.stop(now + 0.38);
+    }
+  };
+
+  btnMute.addEventListener('click', () => SoundFX.toggleMute());
+
+  // ---------------------------------------------------------------------------
+  // WebGLRenderer 초기화
+  // ---------------------------------------------------------------------------
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -59,17 +256,14 @@
     return;
   }
 
-  // 게임 규칙 엔진 인스턴스
   const game = new SnowbattleGame();
 
-  // Three.js 씬 & 카메라
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xd8ebfa);
   scene.fog = new THREE.Fog(0xd8ebfa, 38, 80);
 
   const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.5, 140);
 
-  // 조명 (파스텔톤 또렷한 복셀 음영)
   const hemiLight = new THREE.HemisphereLight(0xf6fbff, 0xc7b8c4, 0.82);
   hemiLight.position.set(0, 28, 0);
   scene.add(hemiLight);
@@ -88,7 +282,7 @@
   dirLight.shadow.bias = -0.0008;
   scene.add(dirLight);
 
-  // 반응형 고정 쿼터뷰 카메라 (모바일 세로 화면 여백 최소화: distScale 상한 1.48)
+  // 반응형 고정 쿼터뷰 카메라 + 세로 화면 이동 경계 연동
   const BASE_CAM_POS = new THREE.Vector3(0, 22.5, 20.5);
   const CAM_LOOK_AT = new THREE.Vector3(0, -0.25, 0.35);
 
@@ -111,17 +305,20 @@
     camera.lookAt(CAM_LOOK_AT);
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
+
+    // 세로 화면(aspect < 0.85)일 때 가로 이동 경계를 안쪽으로 좁힘
+    game.setPortraitBounds(aspect < 0.85);
   }
   updateCameraLayout();
   window.addEventListener('resize', updateCameraLayout);
 
   // ---------------------------------------------------------------------------
-  // 맵 구성: 'STR 후문 붉은 벽돌길' + 눈사람 엄폐물 + SeoulTourRacing 소품
+  // 맵 구성: 'STR 후문 붉은 벽돌길' + 담장 + 3타 파괴 눈사람
   // ---------------------------------------------------------------------------
   let groundMesh = null;
+  const snowmanVisuals = new Map();
 
   function buildEnvironment() {
-    // 1. 완만한 경사가 적용된 눈밭 지면
     const groundGeo = new THREE.PlaneGeometry(34, 34, 28, 28);
     groundGeo.rotateX(-Math.PI / 2);
     const pos = groundGeo.attributes.position;
@@ -137,7 +334,7 @@
     groundMesh.receiveShadow = true;
     scene.add(groundMesh);
 
-    // 2. 살짝 꺾이는 붉은 벽돌길
+    // 붉은 벽돌길
     const brickPalette = [0xc96f5b, 0xd47d68, 0xbf6552, 0xd88e79];
     const brickMats = brickPalette.map(c => new THREE.MeshLambertMaterial({ color: c }));
     const curbMat = new THREE.MeshLambertMaterial({ color: 0xe6d7cf });
@@ -179,7 +376,7 @@
     }
     scene.add(roadGroup);
 
-    // 3. 대각선 진영 경계 점선
+    // 대각선 진영 경계 점선
     const lineMat = new THREE.MeshLambertMaterial({ color: 0xb7d4ec });
     for (let k = -9; k <= 9; k += 1.3) {
       const lx = k * Math.SQRT1_2;
@@ -191,7 +388,7 @@
       scene.add(dash);
     }
 
-    // 4. 후문 기둥 + STR(SeoulTourRacing) 체커기 깃발·트래픽 콘 소품 + 소나무
+    // 후문 기둥 + STR 소품 + 소나무
     buildBackGate(-10.8, -10.5);
     buildTrafficCone(-8.2, -9.8);
     buildTrafficCone(-10.2, -7.8);
@@ -206,10 +403,11 @@
     buildPineTree(-4.8, 11.8, 0.9);
     buildPineTree(5.2, 11.8, 1.05);
 
-    // 5. 물리 판정과 1:1 일치하는 엄폐물(담장 3개 + 양 팀 눈사람 2개)
+    // 엄폐물 메시 생성
     game.obstacles.forEach(obs => {
       if (obs.type === 'snowman') {
-        buildSnowmanMesh(obs);
+        const meshGroup = buildSnowmanMesh(obs);
+        snowmanVisuals.set(obs.id, meshGroup);
       } else {
         buildFenceMesh(obs);
       }
@@ -257,7 +455,6 @@
     pole.castShadow = true;
     flagGroup.add(pole);
 
-    // 3x2 체커기 복셀 깃발
     for (let row = 0; row < 2; row++) {
       for (let col = 0; col < 3; col++) {
         const isDark = (row + col) % 2 === 0;
@@ -301,13 +498,11 @@
       snowCap.castShadow = true;
       group.add(snowCap);
 
-      // 왼쪽 기둥 위에 STR 서광 랠리 체커기 깃발 배치
       if (idx === 0) {
         buildCheckeredFlag(px, py + 3.05, pz);
       }
     });
 
-    // STR 안내판 블록 (레드 포인트 바 포함)
     const sx = x + 2.4 * Math.SQRT1_2 + 0.45;
     const sz = z - 2.4 * Math.SQRT1_2 + 0.45;
     const sy = getGroundY(sx, sz);
@@ -428,9 +623,6 @@
     scene.add(group);
   }
 
-  /**
-   * 복셀 눈사람 엄폐물 (높이 obs.height = 1.55와 1:1 일치)
-   */
   function buildSnowmanMesh(obs) {
     const group = new THREE.Group();
     const baseY = getGroundY(obs.x, obs.z);
@@ -440,33 +632,28 @@
     const accentColor = obs.team === 'ally' ? 0xf25c5c : 0x4397e8;
     const accentMat = new THREE.MeshLambertMaterial({ color: accentColor });
 
-    // 아래 몸통 (0 ~ 0.86)
     const lower = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.86, 1.18), snowMat);
     lower.position.y = 0.43;
     lower.castShadow = true;
     lower.receiveShadow = true;
     group.add(lower);
 
-    // 목도리 띠
     const scarf = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.14, 0.88), accentMat);
     scarf.position.y = 0.88;
     scarf.castShadow = true;
     group.add(scarf);
 
-    // 머리 (0.90 ~ 1.46)
     const head = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.56, 0.76), snowMat);
     head.position.y = 1.18;
     head.castShadow = true;
     head.receiveShadow = true;
     group.add(head);
 
-    // 양동이 모자 상단 (총 높이 약 1.55)
     const hat = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.18, 0.56), accentMat);
     hat.position.y = 1.50;
     hat.castShadow = true;
     group.add(hat);
 
-    // 당근 코 & 석탄 눈
     const nose = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.34), carrotMat);
     nose.position.set(0, 1.16, 0.44);
     group.add(nose);
@@ -477,10 +664,34 @@
       group.add(eye);
     });
 
-    // 앞면이 중앙을 향하도록 회전
-    group.rotation.y = obs.team === 'ally' ? -Math.PI * 0.75 : Math.PI * 0.25;
+    const baseRotY = obs.team === 'ally' ? -Math.PI * 0.75 : Math.PI * 0.25;
+    group.rotation.y = baseRotY;
     group.position.set(obs.x, baseY, obs.z);
+    group.userData.baseRotY = baseRotY;
     scene.add(group);
+    return group;
+  }
+
+  function syncSnowmen(nowSec) {
+    for (let i = 0; i < game.obstacles.length; i++) {
+      const obs = game.obstacles[i];
+      if (obs.type !== 'snowman') continue;
+      const mesh = snowmanVisuals.get(obs.id);
+      if (!mesh) continue;
+
+      mesh.visible = !obs.destroyed;
+      if (obs.destroyed) continue;
+
+      const scaleMap = [0.76, 0.76, 0.88, 1.0];
+      const targetScale = scaleMap[Math.max(0, Math.min(3, obs.hp))] || 1.0;
+      mesh.scale.setScalar(targetScale);
+
+      if (obs.hitShakeTimer > 0) {
+        mesh.rotation.z = Math.sin(nowSec * 52) * 0.16;
+      } else {
+        mesh.rotation.z = 0;
+      }
+    }
   }
 
   buildEnvironment();
@@ -615,14 +826,6 @@
     }
     root.add(hpGroup);
 
-    const hitMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.15, 1.15, 2.3, 12),
-      new THREE.MeshBasicMaterial({ visible: false })
-    );
-    hitMesh.position.y = 1.15;
-    hitMesh.userData.charId = ch.id;
-    root.add(hitMesh);
-
     scene.add(root);
 
     return {
@@ -638,7 +841,6 @@
       stunSnow,
       hpGroup,
       hpDots,
-      hitMesh,
       teamColor
     };
   }
@@ -797,11 +999,13 @@
   }
 
   // ---------------------------------------------------------------------------
-  // 터치 / 마우스 입력 바인딩 (pointerup = 투척, pointercancel = 취소)
+  // 터치 / 마우스 입력 바인딩 (2D 화면 픽셀 반경 76px 판정 + lostpointercapture 안전 리셋)
   // ---------------------------------------------------------------------------
   const raycaster = new THREE.Raycaster();
   const pointerNDC = new THREE.Vector2();
   const fallbackPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const projVec = new THREE.Vector3();
+
   let activePointerId = null;
   let dragOffsetX = 0;
   let dragOffsetZ = 0;
@@ -824,34 +1028,30 @@
     return fallbackPoint;
   }
 
-  function pickAllyCharacter(e, groundPoint) {
-    const allyHitMeshes = [];
-    game.characters.forEach(ch => {
-      if (ch.team === 'ally' && ch.state !== 'stunned' && ch.state !== 'ko') {
-        const v = charVisuals.get(ch.id);
-        if (v) allyHitMeshes.push(v.hitMesh);
-      }
-    });
-
+  /**
+   * 살아있는 아군 중심(ch.x, ch.y + 0.9, ch.z)을 화면 2D 픽셀 좌표로 투영해
+   * 터치 지점(clientX, clientY)에서 반경 76px 이내 가장 가까운 아군을 선택
+   */
+  function pickAllyCharacter(e) {
     const rect = renderer.domElement.getBoundingClientRect();
-    pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-    raycaster.setFromCamera(pointerNDC, camera);
+    const touchX = e.clientX;
+    const touchY = e.clientY;
+    const MAX_PICK_RADIUS_PX = 76;
 
-    const directHits = raycaster.intersectObjects(allyHitMeshes, false);
-    if (directHits.length > 0) {
-      return game.getCharacter(directHits[0].object.userData.charId);
-    }
-
-    if (!groundPoint) return null;
     let best = null;
-    let bestDist = 2.15;
+    let bestDistPx = MAX_PICK_RADIUS_PX;
+
     for (let i = 0; i < game.characters.length; i++) {
       const ch = game.characters[i];
       if (ch.team !== 'ally' || ch.state === 'stunned' || ch.state === 'ko') continue;
-      const d = Math.hypot(groundPoint.x - ch.x, groundPoint.z - ch.z);
-      if (d < bestDist) {
-        bestDist = d;
+
+      projVec.set(ch.x, ch.y + 0.9, ch.z).project(camera);
+      const screenX = rect.left + (projVec.x * 0.5 + 0.5) * rect.width;
+      const screenY = rect.top + (-projVec.y * 0.5 + 0.5) * rect.height;
+
+      const distPx = Math.hypot(touchX - screenX, touchY - screenY);
+      if (distPx <= bestDistPx) {
+        bestDistPx = distPx;
         best = ch;
       }
     }
@@ -862,13 +1062,20 @@
 
   canvasEl.addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    if (game.phase !== 'playing') return;
-    if (activePointerId !== null) return;
+    SoundFX.unlock();
 
-    const pt = getGroundPointFromEvent(e);
-    const picked = pickAllyCharacter(e, pt);
+    if (game.phase !== 'playing') return;
+
+    // 이전 포인터 상태가 꼬여 남아 있으면 안전하게 리셋
+    if (activePointerId !== null) {
+      activePointerId = null;
+      game.cancelAllyDrag();
+    }
+
+    const picked = pickAllyCharacter(e);
     if (!picked) return;
 
+    const pt = getGroundPointFromEvent(e);
     if (game.beginAllyDrag(picked.id)) {
       activePointerId = e.pointerId;
       if (canvasEl.setPointerCapture) {
@@ -910,11 +1117,20 @@
     game.cancelAllyDrag();
   }, { passive: false });
 
+  canvasEl.addEventListener('lostpointercapture', (e) => {
+    if (activePointerId !== null && e.pointerId === activePointerId) {
+      activePointerId = null;
+      game.cancelAllyDrag();
+    }
+  });
+
   window.addEventListener('contextmenu', e => e.preventDefault());
 
   // ---------------------------------------------------------------------------
-  // HUD & 오버레이 동기화
+  // HUD & 3라운드 오버레이 동기화
   // ---------------------------------------------------------------------------
+  let isFinalResultMode = false;
+
   function formatTime(sec) {
     const s = Math.max(0, Math.floor(sec));
     const m = Math.floor(s / 60);
@@ -941,40 +1157,55 @@
       pip.classList.toggle('ko', idx >= aliveAllies);
     });
 
-    if (game.phase === 'ready') {
-      roundStatusEl.textContent = '경기 준비';
-    } else if (game.phase === 'playing') {
-      roundStatusEl.textContent = '눈싸움 진행 중 · ' + formatTime(game.elapsedTime);
-    } else if (game.phase === 'victory') {
-      roundStatusEl.textContent = '우리팀 승리!';
-    } else {
-      roundStatusEl.textContent = '상대팀 승리';
-    }
+    roundLabelEl.textContent = game.round + ' / ' + game.maxRounds + ' 라운드';
+    roundScoreEl.innerHTML =
+      '<span class="ally-s">우리 ' + game.allyWins + '</span> : <span class="enemy-s">' + game.enemyWins + ' 상대</span>';
   }
 
-  function showResultOverlay(result) {
-    const aliveAllies = game.getAliveCount('ally');
-    if (result === 'victory') {
-      resultIcon.textContent = '🏆';
-      resultTitle.textContent = '승리!';
-      resultTitle.className = 'result-title win';
-      resultDesc.textContent = '서광고 후문 붉은 벽돌길 눈싸움을 제패했습니다!';
-    } else {
-      resultIcon.textContent = '❄️';
-      resultTitle.textContent = '패배...';
-      resultTitle.className = 'result-title lose';
-      resultDesc.textContent = '우리 팀이 모두 눈밭에 쓰러졌습니다. 다시 도전해 보세요!';
-    }
-    statAllies.textContent = aliveAllies + ' / 3';
+  function showResultOverlay(ev) {
+    isFinalResultMode = Boolean(ev.isFinalRound);
+    statScore.textContent = '우리 ' + ev.allyWins + ' : ' + ev.enemyWins + ' 상대';
     statTime.textContent = formatTime(game.elapsedTime);
+
+    if (!isFinalResultMode) {
+      resultBadge.textContent = ev.round + ' / ' + ev.maxRounds + ' 라운드 종료';
+      if (ev.result === 'victory') {
+        resultIcon.textContent = '🎉';
+        resultTitle.textContent = ev.round + '라운드 승리!';
+        resultTitle.className = 'result-title win';
+        resultDesc.textContent = '기세를 몰아 다음 라운드도 제압해 보세요!';
+      } else {
+        resultIcon.textContent = '❄️';
+        resultTitle.textContent = ev.round + '라운드 패배';
+        resultTitle.className = 'result-title lose';
+        resultDesc.textContent = '아직 기회가 남았습니다. 다음 라운드에서 반격하세요!';
+      }
+      btnResultAction.textContent = '다음 라운드';
+    } else {
+      resultBadge.textContent = '최종 결과 (총 3라운드)';
+      if (ev.allyWins > ev.enemyWins) {
+        resultIcon.textContent = '🏆';
+        resultTitle.textContent = '최종 승리!';
+        resultTitle.className = 'result-title win';
+        resultDesc.textContent = '서광고 후문 붉은 벽돌길 눈싸움 챔피언이 되었습니다!';
+      } else if (ev.allyWins < ev.enemyWins) {
+        resultIcon.textContent = '❄️';
+        resultTitle.textContent = '최종 패배...';
+        resultTitle.className = 'result-title lose';
+        resultDesc.textContent = '아쉬운 패배입니다. 다시 도전해 설욕해 보세요!';
+      } else {
+        resultIcon.textContent = '🤝';
+        resultTitle.textContent = '무승부!';
+        resultTitle.className = 'result-title draw';
+        resultDesc.textContent = '막상막하의 눈싸움이었습니다!';
+      }
+      btnResultAction.textContent = '처음부터 다시 하기';
+    }
+
     resultOverlay.classList.remove('hidden');
   }
 
-  function startOrRestartGame() {
-    activePointerId = null;
-    startOverlay.classList.add('hidden');
-    resultOverlay.classList.add('hidden');
-
+  function clearTransientMeshes() {
     snowballMeshes.forEach(entry => {
       scene.remove(entry.mesh);
       scene.remove(entry.shadow);
@@ -983,14 +1214,39 @@
 
     particles.forEach(p => scene.remove(p.mesh));
     particles.length = 0;
+  }
+
+  function startNewMatch() {
+    SoundFX.unlock();
+    activePointerId = null;
+    startOverlay.classList.add('hidden');
+    resultOverlay.classList.add('hidden');
+    clearTransientMeshes();
 
     game.startMatch();
     initCharacterVisuals();
+    syncSnowmen(performance.now() * 0.001);
     updateHUD();
   }
 
-  btnStart.addEventListener('click', startOrRestartGame);
-  btnRestart.addEventListener('click', startOrRestartGame);
+  function startNextRoundAction() {
+    SoundFX.unlock();
+    activePointerId = null;
+    resultOverlay.classList.add('hidden');
+    clearTransientMeshes();
+
+    if (isFinalResultMode) {
+      game.startMatch();
+    } else {
+      game.startNextRound();
+    }
+    initCharacterVisuals();
+    syncSnowmen(performance.now() * 0.001);
+    updateHUD();
+  }
+
+  btnStart.addEventListener('click', startNewMatch);
+  btnResultAction.addEventListener('click', startNextRoundAction);
 
   // ---------------------------------------------------------------------------
   // 캐릭터 애니메이션 & 포물선 렌더링 업데이트
@@ -1136,18 +1392,27 @@
     const events = game.consumeEvents();
     for (let i = 0; i < events.length; i++) {
       const ev = events[i];
-      if (ev.type === 'hit_obstacle') {
+      if (ev.type === 'throw') {
+        SoundFX.playThrow(ev.charge);
+      } else if (ev.type === 'hit_obstacle') {
         spawnSnowBurst(ev.x, ev.y, ev.z, 12, 4.6);
+        SoundFX.playSnowBreak(false);
       } else if (ev.type === 'hit_ground') {
         spawnSnowBurst(ev.x, ev.y, ev.z, 7, 2.8);
+        SoundFX.playSnowBreak(true);
+      } else if (ev.type === 'snowman_break') {
+        spawnSnowBurst(ev.x, ev.y, ev.z, 26, 6.2);
+        SoundFX.playHeavyCollapse();
       } else if (ev.type === 'char_hit') {
         spawnSnowBurst(ev.x, ev.y, ev.z, 16, 5.4);
+        SoundFX.playCharHit();
       } else if (ev.type === 'char_ko') {
         spawnSnowBurst(ev.x, ev.y, ev.z, 24, 6.4);
+        SoundFX.playHeavyCollapse();
       } else if (ev.type === 'match_end') {
         setTimeout(() => {
           if (game.phase === 'victory' || game.phase === 'defeat') {
-            showResultOverlay(ev.result);
+            showResultOverlay(ev);
           }
         }, 650);
       }
@@ -1168,6 +1433,7 @@
     game.update(dt);
     processGameEvents();
     syncCharacters(nowSec);
+    syncSnowmen(nowSec);
     syncSnowballs();
     syncTrajectoryPreview(nowSec);
     updateParticles(dt);
