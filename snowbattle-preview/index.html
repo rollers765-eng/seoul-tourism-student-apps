@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Snowbattle in 서광고 - 4차 개선본</title>
+  <title>서광고 오르막길 눈싸움 대전</title>
   <style>
     * {
       box-sizing: border-box;
@@ -77,12 +77,12 @@
       -webkit-backdrop-filter: blur(8px);
       border: 2px solid rgba(255, 255, 255, 0.95);
       border-radius: 15px;
-      padding: 7px 12px;
+      padding: 7px 11px;
       box-shadow: 0 6px 18px rgba(45, 76, 114, 0.14);
       display: flex;
       flex-direction: column;
       align-items: center;
-      min-width: 92px;
+      min-width: 88px;
     }
 
     .hud-team-label {
@@ -109,14 +109,14 @@
 
     .hud-pips {
       display: flex;
-      gap: 5px;
+      gap: 4px;
       align-items: center;
     }
 
     .pip {
-      width: 13px;
-      height: 13px;
-      border-radius: 4px;
+      width: 11px;
+      height: 11px;
+      border-radius: 3.5px;
       transition: transform 0.2s ease, opacity 0.2s ease, background 0.2s ease;
     }
     .pip.enemy.alive { background: #4299e1; box-shadow: 0 2px 0 #2b6cb0; }
@@ -160,15 +160,14 @@
     }
 
     .hud-score-line {
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 900;
       color: #1f334d;
       margin-top: 2px;
       white-space: nowrap;
     }
 
-    .hud-score-line .ally-s { color: #c53030; }
-    .hud-score-line .enemy-s { color: #2b6cb0; }
+    .hud-score-line .stage-tag { color: #b54d3c; }
 
     .btn-mute {
       pointer-events: auto;
@@ -233,7 +232,7 @@
 
     .modal {
       width: 100%;
-      max-width: 396px;
+      max-width: 404px;
       background: #ffffff;
       border-radius: 24px;
       padding: 24px 22px 20px;
@@ -254,7 +253,7 @@
     }
 
     .modal h1 {
-      font-size: 24px;
+      font-size: 22px;
       font-weight: 900;
       color: #1f334d;
       letter-spacing: -0.03em;
@@ -277,9 +276,9 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      font-size: 13px;
+      font-size: 12.8px;
       color: #2d425c;
-      line-height: 1.4;
+      line-height: 1.42;
     }
 
     .guide-item {
@@ -329,7 +328,6 @@
 
     .result-title.win { color: #c53030; }
     .result-title.lose { color: #2b6cb0; }
-    .result-title.draw { color: #4a5568; }
 
     .result-stats {
       display: grid;
@@ -404,8 +402,9 @@
         border-radius: 12px;
       }
       .hud-meta-line { font-size: 9.8px; }
-      .hud-score-line { font-size: 11px; }
-      .pip { width: 9px; height: 9px; }
+      .hud-score-line { font-size: 10.5px; }
+      .hud-pips { gap: 3px; }
+      .pip { width: 8px; height: 8px; border-radius: 2.5px; }
       .btn-mute { width: 31px; height: 31px; font-size: 14px; border-radius: 10px; }
       #control-tip { font-size: 11px; padding: 6px 12px; }
     }
@@ -422,18 +421,15 @@
         <span class="scarf-dot enemy"></span>상대팀
       </div>
       <div class="hud-pips" id="enemy-pips">
-        <span class="pip enemy alive"></span>
-        <span class="pip enemy alive"></span>
-        <span class="pip enemy alive"></span>
-        <span class="hud-count-text" id="enemy-count">3</span>
+        <span class="hud-count-text" id="enemy-count">1</span>
       </div>
     </div>
 
     <div class="hud-center-wrap">
       <div class="hud-center">
-        <div class="hud-meta-line" id="hud-meta">1/3 라운드 · 01:00 · 0점</div>
+        <div class="hud-meta-line" id="hud-meta">1/5 단계 · 01:00 · 0점</div>
         <div class="hud-score-line" id="round-score">
-          <span class="ally-s">우리 0</span> : <span class="enemy-s">0 상대</span>
+          <span class="stage-tag">1 vs 1</span> · 60초 승부
         </div>
       </div>
       <button class="btn-mute" id="btn-mute" type="button" aria-label="음소거 전환">🔊</button>
@@ -444,10 +440,7 @@
         <span class="scarf-dot ally"></span>우리팀
       </div>
       <div class="hud-pips" id="ally-pips">
-        <span class="pip ally alive"></span>
-        <span class="pip ally alive"></span>
-        <span class="pip ally alive"></span>
-        <span class="hud-count-text" id="ally-count">3</span>
+        <span class="hud-count-text" id="ally-count">1</span>
       </div>
     </div>
   </div>
@@ -457,38 +450,38 @@
   <!-- 시작 오버레이 -->
   <div class="overlay" id="start-overlay">
     <div class="modal">
-      <span class="badge">SeoulTourRacing 번외편 · 3라운드 눈싸움</span>
-      <h1>Snowbattle in 서광고</h1>
-      <p class="subtitle">후문 붉은 벽돌길에서 펼쳐지는 3라운드 승부!<br>60초 안에 빠르게 승리하고 최고 점수에 도전하세요.</p>
+      <span class="badge">서울관광고등학교 · 총 5단계 캠퍼스 대전</span>
+      <h1>서광고 오르막길 눈싸움 대전</h1>
+      <p class="subtitle">사랑관 앞 경사로와 교문 화단에서 펼쳐지는 5단계 눈싸움!<br>1vs1부터 5vs5까지 단계별 승리로 정상에 도전하세요.</p>
       <div class="guide-box">
         <div class="guide-item">
           <span class="guide-num">1</span>
-          <span><b>드래그 이동 & 빠른 차징:</b> 우하단 우리 팀(빨강 목도리)을 누른 채 움직이면 이동하면서 힘이 모입니다.</span>
+          <span><b>드래그 이동 & 차징:</b> 우하단 우리 팀(빨강 목도리)을 누른 채 드래그해 이동하고, 손을 떼면 포물선으로 투척합니다.</span>
         </div>
         <div class="guide-item">
           <span class="guide-num">2</span>
-          <span><b>손을 떼면 투척:</b> 짧게 누르면 낮고 가까이, 길게 누르면 높은 포물선으로 담장 너머 멀리 날아갑니다.</span>
+          <span><b>아군 AI & 우선 조작:</b> 3단계부터 아군 AI가 함께 싸우며, AI 아군을 직접 터치·드래그하면 즉시 직접 조종할 수 있습니다.</span>
         </div>
         <div class="guide-item">
           <span class="guide-num">3</span>
-          <span><b>보너스 점수제:</b> 명중(+100), 눈사람 파괴(+150), KO(+300)와 함께 빠르게 이길수록 남은 시간 보너스가 커집니다.</span>
+          <span><b>승리 시 다음 단계:</b> 중앙 엄폐물을 활용해 60초 안에 승리해야 다음 단계가 열리며, 빠를수록 보너스 점수가 커집니다.</span>
         </div>
       </div>
-      <button class="btn-primary" id="btn-start" type="button">눈싸움 시작</button>
+      <button class="btn-primary" id="btn-start" type="button">1단계 눈싸움 시작</button>
     </div>
   </div>
 
-  <!-- 라운드 / 최종 결과 오버레이 -->
+  <!-- 단계 / 최종 결과 오버레이 -->
   <div class="overlay hidden" id="result-overlay">
     <div class="modal">
-      <span class="badge" id="result-badge">1 / 3 라운드 종료</span>
+      <span class="badge" id="result-badge">1 / 5 단계 종료</span>
       <div class="result-icon" id="result-icon">❄️</div>
-      <h1 class="result-title" id="result-title">라운드 승리!</h1>
+      <h1 class="result-title" id="result-title">1단계 승리!</h1>
       <p class="subtitle" id="result-desc">상대 팀을 모두 쓰러뜨렸습니다!</p>
       <div class="result-stats">
         <div class="stat-pill">
-          <div class="stat-label">라운드 스코어</div>
-          <div class="stat-value" id="stat-round-score">우리 1 : 0 상대</div>
+          <div class="stat-label">진행 단계</div>
+          <div class="stat-value" id="stat-round-score">1단계 (1 vs 1)</div>
         </div>
         <div class="stat-pill">
           <div class="stat-label">남은 시간</div>
@@ -504,7 +497,7 @@
         </div>
       </div>
       <div class="bonus-breakdown hidden" id="bonus-breakdown"></div>
-      <button class="btn-primary" id="btn-result-action" type="button">다음 라운드</button>
+      <button class="btn-primary" id="btn-result-action" type="button">다음 단계</button>
     </div>
   </div>
 
