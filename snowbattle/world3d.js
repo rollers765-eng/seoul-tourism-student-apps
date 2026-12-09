@@ -79,6 +79,11 @@
     return;
   }
 
+  if (!global.SnowbattleCampus || !global.SnowbattleMatchup) {
+    showInitError('전장과 라운드 연출 파일을 불러오지 못했어요. 새로고침해 주세요.');
+    return;
+  }
+
   const THREE = global.THREE;
   const { CONFIG, getGroundY, SnowbattleGame } = global.SnowbattleRules;
 
@@ -459,6 +464,57 @@
   const BASE_CAM_POS = new THREE.Vector3(0, 22.8, 21.0);
   const CAM_LOOK_AT = new THREE.Vector3(0, -0.1, -0.2);
   const currentBaseCamPos = BASE_CAM_POS.clone();
+  const cameraPan = new THREE.Vector3();
+  const cameraTarget = new THREE.Vector3();
+  const endingTarget = new THREE.Vector3();
+  const endingCamera = new THREE.Vector3();
+  const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let viewZoom = 1;
+  let introActive = false;
+  let endingBlend = 0;
+  let endingStartedAt = 0;
+  let championBanner = null;
+  const zoomControls = document.getElementById('zoom-controls');
+  const zoomReset = document.getElementById('zoom-reset');
+
+  function applyCameraPose(jitter = 0) {
+    camera.position.copy(currentBaseCamPos).add(cameraPan);
+    cameraTarget.copy(CAM_LOOK_AT).add(cameraPan);
+    if (endingBlend > 0) {
+      const ease = endingBlend * endingBlend * (3 - 2 * endingBlend);
+      camera.position.lerp(endingCamera, ease);
+      cameraTarget.lerp(endingTarget, ease);
+    }
+    if (jitter > 0 && !REDUCED_MOTION) {
+      camera.position.x += (Math.random() - 0.5) * jitter;
+      camera.position.y += (Math.random() - 0.5) * jitter;
+      camera.position.z += (Math.random() - 0.5) * jitter;
+    }
+    camera.lookAt(cameraTarget);
+    camera.updateMatrixWorld();
+  }
+
+  const clampZoom = v => THREE.MathUtils.clamp(v, 0.84, 1.65);
+  function setViewZoom(value) {
+    viewZoom = clampZoom(value);
+    camera.zoom = viewZoom;
+    if (viewZoom <= 1) cameraPan.set(0, 0, 0);
+    else {
+      const maxPan = Math.min(4.2, 14 * (viewZoom - 1));
+      cameraPan.x = THREE.MathUtils.clamp(cameraPan.x, -maxPan, maxPan);
+      cameraPan.z = THREE.MathUtils.clamp(cameraPan.z, -maxPan, maxPan);
+    }
+    camera.updateProjectionMatrix();
+    applyCameraPose();
+  }
+
+  function resetGameplayCamera() {
+    cameraPan.set(0, 0, 0);
+    setViewZoom(1);
+  }
+  zoomReset.addEventListener('click', resetGameplayCamera);
+  document.getElementById('zoom-in').addEventListener('click', () => setViewZoom(viewZoom * 1.17));
+  document.getElementById('zoom-out').addEventListener('click', () => setViewZoom(viewZoom / 1.17));
 
   let shakeTimer = 0;
   let shakeDuration = 0.2;
@@ -496,6 +552,7 @@
     const aspect = w / h;
     const portrait = aspect < 0.85;
     camera.aspect = aspect;
+    camera.zoom = 1;
     camera.fov = aspect < 1.18 ? 42 : 36;
     camera.updateProjectionMatrix();
 
@@ -533,6 +590,9 @@
       }
       fits(hi);
     }
+    camera.zoom = viewZoom;
+    camera.updateProjectionMatrix();
+    applyCameraPose();
     renderer.setSize(w, h, false);
     if (game.isPortrait !== portrait) game.setPortraitBounds(portrait);
   }
@@ -680,9 +740,62 @@
     signSprite.position.set(0, 7.65, 1.8);
     group.add(signSprite);
 
+    const flagCanvas = document.createElement('canvas');
+    flagCanvas.width = 1024;
+    flagCanvas.height = 288;
+    const flagInk = flagCanvas.getContext('2d');
+    const flagTexture = new THREE.CanvasTexture(flagCanvas);
+    flagTexture.encoding = THREE.sRGBEncoding;
+    const cloth = new THREE.Group();
+    cloth.position.set(0, 5.78, 2.46);
+    cloth.visible = false;
+    const flag = new THREE.Mesh(
+      new THREE.PlaneGeometry(9.0, 2.53),
+      new THREE.MeshBasicMaterial({map: flagTexture, side: THREE.DoubleSide})
+    );
+    flag.position.y = -1.27;
+    cloth.add(flag);
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(9.5, .11, .13), new THREE.MeshBasicMaterial({color:0xd9a247}));
+    trim.position.y = .02;
+    cloth.add(trim);
+    group.add(cloth);
+    championBanner = { cloth, flagInk, flagTexture };
+
     group.position.set(x, baseY, z);
     group.rotation.y = Math.PI / 4;
     scene.add(group);
+    group.updateMatrixWorld(true);
+    endingTarget.copy(group.localToWorld(new THREE.Vector3(0, 3.75, 2.46)));
+  }
+
+  const DEPT_THEME = {
+    cafe: { apron:0x376f60, item:0xf2d1a3, color:'#174f43', label:'바리스타' },
+    tourism: { apron:0x3b5678, item:0x73b8e8, color:'#1f4775', label:'관광서비스' },
+    culinary: { apron:0xeee9df, item:0x8a6249, color:'#933c49', label:'조리' }
+  };
+
+  function showChampionCloth(dept) {
+    const { cloth, flagInk: c, flagTexture } = championBanner;
+    const skin = DEPT_THEME[dept.id];
+    c.fillStyle = skin.color;
+    c.fillRect(0, 0, 1024, 288);
+    c.lineWidth = 7;
+    c.strokeStyle = '#ffd985';
+    c.strokeRect(17, 17, 990, 254);
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillStyle = '#ffd985';
+    c.font = 'bold 37px "Noto Sans KR", sans-serif';
+    c.fillText('서울관광고등학교 · SNOWBATTLE', 512, 67, 900);
+    c.fillStyle = '#fff9ed';
+    c.font = 'bold 95px "Noto Sans KR", sans-serif';
+    c.fillText(dept.name + ' 우승', 512, 155, 910);
+    c.fillStyle = '#ffd985';
+    c.font = 'bold 32px sans-serif';
+    c.fillText('SEOGWANG WINTER CHAMPIONS', 512, 234, 860);
+    flagTexture.needsUpdate = true;
+    cloth.scale.y = REDUCED_MOTION ? 1 : .04;
+    cloth.visible = true;
   }
 
   function buildTerraceFlowerbed(x, z, ry) {
@@ -719,32 +832,79 @@
     scene.add(group);
   }
 
+  let lampGlowTexture;
+  function streetGlowTexture() {
+    if (lampGlowTexture) return lampGlowTexture;
+    const icon = document.createElement('canvas');
+    icon.width = icon.height = 64;
+    const ctx = icon.getContext('2d');
+    const halo = ctx.createRadialGradient(32,32,0,32,32,32);
+    halo.addColorStop(0,'rgba(255,227,154,.91)');
+    halo.addColorStop(.38,'rgba(255,222,150,.44)');
+    halo.addColorStop(1,'rgba(255,220,150,0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(0,0,64,64);
+    lampGlowTexture = new THREE.CanvasTexture(icon);
+    return lampGlowTexture;
+  }
+
   function buildStreetLamp(x, z) {
     const group = new THREE.Group();
+    group.name = 'lamp-facing-road';
+    const center = global.SnowbattleCampus.roadCenterNear(x,z);
+    const heading = Math.atan2(z-center.z, center.x-x);
+    const ux = Math.cos(heading), uz = -Math.sin(heading);
     const baseY = getGroundY(x, z);
     const poleMat = new THREE.MeshLambertMaterial({ color: 0x3b4d63 });
-    const glowMat = new THREE.MeshBasicMaterial({ color: 0xffe9a8 });
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0xffe9af });
 
-    const base = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.24, 0.42), poleMat);
-    base.position.y = 0.12;
+    const base = new THREE.Mesh(new THREE.BoxGeometry(.42,.24,.42),poleMat);
+    base.position.y = .12;
     group.add(base);
 
-    const pole = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.3, 0.14), poleMat);
+    const pole = new THREE.Mesh(new THREE.BoxGeometry(.14,3.3,.14),poleMat);
     pole.position.y = 1.78;
     pole.castShadow = true;
     group.add(pole);
 
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.12, 0.12), poleMat);
-    arm.position.set(0.32, 3.35, 0);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(1.08,.12,.12),poleMat);
+    arm.position.set(.50,3.35,0);
     group.add(arm);
 
-    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.26, 0.34), glowMat);
-    lamp.position.set(0.62, 3.22, 0);
+    const shade = new THREE.Mesh(new THREE.BoxGeometry(.43,.14,.32),poleMat);
+    shade.position.set(.98,3.28,0);
+    group.add(shade);
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(.31,.09,.25),glowMat);
+    lamp.position.set(.98,3.17,0);
     group.add(lamp);
 
-    group.position.set(x, baseY, z);
-    group.rotation.y = Math.PI / 4;
+    const light = new THREE.Sprite(new THREE.SpriteMaterial({
+      map:streetGlowTexture(), transparent:true, depthWrite:false, opacity:.55
+    }));
+    light.position.set(.98,3.15,0);
+    light.scale.set(1.26,1.26,1);
+    group.add(light);
+    group.position.set(x,baseY,z);
+    group.rotation.y = heading;
     scene.add(group);
+
+    // Use feathered, terrain-aligned light pools instead of four shadow-casting lights.
+    const poolGeo = new THREE.PlaneGeometry(2.50,2.75,1,1);
+    poolGeo.rotateX(-Math.PI/2);
+    const pos = poolGeo.attributes.position;
+    const px = center.x-ux*.51, pz = center.z-uz*.51;
+    for (let i=0;i<pos.count;i++) {
+      const localX=pos.getX(i),localZ=pos.getZ(i);
+      const gx=px+localX*ux-localZ*uz;
+      const gz=pz+localX*uz+localZ*ux;
+      pos.setXYZ(i,gx,getGroundY(gx,gz)+.044,gz);
+    }
+    const pool = new THREE.Mesh(poolGeo,new THREE.MeshBasicMaterial({
+      map:streetGlowTexture(), transparent:true, opacity:.31, depthWrite:false, side:THREE.DoubleSide,
+      blending:THREE.AdditiveBlending
+    }));
+    pool.name = 'lamp-road-light-pool';
+    scene.add(pool);
   }
 
   function buildEnvironment() {
@@ -764,47 +924,7 @@
     groundMesh.receiveShadow = true;
     scene.add(groundMesh);
 
-    // 경사진 보도블록 오르막길
-    const brickPalette = [0xc26854, 0xcc7662, 0xb85f4d, 0xd18672];
-    const brickMats = brickPalette.map(c => new THREE.MeshLambertMaterial({ color: c }));
-    const curbMat = new THREE.MeshLambertMaterial({ color: 0xd9ccc4 });
-
-    const roadGroup = new THREE.Group();
-    const steps = 28;
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      const cx = -11.8 + t * 23.6 + Math.sin(t * Math.PI * 1.25) * 1.45;
-      const cz = -11.3 + t * 22.6 - Math.sin(t * Math.PI * 1.1) * 1.1;
-
-      const tileWidth = 3.25;
-      const cols = 4;
-      for (let c = 0; c < cols; c++) {
-        const offset = (c - (cols - 1) * 0.5) * (tileWidth / cols);
-        const tx = cx + offset * Math.SQRT1_2;
-        const tz = cz - offset * Math.SQRT1_2;
-        const ty = getGroundY(tx, tz);
-
-        const tileGeo = new THREE.BoxGeometry(0.76, 0.14, 0.96);
-        const tile = new THREE.Mesh(tileGeo, brickMats[(i + c) % brickMats.length]);
-        tile.position.set(tx, ty + 0.03, tz);
-        tile.rotation.y = Math.PI / 4 + Math.cos(t * Math.PI) * 0.1;
-        tile.receiveShadow = true;
-        roadGroup.add(tile);
-      }
-
-      if (i % 2 === 0) {
-        [-1.92, 1.92].forEach(side => {
-          const sx = cx + side * Math.SQRT1_2;
-          const sz = cz - side * Math.SQRT1_2;
-          const curb = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.18, 1.15), curbMat);
-          curb.position.set(sx, getGroundY(sx, sz) + 0.05, sz);
-          curb.rotation.y = Math.PI / 4;
-          curb.receiveShadow = true;
-          roadGroup.add(curb);
-        });
-      }
-    }
-    scene.add(roadGroup);
+    global.SnowbattleCampus.buildRoad(THREE, scene, getGroundY);
 
     // 중앙 경계선 점선
     const lineMat = new THREE.MeshLambertMaterial({ color: 0x9bb8d3 });
@@ -1186,6 +1306,8 @@
   function createCharacterVisual(ch, charIndex) {
     const root = new THREE.Group();
 
+    const deptId = (ch.team === 'ally' ? getAllyDept() : getEnemyDept(game.round)).id;
+    const theme = DEPT_THEME[deptId];
     const teamColor = ch.team === 'ally' ? 0xf25c5c : 0x4397e8;
     const ringColor = ch.team === 'ally' && ch.isAi ? 0xf6ad55 : teamColor;
     const ringGeo = new THREE.RingGeometry(0.56, 0.78, 24);
@@ -1256,6 +1378,39 @@
     const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.36, 0.2), hairMat);
     hairBack.position.set(0, 1.58, -0.22);
     bodyPivot.add(hairBack);
+
+    // 학과 소품은 눈덩이 던지는 오른손을 가리지 않게 의상에 붙인다.
+    function costumeBox(w,h,d,x,y,z,color) {
+      const part = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), new THREE.MeshLambertMaterial({color}));
+      part.position.set(x,y,z);
+      bodyPivot.add(part);
+      return part;
+    }
+    if (deptId === 'cafe') {
+      costumeBox(.51,.56,.46,0,.80,.015,theme.apron);
+      costumeBox(.31,.17,.045,0,.67,.27,0x264d43);
+      costumeBox(.25,.23,.24,.39,.66,-.17,theme.item);
+      costumeBox(.28,.06,.27,.39,.80,-.17,0xfff4dd);
+      costumeBox(.21,.08,.25,.39,.64,-.17,0x805632);
+      costumeBox(.62,.11,.60,0,1.84,0,theme.apron);
+      costumeBox(.50,.055,.30,0,1.81,.35,theme.apron);
+    } else if (deptId === 'tourism') {
+      costumeBox(.65,.57,.46,0,.83,.015,theme.apron);
+      costumeBox(.27,.14,.025,-.14,.93,.25,0xf0c87b);
+      costumeBox(.36,.38,.18,-.39,.67,-.06,theme.item);
+      costumeBox(.23,.05,.19,-.39,.85,-.06,0xf0e3c1);
+      costumeBox(.68,.12,.56,0,1.86,0,theme.apron);
+      costumeBox(.48,.04,.26,0,1.81,.30,0xcfad67);
+    } else {
+      costumeBox(.62,.58,.46,0,.83,.018,theme.apron);
+      for (let y=.67;y<=1.04;y+=.12) {
+        costumeBox(.055,.055,.04,-.13,y,.26,0x56414a);
+        costumeBox(.055,.055,.04,.13,y,.26,0x56414a);
+      }
+      costumeBox(.25,.40,.09,-.40,.69,-.11,theme.item).rotation.z = -.18;
+      costumeBox(.57,.11,.53,0,1.84,0,0xfff8e8);
+      costumeBox(.65,.23,.58,0,2.00,0,0xfffbf1);
+    }
 
     [-0.12, 0.12].forEach(ex => {
       const eye = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.08, 0.04), eyeMat);
@@ -1338,14 +1493,15 @@
       hpDots,
       cheerBubble,
       teamColor,
-      charIndex
+      charIndex,
+      deptId
     };
   }
 
   function initCharacterVisuals() {
-    const currentIds = new Set(game.characters.map(ch => ch.id));
+    const current = new Map(game.characters.map(ch => [ch.id, (ch.team === 'ally' ? getAllyDept() : getEnemyDept(game.round)).id]));
     charVisuals.forEach((v,id) => {
-      if (currentIds.has(id)) return;
+      if (current.get(id) === v.deptId) return;
       scene.remove(v.root);
       const resources = new Set();
       v.root.traverse(obj => {
@@ -1557,12 +1713,12 @@
   const confettiColors = [0xff5e6c, 0xffd166, 0x4ecdc4, 0x5c9ce6, 0xff8fab, 0xb388eb];
   const confettiMats = confettiColors.map(c => new THREE.MeshBasicMaterial({ color: c }));
 
-  function spawnConfettiBurst(count) {
+  function spawnConfettiBurst(count, origin = CAM_LOOK_AT) {
     for (let i = 0; i < count; i++) {
       const mesh = new THREE.Mesh(confettiGeo, confettiMats[i % confettiMats.length]);
-      const x = (Math.random() - 0.5) * 18;
-      const y = 7 + Math.random() * 7;
-      const z = (Math.random() - 0.5) * 18;
+      const x = origin.x + (Math.random() - 0.5) * 18;
+      const y = origin.y + 7 + Math.random() * 7;
+      const z = origin.z + (Math.random() - 0.5) * 18;
       mesh.position.set(x, y, z);
       scene.add(mesh);
       confettiList.push({
@@ -1601,7 +1757,7 @@
   // ---------------------------------------------------------------------------
   const raycaster = new THREE.Raycaster();
   const pointerNDC = new THREE.Vector2();
-  const fallbackPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const fallbackPlane = new THREE.Plane(new THREE.Vector3(.036, 1, .036).normalize(), 0);
   const projVec = new THREE.Vector3();
 
   let activePointerId = null;
@@ -1653,69 +1809,110 @@
 
   const canvasEl = renderer.domElement;
 
-  canvasEl.addEventListener('pointerdown', (e) => {
+  // Two touch pointers turn a charge into a camera gesture; neither lift can fire.
+  const touches = new Map();
+  let pinch = null;
+  let waitForFingersUp = false;
+  const clampPan = n => {
+    const bound = Math.min(4.2, 14 * (viewZoom - 1));
+    return THREE.MathUtils.clamp(n, -bound, bound);
+  };
+  function capture(id) {
+    try { canvasEl.setPointerCapture(id); } catch (_) {}
+  }
+  function pinchPair() {
+    const [a,b] = touches.values();
+    return { distance: Math.max(8, Math.hypot(a.x-b.x, a.y-b.y)),
+      midpoint:{clientX:(a.x+b.x)/2, clientY:(a.y+b.y)/2} };
+  }
+  function pointOnGrade(event) {
+    const rect = canvasEl.getBoundingClientRect();
+    pointerNDC.set((event.clientX-rect.left)/rect.width*2-1, 1-(event.clientY-rect.top)/rect.height*2);
+    raycaster.setFromCamera(pointerNDC, camera);
+    return raycaster.ray.intersectPlane(fallbackPlane, new THREE.Vector3());
+  }
+
+  canvasEl.addEventListener('pointerdown', e => {
+    if (game.phase !== 'playing' || introActive || e.button !== 0) return;
     e.preventDefault();
     SoundFX.unlock();
-
-    if (game.phase !== 'playing' || activePointerId !== null || e.button !== 0) return;
-
+    if (e.pointerType === 'touch') {
+      touches.set(e.pointerId, { x:e.clientX, y:e.clientY });
+      capture(e.pointerId);
+      if (touches.size === 2 && !waitForFingersUp) {
+        game.cancelAllyDrag();
+        activePointerId = null;
+        const pair = pinchPair();
+        pinch = { distance:pair.distance, anchor:pointOnGrade(pair.midpoint), zoom:viewZoom };
+        waitForFingersUp = true;
+        return;
+      }
+      if (waitForFingersUp || touches.size > 1) return;
+    }
+    if (activePointerId !== null) return;
     const picked = pickAllyCharacter(e);
     if (!picked) return;
-
     const pt = getGroundPointFromEvent(e);
     if (game.beginAllyDrag(picked.id)) {
       activePointerId = e.pointerId;
-      if (canvasEl.setPointerCapture) {
-        try { canvasEl.setPointerCapture(e.pointerId); } catch (_) {}
-      }
+      capture(e.pointerId);
       dragOffsetX = pt ? picked.x - pt.x : 0;
       dragOffsetZ = pt ? picked.z - pt.z : 0;
     }
-  }, { passive: false });
+  }, { passive:false });
 
-  canvasEl.addEventListener('pointermove', (e) => {
-    if (activePointerId === null || e.pointerId !== activePointerId) return;
+  canvasEl.addEventListener('pointermove', e => {
+    if (touches.has(e.pointerId)) {
+      e.preventDefault();
+      touches.set(e.pointerId, { x:e.clientX, y:e.clientY });
+      if (pinch && touches.size === 2) {
+        const pair = pinchPair();
+        setViewZoom(pinch.zoom * pair.distance / pinch.distance);
+        const now = pointOnGrade(pair.midpoint);
+        if (viewZoom > 1 && now && pinch.anchor) {
+          cameraPan.x = clampPan(cameraPan.x + pinch.anchor.x - now.x);
+          cameraPan.z = clampPan(cameraPan.z + pinch.anchor.z - now.z);
+          applyCameraPose();
+        }
+      }
+      if (waitForFingersUp) return;
+    }
+    if (e.pointerId !== activePointerId || !game.selectedAllyId) return;
     e.preventDefault();
-    if (!game.selectedAllyId) {
-      activePointerId = null;
+    const pt = getGroundPointFromEvent(e);
+    if (pt) game.dragAllyTo(pt.x + dragOffsetX, pt.z + dragOffsetZ);
+  }, { passive:false });
+
+  function finishPointer(e, shouldThrow) {
+    const wasTouch = touches.delete(e.pointerId);
+    if (wasTouch && waitForFingersUp) {
+      pinch = null;
+      if (touches.size === 0) waitForFingersUp = false;
       return;
     }
-    const pt = getGroundPointFromEvent(e);
-    if (pt) {
-      game.dragAllyTo(pt.x + dragOffsetX, pt.z + dragOffsetZ);
-    }
-  }, { passive: false });
-
-  canvasEl.addEventListener('pointerup', (e) => {
-    if (activePointerId === null || e.pointerId !== activePointerId) return;
-    e.preventDefault();
+    if (e.pointerId !== activePointerId) return;
     activePointerId = null;
-    const thrown = game.releaseAllyDrag();
-    if (thrown && !hasThrownOnce) {
+    if (!shouldThrow) {
+      game.cancelAllyDrag();
+      return;
+    }
+    if (game.releaseAllyDrag() && !hasThrownOnce) {
       hasThrownOnce = true;
       controlTipEl.classList.add('faded');
     }
-  }, { passive: false });
-
-  canvasEl.addEventListener('pointercancel', (e) => {
-    if (activePointerId === null || e.pointerId !== activePointerId) return;
-    e.preventDefault();
-    activePointerId = null;
-    game.cancelAllyDrag();
-  }, { passive: false });
-
-  canvasEl.addEventListener('lostpointercapture', (e) => {
-    if (activePointerId !== null && e.pointerId === activePointerId) {
-      activePointerId = null;
-      game.cancelAllyDrag();
-    }
-  });
+  }
+  canvasEl.addEventListener('pointerup', e => finishPointer(e, true));
+  canvasEl.addEventListener('pointercancel', e => finishPointer(e, false));
+  canvasEl.addEventListener('lostpointercapture', e => finishPointer(e, false));
 
   function cancelActiveInput() {
-    if (activePointerId !== null) {
-      const id = activePointerId;
-      activePointerId = null;
-      if (canvasEl.hasPointerCapture(id)) canvasEl.releasePointerCapture(id);
+    const captured = [...touches.keys(), activePointerId];
+    activePointerId = null;
+    touches.clear();
+    pinch = null;
+    waitForFingersUp = false;
+    for (const id of captured) {
+      if (id !== null && canvasEl.hasPointerCapture(id)) canvasEl.releasePointerCapture(id);
     }
     game.cancelAllyDrag();
   }
@@ -1726,13 +1923,16 @@
     cancelActiveInput();
     SoundFX.bgmRunning = false;
     SoundFX.stopBgmLoop();
+    global.SnowbattleMatchup.cancel();
+    introActive = false;
+    zoomControls.hidden = true;
     showInitError('그래픽 연결이 끊겼어요. 새로고침해 다시 시작해 주세요.');
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       cancelActiveInput();
       SoundFX.stopBgmLoop();
-    } else if (game.phase === 'playing') {
+    } else if (game.phase === 'playing' && !introActive) {
       SoundFX.startBgm();
     }
   });
@@ -1794,6 +1994,9 @@
 
   function clearVictoryCeremony() {
     ceremonyActive = false;
+    endingBlend = 0;
+    document.body.classList.remove('final-ceremony');
+    if (championBanner) championBanner.cloth.visible = false;
     if (ceremonyTimeoutId !== null) {
       clearTimeout(ceremonyTimeoutId);
       ceremonyTimeoutId = null;
@@ -1814,15 +2017,25 @@
     const maxRounds = CONFIG.MAX_ROUNDS || 5;
     const isFinalWin = (game.round || 1) >= maxRounds;
 
+    if (isFinalWin) {
+      resetGameplayCamera();
+      showChampionCloth(allyDept);
+      document.body.classList.add('final-ceremony');
+      endingStartedAt = performance.now();
+      const distance = Math.max(15.8, 11.0 / camera.aspect);
+      endingCamera.copy(BASE_CAM_POS).normalize().multiplyScalar(distance).add(endingTarget);
+      endingBlend = REDUCED_MOTION ? 1 : .001;
+    }
+
     if (victoryBannerEl) {
       victoryBannerEl.textContent = isFinalWin
         ? `🏆 ${allyDept.icon} ${allyDept.name} 최종 우승!`
         : `🎉 ${allyDept.icon} ${allyDept.name} ${game.round}단계 승리!`;
-      victoryBannerEl.classList.add('active');
+      if (!isFinalWin) victoryBannerEl.classList.add('active');
     }
 
     SoundFX.playVictoryFanfare();
-    spawnConfettiBurst(56);
+    spawnConfettiBurst(isFinalWin ? 90 : 56, isFinalWin ? endingTarget : CAM_LOOK_AT);
     vibrateSafe([40, 40, 80]);
 
     ceremonyTimeoutId = setTimeout(() => {
@@ -1831,7 +2044,7 @@
         victoryBannerEl.classList.remove('active');
       }
       showResultOverlay(summary);
-    }, 2000);
+    }, isFinalWin ? 4400 : 2000);
   }
 
   function showResultOverlay(summary) {
@@ -1898,8 +2111,11 @@
   }
 
   function startRoundUI(action) {
+    if (introActive || (game.phase === 'playing' && action !== 'start')) return;
     clearVictoryCeremony();
     cancelActiveInput();
+    resetGameplayCamera();
+    zoomControls.hidden = true;
 
     if (startOverlay) startOverlay.classList.add('hidden');
     if (resultOverlay) resultOverlay.classList.add('hidden');
@@ -1915,7 +2131,29 @@
     initCharacterVisuals();
     updateHUD();
     SoundFX.unlock();
-    SoundFX.startBgm();
+    introActive = true;
+    global.SnowbattleMatchup.play({
+      round:game.round, maxRounds:game.maxRounds, teamSize:game.getStageConfig().teamSize,
+      ally:getAllyDept(), enemy:getEnemyDept(game.round),
+      onFight() {
+        const ctx = SoundFX.ensureContext();
+        if (!ctx) return;
+        for (const [hz,delay] of [[190,0],[380,.07]]) {
+          const osc = ctx.createOscillator(), gain = ctx.createGain(), t = ctx.currentTime+delay;
+          osc.type = 'triangle';
+          osc.frequency.value = hz;
+          gain.gain.setValueAtTime(.08,t);
+          gain.gain.exponentialRampToValueAtTime(.001,t+.20);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(t); osc.stop(t+.21);
+        }
+      },
+      onDone() {
+        introActive = false;
+        zoomControls.hidden = false;
+        if (!document.hidden) SoundFX.startBgm();
+      }
+    });
   }
 
   if (btnStart) {
@@ -1930,6 +2168,8 @@
     game.round = 1;
     game.score = 0;
     game.resetRound('ready');
+    zoomControls.hidden = true;
+    resetGameplayCamera();
     initCharacterVisuals();
     updateHUD();
     resultOverlay.classList.add('hidden');
@@ -1996,6 +2236,7 @@
           vibrateSafe(18);
           break;
         case 'match_end': {
+          zoomControls.hidden = true;
           cancelActiveInput();
           SoundFX.bgmRunning = false;
           SoundFX.stopBgmLoop();
@@ -2191,7 +2432,7 @@
     const nowSec = nowMs * 0.001;
     if (document.hidden || !errorOverlay.classList.contains('hidden')) return;
 
-    game.update(dt);
+    if (!introActive) game.update(dt);
     handleGameEvents(game.consumeEvents());
 
     syncCharacters(nowSec);
@@ -2204,21 +2445,17 @@
     updateConfetti(dt);
     updateSnowflakes(dt, nowSec);
 
-    // 카메라 셰이크 적용
-    if (shakeTimer > 0) {
+    let jitter = 0;
+    if (shakeTimer > 0 && !pinch && !endingBlend) {
       shakeTimer = Math.max(0, shakeTimer - dt);
-      const decay = shakeDuration > 0 ? shakeTimer / shakeDuration : 0;
-      const amp = shakeIntensity * decay;
-      camera.position.set(
-        currentBaseCamPos.x + (Math.random() - 0.5) * 2 * amp,
-        currentBaseCamPos.y + (Math.random() - 0.5) * 2 * amp,
-        currentBaseCamPos.z + (Math.random() - 0.5) * 2 * amp
-      );
-      camera.lookAt(CAM_LOOK_AT);
-    } else {
-      camera.position.copy(currentBaseCamPos);
-      camera.lookAt(CAM_LOOK_AT);
+      jitter = 2 * shakeIntensity * (shakeDuration > 0 ? shakeTimer / shakeDuration : 0);
     }
+    if (endingBlend > 0) {
+      const seconds = Math.max(0, (nowMs - endingStartedAt) / 1000);
+      endingBlend = REDUCED_MOTION ? 1 : Math.max(.001, Math.min(1, seconds / .85));
+      championBanner.cloth.scale.y = REDUCED_MOTION ? 1 : Math.min(1, .04 + Math.max(0, seconds - .27) * 1.25);
+    }
+    applyCameraPose(jitter);
 
     hudAccum += dt;
     if (hudAccum >= 0.1) {

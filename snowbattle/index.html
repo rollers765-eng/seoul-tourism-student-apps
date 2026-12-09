@@ -470,7 +470,8 @@
     .hud-card {min-width: 0;}
     .hud-score-line {font-variant-numeric: tabular-nums;}
     #control-tip {width: max-content;max-width: calc(100vw - 20px);text-align: center;white-space: normal;}
-    button, .secondary-link {touch-action: manipulation;}
+    button, .secondary-link {touch-action: manipulation;font-family: inherit;}
+    .final-ceremony #hud, .final-ceremony #control-tip {visibility:hidden;}
     .secondary-link {display:inline-block;margin-top:10px;padding:8px;color:#31506e;font:inherit;font-size:13px;font-weight:700;text-decoration:underline;background:none;border:0;cursor:pointer;}
     @media (max-height: 430px) {
       .modal {padding: 12px 14px;}
@@ -482,7 +483,13 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {animation-duration: .01ms !important;transition-duration: .01ms !important;}
     }
+    #zoom-controls {position:fixed;z-index:11;right:max(10px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:3px;padding:3px;border-radius:11px;background:#1a344d;}
+    #zoom-controls[hidden] {display:none;}
+    #zoom-controls button {background:#edf5fc;border:0;border-radius:8px;color:#19334e;font-size:15px;font-weight:800;min-width:36px;min-height:36px;padding:4px;cursor:pointer;}
+    #zoom-controls button:focus-visible {outline:2px solid #ffdc85;outline-offset:2px;}
+    #zoom-controls:not([hidden]) + #control-tip {bottom:calc(max(12px,env(safe-area-inset-bottom)) + 47px);}
   </style>
+  <link rel="stylesheet" href="matchup.css?v=20261210">
 </head>
 <body>
   <div id="game-container"></div>
@@ -520,7 +527,13 @@
     </div>
   </div>
 
-  <div id="control-tip">빨간 목도리를 드래그해 이동 · 오래 누르면 멀리, 떼면 투척!</div>
+  <div id="zoom-controls" role="group" aria-label="전장 화면 크기" hidden>
+    <button id="zoom-out" type="button" aria-label="축소">−</button>
+    <button id="zoom-reset" type="button" aria-label="전체 전장 보기">전체</button>
+    <button id="zoom-in" type="button" aria-label="확대">+</button>
+  </div>
+
+  <div id="control-tip">드래그 후 손을 떼면 투척 · 두 손가락으로 확대·축소</div>
 
   <!-- 시작 오버레이 (학과 선택 중심) -->
   <div class="overlay" id="start-overlay">
@@ -592,6 +605,8 @@
 
   <script src="vendor/three.min.js"></script>
   <script src="rules.js"></script>
-  <script src="world3d.js?v=20261209-playfix1"></script>
+  <script src="campus-road.js?v=20261210-winter"></script>
+  <script src="matchup.js?v=20261210"></script>
+  <script src="world3d.js?v=20261210-winter"></script>
 </body>
 </html>
