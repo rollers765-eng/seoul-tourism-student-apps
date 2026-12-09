@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Snowbattle in 서광고 - 3차 개선본</title>
+  <title>Snowbattle in 서광고 - 4차 개선본</title>
   <style>
     * {
       box-sizing: border-box;
@@ -42,6 +42,21 @@
       touch-action: none;
     }
 
+    /* 아군 피격 붉은 비네트 플래시 */
+    #damage-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      opacity: 0;
+      box-shadow: inset 0 0 72px 22px rgba(235, 58, 58, 0.72);
+      transition: opacity 0.08s ease-out;
+    }
+
+    #damage-vignette.active {
+      opacity: 1;
+    }
+
     /* HUD */
     #hud {
       position: fixed;
@@ -67,7 +82,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      min-width: 96px;
+      min-width: 92px;
     }
 
     .hud-team-label {
@@ -122,25 +137,30 @@
     }
 
     .hud-center {
-      background: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.92);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       border: 2px solid rgba(255, 255, 255, 0.95);
       border-radius: 15px;
-      padding: 6px 14px;
+      padding: 6px 12px;
       box-shadow: 0 6px 18px rgba(45, 76, 114, 0.14);
       text-align: center;
     }
 
-    .hud-round-badge {
+    .hud-meta-line {
       font-size: 11px;
       font-weight: 800;
       color: #a05245;
       letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .hud-meta-line .timer-urgent {
+      color: #e53e3e;
     }
 
     .hud-score-line {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 900;
       color: #1f334d;
       margin-top: 2px;
@@ -156,7 +176,7 @@
       height: 36px;
       border-radius: 12px;
       border: 2px solid rgba(255, 255, 255, 0.95);
-      background: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.92);
       box-shadow: 0 6px 16px rgba(45, 76, 114, 0.14);
       font-size: 16px;
       display: flex;
@@ -213,7 +233,7 @@
 
     .modal {
       width: 100%;
-      max-width: 390px;
+      max-width: 396px;
       background: #ffffff;
       border-radius: 24px;
       padding: 24px 22px 20px;
@@ -302,8 +322,8 @@
     }
 
     .result-icon {
-      font-size: 42px;
-      margin-bottom: 6px;
+      font-size: 40px;
+      margin-bottom: 4px;
       line-height: 1.1;
     }
 
@@ -312,17 +332,21 @@
     .result-title.draw { color: #4a5568; }
 
     .result-stats {
-      display: flex;
-      justify-content: center;
-      gap: 10px;
-      margin: 14px 0 18px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 12px 0 14px;
     }
 
     .stat-pill {
       background: #f4f8fc;
       border-radius: 12px;
-      padding: 10px 12px;
-      min-width: 115px;
+      padding: 9px 10px;
+    }
+
+    .stat-pill.highlight {
+      background: #fff4ec;
+      border: 1px solid #fbd3b6;
     }
 
     .stat-label {
@@ -332,10 +356,28 @@
     }
 
     .stat-value {
-      font-size: 16px;
+      font-size: 15px;
       color: #1f334d;
       font-weight: 900;
       margin-top: 2px;
+    }
+
+    .stat-pill.highlight .stat-value {
+      color: #c05621;
+    }
+
+    .bonus-breakdown {
+      font-size: 11.5px;
+      color: #4a607a;
+      background: #f8fbfe;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 14px;
+      line-height: 1.45;
+    }
+
+    .bonus-breakdown.hidden {
+      display: none;
     }
 
     .error-detail {
@@ -353,24 +395,25 @@
 
     @media (max-width: 520px) {
       .hud-card {
-        padding: 5px 8px;
-        min-width: 78px;
+        padding: 5px 7px;
+        min-width: 72px;
         border-radius: 12px;
       }
       .hud-center {
-        padding: 5px 9px;
+        padding: 5px 8px;
         border-radius: 12px;
       }
-      .hud-round-badge { font-size: 10px; }
-      .hud-score-line { font-size: 11.5px; }
-      .pip { width: 10px; height: 10px; }
-      .btn-mute { width: 32px; height: 32px; font-size: 14px; border-radius: 10px; }
+      .hud-meta-line { font-size: 9.8px; }
+      .hud-score-line { font-size: 11px; }
+      .pip { width: 9px; height: 9px; }
+      .btn-mute { width: 31px; height: 31px; font-size: 14px; border-radius: 10px; }
       #control-tip { font-size: 11px; padding: 6px 12px; }
     }
   </style>
 </head>
 <body>
   <div id="game-container"></div>
+  <div id="damage-vignette"></div>
 
   <!-- HUD -->
   <div id="hud">
@@ -388,7 +431,7 @@
 
     <div class="hud-center-wrap">
       <div class="hud-center">
-        <div class="hud-round-badge" id="round-label">1 / 3 라운드</div>
+        <div class="hud-meta-line" id="hud-meta">1/3 라운드 · 01:00 · 0점</div>
         <div class="hud-score-line" id="round-score">
           <span class="ally-s">우리 0</span> : <span class="enemy-s">0 상대</span>
         </div>
@@ -416,7 +459,7 @@
     <div class="modal">
       <span class="badge">SeoulTourRacing 번외편 · 3라운드 눈싸움</span>
       <h1>Snowbattle in 서광고</h1>
-      <p class="subtitle">후문 붉은 벽돌길에서 펼쳐지는 3라운드 승부!<br>담장과 눈사람 뒤에 숨어 상대 팀을 제압하세요.</p>
+      <p class="subtitle">후문 붉은 벽돌길에서 펼쳐지는 3라운드 승부!<br>60초 안에 빠르게 승리하고 최고 점수에 도전하세요.</p>
       <div class="guide-box">
         <div class="guide-item">
           <span class="guide-num">1</span>
@@ -428,7 +471,7 @@
         </div>
         <div class="guide-item">
           <span class="guide-num">3</span>
-          <span><b>3타 KO & 눈사람 파괴:</b> 학생과 눈사람 모두 3타를 맞으면 쓰러지거나 부서지며, 총 3라운드 다승으로 우승합니다.</span>
+          <span><b>보너스 점수제:</b> 명중(+100), 눈사람 파괴(+150), KO(+300)와 함께 빠르게 이길수록 남은 시간 보너스가 커집니다.</span>
         </div>
       </div>
       <button class="btn-primary" id="btn-start" type="button">눈싸움 시작</button>
@@ -444,14 +487,23 @@
       <p class="subtitle" id="result-desc">상대 팀을 모두 쓰러뜨렸습니다!</p>
       <div class="result-stats">
         <div class="stat-pill">
-          <div class="stat-label">누적 스코어</div>
-          <div class="stat-value" id="stat-score">우리 1 : 0 상대</div>
+          <div class="stat-label">라운드 스코어</div>
+          <div class="stat-value" id="stat-round-score">우리 1 : 0 상대</div>
         </div>
         <div class="stat-pill">
-          <div class="stat-label">라운드 시간</div>
+          <div class="stat-label">남은 시간</div>
           <div class="stat-value" id="stat-time">00:00</div>
         </div>
+        <div class="stat-pill highlight">
+          <div class="stat-label" id="stat-total-label">현재 총점</div>
+          <div class="stat-value" id="stat-total-score">0점</div>
+        </div>
+        <div class="stat-pill highlight">
+          <div class="stat-label">내 최고 기록</div>
+          <div class="stat-value" id="stat-best-score">0점</div>
+        </div>
       </div>
+      <div class="bonus-breakdown hidden" id="bonus-breakdown"></div>
       <button class="btn-primary" id="btn-result-action" type="button">다음 라운드</button>
     </div>
   </div>

@@ -6,9 +6,10 @@
   const CONFIG = {
     FIXED_STEP: 1 / 60,
     MAX_ROUNDS: 3,
+    ROUND_TIME_LIMIT: 60, // 라운드당 제한시간 60초
     ARENA_HALF_X: 10.6,
     ARENA_HALF_Z: 10.2,
-    PORTRAIT_INSET: 1.8, // 세로 화면(aspect < 0.85)일 때 가로 경계를 안쪽으로 좁히는 폭
+    PORTRAIT_INSET: 1.8,
     BOUNDARY_GAP: 1.05,
     MAX_HP: 3,
     SNOWMAN_MAX_HP: 3,
@@ -21,20 +22,20 @@
     CHAR_RADIUS: 0.64,
     CHAR_HIT_RADIUS: 0.78,
     CHAR_HEIGHT: 1.85,
+    SCORE_HIT: 100,
+    SCORE_SNOWMAN_BREAK: 150,
+    SCORE_KO: 300,
+    SCORE_ROUND_WIN: 500,
+    SCORE_PER_SEC: 25,
+    SCORE_PER_ALIVE_ALLY: 200,
     ALLY_THROW_DIR: { x: -SQRT1_2, z: -SQRT1_2 },
     ENEMY_THROW_DIR: { x: SQRT1_2, z: SQRT1_2 }
   };
 
-  /**
-   * 완만한 내리막 경사
-   */
   function getGroundY(x, z) {
     return -(x + z) * 0.032;
   }
 
-  /**
-   * 중앙 담장 3개 + 양 팀 대칭 복셀 눈사람 엄폐물 2개 (눈사람은 3타 파괴)
-   */
   function createObstacles() {
     const diagAngle = Math.PI / 4;
     return [
@@ -123,9 +124,6 @@
     };
   }
 
-  /**
-   * 3D 눈덩이와 엄폐물(담장 + 살아있는 눈사람) 충돌 검사
-   */
   function checkObstacleCollision(x, y, z, radius, obstacles) {
     for (let i = 0; i < obstacles.length; i++) {
       const obs = obstacles[i];
@@ -152,9 +150,6 @@
     return null;
   }
 
-  /**
-   * 캐릭터와 엄폐물(담장 + 살아있는 눈사람) 충돌 해소
-   */
   function resolveCharacterObstacles(pos, radius, obstacles) {
     let x = pos.x;
     let z = pos.z;
@@ -200,9 +195,6 @@
     return { x, z };
   }
 
-  /**
-   * 팀별 대각선 진영 경계 및 세로 화면 가로 여백 보정 클램핑
-   */
   function clampToTerritory(team, x, z, obstacles, isPortrait) {
     const baseMargin = CONFIG.CHAR_RADIUS + 0.35;
     const xMargin = isPortrait ? baseMargin + CONFIG.PORTRAIT_INSET : baseMargin;
@@ -211,7 +203,6 @@
     let cx = Math.max(-CONFIG.ARENA_HALF_X + xMargin, Math.min(CONFIG.ARENA_HALF_X - xMargin, x));
     let cz = Math.max(-CONFIG.ARENA_HALF_Z + zMargin, Math.min(CONFIG.ARENA_HALF_Z - zMargin, z));
 
-    // 대각선 가로 폭(x - z)도 세로 화면에서 안쪽으로 좁혀 양옆 화면 밖 이탈 방지
     const maxDiagSpan = isPortrait ? 10.6 : 16.4;
     const diffXZ = cx - cz;
     if (Math.abs(diffXZ) > maxDiagSpan) {
@@ -220,7 +211,6 @@
       cz += excess;
     }
 
-    // 대각선 진영 경계 (x + z)
     const sum = cx + cz;
     if (team === 'ally') {
       const minSum = CONFIG.BOUNDARY_GAP + CONFIG.CHAR_RADIUS;
@@ -256,9 +246,6 @@
     };
   }
 
-  /**
-   * 눈덩이 1 스텝(FIXED_STEP) 공통 적분 및 충돌 판정
-   */
   function stepSnowball(ball, dt, obstacles, characters) {
     ball.x += ball.vx * dt;
     ball.z += ball.vz * dt;
@@ -297,9 +284,6 @@
     return null;
   }
 
-  /**
-   * 3D 점선 포물선 궤적 및 착지점 계산 (실제 눈덩이와 100% 동일)
-   */
   function computeTrajectory(startX, startZ, charge, dirX, dirZ, obstacles) {
     const vel = getThrowVelocity(charge, dirX, dirZ);
     const simBall = {
@@ -338,7 +322,7 @@
   }
 
   /**
-   * 게임 상태 및 3라운드 규칙 엔진
+   * 게임 상태 및 3라운드 규칙 엔진 (라운드별 AI 난이도 + 60초 보너스 점수제)
    */
   class SnowbattleGame {
     constructor() {
@@ -353,8 +337,53 @@
       this.maxRounds = CONFIG.MAX_ROUNDS;
       this.allyWins = 0;
       this.enemyWins = 0;
+      this.score = 0;
+      this.timeLeft = CONFIG.ROUND_TIME_LIMIT;
 
       this.resetRound('ready');
+    }
+
+    /**
+     * 라운드별 적 AI 난이도 프로파일
+     * - 1라운드: 기본
+     * - 2라운드: 이동속도/투척빈도 +15%, 차징 정밀도 향상
+     * - 3라운드: 이동속도/투척빈도 +30%, 회피 및 이동 빈도 강화
+     */
+    _getAiProfile() {
+      if (this.round >= 3) {
+        return {
+          moveSpeed: 4.7 * 1.30,
+          cooldownMin: 1.25 / 1.30,
+          cooldownRange: 1.15 / 1.30,
+          spread: 0.08,
+          chargeError: 0.05,
+          dodgeRadius: 5.0,
+          dodgeStep: 2.85,
+          repositionChance: 0.65
+        };
+      }
+      if (this.round === 2) {
+        return {
+          moveSpeed: 4.7 * 1.15,
+          cooldownMin: 1.25 / 1.15,
+          cooldownRange: 1.25 / 1.15,
+          spread: 0.14,
+          chargeError: 0.09,
+          dodgeRadius: 4.3,
+          dodgeStep: 2.6,
+          repositionChance: 0.35
+        };
+      }
+      return {
+        moveSpeed: 4.7,
+        cooldownMin: 1.25,
+        cooldownRange: 1.35,
+        spread: 0.22,
+        chargeError: 0.14,
+        dodgeRadius: 3.8,
+        dodgeStep: 2.4,
+        repositionChance: 0.15
+      };
     }
 
     setPortraitBounds(isPortrait) {
@@ -385,8 +414,9 @@
     }
 
     resetRound(initialPhase) {
-      this.phase = initialPhase || 'playing'; // 'ready' | 'playing' | 'victory' | 'defeat'
+      this.phase = initialPhase || 'playing';
       this.elapsedTime = 0;
+      this.timeLeft = CONFIG.ROUND_TIME_LIMIT;
       this.ballAccumulator = 0;
       this.events = [];
       this.snowballs = [];
@@ -405,20 +435,15 @@
       ];
     }
 
-    /**
-     * 1라운드부터 새 매치 시작
-     */
     startMatch() {
       this.round = 1;
       this.allyWins = 0;
       this.enemyWins = 0;
+      this.score = 0;
       this.resetRound('playing');
-      this.events.push({ type: 'match_start', round: this.round });
+      this.events.push({ type: 'match_start', round: this.round, score: this.score });
     }
 
-    /**
-     * 다음 라운드 시작 (1 -> 2 -> 3)
-     */
     startNextRound() {
       if (this.round >= this.maxRounds) {
         this.startMatch();
@@ -426,7 +451,7 @@
       }
       this.round += 1;
       this.resetRound('playing');
-      this.events.push({ type: 'round_start', round: this.round });
+      this.events.push({ type: 'round_start', round: this.round, score: this.score });
     }
 
     _makeChar(id, team, x, z, uniform, index) {
@@ -434,6 +459,8 @@
       const facing = team === 'ally'
         ? Math.atan2(CONFIG.ALLY_THROW_DIR.x, CONFIG.ALLY_THROW_DIR.z)
         : Math.atan2(CONFIG.ENEMY_THROW_DIR.x, CONFIG.ENEMY_THROW_DIR.z);
+
+      const aiProf = this._getAiProfile();
 
       return {
         id,
@@ -457,7 +484,7 @@
         walkPhase: index * 1.7,
         ai: team === 'enemy' ? {
           mode: 'move',
-          timer: 0.9 + index * 0.7,
+          timer: Math.max(0.45, (0.9 + index * 0.65) * (aiProf.cooldownMin / 1.25)),
           desiredCharge: 0.5,
           throwDirX: CONFIG.ENEMY_THROW_DIR.x,
           throwDirZ: CONFIG.ENEMY_THROW_DIR.z
@@ -479,6 +506,15 @@
         if (c.team === team && c.state !== 'ko') count++;
       }
       return count;
+    }
+
+    getTotalHp(team) {
+      let sum = 0;
+      for (let i = 0; i < this.characters.length; i++) {
+        const c = this.characters[i];
+        if (c.team === team && c.state !== 'ko') sum += c.hp;
+      }
+      return sum;
     }
 
     beginAllyDrag(charId) {
@@ -601,6 +637,7 @@
       }
 
       this.elapsedTime += stepDt;
+      this.timeLeft = Math.max(0, this.timeLeft - stepDt);
 
       this._updateCharacters(stepDt);
       this._updateEnemyAI(stepDt);
@@ -609,6 +646,8 @@
     }
 
     _updateCharacters(dt) {
+      const aiProf = this._getAiProfile();
+
       for (let i = 0; i < this.characters.length; i++) {
         const ch = this.characters[i];
         if (ch.state === 'ko') continue;
@@ -641,7 +680,7 @@
         const dist = Math.hypot(dx, dz);
 
         if (dist > 0.02) {
-          const speed = ch.team === 'ally' ? 15.0 : 4.7;
+          const speed = ch.team === 'ally' ? 15.0 : aiProf.moveSpeed;
           const moveDist = Math.min(dist, speed * dt);
           const nx = ch.x + (dx / dist) * moveDist;
           const nz = ch.z + (dz / dist) * moveDist;
@@ -686,6 +725,8 @@
       const aliveAllies = this.characters.filter(c => c.team === 'ally' && c.state !== 'ko');
       if (aliveAllies.length === 0) return;
 
+      const aiProf = this._getAiProfile();
+
       for (let i = 0; i < this.characters.length; i++) {
         const enemy = this.characters[i];
         if (enemy.team !== 'enemy') continue;
@@ -694,12 +735,13 @@
         const ai = enemy.ai;
         ai.timer -= dt;
 
+        // 날아오는 아군 눈덩이 감지 및 회피
         let threat = null;
         for (let s = 0; s < this.snowballs.length; s++) {
           const b = this.snowballs[s];
           if (!b.alive || b.team !== 'ally') continue;
           const dist = Math.hypot(b.x - enemy.x, b.z - enemy.z);
-          if (dist < 3.8 && b.y < enemy.y + 3.2) {
+          if (dist < aiProf.dodgeRadius && b.y < enemy.y + 3.4) {
             threat = b;
             break;
           }
@@ -711,8 +753,8 @@
           const len = Math.hypot(perpX, perpZ) || 1;
           const dodge = clampToTerritory(
             'enemy',
-            enemy.x + (perpX / len) * 2.4,
-            enemy.z + (perpZ / len) * 2.4,
+            enemy.x + (perpX / len) * aiProf.dodgeStep,
+            enemy.z + (perpZ / len) * aiProf.dodgeStep,
             this.obstacles,
             this.isPortrait
           );
@@ -727,13 +769,13 @@
             const dz = target.z - enemy.z;
             const dist = Math.hypot(dx, dz) || 1;
 
-            const spread = (Math.random() - 0.5) * 0.22;
+            const spread = (Math.random() - 0.5) * aiProf.spread;
             const baseAngle = Math.atan2(dz, dx) + spread;
             ai.throwDirX = Math.cos(baseAngle);
             ai.throwDirZ = Math.sin(baseAngle);
 
             const idealCharge = Math.max(0.30, Math.min(0.95, (dist - 3.2) / 18.0));
-            ai.desiredCharge = Math.max(0.24, Math.min(0.98, idealCharge + (Math.random() - 0.5) * 0.14));
+            ai.desiredCharge = Math.max(0.24, Math.min(0.98, idealCharge + (Math.random() - 0.5) * aiProf.chargeError));
 
             enemy.state = 'charging';
             enemy.charge = 0;
@@ -741,6 +783,15 @@
             enemy.targetZ = enemy.z;
             enemy.facing = Math.atan2(ai.throwDirX, ai.throwDirZ);
             ai.mode = 'charging';
+          } else if (Math.hypot(enemy.targetX - enemy.x, enemy.targetZ - enemy.z) < 0.25 && Math.random() < aiProf.repositionChance * dt) {
+            // 3라운드 등에서 대기 중에도 적극적으로 위치 이동
+            const randSum = -(2.3 + Math.random() * 8.8);
+            const randDiff = (Math.random() - 0.5) * (this.isPortrait ? 9.5 : 14.0);
+            const gx = (randSum + randDiff) * 0.5;
+            const gz = (randSum - randDiff) * 0.5;
+            const clamped = clampToTerritory('enemy', gx, gz, this.obstacles, this.isPortrait);
+            enemy.targetX = clamped.x;
+            enemy.targetZ = clamped.z;
           }
         } else if (ai.mode === 'charging') {
           if (enemy.charge >= ai.desiredCharge) {
@@ -759,7 +810,7 @@
             enemy.targetZ = clamped.z;
 
             ai.mode = 'move';
-            ai.timer = 1.25 + Math.random() * 1.35;
+            ai.timer = aiProf.cooldownMin + Math.random() * aiProf.cooldownRange;
           }
         }
       }
@@ -785,9 +836,9 @@
         if (res) {
           b.alive = false;
           if (res.hit === 'obstacle') {
-            this._handleObstacleHit(res.obstacle, res);
+            this._handleObstacleHit(res.obstacle, res, b.team);
           } else if (res.hit === 'character') {
-            this._applyHit(res.character, res);
+            this._applyHit(res.character, res, b.team);
           } else if (res.hit === 'ground') {
             this.events.push({
               type: 'hit_ground',
@@ -801,15 +852,19 @@
       }
     }
 
-    _handleObstacleHit(obs, hitPos) {
+    _handleObstacleHit(obs, hitPos, shooterTeam) {
       if (obs.type === 'snowman' && !obs.destroyed) {
         obs.hp = Math.max(0, obs.hp - 1);
         obs.hitShakeTimer = 0.28;
         if (obs.hp <= 0) {
           obs.destroyed = true;
+          if (shooterTeam === 'ally') {
+            this.score += CONFIG.SCORE_SNOWMAN_BREAK;
+          }
           this.events.push({
             type: 'snowman_break',
             obstacleId: obs.id,
+            shooterTeam,
             x: obs.x,
             y: getGroundY(obs.x, obs.z) + 0.8,
             z: obs.z
@@ -837,9 +892,13 @@
       }
     }
 
-    _applyHit(target, hitPos) {
+    _applyHit(target, hitPos, shooterTeam) {
       target.hp = Math.max(0, target.hp - 1);
       target.charge = 0;
+
+      if (shooterTeam === 'ally' && target.team === 'enemy') {
+        this.score += CONFIG.SCORE_HIT;
+      }
 
       if (this.selectedAllyId === target.id) {
         this.selectedAllyId = null;
@@ -849,6 +908,9 @@
         target.state = 'ko';
         target.koProgress = 0;
         target.stunTimer = 0;
+        if (shooterTeam === 'ally' && target.team === 'enemy') {
+          this.score += CONFIG.SCORE_KO;
+        }
         this.events.push({
           type: 'char_ko',
           charId: target.id,
@@ -862,7 +924,7 @@
         target.stunTimer = CONFIG.STUN_DURATION;
         if (target.ai) {
           target.ai.mode = 'move';
-          target.ai.timer = 0.65 + Math.random() * 0.75;
+          target.ai.timer = 0.6 + Math.random() * 0.7;
         }
         this.events.push({
           type: 'char_hit',
@@ -876,36 +938,71 @@
       }
     }
 
+    _finishRound(result, byTimeOver) {
+      this.phase = result;
+      this.selectedAllyId = null;
+
+      let roundBonus = null;
+      if (result === 'victory') {
+        this.allyWins += 1;
+        const remainSec = Math.ceil(this.timeLeft);
+        const aliveAllies = this.getAliveCount('ally');
+        const timeBonus = remainSec * CONFIG.SCORE_PER_SEC;
+        const allyBonus = aliveAllies * CONFIG.SCORE_PER_ALIVE_ALLY;
+        const winBonus = CONFIG.SCORE_ROUND_WIN;
+        const totalBonus = timeBonus + allyBonus + winBonus;
+        this.score += totalBonus;
+        roundBonus = {
+          remainSec,
+          aliveAllies,
+          timeBonus,
+          allyBonus,
+          winBonus,
+          totalBonus
+        };
+      } else {
+        this.enemyWins += 1;
+      }
+
+      this.events.push({
+        type: 'match_end',
+        result,
+        byTimeOver: Boolean(byTimeOver),
+        round: this.round,
+        maxRounds: this.maxRounds,
+        allyWins: this.allyWins,
+        enemyWins: this.enemyWins,
+        score: this.score,
+        timeLeft: this.timeLeft,
+        roundBonus,
+        isFinalRound: this.round >= this.maxRounds
+      });
+    }
+
     _checkWinCondition() {
       const aliveAllies = this.getAliveCount('ally');
       const aliveEnemies = this.getAliveCount('enemy');
 
       if (aliveEnemies === 0) {
-        this.phase = 'victory';
-        this.allyWins += 1;
-        this.selectedAllyId = null;
-        this.events.push({
-          type: 'match_end',
-          result: 'victory',
-          round: this.round,
-          maxRounds: this.maxRounds,
-          allyWins: this.allyWins,
-          enemyWins: this.enemyWins,
-          isFinalRound: this.round >= this.maxRounds
-        });
-      } else if (aliveAllies === 0) {
-        this.phase = 'defeat';
-        this.enemyWins += 1;
-        this.selectedAllyId = null;
-        this.events.push({
-          type: 'match_end',
-          result: 'defeat',
-          round: this.round,
-          maxRounds: this.maxRounds,
-          allyWins: this.allyWins,
-          enemyWins: this.enemyWins,
-          isFinalRound: this.round >= this.maxRounds
-        });
+        this._finishRound('victory', false);
+        return;
+      }
+      if (aliveAllies === 0) {
+        this._finishRound('defeat', false);
+        return;
+      }
+
+      // 60초 타임오버 판정: 남은 인원 많은 쪽 -> 동률이면 남은 HP 합 높은 쪽
+      if (this.timeLeft <= 0) {
+        if (aliveAllies > aliveEnemies) {
+          this._finishRound('victory', true);
+        } else if (aliveEnemies > aliveAllies) {
+          this._finishRound('defeat', true);
+        } else {
+          const allyHp = this.getTotalHp('ally');
+          const enemyHp = this.getTotalHp('enemy');
+          this._finishRound(allyHp >= enemyHp ? 'victory' : 'defeat', true);
+        }
       }
     }
 
