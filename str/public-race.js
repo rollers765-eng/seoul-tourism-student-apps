@@ -55,16 +55,27 @@ const PublicRace=(()=>{
  }
  const snapshotURL='https://tstjreubarmklckjhelv.supabase.co/rest/v1/rpc/str_lap_public_snapshot_v1';
  const snapshotKey='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdGpyZXViYXJta2xja2poZWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxMzk5NjMsImV4cCI6MjEwOTcxNTk2M30.tm-tMip7NkXPCJ7JZ9D95CkOjTGgtT75UaR9zZ53pKw';
+ const transientStatus=new Set([408,425,429,500,502,503,504]);
+ const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ const transientError=e=>transientStatus.has(e?.status)||e?.name==='AbortError'||e instanceof TypeError;
+ // v3 writes are safe to retry: the server keys runs by (player, run), gates by
+ // the accumulated split list, and returns the committed submit result on replay.
+ async function retryTransient(run,attempts=3){
+  for(let i=0;;i++){
+   try{return await run();}
+   catch(e){if(!transientError(e)||i>=attempts-1)throw e;await pause(250*(i+1));}
+  }
+ }
  const origin=new URL(snapshotURL).origin;
  let v3=false;
- const rpc=(name,body={})=>fetchJSON(origin+'/rest/v1/rpc/str_rank_v3_'+name,{method:'POST',headers:{apikey:snapshotKey,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const rpc=(name,body={})=>retryTransient(()=>fetchJSON(origin+'/rest/v1/rpc/str_rank_v3_'+name,{method:'POST',headers:{apikey:snapshotKey,'Content-Type':'application/json'},body:JSON.stringify(body)}));
  let probe,seenHistory=false;try{seenHistory=localStorage.getItem('str-history-ready-v3')==='1';}catch{}
- const detect=()=>probe??=rpc('snapshot',{p_player:player}).then(data=>{
+ const detect=()=>probe??=(rpc('snapshot',{p_player:player}).then(data=>{
   v3=!!data?.['yard-v8c'];if(v3){seenHistory=true;try{localStorage.setItem('str-history-ready-v3','1');}catch{}}
-  return v3;
- },error=>{if(!seenHistory&&error.status===404)return false;probe=null;throw error;});
- const edge=(action,run,p)=>fetchJSON(origin+'/functions/v1/str-rank-v3',{method:'POST',headers:{apikey:snapshotKey,Authorization:'Bearer '+snapshotKey,'Content-Type':'application/json'},body:JSON.stringify({action,player,run,...p})},10000);
- const loadSnapshot=async()=>await detect()?rpc('snapshot',{p_player:player}):fetchJSON(snapshotURL,{method:'POST',headers:{apikey:snapshotKey,'Content-Type':'application/json'},body:JSON.stringify({p_player:player})});
+  if(!v3)probe=null;return v3;
+ },error=>{probe=null;if(!seenHistory&&error?.status===404)return false;throw error;}));
+ const edge=(action,run,p)=>retryTransient(()=>fetchJSON(origin+'/functions/v1/str-rank-v3',{method:'POST',headers:{apikey:snapshotKey,Authorization:'Bearer '+snapshotKey,'Content-Type':'application/json'},body:JSON.stringify({action,player,run,...p})},10000));
+ const loadSnapshot=async()=>await detect()?rpc('snapshot',{p_player:player}):retryTransient(()=>fetchJSON(snapshotURL,{method:'POST',headers:{apikey:snapshotKey,'Content-Type':'application/json'},body:JSON.stringify({p_player:player})}));
  const fmtMs=n=>(n/1000).toFixed(2)+'초';
  function rankText(li,prefix,e,suffix=''){
   li.textContent=prefix+e.nickname+' · '+fmtMs(e.ms);
@@ -84,7 +95,7 @@ const PublicRace=(()=>{
    const gap=leader&&ms!==null?(own?.rank===1?' · 현재 1위!':ms>leader.ms?' · 1위까지 '+fmtMs(ms-leader.ms)+' 단축':ms===leader.ms?' · 1위와 같은 랩타임':' · 1위보다 빠름 · 공개 기록 미반영'):'';
    self.textContent=base+gap;card.append(title,list,self);rows.push(card);
   }
-  host.replaceChildren(...rows);status.textContent=v3?'코스별 누적 랩타임 · C 커리어 / S 싱글 / T 혼자달리기':'별명·학과·기기별 최고 랩 기준';
+  host.replaceChildren(...rows);status.textContent=v3?'코스별 누적 랩타임 · 같은 사람이 여러 번 표시될 수 있어요 · C 커리어 / S 싱글 / T 혼자달리기':'별명·학과·기기별 최고 랩 기준';
  }
  async function refreshCourses(){
   const seq=++snapshotSeq;
@@ -108,14 +119,16 @@ const PublicRace=(()=>{
    const params=new URLSearchParams(path.split('?')[1]),course=params.get('course');
    if(path.startsWith('board?')&&teamCourses.has(course))return rpc('board',{p_course:course,p_page:Number(params.get('page')||1)});
   }
-  return fetchJSON(api+path,{method:data?'POST':'GET',headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined},path==='submit'?10000:7500);};
+  const call=()=>fetchJSON(api+path,{method:data?'POST':'GET',headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined},path==='submit'?10000:7500);
+  // Legacy write idempotency is not verified; only its reads are retried.
+  return data?call():retryTransient(call);};
 
  const teamMeta=new Map([
   ['카페경영과',{color:'#893a29',light:'#ffe2a7'}],
   ['관광서비스과',{color:'#294f7e',light:'#e1f4f0'}],
   ['외식조리과',{color:'#265b49',light:'#fff0b4'}]
  ]);
- const teamCourses=new Map([['yard-v8c','정문 마당'],['hill-v8c','믿음관 언덕'],['pass-v8c','정문~후문 패스']]);
+ const teamCourses=new Map([['yard-v8c','본관 마당'],['hill-v8c','후문 언덕길'],['pass-v8c','능선 연결로']]);
  function standings(best){
   const seats=new Map([...teamMeta].map(([team])=>[team,{team,points:0,totalMs:0,courses:0}]));
   const courseRanks=new Map();

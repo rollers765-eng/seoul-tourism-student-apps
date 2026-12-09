@@ -505,8 +505,8 @@ class UI{
  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&shop.hasAttribute('open')){e.preventDefault();closeShop();}});
  $('courses').onchange=e=>{this.course=Number(e.target.value);this.refresh();};
  $('sound').onclick=()=>this.change(s=>{s.muted=!s.muted;if(!s.muted){AudioFX.muted=false;AudioFX.open();PitAudio.play('pit');}});$('motion').onclick=()=>this.change(s=>{s.gentle=!s.gentle;});}
- load(){try{const s=JSON.parse(localStorage.getItem(saveKey)||'null');return s&&Number.isFinite(s.cash)&&s.cash>=0&&Array.isArray(s.up)&&Array.isArray(s.owned)&&Array.isArray(s.paid)?migrateGarage(Object.assign(defaults(),s)):migrateGarage(defaults());}catch{return migrateGarage(defaults());}}
- async change(fn){const mutate=()=>{const s=this.memoryOnly?this.save:this.load();fn(s);this.save=s;try{localStorage.setItem(saveKey,JSON.stringify(s));}catch{this.memoryOnly=true;$('status').textContent='이 기기에서 저장이 차단되어 이번 실행 동안만 유지합니다.';}this.refresh();};
+ load(){try{const s=JSON.parse(localStorage.getItem(saveKey)||'null');if(s===null)return migrateGarage(defaults());if(!Number.isFinite(s.cash)||s.cash<0||!Array.isArray(s.up)||!Array.isArray(s.owned)||!Array.isArray(s.paid))throw Error('Invalid save data');return migrateGarage(Object.assign(defaults(),s));}catch{$('status').textContent='저장된 진행을 읽지 못해 이번 실행 동안만 유지합니다. 기존 저장 데이터는 덮어쓰지 않아요.';this.memoryOnly=true;return migrateGarage(defaults());}}
+ async change(fn){const mutate=()=>{const s=this.memoryOnly?this.save:this.load();fn(s);this.save=s;if(!this.memoryOnly){try{localStorage.setItem(saveKey,JSON.stringify(s));}catch{this.memoryOnly=true;$('status').textContent='이 기기에서 저장이 차단되어 이번 실행 동안만 유지합니다.';}}this.refresh();};
  if(navigator.locks)await navigator.locks.request(saveKey,mutate);else mutate();}
  async launch(){
   if(this.launching||game.phase!=='garage'||$('go').disabled)return;
@@ -534,7 +534,7 @@ class UI{
  this.buttons('teams',teams.map(a=>a[0]),this.team,i=>{this.team=i;try{localStorage.setItem('str-entry-team',String(i));}catch{}this.refresh();});PublicRace.entryTeam(teams[this.team][0]);const title=a=>a.name;this.buttons('cars',cars.map(a=>(s.owned.includes(a.id)?'':'🔒 ')+title(a)),this.car,i=>{this.car=i;this.refresh();});
  if(fixed)for(const id of ['teams','cars'])for(const b of $(id).children)b.disabled=true;
  const car=cars[this.car],owned=s.owned.includes(car.id);$('go').disabled=!owned;$('go').textContent=!owned?'상점에서 차량 구매':inCup&&cup.length===3?'첫 코스부터 다시 도전 ▸':inCup?(cup.length+1)+'/3 경기 시작 ▸':this.mode==='혼자달리기'?'랩타임 도전 ▸':'레이스 시작 ▸';$('carTitle').textContent=title(car);$('spec').textContent=!owned?'상점에서 '+car.cost+' 캐시로 해금':teams[this.team][0]+' · 최고 '+Math.round(topSpeed(car,fixed?.up??carUp(s,car.id))*3.6)+' km/h · 무게 '+car.mass.toFixed(2);
- const best=s.bests[routes[this.course].recordKey];$('record').textContent='내 기기의 최고 랩 '+(best?fmt(best):'—')+(s.bests[routes[this.course].id]?' · 이전 코스 '+fmt(s.bests[routes[this.course].id]):'')+(inCup?' · 커리어 '+cup.length+'/3경기 완료':'');
+ const best=s.bests[routes[this.course].recordKey];$('record').textContent='내 기기에만 저장되는 최고 랩 '+(best?fmt(best):'—')+(s.bests[routes[this.course].id]?' · 이전 코스 '+fmt(s.bests[routes[this.course].id]):'')+(inCup?' · 커리어 '+cup.length+'/3경기 완료':'');
  if($('shop').hasAttribute('open'))PitShop.sync(this);
  PitMenu.refresh(this);$('careerInfo').textContent=gp.name+' · 6대 · '+cup.length+'/3 경기 완료 · 1~6위 12/9/7/5/3/1점';CareerCup.render('cupGarage',cup.length?cup:CareerCup.normalize(CareerCup.slot(s,gpIndex).last));if(inCup&&cup.length===3)$('cupPanel').open=true;this.portrait();}
  releaseStudio(){const studio=this.studio;this.studio=null;if(studio){this.studioAngle=studio.angle;try{studio.dispose();}catch(e){console.warn(e);}}}
