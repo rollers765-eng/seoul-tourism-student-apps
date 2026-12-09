@@ -926,6 +926,8 @@
     // 트레이에서 제거
     state.tray[slotIndex] = null;
     state.trayPlacedCount += 1;
+    // 소비한 조각은 클리어 연출이 끝날 때까지 기다리지 않고 바로 트레이에 반영한다.
+    renderTray();
 
     // 배치 점수 (칸 수 × 10)
     addScore(piece.cellCount * 10);
