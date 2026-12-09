@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>서광고 오르막길 눈싸움 대전</title>
   <style>
     * {
@@ -22,7 +22,6 @@
       overflow: hidden;
       background: #acc4da;
       font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-      touch-action: none;
       overscroll-behavior: none;
     }
 
@@ -251,7 +250,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+        max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
       z-index: 20;
       transition: opacity 0.25s ease;
     }
@@ -263,6 +263,10 @@
     .modal {
       width: 100%;
       max-width: 396px;
+      max-height: 100%;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
       background: #f9fcff;
       border-radius: 24px;
       padding: 24px 22px 20px;
@@ -462,6 +466,22 @@
       #control-tip { font-size: 11px; padding: 6px 12px; }
       #victory-banner { font-size: 19px; padding: 11px 22px; }
     }
+    #hud {left: max(8px, env(safe-area-inset-left));right: max(8px, env(safe-area-inset-right));}
+    .hud-card {min-width: 0;}
+    .hud-score-line {font-variant-numeric: tabular-nums;}
+    #control-tip {width: max-content;max-width: calc(100vw - 20px);text-align: center;white-space: normal;}
+    button, .secondary-link {touch-action: manipulation;}
+    .secondary-link {display:inline-block;margin-top:10px;padding:8px;color:#31506e;font:inherit;font-size:13px;font-weight:700;text-decoration:underline;background:none;border:0;cursor:pointer;}
+    @media (max-height: 430px) {
+      .modal {padding: 12px 14px;}
+      .modal h1 {font-size: 20px;}
+      .modal .subtitle {margin-bottom: 8px;}
+      .dept-grid {gap: 4px;}
+      #victory-banner {top: 16%;font-size: 17px;}
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {animation-duration: .01ms !important;transition-duration: .01ms !important;}
+    }
   </style>
 </head>
 <body>
@@ -487,7 +507,7 @@
           <span class="stage-tag">1 vs 1</span> · 60초 승부
         </div>
       </div>
-      <button class="btn-mute" id="btn-mute" type="button" aria-label="음소거 전환">🔊</button>
+      <button class="btn-mute" id="btn-mute" type="button" aria-label="음소거" aria-pressed="false">🔊</button>
     </div>
 
     <div class="hud-card">
@@ -500,30 +520,31 @@
     </div>
   </div>
 
-  <div id="control-tip">아군(빨강 목도리)을 드래그 이동 · 손을 떼면 왼쪽 위로 투척!</div>
+  <div id="control-tip">빨간 목도리를 드래그해 이동 · 오래 누르면 멀리, 떼면 투척!</div>
 
   <!-- 시작 오버레이 (학과 선택 중심) -->
   <div class="overlay" id="start-overlay">
     <div class="modal">
       <span class="badge">서울관광고등학교 · 5단계 학과 대항전</span>
       <h1>서광고 오르막길 눈싸움 대전</h1>
-      <p class="subtitle">우리 팀으로 출전할 학과를 선택하세요.<br>드래그로 이동하고 손을 떼어 눈덩이를 던집니다.</p>
+      <p class="subtitle">우리 팀으로 출전할 학과를 선택하세요.<br>빨간 목도리 학생을 드래그해 이동하세요.<br>짧게 누르면 가까이, 길게 누르면 멀리 던져요.</p>
       <div class="dept-label">출전 학과 선택</div>
       <div class="dept-grid" id="dept-grid">
-        <button class="dept-btn selected" type="button" data-dept="cafe">
+        <button class="dept-btn selected" type="button" data-dept="cafe" aria-pressed="true">
           <span>☕ 카페경영과</span>
           <span class="dept-check">선택됨</span>
         </button>
-        <button class="dept-btn" type="button" data-dept="tourism">
+        <button class="dept-btn" type="button" data-dept="tourism" aria-pressed="false">
           <span>✈️ 관광서비스과</span>
           <span class="dept-check">선택</span>
         </button>
-        <button class="dept-btn" type="button" data-dept="culinary">
+        <button class="dept-btn" type="button" data-dept="culinary" aria-pressed="false">
           <span>🍳 외식조리과</span>
           <span class="dept-check">선택</span>
         </button>
       </div>
       <button class="btn-primary" id="btn-start" type="button">1단계 눈싸움 시작</button>
+      <a class="secondary-link" href="../arcade/">← 서광 오락실</a>
     </div>
   </div>
 
@@ -548,12 +569,13 @@
           <div class="stat-value" id="stat-total-score">0점</div>
         </div>
         <div class="stat-pill highlight">
-          <div class="stat-label">내 최고 기록</div>
+          <div class="stat-label">이 기기 최고 기록</div>
           <div class="stat-value" id="stat-best-score">0점</div>
         </div>
       </div>
       <div class="bonus-breakdown hidden" id="bonus-breakdown"></div>
       <button class="btn-primary" id="btn-result-action" type="button">다음 단계</button>
+      <button class="secondary-link" id="btn-change-team" type="button">학과 다시 선택</button>
     </div>
   </div>
 
@@ -570,6 +592,6 @@
 
   <script src="vendor/three.min.js"></script>
   <script src="rules.js"></script>
-  <script src="world3d.js"></script>
+  <script src="world3d.js?v=20261209-playfix1"></script>
 </body>
 </html>

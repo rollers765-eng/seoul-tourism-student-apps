@@ -1,6 +1,7 @@
 (function (global) {
   'use strict';
 
+  const btnChangeTeam = document.getElementById('btn-change-team');
   const BEST_SCORE_KEY = 'snowbattle_seogwang_best_score_v1';
 
   const DEPARTMENTS = [
@@ -108,6 +109,7 @@
         deptButtons.forEach(b => {
           const isSel = b === btn;
           b.classList.toggle('selected', isSel);
+          b.setAttribute('aria-pressed', String(isSel));
           const check = b.querySelector('.dept-check');
           if (check) check.textContent = isSel ? '선택됨' : '선택';
         });
@@ -151,7 +153,7 @@
       if (!this.ctx) {
         const AudioCtx = global.AudioContext || global.webkitAudioContext;
         if (!AudioCtx) return null;
-        this.ctx = new AudioCtx();
+        try { this.ctx = new AudioCtx(); } catch (_) { return null; }
       }
       if (this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
@@ -230,6 +232,7 @@
     toggleMute() {
       this.muted = !this.muted;
       btnMute.textContent = this.muted ? '🔇' : '🔊';
+      btnMute.setAttribute('aria-pressed', String(this.muted));
       if (this.muted) {
         this.stopBgmLoop();
       } else {
@@ -417,8 +420,7 @@
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
@@ -489,36 +491,65 @@
   }
 
   function updateCameraLayout() {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    const aspect = w / Math.max(h, 1);
-
+    const { width: w, height: h } = container.getBoundingClientRect();
+    if (w < 1 || h < 1) return;
+    const aspect = w / h;
+    const portrait = aspect < 0.85;
     camera.aspect = aspect;
-    let distScale = 1.0;
-    if (aspect < 1.18) {
-      camera.fov = 42;
-      distScale = Math.min(1.48, 1.18 / Math.max(aspect, 0.48));
-    } else {
-      camera.fov = 36;
-      distScale = 1.0;
-    }
-
-    currentBaseCamPos.copy(BASE_CAM_POS).multiplyScalar(distScale);
-    camera.position.copy(currentBaseCamPos);
-    camera.lookAt(CAM_LOOK_AT);
+    camera.fov = aspect < 1.18 ? 42 : 36;
     camera.updateProjectionMatrix();
-    renderer.setSize(w, h);
 
-    game.setPortraitBounds(aspect < 0.85);
+    // Fit the corners of the playable rectangle clipped by the diagonal bounds.
+    const margin = CONFIG.CHAR_RADIUS + 0.35;
+    const bx = CONFIG.ARENA_HALF_X - margin - (portrait ? CONFIG.PORTRAIT_INSET : 0);
+    const bz = CONFIG.ARENA_HALF_Z - margin;
+    const diag = portrait ? 10.6 : 16.4;
+    const corners = [];
+    for (const sign of [1,-1]) {
+      for (const [x,z] of [[bx,bz],[bx,Math.max(-bz,bx-diag)],[Math.max(-bx,bz-diag),bz]]) {
+        for (const dx of [-.55,.55]) for (const dz of [-.55,.55]) {
+          const px = sign*x+dx, pz = sign*z+dz;
+          for (const height of [0,2.4]) corners.push(new THREE.Vector3(px,getGroundY(px,pz)+height,pz));
+        }
+      }
+    }
+    const hudBottom = document.getElementById('hud').getBoundingClientRect().bottom - container.getBoundingClientRect().top;
+    const test = new THREE.Vector3();
+    function fits(scale) {
+      currentBaseCamPos.copy(BASE_CAM_POS).multiplyScalar(scale);
+      camera.position.copy(currentBaseCamPos);
+      camera.lookAt(CAM_LOOK_AT);
+      camera.updateMatrixWorld();
+      return corners.every(point => {
+        test.copy(point).project(camera);
+        return Math.abs(test.x) <= 1 - 24/w && test.y <= 1 - 2*(hudBottom+5)/h && test.y >= -1 + 68/h;
+      });
+    }
+    let lo = 1, hi = 5;
+    if (!fits(lo)) {
+      for (let i=0; i<12; i++) {
+        const mid = (lo+hi)/2;
+        if (fits(mid)) hi=mid; else lo=mid;
+      }
+      fits(hi);
+    }
+    renderer.setSize(w, h, false);
+    if (game.isPortrait !== portrait) game.setPortraitBounds(portrait);
   }
   updateCameraLayout();
   window.addEventListener('resize', updateCameraLayout);
+  window.visualViewport?.addEventListener('resize', updateCameraLayout);
 
   // ---------------------------------------------------------------------------
   // 맵 구성: 서울관광고등학교 오르막길 캠퍼스 (차분한 스노우 톤 적용)
   // ---------------------------------------------------------------------------
   let groundMesh = null;
   const snowmanVisuals = new Map();
+
+  function roundedPath(ctx, x, y, w, h, radius) {
+    if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, w, h, radius);
+    else ctx.rect(x, y, w, h);
+  }
 
   function createSignSprite(text, bgColor, textColor) {
     const canvas = document.createElement('canvas');
@@ -528,7 +559,7 @@
 
     ctx.fillStyle = bgColor || '#264366';
     ctx.beginPath();
-    ctx.roundRect(10, 14, 492, 100, 22);
+    roundedPath(ctx, 10, 14, 492, 100, 22);
     ctx.fill();
 
     ctx.lineWidth = 6;
@@ -557,7 +588,7 @@
 
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.roundRect(18, 12, 220, 78, 28);
+    roundedPath(ctx, 18, 12, 220, 78, 28);
     ctx.fill();
 
     // 말풍선 꼬리
@@ -571,7 +602,7 @@
     ctx.lineWidth = 5;
     ctx.strokeStyle = '#e05252';
     ctx.beginPath();
-    ctx.roundRect(18, 12, 220, 78, 28);
+    roundedPath(ctx, 18, 12, 220, 78, 28);
     ctx.stroke();
 
     ctx.fillStyle = '#c53030';
@@ -1312,10 +1343,23 @@
   }
 
   function initCharacterVisuals() {
-    charVisuals.forEach(v => scene.remove(v.root));
-    charVisuals.clear();
+    const currentIds = new Set(game.characters.map(ch => ch.id));
+    charVisuals.forEach((v,id) => {
+      if (currentIds.has(id)) return;
+      scene.remove(v.root);
+      const resources = new Set();
+      v.root.traverse(obj => {
+        if (obj.geometry && !obj.isSprite) resources.add(obj.geometry);
+        if (obj.material) {
+          resources.add(obj.material);
+          if (obj.material.map) resources.add(obj.material.map);
+        }
+      });
+      resources.forEach(resource => resource.dispose());
+      charVisuals.delete(id);
+    });
     game.characters.forEach((ch, idx) => {
-      charVisuals.set(ch.id, createCharacterVisual(ch, idx));
+      if (!charVisuals.has(ch.id)) charVisuals.set(ch.id, createCharacterVisual(ch, idx));
     });
   }
   initCharacterVisuals();
@@ -1578,8 +1622,7 @@
       }
     }
     const fallbackPoint = new THREE.Vector3();
-    raycaster.ray.intersectPlane(fallbackPlane, fallbackPoint);
-    return fallbackPoint;
+    return raycaster.ray.intersectPlane(fallbackPlane, fallbackPoint);
   }
 
   function pickAllyCharacter(e) {
@@ -1614,12 +1657,7 @@
     e.preventDefault();
     SoundFX.unlock();
 
-    if (game.phase !== 'playing') return;
-
-    if (activePointerId !== null) {
-      activePointerId = null;
-      game.cancelAllyDrag();
-    }
+    if (game.phase !== 'playing' || activePointerId !== null || e.button !== 0) return;
 
     const picked = pickAllyCharacter(e);
     if (!picked) return;
@@ -1673,13 +1711,36 @@
     }
   });
 
-  window.addEventListener('contextmenu', e => e.preventDefault());
+  function cancelActiveInput() {
+    if (activePointerId !== null) {
+      const id = activePointerId;
+      activePointerId = null;
+      if (canvasEl.hasPointerCapture(id)) canvasEl.releasePointerCapture(id);
+    }
+    game.cancelAllyDrag();
+  }
+  canvasEl.addEventListener('contextmenu', e => e.preventDefault());
+  window.addEventListener('blur', cancelActiveInput);
+  canvasEl.addEventListener('webglcontextlost', e => {
+    e.preventDefault();
+    cancelActiveInput();
+    SoundFX.bgmRunning = false;
+    SoundFX.stopBgmLoop();
+    showInitError('그래픽 연결이 끊겼어요. 새로고침해 다시 시작해 주세요.');
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      cancelActiveInput();
+      SoundFX.stopBgmLoop();
+    } else if (game.phase === 'playing') {
+      SoundFX.startBgm();
+    }
+  });
 
   // ---------------------------------------------------------------------------
   // HUD & 5단계 결과 오버레이 동기화 (학과명 표시 + 승리 세러머니)
   // ---------------------------------------------------------------------------
   let lastResultAction = 'next';
-  let renderedPipCount = -1;
 
   function formatTime(sec) {
     const s = Math.max(0, Math.ceil(sec));
@@ -1688,20 +1749,21 @@
     return `${m}:${r < 10 ? '0' : ''}${r}`;
   }
 
-  function renderPips(containerEl, total, alive, teamClass) {
-    if (!containerEl) return;
-    if (containerEl.childElementCount !== total) {
-      containerEl.innerHTML = '';
-      for (let i = 0; i < total; i++) {
+  function renderPips(containerEl, countEl, total, alive, teamClass) {
+    if (containerEl.childElementCount !== total + 1) {
+      const pips = Array.from({length: total}, () => {
         const pip = document.createElement('span');
         pip.className = `pip ${teamClass}`;
-        containerEl.appendChild(pip);
-      }
+        pip.setAttribute('aria-hidden','true');
+        return pip;
+      });
+      containerEl.replaceChildren(...pips, countEl);
     }
-    const pips = containerEl.children;
-    for (let i = 0; i < pips.length; i++) {
-      pips[i].classList.toggle('lost', i >= alive);
+    for (let i=0; i<total; i++) {
+      containerEl.children[i].classList.toggle('alive', i<alive);
+      containerEl.children[i].classList.toggle('ko', i>=alive);
     }
+    countEl.textContent = `${alive}/${total}`;
   }
 
   function updateHUD() {
@@ -1715,35 +1777,18 @@
       allyTeamLabelEl.textContent = `${allyDept.icon} ${allyDept.name}`;
     }
 
-    const totalPerTeam = game.teamSize || game.round || 1;
-    let allyAlive = 0;
-    let enemyAlive = 0;
-
-    for (let i = 0; i < game.characters.length; i++) {
-      const ch = game.characters[i];
-      if (ch.state === 'ko') continue;
-      if (ch.team === 'ally') allyAlive++;
-      else enemyAlive++;
-    }
-
-    if (renderedPipCount !== totalPerTeam) {
-      renderedPipCount = totalPerTeam;
-    }
-    renderPips(enemyPipsEl, totalPerTeam, enemyAlive, 'enemy');
-    renderPips(allyPipsEl, totalPerTeam, allyAlive, 'ally');
-
-    if (enemyCountEl) enemyCountEl.textContent = `${enemyAlive}/${totalPerTeam}`;
-    if (allyCountEl) allyCountEl.textContent = `${allyAlive}/${totalPerTeam}`;
+    const totalPerTeam = game.getStageConfig().teamSize;
+    renderPips(enemyPipsEl, enemyCountEl, totalPerTeam, game.getAliveCount('enemy'), 'enemy');
+    renderPips(allyPipsEl, allyCountEl, totalPerTeam, game.getAliveCount('ally'), 'ally');
 
     const maxRounds = CONFIG.MAX_ROUNDS || 5;
     const timeText = formatTime(game.timeLeft != null ? game.timeLeft : (CONFIG.ROUND_TIME || 60));
-    if (hudMetaEl) {
+    if (hudMetaEl && errorOverlay.classList.contains('hidden')) {
       hudMetaEl.textContent = `${game.round || 1}/${maxRounds}단계 · ${timeText}`;
     }
 
     if (roundScoreEl) {
-      const score = Math.round(game.roundScore || 0);
-      roundScoreEl.textContent = `${score.toLocaleString()}점`;
+      roundScoreEl.textContent = `${totalPerTeam} 대 ${totalPerTeam} · ${game.score.toLocaleString()}점`;
     }
   }
 
@@ -1790,7 +1835,7 @@
   }
 
   function showResultOverlay(summary) {
-    const won = !!(summary && summary.winner === 'ally');
+    const won = summary.result === 'victory';
     const maxRounds = CONFIG.MAX_ROUNDS || 5;
     const currentRound = (summary && summary.round) || game.round || 1;
     const isFinalWin = won && currentRound >= maxRounds;
@@ -1798,8 +1843,7 @@
     const allyDept = getAllyDept();
     const enemyDept = getEnemyDept(currentRound);
 
-    const roundScore = Math.round((summary && summary.roundScore) != null ? summary.roundScore : (game.roundScore || 0));
-    const totalScore = Math.round((summary && summary.totalScore) != null ? summary.totalScore : (game.totalScore || roundScore));
+    const totalScore = summary.score;
     const timeLeft = (summary && summary.timeLeft != null) ? summary.timeLeft : (game.timeLeft || 0);
     const bestScore = saveBestScore(totalScore);
 
@@ -1816,31 +1860,27 @@
     } else if (won) {
       if (resultIcon) resultIcon.textContent = '🎉';
       if (resultTitle) resultTitle.textContent = `${currentRound}단계 승리!`;
-      if (resultDesc) resultDesc.textContent = `${enemyDept.name} 팀을 물리쳤습니다. 다음 단계로 진출하세요!`;
+      if (resultDesc) resultDesc.textContent = summary.byTimeOver ? '제한 시간 종료! 생존 인원과 남은 체력 판정으로 진출했어요.' : `${enemyDept.name} 팀을 물리쳤습니다. 다음 단계로 진출하세요!`;
       if (btnResultAction) btnResultAction.textContent = `${currentRound + 1}단계 도전 (${currentRound + 1}vs${currentRound + 1})`;
       lastResultAction = 'next';
     } else {
       if (resultIcon) resultIcon.textContent = '❄️';
-      if (resultTitle) resultTitle.textContent = summary && summary.reason === 'timeout' ? '시간 종료!' : `${currentRound}단계 패배`;
+      if (resultTitle) resultTitle.textContent = summary.byTimeOver ? '시간 종료!' : `${currentRound}단계 패배`;
       if (resultDesc) resultDesc.textContent = `${enemyDept.name} 팀의 눈덩이 공세에 밀렸습니다. 다시 도전해 보세요!`;
       if (btnResultAction) btnResultAction.textContent = `${currentRound}단계 다시 도전`;
       lastResultAction = 'retry';
     }
 
-    if (statRoundScore) statRoundScore.textContent = `${roundScore.toLocaleString()}점`;
+    if (statRoundScore) statRoundScore.textContent = `${currentRound}단계 (${summary.teamSize} 대 ${summary.teamSize})`;
     if (statTime) statTime.textContent = formatTime(timeLeft);
     if (statTotalLabel) statTotalLabel.textContent = isFinalWin ? '최종 누적 점수' : '현재 누적 점수';
     if (statTotalScore) statTotalScore.textContent = `${totalScore.toLocaleString()}점`;
     if (statBestScore) statBestScore.textContent = `${bestScore.toLocaleString()}점`;
 
     if (bonusBreakdownEl) {
-      if (summary && summary.bonusText) {
-        bonusBreakdownEl.textContent = summary.bonusText;
-        bonusBreakdownEl.classList.remove('hidden');
-      } else if (won) {
-        const timeBonus = Math.round((summary && summary.timeBonus) || 0);
-        const surviveBonus = Math.round((summary && summary.surviveBonus) || 0);
-        const parts = [];
+      if (won && summary.roundBonus) {
+        const {timeBonus, allyBonus: surviveBonus, winBonus} = summary.roundBonus;
+        const parts = [`승리 +${winBonus.toLocaleString()}`];
         if (timeBonus > 0) parts.push(`시간 보너스 +${timeBonus.toLocaleString()}`);
         if (surviveBonus > 0) parts.push(`생존 보너스 +${surviveBonus.toLocaleString()}`);
         bonusBreakdownEl.textContent = parts.length > 0 ? parts.join(' · ') : '완벽한 팀워크 승리!';
@@ -1853,24 +1893,23 @@
 
     if (resultOverlay) {
       resultOverlay.classList.remove('hidden');
+      btnResultAction.focus({preventScroll:true});
     }
   }
 
   function startRoundUI(action) {
     clearVictoryCeremony();
-    activePointerId = null;
+    cancelActiveInput();
 
     if (startOverlay) startOverlay.classList.add('hidden');
     if (resultOverlay) resultOverlay.classList.add('hidden');
 
-    if (action === 'next' && typeof game.nextRound === 'function') {
-      game.nextRound();
-    } else if (action === 'retry' && typeof game.retryRound === 'function') {
-      game.retryRound();
-    } else if (typeof game.startNewGame === 'function') {
-      game.startNewGame();
-    } else if (typeof game.startRound === 'function') {
-      game.startRound(1);
+    if (action === 'next') game.startNextRound();
+    else if (action === 'retry') game.retryCurrentRound();
+    else {
+      game.startMatch();
+      hasThrownOnce = false;
+      controlTipEl.classList.remove('faded');
     }
 
     initCharacterVisuals();
@@ -1885,11 +1924,18 @@
     });
   }
 
-  if (btnResultAction) {
-    btnResultAction.addEventListener('click', () => {
-      startRoundUI(lastResultAction);
-    });
-  }
+  btnResultAction.addEventListener('click', () => startRoundUI(lastResultAction));
+  btnChangeTeam.addEventListener('click', () => {
+    clearVictoryCeremony();
+    game.round = 1;
+    game.score = 0;
+    game.resetRound('ready');
+    initCharacterVisuals();
+    updateHUD();
+    resultOverlay.classList.add('hidden');
+    startOverlay.classList.remove('hidden');
+    btnStart.focus({preventScroll:true});
+  });
 
   // ---------------------------------------------------------------------------
   // 게임 이벤트 처리 (효과음, 파티클, 진동, 카메라 셰이크, 승리 세러머니)
@@ -1906,30 +1952,23 @@
           SoundFX.playThrow(ev.charge != null ? ev.charge : 0.4);
           break;
         }
-        case 'groundHit':
-        case 'snowballHitGround': {
+        case 'hit_ground': {
           spawnSnowBurst(ev.x, ev.y, ev.z, 7, 3.2, false);
           SoundFX.playSnowBreak(true);
           break;
         }
-        case 'obstacleHit':
-        case 'fenceHit': {
+        case 'hit_obstacle': {
           spawnSnowBurst(ev.x, ev.y, ev.z, 10, 3.8, false);
           SoundFX.playSnowBreak(false);
           break;
         }
-        case 'snowmanHit': {
-          spawnSnowBurst(ev.x, ev.y, ev.z, 12, 4.2, false);
-          SoundFX.playSnowBreak(false);
-          break;
-        }
-        case 'snowmanDestroyed': {
+        case 'snowman_break': {
           spawnSnowBurst(ev.x, ev.y, ev.z, 24, 5.6, false);
           SoundFX.playHeavyCollapse();
           triggerCameraShake(0.22, 0.22);
           break;
         }
-        case 'charHit': {
+        case 'char_hit': {
           spawnSnowBurst(ev.x, ev.y + 0.9, ev.z, 14, 4.6, false);
           spawnSnowBurst(ev.x, ev.y + 1.1, ev.z, 6, 3.5, true);
           SoundFX.playCharHit();
@@ -1941,7 +1980,7 @@
           }
           break;
         }
-        case 'charKo': {
+        case 'char_ko': {
           spawnSnowBurst(ev.x, ev.y + 0.9, ev.z, 22, 5.5, false);
           spawnSnowBurst(ev.x, ev.y + 1.1, ev.z, 10, 4.2, true);
           SoundFX.playHeavyCollapse();
@@ -1953,10 +1992,15 @@
           }
           break;
         }
-        case 'roundEnd': {
-          activePointerId = null;
-          const summary = ev.summary || ev;
-          if (summary.winner === 'ally') {
+        case 'charge_full':
+          vibrateSafe(18);
+          break;
+        case 'match_end': {
+          cancelActiveInput();
+          SoundFX.bgmRunning = false;
+          SoundFX.stopBgmLoop();
+          const summary = ev;
+          if (summary.result === 'victory') {
             startVictoryCeremony(summary);
           } else {
             showResultOverlay(summary);
@@ -2014,8 +2058,9 @@
       v.stunSnow.visible = isStunned;
 
       if (isKo) {
-        v.bodyPivot.rotation.x = -Math.PI * 0.48;
-        v.bodyPivot.position.y = 0.22;
+        const fall = 1 - (1-ch.koProgress)**3;
+        v.bodyPivot.rotation.x = -Math.PI * 0.48 * fall;
+        v.bodyPivot.position.y = 0.22 * fall;
       } else if (isCelebrating) {
         // 승리 세러머니 점프 & 만세
         const phase = nowSec * 8.5 + v.charIndex * 1.1;
@@ -2027,6 +2072,7 @@
         v.rightArmPivot.rotation.z = 0.25;
       } else if (isStunned) {
         v.bodyPivot.rotation.z = Math.sin(nowSec * 28 + v.charIndex) * 0.14;
+        v.bodyPivot.rotation.x = -0.22 * ch.hitRecoil;
       } else {
         // 이동 보행 애니메이션
         const speed = Math.hypot(ch.vx || 0, ch.vz || 0);
@@ -2058,7 +2104,7 @@
         }
 
         // 피격 반동(Recoil) 애니메이션
-        if (ch.hitRecoilTimer > 0) {
+        if (ch.hitRecoil > 0) {
           const recoil = Math.sin(nowSec * 45) * 0.18;
           v.bodyPivot.rotation.x -= 0.22;
           v.bodyPivot.rotation.z += recoil;
@@ -2087,14 +2133,7 @@
   }
 
   function syncAimIndicator(nowSec) {
-    let preview = null;
-    if (game.phase === 'playing' && game.selectedAllyId) {
-      if (typeof game.getAimPreview === 'function') {
-        preview = game.getAimPreview();
-      } else if (typeof game.getSelectedAimTrajectory === 'function') {
-        preview = game.getSelectedAimTrajectory();
-      }
-    }
+    const preview = game.getSelectedTrajectory();
 
     if (!preview || !Array.isArray(preview.points) || preview.points.length === 0) {
       for (let i = 0; i < arcDots.length; i++) {
@@ -2105,7 +2144,7 @@
     }
 
     const pts = preview.points;
-    const isBlocked = !!preview.blocked;
+    const isBlocked = preview.hitObstacle;
     const dotMat = isBlocked ? arcBlockedMat : arcClearMat;
 
     for (let i = 0; i < arcDots.length; i++) {
@@ -2150,11 +2189,10 @@
     const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastFrameTime) / 1000));
     lastFrameTime = nowMs;
     const nowSec = nowMs * 0.001;
+    if (document.hidden || !errorOverlay.classList.contains('hidden')) return;
 
-    if (typeof game.update === 'function') {
-      const events = game.update(dt);
-      handleGameEvents(events);
-    }
+    game.update(dt);
+    handleGameEvents(game.consumeEvents());
 
     syncCharacters(nowSec);
     syncSnowmen(nowSec);
