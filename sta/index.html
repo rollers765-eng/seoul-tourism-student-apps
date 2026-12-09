@@ -1184,7 +1184,7 @@ class Sim{
   this.wind='normal';this.windReversed=false;this.direction=1;this.satisfaction=78;this.praiseAt=-Infinity;this.dangerAt=-Infinity;this.queueCounter=0;this.inboundCounter=0;this.riskRunways=new Set();this.riskByRunway={A:0,B:0,C:0,D:0};this.waitingGates=[];this.crossingRisk=0;this.activeCrossings=new Map();this.groundResources=new Map();
  }
  get score(){return Math.max(0,this.points-this.penalty+(this.done==='success'?500:0));}
- set(p,state,duration=0){if(sharedFlow()&&p.state!==state){p.flowBacking=null;p.flowBlock=null;p.flowWaitSince=null;p.taxiYield=null;}if(resourceTaxi25&&p.state!==state){p.groundWait=null;p.lastGroundProgress=this.tick;}p.state=state;p.at=this.tick;p.until=this.tick+Math.round(duration*FPS);}
+ set(p,state,duration=0){const previous=p.state;if(sharedFlow()&&previous!==state){p.flowBacking=null;p.flowBlock=null;p.flowWaitSince=null;p.taxiYield=null;}if(resourceTaxi25&&previous!==state){p.groundWait=null;p.lastGroundProgress=this.tick;}p.state=state;p.at=this.tick;p.until=this.tick+Math.round(duration*FPS);if(previous!==state&&state==='take')this.events.push({sfx:'takeoff'});else if(previous!==state&&state==='land')this.events.push({sfx:'landing'});}
  satisfy(amount){this.satisfaction=C(this.satisfaction+amount,0,100);}
  say(p,text,kind,voice=null){this.events.push({id:p.id,text,kind,voice});}
  complaint(p,text,source){
@@ -3230,13 +3230,18 @@ const CUES={
  taxiOut:[null,null,'출발 유도로로 이동합니다.'],
  approach:[null,null,'최종 접근 중입니다.','pilot']
 };
-const voiceClips={};let voiceRequest=null,voiceSource=null,voiceUtterance=null,voicePriority=0,voiceUntil=0,firstVoice=null;const voiceQueue=[];
+const voiceClips={},sfxClips={};let voiceRequest=null,voiceSource=null,voiceUtterance=null,voicePriority=0,voiceUntil=0,firstVoice=null;const voiceQueue=[];
 function initVoice(){
- if(!actx||voiceRequest||voiceClips.tower&&voiceClips.pilot&&voiceClips.clearance)return;
- const load=(who,path)=>fetch(path).then(r=>{if(!r.ok)throw Error('radio');return r.arrayBuffer();}).then(data=>new Promise((resolve,reject)=>{actx.decodeAudioData(data,resolve,reject)?.then(resolve,reject);})).then(buf=>{voiceClips[who]=buf;});
- voiceRequest=Promise.allSettled([load('tower','./tower-radio-v2.mp3?v=1'),load('pilot','./pilot-radio.mp3?v=1'),load('clearance','./clearance-radio-v1.mp3')]).then(()=>{
+ if(!actx||voiceRequest||voiceClips.tower&&voiceClips.pilot&&voiceClips.clearance&&sfxClips.takeoff&&sfxClips.landing)return;
+ const load=(who,path,target=voiceClips)=>fetch(path).then(r=>{if(!r.ok)throw Error('radio');return r.arrayBuffer();}).then(data=>new Promise((resolve,reject)=>{actx.decodeAudioData(data,resolve,reject)?.then(resolve,reject);})).then(buf=>{target[who]=buf;});
+ voiceRequest=Promise.allSettled([load('tower','./tower-radio-v2.mp3?v=1'),load('pilot','./pilot-radio.mp3?v=1'),load('clearance','./clearance-radio-v1.mp3'),load('takeoff','./takeoff-sfx.mp3?v=1',sfxClips),load('landing','./landing-sfx.mp3?v=1',sfxClips)]).then(()=>{
   voiceRequest=false;if(firstVoice&&which==='play'&&!paused&&!muted){const pending=firstVoice;firstVoice=null;radioSpeech(pending,true);}
  });
+}
+function playSfx(kind){
+ if(muted||paused||which!=='play'||actx?.state!=='running')return;
+ const clip=sfxClips[kind];if(!clip)return;
+ try{const src=actx.createBufferSource(),gain=actx.createGain();src.buffer=clip;gain.gain.value=.18;src.connect(gain).connect(actx.destination);src.start();}catch{}
 }
 function stopVoice(clearQueue=true){
  if(voiceSource){try{voiceSource.stop();}catch{}voiceSource=null;}
@@ -3294,6 +3299,7 @@ function finishVoice(){
  if(next)radioSpeech(next);
 }
 function events(){for(const e of sim.events.splice(0)){
+ if(e.sfx){playSfx(e.sfx);continue;}
  const old=radio.get(e.id);
  if(old?.kind!=='complaint'||old.until<sim.tick||e.kind==='complaint'||e.kind==='warn')radio.set(e.id,{...e,text:(CUES[e.voice]?.[3]==='pilot'?'기장 · ':e.kind==='radio'?'관제 · ':'')+e.text,until:sim.tick+(e.kind==='complaint'?4.3:2.6)*FPS});
  if(e.kind==='warn'||e.kind==='complaint')beep(e.kind==='warn'?'warn':'radio');
