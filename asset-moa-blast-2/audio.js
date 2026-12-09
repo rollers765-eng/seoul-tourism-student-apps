@@ -7,10 +7,13 @@
   // 펜타토닉 스케일 기본 주파수 (C5, D5, E5, G5, A5, C6, D6, E6)
   const PENTATONIC_BASE = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
 
-  // 4성부 화음과 따뜻한 중저음을 담은 게임 BGM 루프
-  const BGM_ASSET_URL = document.currentScript && document.currentScript.src
-    ? new URL('blast2-bgm.mp3', document.currentScript.src).href
-    : 'blast2-bgm.mp3';
+  // 빠른 퍼즐 플레이를 위한 서로 다른 세 곡을 차례로 재생한다.
+  const BGM_ASSET_FILES = ['blast2-bgm.mp3', 'blast2-bgm-2.mp3', 'blast2-bgm-3.mp3'];
+  const BGM_ASSET_URLS = BGM_ASSET_FILES.map((file) => (
+    document.currentScript && document.currentScript.src
+      ? new URL(file, document.currentScript.src).href
+      : file
+  ));
 
   let ctx = null;
   let masterGain = null;
@@ -23,9 +26,11 @@
   let unlocked = false;
   let bgmRunning = false;
   let bgmPausedByVisibility = false;
-  let bgmBuffer = null;
+  let bgmBuffers = null;
   let bgmLoadPromise = null;
   let bgmSource = null;
+  let bgmSourceGain = null;
+  let bgmTrackIndex = 0;
   let bgmStartOffset = 0;
   let bgmStartedAt = 0;
   let bgmRequestId = 0;
@@ -171,18 +176,18 @@
 
   /* ================= BGM player ================= */
 
-  function loadBgmBuffer(context) {
-    if (bgmBuffer) return Promise.resolve(bgmBuffer);
+  function loadBgmBuffers(context) {
+    if (bgmBuffers) return Promise.resolve(bgmBuffers);
     if (!bgmLoadPromise) {
-      bgmLoadPromise = fetch(BGM_ASSET_URL)
+      bgmLoadPromise = Promise.all(BGM_ASSET_URLS.map((url) => fetch(url)
         .then((response) => {
           if (!response.ok) throw new Error('BGM asset could not be loaded');
           return response.arrayBuffer();
         })
-        .then((arrayBuffer) => context.decodeAudioData(arrayBuffer))
-        .then((buffer) => {
-          bgmBuffer = buffer;
-          return buffer;
+        .then((arrayBuffer) => context.decodeAudioData(arrayBuffer))))
+        .then((buffers) => {
+          bgmBuffers = buffers;
+          return buffers;
         })
         .catch(() => {
           bgmLoadPromise = null;
@@ -192,25 +197,65 @@
     return bgmLoadPromise;
   }
 
+  function startBgmTrack(context, buffers, requestId, offset = 0) {
+    if (requestId !== bgmRequestId || !bgmRunning || muted || document.hidden) return;
+    const buffer = buffers[bgmTrackIndex];
+    if (!buffer || !buffer.duration) {
+      bgmRunning = false;
+      return;
+    }
+    const startOffset = Math.min(Math.max(0, offset), Math.max(0, buffer.duration - 0.05));
+    const remaining = Math.max(0.05, buffer.duration - startOffset);
+    const source = context.createBufferSource();
+    const sourceGain = context.createGain();
+    const now = context.currentTime;
+    const fadeIn = Math.min(0.35, remaining / 3);
+    const fadeOut = Math.min(0.8, remaining / 3);
+
+    source.buffer = buffer;
+    source.loop = false;
+    source.connect(sourceGain);
+    sourceGain.connect(bgmGain);
+    sourceGain.gain.cancelScheduledValues(now);
+    sourceGain.gain.setValueAtTime(0.0001, now);
+    sourceGain.gain.linearRampToValueAtTime(1, now + fadeIn);
+    sourceGain.gain.setValueAtTime(1, now + remaining - fadeOut);
+    sourceGain.gain.linearRampToValueAtTime(0.0001, now + remaining);
+
+    bgmSource = source;
+    bgmSourceGain = sourceGain;
+    bgmStartOffset = startOffset;
+    bgmStartedAt = now;
+    source.onended = () => {
+      if (bgmSource !== source) return;
+      try {
+        source.disconnect();
+        sourceGain.disconnect();
+      } catch (_) {}
+      bgmSource = null;
+      bgmSourceGain = null;
+      if (bgmRunning && requestId === bgmRequestId && !muted && !document.hidden) {
+        bgmTrackIndex = (bgmTrackIndex + 1) % buffers.length;
+        bgmStartOffset = 0;
+        startBgmTrack(context, buffers, requestId, 0);
+      }
+    };
+    source.start(0, startOffset);
+  }
+
   function startBgm() {
     try {
       const c = ensureContext();
       if (!c || bgmRunning || muted || document.hidden) return;
       bgmRunning = true;
       const requestId = ++bgmRequestId;
-      loadBgmBuffer(c).then((buffer) => {
+      loadBgmBuffers(c).then((buffers) => {
         if (requestId !== bgmRequestId || !bgmRunning || muted || document.hidden) return;
-        if (!buffer) {
+        if (!buffers || !buffers.length) {
           bgmRunning = false;
           return;
         }
-        const source = c.createBufferSource();
-        source.buffer = buffer;
-        source.loop = true;
-        source.connect(bgmGain);
-        bgmSource = source;
-        bgmStartedAt = c.currentTime;
-        source.start(0, bgmStartOffset % buffer.duration);
+        startBgmTrack(c, buffers, requestId, bgmStartOffset);
       }).catch(() => {
         if (requestId === bgmRequestId) bgmRunning = false;
       });
@@ -221,15 +266,20 @@
     bgmRunning = false;
     bgmRequestId += 1;
     if (!bgmSource) return;
-    if (ctx && bgmBuffer && bgmBuffer.duration > 0) {
+    const buffer = bgmBuffers && bgmBuffers[bgmTrackIndex];
+    if (ctx && buffer && buffer.duration > 0) {
       const elapsed = Math.max(0, ctx.currentTime - bgmStartedAt);
-      bgmStartOffset = (bgmStartOffset + elapsed) % bgmBuffer.duration;
+      bgmStartOffset = (bgmStartOffset + elapsed) % buffer.duration;
     }
-    try {
-      bgmSource.stop();
-      bgmSource.disconnect();
-    } catch (_) {}
+    const source = bgmSource;
+    const sourceGain = bgmSourceGain;
     bgmSource = null;
+    bgmSourceGain = null;
+    try {
+      source.stop();
+      source.disconnect();
+      if (sourceGain) sourceGain.disconnect();
+    } catch (_) {}
   }
 
   /* ================= 공개 API ================= */

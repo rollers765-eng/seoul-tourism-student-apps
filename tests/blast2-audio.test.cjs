@@ -7,6 +7,7 @@ function makeAudioHarness() {
   const bgmBuffer = { duration: 86 };
   const sources = [];
   const oscillatorStarts = [];
+  const requestedUrls = [];
   const stored = new Map();
   const setParam = () => {};
   const makeParam = () => ({
@@ -31,7 +32,7 @@ function makeAudioHarness() {
       };
     }
     createGain() {
-      return { gain: makeParam(), connect(target) { this.target = target; } };
+      return { gain: makeParam(), connect(target) { this.target = target; }, disconnect() {} };
     }
     createBuffer(_channels, length) {
       return { duration: length / this.sampleRate, getChannelData: () => new Float32Array(length) };
@@ -42,6 +43,7 @@ function makeAudioHarness() {
         loop: false,
         startArgs: null,
         stopped: false,
+        onended: null,
         connect(target) { this.target = target; },
         start(...args) {
           this.startArgs = args;
@@ -77,9 +79,8 @@ function makeAudioHarness() {
     getElementById(id) { return id === 'btn-sound' ? soundButton : null; },
     addEventListener() {},
   };
-  let requestedUrl = '';
   const fetch = (url) => {
-    requestedUrl = url;
+    requestedUrls.push(url);
     return Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)) });
   };
   const sandbox = {
@@ -101,15 +102,14 @@ function makeAudioHarness() {
     bgmBuffer,
     sources,
     oscillatorStarts,
-    context: window.BlastAudio,
-    get requestedUrl() { return requestedUrl; },
+    requestedUrls,
     get muteStorage() { return stored.get('blast2.audio.muted.v1'); },
   };
 }
 
 const flushAsync = () => new Promise((resolve) => setImmediate(resolve));
 
-test('Blast 2 BGM loops, mute/visibility controls work, and game sound effects remain available', async () => {
+test('Blast 2 cycles through three BGM tracks while mute, visibility and game sound effects keep working', async () => {
   const harness = makeAudioHarness();
   const audio = harness.api;
   for (const method of ['playPick', 'playPlace', 'playClear', 'playRoundClear', 'playAllClear', 'playGameOver']) {
@@ -119,8 +119,17 @@ test('Blast 2 BGM loops, mute/visibility controls work, and game sound effects r
   audio.unlock();
   await flushAsync();
   assert.equal(harness.sources.length, 1, 'BGM should start after the first user gesture');
-  assert.equal(harness.sources[0].loop, true, 'generated music should loop');
-  assert.match(harness.requestedUrl, /blast2-bgm\.mp3$/);
+  assert.equal(harness.sources[0].loop, false, 'each playlist track should finish before the next starts');
+  assert.deepEqual(harness.requestedUrls.map((url) => url.split('/').pop()), [
+    'blast2-bgm.mp3', 'blast2-bgm-2.mp3', 'blast2-bgm-3.mp3',
+  ]);
+
+  harness.sources[0].onended();
+  assert.equal(harness.sources.length, 2, 'the second track starts when the first ends');
+  harness.sources[1].onended();
+  assert.equal(harness.sources.length, 3, 'the third track starts when the second ends');
+  harness.sources[2].onended();
+  assert.equal(harness.sources.length, 4, 'the playlist wraps to the first track');
 
   const beforeSfx = harness.oscillatorStarts.length;
   audio.playPlace();
@@ -129,15 +138,15 @@ test('Blast 2 BGM loops, mute/visibility controls work, and game sound effects r
   audio.toggleMute();
   assert.equal(audio.isMuted(), true);
   assert.equal(harness.muteStorage, '1');
-  assert.equal(harness.sources[0].stopped, true, 'muting stops the BGM source');
+  assert.equal(harness.sources[3].stopped, true, 'muting stops the current BGM source');
 
   audio.toggleMute();
   await flushAsync();
   assert.equal(audio.isMuted(), false);
-  assert.equal(harness.sources.length, 2, 'unmuting restarts the background track');
+  assert.equal(harness.sources.length, 5, 'unmuting restarts the current playlist track');
 
   audio.pauseBgm();
   audio.resumeBgm();
   await flushAsync();
-  assert.equal(harness.sources.length, 3, 'returning to the visible page resumes the background track');
+  assert.equal(harness.sources.length, 6, 'returning to the visible page resumes the current playlist track');
 });
