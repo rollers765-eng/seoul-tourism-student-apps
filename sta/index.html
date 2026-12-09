@@ -3234,7 +3234,7 @@ const voiceClips={},sfxClips={};let voiceRequest=null,voiceSource=null,voiceUtte
 function initVoice(){
  if(!actx||voiceRequest||voiceClips.tower&&voiceClips.pilot&&voiceClips.clearance&&sfxClips.takeoff&&sfxClips.landing)return;
  const load=(who,path,target=voiceClips)=>fetch(path).then(r=>{if(!r.ok)throw Error('radio');return r.arrayBuffer();}).then(data=>new Promise((resolve,reject)=>{actx.decodeAudioData(data,resolve,reject)?.then(resolve,reject);})).then(buf=>{target[who]=buf;});
- voiceRequest=Promise.allSettled([load('tower','./tower-radio-v2.mp3?v=1'),load('pilot','./pilot-radio.mp3?v=1'),load('clearance','./clearance-radio-v1.mp3'),load('takeoff','./takeoff-sfx.mp3?v=1',sfxClips),load('landing','./landing-sfx.mp3?v=1',sfxClips)]).then(()=>{
+ voiceRequest=Promise.allSettled([load('tower','./tower-radio-v2.mp3?v=1'),load('pilot','./pilot-radio.mp3?v=1'),load('clearance','./clearance-radio-v1.mp3'),load('takeoff','./takeoff-sfx.mp3?v=1',sfxClips),load('landing','./landing-sfx.mp3?v=2',sfxClips)]).then(()=>{
   voiceRequest=false;if(firstVoice&&which==='play'&&!paused&&!muted){const pending=firstVoice;firstVoice=null;radioSpeech(pending,true);}
  });
 }
