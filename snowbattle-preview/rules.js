@@ -16,6 +16,7 @@
     MAX_CHARGE_TIME: 0.68,
     STUN_DURATION: 1.0,
     THROW_ANIM_DURATION: 0.18,
+    HIT_RECOIL_DURATION: 0.24,
     GRAVITY: 32.0,
     THROW_RELEASE_Y: 1.12,
     SNOWBALL_RADIUS: 0.23,
@@ -376,7 +377,7 @@
   }
 
   /**
-   * 게임 상태 및 5단계 규칙 엔진 (아군 AI 지원 · 난이도 곡선 · 승리 시에만 다음 단계 진행)
+   * 게임 상태 및 5단계 규칙 엔진 (아군 AI 지원 · 난이도 곡선 · 피격 반동 · 완충 알림)
    */
   class SnowbattleGame {
     constructor() {
@@ -402,9 +403,6 @@
       return STAGE_ROSTER[this.round] || STAGE_ROSTER[1];
     }
 
-    /**
-     * 단계별 적 AI 난이도 프로파일 (1단계 매우 쉬움 -> 5단계 기존 4차 최고 난이도)
-     */
     _getEnemyAiProfile() {
       switch (this.round) {
         case 1:
@@ -465,9 +463,6 @@
       }
     }
 
-    /**
-     * 아군 AI 지원 프로파일 (안정적인 엄폐·투척 지원)
-     */
     _getAllyAiProfile() {
       return {
         moveSpeed: 4.8,
@@ -586,8 +581,12 @@
         maxHp: CONFIG.MAX_HP,
         state: 'idle',
         charge: 0,
+        fullChargeNotified: false,
         stunTimer: 0,
         throwAnimTimer: 0,
+        hitRecoil: 0,
+        hitRecoilDirX: 0,
+        hitRecoilDirZ: 0,
         koProgress: 0,
         walkPhase: index * 1.7,
         ai: isAi ? {
@@ -633,9 +632,6 @@
       return sum;
     }
 
-    /**
-     * 사용자가 아군(AI 포함)을 터치·드래그하면 즉시 사용자 우선 조작권 부여
-     */
     beginAllyDrag(charId) {
       if (this.phase !== 'playing') return false;
       const ch = this.getCharacter(charId);
@@ -645,6 +641,7 @@
       this.selectedAllyId = ch.id;
       ch.state = 'charging';
       ch.charge = 0;
+      ch.fullChargeNotified = false;
       ch.targetX = ch.x;
       ch.targetZ = ch.z;
       ch.facing = Math.atan2(CONFIG.ALLY_THROW_DIR.x, CONFIG.ALLY_THROW_DIR.z);
@@ -676,6 +673,7 @@
       const chargeAmount = ch.charge;
       this._spawnSnowball(ch, chargeAmount, CONFIG.ALLY_THROW_DIR.x, CONFIG.ALLY_THROW_DIR.z);
       ch.charge = 0;
+      ch.fullChargeNotified = false;
       ch.state = 'throwing';
       ch.throwAnimTimer = CONFIG.THROW_ANIM_DURATION;
       if (ch.ai) {
@@ -692,6 +690,7 @@
 
       if (ch && ch.state === 'charging') {
         ch.charge = 0;
+        ch.fullChargeNotified = false;
         ch.state = 'idle';
         ch.targetX = ch.x;
         ch.targetZ = ch.z;
@@ -752,6 +751,9 @@
         if (ch.state === 'ko' && ch.koProgress < 1) {
           ch.koProgress = Math.min(1, ch.koProgress + stepDt * 3.1);
         }
+        if (ch.hitRecoil > 0) {
+          ch.hitRecoil = Math.max(0, ch.hitRecoil - stepDt / CONFIG.HIT_RECOIL_DURATION);
+        }
       }
 
       for (let i = 0; i < this.obstacles.length; i++) {
@@ -803,6 +805,16 @@
 
         if (ch.state === 'charging') {
           ch.charge = Math.min(1, ch.charge + dt / CONFIG.MAX_CHARGE_TIME);
+          if (ch.id === this.selectedAllyId && ch.charge >= 1 && !ch.fullChargeNotified) {
+            ch.fullChargeNotified = true;
+            this.events.push({
+              type: 'charge_full',
+              charId: ch.id,
+              x: ch.x,
+              y: ch.y + 1.15,
+              z: ch.z
+            });
+          }
         }
 
         const dx = ch.targetX - ch.x;
@@ -875,7 +887,6 @@
       for (let i = 0; i < this.characters.length; i++) {
         const ch = this.characters[i];
         if (!ch.isAi || !ch.ai) continue;
-        // 사용자가 직접 조작 중인 아군 AI는 사용자에게 우선권 부여
         if (ch.id === this.selectedAllyId) continue;
         if (ch.state === 'ko' || ch.state === 'stunned' || ch.state === 'throwing') continue;
 
@@ -887,7 +898,6 @@
 
         ai.timer -= dt;
 
-        // 날아오는 상대 눈덩이 감지 및 회피
         let threat = null;
         for (let s = 0; s < this.snowballs.length; s++) {
           const b = this.snowballs[s];
@@ -981,7 +991,7 @@
           if (res.hit === 'obstacle') {
             this._handleObstacleHit(res.obstacle, res, b.team);
           } else if (res.hit === 'character') {
-            this._applyHit(res.character, res, b.team);
+            this._applyHit(res.character, res, b.team, b.vx, b.vz);
           } else if (res.hit === 'ground') {
             this.events.push({
               type: 'hit_ground',
@@ -1035,9 +1045,32 @@
       }
     }
 
-    _applyHit(target, hitPos, shooterTeam) {
+    _applyHit(target, hitPos, shooterTeam, ballVx, ballVz) {
       target.hp = Math.max(0, target.hp - 1);
       target.charge = 0;
+      target.fullChargeNotified = false;
+
+      // 피격 반동(hitRecoil): 눈덩이 진행 방향으로 살짝 밀림
+      const spd = Math.hypot(ballVx || 0, ballVz || 0);
+      const fallbackDir = shooterTeam === 'ally' ? CONFIG.ALLY_THROW_DIR : CONFIG.ENEMY_THROW_DIR;
+      const rdx = spd > 0.01 ? ballVx / spd : fallbackDir.x;
+      const rdz = spd > 0.01 ? ballVz / spd : fallbackDir.z;
+      target.hitRecoil = 1.0;
+      target.hitRecoilDirX = rdx;
+      target.hitRecoilDirZ = rdz;
+
+      const pushed = clampToTerritory(
+        target.team,
+        target.x + rdx * 0.42,
+        target.z + rdz * 0.42,
+        this.obstacles,
+        this.isPortrait
+      );
+      target.x = pushed.x;
+      target.z = pushed.z;
+      target.y = getGroundY(target.x, target.z);
+      target.targetX = pushed.x;
+      target.targetZ = pushed.z;
 
       if (shooterTeam === 'ally' && target.team === 'enemy') {
         this.score += CONFIG.SCORE_HIT;
@@ -1141,7 +1174,6 @@
         return;
       }
 
-      // 60초 타임오버 판정: 남은 인원 많은 쪽 -> 동률이면 남은 HP 합 높은 쪽
       if (this.timeLeft <= 0) {
         if (aliveAllies > aliveEnemies) {
           this._finishRound('victory', true);

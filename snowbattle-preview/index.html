@@ -20,7 +20,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #d8ebfa;
+      background: #acc4da;
       font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
       touch-action: none;
       overscroll-behavior: none;
@@ -57,6 +57,34 @@
       opacity: 1;
     }
 
+    /* 승리 세러머니 배너 */
+    #victory-banner {
+      position: fixed;
+      top: 22%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.84);
+      background: linear-gradient(135deg, rgba(229, 75, 75, 0.96), rgba(242, 132, 68, 0.96));
+      color: #ffffff;
+      border: 3px solid rgba(255, 255, 255, 0.95);
+      border-radius: 999px;
+      padding: 13px 30px;
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      text-shadow: 0 2px 8px rgba(80, 20, 20, 0.35);
+      box-shadow: 0 14px 36px rgba(28, 45, 68, 0.32);
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 18;
+      opacity: 0;
+      transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1.25, 0.36, 1);
+    }
+
+    #victory-banner.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
     /* HUD */
     #hud {
       position: fixed;
@@ -72,27 +100,28 @@
     }
 
     .hud-card {
-      background: rgba(255, 255, 255, 0.88);
+      background: rgba(246, 250, 255, 0.9);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      border: 2px solid rgba(255, 255, 255, 0.95);
+      border: 2px solid rgba(255, 255, 255, 0.92);
       border-radius: 15px;
       padding: 7px 11px;
-      box-shadow: 0 6px 18px rgba(45, 76, 114, 0.14);
+      box-shadow: 0 6px 18px rgba(34, 56, 84, 0.16);
       display: flex;
       flex-direction: column;
       align-items: center;
-      min-width: 88px;
+      min-width: 96px;
     }
 
     .hud-team-label {
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 800;
       letter-spacing: -0.02em;
       margin-bottom: 4px;
       display: flex;
       align-items: center;
       gap: 5px;
+      white-space: nowrap;
     }
 
     .hud-team-label.enemy { color: #2b6cb0; }
@@ -103,6 +132,7 @@
       height: 9px;
       border-radius: 50%;
       display: inline-block;
+      flex-shrink: 0;
     }
     .scarf-dot.enemy { background: #4299e1; }
     .scarf-dot.ally { background: #f56565; }
@@ -137,13 +167,13 @@
     }
 
     .hud-center {
-      background: rgba(255, 255, 255, 0.92);
+      background: rgba(246, 250, 255, 0.92);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      border: 2px solid rgba(255, 255, 255, 0.95);
+      border: 2px solid rgba(255, 255, 255, 0.92);
       border-radius: 15px;
       padding: 6px 12px;
-      box-shadow: 0 6px 18px rgba(45, 76, 114, 0.14);
+      box-shadow: 0 6px 18px rgba(34, 56, 84, 0.16);
       text-align: center;
     }
 
@@ -174,9 +204,9 @@
       width: 36px;
       height: 36px;
       border-radius: 12px;
-      border: 2px solid rgba(255, 255, 255, 0.95);
-      background: rgba(255, 255, 255, 0.92);
-      box-shadow: 0 6px 16px rgba(45, 76, 114, 0.14);
+      border: 2px solid rgba(255, 255, 255, 0.92);
+      background: rgba(246, 250, 255, 0.92);
+      box-shadow: 0 6px 16px rgba(34, 56, 84, 0.16);
       font-size: 16px;
       display: flex;
       align-items: center;
@@ -195,7 +225,7 @@
       bottom: max(14px, env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(35, 57, 82, 0.72);
+      background: rgba(31, 51, 74, 0.76);
       color: #f7fafc;
       font-size: 12px;
       font-weight: 600;
@@ -215,7 +245,7 @@
     .overlay {
       position: fixed;
       inset: 0;
-      background: rgba(24, 42, 66, 0.48);
+      background: rgba(24, 42, 66, 0.5);
       backdrop-filter: blur(5px);
       -webkit-backdrop-filter: blur(5px);
       display: flex;
@@ -232,12 +262,12 @@
 
     .modal {
       width: 100%;
-      max-width: 404px;
-      background: #ffffff;
+      max-width: 396px;
+      background: #f9fcff;
       border-radius: 24px;
       padding: 24px 22px 20px;
-      box-shadow: 0 20px 48px rgba(24, 42, 66, 0.28);
-      border: 3px solid #f0f6fc;
+      box-shadow: 0 20px 48px rgba(24, 42, 66, 0.3);
+      border: 3px solid #e6eff8;
       text-align: center;
     }
 
@@ -262,43 +292,65 @@
 
     .modal .subtitle {
       font-size: 13px;
-      color: #5c7089;
+      color: #556982;
       margin-bottom: 16px;
       line-height: 1.45;
     }
 
-    .guide-box {
-      background: #f4f8fc;
-      border-radius: 16px;
-      padding: 13px 14px;
-      text-align: left;
-      margin-bottom: 18px;
+    /* 학과 선택 영역 */
+    .dept-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: #36506e;
+      margin-bottom: 10px;
+    }
+
+    .dept-grid {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      font-size: 12.8px;
-      color: #2d425c;
-      line-height: 1.42;
+      gap: 9px;
+      margin-bottom: 18px;
     }
 
-    .guide-item {
-      display: flex;
-      gap: 8px;
-      align-items: flex-start;
-    }
-
-    .guide-num {
-      flex: 0 0 20px;
-      height: 20px;
-      border-radius: 6px;
-      background: #d8e9fa;
-      color: #24578c;
-      font-size: 11px;
+    .dept-btn {
+      width: 100%;
+      border: 2px solid #d9e6f3;
+      background: #ffffff;
+      color: #243b55;
+      border-radius: 14px;
+      padding: 13px 16px;
+      font-size: 15px;
       font-weight: 800;
       display: flex;
       align-items: center;
-      justify-content: center;
-      margin-top: 1px;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+    }
+
+    .dept-btn:active {
+      transform: scale(0.985);
+    }
+
+    .dept-btn .dept-check {
+      font-size: 12px;
+      font-weight: 800;
+      color: #8aa0b8;
+      background: #eef4fa;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .dept-btn.selected {
+      border-color: #e05252;
+      background: #fff5f5;
+      color: #b82929;
+      box-shadow: 0 4px 12px rgba(224, 82, 82, 0.16);
+    }
+
+    .dept-btn.selected .dept-check {
+      background: #e05252;
+      color: #ffffff;
     }
 
     .btn-primary {
@@ -337,7 +389,7 @@
     }
 
     .stat-pill {
-      background: #f4f8fc;
+      background: #f0f6fc;
       border-radius: 12px;
       padding: 9px 10px;
     }
@@ -367,7 +419,7 @@
     .bonus-breakdown {
       font-size: 11.5px;
       color: #4a607a;
-      background: #f8fbfe;
+      background: #f2f7fc;
       border-radius: 10px;
       padding: 8px 10px;
       margin-bottom: 14px;
@@ -394,31 +446,34 @@
     @media (max-width: 520px) {
       .hud-card {
         padding: 5px 7px;
-        min-width: 72px;
+        min-width: 76px;
         border-radius: 12px;
       }
+      .hud-team-label { font-size: 9.8px; gap: 4px; }
       .hud-center {
         padding: 5px 8px;
         border-radius: 12px;
       }
-      .hud-meta-line { font-size: 9.8px; }
-      .hud-score-line { font-size: 10.5px; }
+      .hud-meta-line { font-size: 9.6px; }
+      .hud-score-line { font-size: 10.2px; }
       .hud-pips { gap: 3px; }
       .pip { width: 8px; height: 8px; border-radius: 2.5px; }
       .btn-mute { width: 31px; height: 31px; font-size: 14px; border-radius: 10px; }
       #control-tip { font-size: 11px; padding: 6px 12px; }
+      #victory-banner { font-size: 19px; padding: 11px 22px; }
     }
   </style>
 </head>
 <body>
   <div id="game-container"></div>
   <div id="damage-vignette"></div>
+  <div id="victory-banner">카페경영과 승리!</div>
 
   <!-- HUD -->
   <div id="hud">
     <div class="hud-card">
       <div class="hud-team-label enemy">
-        <span class="scarf-dot enemy"></span>상대팀
+        <span class="scarf-dot enemy"></span><span id="enemy-team-label">상대팀 · 관광서비스과</span>
       </div>
       <div class="hud-pips" id="enemy-pips">
         <span class="hud-count-text" id="enemy-count">1</span>
@@ -437,7 +492,7 @@
 
     <div class="hud-card">
       <div class="hud-team-label ally">
-        <span class="scarf-dot ally"></span>우리팀
+        <span class="scarf-dot ally"></span><span id="ally-team-label">우리팀 · 카페경영과</span>
       </div>
       <div class="hud-pips" id="ally-pips">
         <span class="hud-count-text" id="ally-count">1</span>
@@ -445,27 +500,28 @@
     </div>
   </div>
 
-  <div id="control-tip">아군(빨강 목도리)을 누른 채 드래그 이동 · 떼면 왼쪽 위로 투척!</div>
+  <div id="control-tip">아군(빨강 목도리)을 드래그 이동 · 손을 떼면 왼쪽 위로 투척!</div>
 
-  <!-- 시작 오버레이 -->
+  <!-- 시작 오버레이 (학과 선택 중심) -->
   <div class="overlay" id="start-overlay">
     <div class="modal">
-      <span class="badge">서울관광고등학교 · 총 5단계 캠퍼스 대전</span>
+      <span class="badge">서울관광고등학교 · 5단계 학과 대항전</span>
       <h1>서광고 오르막길 눈싸움 대전</h1>
-      <p class="subtitle">사랑관 앞 경사로와 교문 화단에서 펼쳐지는 5단계 눈싸움!<br>1vs1부터 5vs5까지 단계별 승리로 정상에 도전하세요.</p>
-      <div class="guide-box">
-        <div class="guide-item">
-          <span class="guide-num">1</span>
-          <span><b>드래그 이동 & 차징:</b> 우하단 우리 팀(빨강 목도리)을 누른 채 드래그해 이동하고, 손을 떼면 포물선으로 투척합니다.</span>
-        </div>
-        <div class="guide-item">
-          <span class="guide-num">2</span>
-          <span><b>아군 AI & 우선 조작:</b> 3단계부터 아군 AI가 함께 싸우며, AI 아군을 직접 터치·드래그하면 즉시 직접 조종할 수 있습니다.</span>
-        </div>
-        <div class="guide-item">
-          <span class="guide-num">3</span>
-          <span><b>승리 시 다음 단계:</b> 중앙 엄폐물을 활용해 60초 안에 승리해야 다음 단계가 열리며, 빠를수록 보너스 점수가 커집니다.</span>
-        </div>
+      <p class="subtitle">우리 팀으로 출전할 학과를 선택하세요.<br>드래그로 이동하고 손을 떼어 눈덩이를 던집니다.</p>
+      <div class="dept-label">출전 학과 선택</div>
+      <div class="dept-grid" id="dept-grid">
+        <button class="dept-btn selected" type="button" data-dept="cafe">
+          <span>☕ 카페경영과</span>
+          <span class="dept-check">선택됨</span>
+        </button>
+        <button class="dept-btn" type="button" data-dept="tourism">
+          <span>✈️ 관광서비스과</span>
+          <span class="dept-check">선택</span>
+        </button>
+        <button class="dept-btn" type="button" data-dept="culinary">
+          <span>🍳 외식조리과</span>
+          <span class="dept-check">선택</span>
+        </button>
       </div>
       <button class="btn-primary" id="btn-start" type="button">1단계 눈싸움 시작</button>
     </div>
@@ -476,7 +532,7 @@
     <div class="modal">
       <span class="badge" id="result-badge">1 / 5 단계 종료</span>
       <div class="result-icon" id="result-icon">❄️</div>
-      <h1 class="result-title" id="result-title">1단계 승리!</h1>
+      <h1 class="result-title" id="result-title">카페경영과 1단계 승리!</h1>
       <p class="subtitle" id="result-desc">상대 팀을 모두 쓰러뜨렸습니다!</p>
       <div class="result-stats">
         <div class="stat-pill">

@@ -3,8 +3,34 @@
 
   const BEST_SCORE_KEY = 'snowbattle_seogwang_best_score_v1';
 
+  const DEPARTMENTS = [
+    { id: 'cafe', name: '카페경영과', icon: '☕' },
+    { id: 'tourism', name: '관광서비스과', icon: '✈️' },
+    { id: 'culinary', name: '외식조리과', icon: '🍳' }
+  ];
+
+  let selectedDeptId = 'cafe';
+
+  function getAllyDept() {
+    return DEPARTMENTS.find(d => d.id === selectedDeptId) || DEPARTMENTS[0];
+  }
+
+  function getEnemyDept(round) {
+    const others = DEPARTMENTS.filter(d => d.id !== selectedDeptId);
+    return round % 2 === 1 ? others[0] : others[1];
+  }
+
+  function vibrateSafe(pattern) {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try { navigator.vibrate(pattern); } catch (_) {}
+    }
+  }
+
   const container = document.getElementById('game-container');
   const damageVignetteEl = document.getElementById('damage-vignette');
+  const victoryBannerEl = document.getElementById('victory-banner');
+  const enemyTeamLabelEl = document.getElementById('enemy-team-label');
+  const allyTeamLabelEl = document.getElementById('ally-team-label');
   const enemyPipsEl = document.getElementById('enemy-pips');
   const allyPipsEl = document.getElementById('ally-pips');
   const enemyCountEl = document.getElementById('enemy-count');
@@ -15,6 +41,7 @@
   const btnMute = document.getElementById('btn-mute');
 
   const startOverlay = document.getElementById('start-overlay');
+  const deptGridEl = document.getElementById('dept-grid');
   const resultOverlay = document.getElementById('result-overlay');
   const resultBadge = document.getElementById('result-badge');
   const resultIcon = document.getElementById('result-icon');
@@ -72,11 +99,28 @@
     return next;
   }
 
+  // 학과 선택 버튼 이벤트
+  if (deptGridEl) {
+    const deptButtons = deptGridEl.querySelectorAll('.dept-btn');
+    deptButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedDeptId = btn.getAttribute('data-dept') || 'cafe';
+        deptButtons.forEach(b => {
+          const isSel = b === btn;
+          b.classList.toggle('selected', isSel);
+          const check = b.querySelector('.dept-check');
+          if (check) check.textContent = isSel ? '선택됨' : '선택';
+        });
+        updateHUD();
+      });
+    });
+  }
+
   // ---------------------------------------------------------------------------
-  // Web Audio API: 효과음 5종 + 오르골/8비트풍 「징글벨」 캐롤 BGM 루프 (볼륨 하향)
+  // Web Audio API: 효과음 5종 + 승리 팡파르 + 징글벨 캐롤 BGM (저볼륨)
   // ---------------------------------------------------------------------------
   const NOTE_FREQ = {
-    C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00
+    C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00, C6: 1046.50
   };
 
   const JINGLE_BELLS_SEQ = [
@@ -167,7 +211,6 @@
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(freq, now);
 
-        // 효과음이 또렷이 들리도록 캐롤 BGM gain을 기존 대비 약 1/4(0.014)로 하향
         gain.gain.setValueAtTime(0.0001, now);
         gain.gain.linearRampToValueAtTime(0.014, now + 0.015);
         gain.gain.exponentialRampToValueAtTime(0.0004, now + Math.max(0.14, durSec * 0.92));
@@ -338,13 +381,38 @@
       nGain.connect(ctx.destination);
       src.start(now);
       src.stop(now + 0.38);
+    },
+
+    playVictoryFanfare() {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const notes = [
+        { freq: NOTE_FREQ.C5, delay: 0.00, dur: 0.14 },
+        { freq: NOTE_FREQ.E5, delay: 0.11, dur: 0.14 },
+        { freq: NOTE_FREQ.G5, delay: 0.22, dur: 0.16 },
+        { freq: NOTE_FREQ.C6, delay: 0.34, dur: 0.42 }
+      ];
+      notes.forEach(n => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(n.freq, now + n.delay);
+        gain.gain.setValueAtTime(0.001, now + n.delay);
+        gain.gain.linearRampToValueAtTime(0.14, now + n.delay + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + n.delay + n.dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + n.delay);
+        osc.stop(now + n.delay + n.dur + 0.03);
+      });
     }
   };
 
   btnMute.addEventListener('click', () => SoundFX.toggleMute());
 
   // ---------------------------------------------------------------------------
-  // WebGLRenderer & 씬 초기화
+  // WebGLRenderer & 씬 초기화 (눈부심 완화 겨울 오후 톤)
   // ---------------------------------------------------------------------------
   let renderer;
   try {
@@ -362,16 +430,16 @@
   const game = new SnowbattleGame();
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xd8ebfa);
-  scene.fog = new THREE.Fog(0xd8ebfa, 42, 88);
+  scene.background = new THREE.Color(0xacc4da);
+  scene.fog = new THREE.Fog(0xacc4da, 42, 88);
 
   const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.5, 150);
 
-  const hemiLight = new THREE.HemisphereLight(0xf6fbff, 0xc7b8c4, 0.84);
+  const hemiLight = new THREE.HemisphereLight(0xe4effa, 0x9aa8b8, 0.62);
   hemiLight.position.set(0, 28, 0);
   scene.add(hemiLight);
 
-  const dirLight = new THREE.DirectionalLight(0xfff6e6, 0.88);
+  const dirLight = new THREE.DirectionalLight(0xfff1dc, 0.66);
   dirLight.position.set(14, 26, 16);
   dirLight.castShadow = true;
   dirLight.shadow.mapSize.width = 1024;
@@ -395,6 +463,10 @@
   let shakeIntensity = 0;
   let vignetteTimeoutId = null;
 
+  // 승리 세러머니 상태
+  let ceremonyActive = false;
+  let ceremonyTimeoutId = null;
+
   function triggerCameraShake(intensity, duration) {
     if (intensity >= shakeIntensity || shakeTimer <= 0) {
       shakeIntensity = intensity;
@@ -403,7 +475,7 @@
     }
   }
 
-  function triggerAllyHitFeedback() {
+  function triggerAllyHitFeedback(isKo) {
     damageVignetteEl.classList.add('active');
     if (vignetteTimeoutId !== null) {
       clearTimeout(vignetteTimeoutId);
@@ -413,9 +485,7 @@
       vignetteTimeoutId = null;
     }, 250);
 
-    if (navigator.vibrate) {
-      try { navigator.vibrate(25); } catch (_) {}
-    }
+    vibrateSafe(isKo ? [80, 30, 100] : [40, 25, 65]);
   }
 
   function updateCameraLayout() {
@@ -445,7 +515,7 @@
   window.addEventListener('resize', updateCameraLayout);
 
   // ---------------------------------------------------------------------------
-  // 맵 구성: 서울관광고등학교 오르막길 캠퍼스 (사랑관·교문·테라스 화단·가로수·가로등·보도블록)
+  // 맵 구성: 서울관광고등학교 오르막길 캠퍼스 (차분한 스노우 톤 적용)
   // ---------------------------------------------------------------------------
   let groundMesh = null;
   const snowmanVisuals = new Map();
@@ -479,41 +549,76 @@
     return sprite;
   }
 
+  function createSpeechBubbleSprite(text) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.roundRect(18, 12, 220, 78, 28);
+    ctx.fill();
+
+    // 말풍선 꼬리
+    ctx.beginPath();
+    ctx.moveTo(114, 88);
+    ctx.lineTo(128, 114);
+    ctx.lineTo(142, 88);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#e05252';
+    ctx.beginPath();
+    ctx.roundRect(18, 12, 220, 78, 28);
+    ctx.stroke();
+
+    ctx.fillStyle = '#c53030';
+    ctx.font = '900 38px "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 128, 52);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.needsUpdate = true;
+    const mat = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false });
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.set(2.1, 1.05, 1);
+    return sprite;
+  }
+
   function buildMainSchoolBuilding(x, z) {
     const group = new THREE.Group();
     const baseY = getGroundY(x, z);
 
-    const wallMat = new THREE.MeshLambertMaterial({ color: 0xf5ecd8 }); // 파스텔 크림톤
+    const wallMat = new THREE.MeshLambertMaterial({ color: 0xf5ecd8 });
     const trimMat = new THREE.MeshLambertMaterial({ color: 0xdccbb0 });
-    const roofSnowMat = new THREE.MeshLambertMaterial({ color: 0xf7fbff });
-    const windowMat = new THREE.MeshLambertMaterial({ color: 0x7cb2dc });
-    const frameMat = new THREE.MeshLambertMaterial({ color: 0x56697d });
-    const canopyMat = new THREE.MeshLambertMaterial({ color: 0xc96f5b });
+    const roofSnowMat = new THREE.MeshLambertMaterial({ color: 0xdbe6f0 });
+    const windowMat = new THREE.MeshLambertMaterial({ color: 0x6fa4cf });
+    const frameMat = new THREE.MeshLambertMaterial({ color: 0x4f6175 });
+    const canopyMat = new THREE.MeshLambertMaterial({ color: 0xc26956 });
 
-    // 본관 몸체 (3층 규모 복셀 건물)
     const body = new THREE.Mesh(new THREE.BoxGeometry(10.2, 6.2, 4.4), wallMat);
     body.position.y = 3.1;
     body.castShadow = true;
     body.receiveShadow = true;
     group.add(body);
 
-    // 층간 몰딩 장식
     [2.1, 4.2, 6.0].forEach(hy => {
       const band = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.24, 4.65), trimMat);
       band.position.y = hy;
       group.add(band);
     });
 
-    // 옥상 눈 덮인 지붕
     const roofSnow = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.36, 4.8), roofSnowMat);
     roofSnow.position.y = 6.38;
     roofSnow.receiveShadow = true;
     group.add(roofSnow);
 
-    // 창문 배열 (3층 x 5열)
     for (let floor = 0; floor < 3; floor++) {
       for (let col = -2; col <= 2; col++) {
-        if (floor === 0 && col === 0) continue; // 1층 중앙은 현관
+        if (floor === 0 && col === 0) continue;
         const wx = col * 1.85;
         const wy = 1.15 + floor * 2.0;
 
@@ -527,7 +632,6 @@
       }
     }
 
-    // 1층 현관 캐노피 & 출입문
     const door = new THREE.Mesh(new THREE.BoxGeometry(1.65, 1.75, 0.18), frameMat);
     door.position.set(0, 0.88, 2.23);
     group.add(door);
@@ -541,7 +645,6 @@
     canopySnow.position.set(0, 2.1, 2.75);
     group.add(canopySnow);
 
-    // 3D Sprite 간판: '사랑관 · 서울관광고'
     const signSprite = createSignSprite('사랑관 · 서울관광고', '#244163', '#ffffff');
     signSprite.position.set(0, 7.65, 1.8);
     group.add(signSprite);
@@ -554,10 +657,10 @@
   function buildTerraceFlowerbed(x, z, ry) {
     const group = new THREE.Group();
     const baseY = getGroundY(x, z);
-    const stoneMat = new THREE.MeshLambertMaterial({ color: 0xe2d4c2 });
-    const soilMat = new THREE.MeshLambertMaterial({ color: 0x7b5c49 });
-    const bushMat = new THREE.MeshLambertMaterial({ color: 0x5f967d });
-    const snowMat = new THREE.MeshLambertMaterial({ color: 0xf6fbff });
+    const stoneMat = new THREE.MeshLambertMaterial({ color: 0xd9cbb8 });
+    const soilMat = new THREE.MeshLambertMaterial({ color: 0x735644 });
+    const bushMat = new THREE.MeshLambertMaterial({ color: 0x568b72 });
+    const snowMat = new THREE.MeshLambertMaterial({ color: 0xdbe6f0 });
 
     const wall = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.62, 1.15), stoneMat);
     wall.position.y = 0.31;
@@ -589,7 +692,7 @@
     const group = new THREE.Group();
     const baseY = getGroundY(x, z);
     const poleMat = new THREE.MeshLambertMaterial({ color: 0x3b4d63 });
-    const glowMat = new THREE.MeshBasicMaterial({ color: 0xfff3c4 });
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0xffe9a8 });
 
     const base = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.24, 0.42), poleMat);
     base.position.y = 0.12;
@@ -624,15 +727,16 @@
     }
     groundGeo.computeVertexNormals();
 
-    const groundMat = new THREE.MeshLambertMaterial({ color: 0xf1f7fd });
+    // 차분한 스노우 톤 지면
+    const groundMat = new THREE.MeshLambertMaterial({ color: 0xdbe6f0 });
     groundMesh = new THREE.Mesh(groundGeo, groundMat);
     groundMesh.receiveShadow = true;
     scene.add(groundMesh);
 
-    // 경사진 보도블록 오르막길 (붉은 벽돌 + 연석)
-    const brickPalette = [0xc96f5b, 0xd47d68, 0xbf6552, 0xd88e79];
+    // 경사진 보도블록 오르막길
+    const brickPalette = [0xc26854, 0xcc7662, 0xb85f4d, 0xd18672];
     const brickMats = brickPalette.map(c => new THREE.MeshLambertMaterial({ color: c }));
-    const curbMat = new THREE.MeshLambertMaterial({ color: 0xe6d7cf });
+    const curbMat = new THREE.MeshLambertMaterial({ color: 0xd9ccc4 });
 
     const roadGroup = new THREE.Group();
     const steps = 28;
@@ -672,7 +776,7 @@
     scene.add(roadGroup);
 
     // 중앙 경계선 점선
-    const lineMat = new THREE.MeshLambertMaterial({ color: 0xb7d4ec });
+    const lineMat = new THREE.MeshLambertMaterial({ color: 0x9bb8d3 });
     for (let k = -9.2; k <= 9.2; k += 1.3) {
       const lx = k * Math.SQRT1_2;
       const lz = -k * Math.SQRT1_2;
@@ -683,25 +787,19 @@
       scene.add(dash);
     }
 
-    // 서울관광고 사랑관 본관 건물 (상단 오르막 정상)
     buildMainSchoolBuilding(-13.8, -13.6);
-
-    // 상단 후문 교문 기둥 & 하단 정문 교문 기둥
     buildGatePillars(-10.4, -10.1, true);
     buildGatePillars(10.8, 10.4, false);
 
-    // 테라스 화단 (캠퍼스 경사로 양측)
     buildTerraceFlowerbed(-12.2, -1.6, Math.PI / 4);
     buildTerraceFlowerbed(-1.4, -12.4, Math.PI / 4);
     buildTerraceFlowerbed(11.6, -2.0, Math.PI / 4);
 
-    // 경사로 가로등
     buildStreetLamp(-9.6, -5.8);
     buildStreetLamp(-5.6, -9.8);
     buildStreetLamp(6.0, 9.6);
     buildStreetLamp(9.8, 5.6);
 
-    // 가로수 & 소나무
     buildPineTree(-13.0, -5.5, 1.15);
     buildPineTree(-12.8, 3.6, 1.05);
     buildPineTree(-5.8, -13.0, 1.12);
@@ -711,7 +809,6 @@
     buildPineTree(-5.2, 12.0, 0.95);
     buildPineTree(5.4, 12.2, 1.05);
 
-    // 게임 내 엄폐물 (담장 / 중앙 바리케이드 / 눈사람)
     game.obstacles.forEach(obs => {
       if (obs.type === 'snowman') {
         snowmanVisuals.set(obs.id, buildSnowmanMesh(obs));
@@ -725,9 +822,9 @@
 
   function buildGatePillars(x, z, withBanner) {
     const group = new THREE.Group();
-    const brickMat = new THREE.MeshLambertMaterial({ color: 0xb85c49 });
-    const stoneMat = new THREE.MeshLambertMaterial({ color: 0xe9dec9 });
-    const capMat = new THREE.MeshLambertMaterial({ color: 0xf4f8fc });
+    const brickMat = new THREE.MeshLambertMaterial({ color: 0xb05644 });
+    const stoneMat = new THREE.MeshLambertMaterial({ color: 0xdfd3be });
+    const capMat = new THREE.MeshLambertMaterial({ color: 0xdbe6f0 });
     const signMat = new THREE.MeshLambertMaterial({ color: 0x264366 });
 
     [-2.5, 2.5].forEach(offset => {
@@ -769,14 +866,14 @@
 
     const trunk = new THREE.Mesh(
       new THREE.BoxGeometry(0.45, 1.1, 0.45),
-      new THREE.MeshLambertMaterial({ color: 0x8b674f })
+      new THREE.MeshLambertMaterial({ color: 0x805f48 })
     );
     trunk.position.y = 0.55;
     trunk.castShadow = true;
     group.add(trunk);
 
-    const leafMat = new THREE.MeshLambertMaterial({ color: 0x6ba088 });
-    const snowMat = new THREE.MeshLambertMaterial({ color: 0xf4f9ff });
+    const leafMat = new THREE.MeshLambertMaterial({ color: 0x5c8f78 });
+    const snowMat = new THREE.MeshLambertMaterial({ color: 0xdbe6f0 });
 
     const tiers = [
       { y: 1.5, w: 1.9, h: 1.0 },
@@ -806,8 +903,8 @@
     const snowHeight = 0.26;
     const bodyHeight = fence.height - snowHeight;
 
-    const brickMat = new THREE.MeshLambertMaterial({ color: 0xc46957 });
-    const mortarMat = new THREE.MeshLambertMaterial({ color: 0xdca596 });
+    const brickMat = new THREE.MeshLambertMaterial({ color: 0xbc6352 });
+    const mortarMat = new THREE.MeshLambertMaterial({ color: 0xd19b8c });
 
     const body = new THREE.Mesh(
       new THREE.BoxGeometry(fence.width, bodyHeight, fence.depth),
@@ -830,7 +927,7 @@
 
     const snowCap = new THREE.Mesh(
       new THREE.BoxGeometry(fence.width + 0.12, snowHeight, fence.depth + 0.14),
-      new THREE.MeshLambertMaterial({ color: 0xf7fbff })
+      new THREE.MeshLambertMaterial({ color: 0xe4ecf4 })
     );
     snowCap.position.y = bodyHeight + snowHeight * 0.5;
     snowCap.castShadow = true;
@@ -842,17 +939,14 @@
     scene.add(group);
   }
 
-  /**
-   * 중앙 경계선 주변 중간 엄폐물 (교문 화단 바리케이드 / 눈더미 바리케이드)
-   */
   function buildBarricadeMesh(obs) {
     const group = new THREE.Group();
     const baseY = getGroundY(obs.x, obs.z);
-    const snowMat = new THREE.MeshLambertMaterial({ color: 0xf6fbff });
+    const snowMat = new THREE.MeshLambertMaterial({ color: 0xe4ecf4 });
 
     if (obs.style === 'flowerbed') {
-      const stoneMat = new THREE.MeshLambertMaterial({ color: 0xdecbb5 });
-      const bushMat = new THREE.MeshLambertMaterial({ color: 0x5c967a });
+      const stoneMat = new THREE.MeshLambertMaterial({ color: 0xd4c2ac });
+      const bushMat = new THREE.MeshLambertMaterial({ color: 0x52886e });
 
       const planter = new THREE.Mesh(
         new THREE.BoxGeometry(obs.width, 0.72, obs.depth),
@@ -879,7 +973,7 @@
       cap.castShadow = true;
       group.add(cap);
     } else {
-      const iceMat = new THREE.MeshLambertMaterial({ color: 0xdfeffc });
+      const iceMat = new THREE.MeshLambertMaterial({ color: 0xcfdceb });
 
       const lower = new THREE.Mesh(
         new THREE.BoxGeometry(obs.width, 0.78, obs.depth),
@@ -905,15 +999,12 @@
     scene.add(group);
   }
 
-  /**
-   * 눈사람 엄폐물 + 머리 위 체력 점 3개 (중립/아군/적군)
-   */
   function buildSnowmanMesh(obs) {
     const root = new THREE.Group();
     const baseY = getGroundY(obs.x, obs.z);
 
     const bodyGroup = new THREE.Group();
-    const snowMat = new THREE.MeshLambertMaterial({ color: 0xf9fcff });
+    const snowMat = new THREE.MeshLambertMaterial({ color: 0xe4ecf4 });
     const coalMat = new THREE.MeshLambertMaterial({ color: 0x2d3748 });
     const carrotMat = new THREE.MeshLambertMaterial({ color: 0xf28c38 });
     const accentColor = obs.team === 'ally'
@@ -962,7 +1053,7 @@
     for (let i = 0; i < CONFIG.SNOWMAN_MAX_HP; i++) {
       const dot = new THREE.Mesh(
         new THREE.SphereGeometry(0.095, 10, 10),
-        new THREE.MeshBasicMaterial({ color: 0xa7dcff })
+        new THREE.MeshBasicMaterial({ color: 0x8cccf5 })
       );
       dot.position.x = (i - 1) * 0.24;
       hpGroup.add(dot);
@@ -999,41 +1090,41 @@
       v.hpGroup.lookAt(camera.position);
       for (let h = 0; h < v.hpDots.length; h++) {
         const aliveDot = h < obs.hp;
-        v.hpDots[h].material.color.setHex(aliveDot ? 0xa7dcff : 0x8da0b3);
+        v.hpDots[h].material.color.setHex(aliveDot ? 0x8cccf5 : 0x7a8fa3);
         v.hpDots[h].scale.setScalar(aliveDot ? 1.0 : 0.52);
       }
     }
   }
 
   // ---------------------------------------------------------------------------
-  // 내리는 복셀 눈송이 배경 (46개, 저부하)
+  // 은은하게 내리는 복셀 눈송이 배경 (75개, 부드러운 속도와 흔들림)
   // ---------------------------------------------------------------------------
   const snowflakes = [];
   function buildSnowflakes() {
-    const flakeGeo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
+    const flakeGeo = new THREE.BoxGeometry(0.12, 0.12, 0.12);
     const flakeMat = new THREE.MeshBasicMaterial({
-      color: 0xf7fbff,
+      color: 0xe4ecf4,
       transparent: true,
-      opacity: 0.85
+      opacity: 0.68
     });
 
-    const count = 46;
+    const count = 75;
     for (let i = 0; i < count; i++) {
       const mesh = new THREE.Mesh(flakeGeo, flakeMat);
-      const x = (Math.random() - 0.5) * 28;
-      const y = 1 + Math.random() * 17;
-      const z = (Math.random() - 0.5) * 28;
+      const x = (Math.random() - 0.5) * 32;
+      const y = 0.5 + Math.random() * 18;
+      const z = (Math.random() - 0.5) * 32;
       mesh.position.set(x, y, z);
-      const s = 0.7 + Math.random() * 0.75;
+      const s = 0.55 + Math.random() * 0.65;
       mesh.scale.setScalar(s);
       scene.add(mesh);
       snowflakes.push({
         mesh,
         baseX: x,
         baseZ: z,
-        speedY: 1.15 + Math.random() * 1.15,
-        swayAmp: 0.35 + Math.random() * 0.45,
-        swayFreq: 0.8 + Math.random() * 0.9,
+        speedY: 0.55 + Math.random() * 0.65,
+        swayAmp: 0.25 + Math.random() * 0.35,
+        swayFreq: 0.5 + Math.random() * 0.55,
         phase: Math.random() * Math.PI * 2
       });
     }
@@ -1044,11 +1135,11 @@
       const f = snowflakes[i];
       f.mesh.position.y -= f.speedY * dt;
       f.mesh.position.x = f.baseX + Math.sin(nowSec * f.swayFreq + f.phase) * f.swayAmp;
-      f.mesh.position.z = f.baseZ + Math.cos(nowSec * f.swayFreq * 0.8 + f.phase) * f.swayAmp * 0.6;
-      f.mesh.rotation.y += 1.2 * dt;
+      f.mesh.position.z = f.baseZ + Math.cos(nowSec * f.swayFreq * 0.75 + f.phase) * f.swayAmp * 0.65;
+      f.mesh.rotation.y += 0.65 * dt;
 
       if (f.mesh.position.y < -1.0) {
-        f.mesh.position.y = 17.5 + Math.random() * 2.0;
+        f.mesh.position.y = 17.5 + Math.random() * 2.5;
       }
     }
   }
@@ -1057,11 +1148,11 @@
   buildSnowflakes();
 
   // ---------------------------------------------------------------------------
-  // 복셀 학생 캐릭터 메시 생성 및 동기화
+  // 복셀 학생 캐릭터 메시 생성 및 동기화 (승리 말풍선 포함)
   // ---------------------------------------------------------------------------
   const charVisuals = new Map();
 
-  function createCharacterVisual(ch) {
+  function createCharacterVisual(ch, charIndex) {
     const root = new THREE.Group();
 
     const teamColor = ch.team === 'ally' ? 0xf25c5c : 0x4397e8;
@@ -1071,7 +1162,7 @@
     const ringMat = new THREE.MeshBasicMaterial({
       color: ringColor,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.75,
       side: THREE.DoubleSide
     });
     const ring = new THREE.Mesh(ringGeo, ringMat);
@@ -1156,9 +1247,10 @@
     rightArm.castShadow = true;
     rightArmPivot.add(rightArm);
 
+    const handBallMat = new THREE.MeshLambertMaterial({ color: 0xe4ecf4 });
     const handBall = new THREE.Mesh(
       new THREE.SphereGeometry(0.18, 10, 10),
-      new THREE.MeshLambertMaterial({ color: 0xffffff })
+      handBallMat
     );
     handBall.position.set(0, -0.48, 0.12);
     handBall.visible = false;
@@ -1167,7 +1259,7 @@
 
     const stunSnow = new THREE.Mesh(
       new THREE.BoxGeometry(0.76, 0.22, 0.62),
-      new THREE.MeshLambertMaterial({ color: 0xffffff })
+      new THREE.MeshLambertMaterial({ color: 0xe4ecf4 })
     );
     stunSnow.position.set(0, 1.88, 0);
     stunSnow.visible = false;
@@ -1187,6 +1279,15 @@
     }
     root.add(hpGroup);
 
+    // 승리 세러머니 말풍선 ("이겼다!")
+    let cheerBubble = null;
+    if (ch.team === 'ally') {
+      cheerBubble = createSpeechBubbleSprite('이겼다!');
+      cheerBubble.position.set(0, 3.05, 0);
+      cheerBubble.visible = false;
+      root.add(cheerBubble);
+    }
+
     scene.add(root);
 
     return {
@@ -1194,23 +1295,27 @@
       bodyPivot,
       ring,
       ringMat,
+      ringColor,
       leftLeg,
       rightLeg,
       leftArmPivot,
       rightArmPivot,
       handBall,
+      handBallMat,
       stunSnow,
       hpGroup,
       hpDots,
-      teamColor
+      cheerBubble,
+      teamColor,
+      charIndex
     };
   }
 
   function initCharacterVisuals() {
     charVisuals.forEach(v => scene.remove(v.root));
     charVisuals.clear();
-    game.characters.forEach(ch => {
-      charVisuals.set(ch.id, createCharacterVisual(ch));
+    game.characters.forEach((ch, idx) => {
+      charVisuals.set(ch.id, createCharacterVisual(ch, idx));
     });
   }
   initCharacterVisuals();
@@ -1221,7 +1326,7 @@
   const ARC_DOT_COUNT = 30;
   const arcDots = [];
   const arcGroup = new THREE.Group();
-  const arcClearMat = new THREE.MeshBasicMaterial({ color: 0xff5a5a });
+  const arcClearMat = new THREE.MeshBasicMaterial({ color: 0xff4747 });
   const arcBlockedMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
 
   for (let i = 0; i < ARC_DOT_COUNT; i++) {
@@ -1236,9 +1341,9 @@
   const outerRingGeo = new THREE.RingGeometry(0.55, 0.78, 28);
   outerRingGeo.rotateX(-Math.PI / 2);
   const outerRingMat = new THREE.MeshBasicMaterial({
-    color: 0xff4d4d,
+    color: 0xff4242,
     transparent: true,
-    opacity: 0.9,
+    opacity: 0.92,
     side: THREE.DoubleSide
   });
   const outerRing = new THREE.Mesh(outerRingGeo, outerRingMat);
@@ -1247,7 +1352,7 @@
   const innerDotGeo = new THREE.CircleGeometry(0.22, 18);
   innerDotGeo.rotateX(-Math.PI / 2);
   const innerDotMat = new THREE.MeshBasicMaterial({
-    color: 0xffffff,
+    color: 0xf0f6fc,
     transparent: true,
     opacity: 0.95,
     side: THREE.DoubleSide
@@ -1260,19 +1365,56 @@
   scene.add(landingMarker);
 
   // ---------------------------------------------------------------------------
-  // 눈덩이 & 지면 그림자 관리
+  // 눈덩이 & 지면 그림자 + 비행 눈가루 잔상 관리
   // ---------------------------------------------------------------------------
   const snowballMeshes = new Map();
   const snowballGeo = new THREE.SphereGeometry(CONFIG.SNOWBALL_RADIUS, 12, 12);
-  const snowballMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  const snowballMat = new THREE.MeshLambertMaterial({ color: 0xe4ecf4 });
   const shadowDiscGeo = new THREE.CircleGeometry(0.24, 14);
   shadowDiscGeo.rotateX(-Math.PI / 2);
   const shadowDiscMat = new THREE.MeshBasicMaterial({
-    color: 0x3d5b7a,
+    color: 0x354f6b,
     transparent: true,
-    opacity: 0.32,
+    opacity: 0.34,
     depthWrite: false
   });
+
+  const trailParticles = [];
+  const trailGeo = new THREE.BoxGeometry(0.1, 0.1, 0.1);
+  const trailMat = new THREE.MeshBasicMaterial({
+    color: 0xe4ecf4,
+    transparent: true,
+    opacity: 0.72
+  });
+
+  function spawnSnowTrail(x, y, z) {
+    const mesh = new THREE.Mesh(trailGeo, trailMat);
+    mesh.position.set(
+      x + (Math.random() - 0.5) * 0.14,
+      y + (Math.random() - 0.5) * 0.14,
+      z + (Math.random() - 0.5) * 0.14
+    );
+    scene.add(mesh);
+    trailParticles.push({
+      mesh,
+      life: 0.22,
+      maxLife: 0.22
+    });
+  }
+
+  function updateSnowTrails(dt) {
+    for (let i = trailParticles.length - 1; i >= 0; i--) {
+      const t = trailParticles[i];
+      t.life -= dt;
+      if (t.life <= 0) {
+        scene.remove(t.mesh);
+        trailParticles.splice(i, 1);
+        continue;
+      }
+      t.mesh.position.y -= 0.45 * dt;
+      t.mesh.scale.setScalar(Math.max(0.08, t.life / t.maxLife));
+    }
+  }
 
   function syncSnowballs() {
     const activeIds = new Set();
@@ -1287,7 +1429,7 @@
         const shadow = new THREE.Mesh(shadowDiscGeo, shadowDiscMat);
         scene.add(mesh);
         scene.add(shadow);
-        entry = { mesh, shadow };
+        entry = { mesh, shadow, trailTick: 0 };
         snowballMeshes.set(b.id, entry);
       }
 
@@ -1297,6 +1439,11 @@
       entry.shadow.position.set(b.x, gy + 0.05, b.z);
       const s = Math.max(0.45, 1.0 - heightAboveGround * 0.11);
       entry.shadow.scale.set(s, s, s);
+
+      entry.trailTick += 1;
+      if (entry.trailTick % 2 === 0) {
+        spawnSnowTrail(b.x, b.y, b.z);
+      }
     }
 
     snowballMeshes.forEach((entry, id) => {
@@ -1309,31 +1456,33 @@
   }
 
   // ---------------------------------------------------------------------------
-  // 눈 파편 파티클 시스템
+  // 눈 파편 파티클 & 승리 꽃가루(Confetti) 시스템
   // ---------------------------------------------------------------------------
   const particles = [];
   const particleGeo = new THREE.BoxGeometry(0.16, 0.16, 0.16);
   const particleMats = [
-    new THREE.MeshLambertMaterial({ color: 0xffffff }),
-    new THREE.MeshLambertMaterial({ color: 0xdff2ff }),
-    new THREE.MeshLambertMaterial({ color: 0xc2e2fa })
+    new THREE.MeshLambertMaterial({ color: 0xe4ecf4 }),
+    new THREE.MeshLambertMaterial({ color: 0xdbe6f0 }),
+    new THREE.MeshLambertMaterial({ color: 0xcfdceb })
   ];
+  const sparkleMat = new THREE.MeshBasicMaterial({ color: 0xffe478 });
 
-  function spawnSnowBurst(x, y, z, count, power) {
+  function spawnSnowBurst(x, y, z, count, power, isSparkle) {
     for (let i = 0; i < count; i++) {
-      const mesh = new THREE.Mesh(particleGeo, particleMats[i % particleMats.length]);
+      const mat = isSparkle ? sparkleMat : particleMats[i % particleMats.length];
+      const mesh = new THREE.Mesh(particleGeo, mat);
       mesh.position.set(x, y, z);
       const angle = Math.random() * Math.PI * 2;
-      const spd = (0.4 + Math.random() * 0.8) * power;
-      const vy = (0.5 + Math.random() * 0.9) * power;
+      const spd = (0.4 + Math.random() * 0.85) * power;
+      const vy = (0.5 + Math.random() * 0.95) * power;
       scene.add(mesh);
       particles.push({
         mesh,
         vx: Math.cos(angle) * spd,
         vy,
         vz: Math.sin(angle) * spd,
-        life: 0.42 + Math.random() * 0.32,
-        maxLife: 0.74
+        life: (isSparkle ? 0.28 : 0.44) + Math.random() * 0.3,
+        maxLife: isSparkle ? 0.58 : 0.74
       });
     }
   }
@@ -1356,6 +1505,50 @@
 
       const scale = Math.max(0.1, p.life / p.maxLife);
       p.mesh.scale.setScalar(scale);
+    }
+  }
+
+  const confettiList = [];
+  const confettiGeo = new THREE.BoxGeometry(0.24, 0.04, 0.15);
+  const confettiColors = [0xff5e6c, 0xffd166, 0x4ecdc4, 0x5c9ce6, 0xff8fab, 0xb388eb];
+  const confettiMats = confettiColors.map(c => new THREE.MeshBasicMaterial({ color: c }));
+
+  function spawnConfettiBurst(count) {
+    for (let i = 0; i < count; i++) {
+      const mesh = new THREE.Mesh(confettiGeo, confettiMats[i % confettiMats.length]);
+      const x = (Math.random() - 0.5) * 18;
+      const y = 7 + Math.random() * 7;
+      const z = (Math.random() - 0.5) * 18;
+      mesh.position.set(x, y, z);
+      scene.add(mesh);
+      confettiList.push({
+        mesh,
+        vx: (Math.random() - 0.5) * 2.2,
+        vy: -(1.8 + Math.random() * 2.2),
+        vz: (Math.random() - 0.5) * 2.2,
+        rx: (Math.random() - 0.5) * 9,
+        ry: (Math.random() - 0.5) * 9,
+        rz: (Math.random() - 0.5) * 9,
+        life: 2.2 + Math.random() * 1.1
+      });
+    }
+  }
+
+  function updateConfetti(dt) {
+    for (let i = confettiList.length - 1; i >= 0; i--) {
+      const c = confettiList[i];
+      c.life -= dt;
+      if (c.life <= 0) {
+        scene.remove(c.mesh);
+        confettiList.splice(i, 1);
+        continue;
+      }
+      c.mesh.position.x += c.vx * dt;
+      c.mesh.position.y += c.vy * dt;
+      c.mesh.position.z += c.vz * dt;
+      c.mesh.rotation.x += c.rx * dt;
+      c.mesh.rotation.y += c.ry * dt;
+      c.mesh.rotation.z += c.rz * dt;
     }
   }
 
@@ -1483,393 +1676,520 @@
   window.addEventListener('contextmenu', e => e.preventDefault());
 
   // ---------------------------------------------------------------------------
-  // HUD & 5단계 결과 오버레이 동기화 (동적 pip 1~5, 승리 시에만 다음 단계)
+  // HUD & 5단계 결과 오버레이 동기화 (학과명 표시 + 승리 세러머니)
   // ---------------------------------------------------------------------------
-  let lastResultAction = 'next'; // 'next' | 'retry' | 'restart'
+  let lastResultAction = 'next';
   let renderedPipCount = -1;
 
   function formatTime(sec) {
     const s = Math.max(0, Math.ceil(sec));
     const m = Math.floor(s / 60);
     const r = s % 60;
-    return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+    return `${m}:${r < 10 ? '0' : ''}${r}`;
   }
 
-  function formatScore(num) {
-    return Number(num || 0).toLocaleString('ko-KR') + '점';
-  }
-
-  function ensureHudPips(teamSize) {
-    if (renderedPipCount === teamSize) return;
-    renderedPipCount = teamSize;
-
-    [
-      { container: enemyPipsEl, countEl: enemyCountEl, cls: 'enemy' },
-      { container: allyPipsEl, countEl: allyCountEl, cls: 'ally' }
-    ].forEach(({ container: wrap, countEl, cls }) => {
-      wrap.querySelectorAll('.pip').forEach(el => el.remove());
-      for (let i = 0; i < teamSize; i++) {
+  function renderPips(containerEl, total, alive, teamClass) {
+    if (!containerEl) return;
+    if (containerEl.childElementCount !== total) {
+      containerEl.innerHTML = '';
+      for (let i = 0; i < total; i++) {
         const pip = document.createElement('span');
-        pip.className = 'pip ' + cls + ' alive';
-        wrap.insertBefore(pip, countEl);
+        pip.className = `pip ${teamClass}`;
+        containerEl.appendChild(pip);
       }
-    });
+    }
+    const pips = containerEl.children;
+    for (let i = 0; i < pips.length; i++) {
+      pips[i].classList.toggle('lost', i >= alive);
+    }
   }
 
   function updateHUD() {
-    const stageCfg = game.getStageConfig();
-    ensureHudPips(stageCfg.teamSize);
+    const allyDept = getAllyDept();
+    const enemyDept = getEnemyDept(game.round || 1);
 
-    const aliveEnemies = game.getAliveCount('enemy');
-    const aliveAllies = game.getAliveCount('ally');
-
-    enemyCountEl.textContent = String(aliveEnemies);
-    allyCountEl.textContent = String(aliveAllies);
-
-    const enemyPips = enemyPipsEl.querySelectorAll('.pip');
-    enemyPips.forEach((pip, idx) => {
-      pip.classList.toggle('alive', idx < aliveEnemies);
-      pip.classList.toggle('ko', idx >= aliveEnemies);
-    });
-
-    const allyPips = allyPipsEl.querySelectorAll('.pip');
-    allyPips.forEach((pip, idx) => {
-      pip.classList.toggle('alive', idx < aliveAllies);
-      pip.classList.toggle('ko', idx >= aliveAllies);
-    });
-
-    const timeStr = formatTime(game.timeLeft);
-    const urgentClass = game.timeLeft <= 10 && game.phase === 'playing' ? ' class="timer-urgent"' : '';
-    hudMetaEl.innerHTML =
-      game.round + '/' + game.maxRounds + ' 단계 · <span' + urgentClass + '>' + timeStr + '</span> · ' + formatScore(game.score);
-
-    const aiCount = stageCfg.teamSize - stageCfg.manualAllies;
-    const aiLabel = aiCount > 0 ? ' (AI ' + aiCount + '명 지원)' : '';
-    roundScoreEl.innerHTML =
-      '<span class="stage-tag">' + stageCfg.teamSize + ' vs ' + stageCfg.teamSize + '</span>' + aiLabel;
-  }
-
-  function showResultOverlay(ev) {
-    const bestScore = ev.result === 'victory' ? saveBestScore(ev.score) : Math.max(loadBestScore(), ev.score);
-
-    statRoundScore.textContent = ev.round + '단계 (' + ev.teamSize + ' vs ' + ev.teamSize + ')';
-    statTime.textContent = formatTime(ev.timeLeft);
-    statTotalLabel.textContent = ev.isFinalClear ? '최종 총점' : '현재 총점';
-    statTotalScore.textContent = formatScore(ev.score);
-    statBestScore.textContent = formatScore(bestScore);
-
-    if (ev.roundBonus) {
-      const b = ev.roundBonus;
-      bonusBreakdownEl.textContent =
-        '단계 승리 +' + b.winBonus + ' · 남은 시간(' + b.remainSec + '초) +' + b.timeBonus +
-        ' · 생존 아군(' + b.aliveAllies + '명) +' + b.allyBonus;
-      bonusBreakdownEl.classList.remove('hidden');
-    } else {
-      bonusBreakdownEl.classList.add('hidden');
+    if (enemyTeamLabelEl) {
+      enemyTeamLabelEl.textContent = `${enemyDept.icon} ${enemyDept.name}`;
+    }
+    if (allyTeamLabelEl) {
+      allyTeamLabelEl.textContent = `${allyDept.icon} ${allyDept.name}`;
     }
 
-    if (ev.isFinalClear) {
+    const totalPerTeam = game.teamSize || game.round || 1;
+    let allyAlive = 0;
+    let enemyAlive = 0;
+
+    for (let i = 0; i < game.characters.length; i++) {
+      const ch = game.characters[i];
+      if (ch.state === 'ko') continue;
+      if (ch.team === 'ally') allyAlive++;
+      else enemyAlive++;
+    }
+
+    if (renderedPipCount !== totalPerTeam) {
+      renderedPipCount = totalPerTeam;
+    }
+    renderPips(enemyPipsEl, totalPerTeam, enemyAlive, 'enemy');
+    renderPips(allyPipsEl, totalPerTeam, allyAlive, 'ally');
+
+    if (enemyCountEl) enemyCountEl.textContent = `${enemyAlive}/${totalPerTeam}`;
+    if (allyCountEl) allyCountEl.textContent = `${allyAlive}/${totalPerTeam}`;
+
+    const maxRounds = CONFIG.MAX_ROUNDS || 5;
+    const timeText = formatTime(game.timeLeft != null ? game.timeLeft : (CONFIG.ROUND_TIME || 60));
+    if (hudMetaEl) {
+      hudMetaEl.textContent = `${game.round || 1}/${maxRounds}단계 · ${timeText}`;
+    }
+
+    if (roundScoreEl) {
+      const score = Math.round(game.roundScore || 0);
+      roundScoreEl.textContent = `${score.toLocaleString()}점`;
+    }
+  }
+
+  function clearVictoryCeremony() {
+    ceremonyActive = false;
+    if (ceremonyTimeoutId !== null) {
+      clearTimeout(ceremonyTimeoutId);
+      ceremonyTimeoutId = null;
+    }
+    if (victoryBannerEl) {
+      victoryBannerEl.classList.remove('active');
+    }
+    charVisuals.forEach(v => {
+      if (v.cheerBubble) v.cheerBubble.visible = false;
+    });
+  }
+
+  function startVictoryCeremony(summary) {
+    clearVictoryCeremony();
+    ceremonyActive = true;
+
+    const allyDept = getAllyDept();
+    const maxRounds = CONFIG.MAX_ROUNDS || 5;
+    const isFinalWin = (game.round || 1) >= maxRounds;
+
+    if (victoryBannerEl) {
+      victoryBannerEl.textContent = isFinalWin
+        ? `🏆 ${allyDept.icon} ${allyDept.name} 최종 우승!`
+        : `🎉 ${allyDept.icon} ${allyDept.name} ${game.round}단계 승리!`;
+      victoryBannerEl.classList.add('active');
+    }
+
+    SoundFX.playVictoryFanfare();
+    spawnConfettiBurst(56);
+    vibrateSafe([40, 40, 80]);
+
+    ceremonyTimeoutId = setTimeout(() => {
+      ceremonyTimeoutId = null;
+      if (victoryBannerEl) {
+        victoryBannerEl.classList.remove('active');
+      }
+      showResultOverlay(summary);
+    }, 2000);
+  }
+
+  function showResultOverlay(summary) {
+    const won = !!(summary && summary.winner === 'ally');
+    const maxRounds = CONFIG.MAX_ROUNDS || 5;
+    const currentRound = (summary && summary.round) || game.round || 1;
+    const isFinalWin = won && currentRound >= maxRounds;
+
+    const allyDept = getAllyDept();
+    const enemyDept = getEnemyDept(currentRound);
+
+    const roundScore = Math.round((summary && summary.roundScore) != null ? summary.roundScore : (game.roundScore || 0));
+    const totalScore = Math.round((summary && summary.totalScore) != null ? summary.totalScore : (game.totalScore || roundScore));
+    const timeLeft = (summary && summary.timeLeft != null) ? summary.timeLeft : (game.timeLeft || 0);
+    const bestScore = saveBestScore(totalScore);
+
+    if (resultBadge) {
+      resultBadge.textContent = `${currentRound}/${maxRounds}단계 · ${allyDept.name} vs ${enemyDept.name}`;
+    }
+
+    if (isFinalWin) {
+      if (resultIcon) resultIcon.textContent = '🏆';
+      if (resultTitle) resultTitle.textContent = `${allyDept.name} 최종 우승!`;
+      if (resultDesc) resultDesc.textContent = '5단계 오르막길 눈싸움 대전을 모두 제패했습니다!';
+      if (btnResultAction) btnResultAction.textContent = '처음부터 다시 도전';
       lastResultAction = 'restart';
-      resultBadge.textContent = '전 단계 클리어 (5 / 5 단계)';
-      resultIcon.textContent = '🏆';
-      resultTitle.textContent = '서광고 오르막길 제패!';
-      resultTitle.className = 'result-title win';
-      resultDesc.textContent = '5 vs 5 최종 단계까지 모두 승리했습니다!';
-      btnResultAction.textContent = '처음부터 다시 하기';
-    } else if (ev.result === 'victory') {
+    } else if (won) {
+      if (resultIcon) resultIcon.textContent = '🎉';
+      if (resultTitle) resultTitle.textContent = `${currentRound}단계 승리!`;
+      if (resultDesc) resultDesc.textContent = `${enemyDept.name} 팀을 물리쳤습니다. 다음 단계로 진출하세요!`;
+      if (btnResultAction) btnResultAction.textContent = `${currentRound + 1}단계 도전 (${currentRound + 1}vs${currentRound + 1})`;
       lastResultAction = 'next';
-      resultBadge.textContent = ev.round + ' / ' + ev.maxRounds + ' 단계 승리';
-      resultIcon.textContent = '🎉';
-      resultTitle.textContent = ev.round + '단계 승리!';
-      resultTitle.className = 'result-title win';
-      resultDesc.textContent = ev.byTimeOver
-        ? '시간 종료 판정으로 승리했습니다! 다음 단계로 올라갑니다.'
-        : '완벽한 승리입니다! 다음 단계에 도전하세요.';
-      btnResultAction.textContent = '다음 단계 (' + (ev.round + 1) + '단계)';
     } else {
+      if (resultIcon) resultIcon.textContent = '❄️';
+      if (resultTitle) resultTitle.textContent = summary && summary.reason === 'timeout' ? '시간 종료!' : `${currentRound}단계 패배`;
+      if (resultDesc) resultDesc.textContent = `${enemyDept.name} 팀의 눈덩이 공세에 밀렸습니다. 다시 도전해 보세요!`;
+      if (btnResultAction) btnResultAction.textContent = `${currentRound}단계 다시 도전`;
       lastResultAction = 'retry';
-      resultBadge.textContent = ev.round + ' / ' + ev.maxRounds + ' 단계 패배';
-      resultIcon.textContent = '❄️';
-      resultTitle.textContent = ev.round + '단계 패배';
-      resultTitle.className = 'result-title lose';
-      resultDesc.textContent = ev.byTimeOver
-        ? '시간 종료 판정에서 아쉽게 밀렸습니다. 승리해야 다음 단계로 갈 수 있습니다!'
-        : '중앙 엄폐물을 활용해 다시 도전해 보세요!';
-      btnResultAction.textContent = ev.round + '단계 다시 도전';
     }
 
-    resultOverlay.classList.remove('hidden');
+    if (statRoundScore) statRoundScore.textContent = `${roundScore.toLocaleString()}점`;
+    if (statTime) statTime.textContent = formatTime(timeLeft);
+    if (statTotalLabel) statTotalLabel.textContent = isFinalWin ? '최종 누적 점수' : '현재 누적 점수';
+    if (statTotalScore) statTotalScore.textContent = `${totalScore.toLocaleString()}점`;
+    if (statBestScore) statBestScore.textContent = `${bestScore.toLocaleString()}점`;
+
+    if (bonusBreakdownEl) {
+      if (summary && summary.bonusText) {
+        bonusBreakdownEl.textContent = summary.bonusText;
+        bonusBreakdownEl.classList.remove('hidden');
+      } else if (won) {
+        const timeBonus = Math.round((summary && summary.timeBonus) || 0);
+        const surviveBonus = Math.round((summary && summary.surviveBonus) || 0);
+        const parts = [];
+        if (timeBonus > 0) parts.push(`시간 보너스 +${timeBonus.toLocaleString()}`);
+        if (surviveBonus > 0) parts.push(`생존 보너스 +${surviveBonus.toLocaleString()}`);
+        bonusBreakdownEl.textContent = parts.length > 0 ? parts.join(' · ') : '완벽한 팀워크 승리!';
+        bonusBreakdownEl.classList.remove('hidden');
+      } else {
+        bonusBreakdownEl.textContent = '승리해야 다음 단계로 진출할 수 있습니다.';
+        bonusBreakdownEl.classList.remove('hidden');
+      }
+    }
+
+    if (resultOverlay) {
+      resultOverlay.classList.remove('hidden');
+    }
   }
 
-  function clearTransientMeshes() {
-    snowballMeshes.forEach(entry => {
-      scene.remove(entry.mesh);
-      scene.remove(entry.shadow);
+  function startRoundUI(action) {
+    clearVictoryCeremony();
+    activePointerId = null;
+
+    if (startOverlay) startOverlay.classList.add('hidden');
+    if (resultOverlay) resultOverlay.classList.add('hidden');
+
+    if (action === 'next' && typeof game.nextRound === 'function') {
+      game.nextRound();
+    } else if (action === 'retry' && typeof game.retryRound === 'function') {
+      game.retryRound();
+    } else if (typeof game.startNewGame === 'function') {
+      game.startNewGame();
+    } else if (typeof game.startRound === 'function') {
+      game.startRound(1);
+    }
+
+    initCharacterVisuals();
+    updateHUD();
+    SoundFX.unlock();
+    SoundFX.startBgm();
+  }
+
+  if (btnStart) {
+    btnStart.addEventListener('click', () => {
+      startRoundUI('start');
     });
-    snowballMeshes.clear();
-
-    particles.forEach(p => scene.remove(p.mesh));
-    particles.length = 0;
   }
 
-  function startNewMatch() {
-    SoundFX.unlock();
-    SoundFX.startBgm();
-    activePointerId = null;
-    startOverlay.classList.add('hidden');
-    resultOverlay.classList.add('hidden');
-    clearTransientMeshes();
-
-    game.startMatch();
-    initCharacterVisuals();
-    syncSnowmen(performance.now() * 0.001);
-    updateHUD();
+  if (btnResultAction) {
+    btnResultAction.addEventListener('click', () => {
+      startRoundUI(lastResultAction);
+    });
   }
-
-  function handleResultAction() {
-    SoundFX.unlock();
-    SoundFX.startBgm();
-    activePointerId = null;
-    resultOverlay.classList.add('hidden');
-    clearTransientMeshes();
-
-    if (lastResultAction === 'restart') {
-      game.startMatch();
-    } else if (lastResultAction === 'next') {
-      game.startNextRound();
-    } else {
-      game.retryCurrentRound();
-    }
-    initCharacterVisuals();
-    syncSnowmen(performance.now() * 0.001);
-    updateHUD();
-  }
-
-  btnStart.addEventListener('click', startNewMatch);
-  btnResultAction.addEventListener('click', handleResultAction);
 
   // ---------------------------------------------------------------------------
-  // 캐릭터 애니메이션 & 포물선 렌더링 업데이트
+  // 게임 이벤트 처리 (효과음, 파티클, 진동, 카메라 셰이크, 승리 세러머니)
+  // ---------------------------------------------------------------------------
+  function handleGameEvents(events) {
+    if (!Array.isArray(events) || events.length === 0) return;
+
+    for (let i = 0; i < events.length; i++) {
+      const ev = events[i];
+      if (!ev) continue;
+
+      switch (ev.type) {
+        case 'throw': {
+          SoundFX.playThrow(ev.charge != null ? ev.charge : 0.4);
+          break;
+        }
+        case 'groundHit':
+        case 'snowballHitGround': {
+          spawnSnowBurst(ev.x, ev.y, ev.z, 7, 3.2, false);
+          SoundFX.playSnowBreak(true);
+          break;
+        }
+        case 'obstacleHit':
+        case 'fenceHit': {
+          spawnSnowBurst(ev.x, ev.y, ev.z, 10, 3.8, false);
+          SoundFX.playSnowBreak(false);
+          break;
+        }
+        case 'snowmanHit': {
+          spawnSnowBurst(ev.x, ev.y, ev.z, 12, 4.2, false);
+          SoundFX.playSnowBreak(false);
+          break;
+        }
+        case 'snowmanDestroyed': {
+          spawnSnowBurst(ev.x, ev.y, ev.z, 24, 5.6, false);
+          SoundFX.playHeavyCollapse();
+          triggerCameraShake(0.22, 0.22);
+          break;
+        }
+        case 'charHit': {
+          spawnSnowBurst(ev.x, ev.y + 0.9, ev.z, 14, 4.6, false);
+          spawnSnowBurst(ev.x, ev.y + 1.1, ev.z, 6, 3.5, true);
+          SoundFX.playCharHit();
+          if (ev.team === 'ally') {
+            triggerCameraShake(0.24, 0.22);
+            triggerAllyHitFeedback(false);
+          } else {
+            vibrateSafe(25);
+          }
+          break;
+        }
+        case 'charKo': {
+          spawnSnowBurst(ev.x, ev.y + 0.9, ev.z, 22, 5.5, false);
+          spawnSnowBurst(ev.x, ev.y + 1.1, ev.z, 10, 4.2, true);
+          SoundFX.playHeavyCollapse();
+          triggerCameraShake(0.32, 0.28);
+          if (ev.team === 'ally') {
+            triggerAllyHitFeedback(true);
+          } else {
+            vibrateSafe([30, 20, 40]);
+          }
+          break;
+        }
+        case 'roundEnd': {
+          activePointerId = null;
+          const summary = ev.summary || ev;
+          if (summary.winner === 'ally') {
+            startVictoryCeremony(summary);
+          } else {
+            showResultOverlay(summary);
+          }
+          break;
+        }
+        default:
+          break;
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 캐릭터 애니메이션 & 포물선 조준선 동기화
   // ---------------------------------------------------------------------------
   function syncCharacters(nowSec) {
+    const selectedId = game.selectedAllyId;
+
     for (let i = 0; i < game.characters.length; i++) {
       const ch = game.characters[i];
       const v = charVisuals.get(ch.id);
       if (!v) continue;
 
+      const isKo = ch.state === 'ko';
+      const isStunned = ch.state === 'stunned';
+      const isCharging = ch.state === 'charging';
+      const isSelected = ch.id === selectedId;
+      const isCelebrating = ceremonyActive && ch.team === 'ally' && !isKo;
+
       v.root.position.set(ch.x, ch.y, ch.z);
-      v.bodyPivot.rotation.set(0, ch.facing, 0);
+
+      // 발밑 링 강조
+      v.ring.visible = !isKo;
+      if (!isKo) {
+        if (isSelected) {
+          v.ringMat.color.setHex(0xffe066);
+          v.ringMat.opacity = 0.95;
+          const pulse = 1.08 + Math.sin(nowSec * 9) * 0.08;
+          v.ring.scale.setScalar(pulse);
+        } else {
+          v.ringMat.color.setHex(v.ringColor);
+          v.ringMat.opacity = isStunned ? 0.35 : 0.72;
+          v.ring.scale.setScalar(1.0);
+        }
+      }
+
+      // 기본 자세 초기화
       v.bodyPivot.position.set(0, 0, 0);
-      v.stunSnow.visible = false;
+      v.bodyPivot.rotation.set(0, ch.facing != null ? ch.facing : (ch.team === 'ally' ? -Math.PI * 0.75 : Math.PI * 0.25), 0);
+      v.leftLeg.rotation.x = 0;
+      v.rightLeg.rotation.x = 0;
+      v.leftArmPivot.rotation.set(0, 0, 0);
+      v.rightArmPivot.rotation.set(0, 0, 0);
       v.handBall.visible = false;
+      v.stunSnow.visible = isStunned;
 
-      v.hpGroup.visible = ch.state !== 'ko';
-      v.hpGroup.lookAt(camera.position);
-      for (let h = 0; h < v.hpDots.length; h++) {
-        const aliveDot = h < ch.hp;
-        v.hpDots[h].material.color.setHex(aliveDot ? v.teamColor : 0x9aa9b8);
-        v.hpDots[h].scale.setScalar(aliveDot ? 1.0 : 0.55);
+      if (isKo) {
+        v.bodyPivot.rotation.x = -Math.PI * 0.48;
+        v.bodyPivot.position.y = 0.22;
+      } else if (isCelebrating) {
+        // 승리 세러머니 점프 & 만세
+        const phase = nowSec * 8.5 + v.charIndex * 1.1;
+        const hop = Math.abs(Math.sin(phase)) * 0.55;
+        v.bodyPivot.position.y = hop;
+        v.leftArmPivot.rotation.x = -2.65;
+        v.rightArmPivot.rotation.x = -2.65;
+        v.leftArmPivot.rotation.z = -0.25;
+        v.rightArmPivot.rotation.z = 0.25;
+      } else if (isStunned) {
+        v.bodyPivot.rotation.z = Math.sin(nowSec * 28 + v.charIndex) * 0.14;
+      } else {
+        // 이동 보행 애니메이션
+        const speed = Math.hypot(ch.vx || 0, ch.vz || 0);
+        if (speed > 0.25) {
+          const walk = Math.sin(nowSec * 14 + v.charIndex);
+          v.leftLeg.rotation.x = walk * 0.55;
+          v.rightLeg.rotation.x = -walk * 0.55;
+          v.leftArmPivot.rotation.x = -walk * 0.4;
+          v.rightArmPivot.rotation.x = walk * 0.4;
+          v.bodyPivot.position.y = Math.abs(walk) * 0.08;
+        }
+
+        // 차징(투구 준비) 애니메이션
+        if (isCharging) {
+          const ratio = Math.max(0, Math.min(1, ch.chargeRatio != null ? ch.chargeRatio : 0));
+          v.rightArmPivot.rotation.x = -1.65 - ratio * 0.95;
+          v.leftArmPivot.rotation.x = -0.55 - ratio * 0.25;
+          v.bodyPivot.rotation.x = -0.08 - ratio * 0.14;
+          v.handBall.visible = true;
+          v.handBall.scale.setScalar(0.85 + ratio * 0.45);
+        }
+
+        // 투구 팔로우 스루 애니메이션
+        if (ch.throwAnimTimer > 0) {
+          const dur = CONFIG.THROW_ANIM_DURATION || 0.18;
+          const t = 1 - Math.max(0, Math.min(1, ch.throwAnimTimer / dur));
+          v.rightArmPivot.rotation.x = -2.2 + t * 3.1;
+          v.bodyPivot.rotation.x = 0.18 * (1 - t);
+        }
+
+        // 피격 반동(Recoil) 애니메이션
+        if (ch.hitRecoilTimer > 0) {
+          const recoil = Math.sin(nowSec * 45) * 0.18;
+          v.bodyPivot.rotation.x -= 0.22;
+          v.bodyPivot.rotation.z += recoil;
+        }
       }
 
-      const isSelected = game.selectedAllyId === ch.id;
-      if (ch.state === 'ko') {
-        v.ringMat.opacity = 0.16;
-        v.ring.scale.setScalar(0.9);
-      } else if (isSelected) {
-        const pulse = 1.08 + Math.sin(nowSec * 12) * 0.08 + ch.charge * 0.18;
-        v.ringMat.opacity = 0.95;
-        v.ring.scale.setScalar(pulse);
-      } else {
-        v.ringMat.opacity = 0.65;
-        v.ring.scale.setScalar(1.0);
+      // 머리 위 체력 도트
+      v.hpGroup.visible = !isKo;
+      if (!isKo) {
+        v.hpGroup.lookAt(camera.position);
+        for (let h = 0; h < v.hpDots.length; h++) {
+          const aliveDot = h < ch.hp;
+          v.hpDots[h].material.color.setHex(aliveDot ? v.teamColor : 0x7a8fa3);
+          v.hpDots[h].scale.setScalar(aliveDot ? 1.0 : 0.48);
+        }
       }
 
-      if (ch.state === 'ko') {
-        const p = ch.koProgress;
-        const ease = 1 - Math.pow(1 - p, 3);
-        v.bodyPivot.rotation.order = 'YXZ';
-        v.bodyPivot.rotation.y = ch.facing;
-        v.bodyPivot.rotation.x = -ease * (Math.PI * 0.5);
-        v.bodyPivot.position.y = ease * 0.24;
-        v.leftArmPivot.rotation.x = -0.5 * ease;
-        v.rightArmPivot.rotation.x = -0.5 * ease;
-        v.leftLeg.rotation.x = 0;
-        v.rightLeg.rotation.x = 0;
-      } else if (ch.state === 'stunned') {
-        const shake = Math.sin(nowSec * 38) * 0.22;
-        v.bodyPivot.rotation.z = shake;
-        v.bodyPivot.position.x = Math.sin(nowSec * 44) * 0.08;
-        v.leftArmPivot.rotation.z = 0.75 + shake * 1.4;
-        v.rightArmPivot.rotation.z = -0.75 + shake * 1.4;
-        v.leftArmPivot.rotation.x = -0.4;
-        v.rightArmPivot.rotation.x = -0.4;
-        v.stunSnow.visible = true;
-
-        if (Math.random() < 0.22) {
-          spawnSnowBurst(ch.x, ch.y + 1.4, ch.z, 1, 1.8);
-        }
-      } else if (ch.state === 'charging') {
-        v.rightArmPivot.rotation.x = -1.65 - ch.charge * 0.75;
-        v.rightArmPivot.rotation.z = -0.15;
-        v.leftArmPivot.rotation.x = -0.45;
-        v.leftArmPivot.rotation.z = 0.1;
-        v.handBall.visible = true;
-        v.handBall.scale.setScalar(0.85 + ch.charge * 0.45);
-
-        const speed = Math.hypot(ch.vx, ch.vz);
-        if (speed > 0.4) {
-          v.leftLeg.rotation.x = Math.sin(ch.walkPhase) * 0.55;
-          v.rightLeg.rotation.x = -Math.sin(ch.walkPhase) * 0.55;
-          v.bodyPivot.position.y = Math.abs(Math.sin(ch.walkPhase)) * 0.09;
-        } else {
-          v.leftLeg.rotation.x = 0;
-          v.rightLeg.rotation.x = 0;
-        }
-      } else if (ch.state === 'throwing') {
-        v.rightArmPivot.rotation.x = 0.95;
-        v.rightArmPivot.rotation.z = 0;
-        v.leftArmPivot.rotation.x = -0.35;
-        v.leftArmPivot.rotation.z = 0;
-        v.leftLeg.rotation.x = 0;
-        v.rightLeg.rotation.x = 0;
-      } else {
-        const speed = Math.hypot(ch.vx, ch.vz);
-        if (speed > 0.35) {
-          const swing = Math.sin(ch.walkPhase) * 0.55;
-          v.leftLeg.rotation.x = swing;
-          v.rightLeg.rotation.x = -swing;
-          v.leftArmPivot.rotation.x = -swing * 0.65;
-          v.rightArmPivot.rotation.x = swing * 0.65;
-          v.leftArmPivot.rotation.z = 0;
-          v.rightArmPivot.rotation.z = 0;
-          v.bodyPivot.position.y = Math.abs(Math.sin(ch.walkPhase)) * 0.08;
-        } else {
-          v.leftLeg.rotation.x = 0;
-          v.rightLeg.rotation.x = 0;
-          v.leftArmPivot.rotation.x = 0;
-          v.rightArmPivot.rotation.x = 0;
-          v.leftArmPivot.rotation.z = 0.06;
-          v.rightArmPivot.rotation.z = -0.06;
+      // 승리 말풍선
+      if (v.cheerBubble) {
+        v.cheerBubble.visible = isCelebrating;
+        if (isCelebrating) {
+          v.cheerBubble.position.y = 3.0 + Math.abs(Math.sin(nowSec * 8.5 + v.charIndex * 1.1)) * 0.45;
         }
       }
     }
   }
 
-  function syncTrajectoryPreview(nowSec) {
-    const traj = game.getSelectedTrajectory();
-    if (!traj) {
-      for (let i = 0; i < arcDots.length; i++) arcDots[i].visible = false;
+  function syncAimIndicator(nowSec) {
+    let preview = null;
+    if (game.phase === 'playing' && game.selectedAllyId) {
+      if (typeof game.getAimPreview === 'function') {
+        preview = game.getAimPreview();
+      } else if (typeof game.getSelectedAimTrajectory === 'function') {
+        preview = game.getSelectedAimTrajectory();
+      }
+    }
+
+    if (!preview || !Array.isArray(preview.points) || preview.points.length === 0) {
+      for (let i = 0; i < arcDots.length; i++) {
+        arcDots[i].visible = false;
+      }
       landingMarker.visible = false;
       return;
     }
 
-    const pts = traj.points;
-    const dotMat = traj.hitObstacle ? arcBlockedMat : arcClearMat;
+    const pts = preview.points;
+    const isBlocked = !!preview.blocked;
+    const dotMat = isBlocked ? arcBlockedMat : arcClearMat;
 
     for (let i = 0; i < arcDots.length; i++) {
       const dot = arcDots[i];
-      const t = (i + 1) / (arcDots.length + 1);
-      const idx = Math.min(pts.length - 1, Math.floor(t * (pts.length - 1)));
+      const idx = Math.floor((i / Math.max(1, arcDots.length - 1)) * (pts.length - 1));
       const p = pts[idx];
-      dot.material = dotMat;
-      dot.position.set(p.x, p.y, p.z);
-      dot.scale.setScalar(0.8 + Math.sin(t * Math.PI) * 0.45);
-      dot.visible = true;
+      if (p) {
+        dot.visible = true;
+        dot.material = dotMat;
+        dot.position.set(p.x, p.y, p.z);
+        const s = 0.72 + 0.35 * Math.sin((i / arcDots.length) * Math.PI);
+        dot.scale.setScalar(s);
+      } else {
+        dot.visible = false;
+      }
     }
 
-    landingMarker.visible = true;
-    outerRingMat.color.setHex(traj.hitObstacle ? 0xf59e0b : 0xff4d4d);
-    const lx = traj.landing.x;
-    const lz = traj.landing.z;
-    const ly = traj.hitObstacle ? traj.landing.y : getGroundY(lx, lz) + 0.07;
-    landingMarker.position.set(lx, ly, lz);
-
-    const pulse = 1.0 + Math.sin(nowSec * 10) * 0.1;
-    landingMarker.scale.setScalar(pulse);
+    const endPt = preview.landing || pts[pts.length - 1];
+    if (endPt) {
+      const gy = getGroundY(endPt.x, endPt.z);
+      landingMarker.visible = true;
+      landingMarker.position.set(endPt.x, Math.max(endPt.y, gy) + 0.06, endPt.z);
+      outerRingMat.color.setHex(isBlocked ? 0xf59e0b : 0xff4242);
+      const pulse = 0.94 + Math.sin(nowSec * 10) * 0.08;
+      outerRing.scale.setScalar(pulse);
+    } else {
+      landingMarker.visible = false;
+    }
   }
 
-  function updateCameraShake(dt) {
+  // ---------------------------------------------------------------------------
+  // 메인 애니메이션 루프
+  // ---------------------------------------------------------------------------
+  let lastFrameTime = performance.now();
+  let hudAccum = 0;
+
+  updateHUD();
+
+  function animate(nowMs) {
+    requestAnimationFrame(animate);
+
+    const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastFrameTime) / 1000));
+    lastFrameTime = nowMs;
+    const nowSec = nowMs * 0.001;
+
+    if (typeof game.update === 'function') {
+      const events = game.update(dt);
+      handleGameEvents(events);
+    }
+
+    syncCharacters(nowSec);
+    syncSnowmen(nowSec);
+    syncSnowballs();
+    syncAimIndicator(nowSec);
+
+    updateParticles(dt);
+    updateSnowTrails(dt);
+    updateConfetti(dt);
+    updateSnowflakes(dt, nowSec);
+
+    // 카메라 셰이크 적용
     if (shakeTimer > 0) {
       shakeTimer = Math.max(0, shakeTimer - dt);
-      const ratio = shakeTimer / Math.max(0.01, shakeDuration);
-      const mag = shakeIntensity * ratio;
+      const decay = shakeDuration > 0 ? shakeTimer / shakeDuration : 0;
+      const amp = shakeIntensity * decay;
       camera.position.set(
-        currentBaseCamPos.x + (Math.random() - 0.5) * mag * 2,
-        currentBaseCamPos.y + (Math.random() - 0.5) * mag * 1.4,
-        currentBaseCamPos.z + (Math.random() - 0.5) * mag * 2
+        currentBaseCamPos.x + (Math.random() - 0.5) * 2 * amp,
+        currentBaseCamPos.y + (Math.random() - 0.5) * 2 * amp,
+        currentBaseCamPos.z + (Math.random() - 0.5) * 2 * amp
       );
       camera.lookAt(CAM_LOOK_AT);
     } else {
       camera.position.copy(currentBaseCamPos);
       camera.lookAt(CAM_LOOK_AT);
     }
-  }
 
-  function processGameEvents() {
-    const events = game.consumeEvents();
-    for (let i = 0; i < events.length; i++) {
-      const ev = events[i];
-      if (ev.type === 'throw') {
-        SoundFX.playThrow(ev.charge);
-      } else if (ev.type === 'hit_obstacle') {
-        spawnSnowBurst(ev.x, ev.y, ev.z, 12, 4.6);
-        SoundFX.playSnowBreak(false);
-      } else if (ev.type === 'hit_ground') {
-        spawnSnowBurst(ev.x, ev.y, ev.z, 7, 2.8);
-        SoundFX.playSnowBreak(true);
-      } else if (ev.type === 'snowman_break') {
-        spawnSnowBurst(ev.x, ev.y, ev.z, 26, 6.2);
-        SoundFX.playHeavyCollapse();
-        triggerCameraShake(0.32, 0.22);
-      } else if (ev.type === 'char_hit') {
-        spawnSnowBurst(ev.x, ev.y, ev.z, 16, 5.4);
-        SoundFX.playCharHit();
-        triggerCameraShake(0.22, 0.14);
-        if (ev.team === 'ally') {
-          triggerAllyHitFeedback();
-        }
-      } else if (ev.type === 'char_ko') {
-        spawnSnowBurst(ev.x, ev.y, ev.z, 24, 6.4);
-        SoundFX.playHeavyCollapse();
-        triggerCameraShake(0.42, 0.26);
-        if (ev.team === 'ally') {
-          triggerAllyHitFeedback();
-        }
-      } else if (ev.type === 'match_end') {
-        setTimeout(() => {
-          if (game.phase === 'victory' || game.phase === 'defeat') {
-            showResultOverlay(ev);
-          }
-        }, 650);
-      }
+    hudAccum += dt;
+    if (hudAccum >= 0.1) {
+      hudAccum = 0;
+      updateHUD();
     }
-  }
-
-  // ---------------------------------------------------------------------------
-  // 메인 렌더 루프
-  // ---------------------------------------------------------------------------
-  let lastTime = performance.now();
-
-  function animate(now) {
-    requestAnimationFrame(animate);
-    const dt = Math.min((now - lastTime) / 1000, 0.05);
-    lastTime = now;
-    const nowSec = now * 0.001;
-
-    game.update(dt);
-    processGameEvents();
-    syncCharacters(nowSec);
-    syncSnowmen(nowSec);
-    syncSnowballs();
-    syncTrajectoryPreview(nowSec);
-    updateParticles(dt);
-    updateSnowflakes(dt, nowSec);
-    updateCameraShake(dt);
-    updateHUD();
 
     renderer.render(scene, camera);
   }
 
-  updateHUD();
   requestAnimationFrame(animate);
 })(window);

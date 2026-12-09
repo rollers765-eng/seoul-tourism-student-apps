@@ -1,0 +1,2195 @@
+(function (global) {
+  'use strict';
+
+  const BEST_SCORE_KEY = 'snowbattle_seogwang_best_score_v1';
+
+  const DEPARTMENTS = [
+    { id: 'cafe', name: '카페경영과', icon: '☕' },
+    { id: 'tourism', name: '관광서비스과', icon: '✈️' },
+    { id: 'culinary', name: '외식조리과', icon: '🍳' }
+  ];
+
+  let selectedDeptId = 'cafe';
+
+  function getAllyDept() {
+    return DEPARTMENTS.find(d => d.id === selectedDeptId) || DEPARTMENTS[0];
+  }
+
+  function getEnemyDept(round) {
+    const others = DEPARTMENTS.filter(d => d.id !== selectedDeptId);
+    return round % 2 === 1 ? others[0] : others[1];
+  }
+
+  function vibrateSafe(pattern) {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try { navigator.vibrate(pattern); } catch (_) {}
+    }
+  }
+
+  const container = document.getElementById('game-container');
+  const damageVignetteEl = document.getElementById('damage-vignette');
+  const victoryBannerEl = document.getElementById('victory-banner');
+  const enemyTeamLabelEl = document.getElementById('enemy-team-label');
+  const allyTeamLabelEl = document.getElementById('ally-team-label');
+  const enemyPipsEl = document.getElementById('enemy-pips');
+  const allyPipsEl = document.getElementById('ally-pips');
+  const enemyCountEl = document.getElementById('enemy-count');
+  const allyCountEl = document.getElementById('ally-count');
+  const hudMetaEl = document.getElementById('hud-meta');
+  const roundScoreEl = document.getElementById('round-score');
+  const controlTipEl = document.getElementById('control-tip');
+  const btnMute = document.getElementById('btn-mute');
+
+  const startOverlay = document.getElementById('start-overlay');
+  const deptGridEl = document.getElementById('dept-grid');
+  const resultOverlay = document.getElementById('result-overlay');
+  const resultBadge = document.getElementById('result-badge');
+  const resultIcon = document.getElementById('result-icon');
+  const resultTitle = document.getElementById('result-title');
+  const resultDesc = document.getElementById('result-desc');
+  const statRoundScore = document.getElementById('stat-round-score');
+  const statTime = document.getElementById('stat-time');
+  const statTotalLabel = document.getElementById('stat-total-label');
+  const statTotalScore = document.getElementById('stat-total-score');
+  const statBestScore = document.getElementById('stat-best-score');
+  const bonusBreakdownEl = document.getElementById('bonus-breakdown');
+
+  const errorOverlay = document.getElementById('error-overlay');
+  const errorDetail = document.getElementById('error-detail');
+
+  const btnStart = document.getElementById('btn-start');
+  const btnResultAction = document.getElementById('btn-result-action');
+
+  function showInitError(message) {
+    startOverlay.classList.add('hidden');
+    resultOverlay.classList.add('hidden');
+    errorDetail.textContent = message;
+    errorOverlay.classList.remove('hidden');
+    hudMetaEl.textContent = '3D 오류';
+  }
+
+  if (typeof global.THREE === 'undefined') {
+    showInitError('vendor/three.min.js 파일을 불러오지 못했습니다. 저장소에 파일이 올바른 경로로 업로드되어 있는지 확인해 주세요.');
+    return;
+  }
+
+  if (!global.SnowbattleRules) {
+    showInitError('rules.js 게임 규칙 스크립트를 불러오지 못했습니다.');
+    return;
+  }
+
+  const THREE = global.THREE;
+  const { CONFIG, getGroundY, SnowbattleGame } = global.SnowbattleRules;
+
+  function loadBestScore() {
+    try {
+      const val = parseInt(global.localStorage.getItem(BEST_SCORE_KEY), 10);
+      return Number.isFinite(val) && val > 0 ? val : 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  function saveBestScore(score) {
+    const prev = loadBestScore();
+    const next = Math.max(prev, score);
+    try {
+      global.localStorage.setItem(BEST_SCORE_KEY, String(next));
+    } catch (_) {}
+    return next;
+  }
+
+  // 학과 선택 버튼 이벤트
+  if (deptGridEl) {
+    const deptButtons = deptGridEl.querySelectorAll('.dept-btn');
+    deptButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedDeptId = btn.getAttribute('data-dept') || 'cafe';
+        deptButtons.forEach(b => {
+          const isSel = b === btn;
+          b.classList.toggle('selected', isSel);
+          const check = b.querySelector('.dept-check');
+          if (check) check.textContent = isSel ? '선택됨' : '선택';
+        });
+        updateHUD();
+      });
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Web Audio API: 효과음 5종 + 승리 팡파르 + 징글벨 캐롤 BGM (저볼륨)
+  // ---------------------------------------------------------------------------
+  const NOTE_FREQ = {
+    C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00, C6: 1046.50
+  };
+
+  const JINGLE_BELLS_SEQ = [
+    ['E5', 1], ['E5', 1], ['E5', 2],
+    ['E5', 1], ['E5', 1], ['E5', 2],
+    ['E5', 1], ['G5', 1], ['C5', 1.5], ['D5', 0.5], ['E5', 4],
+    ['F5', 1], ['F5', 1], ['F5', 1.5], ['F5', 0.5],
+    ['F5', 1], ['E5', 1], ['E5', 1], ['E5', 0.5], ['E5', 0.5],
+    ['E5', 1], ['D5', 1], ['D5', 1], ['E5', 1], ['D5', 2], ['G5', 2],
+    ['E5', 1], ['E5', 1], ['E5', 2],
+    ['E5', 1], ['E5', 1], ['E5', 2],
+    ['E5', 1], ['G5', 1], ['C5', 1.5], ['D5', 0.5], ['E5', 4],
+    ['F5', 1], ['F5', 1], ['F5', 1.5], ['F5', 0.5],
+    ['F5', 1], ['E5', 1], ['E5', 1], ['E5', 0.5], ['E5', 0.5],
+    ['G5', 1], ['G5', 1], ['F5', 1], ['D5', 1], ['C5', 4]
+  ];
+
+  const SoundFX = {
+    ctx: null,
+    noiseBuffer: null,
+    muted: false,
+    bgmRunning: false,
+    bgmTimerId: null,
+    bgmIndex: 0,
+
+    ensureContext() {
+      if (this.muted) return null;
+      if (!this.ctx) {
+        const AudioCtx = global.AudioContext || global.webkitAudioContext;
+        if (!AudioCtx) return null;
+        this.ctx = new AudioCtx();
+      }
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      if (!this.noiseBuffer && this.ctx) {
+        const sr = this.ctx.sampleRate;
+        const buf = this.ctx.createBuffer(1, sr * 0.6, sr);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < data.length; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        this.noiseBuffer = buf;
+      }
+      return this.ctx;
+    },
+
+    unlock() {
+      const ctx = this.ensureContext();
+      if (ctx && ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+    },
+
+    startBgm() {
+      this.bgmRunning = true;
+      if (this.muted) return;
+      this.unlock();
+      if (this.bgmTimerId !== null) return;
+      this._scheduleNextBgmNote();
+    },
+
+    stopBgmLoop() {
+      if (this.bgmTimerId !== null) {
+        clearTimeout(this.bgmTimerId);
+        this.bgmTimerId = null;
+      }
+    },
+
+    _scheduleNextBgmNote() {
+      if (!this.bgmRunning || this.muted) {
+        this.stopBgmLoop();
+        return;
+      }
+
+      const [noteName, beats] = JINGLE_BELLS_SEQ[this.bgmIndex];
+      this.bgmIndex = (this.bgmIndex + 1) % JINGLE_BELLS_SEQ.length;
+
+      const beatMs = 215;
+      const durSec = (beats * beatMs) / 1000;
+      const freq = NOTE_FREQ[noteName];
+
+      const ctx = this.ensureContext();
+      if (ctx && freq) {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.014, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0004, now + Math.max(0.14, durSec * 0.92));
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + durSec + 0.03);
+      }
+
+      this.bgmTimerId = setTimeout(() => {
+        this.bgmTimerId = null;
+        this._scheduleNextBgmNote();
+      }, beats * beatMs);
+    },
+
+    toggleMute() {
+      this.muted = !this.muted;
+      btnMute.textContent = this.muted ? '🔇' : '🔊';
+      if (this.muted) {
+        this.stopBgmLoop();
+      } else {
+        this.unlock();
+        if (this.bgmRunning) {
+          this._scheduleNextBgmNote();
+        }
+      }
+    },
+
+    playThrow(charge) {
+      const ctx = this.ensureContext();
+      if (!ctx || !this.noiseBuffer) return;
+      const now = ctx.currentTime;
+      const strong = charge >= 0.55;
+
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.Q.value = strong ? 2.4 : 1.8;
+      filter.frequency.setValueAtTime(strong ? 620 : 950, now);
+      filter.frequency.exponentialRampToValueAtTime(strong ? 2100 : 1850, now + (strong ? 0.14 : 0.08));
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(strong ? 0.24 : 0.13, now + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + (strong ? 0.22 : 0.12));
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      src.start(now);
+      src.stop(now + (strong ? 0.24 : 0.14));
+
+      if (strong) {
+        const osc = ctx.createOscillator();
+        const oGain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.12);
+        oGain.gain.setValueAtTime(0.09, now);
+        oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(oGain);
+        oGain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      }
+    },
+
+    playSnowBreak(isLight) {
+      const ctx = this.ensureContext();
+      if (!ctx || !this.noiseBuffer) return;
+      const now = ctx.currentTime;
+
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(isLight ? 1400 : 900, now);
+
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(isLight ? 0.12 : 0.18, now);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+      src.connect(hp);
+      hp.connect(nGain);
+      nGain.connect(ctx.destination);
+      src.start(now);
+      src.stop(now + 0.16);
+
+      const osc = ctx.createOscillator();
+      const oGain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(isLight ? 160 : 135, now);
+      osc.frequency.exponentialRampToValueAtTime(55, now + 0.09);
+      oGain.gain.setValueAtTime(isLight ? 0.12 : 0.2, now);
+      oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      osc.connect(oGain);
+      oGain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.11);
+    },
+
+    playCharHit() {
+      const ctx = this.ensureContext();
+      if (!ctx || !this.noiseBuffer) return;
+      const now = ctx.currentTime;
+
+      const osc = ctx.createOscillator();
+      const oGain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(320, now);
+      osc.frequency.exponentialRampToValueAtTime(95, now + 0.12);
+      oGain.gain.setValueAtTime(0.28, now);
+      oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      osc.connect(oGain);
+      oGain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.15);
+
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(2200, now);
+      bp.Q.value = 1.2;
+
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.22, now);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+      src.connect(bp);
+      bp.connect(nGain);
+      nGain.connect(ctx.destination);
+      src.start(now);
+      src.stop(now + 0.15);
+    },
+
+    playHeavyCollapse() {
+      const ctx = this.ensureContext();
+      if (!ctx || !this.noiseBuffer) return;
+      const now = ctx.currentTime;
+
+      const osc = ctx.createOscillator();
+      const oGain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(140, now);
+      osc.frequency.exponentialRampToValueAtTime(38, now + 0.28);
+      oGain.gain.setValueAtTime(0.34, now);
+      oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      osc.connect(oGain);
+      oGain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.34);
+
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(1600, now);
+      lp.frequency.exponentialRampToValueAtTime(380, now + 0.34);
+
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.24, now);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+      src.connect(lp);
+      lp.connect(nGain);
+      nGain.connect(ctx.destination);
+      src.start(now);
+      src.stop(now + 0.38);
+    },
+
+    playVictoryFanfare() {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const notes = [
+        { freq: NOTE_FREQ.C5, delay: 0.00, dur: 0.14 },
+        { freq: NOTE_FREQ.E5, delay: 0.11, dur: 0.14 },
+        { freq: NOTE_FREQ.G5, delay: 0.22, dur: 0.16 },
+        { freq: NOTE_FREQ.C6, delay: 0.34, dur: 0.42 }
+      ];
+      notes.forEach(n => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(n.freq, now + n.delay);
+        gain.gain.setValueAtTime(0.001, now + n.delay);
+        gain.gain.linearRampToValueAtTime(0.14, now + n.delay + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + n.delay + n.dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + n.delay);
+        osc.stop(now + n.delay + n.dur + 0.03);
+      });
+    }
+  };
+
+  btnMute.addEventListener('click', () => SoundFX.toggleMute());
+
+  // ---------------------------------------------------------------------------
+  // WebGLRenderer & 씬 초기화 (눈부심 완화 겨울 오후 톤)
+  // ---------------------------------------------------------------------------
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+  } catch (err) {
+    showInitError('WebGL 3D 렌더러를 생성할 수 없습니다. 브라우저 설정에서 하드웨어 가속(WebGL)을 활성화하거나 다른 브라우저로 접속해 주세요. (' + (err && err.message ? err.message : 'WebGL Error') + ')');
+    return;
+  }
+
+  const game = new SnowbattleGame();
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xacc4da);
+  scene.fog = new THREE.Fog(0xacc4da, 42, 88);
+
+  const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.5, 150);
+
+  const hemiLight = new THREE.HemisphereLight(0xe4effa, 0x9aa8b8, 0.62);
+  hemiLight.position.set(0, 28, 0);
+  scene.add(hemiLight);
+
+  const dirLight = new THREE.DirectionalLight(0xfff1dc, 0.66);
+  dirLight.position.set(14, 26, 16);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.width = 1024;
+  dirLight.shadow.mapSize.height = 1024;
+  dirLight.shadow.camera.near = 6;
+  dirLight.shadow.camera.far = 70;
+  dirLight.shadow.camera.left = -22;
+  dirLight.shadow.camera.right = 22;
+  dirLight.shadow.camera.top = 22;
+  dirLight.shadow.camera.bottom = -22;
+  dirLight.shadow.bias = -0.0008;
+  scene.add(dirLight);
+
+  // 반응형 고정 쿼터뷰 카메라 + 카메라 셰이크 상태
+  const BASE_CAM_POS = new THREE.Vector3(0, 22.8, 21.0);
+  const CAM_LOOK_AT = new THREE.Vector3(0, -0.1, -0.2);
+  const currentBaseCamPos = BASE_CAM_POS.clone();
+
+  let shakeTimer = 0;
+  let shakeDuration = 0.2;
+  let shakeIntensity = 0;
+  let vignetteTimeoutId = null;
+
+  // 승리 세러머니 상태
+  let ceremonyActive = false;
+  let ceremonyTimeoutId = null;
+
+  function triggerCameraShake(intensity, duration) {
+    if (intensity >= shakeIntensity || shakeTimer <= 0) {
+      shakeIntensity = intensity;
+      shakeDuration = duration;
+      shakeTimer = duration;
+    }
+  }
+
+  function triggerAllyHitFeedback(isKo) {
+    damageVignetteEl.classList.add('active');
+    if (vignetteTimeoutId !== null) {
+      clearTimeout(vignetteTimeoutId);
+    }
+    vignetteTimeoutId = setTimeout(() => {
+      damageVignetteEl.classList.remove('active');
+      vignetteTimeoutId = null;
+    }, 250);
+
+    vibrateSafe(isKo ? [80, 30, 100] : [40, 25, 65]);
+  }
+
+  function updateCameraLayout() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const aspect = w / Math.max(h, 1);
+
+    camera.aspect = aspect;
+    let distScale = 1.0;
+    if (aspect < 1.18) {
+      camera.fov = 42;
+      distScale = Math.min(1.48, 1.18 / Math.max(aspect, 0.48));
+    } else {
+      camera.fov = 36;
+      distScale = 1.0;
+    }
+
+    currentBaseCamPos.copy(BASE_CAM_POS).multiplyScalar(distScale);
+    camera.position.copy(currentBaseCamPos);
+    camera.lookAt(CAM_LOOK_AT);
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+
+    game.setPortraitBounds(aspect < 0.85);
+  }
+  updateCameraLayout();
+  window.addEventListener('resize', updateCameraLayout);
+
+  // ---------------------------------------------------------------------------
+  // 맵 구성: 서울관광고등학교 오르막길 캠퍼스 (차분한 스노우 톤 적용)
+  // ---------------------------------------------------------------------------
+  let groundMesh = null;
+  const snowmanVisuals = new Map();
+
+  function createSignSprite(text, bgColor, textColor) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = bgColor || '#264366';
+    ctx.beginPath();
+    ctx.roundRect(10, 14, 492, 100, 22);
+    ctx.fill();
+
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#f5ecd8';
+    ctx.stroke();
+
+    ctx.fillStyle = textColor || '#ffffff';
+    ctx.font = 'bold 44px "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 256, 65);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.needsUpdate = true;
+    const mat = new THREE.SpriteMaterial({ map: texture, transparent: true });
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.set(6.8, 1.7, 1);
+    return sprite;
+  }
+
+  function createSpeechBubbleSprite(text) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.roundRect(18, 12, 220, 78, 28);
+    ctx.fill();
+
+    // 말풍선 꼬리
+    ctx.beginPath();
+    ctx.moveTo(114, 88);
+    ctx.lineTo(128, 114);
+    ctx.lineTo(142, 88);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#e05252';
+    ctx.beginPath();
+    ctx.roundRect(18, 12, 220, 78, 28);
+    ctx.stroke();
+
+    ctx.fillStyle = '#c53030';
+    ctx.font = '900 38px "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 128, 52);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.needsUpdate = true;
+    const mat = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false });
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.set(2.1, 1.05, 1);
+    return sprite;
+  }
+
+  function buildMainSchoolBuilding(x, z) {
+    const group = new THREE.Group();
+    const baseY = getGroundY(x, z);
+
+    const wallMat = new THREE.MeshLambertMaterial({ color: 0xf5ecd8 });
+    const trimMat = new THREE.MeshLambertMaterial({ color: 0xdccbb0 });
+    const roofSnowMat = new THREE.MeshLambertMaterial({ color: 0xdbe6f0 });
+    const windowMat = new THREE.MeshLambertMaterial({ color: 0x6fa4cf });
+    const frameMat = new THREE.MeshLambertMaterial({ color: 0x4f6175 });
+    const canopyMat = new THREE.MeshLambertMaterial({ color: 0xc26956 });
+
+    const body = new THREE.Mesh(new THREE.BoxGeometry(10.2, 6.2, 4.4), wallMat);
+    body.position.y = 3.1;
+    body.castShadow = true;
+    body.receiveShadow = true;
+    group.add(body);
+
+    [2.1, 4.2, 6.0].forEach(hy => {
+      const band = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.24, 4.65), trimMat);
+      band.position.y = hy;
+      group.add(band);
+    });
+
+    const roofSnow = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.36, 4.8), roofSnowMat);
+    roofSnow.position.y = 6.38;
+    roofSnow.receiveShadow = true;
+    group.add(roofSnow);
+
+    for (let floor = 0; floor < 3; floor++) {
+      for (let col = -2; col <= 2; col++) {
+        if (floor === 0 && col === 0) continue;
+        const wx = col * 1.85;
+        const wy = 1.15 + floor * 2.0;
+
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.1, 0.14), frameMat);
+        frame.position.set(wx, wy, 2.22);
+        group.add(frame);
+
+        const glass = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.92, 0.18), windowMat);
+        glass.position.set(wx, wy, 2.23);
+        group.add(glass);
+      }
+    }
+
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1.65, 1.75, 0.18), frameMat);
+    door.position.set(0, 0.88, 2.23);
+    group.add(door);
+
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.24, 1.2), canopyMat);
+    canopy.position.set(0, 1.92, 2.75);
+    canopy.castShadow = true;
+    group.add(canopy);
+
+    const canopySnow = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.14, 1.3), roofSnowMat);
+    canopySnow.position.set(0, 2.1, 2.75);
+    group.add(canopySnow);
+
+    const signSprite = createSignSprite('사랑관 · 서울관광고', '#244163', '#ffffff');
+    signSprite.position.set(0, 7.65, 1.8);
+    group.add(signSprite);
+
+    group.position.set(x, baseY, z);
+    group.rotation.y = Math.PI / 4;
+    scene.add(group);
+  }
+
+  function buildTerraceFlowerbed(x, z, ry) {
+    const group = new THREE.Group();
+    const baseY = getGroundY(x, z);
+    const stoneMat = new THREE.MeshLambertMaterial({ color: 0xd9cbb8 });
+    const soilMat = new THREE.MeshLambertMaterial({ color: 0x735644 });
+    const bushMat = new THREE.MeshLambertMaterial({ color: 0x568b72 });
+    const snowMat = new THREE.MeshLambertMaterial({ color: 0xdbe6f0 });
+
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.62, 1.15), stoneMat);
+    wall.position.y = 0.31;
+    wall.castShadow = true;
+    wall.receiveShadow = true;
+    group.add(wall);
+
+    const soil = new THREE.Mesh(new THREE.BoxGeometry(3.25, 0.14, 0.85), soilMat);
+    soil.position.y = 0.62;
+    group.add(soil);
+
+    [-1.05, 0, 1.05].forEach(bx => {
+      const bush = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.52, 0.72), bushMat);
+      bush.position.set(bx, 0.88, 0);
+      bush.castShadow = true;
+      group.add(bush);
+
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.16, 0.76), snowMat);
+      cap.position.set(bx, 1.18, 0);
+      group.add(cap);
+    });
+
+    group.position.set(x, baseY, z);
+    group.rotation.y = ry;
+    scene.add(group);
+  }
+
+  function buildStreetLamp(x, z) {
+    const group = new THREE.Group();
+    const baseY = getGroundY(x, z);
+    const poleMat = new THREE.MeshLambertMaterial({ color: 0x3b4d63 });
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0xffe9a8 });
+
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.24, 0.42), poleMat);
+    base.position.y = 0.12;
+    group.add(base);
+
+    const pole = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.3, 0.14), poleMat);
+    pole.position.y = 1.78;
+    pole.castShadow = true;
+    group.add(pole);
+
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.12, 0.12), poleMat);
+    arm.position.set(0.32, 3.35, 0);
+    group.add(arm);
+
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.26, 0.34), glowMat);
+    lamp.position.set(0.62, 3.22, 0);
+    group.add(lamp);
+
+    group.position.set(x, baseY, z);
+    group.rotation.y = Math.PI / 4;
+    scene.add(group);
+  }
+
+  function buildEnvironment() {
+    const groundGeo = new THREE.PlaneGeometry(42, 42, 30, 30);
+    groundGeo.rotateX(-Math.PI / 2);
+    const pos = groundGeo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i);
+      const vz = pos.getZ(i);
+      pos.setY(i, getGroundY(vx, vz));
+    }
+    groundGeo.computeVertexNormals();
+
+    // 차분한 스노우 톤 지면
+    const groundMat = new THREE.MeshLambertMaterial({ color: 0xdbe6f0 });
+    groundMesh = new THREE.Mesh(groundGeo, groundMat);
+    groundMesh.receiveShadow = true;
+    scene.add(groundMesh);
+
+    // 경사진 보도블록 오르막길
+    const brickPalette = [0xc26854, 0xcc7662, 0xb85f4d, 0xd18672];
+    const brickMats = brickPalette.map(c => new THREE.MeshLambertMaterial({ color: c }));
+    const curbMat = new THREE.MeshLambertMaterial({ color: 0xd9ccc4 });
+
+    const roadGroup = new THREE.Group();
+    const steps = 28;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const cx = -11.8 + t * 23.6 + Math.sin(t * Math.PI * 1.25) * 1.45;
+      const cz = -11.3 + t * 22.6 - Math.sin(t * Math.PI * 1.1) * 1.1;
+
+      const tileWidth = 3.25;
+      const cols = 4;
+      for (let c = 0; c < cols; c++) {
+        const offset = (c - (cols - 1) * 0.5) * (tileWidth / cols);
+        const tx = cx + offset * Math.SQRT1_2;
+        const tz = cz - offset * Math.SQRT1_2;
+        const ty = getGroundY(tx, tz);
+
+        const tileGeo = new THREE.BoxGeometry(0.76, 0.14, 0.96);
+        const tile = new THREE.Mesh(tileGeo, brickMats[(i + c) % brickMats.length]);
+        tile.position.set(tx, ty + 0.03, tz);
+        tile.rotation.y = Math.PI / 4 + Math.cos(t * Math.PI) * 0.1;
+        tile.receiveShadow = true;
+        roadGroup.add(tile);
+      }
+
+      if (i % 2 === 0) {
+        [-1.92, 1.92].forEach(side => {
+          const sx = cx + side * Math.SQRT1_2;
+          const sz = cz - side * Math.SQRT1_2;
+          const curb = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.18, 1.15), curbMat);
+          curb.position.set(sx, getGroundY(sx, sz) + 0.05, sz);
+          curb.rotation.y = Math.PI / 4;
+          curb.receiveShadow = true;
+          roadGroup.add(curb);
+        });
+      }
+    }
+    scene.add(roadGroup);
+
+    // 중앙 경계선 점선
+    const lineMat = new THREE.MeshLambertMaterial({ color: 0x9bb8d3 });
+    for (let k = -9.2; k <= 9.2; k += 1.3) {
+      const lx = k * Math.SQRT1_2;
+      const lz = -k * Math.SQRT1_2;
+      const dash = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.06, 0.22), lineMat);
+      dash.position.set(lx, getGroundY(lx, lz) + 0.05, lz);
+      dash.rotation.y = Math.PI / 4;
+      dash.receiveShadow = true;
+      scene.add(dash);
+    }
+
+    buildMainSchoolBuilding(-13.8, -13.6);
+    buildGatePillars(-10.4, -10.1, true);
+    buildGatePillars(10.8, 10.4, false);
+
+    buildTerraceFlowerbed(-12.2, -1.6, Math.PI / 4);
+    buildTerraceFlowerbed(-1.4, -12.4, Math.PI / 4);
+    buildTerraceFlowerbed(11.6, -2.0, Math.PI / 4);
+
+    buildStreetLamp(-9.6, -5.8);
+    buildStreetLamp(-5.6, -9.8);
+    buildStreetLamp(6.0, 9.6);
+    buildStreetLamp(9.8, 5.6);
+
+    buildPineTree(-13.0, -5.5, 1.15);
+    buildPineTree(-12.8, 3.6, 1.05);
+    buildPineTree(-5.8, -13.0, 1.12);
+    buildPineTree(4.6, -12.4, 0.98);
+    buildPineTree(12.4, -5.4, 1.06);
+    buildPineTree(12.5, 4.2, 1.15);
+    buildPineTree(-5.2, 12.0, 0.95);
+    buildPineTree(5.4, 12.2, 1.05);
+
+    game.obstacles.forEach(obs => {
+      if (obs.type === 'snowman') {
+        snowmanVisuals.set(obs.id, buildSnowmanMesh(obs));
+      } else if (obs.type === 'barricade') {
+        buildBarricadeMesh(obs);
+      } else {
+        buildFenceMesh(obs);
+      }
+    });
+  }
+
+  function buildGatePillars(x, z, withBanner) {
+    const group = new THREE.Group();
+    const brickMat = new THREE.MeshLambertMaterial({ color: 0xb05644 });
+    const stoneMat = new THREE.MeshLambertMaterial({ color: 0xdfd3be });
+    const capMat = new THREE.MeshLambertMaterial({ color: 0xdbe6f0 });
+    const signMat = new THREE.MeshLambertMaterial({ color: 0x264366 });
+
+    [-2.5, 2.5].forEach(offset => {
+      const px = x + offset * Math.SQRT1_2;
+      const pz = z - offset * Math.SQRT1_2;
+      const py = getGroundY(px, pz);
+
+      const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.15, 2.9, 1.15), withBanner ? brickMat : stoneMat);
+      pillar.position.set(px, py + 1.45, pz);
+      pillar.rotation.y = Math.PI / 4;
+      pillar.castShadow = true;
+      pillar.receiveShadow = true;
+      group.add(pillar);
+
+      const snowCap = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.34, 1.32), capMat);
+      snowCap.position.set(px, py + 3.05, pz);
+      snowCap.rotation.y = Math.PI / 4;
+      snowCap.castShadow = true;
+      group.add(snowCap);
+    });
+
+    if (withBanner) {
+      const sx = x + 2.5 * Math.SQRT1_2 + 0.48;
+      const sz = z - 2.5 * Math.SQRT1_2 + 0.48;
+      const sy = getGroundY(sx, sz);
+
+      const plaque = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.52, 0.14), signMat);
+      plaque.position.set(sx, sy + 1.9, sz);
+      plaque.rotation.y = Math.PI / 4;
+      group.add(plaque);
+    }
+
+    scene.add(group);
+  }
+
+  function buildPineTree(x, z, scale) {
+    const group = new THREE.Group();
+    const y = getGroundY(x, z);
+
+    const trunk = new THREE.Mesh(
+      new THREE.BoxGeometry(0.45, 1.1, 0.45),
+      new THREE.MeshLambertMaterial({ color: 0x805f48 })
+    );
+    trunk.position.y = 0.55;
+    trunk.castShadow = true;
+    group.add(trunk);
+
+    const leafMat = new THREE.MeshLambertMaterial({ color: 0x5c8f78 });
+    const snowMat = new THREE.MeshLambertMaterial({ color: 0xdbe6f0 });
+
+    const tiers = [
+      { y: 1.5, w: 1.9, h: 1.0 },
+      { y: 2.35, w: 1.45, h: 0.9 },
+      { y: 3.1, w: 0.95, h: 0.8 }
+    ];
+    tiers.forEach(t => {
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(t.w, t.h, t.w), leafMat);
+      leaf.position.y = t.y;
+      leaf.castShadow = true;
+      leaf.receiveShadow = true;
+      group.add(leaf);
+
+      const snow = new THREE.Mesh(new THREE.BoxGeometry(t.w + 0.08, 0.22, t.w + 0.08), snowMat);
+      snow.position.y = t.y + t.h * 0.5 + 0.05;
+      group.add(snow);
+    });
+
+    group.position.set(x, y, z);
+    group.scale.setScalar(scale);
+    scene.add(group);
+  }
+
+  function buildFenceMesh(fence) {
+    const group = new THREE.Group();
+    const baseY = getGroundY(fence.x, fence.z);
+    const snowHeight = 0.26;
+    const bodyHeight = fence.height - snowHeight;
+
+    const brickMat = new THREE.MeshLambertMaterial({ color: 0xbc6352 });
+    const mortarMat = new THREE.MeshLambertMaterial({ color: 0xd19b8c });
+
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(fence.width, bodyHeight, fence.depth),
+      brickMat
+    );
+    body.position.y = bodyHeight * 0.5;
+    body.castShadow = true;
+    body.receiveShadow = true;
+    group.add(body);
+
+    [-1, 1].forEach(side => {
+      const post = new THREE.Mesh(
+        new THREE.BoxGeometry(0.42, bodyHeight + 0.04, fence.depth + 0.1),
+        mortarMat
+      );
+      post.position.set(side * (fence.width * 0.5 - 0.18), bodyHeight * 0.5, 0);
+      post.castShadow = true;
+      group.add(post);
+    });
+
+    const snowCap = new THREE.Mesh(
+      new THREE.BoxGeometry(fence.width + 0.12, snowHeight, fence.depth + 0.14),
+      new THREE.MeshLambertMaterial({ color: 0xe4ecf4 })
+    );
+    snowCap.position.y = bodyHeight + snowHeight * 0.5;
+    snowCap.castShadow = true;
+    snowCap.receiveShadow = true;
+    group.add(snowCap);
+
+    group.position.set(fence.x, baseY, fence.z);
+    group.rotation.y = fence.ry;
+    scene.add(group);
+  }
+
+  function buildBarricadeMesh(obs) {
+    const group = new THREE.Group();
+    const baseY = getGroundY(obs.x, obs.z);
+    const snowMat = new THREE.MeshLambertMaterial({ color: 0xe4ecf4 });
+
+    if (obs.style === 'flowerbed') {
+      const stoneMat = new THREE.MeshLambertMaterial({ color: 0xd4c2ac });
+      const bushMat = new THREE.MeshLambertMaterial({ color: 0x52886e });
+
+      const planter = new THREE.Mesh(
+        new THREE.BoxGeometry(obs.width, 0.72, obs.depth),
+        stoneMat
+      );
+      planter.position.y = 0.36;
+      planter.castShadow = true;
+      planter.receiveShadow = true;
+      group.add(planter);
+
+      const bush = new THREE.Mesh(
+        new THREE.BoxGeometry(obs.width * 0.88, 0.48, obs.depth * 0.78),
+        bushMat
+      );
+      bush.position.y = 0.94;
+      bush.castShadow = true;
+      group.add(bush);
+
+      const cap = new THREE.Mesh(
+        new THREE.BoxGeometry(obs.width * 0.92, 0.22, obs.depth * 0.84),
+        snowMat
+      );
+      cap.position.y = 1.26;
+      cap.castShadow = true;
+      group.add(cap);
+    } else {
+      const iceMat = new THREE.MeshLambertMaterial({ color: 0xcfdceb });
+
+      const lower = new THREE.Mesh(
+        new THREE.BoxGeometry(obs.width, 0.78, obs.depth),
+        iceMat
+      );
+      lower.position.y = 0.39;
+      lower.castShadow = true;
+      lower.receiveShadow = true;
+      group.add(lower);
+
+      const upper = new THREE.Mesh(
+        new THREE.BoxGeometry(obs.width * 0.76, 0.56, obs.depth * 0.76),
+        snowMat
+      );
+      upper.position.y = 1.04;
+      upper.castShadow = true;
+      upper.receiveShadow = true;
+      group.add(upper);
+    }
+
+    group.position.set(obs.x, baseY, obs.z);
+    group.rotation.y = obs.ry;
+    scene.add(group);
+  }
+
+  function buildSnowmanMesh(obs) {
+    const root = new THREE.Group();
+    const baseY = getGroundY(obs.x, obs.z);
+
+    const bodyGroup = new THREE.Group();
+    const snowMat = new THREE.MeshLambertMaterial({ color: 0xe4ecf4 });
+    const coalMat = new THREE.MeshLambertMaterial({ color: 0x2d3748 });
+    const carrotMat = new THREE.MeshLambertMaterial({ color: 0xf28c38 });
+    const accentColor = obs.team === 'ally'
+      ? 0xf25c5c
+      : (obs.team === 'enemy' ? 0x4397e8 : 0x38a169);
+    const accentMat = new THREE.MeshLambertMaterial({ color: accentColor });
+
+    const lower = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.86, 1.18), snowMat);
+    lower.position.y = 0.43;
+    lower.castShadow = true;
+    lower.receiveShadow = true;
+    bodyGroup.add(lower);
+
+    const scarf = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.14, 0.88), accentMat);
+    scarf.position.y = 0.88;
+    scarf.castShadow = true;
+    bodyGroup.add(scarf);
+
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.56, 0.76), snowMat);
+    head.position.y = 1.18;
+    head.castShadow = true;
+    head.receiveShadow = true;
+    bodyGroup.add(head);
+
+    const hat = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.18, 0.56), accentMat);
+    hat.position.y = 1.50;
+    hat.castShadow = true;
+    bodyGroup.add(hat);
+
+    const nose = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.34), carrotMat);
+    nose.position.set(0, 1.16, 0.44);
+    bodyGroup.add(nose);
+
+    [-0.16, 0.16].forEach(ex => {
+      const eye = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.06), coalMat);
+      eye.position.set(ex, 1.26, 0.39);
+      bodyGroup.add(eye);
+    });
+
+    bodyGroup.rotation.y = obs.team === 'ally' ? -Math.PI * 0.75 : Math.PI * 0.25;
+    root.add(bodyGroup);
+
+    const hpGroup = new THREE.Group();
+    hpGroup.position.y = 1.98;
+    const hpDots = [];
+    for (let i = 0; i < CONFIG.SNOWMAN_MAX_HP; i++) {
+      const dot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.095, 10, 10),
+        new THREE.MeshBasicMaterial({ color: 0x8cccf5 })
+      );
+      dot.position.x = (i - 1) * 0.24;
+      hpGroup.add(dot);
+      hpDots.push(dot);
+    }
+    root.add(hpGroup);
+
+    root.position.set(obs.x, baseY, obs.z);
+    scene.add(root);
+
+    return { root, bodyGroup, hpGroup, hpDots };
+  }
+
+  function syncSnowmen(nowSec) {
+    for (let i = 0; i < game.obstacles.length; i++) {
+      const obs = game.obstacles[i];
+      if (obs.type !== 'snowman') continue;
+      const v = snowmanVisuals.get(obs.id);
+      if (!v) continue;
+
+      v.root.visible = !obs.destroyed;
+      if (obs.destroyed) continue;
+
+      const scaleMap = [0.76, 0.76, 0.88, 1.0];
+      const targetScale = scaleMap[Math.max(0, Math.min(3, obs.hp))] || 1.0;
+      v.bodyGroup.scale.setScalar(targetScale);
+
+      if (obs.hitShakeTimer > 0) {
+        v.bodyGroup.rotation.z = Math.sin(nowSec * 52) * 0.16;
+      } else {
+        v.bodyGroup.rotation.z = 0;
+      }
+
+      v.hpGroup.lookAt(camera.position);
+      for (let h = 0; h < v.hpDots.length; h++) {
+        const aliveDot = h < obs.hp;
+        v.hpDots[h].material.color.setHex(aliveDot ? 0x8cccf5 : 0x7a8fa3);
+        v.hpDots[h].scale.setScalar(aliveDot ? 1.0 : 0.52);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 은은하게 내리는 복셀 눈송이 배경 (75개, 부드러운 속도와 흔들림)
+  // ---------------------------------------------------------------------------
+  const snowflakes = [];
+  function buildSnowflakes() {
+    const flakeGeo = new THREE.BoxGeometry(0.12, 0.12, 0.12);
+    const flakeMat = new THREE.MeshBasicMaterial({
+      color: 0xe4ecf4,
+      transparent: true,
+      opacity: 0.68
+    });
+
+    const count = 75;
+    for (let i = 0; i < count; i++) {
+      const mesh = new THREE.Mesh(flakeGeo, flakeMat);
+      const x = (Math.random() - 0.5) * 32;
+      const y = 0.5 + Math.random() * 18;
+      const z = (Math.random() - 0.5) * 32;
+      mesh.position.set(x, y, z);
+      const s = 0.55 + Math.random() * 0.65;
+      mesh.scale.setScalar(s);
+      scene.add(mesh);
+      snowflakes.push({
+        mesh,
+        baseX: x,
+        baseZ: z,
+        speedY: 0.55 + Math.random() * 0.65,
+        swayAmp: 0.25 + Math.random() * 0.35,
+        swayFreq: 0.5 + Math.random() * 0.55,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  function updateSnowflakes(dt, nowSec) {
+    for (let i = 0; i < snowflakes.length; i++) {
+      const f = snowflakes[i];
+      f.mesh.position.y -= f.speedY * dt;
+      f.mesh.position.x = f.baseX + Math.sin(nowSec * f.swayFreq + f.phase) * f.swayAmp;
+      f.mesh.position.z = f.baseZ + Math.cos(nowSec * f.swayFreq * 0.75 + f.phase) * f.swayAmp * 0.65;
+      f.mesh.rotation.y += 0.65 * dt;
+
+      if (f.mesh.position.y < -1.0) {
+        f.mesh.position.y = 17.5 + Math.random() * 2.5;
+      }
+    }
+  }
+
+  buildEnvironment();
+  buildSnowflakes();
+
+  // ---------------------------------------------------------------------------
+  // 복셀 학생 캐릭터 메시 생성 및 동기화 (승리 말풍선 포함)
+  // ---------------------------------------------------------------------------
+  const charVisuals = new Map();
+
+  function createCharacterVisual(ch, charIndex) {
+    const root = new THREE.Group();
+
+    const teamColor = ch.team === 'ally' ? 0xf25c5c : 0x4397e8;
+    const ringColor = ch.team === 'ally' && ch.isAi ? 0xf6ad55 : teamColor;
+    const ringGeo = new THREE.RingGeometry(0.56, 0.78, 24);
+    ringGeo.rotateX(-Math.PI / 2);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: ringColor,
+      transparent: true,
+      opacity: 0.75,
+      side: THREE.DoubleSide
+    });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.position.y = 0.06;
+    root.add(ring);
+
+    const bodyPivot = new THREE.Group();
+    root.add(bodyPivot);
+
+    const skinMat = new THREE.MeshLambertMaterial({ color: 0xfcd5b5 });
+    const hairMat = new THREE.MeshLambertMaterial({ color: 0x3c2e2a });
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x222222 });
+    const scarfMat = new THREE.MeshLambertMaterial({ color: teamColor });
+
+    const isBrown = ch.uniform === 'brown';
+    const torsoMat = new THREE.MeshLambertMaterial({ color: isBrown ? 0x825d46 : 0x3b537a });
+    const accentMat = new THREE.MeshLambertMaterial({ color: isBrown ? 0xefe3d0 : 0xdfe9f5 });
+    const pantsMat = new THREE.MeshLambertMaterial({ color: isBrown ? 0x57453b : 0x2c3d5c });
+
+    const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.5, 0.26), pantsMat);
+    leftLeg.position.set(-0.16, 0.25, 0);
+    leftLeg.castShadow = true;
+    bodyPivot.add(leftLeg);
+
+    const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.5, 0.26), pantsMat);
+    rightLeg.position.set(0.16, 0.25, 0);
+    rightLeg.castShadow = true;
+    bodyPivot.add(rightLeg);
+
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.68, 0.42), torsoMat);
+    torso.position.y = 0.84;
+    torso.castShadow = true;
+    torso.receiveShadow = true;
+    bodyPivot.add(torso);
+
+    const chestAccent = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.44, 0.44), accentMat);
+    chestAccent.position.set(0, 0.86, 0.01);
+    bodyPivot.add(chestAccent);
+
+    const scarf = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.2, 0.5), scarfMat);
+    scarf.position.y = 1.18;
+    scarf.castShadow = true;
+    bodyPivot.add(scarf);
+
+    const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.34, 0.14), scarfMat);
+    scarfTail.position.set(0.2, 1.0, -0.26);
+    scarfTail.rotation.x = 0.25;
+    bodyPivot.add(scarfTail);
+
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.54, 0.54), skinMat);
+    head.position.y = 1.54;
+    head.castShadow = true;
+    bodyPivot.add(head);
+
+    const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.22, 0.58), hairMat);
+    hairTop.position.y = 1.76;
+    hairTop.castShadow = true;
+    bodyPivot.add(hairTop);
+
+    const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.36, 0.2), hairMat);
+    hairBack.position.set(0, 1.58, -0.22);
+    bodyPivot.add(hairBack);
+
+    [-0.12, 0.12].forEach(ex => {
+      const eye = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.08, 0.04), eyeMat);
+      eye.position.set(ex, 1.54, 0.27);
+      bodyPivot.add(eye);
+    });
+
+    const leftArmPivot = new THREE.Group();
+    leftArmPivot.position.set(-0.44, 1.08, 0);
+    const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.54, 0.22), torsoMat);
+    leftArm.position.y = -0.22;
+    leftArm.castShadow = true;
+    leftArmPivot.add(leftArm);
+    bodyPivot.add(leftArmPivot);
+
+    const rightArmPivot = new THREE.Group();
+    rightArmPivot.position.set(0.44, 1.08, 0);
+    const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.54, 0.22), torsoMat);
+    rightArm.position.y = -0.22;
+    rightArm.castShadow = true;
+    rightArmPivot.add(rightArm);
+
+    const handBallMat = new THREE.MeshLambertMaterial({ color: 0xe4ecf4 });
+    const handBall = new THREE.Mesh(
+      new THREE.SphereGeometry(0.18, 10, 10),
+      handBallMat
+    );
+    handBall.position.set(0, -0.48, 0.12);
+    handBall.visible = false;
+    rightArmPivot.add(handBall);
+    bodyPivot.add(rightArmPivot);
+
+    const stunSnow = new THREE.Mesh(
+      new THREE.BoxGeometry(0.76, 0.22, 0.62),
+      new THREE.MeshLambertMaterial({ color: 0xe4ecf4 })
+    );
+    stunSnow.position.set(0, 1.88, 0);
+    stunSnow.visible = false;
+    bodyPivot.add(stunSnow);
+
+    const hpGroup = new THREE.Group();
+    hpGroup.position.y = 2.28;
+    const hpDots = [];
+    for (let i = 0; i < CONFIG.MAX_HP; i++) {
+      const dot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 10, 10),
+        new THREE.MeshBasicMaterial({ color: teamColor })
+      );
+      dot.position.x = (i - 1) * 0.28;
+      hpGroup.add(dot);
+      hpDots.push(dot);
+    }
+    root.add(hpGroup);
+
+    // 승리 세러머니 말풍선 ("이겼다!")
+    let cheerBubble = null;
+    if (ch.team === 'ally') {
+      cheerBubble = createSpeechBubbleSprite('이겼다!');
+      cheerBubble.position.set(0, 3.05, 0);
+      cheerBubble.visible = false;
+      root.add(cheerBubble);
+    }
+
+    scene.add(root);
+
+    return {
+      root,
+      bodyPivot,
+      ring,
+      ringMat,
+      ringColor,
+      leftLeg,
+      rightLeg,
+      leftArmPivot,
+      rightArmPivot,
+      handBall,
+      handBallMat,
+      stunSnow,
+      hpGroup,
+      hpDots,
+      cheerBubble,
+      teamColor,
+      charIndex
+    };
+  }
+
+  function initCharacterVisuals() {
+    charVisuals.forEach(v => scene.remove(v.root));
+    charVisuals.clear();
+    game.characters.forEach((ch, idx) => {
+      charVisuals.set(ch.id, createCharacterVisual(ch, idx));
+    });
+  }
+  initCharacterVisuals();
+
+  // ---------------------------------------------------------------------------
+  // 3D 포물선 점선 궤적 & 착지점 링/마커
+  // ---------------------------------------------------------------------------
+  const ARC_DOT_COUNT = 30;
+  const arcDots = [];
+  const arcGroup = new THREE.Group();
+  const arcClearMat = new THREE.MeshBasicMaterial({ color: 0xff4747 });
+  const arcBlockedMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+
+  for (let i = 0; i < ARC_DOT_COUNT; i++) {
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), arcClearMat);
+    dot.visible = false;
+    arcGroup.add(dot);
+    arcDots.push(dot);
+  }
+  scene.add(arcGroup);
+
+  const landingMarker = new THREE.Group();
+  const outerRingGeo = new THREE.RingGeometry(0.55, 0.78, 28);
+  outerRingGeo.rotateX(-Math.PI / 2);
+  const outerRingMat = new THREE.MeshBasicMaterial({
+    color: 0xff4242,
+    transparent: true,
+    opacity: 0.92,
+    side: THREE.DoubleSide
+  });
+  const outerRing = new THREE.Mesh(outerRingGeo, outerRingMat);
+  landingMarker.add(outerRing);
+
+  const innerDotGeo = new THREE.CircleGeometry(0.22, 18);
+  innerDotGeo.rotateX(-Math.PI / 2);
+  const innerDotMat = new THREE.MeshBasicMaterial({
+    color: 0xf0f6fc,
+    transparent: true,
+    opacity: 0.95,
+    side: THREE.DoubleSide
+  });
+  const innerDot = new THREE.Mesh(innerDotGeo, innerDotMat);
+  innerDot.position.y = 0.01;
+  landingMarker.add(innerDot);
+
+  landingMarker.visible = false;
+  scene.add(landingMarker);
+
+  // ---------------------------------------------------------------------------
+  // 눈덩이 & 지면 그림자 + 비행 눈가루 잔상 관리
+  // ---------------------------------------------------------------------------
+  const snowballMeshes = new Map();
+  const snowballGeo = new THREE.SphereGeometry(CONFIG.SNOWBALL_RADIUS, 12, 12);
+  const snowballMat = new THREE.MeshLambertMaterial({ color: 0xe4ecf4 });
+  const shadowDiscGeo = new THREE.CircleGeometry(0.24, 14);
+  shadowDiscGeo.rotateX(-Math.PI / 2);
+  const shadowDiscMat = new THREE.MeshBasicMaterial({
+    color: 0x354f6b,
+    transparent: true,
+    opacity: 0.34,
+    depthWrite: false
+  });
+
+  const trailParticles = [];
+  const trailGeo = new THREE.BoxGeometry(0.1, 0.1, 0.1);
+  const trailMat = new THREE.MeshBasicMaterial({
+    color: 0xe4ecf4,
+    transparent: true,
+    opacity: 0.72
+  });
+
+  function spawnSnowTrail(x, y, z) {
+    const mesh = new THREE.Mesh(trailGeo, trailMat);
+    mesh.position.set(
+      x + (Math.random() - 0.5) * 0.14,
+      y + (Math.random() - 0.5) * 0.14,
+      z + (Math.random() - 0.5) * 0.14
+    );
+    scene.add(mesh);
+    trailParticles.push({
+      mesh,
+      life: 0.22,
+      maxLife: 0.22
+    });
+  }
+
+  function updateSnowTrails(dt) {
+    for (let i = trailParticles.length - 1; i >= 0; i--) {
+      const t = trailParticles[i];
+      t.life -= dt;
+      if (t.life <= 0) {
+        scene.remove(t.mesh);
+        trailParticles.splice(i, 1);
+        continue;
+      }
+      t.mesh.position.y -= 0.45 * dt;
+      t.mesh.scale.setScalar(Math.max(0.08, t.life / t.maxLife));
+    }
+  }
+
+  function syncSnowballs() {
+    const activeIds = new Set();
+
+    for (let i = 0; i < game.snowballs.length; i++) {
+      const b = game.snowballs[i];
+      activeIds.add(b.id);
+      let entry = snowballMeshes.get(b.id);
+      if (!entry) {
+        const mesh = new THREE.Mesh(snowballGeo, snowballMat);
+        mesh.castShadow = true;
+        const shadow = new THREE.Mesh(shadowDiscGeo, shadowDiscMat);
+        scene.add(mesh);
+        scene.add(shadow);
+        entry = { mesh, shadow, trailTick: 0 };
+        snowballMeshes.set(b.id, entry);
+      }
+
+      entry.mesh.position.set(b.x, b.y, b.z);
+      const gy = getGroundY(b.x, b.z);
+      const heightAboveGround = Math.max(0, b.y - gy);
+      entry.shadow.position.set(b.x, gy + 0.05, b.z);
+      const s = Math.max(0.45, 1.0 - heightAboveGround * 0.11);
+      entry.shadow.scale.set(s, s, s);
+
+      entry.trailTick += 1;
+      if (entry.trailTick % 2 === 0) {
+        spawnSnowTrail(b.x, b.y, b.z);
+      }
+    }
+
+    snowballMeshes.forEach((entry, id) => {
+      if (!activeIds.has(id)) {
+        scene.remove(entry.mesh);
+        scene.remove(entry.shadow);
+        snowballMeshes.delete(id);
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // 눈 파편 파티클 & 승리 꽃가루(Confetti) 시스템
+  // ---------------------------------------------------------------------------
+  const particles = [];
+  const particleGeo = new THREE.BoxGeometry(0.16, 0.16, 0.16);
+  const particleMats = [
+    new THREE.MeshLambertMaterial({ color: 0xe4ecf4 }),
+    new THREE.MeshLambertMaterial({ color: 0xdbe6f0 }),
+    new THREE.MeshLambertMaterial({ color: 0xcfdceb })
+  ];
+  const sparkleMat = new THREE.MeshBasicMaterial({ color: 0xffe478 });
+
+  function spawnSnowBurst(x, y, z, count, power, isSparkle) {
+    for (let i = 0; i < count; i++) {
+      const mat = isSparkle ? sparkleMat : particleMats[i % particleMats.length];
+      const mesh = new THREE.Mesh(particleGeo, mat);
+      mesh.position.set(x, y, z);
+      const angle = Math.random() * Math.PI * 2;
+      const spd = (0.4 + Math.random() * 0.85) * power;
+      const vy = (0.5 + Math.random() * 0.95) * power;
+      scene.add(mesh);
+      particles.push({
+        mesh,
+        vx: Math.cos(angle) * spd,
+        vy,
+        vz: Math.sin(angle) * spd,
+        life: (isSparkle ? 0.28 : 0.44) + Math.random() * 0.3,
+        maxLife: isSparkle ? 0.58 : 0.74
+      });
+    }
+  }
+
+  function updateParticles(dt) {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        scene.remove(p.mesh);
+        particles.splice(i, 1);
+        continue;
+      }
+      p.vy -= 18.0 * dt;
+      p.mesh.position.x += p.vx * dt;
+      p.mesh.position.y += p.vy * dt;
+      p.mesh.position.z += p.vz * dt;
+      p.mesh.rotation.x += 7 * dt;
+      p.mesh.rotation.y += 6 * dt;
+
+      const scale = Math.max(0.1, p.life / p.maxLife);
+      p.mesh.scale.setScalar(scale);
+    }
+  }
+
+  const confettiList = [];
+  const confettiGeo = new THREE.BoxGeometry(0.24, 0.04, 0.15);
+  const confettiColors = [0xff5e6c, 0xffd166, 0x4ecdc4, 0x5c9ce6, 0xff8fab, 0xb388eb];
+  const confettiMats = confettiColors.map(c => new THREE.MeshBasicMaterial({ color: c }));
+
+  function spawnConfettiBurst(count) {
+    for (let i = 0; i < count; i++) {
+      const mesh = new THREE.Mesh(confettiGeo, confettiMats[i % confettiMats.length]);
+      const x = (Math.random() - 0.5) * 18;
+      const y = 7 + Math.random() * 7;
+      const z = (Math.random() - 0.5) * 18;
+      mesh.position.set(x, y, z);
+      scene.add(mesh);
+      confettiList.push({
+        mesh,
+        vx: (Math.random() - 0.5) * 2.2,
+        vy: -(1.8 + Math.random() * 2.2),
+        vz: (Math.random() - 0.5) * 2.2,
+        rx: (Math.random() - 0.5) * 9,
+        ry: (Math.random() - 0.5) * 9,
+        rz: (Math.random() - 0.5) * 9,
+        life: 2.2 + Math.random() * 1.1
+      });
+    }
+  }
+
+  function updateConfetti(dt) {
+    for (let i = confettiList.length - 1; i >= 0; i--) {
+      const c = confettiList[i];
+      c.life -= dt;
+      if (c.life <= 0) {
+        scene.remove(c.mesh);
+        confettiList.splice(i, 1);
+        continue;
+      }
+      c.mesh.position.x += c.vx * dt;
+      c.mesh.position.y += c.vy * dt;
+      c.mesh.position.z += c.vz * dt;
+      c.mesh.rotation.x += c.rx * dt;
+      c.mesh.rotation.y += c.ry * dt;
+      c.mesh.rotation.z += c.rz * dt;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 터치 / 마우스 입력 바인딩 (2D 화면 픽셀 반경 76px 판정 + lostpointercapture)
+  // ---------------------------------------------------------------------------
+  const raycaster = new THREE.Raycaster();
+  const pointerNDC = new THREE.Vector2();
+  const fallbackPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const projVec = new THREE.Vector3();
+
+  let activePointerId = null;
+  let dragOffsetX = 0;
+  let dragOffsetZ = 0;
+  let hasThrownOnce = false;
+
+  function getGroundPointFromEvent(e) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointerNDC, camera);
+
+    if (groundMesh) {
+      const hits = raycaster.intersectObject(groundMesh, false);
+      if (hits.length > 0) {
+        return hits[0].point;
+      }
+    }
+    const fallbackPoint = new THREE.Vector3();
+    raycaster.ray.intersectPlane(fallbackPlane, fallbackPoint);
+    return fallbackPoint;
+  }
+
+  function pickAllyCharacter(e) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    const touchX = e.clientX;
+    const touchY = e.clientY;
+    const MAX_PICK_RADIUS_PX = 76;
+
+    let best = null;
+    let bestDistPx = MAX_PICK_RADIUS_PX;
+
+    for (let i = 0; i < game.characters.length; i++) {
+      const ch = game.characters[i];
+      if (ch.team !== 'ally' || ch.state === 'stunned' || ch.state === 'ko') continue;
+
+      projVec.set(ch.x, ch.y + 0.9, ch.z).project(camera);
+      const screenX = rect.left + (projVec.x * 0.5 + 0.5) * rect.width;
+      const screenY = rect.top + (-projVec.y * 0.5 + 0.5) * rect.height;
+
+      const distPx = Math.hypot(touchX - screenX, touchY - screenY);
+      if (distPx <= bestDistPx) {
+        bestDistPx = distPx;
+        best = ch;
+      }
+    }
+    return best;
+  }
+
+  const canvasEl = renderer.domElement;
+
+  canvasEl.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    SoundFX.unlock();
+
+    if (game.phase !== 'playing') return;
+
+    if (activePointerId !== null) {
+      activePointerId = null;
+      game.cancelAllyDrag();
+    }
+
+    const picked = pickAllyCharacter(e);
+    if (!picked) return;
+
+    const pt = getGroundPointFromEvent(e);
+    if (game.beginAllyDrag(picked.id)) {
+      activePointerId = e.pointerId;
+      if (canvasEl.setPointerCapture) {
+        try { canvasEl.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      dragOffsetX = pt ? picked.x - pt.x : 0;
+      dragOffsetZ = pt ? picked.z - pt.z : 0;
+    }
+  }, { passive: false });
+
+  canvasEl.addEventListener('pointermove', (e) => {
+    if (activePointerId === null || e.pointerId !== activePointerId) return;
+    e.preventDefault();
+    if (!game.selectedAllyId) {
+      activePointerId = null;
+      return;
+    }
+    const pt = getGroundPointFromEvent(e);
+    if (pt) {
+      game.dragAllyTo(pt.x + dragOffsetX, pt.z + dragOffsetZ);
+    }
+  }, { passive: false });
+
+  canvasEl.addEventListener('pointerup', (e) => {
+    if (activePointerId === null || e.pointerId !== activePointerId) return;
+    e.preventDefault();
+    activePointerId = null;
+    const thrown = game.releaseAllyDrag();
+    if (thrown && !hasThrownOnce) {
+      hasThrownOnce = true;
+      controlTipEl.classList.add('faded');
+    }
+  }, { passive: false });
+
+  canvasEl.addEventListener('pointercancel', (e) => {
+    if (activePointerId === null || e.pointerId !== activePointerId) return;
+    e.preventDefault();
+    activePointerId = null;
+    game.cancelAllyDrag();
+  }, { passive: false });
+
+  canvasEl.addEventListener('lostpointercapture', (e) => {
+    if (activePointerId !== null && e.pointerId === activePointerId) {
+      activePointerId = null;
+      game.cancelAllyDrag();
+    }
+  });
+
+  window.addEventListener('contextmenu', e => e.preventDefault());
+
+  // ---------------------------------------------------------------------------
+  // HUD & 5단계 결과 오버레이 동기화 (학과명 표시 + 승리 세러머니)
+  // ---------------------------------------------------------------------------
+  let lastResultAction = 'next';
+  let renderedPipCount = -1;
+
+  function formatTime(sec) {
+    const s = Math.max(0, Math.ceil(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${m}:${r < 10 ? '0' : ''}${r}`;
+  }
+
+  function renderPips(containerEl, total, alive, teamClass) {
+    if (!containerEl) return;
+    if (containerEl.childElementCount !== total) {
+      containerEl.innerHTML = '';
+      for (let i = 0; i < total; i++) {
+        const pip = document.createElement('span');
+        pip.className = `pip ${teamClass}`;
+        containerEl.appendChild(pip);
+      }
+    }
+    const pips = containerEl.children;
+    for (let i = 0; i < pips.length; i++) {
+      pips[i].classList.toggle('lost', i >= alive);
+    }
+  }
+
+  function updateHUD() {
+    const allyDept = getAllyDept();
+    const enemyDept = getEnemyDept(game.round || 1);
+
+    if (enemyTeamLabelEl) {
+      enemyTeamLabelEl.textContent = `${enemyDept.icon} ${enemyDept.name}`;
+    }
+    if (allyTeamLabelEl) {
+      allyTeamLabelEl.textContent = `${allyDept.icon} ${allyDept.name}`;
+    }
+
+    const totalPerTeam = game.teamSize || game.round || 1;
+    let allyAlive = 0;
+    let enemyAlive = 0;
+
+    for (let i = 0; i < game.characters.length; i++) {
+      const ch = game.characters[i];
+      if (ch.state === 'ko') continue;
+      if (ch.team === 'ally') allyAlive++;
+      else enemyAlive++;
+    }
+
+    if (renderedPipCount !== totalPerTeam) {
+      renderedPipCount = totalPerTeam;
+    }
+    renderPips(enemyPipsEl, totalPerTeam, enemyAlive, 'enemy');
+    renderPips(allyPipsEl, totalPerTeam, allyAlive, 'ally');
+
+    if (enemyCountEl) enemyCountEl.textContent = `${enemyAlive}/${totalPerTeam}`;
+    if (allyCountEl) allyCountEl.textContent = `${allyAlive}/${totalPerTeam}`;
+
+    const maxRounds = CONFIG.MAX_ROUNDS || 5;
+    const timeText = formatTime(game.timeLeft != null ? game.timeLeft : (CONFIG.ROUND_TIME || 60));
+    if (hudMetaEl) {
+      hudMetaEl.textContent = `${game.round || 1}/${maxRounds}단계 · ${timeText}`;
+    }
+
+    if (roundScoreEl) {
+      const score = Math.round(game.roundScore || 0);
+      roundScoreEl.textContent = `${score.toLocaleString()}점`;
+    }
+  }
+
+  function clearVictoryCeremony() {
+    ceremonyActive = false;
+    if (ceremonyTimeoutId !== null) {
+      clearTimeout(ceremonyTimeoutId);
+      ceremonyTimeoutId = null;
+    }
+    if (victoryBannerEl) {
+      victoryBannerEl.classList.remove('active');
+    }
+    charVisuals.forEach(v => {
+      if (v.cheerBubble) v.cheerBubble.visible = false;
+    });
+  }
+
+  function startVictoryCeremony(summary) {
+    clearVictoryCeremony();
+    ceremonyActive = true;
+
+    const allyDept = getAllyDept();
+    const maxRounds = CONFIG.MAX_ROUNDS || 5;
+    const isFinalWin = (game.round || 1) >= maxRounds;
+
+    if (victoryBannerEl) {
+      victoryBannerEl.textContent = isFinalWin
+        ? `🏆 ${allyDept.icon} ${allyDept.name} 최종 우승!`
+        : `🎉 ${allyDept.icon} ${allyDept.name} ${game.round}단계 승리!`;
+      victoryBannerEl.classList.add('active');
+    }
+
+    SoundFX.playVictoryFanfare();
+    spawnConfettiBurst(56);
+    vibrateSafe([40, 40, 80]);
+
+    ceremonyTimeoutId = setTimeout(() => {
+      ceremonyTimeoutId = null;
+      if (victoryBannerEl) {
+        victoryBannerEl.classList.remove('active');
+      }
+      showResultOverlay(summary);
+    }, 2000);
+  }
+
+  function showResultOverlay(summary) {
+    const won = !!(summary && summary.winner === 'ally');
+    const maxRounds = CONFIG.MAX_ROUNDS || 5;
+    const currentRound = (summary && summary.round) || game.round || 1;
+    const isFinalWin = won && currentRound >= maxRounds;
+
+    const allyDept = getAllyDept();
+    const enemyDept = getEnemyDept(currentRound);
+
+    const roundScore = Math.round((summary && summary.roundScore) != null ? summary.roundScore : (game.roundScore || 0));
+    const totalScore = Math.round((summary && summary.totalScore) != null ? summary.totalScore : (game.totalScore || roundScore));
+    const timeLeft = (summary && summary.timeLeft != null) ? summary.timeLeft : (game.timeLeft || 0);
+    const bestScore = saveBestScore(totalScore);
+
+    if (resultBadge) {
+      resultBadge.textContent = `${currentRound}/${maxRounds}단계 · ${allyDept.name} vs ${enemyDept.name}`;
+    }
+
+    if (isFinalWin) {
+      if (resultIcon) resultIcon.textContent = '🏆';
+      if (resultTitle) resultTitle.textContent = `${allyDept.name} 최종 우승!`;
+      if (resultDesc) resultDesc.textContent = '5단계 오르막길 눈싸움 대전을 모두 제패했습니다!';
+      if (btnResultAction) btnResultAction.textContent = '처음부터 다시 도전';
+      lastResultAction = 'restart';
+    } else if (won) {
+      if (resultIcon) resultIcon.textContent = '🎉';
+      if (resultTitle) resultTitle.textContent = `${currentRound}단계 승리!`;
+      if (resultDesc) resultDesc.textContent = `${enemyDept.name} 팀을 물리쳤습니다. 다음 단계로 진출하세요!`;
+      if (btnResultAction) btnResultAction.textContent = `${currentRound + 1}단계 도전 (${currentRound + 1}vs${currentRound + 1})`;
+      lastResultAction = 'next';
+    } else {
+      if (resultIcon) resultIcon.textContent = '❄️';
+      if (resultTitle) resultTitle.textContent = summary && summary.reason === 'timeout' ? '시간 종료!' : `${currentRound}단계 패배`;
+      if (resultDesc) resultDesc.textContent = `${enemyDept.name} 팀의 눈덩이 공세에 밀렸습니다. 다시 도전해 보세요!`;
+      if (btnResultAction) btnResultAction.textContent = `${currentRound}단계 다시 도전`;
+      lastResultAction = 'retry';
+    }
+
+    if (statRoundScore) statRoundScore.textContent = `${roundScore.toLocaleString()}점`;
+    if (statTime) statTime.textContent = formatTime(timeLeft);
+    if (statTotalLabel) statTotalLabel.textContent = isFinalWin ? '최종 누적 점수' : '현재 누적 점수';
+    if (statTotalScore) statTotalScore.textContent = `${totalScore.toLocaleString()}점`;
+    if (statBestScore) statBestScore.textContent = `${bestScore.toLocaleString()}점`;
+
+    if (bonusBreakdownEl) {
+      if (summary && summary.bonusText) {
+        bonusBreakdownEl.textContent = summary.bonusText;
+        bonusBreakdownEl.classList.remove('hidden');
+      } else if (won) {
+        const timeBonus = Math.round((summary && summary.timeBonus) || 0);
+        const surviveBonus = Math.round((summary && summary.surviveBonus) || 0);
+        const parts = [];
+        if (timeBonus > 0) parts.push(`시간 보너스 +${timeBonus.toLocaleString()}`);
+        if (surviveBonus > 0) parts.push(`생존 보너스 +${surviveBonus.toLocaleString()}`);
+        bonusBreakdownEl.textContent = parts.length > 0 ? parts.join(' · ') : '완벽한 팀워크 승리!';
+        bonusBreakdownEl.classList.remove('hidden');
+      } else {
+        bonusBreakdownEl.textContent = '승리해야 다음 단계로 진출할 수 있습니다.';
+        bonusBreakdownEl.classList.remove('hidden');
+      }
+    }
+
+    if (resultOverlay) {
+      resultOverlay.classList.remove('hidden');
+    }
+  }
+
+  function startRoundUI(action) {
+    clearVictoryCeremony();
+    activePointerId = null;
+
+    if (startOverlay) startOverlay.classList.add('hidden');
+    if (resultOverlay) resultOverlay.classList.add('hidden');
+
+    if (action === 'next' && typeof game.nextRound === 'function') {
+      game.nextRound();
+    } else if (action === 'retry' && typeof game.retryRound === 'function') {
+      game.retryRound();
+    } else if (typeof game.startNewGame === 'function') {
+      game.startNewGame();
+    } else if (typeof game.startRound === 'function') {
+      game.startRound(1);
+    }
+
+    initCharacterVisuals();
+    updateHUD();
+    SoundFX.unlock();
+    SoundFX.startBgm();
+  }
+
+  if (btnStart) {
+    btnStart.addEventListener('click', () => {
+      startRoundUI('start');
+    });
+  }
+
+  if (btnResultAction) {
+    btnResultAction.addEventListener('click', () => {
+      startRoundUI(lastResultAction);
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // 게임 이벤트 처리 (효과음, 파티클, 진동, 카메라 셰이크, 승리 세러머니)
+  // ---------------------------------------------------------------------------
+  function handleGameEvents(events) {
+    if (!Array.isArray(events) || events.length === 0) return;
+
+    for (let i = 0; i < events.length; i++) {
+      const ev = events[i];
+      if (!ev) continue;
+
+      switch (ev.type) {
+        case 'throw': {
+          SoundFX.playThrow(ev.charge != null ? ev.charge : 0.4);
+          break;
+        }
+        case 'groundHit':
+        case 'snowballHitGround': {
+          spawnSnowBurst(ev.x, ev.y, ev.z, 7, 3.2, false);
+          SoundFX.playSnowBreak(true);
+          break;
+        }
+        case 'obstacleHit':
+        case 'fenceHit': {
+          spawnSnowBurst(ev.x, ev.y, ev.z, 10, 3.8, false);
+          SoundFX.playSnowBreak(false);
+          break;
+        }
+        case 'snowmanHit': {
+          spawnSnowBurst(ev.x, ev.y, ev.z, 12, 4.2, false);
+          SoundFX.playSnowBreak(false);
+          break;
+        }
+        case 'snowmanDestroyed': {
+          spawnSnowBurst(ev.x, ev.y, ev.z, 24, 5.6, false);
+          SoundFX.playHeavyCollapse();
+          triggerCameraShake(0.22, 0.22);
+          break;
+        }
+        case 'charHit': {
+          spawnSnowBurst(ev.x, ev.y + 0.9, ev.z, 14, 4.6, false);
+          spawnSnowBurst(ev.x, ev.y + 1.1, ev.z, 6, 3.5, true);
+          SoundFX.playCharHit();
+          if (ev.team === 'ally') {
+            triggerCameraShake(0.24, 0.22);
+            triggerAllyHitFeedback(false);
+          } else {
+            vibrateSafe(25);
+          }
+          break;
+        }
+        case 'charKo': {
+          spawnSnowBurst(ev.x, ev.y + 0.9, ev.z, 22, 5.5, false);
+          spawnSnowBurst(ev.x, ev.y + 1.1, ev.z, 10, 4.2, true);
+          SoundFX.playHeavyCollapse();
+          triggerCameraShake(0.32, 0.28);
+          if (ev.team === 'ally') {
+            triggerAllyHitFeedback(true);
+          } else {
+            vibrateSafe([30, 20, 40]);
+          }
+          break;
+        }
+        case 'roundEnd': {
+          activePointerId = null;
+          const summary = ev.summary || ev;
+          if (summary.winner === 'ally') {
+            startVictoryCeremony(summary);
+          } else {
+            showResultOverlay(summary);
+          }
+          break;
+        }
+        default:
+          break;
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 캐릭터 애니메이션 & 포물선 조준선 동기화
+  // ---------------------------------------------------------------------------
+  function syncCharacters(nowSec) {
+    const selectedId = game.selectedAllyId;
+
+    for (let i = 0; i < game.characters.length; i++) {
+      const ch = game.characters[i];
+      const v = charVisuals.get(ch.id);
+      if (!v) continue;
+
+      const isKo = ch.state === 'ko';
+      const isStunned = ch.state === 'stunned';
+      const isCharging = ch.state === 'charging';
+      const isSelected = ch.id === selectedId;
+      const isCelebrating = ceremonyActive && ch.team === 'ally' && !isKo;
+
+      v.root.position.set(ch.x, ch.y, ch.z);
+
+      // 발밑 링 강조
+      v.ring.visible = !isKo;
+      if (!isKo) {
+        if (isSelected) {
+          v.ringMat.color.setHex(0xffe066);
+          v.ringMat.opacity = 0.95;
+          const pulse = 1.08 + Math.sin(nowSec * 9) * 0.08;
+          v.ring.scale.setScalar(pulse);
+        } else {
+          v.ringMat.color.setHex(v.ringColor);
+          v.ringMat.opacity = isStunned ? 0.35 : 0.72;
+          v.ring.scale.setScalar(1.0);
+        }
+      }
+
+      // 기본 자세 초기화
+      v.bodyPivot.position.set(0, 0, 0);
+      v.bodyPivot.rotation.set(0, ch.facing != null ? ch.facing : (ch.team === 'ally' ? -Math.PI * 0.75 : Math.PI * 0.25), 0);
+      v.leftLeg.rotation.x = 0;
+      v.rightLeg.rotation.x = 0;
+      v.leftArmPivot.rotation.set(0, 0, 0);
+      v.rightArmPivot.rotation.set(0, 0, 0);
+      v.handBall.visible = false;
+      v.stunSnow.visible = isStunned;
+
+      if (isKo) {
+        v.bodyPivot.rotation.x = -Math.PI * 0.48;
+        v.bodyPivot.position.y = 0.22;
+      } else if (isCelebrating) {
+        // 승리 세러머니 점프 & 만세
+        const phase = nowSec * 8.5 + v.charIndex * 1.1;
+        const hop = Math.abs(Math.sin(phase)) * 0.55;
+        v.bodyPivot.position.y = hop;
+        v.leftArmPivot.rotation.x = -2.65;
+        v.rightArmPivot.rotation.x = -2.65;
+        v.leftArmPivot.rotation.z = -0.25;
+        v.rightArmPivot.rotation.z = 0.25;
+      } else if (isStunned) {
+        v.bodyPivot.rotation.z = Math.sin(nowSec * 28 + v.charIndex) * 0.14;
+      } else {
+        // 이동 보행 애니메이션
+        const speed = Math.hypot(ch.vx || 0, ch.vz || 0);
+        if (speed > 0.25) {
+          const walk = Math.sin(nowSec * 14 + v.charIndex);
+          v.leftLeg.rotation.x = walk * 0.55;
+          v.rightLeg.rotation.x = -walk * 0.55;
+          v.leftArmPivot.rotation.x = -walk * 0.4;
+          v.rightArmPivot.rotation.x = walk * 0.4;
+          v.bodyPivot.position.y = Math.abs(walk) * 0.08;
+        }
+
+        // 차징(투구 준비) 애니메이션
+        if (isCharging) {
+          const ratio = Math.max(0, Math.min(1, ch.chargeRatio != null ? ch.chargeRatio : 0));
+          v.rightArmPivot.rotation.x = -1.65 - ratio * 0.95;
+          v.leftArmPivot.rotation.x = -0.55 - ratio * 0.25;
+          v.bodyPivot.rotation.x = -0.08 - ratio * 0.14;
+          v.handBall.visible = true;
+          v.handBall.scale.setScalar(0.85 + ratio * 0.45);
+        }
+
+        // 투구 팔로우 스루 애니메이션
+        if (ch.throwAnimTimer > 0) {
+          const dur = CONFIG.THROW_ANIM_DURATION || 0.18;
+          const t = 1 - Math.max(0, Math.min(1, ch.throwAnimTimer / dur));
+          v.rightArmPivot.rotation.x = -2.2 + t * 3.1;
+          v.bodyPivot.rotation.x = 0.18 * (1 - t);
+        }
+
+        // 피격 반동(Recoil) 애니메이션
+        if (ch.hitRecoilTimer > 0) {
+          const recoil = Math.sin(nowSec * 45) * 0.18;
+          v.bodyPivot.rotation.x -= 0.22;
+          v.bodyPivot.rotation.z += recoil;
+        }
+      }
+
+      // 머리 위 체력 도트
+      v.hpGroup.visible = !isKo;
+      if (!isKo) {
+        v.hpGroup.lookAt(camera.position);
+        for (let h = 0; h < v.hpDots.length; h++) {
+          const aliveDot = h < ch.hp;
+          v.hpDots[h].material.color.setHex(aliveDot ? v.teamColor : 0x7a8fa3);
+          v.hpDots[h].scale.setScalar(aliveDot ? 1.0 : 0.48);
+        }
+      }
+
+      // 승리 말풍선
+      if (v.cheerBubble) {
+        v.cheerBubble.visible = isCelebrating;
+        if (isCelebrating) {
+          v.cheerBubble.position.y = 3.0 + Math.abs(Math.sin(nowSec * 8.5 + v.charIndex * 1.1)) * 0.45;
+        }
+      }
+    }
+  }
+
+  function syncAimIndicator(nowSec) {
+    let preview = null;
+    if (game.phase === 'playing' && game.selectedAllyId) {
+      if (typeof game.getAimPreview === 'function') {
+        preview = game.getAimPreview();
+      } else if (typeof game.getSelectedAimTrajectory === 'function') {
+        preview = game.getSelectedAimTrajectory();
+      }
+    }
+
+    if (!preview || !Array.isArray(preview.points) || preview.points.length === 0) {
+      for (let i = 0; i < arcDots.length; i++) {
+        arcDots[i].visible = false;
+      }
+      landingMarker.visible = false;
+      return;
+    }
+
+    const pts = preview.points;
+    const isBlocked = !!preview.blocked;
+    const dotMat = isBlocked ? arcBlockedMat : arcClearMat;
+
+    for (let i = 0; i < arcDots.length; i++) {
+      const dot = arcDots[i];
+      const idx = Math.floor((i / Math.max(1, arcDots.length - 1)) * (pts.length - 1));
+      const p = pts[idx];
+      if (p) {
+        dot.visible = true;
+        dot.material = dotMat;
+        dot.position.set(p.x, p.y, p.z);
+        const s = 0.72 + 0.35 * Math.sin((i / arcDots.length) * Math.PI);
+        dot.scale.setScalar(s);
+      } else {
+        dot.visible = false;
+      }
+    }
+
+    const endPt = preview.landing || pts[pts.length - 1];
+    if (endPt) {
+      const gy = getGroundY(endPt.x, endPt.z);
+      landingMarker.visible = true;
+      landingMarker.position.set(endPt.x, Math.max(endPt.y, gy) + 0.06, endPt.z);
+      outerRingMat.color.setHex(isBlocked ? 0xf59e0b : 0xff4242);
+      const pulse = 0.94 + Math.sin(nowSec * 10) * 0.08;
+      outerRing.scale.setScalar(pulse);
+    } else {
+      landingMarker.visible = false;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 메인 애니메이션 루프
+  // ---------------------------------------------------------------------------
+  let lastFrameTime = performance.now();
+  let hudAccum = 0;
+
+  updateHUD();
+
+  function animate(nowMs) {
+    requestAnimationFrame(animate);
+
+    const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastFrameTime) / 1000));
+    lastFrameTime = nowMs;
+    const nowSec = nowMs * 0.001;
+
+    if (typeof game.update === 'function') {
+      const events = game.update(dt);
+      handleGameEvents(events);
+    }
+
+    syncCharacters(nowSec);
+    syncSnowmen(nowSec);
+    syncSnowballs();
+    syncAimIndicator(nowSec);
+
+    updateParticles(dt);
+    updateSnowTrails(dt);
+    updateConfetti(dt);
+    updateSnowflakes(dt, nowSec);
+
+    // 카메라 셰이크 적용
+    if (shakeTimer > 0) {
+      shakeTimer = Math.max(0, shakeTimer - dt);
+      const decay = shakeDuration > 0 ? shakeTimer / shakeDuration : 0;
+      const amp = shakeIntensity * decay;
+      camera.position.set(
+        currentBaseCamPos.x + (Math.random() - 0.5) * 2 * amp,
+        currentBaseCamPos.y + (Math.random() - 0.5) * 2 * amp,
+        currentBaseCamPos.z + (Math.random() - 0.5) * 2 * amp
+      );
+      camera.lookAt(CAM_LOOK_AT);
+    } else {
+      camera.position.copy(currentBaseCamPos);
+      camera.lookAt(CAM_LOOK_AT);
+    }
+
+    hudAccum += dt;
+    if (hudAccum >= 0.1) {
+      hudAccum = 0;
+      updateHUD();
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  requestAnimationFrame(animate);
+})(window);
