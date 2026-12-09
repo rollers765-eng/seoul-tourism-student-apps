@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Snowbattle in 서광고 - 1차 프로토타입</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #d8ebfa;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      touch-action: none;
+      overscroll-behavior: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* HUD */
+    #hud {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-card {
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 2px solid rgba(255, 255, 255, 0.95);
+      border-radius: 16px;
+      padding: 8px 14px;
+      box-shadow: 0 6px 18px rgba(45, 76, 114, 0.14);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 102px;
+    }
+
+    .hud-team-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .hud-team-label.enemy { color: #2b6cb0; }
+    .hud-team-label.ally { color: #c53030; }
+
+    .scarf-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .scarf-dot.enemy { background: #4299e1; }
+    .scarf-dot.ally { background: #f56565; }
+
+    .hud-pips {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .pip {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      transition: transform 0.2s ease, opacity 0.2s ease, background 0.2s ease;
+    }
+    .pip.enemy.alive { background: #4299e1; box-shadow: 0 2px 0 #2b6cb0; }
+    .pip.ally.alive { background: #f56565; box-shadow: 0 2px 0 #c53030; }
+    .pip.ko { background: #cbd5e0; box-shadow: none; opacity: 0.55; transform: scale(0.82); }
+
+    .hud-count-text {
+      font-size: 12px;
+      font-weight: 800;
+      color: #2d3748;
+      margin-left: 4px;
+    }
+
+    .hud-center {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 2px solid rgba(255, 255, 255, 0.95);
+      border-radius: 16px;
+      padding: 8px 16px;
+      box-shadow: 0 6px 18px rgba(45, 76, 114, 0.14);
+      text-align: center;
+    }
+
+    .hud-map-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #a05245;
+      letter-spacing: -0.02em;
+    }
+
+    .hud-round-status {
+      font-size: 14px;
+      font-weight: 800;
+      color: #233952;
+      margin-top: 2px;
+    }
+
+    /* Bottom Tip */
+    #control-tip {
+      position: fixed;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(35, 57, 82, 0.72);
+      color: #f7fafc;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 10;
+      transition: opacity 0.4s ease;
+    }
+
+    #control-tip.faded {
+      opacity: 0.42;
+    }
+
+    /* Overlays */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 42, 66, 0.48);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 20;
+      transition: opacity 0.25s ease;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 390px;
+      background: #ffffff;
+      border-radius: 24px;
+      padding: 26px 24px 22px;
+      box-shadow: 0 20px 48px rgba(24, 42, 66, 0.28);
+      border: 3px solid #f0f6fc;
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-block;
+      background: #fbe9e4;
+      color: #b54d3c;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .modal h1 {
+      font-size: 24px;
+      font-weight: 900;
+      color: #1f334d;
+      letter-spacing: -0.03em;
+      margin-bottom: 6px;
+    }
+
+    .modal .subtitle {
+      font-size: 13px;
+      color: #5c7089;
+      margin-bottom: 18px;
+      line-height: 1.45;
+    }
+
+    .guide-box {
+      background: #f4f8fc;
+      border-radius: 16px;
+      padding: 13px 14px;
+      text-align: left;
+      margin-bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13px;
+      color: #2d425c;
+      line-height: 1.4;
+    }
+
+    .guide-item {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .guide-num {
+      flex: 0 0 20px;
+      height: 20px;
+      border-radius: 6px;
+      background: #d8e9fa;
+      color: #24578c;
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffffff;
+      background: linear-gradient(135deg, #e55b5b, #d64545);
+      box-shadow: 0 6px 0 #a83232, 0 10px 20px rgba(214, 69, 69, 0.28);
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .btn-primary:active {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 #a83232, 0 5px 12px rgba(214, 69, 69, 0.24);
+    }
+
+    .result-icon {
+      font-size: 42px;
+      margin-bottom: 6px;
+      line-height: 1.1;
+    }
+
+    .result-title.win { color: #c53030; }
+    .result-title.lose { color: #2b6cb0; }
+
+    .result-stats {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin: 14px 0 20px;
+    }
+
+    .stat-pill {
+      background: #f4f8fc;
+      border-radius: 12px;
+      padding: 10px 14px;
+      min-width: 110px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: #6b7f99;
+      font-weight: 700;
+    }
+
+    .stat-value {
+      font-size: 17px;
+      color: #1f334d;
+      font-weight: 900;
+      margin-top: 2px;
+    }
+
+    @media (max-width: 520px) {
+      .hud-card {
+        padding: 6px 10px;
+        min-width: 86px;
+        border-radius: 13px;
+      }
+      .hud-center {
+        padding: 6px 11px;
+        border-radius: 13px;
+      }
+      .hud-map-title { font-size: 10px; }
+      .hud-round-status { font-size: 12px; }
+      .pip { width: 11px; height: 11px; }
+      #control-tip { font-size: 11px; padding: 6px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-card">
+      <div class="hud-team-label enemy">
+        <span class="scarf-dot enemy"></span>상대팀
+      </div>
+      <div class="hud-pips" id="enemy-pips">
+        <span class="pip enemy alive"></span>
+        <span class="pip enemy alive"></span>
+        <span class="pip enemy alive"></span>
+        <span class="hud-count-text" id="enemy-count">3</span>
+      </div>
+    </div>
+
+    <div class="hud-center">
+      <div class="hud-map-title">후문 붉은 벽돌길</div>
+      <div class="hud-round-status" id="round-status">대기 중</div>
+    </div>
+
+    <div class="hud-card">
+      <div class="hud-team-label ally">
+        <span class="scarf-dot ally"></span>우리팀
+      </div>
+      <div class="hud-pips" id="ally-pips">
+        <span class="pip ally alive"></span>
+        <span class="pip ally alive"></span>
+        <span class="pip ally alive"></span>
+        <span class="hud-count-text" id="ally-count">3</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="control-tip">아군(빨강 목도리)을 누른 채 드래그 이동 · 떼면 왼쪽 위로 투척!</div>
+
+  <!-- 시작 오버레이 -->
+  <div class="overlay" id="start-overlay">
+    <div class="modal">
+      <span class="badge">3 vs 3 눈싸움 프로토타입</span>
+      <h1>Snowbattle in 서광고</h1>
+      <p class="subtitle">후문 붉은 벽돌길에서 펼쳐지는 한 판 승부!<br>담장을 넘겨 상대 팀 3명을 모두 쓰러뜨리세요.</p>
+      <div class="guide-box">
+        <div class="guide-item">
+          <span class="guide-num">1</span>
+          <span><b>드래그 이동 & 차징:</b> 우하단 우리 팀(빨강 목도리)을 누른 채 움직이면 이동하면서 힘이 모입니다.</span>
+        </div>
+        <div class="guide-item">
+          <span class="guide-num">2</span>
+          <span><b>손을 떼면 투척:</b> 짧게 누르면 낮고 가까이, 길게 누르면 높은 포물선으로 담장 너머 멀리 날아갑니다.</span>
+        </div>
+        <div class="guide-item">
+          <span class="guide-num">3</span>
+          <span><b>3타 KO:</b> 1·2타 피격 시 1초간 눈을 털며 스턴, 3타 피격 시 눈밭에 쓰러져 탈락합니다.</span>
+        </div>
+      </div>
+      <button class="btn-primary" id="btn-start" type="button">눈싸움 시작</button>
+    </div>
+  </div>
+
+  <!-- 승패 결과 오버레이 -->
+  <div class="overlay hidden" id="result-overlay">
+    <div class="modal">
+      <div class="result-icon" id="result-icon">❄️</div>
+      <h1 class="result-title" id="result-title">승리!</h1>
+      <p class="subtitle" id="result-desc">상대 팀을 모두 쓰러뜨렸습니다!</p>
+      <div class="result-stats">
+        <div class="stat-pill">
+          <div class="stat-label">남은 우리팀</div>
+          <div class="stat-value" id="stat-allies">3 / 3</div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-label">경기 시간</div>
+          <div class="stat-value" id="stat-time">00:00</div>
+        </div>
+      </div>
+      <button class="btn-primary" id="btn-restart" type="button">다시 하기</button>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="rules.js"></script>
+  <script src="world3d.js"></script>
+</body>
+</html>
