@@ -101,10 +101,10 @@ test('60번째 줄에서 30라운드 완료로 처리하고 31라운드로 넘�
   assert.equal(state.round, 30);
 });
 
-test('모아 캐릭터 지도는 정확히 30개 라운드 조각으로 구성된다', () => {
+test('모아 조각 보관함은 정확히 30개 라운드 조각으로 구성된다', () => {
   const { MOA_ROUND_MAP } = loadEngine();
   assert.equal(MOA_ROUND_MAP.length, 6);
-  assert.ok(MOA_ROUND_MAP.every((row) => row.length === 7));
+  assert.ok(MOA_ROUND_MAP.every((row) => row.length === 5));
   assert.equal(Array.from(MOA_ROUND_MAP).flatMap((row) => Array.from(row)).filter((cell) => cell === '1').length, 30);
 });
 

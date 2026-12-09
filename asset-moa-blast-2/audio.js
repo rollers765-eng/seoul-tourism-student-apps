@@ -8,6 +8,9 @@
   const PENTATONIC_BASE = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
 
   // 빠른 퍼즐 플레이를 위한 서로 다른 세 곡을 차례로 재생한다.
+  const ROUND_VOICE_URL = document.currentScript && document.currentScript.src
+    ? new URL('round-clear-voice.mp3', document.currentScript.src).href
+    : 'round-clear-voice.mp3';
   const BGM_ASSET_FILES = ['blast2-bgm.mp3', 'blast2-bgm-2.mp3', 'blast2-bgm-3.mp3'];
   const BGM_ASSET_URLS = BGM_ASSET_FILES.map((file) => (
     document.currentScript && document.currentScript.src
@@ -35,6 +38,7 @@
   let bgmStartedAt = 0;
   let bgmRequestId = 0;
   let clearSoundCursor = 0;
+  let roundVoice = null;
 
   function loadMuteState() {
     try {
@@ -284,8 +288,30 @@
 
   /* ================= 공개 API ================= */
 
+  function prepareRoundVoice() {
+    if (roundVoice || typeof Audio !== 'function') return roundVoice;
+    try {
+      roundVoice = new Audio(ROUND_VOICE_URL);
+      roundVoice.preload = 'auto';
+      roundVoice.volume = 0.9;
+      roundVoice.load();
+    } catch (_) { roundVoice = null; }
+    return roundVoice;
+  }
+
+  function playRoundVoice() {
+    if (muted) return false;
+    const voice = prepareRoundVoice();
+    if (!voice) return false;
+    try {
+      voice.currentTime = 0;
+      return voice.play();
+    } catch (_) { return false; }
+  }
+
   function unlock() {
     try {
+      prepareRoundVoice();
       const c = ensureContext();
       if (!c) return;
       if (c.state === 'suspended') {
@@ -319,6 +345,7 @@
       }
 
       if (muted) {
+        if (roundVoice) { roundVoice.pause(); roundVoice.currentTime = 0; }
         stopBgm();
       } else {
         unlock();
@@ -487,6 +514,7 @@
 
   function pauseBgm() {
     try {
+      if (roundVoice) { roundVoice.pause(); roundVoice.currentTime = 0; }
       if (bgmRunning) {
         bgmPausedByVisibility = true;
         stopBgm();
@@ -524,6 +552,7 @@
     playPlace,
     playClear,
     playRoundClear,
+    playRoundVoice,
     playAllClear,
     playGameOver,
     pauseBgm,

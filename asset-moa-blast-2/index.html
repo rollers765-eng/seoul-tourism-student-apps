@@ -85,6 +85,7 @@
           <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
           <div id="drag-layer" class="drag-layer" aria-hidden="true"></div>
           <div id="banner-layer" class="banner-layer" aria-hidden="true"></div>
+          <div id="round-announcement" class="sr-only" role="status" aria-live="polite"></div>
         </div>
       </section>
 
@@ -109,8 +110,8 @@
           <div><span class="stage-chip">첫 번째 스테이지</span><strong>모아 조각상 복원</strong></div>
           <span class="mission-total"><span id="opening-mission-count">0</span><small> / 30</small></span>
         </div>
-        <div id="moa-map" class="moa-map" role="img" aria-label="30개 라운드 조각으로 만든 모아 캐릭터 지도"></div>
-        <p class="mission-caption">30라운드의 블록 조각을 모으면 모아가 완성돼요!</p>
+        <div id="moa-map" class="moa-map" role="img" aria-label="모아 조각 30개 보관함"></div>
+        <p class="mission-caption">라운드를 깰 때마다 반짝이는 모아 조각을 모아요!</p>
       </section>
       <section class="opening-leaderboard" aria-label="현재 상위 기록">
         <div class="opening-leaderboard-heading"><strong>🏆 현재 TOP 3</strong><span>누가 1등일까요?</span></div>
@@ -245,6 +246,7 @@
           <button id="btn-open-share" type="button" class="btn-accent btn-full">📸 기록 자랑하기</button>
           <button id="btn-restart" type="button" class="btn-primary btn-full">🔄 다시 도전</button>
           <button id="btn-over-rank" type="button" class="btn-ghost btn-full">🏆 순위 보기</button>
+          <a id="btn-over-arcade" class="btn-ghost btn-full over-arcade-link" href="../arcade/">◀ 서광오락실로 나가기</a>
         </div>
       </div>
     </div>

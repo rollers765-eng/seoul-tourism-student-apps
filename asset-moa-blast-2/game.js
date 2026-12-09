@@ -12,7 +12,9 @@
     20: '모아 20조각! 조각상이 보여요!',
     30: '모아 조각상 완성!',
   };
-  const MOA_ROUND_MAP = ['0011100', '0111110', '1111111', '1101011', '1111111', '0011100'];
+  // 얼굴처럼 보이는 윤곽 대신 30개의 조각을 가지런한 보관함에 표시한다.
+  const MOA_ROUND_MAP = Array(6).fill('11111');
+  const ROUND_CELEBRATION_MS = 2700;
   const STORAGE_KEY = 'blast2.board.v1';
   const COLORS = ['c-cyan', 'c-coral', 'c-gold', 'c-sky', 'c-mint', 'c-purple'];
   const COLOR_HEX = {
@@ -109,6 +111,7 @@
     btnOpenShare: document.getElementById('btn-open-share'),
     btnRestart: document.getElementById('btn-restart'),
     btnOverRank: document.getElementById('btn-over-rank'),
+    btnOverArcade: document.getElementById('btn-over-arcade'),
     overRankSource: document.getElementById('over-rank-source'),
     overTop10: document.getElementById('over-top10'),
     overMyName: document.getElementById('over-my-name'),
@@ -118,6 +121,7 @@
     overNicknameFeedback: document.getElementById('over-nickname-feedback'),
     btnSaveOverNickname: document.getElementById('btn-save-over-nickname'),
     modalShare: document.getElementById('modal-share'),
+    roundAnnouncement: document.getElementById('round-announcement'),
   };
 
   // 보드 셀 캐시
@@ -827,11 +831,14 @@
     drag.el = createDragElement(piece);
 
     dom.traySlots[slotIndex].classList.add('is-dragging');
+    // 포인터가 트레이 밖으로 움직여도 놓기/취소 이벤트를 놓치지 않는다.
+    try { dom.traySlots[slotIndex].setPointerCapture(e.pointerId); } catch (_) {}
     positionDragElement(e.clientX, e.clientY);
 
     window.addEventListener('pointermove', onPointerMove, { passive: false });
     window.addEventListener('pointerup', onPointerUp, { passive: false });
     window.addEventListener('pointercancel', onPointerCancel, { passive: false });
+    window.addEventListener('blur', onWindowBlur);
   }
 
   function onPointerMove(e) {
@@ -865,7 +872,17 @@
     cleanupDrag();
   }
 
+  function onWindowBlur() {
+    if (drag.active) cleanupDrag();
+  }
+
   function cleanupDrag() {
+    const slot = dom.traySlots[drag.slotIndex];
+    const pointerId = drag.pointerId;
+    // 캡처를 잃었거나 취소되더라도 트레이 데이터는 배치 성공 전까지 그대로 둔다.
+    if (slot && pointerId !== null) {
+      try { if (slot.hasPointerCapture(pointerId)) slot.releasePointerCapture(pointerId); } catch (_) {}
+    }
     if (drag.moveRaf) cancelAnimationFrame(drag.moveRaf);
     drag.moveRaf = 0;
     clearPreview();
@@ -886,6 +903,7 @@
     window.removeEventListener('pointermove', onPointerMove);
     window.removeEventListener('pointerup', onPointerUp);
     window.removeEventListener('pointercancel', onPointerCancel);
+    window.removeEventListener('blur', onWindowBlur);
   }
 
   /* ================= 배치 · 줄 클리어 · 콤보 · 연출 ================= */
@@ -986,20 +1004,19 @@
       }
     };
 
+    // 한 번에 여러 라운드를 달성해도 각 라운드의 성취를 순서대로 보여준다.
     completedRounds.forEach((roundNumber, index) => {
       setTimeout(() => {
-        if (MOA_MILESTONES.includes(roundNumber)) {
-          celebrateMoaMilestone(roundNumber);
-        } else {
-          showBanner(`ROUND ${roundNumber} CLEAR!`, false, 'round-clear');
-        }
+        showRoundCelebration(roundNumber);
+        if (MOA_MILESTONES.includes(roundNumber)) celebrateMoaMilestone(roundNumber);
         spawnRoundClearBurst();
         audioCall('playRoundClear', roundNumber);
-        speakRoundClear(() => {
+        speakRoundClear();
+        setTimeout(() => {
           announcementsFinished += 1;
           finishTurnIfReady();
-        });
-      }, index * 360);
+        }, ROUND_CELEBRATION_MS);
+      }, index * ROUND_CELEBRATION_MS);
     });
 
     // 순차 팝 애니메이션 + 파티클
@@ -1029,7 +1046,7 @@
     updateComboUI();
     updateMoaMood();
 
-    const clearResolveDelay = Math.max(300, (completedRounds.length - 1) * 360 + 300);
+    const clearResolveDelay = 360;
     setTimeout(() => {
       clearList.forEach(({ r, c }) => {
         state.grid[r][c] = null;
@@ -1039,7 +1056,7 @@
       // ALL CLEAR 체크
       if (countFilledCells() === 0) {
         addScore(1500);
-        showBanner('ALL CLEAR! +1500', true);
+        if (completedRounds.length === 0) showBanner('ALL CLEAR! +1500', true);
         triggerBoardShake();
         audioCall('playAllClear');
         spawnAllClearBurst();
@@ -1108,35 +1125,46 @@
     haptic(fragments === 30 ? [35, 30, 65, 30, 100] : [24, 24, 45]);
   }
 
-  function speakRoundClear(onComplete) {
-    const synthesis = window.speechSynthesis;
-    const Utterance = window.SpeechSynthesisUtterance;
-    if (!synthesis || !Utterance || audioCall('isMuted')) {
-      onComplete();
-      return;
-    }
+  function showRoundCelebration(roundNumber) {
+    const card = document.createElement('div');
+    card.className = 'round-celebration';
+    card.setAttribute('aria-hidden', 'true');
+    const title = document.createElement('strong');
+    title.className = 'round-celebration-title';
+    title.textContent = `${roundNumber}라운드 클리어!`;
+    const message = document.createElement('span');
+    message.className = 'round-celebration-message';
+    message.textContent = '사랑합니다!';
+    const next = document.createElement('span');
+    next.className = 'round-celebration-next';
+    next.textContent = roundNumber === TOTAL_ROUNDS
+      ? '모아 조각 30개를 모두 모았어요!'
+      : `모아 조각 ${roundNumber}개 획득 · ${roundNumber + 1}라운드로!`;
+    card.appendChild(title);
+    card.appendChild(message);
+    card.appendChild(next);
+    dom.bannerLayer.appendChild(card);
+    if (dom.roundAnnouncement) dom.roundAnnouncement.textContent = `${title.textContent} ${message.textContent} ${next.textContent}`;
+    setTimeout(() => card.remove(), ROUND_CELEBRATION_MS);
+  }
 
-    let finished = false;
-    let fallbackTimer = 0;
-    const finish = () => {
-      if (finished) return;
-      finished = true;
-      clearTimeout(fallbackTimer);
-      onComplete();
+  function speakRoundClear() {
+    if (audioCall('isMuted')) return;
+    const fallback = () => {
+      const synthesis = window.speechSynthesis;
+      const Utterance = window.SpeechSynthesisUtterance;
+      if (!synthesis || !Utterance || audioCall('isMuted')) return;
+      try {
+        const utterance = new Utterance('클리어! 사랑합니다!');
+        utterance.lang = 'ko-KR';
+        utterance.rate = 1;
+        utterance.pitch = 1.12;
+        synthesis.speak(utterance);
+      } catch (_) {}
     };
-    try {
-      const utterance = new Utterance('Clear!');
-      utterance.lang = 'en-US';
-      utterance.rate = 0.96;
-      utterance.pitch = 1.12;
-      utterance.volume = 1;
-      utterance.onend = finish;
-      utterance.onerror = finish;
-      fallbackTimer = setTimeout(finish, 1400);
-      synthesis.speak(utterance);
-    } catch (_) {
-      finish();
-    }
+    const playing = audioCall('playRoundVoice');
+    if (!playing) fallback();
+    else if (typeof playing.catch === 'function') playing.catch(fallback);
   }
 
   /* ================= 파티클 엔진 (#fx-canvas) ================= */
@@ -1287,7 +1315,7 @@
     if (state.isGameOver) return;
     state.isGameOver = true;
     updateMoaMood();
-    audioCall('playGameOver');
+    audioCall(state.isWin ? 'playAllClear' : 'playGameOver');
 
     const prevBest = state.lastGame ? Number(state.lastGame.prevBest || 0) : 0;
     const isNewBest = state.score > 0 && state.score >= state.bestScore && state.score > prevBest;
@@ -1490,6 +1518,9 @@
 
     // 트레이 드래그 시작
     dom.traySlots.forEach((slotEl, idx) => {
+      slotEl.addEventListener('lostpointercapture', (e) => {
+        if (drag.active && drag.slotIndex === idx && drag.pointerId === e.pointerId && !slotEl.hasPointerCapture(e.pointerId)) cleanupDrag();
+      });
       slotEl.addEventListener('pointerdown', (e) => {
         if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
         e.preventDefault();
@@ -1507,6 +1538,7 @@
       audioCall('unlock');
       const muted = audioCall('toggleMute');
       const isMuted = Boolean(muted);
+      if (isMuted && window.speechSynthesis) window.speechSynthesis.cancel();
       dom.btnSound.textContent = isMuted ? '🔇' : '🔊';
       dom.btnSound.setAttribute('aria-pressed', String(!isMuted));
     });
@@ -1563,6 +1595,13 @@
       await submitGameoverRecord();
       openRankModal();
     });
+    dom.btnOverArcade.addEventListener('click', async (e) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      const target = dom.btnOverArcade.href;
+      await Promise.race([submitGameoverRecord().catch(() => null), new Promise((resolve) => setTimeout(resolve, 2000))]);
+      window.location.href = target;
+    });
 
     // data-close 공통 닫기
     document.querySelectorAll('[data-close]').forEach((el) => {
@@ -1577,8 +1616,15 @@
     const onResize = () => {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
-        cleanupDrag();
         updateMetrics();
+        if (drag.active) {
+          const rows = drag.piece.shape.length;
+          const cols = drag.piece.shape[0].length;
+          drag.el.style.gridTemplateColumns = `repeat(${cols}, ${metrics.cellSize}px)`;
+          drag.el.style.gridTemplateRows = `repeat(${rows}, ${metrics.cellSize}px)`;
+          drag.el.style.gap = `${metrics.gap}px`;
+          positionDragElement(drag.latestClientX, drag.latestClientY);
+        }
       }, 80);
     };
     window.addEventListener('resize', onResize);
