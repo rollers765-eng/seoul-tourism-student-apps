@@ -3260,7 +3260,10 @@ function radioSpeech(id,useFallback=false){
  if(Number.isFinite(duration)&&duration>.05&&actx?.state==='running'){
   try{
    const src=actx.createBufferSource(),gain=actx.createGain();
-   src.buffer=voiceClip;gain.gain.value=id==='praise'?.32:.62;src.connect(gain).connect(actx.destination);
+   src.buffer=voiceClip;
+   // Recorded female clearance calls are substantially louder than the other radio clips.
+   const voiceGain=id==='praise'?.32:['clearA','clearB','clearC'].includes(id)?.18:.62;
+   gain.gain.value=voiceGain;src.connect(gain).connect(actx.destination);
    src.start(0,offset,duration);
    voiceSource=src;voiceUntil=now+duration*1000;voicePriority=prio;if(reply)voiceQueue.unshift(reply);
    src.onended=()=>{if(voiceSource===src){voiceSource=null;finishVoice();}};
