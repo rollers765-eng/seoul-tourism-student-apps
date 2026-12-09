@@ -3241,7 +3241,7 @@ function initVoice(){
 function playSfx(kind){
  if(muted||paused||which!=='play'||actx?.state!=='running')return;
  const clip=sfxClips[kind];if(!clip)return;
- try{const src=actx.createBufferSource(),gain=actx.createGain();src.buffer=clip;gain.gain.value=.18;src.connect(gain).connect(actx.destination);src.start();}catch{}
+ try{const src=actx.createBufferSource(),gain=actx.createGain();src.buffer=clip;gain.gain.value=.12;src.connect(gain).connect(actx.destination);src.start();}catch{}
 }
 function stopVoice(clearQueue=true){
  if(voiceSource){try{voiceSource.stop();}catch{}voiceSource=null;}
