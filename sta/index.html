@@ -3289,6 +3289,12 @@ const CUES={
  approach:[null,null,'최종 접근 중입니다.','pilot']
 };
 const voiceClips={},sfxClips={};let voiceRequest=null,voiceSource=null,voiceUtterance=null,voicePriority=0,voiceUntil=0,firstVoice=null;const voiceQueue=[];
+let sfxBus=null,sfxDucked=false;
+function setSfxDucked(ducked){
+ sfxDucked=ducked;if(!actx||!sfxBus)return;const t=actx.currentTime;
+ sfxBus.gain.cancelScheduledValues(t);sfxBus.gain.setTargetAtTime(ducked ? .15 : 1,t,.04);
+}
+function sfxOutput(){if(!sfxBus){sfxBus=actx.createGain();sfxBus.gain.value=sfxDucked ? .15 : 1;sfxBus.connect(actx.destination);}return sfxBus;}
 function initVoice(){
  if(!actx||voiceRequest||voiceClips.tower&&voiceClips.pilot&&voiceClips.clearance&&sfxClips.takeoff&&sfxClips.landing)return;
  const load=(who,path,target=voiceClips)=>fetch(path).then(r=>{if(!r.ok)throw Error('radio');return r.arrayBuffer();}).then(data=>new Promise((resolve,reject)=>{actx.decodeAudioData(data,resolve,reject)?.then(resolve,reject);})).then(buf=>{target[who]=buf;});
@@ -3299,13 +3305,13 @@ function initVoice(){
 function playSfx(kind){
  if(muted||paused||which!=='play'||actx?.state!=='running')return;
  const clip=sfxClips[kind];if(!clip)return;
- try{const src=actx.createBufferSource(),gain=actx.createGain();src.buffer=clip;gain.gain.value=.12;src.connect(gain).connect(actx.destination);src.start();}catch{}
+ try{const src=actx.createBufferSource(),gain=actx.createGain();src.buffer=clip;gain.gain.value=.12;src.connect(gain).connect(sfxOutput());src.start();}catch{}
 }
 function stopVoice(clearQueue=true){
  if(voiceSource){try{voiceSource.stop();}catch{}voiceSource=null;}
  voiceUtterance=null;
  try{window.speechSynthesis?.cancel();}catch{}
- voiceUntil=0;voicePriority=0;firstVoice=null;if(clearQueue)voiceQueue.length=0;
+ voiceUntil=0;voicePriority=0;firstVoice=null;if(clearQueue){voiceQueue.length=0;setSfxDucked(false);}
 }
 function radioSpeech(id,useFallback=false){
  if(muted||paused||which!=='play'||!CUES[id])return;
@@ -3327,6 +3333,7 @@ function radioSpeech(id,useFallback=false){
    // Recorded female clearance calls are substantially louder than the other radio clips.
    const voiceGain=id==='praise'?.32:['clearA','clearB','clearC'].includes(id)?.18:.62;
    gain.gain.value=voiceGain;src.connect(gain).connect(actx.destination);
+   setSfxDucked(true);
    src.start(0,offset,duration);
    voiceSource=src;voiceUntil=now+duration*1000;voicePriority=prio;if(reply)voiceQueue.unshift(reply);
    src.onended=()=>{if(voiceSource===src){voiceSource=null;finishVoice();}};
@@ -3344,6 +3351,7 @@ function radioSpeech(id,useFallback=false){
    voiceUntil=now+duration;voicePriority=prio;
    const timer=setTimeout(()=>{if(voiceUtterance===u){voiceUtterance=null;finishVoice();}},duration+1500);
    voiceUtterance=u;
+   setSfxDucked(true);
    u.onend=u.onerror=()=>{clearTimeout(timer);if(voiceUtterance===u){voiceUtterance=null;finishVoice();}};
    window.speechSynthesis.speak(u);if(reply)voiceQueue.unshift(reply);
    return;
@@ -3355,6 +3363,7 @@ function finishVoice(){
  voiceUntil=0;voicePriority=0;
  const next=voiceQueue.shift();
  if(next)radioSpeech(next);
+ if(!voiceSource&&!voiceUtterance)setSfxDucked(false);
 }
 function events(){for(const e of sim.events.splice(0)){
  if(e.sfx){playSfx(e.sfx);continue;}
