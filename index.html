@@ -100,6 +100,15 @@
       background:linear-gradient(135deg,var(--sths-amber),var(--sths-gold));
       box-shadow:0 6px 16px rgba(217,154,38,.28);
     }
+    .sths-top-actions .sths-qr{position:relative;margin-top:0}
+    .sths-top-actions .sths-qr summary{
+      min-height:42px;padding:9px 14px;border-radius:999px;font-size:13px;white-space:nowrap;
+      border:1px solid var(--sths-line);background:rgba(255,255,255,.78);
+    }
+    .sths-top-actions .sths-qr-panel{
+      position:absolute;top:calc(100% + 10px);right:0;z-index:60;width:min(280px,86vw);margin-top:0;
+      box-shadow:0 18px 40px rgba(91,56,37,.22);
+    }
     .sths-bgm-credit{margin:14px 0 0;font-size:11.5px;line-height:1.7;color:#97826f}
     .sths-bgm-credit a{color:#80501f;text-decoration:underline;text-underline-offset:2px}
     .sths-insta-button:focus-visible,.sths-share-button:focus-visible,.sths-bgm-button:focus-visible,.sths-chip:focus-visible,
@@ -269,8 +278,15 @@
       .sths-topbar-inner{padding:9px 12px}
       .sths-brand-mini strong{font-size:14px}
       .sths-brand-mini span{display:none}
-      .sths-bgm-button,.sths-share-button{min-height:38px;padding:8px 11px;font-size:12.5px}
+      .sths-topbar-inner{gap:8px;padding:9px 10px}
+      .sths-brand-mini{gap:7px}
+      .sths-brand-mini img{width:36px;height:36px}
+      .sths-top-actions{gap:5px}
+      .sths-bgm-button,.sths-share-button,.sths-top-actions .sths-qr summary{min-height:38px;padding:8px 9px;font-size:12px}
       .sths-wrap{padding:12px 12px 48px}
+    }
+    @media (max-width:400px){
+      .sths-brand-mini strong{display:none}
       .sths-hero{padding:14px 16px 12px;border-radius:20px}
       .sths-hero-main{gap:11px}
       .sths-emblem{width:50px;height:50px;border-radius:15px}
@@ -418,6 +434,14 @@
       </a>
       <nav class="sths-top-actions" aria-label="빠른 메뉴">
         <button class="sths-bgm-button" type="button" id="bgm-toggle" aria-pressed="false" aria-label="배경음악 켜기"><span aria-hidden="true">🎵</span> BGM 켜기</button>
+        <details class="sths-qr sths-qr--compact">
+          <summary><span class="sths-qr-closed">QR 열기</span><span class="sths-qr-open">QR 닫기</span></summary>
+          <div class="sths-qr-panel">
+            <p><strong>학생용 웹앱 접속 QR</strong></p>
+            <img src="./assets/student-apps-qr.png" width="347" height="438" alt="서울관광고 학생용 웹앱 접속 QR코드" loading="lazy">
+            <p>휴대폰 카메라로 QR코드를 비춰 주세요.</p>
+          </div>
+        </details>
         <button class="sths-share-button" type="button" data-share>↗ 공유하기</button>
       </nav>
     </div>
@@ -475,16 +499,6 @@
         <input id="app-search" type="search" inputmode="search" autocomplete="off" placeholder="앱 이름이나 키워드로 검색해 보세요">
         <span class="sths-search-count" id="search-count" aria-live="polite">7개 앱</span>
       </form>
-      <div class="sths-banner-row">
-        <details class="sths-qr sths-qr--compact">
-          <summary><span class="sths-qr-closed">QR 열기</span><span class="sths-qr-open">QR 닫기</span></summary>
-          <div class="sths-qr-panel">
-            <p><strong>학생용 웹앱 접속 QR</strong></p>
-            <img src="./assets/student-apps-qr.png" width="347" height="438" alt="서울관광고 학생용 웹앱 접속 QR코드" loading="lazy">
-            <p>휴대폰 카메라로 QR코드를 비춰 주세요.</p>
-          </div>
-        </details>
-      </div>
       <p class="sths-notice-line">📱 별도 설치 없이 사용합니다 · 입력 내용은 별도 안내가 없는 경우 학생 본인의 브라우저에만 저장됩니다 · 오류 신고 및 문의: 인스타 DM <a href="https://www.instagram.com/hwantastic_world" target="_blank" rel="noopener noreferrer">@hwantastic_world</a></p>
     </section>
 
