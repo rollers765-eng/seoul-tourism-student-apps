@@ -320,6 +320,15 @@ const AudioFX={muted:false,open(){if(this.muted)return;try{if(!this.ctx){this.ct
   connect(lift,null,a.createGain(),t+.11,t+.29,.046,t+.96);
   PitAudio.duck(.6);
  },cue(hz,end,dur){PitAudio.duck(dur+.1);if(this.muted||!this.ctx)return;const a=this.ctx,t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(end,t+dur);g.gain.setValueAtTime(.065,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(PitAudio.bus(a));o.start();o.stop(t+dur);}};
+// STR BGM (original loops): a snowy or night race plays the carol arrangement,
+// any other race plays the F1-style loop. Follows the sound on/off setting.
+const RaceBgm={el:null,
+ file(){const t=game.track;return t&&(t.weather==='\uB208'||t.night)?'bgm-carol.mp3':'bgm-f1-style.mp3';},
+ level(){if(this.el)this.el.volume=.35*volume;},
+ start(){this.stop();if(AudioFX.muted)return;const a=new Audio(this.file());a.loop=true;a.preload='auto';this.el=a;this.level();try{const p=a.play();if(p&&p.catch)p.catch(()=>{});}catch{}},
+ pause(){if(this.el)try{this.el.pause();}catch{}},
+ resume(){if(AudioFX.muted||!this.el)return;try{const p=this.el.play();if(p&&p.catch)p.catch(()=>{});}catch{}},
+ stop(){const a=this.el;this.el=null;if(a)try{a.pause();a.removeAttribute('src');a.load();}catch{}}};
 class Controls{
  constructor(){this.keys=new Set();this.owners=new Map();this.angle=0;this.last=null;this.limit=2.12;this.lastRelease=0;
  const driving=()=>['race','count'].includes(game.phase);
@@ -479,11 +488,11 @@ class Game{
   };
   canvas.addEventListener('webglcontextlost',this.lostListener);
  }catch(e){this.leave();this.startHelp('3D 화면을 열지 못했어요. 브라우저 하드웨어 가속을 확인하고 다시 시도해 주세요.');console.warn(e);return;}this.id=globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random();this.phase='count';this.count=3;this.seenLaps=0;this.sectorCue={candidate:'',since:0,next:0,until:0,title:'',shown:new Set()};this.oldPB=ui.save.bests[this.track.recordKey]||0;this.lapNotice='';$('retry').hidden=true;PublicRace.start(this);this.effects=[];this.shake=0;this.contactTimes={};this.contactLatch=new Set();this.nextClack=0;this.elapsed=0;this.camera=null;this.fixed=0;this.last=performance.now();this.controls.reset();
- $('garage').hidden=true;$('race').hidden=false;$('pause').hidden=false;ui.overlay('3',this.track.name+' · '+this.track.weather,false,false);AudioFX.open();PitAudio.play('count');AudioFX.cue(300,240,.11);this.render(0);this.raf=requestAnimationFrame(this.frame);}
+ $('garage').hidden=true;$('race').hidden=false;$('pause').hidden=false;ui.overlay('3',this.track.name+' · '+this.track.weather,false,false);AudioFX.open();PitAudio.play('count');AudioFX.cue(300,240,.11);RaceBgm.start();this.render(0);this.raf=requestAnimationFrame(this.frame);}
  cancel(){PitAudio.stop();AudioFX.stopBoost();PublicRace.silence();cancelAnimationFrame(this.raf);AudioFX.engine(0,false);}
- pause(){if(!['race','count'].includes(this.phase))return;$('sectorBanner').hidden=true;this.previous=this.phase;this.phase='pause';this.controls.reset();this.cancel();ui.overlay('일시정지','',true,true);}
- resume(){if(this.phase!=='pause')return;this.phase=this.previous;this.last=performance.now();$('overlay').hidden=this.phase==='race';if(this.phase==='count')ui.overlay(String(Math.ceil(this.count)),this.track.name,false,false);AudioFX.open();PitAudio.play(this.phase==='count'?'count':'race',this.track);this.raf=requestAnimationFrame(this.frame);}
- leave(){this.cancel();this.controls.reset();this.releaseWorld();this.phase='garage';PitAudio.play('pit');$('race').hidden=true;$('garage').hidden=false;PublicRace.bindProfile();ui.refresh();}
+ pause(){if(!['race','count'].includes(this.phase))return;$('sectorBanner').hidden=true;this.previous=this.phase;this.phase='pause';this.controls.reset();this.cancel();RaceBgm.pause();ui.overlay('일시정지','',true,true);}
+ resume(){if(this.phase!=='pause')return;this.phase=this.previous;this.last=performance.now();$('overlay').hidden=this.phase==='race';if(this.phase==='count')ui.overlay(String(Math.ceil(this.count)),this.track.name,false,false);AudioFX.open();PitAudio.play(this.phase==='count'?'count':'race',this.track);RaceBgm.resume();this.raf=requestAnimationFrame(this.frame);}
+ leave(){this.cancel();RaceBgm.stop();this.controls.reset();this.releaseWorld();this.phase='garage';PitAudio.play('pit');$('race').hidden=true;$('garage').hidden=false;PublicRace.bindProfile();ui.refresh();}
  rank(){const p=this.player;return 1+this.racers.slice(1).filter(a=>a.laps.length===3?(p.laps.length<3||a.laps[2]<p.laps[2]):a.d>p.d).length;}
  tick(dt){
  if(this.phase==='count'){const n=Math.ceil(this.count);this.count-=dt;if(this.count<=0){this.phase='race';PitAudio.play('race',this.track);$('overlay').hidden=true;AudioFX.cue(500,800,.18);}else if(n!==Math.ceil(this.count)){ui.overlay(String(Math.ceil(this.count)),this.track.name,false,false);AudioFX.cue(310,250,.10);}return;}
@@ -504,7 +513,7 @@ class Game{
  this.effects.forEach(e=>e.life-=dt);this.effects=this.effects.filter(e=>e.life>0);
  if(this.seenLaps!==p.laps.length){this.seenLaps=p.laps.length;if(p.laps.length){const split=p.laps.at(-1)-(p.laps.at(-2)||0);this.lapNotice=' · '+lapDelta(split,this.oldPB);}}
  PublicRace.tick(this);
- if(p.laps.length===3){this.phase='done';PitAudio.stop();AudioFX.stopBoost();this.controls.reset();AudioFX.engine(0,false);$('pause').hidden=true;ui.finish(this);}
+ if(p.laps.length===3){this.phase='done';PitAudio.stop();RaceBgm.stop();AudioFX.stopBoost();this.controls.reset();AudioFX.engine(0,false);$('pause').hidden=true;ui.finish(this);}
  }
  frame(now){const dt=clamp((now-this.last)/1000,0,.16);this.last=now;this.fixed+=dt;while(this.fixed>=1/60){this.tick(1/60);this.fixed-=1/60;}this.render(dt);PitAudio.slip(this.player,this.track,this.phase==='race');AudioFX.engine(this.player.speed,this.phase==='race',this.player.contacts);if(['count','race'].includes(this.phase))this.raf=requestAnimationFrame(this.frame);}
  render(dt){$('race').classList.toggle('counting',this.phase==='count');this.world.render(this,dt);const p=this.player,t=this.track,roadName=t.at(p.d).label;
@@ -525,7 +534,7 @@ class Game{
 const saveKey='seoul.str.clay.v1',defaults=()=>({cash:0,owned:['peach','mint'],up:[0,0,0],career:0,careerCup:[],careerCupSetup:null,bests:{},paid:[],muted:false,gentle:false});
 class UI{
  constructor(){this.course=0;this.team=0;try{const n=Number(localStorage.getItem('str-entry-team'));if(Number.isInteger(n)&&teams[n])this.team=n;}catch{}this.car=0;this.mode='싱글';this.memoryOnly=false;this.photos=new Map();this.photoQueued=false;this.save=this.load();
- $('retry').onclick=()=>{this.course=routes.findIndex(r=>r.id===game.track.id);game.start();};$('gpSelect').onchange=e=>{const i=Number(e.target.value);void this.change(s=>{if(GRAND_PRIX[i]&&i<=CareerCup.unlocked(s))s.gpIndex=i;});};$('cameraMode').onchange=e=>{cameraMode=e.target.value;setZoom(zoomIndex);};$('volume').value=volume*100;$('volume').oninput=e=>{volume=Number(e.target.value)/100;if(PitAudio.master)PitAudio.master.gain.value=AudioFX.muted?0:volume;try{localStorage.setItem('str7-volume',String(volume));}catch{}};$('oldBoard').onchange=()=>PitMenu.board(this);$('strRefreshRanks').onclick=()=>{PublicRace.teamBoard();PitMenu.board(this);PublicRace.refreshCourses();};$('go').onclick=()=>this.launch();let pauseArm=0;$('pause').addEventListener('pointerdown',()=>{pauseArm=performance.now();});$('pause').onclick=e=>{if(performance.now()-pauseArm<1000||(e.detail===0&&document.activeElement===$('pause')))game.pause();pauseArm=0;};$('resume').onclick=()=>game.resume();$('back').onclick=()=>game.leave();const shop=$('shop'),syncShop=()=>{const open=shop.open||shop.hasAttribute('open');$('shopBtn').textContent=open?'상점 닫기':'차량 구매 · 업그레이드';$('shopBtn').setAttribute('aria-expanded',String(open));};
+ $('retry').onclick=()=>{this.course=routes.findIndex(r=>r.id===game.track.id);game.start();};$('gpSelect').onchange=e=>{const i=Number(e.target.value);void this.change(s=>{if(GRAND_PRIX[i]&&i<=CareerCup.unlocked(s))s.gpIndex=i;});};$('cameraMode').onchange=e=>{cameraMode=e.target.value;setZoom(zoomIndex);};$('volume').value=volume*100;$('volume').oninput=e=>{volume=Number(e.target.value)/100;if(PitAudio.master)PitAudio.master.gain.value=AudioFX.muted?0:volume;try{localStorage.setItem('str7-volume',String(volume));}catch{}RaceBgm.level();};$('oldBoard').onchange=()=>PitMenu.board(this);$('strRefreshRanks').onclick=()=>{PublicRace.teamBoard();PitMenu.board(this);PublicRace.refreshCourses();};$('go').onclick=()=>this.launch();let pauseArm=0;$('pause').addEventListener('pointerdown',()=>{pauseArm=performance.now();});$('pause').onclick=e=>{if(performance.now()-pauseArm<1000||(e.detail===0&&document.activeElement===$('pause')))game.pause();pauseArm=0;};$('resume').onclick=()=>game.resume();$('back').onclick=()=>game.leave();const shop=$('shop'),syncShop=()=>{const open=shop.open||shop.hasAttribute('open');$('shopBtn').textContent=open?'상점 닫기':'차량 구매 · 업그레이드';$('shopBtn').setAttribute('aria-expanded',String(open));};
  const closeShop=()=>{if(shop.open&&shop.close)shop.close();else shop.removeAttribute('open');syncShop();$('shopBtn').focus({preventScroll:true});};
  $('shopBtn').onclick=()=>{if(shop.hasAttribute('open')){closeShop();return;}if(shop.showModal)shop.showModal();else shop.setAttribute('open','');syncShop();PitShop.open(this);$('shopClose').focus({preventScroll:true});};
  $('shopClose').onclick=closeShop;shop.addEventListener('close',syncShop);shop.addEventListener('cancel',e=>{e.preventDefault();closeShop();});
@@ -548,7 +557,7 @@ class UI{
   }finally{this.launching=false;}
  }
  buttons(id,items,active,set){const host=$(id);host.replaceChildren();items.forEach((name,i)=>{const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-pressed',String(i===active));b.onclick=()=>set(i);host.append(b);});}
- refresh(){const s=this.save;AudioFX.muted=s.muted;if(PitAudio.master)PitAudio.master.gain.value=s.muted?0:volume;if(s.muted){PitAudio.stop();AudioFX.stopBoost();PublicRace.silence();}if(s.muted)AudioFX.engine(0,false);$('wallet').textContent='캐시 '+s.cash.toLocaleString();$('sound').textContent=s.muted?'소리 꺼짐':'소리 켜짐';$('motion').textContent='흔들림 '+(s.gentle?'꺼짐':'켜짐');
+ refresh(){const s=this.save;AudioFX.muted=s.muted;if(PitAudio.master)PitAudio.master.gain.value=s.muted?0:volume;if(s.muted){PitAudio.stop();AudioFX.stopBoost();PublicRace.silence();RaceBgm.stop();}if(s.muted)AudioFX.engine(0,false);$('wallet').textContent='캐시 '+s.cash.toLocaleString();$('sound').textContent=s.muted?'소리 꺼짐':'소리 켜짐';$('motion').textContent='흔들림 '+(s.gentle?'꺼짐':'켜짐');
  this.buttons('modes',['싱글 레이스','커리어','혼자달리기'],['싱글','커리어','혼자달리기'].indexOf(this.mode),i=>{this.mode=['싱글','커리어','혼자달리기'][i];this.refresh();});
  const gpIndex=CareerCup.selected(s),gp=GRAND_PRIX[gpIndex],cup=CareerCup.progress(s,gpIndex),inCup=this.mode==='커리어',fixed=inCup?CareerCup.setup(s,gpIndex):null;
  $('gpPicker').hidden=!inCup;
