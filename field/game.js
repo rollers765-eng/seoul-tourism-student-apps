@@ -5,7 +5,8 @@
  const canvas=$('field'),ctx=canvas.getContext('2d');
  const bw=canvas.width,bh=canvas.height,tile=24,GW=38,GH=24;
  const cols=['#d7ff79','#ff8e7c','#7edbff','#ceafff'];
- const teams=['나','돌파형','견제형','수비형'], short=['나','돌','견','수'];
+ const teams=['나','돌파형','견제형','수비형'];
+ const suits=['#805135','#9d443d','#263f70','#594177'];
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const lineColor='#f4edcd';
  const base=document.createElement('canvas');base.width=bw;base.height=bh;
@@ -116,6 +117,37 @@
   }
   oc.globalAlpha=1;
  }
+ function drawRunner(t,x,y,ended,motion){
+  const c=ctx, d=t.pos-t.prev, side=d===-1?-1:d===1?1:t.dir===3?-1:1;
+  const moving=!ended&&d!==0&&!reduced;
+  const stride=moving?Math.sin((g.frame+motion)*Math.PI*.56+t.id)*4.8:0;
+  const bob=moving?1.1-Math.abs(stride)*.32:0;
+  c.save();c.translate(x,y);
+  c.fillStyle='#0c2224a0';c.beginPath();c.ellipse(0,2,10.5,4.4,0,0,Math.PI*2);c.fill();
+  if(t.id===0){c.strokeStyle='#efffb9';c.lineWidth=1.7;c.beginPath();c.ellipse(0,2,12,5.5,0,0,Math.PI*2);c.stroke();}
+  c.translate(0,bob);c.scale(side,1);
+  c.lineCap='round';c.lineJoin='round';
+  for(const s of [-1,1]){
+   const k=stride*s;
+   seg(c,[[s*2,-4],[s*2+k*.6,-.8],[s*2+k,2.5]],'#1b2027',5.2);
+   seg(c,[[s*2,-4],[s*2+k*.6,-.8],[s*2+k,1.8]],suits[t.id],3.5);
+   seg(c,[[s*2+k-.5,3],[s*2+k+2,3]],'#fff3db',3.1);
+  }
+  fillRound(c,-6.5,-14.5,13.2,12.5,4.7,'#1a2129');
+  fillRound(c,-5.35,-13.4,11,10.2,3.6,suits[t.id]);
+  seg(c,[[1.5,-13],[1.5,-4.6]],cols[t.id],1.9);
+  const hx=t.trail.length?-10:7+stride*.5, hy=t.trail.length?-1:-7-stride*.4;
+  seg(c,[[t.trail.length?-4:4,-11],[hx,hy]],'#1a2129',5);
+  seg(c,[[t.trail.length?-4:4,-11],[hx,hy]],suits[t.id],3.3);
+  seg(c,[[hx,hy],[hx+.5,hy+1]],'#efbf93',3.5);
+  if(t.trail.length)seg(c,[[hx-1,hy+2],[hx-2,hy+4]],'#fff9e1',2.3);
+  if(t.id===0||t.id===3)fillRound(c,-8.7,-24,6.8,8.5,3,'#2b2423');
+  fillRound(c,-5.5,-24,12.8,12,5.6,'#2b2423');
+  fillRound(c,-3.2,-21.7,10.1,9.1,4.3,'#f1c39a');
+  fillRound(c,-4.8,-23.7,11.2,4.6,2.4,t.id===1?'#58302b':'#362928');
+  fillRound(c,3.2,-19.3,1.8,2.2,.8,'#2c2725');
+  c.restore();
+ }
  function draw(time){
   ctx.drawImage(base,0,0);ctx.drawImage(overlay,0,0);
   if(mode==='practice'&&pointGuide){
@@ -133,20 +165,22 @@
   }
   ctx.globalAlpha=1;pulse=pulse.filter(f=>time-f.at<570);
   const f=reduced||paused||mode==='result'?1:Math.min(1,acc/STEP);
-  for(const t of g.teams){
-   if(!t.lives)continue;
-   const x=px(t.prev)+(px(t.pos)-px(t.prev))*f,y=py(t.prev)+(py(t.pos)-py(t.prev))*f;
-   if(t.trail.length){
-    const cells=[t.trailOrigin,...t.trail.slice(0,-1)].filter(i=>i!=null).map(i=>[px(i),py(i)]);
-    ctx.lineCap='round';ctx.lineJoin='round';
-    cells.push([x,y]);
-    seg(ctx,cells,'#14251e',11);seg(ctx,cells,cols[t.id],6);
-    ctx.lineCap='butt';
-   }
-   if(t.shield>0&&g.owner[t.pos]===t.id){ctx.strokeStyle='#fcffe9b8';ctx.lineWidth=2.3;ctx.beginPath();ctx.arc(x,y,16,0,Math.PI*2);ctx.stroke();}
-   fillRound(ctx,x-10,y-10,20,20,6,'#122222');
-   fillRound(ctx,x-8,y-8,16,16,5,cols[t.id]);
-   ctx.font='900 11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#15281d';ctx.fillText(short[t.id],x,y+.8);
+  const runners=g.teams.filter(t=>t.lives).map(t=>({
+   t,x:px(t.prev)+(px(t.pos)-px(t.prev))*f,y:py(t.prev)+(py(t.pos)-py(t.prev))*f
+  }));
+  for(const {t,x,y} of runners){
+   if(!t.trail.length)continue;
+   const points=[t.trailOrigin,...t.trail.slice(0,-1)].filter(i=>i!=null).map(i=>[px(i),py(i)]);
+   points.push([x,y]);if(points.length<2)continue;
+   ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+   seg(ctx,points,'#172524',5.3);seg(ctx,points,cols[t.id],3.6);
+   ctx.globalAlpha=.93;ctx.setLineDash([5,1.2]);seg(ctx,points,'#fff8e6',1.75);
+   ctx.restore();
+  }
+  runners.sort((a,b)=>a.y-b.y);
+  for(const {t,x,y} of runners){
+   if(t.shield>0&&g.owner[t.pos]===t.id){ctx.strokeStyle='#fcffe9b8';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y+2,15,7,0,0,Math.PI*2);ctx.stroke();}
+   drawRunner(t,x,y,paused||!['play','practice'].includes(mode),f);
   }
  }
  function hud(){
