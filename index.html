@@ -389,9 +389,51 @@
     }
     .sths-banner .sths-school-en{margin-top:6px}
     .sths-banner-lead{margin:8px 0 0;color:#5c4a3d;font-size:13.5px;line-height:1.55;font-weight:700;word-break:keep-all}
-    .sths-banner-characters{
-      flex:0 0 auto;width:min(285px,37vw);max-height:175px;object-fit:contain;object-position:center bottom;
-      filter:drop-shadow(0 6px 8px rgba(91,56,37,.25));
+    /* 배너 캐릭터 무대: 단체 이미지를 캐릭터별로 크롭해 개별 애니메이션 */
+    .sths-char-stage{
+      position:relative;flex:0 0 auto;display:flex;align-items:flex-end;justify-content:flex-end;
+      padding-top:24px;
+    }
+    .sths-char{
+      position:relative;overflow:hidden;flex:0 0 auto;transform-origin:50% 100%;
+      filter:drop-shadow(0 5px 5px rgba(91,56,37,.28));
+    }
+    .sths-char + .sths-char{margin-left:-16px}
+    .sths-char img{position:absolute;top:0;height:auto;max-width:none;pointer-events:none}
+    .sths-char--student{width:112px;aspect-ratio:113/212;z-index:2;animation:sths-char-wave 2.6s ease-in-out infinite}
+    .sths-char--student img{width:884.96%;left:-81.42%}
+    .sths-char--baker{width:96px;aspect-ratio:92/212;z-index:1;animation:sths-char-bob 2.2s ease-in-out .35s infinite}
+    .sths-char--baker img{width:1086.96%;left:-236.96%}
+    .sths-char--chef{width:102px;aspect-ratio:98/212;z-index:3;animation:sths-char-jump 3.1s ease-in-out .15s infinite}
+    .sths-char--chef img{width:1020.41%;left:-316.33%}
+    .sths-char--crew{width:130px;aspect-ratio:130/212;z-index:4;animation:sths-char-sway 3.4s ease-in-out infinite}
+    .sths-char--crew img{width:769.23%;left:-313.85%}
+    .sths-char--pilot{width:104px;aspect-ratio:102/212;z-index:2;animation:sths-char-bob 2.8s ease-in-out .6s infinite}
+    .sths-char--pilot img{width:980.39%;left:-527.45%}
+    @keyframes sths-char-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+    @keyframes sths-char-wave{0%,100%{transform:rotate(-2.6deg)}50%{transform:rotate(2.6deg) translateY(-3px)}}
+    @keyframes sths-char-jump{0%,100%{transform:translateY(0) scaleY(1)}32%{transform:translateY(-14px) scaleY(1.01)}55%{transform:translateY(0) scaleY(.965)}72%{transform:translateY(-5px)}}
+    @keyframes sths-char-sway{0%,100%{transform:rotate(1.7deg)}50%{transform:rotate(-1.7deg) translateY(-4px)}}
+    .sths-char-bubble{
+      position:absolute;top:0;right:34%;z-index:6;padding:5px 11px;white-space:nowrap;
+      border:2px solid var(--sths-brown);border-radius:999px;background:#fff;color:var(--sths-brown);
+      font-size:12.5px;font-weight:950;box-shadow:0 3px 0 rgba(91,56,37,.8);
+      animation:sths-char-bob 2.4s ease-in-out .2s infinite;
+    }
+    .sths-char-bubble::after{
+      content:"";position:absolute;left:50%;bottom:-7px;width:10px;height:10px;background:#fff;
+      border-right:2px solid var(--sths-brown);border-bottom:2px solid var(--sths-brown);
+      transform:translateX(-50%) rotate(45deg);
+    }
+    .sths-spark{
+      position:absolute;z-index:5;color:#fff;line-height:1;pointer-events:none;
+      text-shadow:0 2px 0 rgba(91,56,37,.4);animation:sths-spark-twinkle 1.9s ease-in-out infinite;
+    }
+    @keyframes sths-spark-twinkle{0%,100%{transform:scale(.65) rotate(0deg);opacity:.45}50%{transform:scale(1.2) rotate(24deg);opacity:1}}
+    @media (max-width:900px){
+      .sths-char--student{width:88px}.sths-char--baker{width:76px}.sths-char--chef{width:80px}
+      .sths-char--crew{width:102px}.sths-char--pilot{width:82px}
+      .sths-char + .sths-char{margin-left:-13px}
     }
     .sths-banner .sths-search{margin-top:11px}
     .sths-banner .sths-search input{
@@ -429,7 +471,12 @@
       .sths-banner h1{margin-top:7px;font-size:22.5px;line-height:1.16}
       .sths-banner .sths-school-en{margin-top:4px}
       .sths-banner-lead{margin-top:5px;font-size:12px;line-height:1.5}
-      .sths-banner-characters{width:140px;max-height:134px}
+      .sths-char-stage{padding-top:20px}
+      .sths-char--baker{display:none}
+      .sths-char--student{width:54px}.sths-char--chef{width:50px}
+      .sths-char--crew{width:64px}.sths-char--pilot{width:52px}
+      .sths-char + .sths-char{margin-left:-10px}
+      .sths-char-bubble{right:26%;padding:3px 8px;font-size:10.5px}
       .sths-banner .sths-search{margin-top:9px}
       .sths-banner .sths-search input{min-height:47px;font-size:15.5px}
       .sths-banner .sths-notice-line{margin-top:8px;padding-top:7px;font-size:11.5px;line-height:1.55}
@@ -511,7 +558,17 @@
           <p class="sths-school-en">SEOUL TOURISM HIGHSCHOOL</p>
           <p class="sths-banner-lead">진로·전공체험까지, 설치 없이 바로 여는 웹앱 모음이에요.</p>
         </div>
-        <img class="sths-banner-characters" src="./arcade/art/pop-school-characters.webp" alt="서울관광고등학교 학생과 전공 직업 캐릭터들" fetchpriority="high">
+        <div class="sths-char-stage" role="img" aria-label="서울관광고등학교 학생과 전공 직업 캐릭터들">
+          <span class="sths-char-bubble" aria-hidden="true">어서 와요!</span>
+          <span class="sths-spark" style="top:16px;left:2px;font-size:17px" aria-hidden="true">✦</span>
+          <span class="sths-spark" style="top:44px;right:0;font-size:14px;animation-delay:.7s" aria-hidden="true">✦</span>
+          <span class="sths-spark" style="bottom:38px;left:-4px;font-size:12px;animation-delay:1.2s" aria-hidden="true">✦</span>
+          <span class="sths-char sths-char--student" aria-hidden="true"><img src="./arcade/art/pop-school-characters.webp" alt="" fetchpriority="high"></span>
+          <span class="sths-char sths-char--baker" aria-hidden="true"><img src="./arcade/art/pop-school-characters.webp" alt="" loading="lazy"></span>
+          <span class="sths-char sths-char--chef" aria-hidden="true"><img src="./arcade/art/pop-school-characters.webp" alt="" loading="lazy"></span>
+          <span class="sths-char sths-char--crew" aria-hidden="true"><img src="./arcade/art/pop-school-characters.webp" alt="" loading="lazy"></span>
+          <span class="sths-char sths-char--pilot" aria-hidden="true"><img src="./arcade/art/pop-school-characters.webp" alt="" loading="lazy"></span>
+        </div>
       </div>
       <form class="sths-search" role="search" id="app-search-form">
         <label for="app-search">웹앱 검색</label>
