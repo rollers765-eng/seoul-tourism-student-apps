@@ -511,6 +511,7 @@
     #zoom-controls:not([hidden]) ~ #control-tip {bottom:calc(max(12px,env(safe-area-inset-bottom)) + 47px);}
   </style>
   <link rel="stylesheet" href="matchup.css?v=20261210-muse">
+  <link rel="stylesheet" href="story.css?v=20261210-story">
 </head>
 <body>
   <div id="game-container"></div>
@@ -570,10 +571,20 @@
   <!-- 시작 오버레이 (학과 선택 중심) -->
   <div class="overlay" id="start-overlay">
     <div class="modal">
-      <span class="badge">서울관광고등학교 · 5단계 학과 대항전</span>
+      <span class="badge">서울관광고등학교 · 9개 팀 눈싸움 대항전</span>
       <h1>서광고 오르막길 눈싸움 대전</h1>
-      <p class="subtitle">우리 팀으로 출전할 학과를 선택하세요.<br>빨간 목도리 학생을 드래그해 움직이고 손을 떼면 던집니다.<br>눈덩이는 전방으로 날아가요. 직접 자리를 옮겨 초록 점선에 맞춰 던지세요.<br>PC: 방향키 이동 · 스페이스 누르고 떼기 · Shift 스킬</p>
+      <p class="subtitle">우리 팀의 학년과 학과를 선택하세요.<br>아군을 드래그해 움직이고 손을 떼면 던집니다.<br>눈덩이는 전방으로 날아가요. 직접 자리를 옮겨 초록 점선에 맞춰 던지세요.<br>PC: 방향키 이동 · 스페이스 누르고 떼기 · Shift 스킬</p>
       <p id="start-best-score"></p>
+      <div class="sb-pick" id="mode-pick" role="group" aria-label="게임 모드">
+        <button type="button" data-mode="solo" aria-pressed="true">싱글 · 5단계</button>
+        <button type="button" data-mode="story" aria-pressed="false">스토리 · 토너먼트</button>
+      </div>
+      <div class="dept-label">출전 학년 선택</div>
+      <div class="sb-pick" id="grade-pick" role="group" aria-label="출전 학년">
+        <button type="button" data-grade="1" aria-pressed="true">1학년</button>
+        <button type="button" data-grade="2" aria-pressed="false">2학년</button>
+        <button type="button" data-grade="3" aria-pressed="false">3학년</button>
+      </div>
       <div class="dept-label">출전 학과 선택</div>
       <div class="dept-grid" id="dept-grid">
         <button class="dept-btn selected" type="button" data-dept="cafe" aria-pressed="true">
@@ -594,6 +605,22 @@
     </div>
   </div>
 
+  <div class="overlay hidden" id="story-overlay" role="dialog" aria-modal="true" aria-labelledby="story-title">
+    <div class="modal">
+      <span class="badge">9개 팀 · 5 대 5 · 3판 2선승</span>
+      <h1 id="story-title">서광고 눈싸움 토너먼트</h1>
+      <p class="sb-story-tip" id="story-matchup"></p>
+      <div class="sb-bracket" id="story-bracket" aria-label="토너먼트 대진표"></div>
+      <button class="btn-primary" id="btn-story-play" type="button">경기 시작</button>
+      <button class="secondary-link" id="btn-story-back" type="button">팀 선택으로</button>
+    </div>
+  </div>
+  <section id="award-dialog" aria-label="우승 시상식" hidden>
+    <small id="award-speaker"></small>
+    <p id="award-line" aria-live="polite"></p>
+    <button id="award-next" type="button">다음</button>
+    <button id="award-skip" type="button">결과 보기</button>
+  </section>
   <!-- 단계 / 최종 결과 오버레이 -->
   <div class="overlay hidden" id="result-overlay">
     <div class="modal">
@@ -620,8 +647,9 @@
         </div>
       </div>
       <div class="bonus-breakdown hidden" id="bonus-breakdown"></div>
+      <details id="story-results" hidden><summary>토너먼트 대진표</summary><div class="sb-bracket" id="story-result-bracket"></div></details>
       <button class="btn-primary" id="btn-result-action" type="button">다음 단계</button>
-      <button class="secondary-link" id="btn-change-team" type="button">학과 다시 선택</button>
+      <button class="secondary-link" id="btn-change-team" type="button">팀·모드 다시 선택</button>
     </div>
   </div>
 
@@ -637,11 +665,12 @@
   </div>
 
   <script src="vendor/three.min.js"></script>
-  <script src="rules.js?v=20261210-forward"></script>
-  <script src="campus-road.js?v=20261210-winter"></script>
-  <script src="matchup.js?v=20261210-muse"></script>
+  <script src="tournament.js?v=20261210-story"></script>
+  <script src="rules.js?v=20261210-story"></script>
+  <script src="campus-road.js?v=20261210-story"></script>
+  <script src="matchup.js?v=20261210-story"></script>
   <script src="ko-gear.js?v=20261210-seat"></script>
   <script src="audio.js?v=20261210-muse"></script>
-  <script src="world3d.js?v=20261210-sports"></script>
+  <script src="world3d.js?v=20261210-gate-turn"></script>
 </body>
 </html>

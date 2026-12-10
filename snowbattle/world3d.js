@@ -12,18 +12,28 @@
   ];
 
   let selectedDeptId = 'cafe';
+  let selectedGrade = 1, selectedMode = 'solo';
+  let tournament = null, storyResult = null, activeStoryEnemy = null;
+  const TEAM_PREFS = 'snowbattle_team_preferences_v1';
   try {
     const stored = localStorage.getItem(DEPT_KEY);
     if (DEPARTMENTS.some(d=>d.id===stored)) selectedDeptId = stored;
+    const prefs=JSON.parse(localStorage.getItem(TEAM_PREFS)||'{}');
+    if ([1,2,3].includes(prefs.grade)) selectedGrade=prefs.grade;
+    if (prefs.mode==='story') selectedMode=prefs.mode;
   } catch (_) {}
 
+  function teamFor(dept, grade) {
+    return global.SnowbattleTournament.TEAMS.find(t=>t.id===dept.id&&t.grade===grade);
+  }
   function getAllyDept() {
-    return DEPARTMENTS.find(d => d.id === selectedDeptId) || DEPARTMENTS[0];
+    return teamFor(DEPARTMENTS.find(d => d.id === selectedDeptId) || DEPARTMENTS[0],selectedGrade);
   }
 
   function getEnemyDept(round) {
+    if (activeStoryEnemy) return activeStoryEnemy;
     const others = DEPARTMENTS.filter(d => d.id !== selectedDeptId);
-    return round % 2 === 1 ? others[0] : others[1];
+    return teamFor(round % 2 === 1 ? others[0] : others[1], Math.min(3,Math.ceil(round/2)));
   }
 
   function vibrateSafe(pattern) {
@@ -119,6 +129,13 @@
     startBest.textContent = value ? `이 기기 최고 기록 · ${value.toLocaleString()}점` : '이 기기 최고 기록 · 아직 없음';
   }
   showPersonalBest();
+  refreshEntry();
+  for(const el of document.querySelectorAll('[data-grade],[data-mode]')) el.addEventListener('click',()=>{
+    if(el.dataset.grade) selectedGrade=Number(el.dataset.grade);
+    if(el.dataset.mode) selectedMode=el.dataset.mode;
+    try {localStorage.setItem(TEAM_PREFS,JSON.stringify({grade:selectedGrade,mode:selectedMode}));} catch (_) {}
+    refreshEntry();updateHUD();
+  });
   // 학과 선택 버튼 이벤트
   if (deptGridEl) {
     const deptButtons = deptGridEl.querySelectorAll('.dept-btn');
@@ -200,6 +217,7 @@
   const cameraPan = new THREE.Vector3();
   const cameraTarget = new THREE.Vector3();
   const endingTarget = new THREE.Vector3();
+  const awardLook = new THREE.Vector3();
   const endingCamera = new THREE.Vector3();
   const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let viewZoom = 1;
@@ -217,7 +235,7 @@
     if (endingBlend > 0) {
       const ease = endingBlend * endingBlend * (3 - 2 * endingBlend);
       camera.position.lerp(endingCamera, ease);
-      cameraTarget.lerp(endingTarget, ease);
+      cameraTarget.lerp(game.storyStage ? awardLook : endingTarget, ease);
     }
     if (jitter > 0 && !REDUCED_MOTION) {
       camera.position.x += (Math.random() - 0.5) * jitter;
@@ -570,6 +588,7 @@
     });
 
     const signSprite = createSignSprite('서울관광고등학교', '#633d3e', '#fff6e6');
+    signSprite.name='campus-name-billboard';
     signSprite.position.set(-1.78, 7.5, 1.66);
     group.add(signSprite);
 
@@ -622,7 +641,7 @@
     c.fillText('서울관광고등학교 · SNOWBATTLE', 512, 67, 900);
     c.fillStyle = '#fff9ed';
     c.font = 'bold 95px "Noto Sans KR", sans-serif';
-    c.fillText(dept.name + ' 우승', 512, 155, 910);
+    c.fillText(dept.label + ' 우승', 512, 155, 910);
     c.fillStyle = '#ffd985';
     c.font = 'bold 32px sans-serif';
     c.fillText('SEOGWANG WINTER CHAMPIONS', 512, 234, 860);
@@ -942,10 +961,13 @@
 
     buildMainSchoolBuilding(-13.8, -13.6);
     buildSportsAnnex();
-    buildGatePillars(-10.4, -10.1, true);
-    buildGatePillars(10.8, 10.4, false);
+    const rearGate = {x:-13.55,z:-6.70,yaw:Math.PI*3/4};
+    buildRearGatePath(rearGate);
+    buildGatePillars(rearGate);
+    buildCampusBench(-10.85,3.3);
+    buildCampusBench(-3.65,10.95);
 
-    buildTerraceFlowerbed(-12.2, -1.6, Math.PI / 4);
+    buildTerraceFlowerbed(-14.4, -.95, Math.PI / 4);
     buildTerraceFlowerbed(4.0, -16.5, Math.PI / 4);
     buildTerraceFlowerbed(14.9, -1.6, Math.PI / 4);
 
@@ -954,7 +976,7 @@
     buildStreetLamp(6.0, 9.6);
     buildStreetLamp(9.8, 5.6);
 
-    buildPineTree(-13.0, -5.5, 1.15);
+    buildPineTree(-16.6, -8.8, 1.15);
     buildPineTree(-12.8, 3.6, 1.05);
     buildPineTree(-5.8, -13.0, 1.12);
     buildPineTree(5.0, -14.4, 0.98);
@@ -973,43 +995,77 @@
     }
   }
 
-  function buildGatePillars(x, z, withBanner) {
-    const group = new THREE.Group();
-    const brickMat = new THREE.MeshLambertMaterial({ color: 0xb05644 });
-    const stoneMat = new THREE.MeshLambertMaterial({ color: 0xdfd3be });
-    const capMat = new THREE.MeshLambertMaterial({ color: 0xdbe6f0 });
-    const signMat = new THREE.MeshLambertMaterial({ color: 0x264366 });
-
-    [-2.5, 2.5].forEach(offset => {
-      const px = x + offset * Math.SQRT1_2;
-      const pz = z - offset * Math.SQRT1_2;
-      const py = getGroundY(px, pz);
-
-      const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.15, 2.9, 1.15), withBanner ? brickMat : stoneMat);
-      pillar.position.set(px, py + 1.45, pz);
-      pillar.rotation.y = Math.PI / 4;
-      pillar.castShadow = true;
-      pillar.receiveShadow = true;
-      group.add(pillar);
-
-      const snowCap = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.34, 1.32), capMat);
-      snowCap.position.set(px, py + 3.05, pz);
-      snowCap.rotation.y = Math.PI / 4;
-      snowCap.castShadow = true;
-      group.add(snowCap);
-    });
-
-    if (withBanner) {
-      const sx = x + 2.5 * Math.SQRT1_2 + 0.48;
-      const sz = z - 2.5 * Math.SQRT1_2 + 0.48;
-      const sy = getGroundY(sx, sz);
-
-      const plaque = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.52, 0.14), signMat);
-      plaque.position.set(sx, sy + 1.9, sz);
-      plaque.rotation.y = Math.PI / 4;
-      group.add(plaque);
+  function buildRearGatePath({x,z,yaw}) {
+    const points=[];
+    function segment(a,b,width) {
+      const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
+      const offX=-dz*width/(2*len),offZ=dx*width/(2*len);
+      const corners=[[a[0]+offX,a[1]+offZ],[b[0]+offX,b[1]+offZ],[b[0]-offX,b[1]-offZ],[a[0]-offX,a[1]-offZ]];
+      for(const i of [0,1,2,0,2,3]){
+        const [px,pz]=corners[i];
+        points.push(px,getGroundY(px,pz)+.026,pz);
+      }
     }
+    const traverse = t => [x+t*Math.sin(yaw),z+t*Math.cos(yaw)];
+    const inner=traverse(2.1);
+    segment(traverse(-3.85),inner,2.20);
+    segment(inner,[-10.62,-9.15],2.20);
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+    geo.computeVertexNormals();
+    const path=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:0xb1bec9,side:THREE.DoubleSide}));
+    path.name='rear-gate-walkway';
+    path.receiveShadow=true;scene.add(path);
+  }
 
+  function buildCampusBench(x,z) {
+    const g=new THREE.Group();
+    g.position.set(x,getGroundY(x,z),z);g.rotation.y=-Math.PI/4;
+    g.name='wooden-campus-bench';
+    const material=(color)=>new THREE.MeshLambertMaterial({color});
+    const iron=material(0x495867), wood=material(0xb17a4d), edge=material(0x8d593a);
+    function piece(w,h,d,px,py,pz,mat){
+      const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+      mesh.position.set(px,py,pz);mesh.castShadow=true;mesh.receiveShadow=true;g.add(mesh);
+    }
+    for(const sx of [-.72,.72]){
+      piece(.085,.47,.089,sx,.22,.20,iron);piece(.085,.91,.089,sx,.45,-.23,iron);
+      piece(.14,.067,.59,sx,.38,0,iron);
+    }
+    for(const pz of [-.19,0,.19]) piece(1.94,.09,.16,0,.45,pz,wood);
+    for(const py of [.63,.79]) piece(1.94,.125,.09,0,py,-.21,edge);
+    scene.add(g);
+  }
+
+  function buildGatePillars({x,z,yaw}) {
+    const group = new THREE.Group();
+    const ground = getGroundY(x,z);
+    group.name = 'school-rear-gate';
+    group.position.set(x,ground,z);
+    group.rotation.y = yaw;
+    const brick = new THREE.MeshLambertMaterial({color:0xb05644});
+    const snow = new THREE.MeshLambertMaterial({color:0xdbe6f0});
+    const sign = new THREE.MeshLambertMaterial({color:0x264366});
+    for (const offset of [-1.72,1.72]) {
+      const y = getGroundY(x+offset*Math.cos(yaw),z-offset*Math.sin(yaw))-ground;
+      const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.15,2.9,1.15),brick);
+      pillar.position.set(offset,y+1.45,0);
+      pillar.castShadow=pillar.receiveShadow=true;
+      group.add(pillar);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.32,.34,1.32),snow);
+      cap.position.set(offset,y+3.05,0);
+      cap.castShadow=true;
+      group.add(cap);
+      if(offset>0){
+        const plaque=new THREE.Mesh(new THREE.BoxGeometry(1.06,.52,.14),sign);
+        plaque.position.set(offset,y+1.9,-.58);
+        group.add(plaque);
+      }
+    }
+    const marker=createSignSprite('후문','#633d3e','#fff6e6');
+    marker.scale.multiplyScalar(.51);
+    marker.position.set(0,3.42,0);
+    group.add(marker);
     scene.add(group);
   }
 
@@ -2058,16 +2114,89 @@
     if (skillButton.disabled === ready) skillButton.disabled = !ready;
   }
 
+  function refreshEntry() {
+    document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===selectedMode)));
+    document.querySelectorAll('[data-grade]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.grade)===selectedGrade)));
+    btnStart.textContent = selectedMode==='story' ? '토너먼트 대진표 보기' : '1단계 눈싸움 시작';
+    startBest.hidden = selectedMode==='story';
+  }
+
+  function paintBracket(container) {
+    container.replaceChildren();
+    for (const match of tournament.rows()) {
+      const row=document.createElement('article');
+      if(match.name===tournament.current?.name) row.classList.add('current');
+      const caption=document.createElement('b');caption.textContent=match.name;
+      row.append(caption);
+      match.teams.forEach((t,i)=>{
+        const slot=document.createElement('span'),label=document.createElement('i'),score=document.createElement('strong');
+        label.style.fontStyle='normal';label.textContent=t?.label||'미정';
+        if(t?.key===tournament.team.key) label.classList.add('mine');
+        if(t && t.key===match.winner?.key) label.classList.add('winner');
+        score.textContent=t ? String(match.score[i]) : '–';
+        slot.append(label,score);row.append(slot);
+      });
+      container.append(row);
+    }
+  }
+
+  function storyBeat(stage) {
+    return [
+      '',
+      '눈 쌓인 후문에서 본선 티켓을 걸고 첫 승부가 시작됩니다.',
+      '후문길에서 본선 첫 상대를 만났어요. 이제 8강입니다.',
+      '결승행을 두고 두 팀이 맞붙습니다. 한 판씩 집중하세요.',
+      '우승 현수막까지 단 한 시리즈. 서광고의 마지막 승부입니다.'
+    ][stage] || '';
+  }
+
+  function openStoryBracket() {
+    tournament=new global.SnowbattleTournament.Bracket(getAllyDept().key);
+    storyResult=null;
+    document.getElementById('story-matchup').textContent =
+      `${tournament.team.label}의 도전 · 첫 상대는 ${tournament.opponent.label}! 조작 2명 + AI 팀원 3명으로 출전합니다. ${storyBeat(tournament.current.stage)}`;
+    paintBracket(document.getElementById('story-bracket'));
+    startOverlay.classList.add('hidden');
+    document.getElementById('story-overlay').classList.remove('hidden');
+    document.getElementById('btn-story-play').focus({preventScroll:true});
+  }
+
+  function writeStoryResult(summary) {
+    const r=storyResult;
+    const won=summary.result==='victory';
+    resultBadge.textContent=`${r.name} · ${getAllyDept().label} vs ${r.opponent.label}`;
+    const title={ongoing:won?'이번 경기 승리!':'이번 경기 패배',advanced:'다음 대진 진출!',champion:'서광고 토너먼트 우승!',eliminated:'토너먼트 도전 종료'};
+    resultIcon.textContent=r.status==='champion'?'🏆':won?'🎉':'❄️';
+    resultTitle.textContent=title[r.status];
+    resultDesc.textContent=`시리즈 ${r.score[0]} : ${r.score[1]} · ${r.status==='ongoing'?'먼저 2승 한 팀이 진출합니다.':r.status==='advanced'?('다음 상대: '+tournament.opponent.label+' · '+storyBeat(tournament.current.stage)):r.status==='champion'?('우승 팀: '+getAllyDept().label):'새 대진표에서 다시 도전할 수 있어요.'}`;
+    statRoundScore.textContent=r.name+' (5 대 5)';
+    statTime.textContent=formatTime(summary.timeLeft);
+    statTotalLabel.textContent='토너먼트 누적 점수';
+    statTotalScore.textContent=summary.score.toLocaleString()+'점';
+    statBestScore.textContent=r.score.join(' : ');
+    statBestScore.parentElement.querySelector('.stat-label').textContent='시리즈 전적';
+    bonusBreakdownEl.classList.add('hidden');
+    const results=document.getElementById('story-results');
+    results.hidden=false;
+    results.open=r.status!=='ongoing';
+    paintBracket(document.getElementById('story-result-bracket'));
+    const ended=r.status==='champion'||r.status==='eliminated';
+    btnResultAction.textContent=ended?'새 토너먼트 도전':r.status==='advanced'?'다음 대진 시작':tournament.gameNumber+'경기 시작';
+    lastResultAction=ended?'story-restart':'story';
+    resultOverlay.classList.remove('hidden');
+    btnResultAction.focus({preventScroll:true});
+  }
+
   function updateHUD() {
     updateThrowSkill();
     const allyDept = getAllyDept();
     const enemyDept = getEnemyDept(game.round || 1);
 
     if (enemyTeamLabelEl) {
-      enemyTeamLabelEl.textContent = `${enemyDept.icon} ${enemyDept.name}`;
+      enemyTeamLabelEl.textContent = `${enemyDept.icon} ${enemyDept.label}`;
     }
     if (allyTeamLabelEl) {
-      allyTeamLabelEl.textContent = `${allyDept.icon} ${allyDept.name}`;
+      allyTeamLabelEl.textContent = `${allyDept.icon} ${allyDept.label}`;
     }
 
     const totalPerTeam = game.getStageConfig().teamSize;
@@ -2077,7 +2206,8 @@
     const maxRounds = CONFIG.MAX_ROUNDS || 5;
     const timeText = formatTime(game.timeLeft != null ? game.timeLeft : (CONFIG.ROUND_TIME || 60));
     if (hudMetaEl && errorOverlay.classList.contains('hidden')) {
-      hudMetaEl.textContent = `${game.round || 1}/${maxRounds}단계 · ${timeText}${settingsPanel.hidden ? '' : ' · 일시정지'}`;
+      const modeLabel = game.storyStage && tournament?.current ? `${tournament.current.name} ${tournament.gameNumber}경기` : `${game.round || 1}/${maxRounds}단계`;
+      hudMetaEl.textContent = `${modeLabel} · ${timeText}${settingsPanel.hidden ? '' : ' · 일시정지'}`;
     }
 
     if (roundScoreEl) {
@@ -2085,7 +2215,112 @@
     }
   }
 
+  const awardPanel = document.getElementById('award-dialog');
+  let awardScene = null;
+  let awardSummary = null;
+  let awardStep = 0;
+
+  function setupAwardScene() {
+    const root=new THREE.Group();
+    root.name='championship-awards';
+    const billboard=scene.getObjectByName('campus-name-billboard');
+    if(billboard) billboard.visible=false;
+    scene.add(root);
+    const giftParts=new THREE.Group();
+    const base=endingTarget.clone();
+    const colors=[0xd49039,0xffe49a,0x28425d,0xf6c9a6,0x56505b,0x612e42,0x182b3e];
+    const mats=colors.map(color=>new THREE.MeshLambertMaterial({color}));
+    const cube=(parent,x,y,z,w,h,d,i)=>{
+      const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mats[i]);
+      mesh.position.set(x,y,z);parent.add(mesh);return mesh;
+    };
+    const students=[];
+    for(let i=0;i<5;i++){
+      const v=createCharacterVisual({team:'ally',isAi:i>1,uniform:i%2?'navy':'brown'},i);
+      v.root.name='award-student-'+(i+1);
+      root.add(v.root);
+      v.hpGroup.visible=false;v.ring.visible=false;
+      v.root.rotation.y=.08;
+      const x=base.x+.28+i*1.02,z=base.z+7.34-i*.12;
+      const y=getGroundY(x,z);
+      v.root.position.set(x,y,z);
+      students.push({v,y});
+    }
+    const principal=new THREE.Group();
+    principal.name='award-principal';
+    root.add(principal);
+    principal.position.set(base.x+5.83,getGroundY(base.x+5.83,base.z+6.85),base.z+6.85);
+    principal.rotation.y=-.38;
+    cube(principal,0,.86,0,.72,.78,.38,2);
+    cube(principal,0,1.49,0,.58,.52,.49,3);
+    cube(principal,0,1.77,-.04,.61,.19,.53,4);
+    cube(principal,0,1.02,.203,.25,.40,.032,1);
+    cube(principal,0,.98,.229,.095,.32,.032,5);
+    for(const side of [-1,1]){
+      cube(principal,side*.18,.30,0,.29,.50,.29,6);
+      cube(principal,side*.15,1.54,.261,.18,.074,.034,6);
+      cube(principal,side*.45,.89,.09,.19,.56,.22,2).rotation.x=-.42;
+    }
+    root.add(giftParts); giftParts.name='school-prize';
+    cube(giftParts,0,.11,0,.36,.18,.29,0);
+    cube(giftParts,0,.30,0,.14,.24,.14,1);
+    cube(giftParts,0,.49,0,.40,.18,.29,0);
+    cube(giftParts,0,.585,0,.43,.06,.30,1);
+    giftParts.position.copy(principal.position).add(new THREE.Vector3(-.42,.75,.38));
+    awardScene={root,students,principal,gift:giftParts,billboard};
+  }
+
+  function clearAwardScene() {
+    awardPanel.hidden=true;awardSummary=null;
+    if(!awardScene) return;
+    scene.remove(awardScene.root);
+    if(awardScene.billboard) awardScene.billboard.visible=true;
+    const resources=new Set();
+    awardScene.root.traverse(o=>{
+      if(o.geometry&&!o.isSprite) resources.add(o.geometry);
+      if(o.material){resources.add(o.material);if(o.material.map)resources.add(o.material.map);}
+    });
+    resources.forEach(x=>x.dispose()); awardScene=null;
+  }
+
+  function showAwardDialogue(summary) {
+    awardSummary=summary;awardStep=0;
+    awardPanel.hidden=false;updateAwardDialogue();
+    document.getElementById('award-next').focus({preventScroll:true});
+  }
+
+  function updateAwardDialogue() {
+    const team=getAllyDept().label;
+    const lines=['함께해서 이겼어요!','끝까지 서로 응원했어요.','결승까지 와서 정말 기뻐요!','우리 팀 모두 수고했어요!','다음 겨울에도 또 도전할래요!'];
+    document.getElementById('award-speaker').textContent=awardStep<5?'우승 팀 · 선수 '+(awardStep+1):'서울관광고등학교 · 교장 선생님';
+    document.getElementById('award-line').textContent=awardStep<5
+      ? '저는 '+team+'입니다. '+lines[awardStep]
+      : team+' 다섯 선수 모두 축하합니다. 서광고 눈싸움 대회 우승 상품을 드립니다!';
+    document.getElementById('award-next').textContent=awardStep<5?'다음':'시상식 마치기';
+    if(awardScene){
+      awardScene.students.forEach(({v,y},i)=>{v.root.position.y=y+(i === awardStep ? .12 : 0);});
+      if(awardStep>=5){
+        const to=awardScene.students[4].v.root.position;
+        awardScene.gift.position.copy(to).add(new THREE.Vector3(.34,.79,.32));
+        SoundFX.playFightCue();
+      }
+    }
+  }
+  function finishAward(){
+    if(!awardSummary) return;
+    const result=awardSummary;
+    awardPanel.hidden=true;awardSummary=null;
+    showResultOverlay(result);
+  }
+  document.getElementById('award-next').addEventListener('click',()=>{
+    if(!awardSummary) return;
+    if(awardStep===5) finishAward();
+    else {awardStep++;updateAwardDialogue();}
+  });
+  document.getElementById('award-skip').addEventListener('click',finishAward);
+
   function clearVictoryCeremony() {
+    clearAwardScene();
     ceremonyActive = false;
     endingBlend = 0;
     document.body.classList.remove('final-ceremony');
@@ -2114,7 +2349,7 @@
 
     const allyDept = getAllyDept();
     const maxRounds = CONFIG.MAX_ROUNDS || 5;
-    const isFinalWin = (game.round || 1) >= maxRounds;
+    const isFinalWin = game.storyStage ? storyResult?.status==='champion' : (game.round || 1) >= maxRounds;
 
     if (isFinalWin) {
       resetGameplayCamera();
@@ -2122,14 +2357,18 @@
       document.body.classList.add('final-ceremony');
       endingStartedAt = performance.now();
       const distance = Math.max(15.8, 11.0 / camera.aspect);
-      endingCamera.copy(BASE_CAM_POS).normalize().multiplyScalar(distance).add(endingTarget);
+      if (game.storyStage) {
+        awardLook.copy(endingTarget).add(new THREE.Vector3(2.15,-2.21,4.0));
+        endingCamera.set(.40,.44,.82).normalize().multiplyScalar(Math.max(21.4,13.1/camera.aspect)).add(awardLook);
+      } else endingCamera.copy(BASE_CAM_POS).normalize().multiplyScalar(distance).add(endingTarget);
       endingBlend = REDUCED_MOTION ? 1 : .001;
+      if(game.storyStage) setupAwardScene();
     }
 
     if (victoryBannerEl) {
       victoryBannerEl.textContent = isFinalWin
-        ? `🏆 ${allyDept.icon} ${allyDept.name} 최종 우승!`
-        : `🎉 ${allyDept.icon} ${allyDept.name} ${game.round}단계 승리!`;
+        ? `🏆 ${allyDept.icon} ${allyDept.label} 최종 우승!`
+        : `🎉 ${allyDept.icon} ${allyDept.label} ${game.round}단계 승리!`;
       if (!isFinalWin) victoryBannerEl.classList.add('active');
     }
 
@@ -2142,11 +2381,15 @@
       if (victoryBannerEl) {
         victoryBannerEl.classList.remove('active');
       }
-      showResultOverlay(summary);
-    }, isFinalWin ? 4400 : Math.max(2000, knockoutRevealMs()));
+      if (game.storyStage && isFinalWin) showAwardDialogue(summary);
+      else showResultOverlay(summary);
+    }, isFinalWin ? (game.storyStage ? 1800 : 4400) : Math.max(2000, knockoutRevealMs()));
   }
 
   function showResultOverlay(summary) {
+    if(game.storyStage) {writeStoryResult(summary);return;}
+    document.getElementById('story-results').hidden=true;
+    statBestScore.parentElement.querySelector('.stat-label').textContent='이 기기 최고 기록';
     const won = summary.result === 'victory';
     const maxRounds = CONFIG.MAX_ROUNDS || 5;
     const currentRound = (summary && summary.round) || game.round || 1;
@@ -2222,10 +2465,24 @@
     if (startOverlay) startOverlay.classList.add('hidden');
     if (resultOverlay) resultOverlay.classList.add('hidden');
 
-    if (action === 'next') game.startNextRound();
-    else if (action === 'retry') game.retryCurrentRound();
-    else {
-      game.startMatch();
+    if (action === 'story') {
+      if (!tournament?.current) return;
+      activeStoryEnemy=tournament.opponent;
+      game.storyStage=tournament.current.stage;
+      game.round=game.storyStage;
+      game.setTeamGrades(selectedGrade,activeStoryEnemy.grade);
+      if (!storyResult) {game.score=0;game.allyWins=0;game.enemyWins=0;}
+      game.resetRound('playing');
+      storyResult=null;
+    } else {
+      game.storyStage=0;
+      activeStoryEnemy=null;
+      game.setTeamGrades(selectedGrade,getEnemyDept(action==='next'?game.round+1:action==='retry'?game.round:1).grade);
+      if (action === 'next') game.startNextRound();
+      else if (action === 'retry') game.retryCurrentRound();
+      else game.startMatch();
+    }
+    if(action === 'start' || action==='restart') {
       hasThrownOnce = false;
       controlTipEl.classList.remove('faded');
     }
@@ -2238,6 +2495,7 @@
     global.SnowbattleMatchup.play({
       round:game.round, maxRounds:game.maxRounds, teamSize:game.getStageConfig().teamSize,
       ally:getAllyDept(), enemy:getEnemyDept(game.round),
+      series:game.storyStage ? {name:tournament.current.name,gameNumber:tournament.gameNumber} : null,
       onFight() {
         SoundFX.playFightCue();
       },
@@ -2252,13 +2510,24 @@
 
   if (btnStart) {
     btnStart.addEventListener('click', () => {
-      startRoundUI('start');
+      if(selectedMode==='story') openStoryBracket();
+      else startRoundUI('start');
     });
   }
 
-  btnResultAction.addEventListener('click', () => startRoundUI(lastResultAction));
+  document.getElementById('btn-story-play').addEventListener('click',()=>{
+    document.getElementById('story-overlay').classList.add('hidden');startRoundUI('story');
+  });
+  document.getElementById('btn-story-back').addEventListener('click',()=>{
+    document.getElementById('story-overlay').classList.add('hidden');startOverlay.classList.remove('hidden');btnStart.focus();
+  });
+  btnResultAction.addEventListener('click', () => {
+    if(lastResultAction==='story-restart') {clearVictoryCeremony();resultOverlay.classList.add('hidden');openStoryBracket();}
+    else startRoundUI(lastResultAction);
+  });
   btnChangeTeam.addEventListener('click', () => {
     clearVictoryCeremony();
+    tournament=null;storyResult=null;activeStoryEnemy=null;game.storyStage=0;
     game.round = 1;
     game.score = 0;
     game.resetRound('ready');
@@ -2363,6 +2632,7 @@
           SoundFX.bgmRunning = false;
           SoundFX.stopBgmLoop(0.06);
           const summary = ev;
+          if (game.storyStage) storyResult=tournament.play(summary.result==='victory');
           if (summary.result === 'victory') {
             startVictoryCeremony(summary);
           } else {
@@ -2394,6 +2664,8 @@
       const ch = game.characters[i];
       const v = charVisuals.get(ch.id);
       if (!v) continue;
+      v.root.visible=!awardScene;
+      if(awardScene) continue;
 
       const isKo = ch.state === 'ko';
       v.scarf.visible = v.scarfTail.visible = !isKo || !looseGear;

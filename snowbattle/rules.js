@@ -417,6 +417,8 @@
       this.ballAccumulator = 0;
       this.isPortrait = false;
 
+      this.storyStage = 0;
+      this.teamGrades = {ally:1,enemy:1};
       this.round = 1;
       this.maxRounds = CONFIG.MAX_ROUNDS;
       this.allyWins = 0;
@@ -429,11 +431,31 @@
     }
 
     getStageConfig() {
-      return STAGE_ROSTER[this.round] || STAGE_ROSTER[1];
+      return this.storyStage ? STAGE_ROSTER[5] : (STAGE_ROSTER[this.round] || STAGE_ROSTER[1]);
+    }
+
+    setTeamGrades(ally, enemy) {
+      const normalize = n => Number.isInteger(n) && n >= 1 && n <= 3 ? n : 1;
+      this.teamGrades = {ally:normalize(ally),enemy:normalize(enemy)};
     }
 
     _getEnemyAiProfile() {
-      switch (this.round) {
+      const strength = this.storyStage ? 2 + this.storyStage - 1 : this.round;
+      const profile = this._enemyProfile(strength);
+      const grade = this.teamGrades.enemy - 1;
+      if (strength >= 3) {
+        profile.cooldownMin *= .93;
+        profile.spread *= .90;
+        profile.repositionChance = Math.min(.73, profile.repositionChance+.035);
+      }
+      profile.cooldownMin *= 1-grade*.025;
+      profile.chargeError *= 1-grade*.055;
+      profile.moveSpeed *= 1+grade*.02;
+      return profile;
+    }
+
+    _enemyProfile(strength) {
+      switch (strength) {
         case 1:
           return {
             moveSpeed: 2.60,
@@ -494,9 +516,10 @@
     }
 
     _getAllyAiProfile() {
+      const grade = this.teamGrades.ally - 1;
       return {
-        moveSpeed: 4.8,
-        cooldownMin: 1.2,
+        moveSpeed: 4.8 * (1+grade*.02),
+        cooldownMin: 1.2 * (1-grade*.025),
         cooldownRange: 1.05,
         spread: 0.14,
         chargeError: 0.09,
@@ -805,6 +828,8 @@
         vx: vel.vx,
         vy: vel.vy,
         vz: vel.vz,
+        tempo: 1 + (this.teamGrades[shooter.team]-1)*.025,
+        extraStep: 0,
         flurryIn: manual && this.roll() < CONFIG.FLURRY_CHANCE ? 0.19 : null,
         alive: true
       };
@@ -1082,7 +1107,14 @@
           continue;
         }
 
-        const res = stepSnowball(b, fixedDt, this.obstacles, this.characters);
+        let res = stepSnowball(b, fixedDt, this.obstacles, this.characters);
+        // Older teams cover the same trajectory in slightly less time. Extra
+        // fixed steps preserve the preview, collision sampling and throw range.
+        b.extraStep = (b.extraStep || 0) + ((b.tempo || 1)-1);
+        if (!res && b.extraStep >= 1 - 1e-9) {
+          b.extraStep -= 1;
+          res = stepSnowball(b, fixedDt, this.obstacles, this.characters);
+        }
         if (b.flurryIn !== null && ((b.flurryIn -= fixedDt) <= 0 || res)) {
           this.events.push({ type: 'snowball_flurry', x: b.x, y: b.y, z: b.z });
           this.snowballs.splice(i, 1);

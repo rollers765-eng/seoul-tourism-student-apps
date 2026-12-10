@@ -58,7 +58,7 @@
     return div;
   }
 
-  function play({round, maxRounds, teamSize, ally, enemy, onFight, onDone}) {
+  function play({round, maxRounds, teamSize, ally, enemy, series, onFight, onDone}) {
     cancel();
     const el = document.createElement('div');
     el.className = 'sb-faceoff';
@@ -74,9 +74,9 @@
     chip.textContent = '❄ 서광고 눈싸움 대전';
     const title = document.createElement('h2');
     title.className = 'sb-faceoff-round';
-    title.textContent = 'ROUND ' + round;
+    title.textContent = 'ROUND ' + (series?.gameNumber ?? round);
     const details = document.createElement('span');
-    details.textContent = round === maxRounds ? '파이널 · ' + teamSize + ' 대 ' + teamSize : maxRounds + '단계 중 ' + round + '단계 · ' + teamSize + ' 대 ' + teamSize;
+    details.textContent = series ? series.name + ' · ' + teamSize + ' 대 ' + teamSize + ' · 3판 2선승' : round === maxRounds ? '파이널 · ' + teamSize + ' 대 ' + teamSize : maxRounds + '단계 중 ' + round + '단계 · ' + teamSize + ' 대 ' + teamSize;
     heading.append(chip, title, details);
     const bracket = document.createElement('div');
     bracket.className = 'sb-faceoff-bracket';

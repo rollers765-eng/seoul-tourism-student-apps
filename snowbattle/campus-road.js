@@ -36,10 +36,8 @@
       return seed / 4294967296;
     };
 
-    function innerDeck(u) {
-      // Keep the sidewalk outside both pairs of brick gate pillars.
-      const gateDistance = Math.min(Math.abs(u - gateA), Math.abs(u - gateB));
-      return 1.82 + 1.42 * (1 - smoothstep((gateDistance - .66) / 2.65));
+    function innerDeck() {
+      return 1.82;
     }
 
     function point(u, v, rise) {
