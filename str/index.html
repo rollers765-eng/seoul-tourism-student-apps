@@ -384,7 +384,16 @@ class Controls{
  paint(){$('wheel').style.setProperty('--angle',this.angle+'rad');}
  reset(){this.keys.clear();for(const [id,pointer] of [...this.owners]){this.owners.delete(id);const el=$(id);if(el.hasPointerCapture(pointer))el.releasePointerCapture(pointer);el.dataset.down='false';}this.last=null;this.angle=0;this.paint();}
  input(dt){if(!this.owners.has('wheel')&&this.angle){this.angle*=Math.exp(-dt*16);if(Math.abs(this.angle)<.005)this.angle=0;this.paint();}
- const key=(a,b)=>this.keys.has(a)||this.keys.has(b);return {steer:clamp(this.analog()+Number(key('KeyD','ArrowRight'))-Number(key('KeyA','ArrowLeft')),-1,1),brake:this.owners.has('brake')||key('KeyS','ArrowDown'),boost:this.owners.has('boost')||key('ShiftLeft','ShiftRight')};}
+ const key=(a,b)=>this.keys.has(a)||this.keys.has(b);
+ // STR10 pedal hold: a hold can lose its pointer registration mid-press
+ // (lostpointercapture, a stray pointerup caught by the window listener,
+ // or pause->reset) while the finger is still down, silently killing nitro
+ // even with gauge left — the goal then collapses to the 42 km/h cap.
+ // The button's :active state reflects the physical press, so re-acquire
+ // the pedal from it. A real release clears :active, so a stuck pedal is
+ // impossible; the window pointerup backstop is unchanged.
+ const pressed=id=>this.owners.has(id)||$(id)?.matches(':active');
+ return {steer:clamp(this.analog()+Number(key('KeyD','ArrowRight'))-Number(key('KeyA','ArrowLeft')),-1,1),brake:pressed('brake')||key('KeyS','ArrowDown'),boost:pressed('boost')||key('ShiftLeft','ShiftRight')};}
 }
 // Oriented footprints in metres. The same lengths drive the body meshes.
 const raceWeather=n=>n<.4?'맑음':n<.6?'비':'눈';
