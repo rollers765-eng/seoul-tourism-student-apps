@@ -151,18 +151,30 @@ const PitMenu={
  async board(ui,page=1){
   const seq=++this.boardSeq,course=routes[ui.course],suffix=$('oldBoard').value,host=$('pitRanks'),status=$('pitRankStatus'),pages=$('pitRankPages'),podium=$('pitPodium'),more=$('pitMore');
   host.replaceChildren();if(page===1){podium.replaceChildren();}more.hidden=true;status.textContent=course.name+' · 조회 중…';pages.hidden=true;
+  const key=course.id+suffix;
+  if(this.rankKey!==key){this.rankKey=key;this.rankSeen=new Set();this.rankPages=new Map();this.rankLast=0;}
+  const render=(entries,hasMore,listStart)=>{
+   const row=(e,prefix='')=>{const li=document.createElement('li');if(e)PublicRace.rankText(li,prefix,e,' · '+e.weather);else li.textContent=prefix+'아직 기록 없음';return li;};
+   status.textContent=course.name+' · '+(entries.length||page>1?'공개 최고 랩타임 · 같은 별명은 최고 기록만 표시해요':'아직 공개 기록이 없어요.');
+   if(page===1){podium.replaceChildren(...['🥇 ','🥈 ','🥉 '].map((label,i)=>row(entries[i],label)));}
+   host.start=listStart;
+   host.replaceChildren(...(page===1?entries.slice(3):entries).map(e=>row(e)));
+   more.hidden=!host.children.length;pages.hidden=page===1&&!hasMore&&!this.rankPages.has(2);
+   $('pitRankPrev').disabled=page===1;$('pitRankNext').disabled=!hasMore&&!this.rankPages.has(page+1);
+   $('pitRankPage').textContent=page+'쪽';
+   $('pitRankPrev').onclick=()=>this.board(ui,page-1);$('pitRankNext').onclick=()=>this.board(ui,page+1);
+  };
+  if(this.rankPages.has(page)&&(page!==1||this.rankLast>1)){
+   const cached=this.rankPages.get(page);this.rankLast=page;render(cached.entries,cached.hasMore,cached.listStart);return;
+  }
   try{
    const data=await PublicRace.request('board?view=all&page='+page+'&course='+course.id+suffix);
    if(seq!==this.boardSeq)return;
-   const row=(e,prefix='')=>{const li=document.createElement('li');if(e)PublicRace.rankText(li,prefix,e,' · '+e.weather);else li.textContent=prefix+'아직 기록 없음';return li;};
-   status.textContent=course.name+' · '+(data.entries.length?'공개 최고 랩타임':'아직 공개 기록이 없어요.');
-   if(page===1){podium.replaceChildren(...['🥇 ','🥈 ','🥉 '].map((label,i)=>row(data.entries[i],label)));}
-   host.start=page===1?4:(page-1)*20+1;
-   host.replaceChildren(...(page===1?data.entries.slice(3):data.entries).map(e=>row(e)));
-   more.hidden=!host.children.length;pages.hidden=page===1&&!data.hasMore;
-   $('pitRankPrev').disabled=page===1;$('pitRankNext').disabled=!data.hasMore;
-   $('pitRankPage').textContent=page+'쪽';
-   $('pitRankPrev').onclick=()=>this.board(ui,page-1);$('pitRankNext').onclick=()=>this.board(ui,page+1);
+   if(page===1){this.rankSeen=new Set();this.rankPages=new Map();}
+   const entries=data.entries.filter(e=>{const n=e?.nickname;if(!n||this.rankSeen.has(n))return false;this.rankSeen.add(n);return true;});
+   let listStart=4;if(page>1){listStart=1;for(const [p,c] of this.rankPages)if(p<page)listStart+=c.entries.length;}
+   this.rankPages.set(page,{entries,hasMore:!!data.hasMore,listStart});this.rankLast=page;
+   render(entries,!!data.hasMore,listStart);
   }catch{if(seq===this.boardSeq)status.textContent='공개 순위를 불러오지 못했어요. 다시 불러오기 버튼을 눌러 주세요.';}
  }
 };

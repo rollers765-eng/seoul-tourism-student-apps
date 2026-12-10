@@ -216,12 +216,15 @@ class QuarterWorld {
   b(0x4f7e8a,4.6,2.35,1,2.3,4.7,3.24);b(0xe7d5a7,4.6,4.78,1,2.55,.20,3.5);
   for(let j=0;j<3;j++){b(0xd3e4dc,-4.5+2.6*j,3.43,1,1.64,.42,1.2);b(0x698b96,-4.5+2.6*j,3.66,1,1.85,.12,1.38);}
   this.building=faith;house(-2.9,-32.9,9,4.2,3.65,0xb5a29b,0xad675a);this.label('믿음관',-2.9,4.6,-32.9);
-  this.building=dining;house(0,-42,8,3.8,3.8,0xd5a452,0xf3dcc0);this.label('급식실',0,4.8,-42);
+  this.building=dining;house(0,-42,8,3.8,3.8,0xd5a452,0xf3dcc0);this.label('후생관(급식실)',0,4.8,-42);
   for(const side of [-1,1]){
    this.building=somang;for(let j=0;j<4;j++)b(0x758b95,-5+j*3.1,1.9,1+side*1.52,1.95,1.05,.13);
    this.building=faith;for(let j=0;j<5;j++)b(0x86584b,-6.5+j*1.80,1.85,-32.9+side*2.13,.21,3.5,.16);
    this.building=dining;b(0xe8be66,0,3.07,-42+side*1.94,7.7,.38,.2);}
   for(let j=0;j<3;j++)b(0xd7ddda,-2+j*1.7,4.03,-42,.9,.64,.82);
+  this.building=null;house(-9.5,21,5,3.6,3,0xa83c2a,0xe6cdb2);this.label('구암관',-9.5,4.6,21);
+  house(12.5,34.8,6,4,2.8,0x7d8f69,0xdfe4da);this.label('실습관',12.5,4.4,34.8);
+  b(0x878d88,13.5,.75,-4,2.3,1.5,1.9);b(0x5f6a66,13.5,1.62,-4,2.5,.24,2.1);b(0xd8c98a,14.35,.75,-3.05,.18,1.1,.12);this.label('변전실',13.5,2.9,-4);
   this.building=null;b(0x879093,-14.5,.03,17.4,6.4,.15,3.3);for(let i=0;i<6;i++)b(0xf6eaca,-17.1+i,.13,17.4,.065,.03,2.5);this.label('주차장',-14.5,1.6,17.4);for(const gate of t.gates){
    const x=gate.x/Config.courseScale,z=gate.z/Config.courseScale,q=gate.road,front=gate.name==='정문';
    this.baseHeight=landHeight(gate.x,gate.z);const theta=Math.atan2(q.tx,q.tz);
@@ -231,7 +234,7 @@ class QuarterWorld {
    b(front?0x407d70:0x8d564e,x,2.48,z,.45,.39,3.7,theta);
    this.label(gate.name,x,1.65,z);this.baseHeight=null;
   }
-  this.building=gym;this.gymLocation=[gx,gz];this.baseHeight=landHeight(gx*Config.courseScale,gz*Config.courseScale);b(0xbba491,gx,-.28,gz,6.4,.88,8.1);b(0xaa6957,gx,1.66,gz,6.3,3.32,7.8);b(0xb6c1c2,gx,3.23,gz,6.52,.42,8.0);
+  this.building=gym;this.gymLocation=[gx,gz];this.baseHeight=landHeight(gx*Config.courseScale,gz*Config.courseScale);b(0xbba491,gx,-.28,gz,6.4,.88,8.1);b(0xaa6957,gx,1.66,gz,6.3,3.32,7.8);b(0xb6c1c2,gx,3.23,gz,6.52,.42,8.0);s(0xb6c1c2,gx,3.28,gz,3.2,1.2,3.9);
   for(const side of [-1,1]){b(0xe0e5dd,gx+side*3.21,3.1,gz,.16,.55,8.04);for(let j=-3;j<=3;j++){b(0x637d87,gx+side*3.3,1.85,gz+j,.10,.86,.57);b(0x83949a,gx+side*3.32,3.13,gz+j,.08,.15,.38);}}
   for(let j=0;j<10;j++)b(0x71848a,gx-2.88+j*.64,3.24,gz+4.02,.25,.10,.05);
   for(const side of [-1,1])for(let j=0;j<6;j++)for(const y of [1.04,2.20]){
@@ -282,7 +285,7 @@ class QuarterWorld {
   // Small paved approaches follow each facade and stop at the outside of the curb.
   for(const site of t.frontages){
    if(site.gap>16)continue;
-   const plate=this.labels.find(m=>m.userData.label.startsWith(site.name));if(plate){const boardX=site.x+(site.road.x-site.x)*.06,boardZ=site.z+(site.road.z-site.z)*.06;plate.position.set(boardX,landHeight(boardX,boardZ)+2.5,boardZ);plate.scale.set(3.6,.9,1);plate.material.depthTest=false;plate.renderOrder=2;}
+   const plate=this.labels.find(m=>m.userData.label.includes(site.name));if(plate){const boardX=site.x+(site.road.x-site.x)*.06,boardZ=site.z+(site.road.z-site.z)*.06;plate.position.set(boardX,landHeight(boardX,boardZ)+2.5,boardZ);plate.scale.set(3.6,.9,1);plate.material.depthTest=false;plate.renderOrder=2;}
 
    const q=site.road,dx=site.x-q.x,dz=site.z-q.z,len=Math.hypot(dx,dz),ux=dx/len,uz=dz/len;
    for(let d=t.width+1.25;d<len-.45;d+=.75){
