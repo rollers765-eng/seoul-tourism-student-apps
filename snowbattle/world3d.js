@@ -2122,22 +2122,7 @@
   }
 
   function paintBracket(container) {
-    container.replaceChildren();
-    for (const match of tournament.rows()) {
-      const row=document.createElement('article');
-      if(match.name===tournament.current?.name) row.classList.add('current');
-      const caption=document.createElement('b');caption.textContent=match.name;
-      row.append(caption);
-      match.teams.forEach((t,i)=>{
-        const slot=document.createElement('span'),label=document.createElement('i'),score=document.createElement('strong');
-        label.style.fontStyle='normal';label.textContent=t?.label||'미정';
-        if(t?.key===tournament.team.key) label.classList.add('mine');
-        if(t && t.key===match.winner?.key) label.classList.add('winner');
-        score.textContent=t ? String(match.score[i]) : '–';
-        slot.append(label,score);row.append(slot);
-      });
-      container.append(row);
-    }
+    global.SnowbattleTournament.paintBracket(container,tournament);
   }
 
   function storyBeat(stage) {
@@ -2219,6 +2204,7 @@
   let awardScene = null;
   let awardSummary = null;
   let awardStep = 0;
+  let championshipCelebration = null;
 
   function setupAwardScene() {
     const root=new THREE.Group();
@@ -2271,6 +2257,8 @@
   }
 
   function clearAwardScene() {
+    championshipCelebration?.stop();
+    championshipCelebration=null;
     awardPanel.hidden=true;awardSummary=null;
     if(!awardScene) return;
     scene.remove(awardScene.root);
@@ -2296,7 +2284,7 @@
     document.getElementById('award-line').textContent=awardStep<5
       ? '저는 '+team+'입니다. '+lines[awardStep]
       : team+' 다섯 선수 모두 축하합니다. 서광고 눈싸움 대회 우승 상품을 드립니다!';
-    document.getElementById('award-next').textContent=awardStep<5?'다음':'시상식 마치기';
+    document.getElementById('award-next').textContent=awardStep<5?'다음':'기념사진 찍기';
     if(awardScene){
       awardScene.students.forEach(({v,y},i)=>{v.root.position.y=y+(i === awardStep ? .12 : 0);});
       if(awardStep>=5){
@@ -2312,9 +2300,47 @@
     awardPanel.hidden=true;awardSummary=null;
     showResultOverlay(result);
   }
+  function startAwardPhotos(){
+    if(!awardSummary || championshipCelebration) return;
+    const effects=global.SnowbattleCelebration;
+    if(!effects || !awardScene){finishAward();return;}
+    awardPanel.hidden=true;
+    championshipCelebration=effects.create({
+      audio:SoundFX, reduced:REDUCED_MOTION,
+      onDone(){
+        championshipCelebration=null;
+        if(awardScene){
+          awardScene.students.forEach(({v,y})=>{
+            v.root.position.y=y;
+            v.leftArmPivot.rotation.set(0,0,0);v.rightArmPivot.rotation.set(0,0,0);
+          });
+          awardScene.gift.position.y=awardScene.students[4].y+.79;
+        }
+        finishAward();
+      }
+    });
+  }
+
+  function updateAwardPhotos(dt){
+    if(!championshipCelebration || !awardScene) return;
+    championshipCelebration.update(dt);
+    if(!championshipCelebration || !awardScene) return;
+    const t=championshipCelebration.time;
+    const effects=global.SnowbattleCelebration;
+    const cheering=t>=effects.PHOTO_SECONDS;
+    for(let i=0;i<awardScene.students.length;i++){
+      const {v,y}=awardScene.students[i];
+      const jump=effects.jumpHeight(t,i,REDUCED_MOTION);
+      v.root.position.y=y+jump;
+      v.leftArmPivot.rotation.z=cheering ? -2.12-jump*.5 : 0;
+      v.rightArmPivot.rotation.z=cheering ? 2.12+jump*.5 : 0;
+    }
+    awardScene.gift.position.y=awardScene.students[4].v.root.position.y+.79;
+  }
+
   document.getElementById('award-next').addEventListener('click',()=>{
     if(!awardSummary) return;
-    if(awardStep===5) finishAward();
+    if(awardStep===5) startAwardPhotos();
     else {awardStep++;updateAwardDialogue();}
   });
   document.getElementById('award-skip').addEventListener('click',finishAward);
@@ -2855,7 +2881,8 @@
   function animate(nowMs) {
     requestAnimationFrame(animate);
 
-    const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastFrameTime) / 1000));
+    const wallDt = Math.max(0.001, (nowMs - lastFrameTime) / 1000);
+    const dt = Math.min(0.05, wallDt);
     lastFrameTime = nowMs;
     const nowSec = nowMs * 0.001;
     if (document.hidden || !errorOverlay.classList.contains('hidden')) return;
@@ -2875,6 +2902,7 @@
     updateParticles(dt);
     updateSnowTrails(dt);
     updateConfetti(dt);
+    updateAwardPhotos(wallDt > 1 ? dt : wallDt);
     looseGear?.update(dt);
     updateSnowflakes(dt, nowSec);
 

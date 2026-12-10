@@ -64,5 +64,76 @@
     }
     rows() { return this.matches.map(m=>({...m,teams:m.teams.slice(),score:m.score.slice()})); }
   }
-  global.SnowbattleTournament = {TEAMS,Bracket};
+  // Columns mirror each other: quarters feed the semis, then the center final.
+  // The portrait layout folds each wing vertically without changing the match order.
+  const placements = ['playin','ql-top','ql-bottom','qr-top','qr-bottom','sl','sr','final'];
+  const arrows = {
+    wide: ['M100 50V150', 'M100 150H200V200H300', 'M100 250H200V200',
+           'M900 150H800V200H700', 'M900 250H800V200', 'M350 200H650', 'M500 202V286'],
+    portrait: ['M167 50V150',
+      'M28 150H16V350H167', 'M28 250H16',
+      'M972 150H984V350H833', 'M972 250H984',
+      'M167 350H333V201H500', 'M833 350H667V201H500', 'M500 201V299']
+  };
+  function bracketLines(view) {
+    const ns='http://www.w3.org/2000/svg';
+    const svg=document.createElementNS(ns,'svg');
+    svg.setAttribute('class','sb-tree-lines sb-tree-lines-'+view);
+    svg.setAttribute('aria-hidden','true');
+    svg.setAttribute('viewBox','0 0 1000 '+(view==='wide'?300:400));
+    svg.setAttribute('preserveAspectRatio','none');
+    for (const d of arrows[view]) {
+      const p=document.createElementNS(ns,'path');
+      p.setAttribute('d',d);
+      p.setAttribute('vector-effect','non-scaling-stroke');
+      svg.append(p);
+    }
+    return svg;
+  }
+
+  function paintBracket(container,tournament) {
+    const rows=tournament.rows();
+    const tree=document.createElement('div');
+    tree.className='sb-tree';
+    tree.append(bracketLines('wide'),bracketLines('portrait'));
+    for (const [index,match] of rows.entries()) {
+      const row=document.createElement('article');
+      row.classList.add('sb-tree-match','sb-tree-'+placements[index]);
+      if (match.name===tournament.current?.name) {
+        row.classList.add('current');
+        row.setAttribute('aria-current','step');
+      }
+      const caption=document.createElement('b');
+      caption.textContent=match.name;
+      row.append(caption);
+      match.teams.forEach((t,i)=>{
+        const slot=document.createElement('span'),label=document.createElement('i'),score=document.createElement('strong');
+        const waitingForPlayIn=index===1&&i===1;
+        label.textContent=t?.label||(waitingForPlayIn?'예선 승자':'미정');
+        if (t?.key===tournament.team.key) label.classList.add('mine');
+        if (t && t.key===match.winner?.key) label.classList.add('winner');
+        score.textContent=t ? String(match.score[i]) : '–';
+        slot.append(label,score);
+        row.append(slot);
+      });
+      tree.append(row);
+    }
+    const title=document.createElement('div'), emblem=document.createElement('div'), name=document.createElement('strong');
+    title.className='sb-tree-champion';
+    emblem.className='sb-tree-trophy';
+    emblem.setAttribute('aria-hidden','true');
+    emblem.textContent='🏆';
+    const champion=rows[7].winner;
+    name.className='sb-tree-champion-name';
+    name.textContent=champion?.label||'우승팀 미정';
+    if(champion) title.classList.add('has-champion');
+    title.append(emblem,name);
+    tree.append(title);
+    const legend=document.createElement('p');
+    legend.className='sb-tree-legend';
+    legend.textContent='밑줄: 우리 팀 · 초록: 승리 팀 · 금색 테두리: 현재 경기';
+    container.replaceChildren(tree,legend);
+  }
+
+  global.SnowbattleTournament = {TEAMS,Bracket,paintBracket};
 })(window);
