@@ -2084,11 +2084,11 @@
     const rawDt = Math.min(0.05, (now - lastFrame) / 1000 || 0.016);
     const dt = rawDt * timeScale;
     lastFrame = now;
+    updateCamera(dt);
     if (!state.paused && !anyScreenOpen()) {
       updateCrane(dt);
       updateFalling(dt);
       updateTimer(dt);
-      updateCamera(dt);
       if (spotLight) {
         const flicker = 1 + Math.sin(now * 0.0013) * 0.02;
         spotLight.intensity = 0.85 * flicker;
