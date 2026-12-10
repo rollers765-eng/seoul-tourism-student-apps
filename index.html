@@ -360,7 +360,7 @@
     .sths-tt-list li b{color:#a36a32;margin-right:4px}
     .sths-tt-note{margin:8px 0 0;font-size:12px;color:var(--sths-muted);font-weight:600}
     .sths-banner{
-      position:relative;overflow:hidden;padding:18px 20px 16px;border:2.5px solid var(--sths-brown);border-radius:26px;
+      position:relative;overflow:hidden;padding:15px 20px 13px;border:2.5px solid var(--sths-brown);border-radius:26px;
       background:
         radial-gradient(circle at 88% -10%,rgba(255,255,255,.75),transparent 34%),
         radial-gradient(circle at 6% 110%,rgba(255,255,255,.5),transparent 30%),
@@ -390,18 +390,18 @@
     .sths-banner .sths-school-en{margin-top:6px}
     .sths-banner-lead{margin:8px 0 0;color:#5c4a3d;font-size:13.5px;line-height:1.55;font-weight:700;word-break:keep-all}
     .sths-banner-characters{
-      flex:0 0 auto;width:min(240px,34vw);max-height:150px;object-fit:contain;object-position:center bottom;
+      flex:0 0 auto;width:min(285px,37vw);max-height:175px;object-fit:contain;object-position:center bottom;
       filter:drop-shadow(0 6px 8px rgba(91,56,37,.25));
     }
-    .sths-banner .sths-search{margin-top:14px}
+    .sths-banner .sths-search{margin-top:11px}
     .sths-banner .sths-search input{
-      border:2.5px solid var(--sths-brown);border-radius:999px;min-height:54px;
+      border:2.5px solid var(--sths-brown);border-radius:999px;min-height:50px;padding-right:82px;
       box-shadow:0 4px 0 rgba(91,56,37,.85);
     }
     .sths-banner .sths-search-count{background:var(--sths-amber);color:var(--sths-brown)}
     .sths-banner-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
-    .sths-banner .sths-notice-line{border-top-color:rgba(91,56,37,.28)}
-    .sths-chips--pills{margin:14px 2px 2px;gap:9px}
+    .sths-banner .sths-notice-line{border-top-color:rgba(91,56,37,.28);margin-top:9px;padding-top:8px}
+    .sths-chips--pills{margin:11px 2px 0;gap:8px}
     .sths-chips--pills .sths-chip{
       padding:10px 16px;border:2px solid var(--sths-brown);font-size:14px;
       box-shadow:0 3px 0 rgba(91,56,37,.85);background:#fff;
@@ -413,13 +413,33 @@
       outline:3px solid var(--sths-focus);outline-offset:2px;
     }
     @media (max-width:560px){
-      .sths-infobar{padding:9px 11px;font-size:12.5px;border-radius:16px}
-      .sths-banner{padding:14px 15px 13px;border-radius:22px}
-      .sths-banner-main{gap:10px}
-      .sths-banner h1{font-size:25px}
-      .sths-banner-characters{width:112px;max-height:104px}
-      .sths-banner-lead{font-size:12.5px}
-      .sths-chips--pills .sths-chip{padding:8px 13px;font-size:13px}
+      .sths-topbar-inner{padding-top:7px;padding-bottom:7px}
+      .sths-bgm-button,.sths-share-button,.sths-top-actions .sths-qr summary{min-height:36px}
+      .sths-wrap{padding-top:8px}
+      .sths-infobar{margin-bottom:9px;padding:7px 10px;font-size:12.5px;border-radius:16px}
+      .sths-infobar-row{gap:5px 7px}
+      .sths-infobar-row + .sths-infobar-row{margin-top:5px}
+      .sths-clock{font-size:13px}
+      .sths-pill{padding:3px 9px;font-size:12px}
+      .sths-infobar .sths-tomorrow{font-size:12px}
+      .sths-banner{padding:11px 13px 10px;border-radius:22px}
+      .sths-banner-main{gap:8px}
+      .sths-banner-badge{padding:4px 10px 4px 5px;font-size:12px}
+      .sths-banner-badge img{width:22px;height:22px}
+      .sths-banner h1{margin-top:7px;font-size:22.5px;line-height:1.16}
+      .sths-banner .sths-school-en{margin-top:4px}
+      .sths-banner-lead{margin-top:5px;font-size:12px;line-height:1.5}
+      .sths-banner-characters{width:140px;max-height:134px}
+      .sths-banner .sths-search{margin-top:9px}
+      .sths-banner .sths-search input{min-height:47px;font-size:15.5px}
+      .sths-banner .sths-notice-line{margin-top:8px;padding-top:7px;font-size:11.5px;line-height:1.55}
+      .sths-chips--pills{margin-top:9px;gap:7px}
+      .sths-chips--pills .sths-chip{padding:7px 11px;font-size:12.5px}
+      .sths-section{padding-top:16px}
+      .sths-section-head{margin-bottom:10px}
+      .sths-section-kicker{margin-bottom:3px}
+      .sths-section h2{font-size:21px}
+      .sths-section-desc{margin-top:4px;font-size:13px;line-height:1.5}
     }
   </style>
 </head>
@@ -489,14 +509,14 @@
           <span class="sths-banner-badge"><img src="./assets/school-emblem.jpg" width="669" height="669" alt="">서울관광고등학교</span>
           <h1 id="page-title">함께 배우고,<br>각자의 꿈을 향해</h1>
           <p class="sths-school-en">SEOUL TOURISM HIGHSCHOOL</p>
-          <p class="sths-banner-lead">학교생활부터 진로와 전공체험까지, 설치 없이 바로 여는 학생용 웹앱을 한곳에 모았어요.</p>
+          <p class="sths-banner-lead">진로·전공체험까지, 설치 없이 바로 여는 웹앱 모음이에요.</p>
         </div>
         <img class="sths-banner-characters" src="./arcade/art/pop-school-characters.webp" alt="서울관광고등학교 학생과 전공 직업 캐릭터들" fetchpriority="high">
       </div>
       <form class="sths-search" role="search" id="app-search-form">
         <label for="app-search">웹앱 검색</label>
         <span class="sths-search-icon" aria-hidden="true">⌕</span>
-        <input id="app-search" type="search" inputmode="search" autocomplete="off" placeholder="앱 이름이나 키워드로 검색해 보세요">
+        <input id="app-search" type="search" inputmode="search" autocomplete="off" placeholder="앱 이름·키워드 검색">
         <span class="sths-search-count" id="search-count" aria-live="polite">7개 앱</span>
       </form>
       <p class="sths-notice-line">📱 별도 설치 없이 사용합니다 · 입력 내용은 별도 안내가 없는 경우 학생 본인의 브라우저에만 저장됩니다 · 오류 신고 및 문의: 인스타 DM <a href="https://www.instagram.com/hwantastic_world" target="_blank" rel="noopener noreferrer">@hwantastic_world</a></p>
