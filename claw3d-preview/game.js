@@ -1264,6 +1264,11 @@
     state.prevPhase = state.phase;
     state.phase = p;
     state.phaseT = 0;
+    if (p === 'descend' || p === 'lift' || p === 'toChute' || p === 'home') {
+      Sound.motorLevel(0.5);
+    } else if (p === 'idle' || p === 'roundOver') {
+      Sound.motorLevel(0);
+    }
     if (p === 'idle') {
       state.timeLeft = CFG.aimSeconds;
       state.timerOn = false;
@@ -2079,7 +2084,7 @@
     const rawDt = Math.min(0.05, (now - lastFrame) / 1000 || 0.016);
     const dt = rawDt * timeScale;
     lastFrame = now;
-    if (!state.paused) {
+    if (!state.paused && !anyScreenOpen()) {
       updateCrane(dt);
       updateFalling(dt);
       updateTimer(dt);
