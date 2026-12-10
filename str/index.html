@@ -183,7 +183,7 @@ function carInPuddle(t,car){
  return false;
 }
 class Car{
- constructor(track,model,team,lane=0,d=0,up=[0,0,0]){const p=track.at(d);Object.assign(this,{model,team,d,x:p.x+p.tz*lane,z:p.z-p.tx*lane,h:p.h,grade:p.grade,yaw:Math.atan2(p.tx,p.tz),speed:0,vx:0,vz:0,nitro:.72,lane,up,slide:0,braked:false,hold:0,driftWindow:0,puddleTimer:0,onPuddle:false,hit:0,laps:[],clock:0,bestD:d,stuck:0,lapPeak:d,stuckX:p.x+p.tz*lane,stuckZ:p.z-p.tx*lane,still:0,boost:false,contacts:0,band:0});}
+ constructor(track,model,team,lane=0,d=0,up=[0,0,0]){const p=track.at(d);Object.assign(this,{model,team,d,x:p.x+p.tz*lane,z:p.z-p.tx*lane,h:p.h,grade:p.grade,yaw:Math.atan2(p.tx,p.tz),speed:0,vx:0,vz:0,nitro:1,lane,up,slide:0,braked:false,hold:0,driftWindow:0,puddleTimer:0,onPuddle:false,hit:0,laps:[],clock:0,bestD:d,stuck:0,lapPeak:d,stuckX:p.x+p.tz*lane,stuckZ:p.z-p.tx*lane,still:0,boost:false,contacts:0,band:0});}
  step(t,i,dt){
   this.steer=i.steer;const p=t.at(this.d),m=this.model,sign=Math.sin(this.yaw)*p.tx+Math.cos(this.yaw)*p.tz;
   const grass=Math.abs(this.lane)>t.width-.12,dirt=p.surface==='dirt',brake=!!i.brake;
@@ -196,7 +196,13 @@ class Car{
   this.onPuddle=nowPuddle;this.puddleTimer=Math.max(0,this.puddleTimer-dt);
   const sliding=this.slide>0&&Math.abs(i.steer)>.15&&this.speed>2.8;
   this.boost=!!i.boost&&!brake&&this.nitro>.025;
-  this.nitro=clamp(this.nitro+dt*(this.boost?-.37/(1+.15*this.up[2]):(sliding?.25:.032)*(1+.12*this.up[2])),0,1);
+  // STR9 nitro: tank starts full and drains at 0.20/s (was 0.72 / 0.37/s:
+  // only ~1.9 s of boost, so from standstill the car reached just 34 km/h
+  // before the tank emptied and pinned at the 42 km/h non-boost cap).
+  // A full tank lasts ~4.9 s; the boosted cap 13.76 m/s (HUD 50 km/h) is
+  // reached at ~2.7 s on flat ground. The cap formula itself was correct:
+  // boost adds car.speed*(nitroMultiplier-1) = +2.06 m/s to the goal.
+  this.nitro=clamp(this.nitro+dt*(this.boost?-.20/(1+.15*this.up[2]):(sliding?.25:.032)*(1+.12*this.up[2])),0,1);
   const cap=(topSpeed(m,this.up)*(grass?.52:dirt?.88:1)+(this.boost?m.speed*(Config.nitroMultiplier-1):0))*(1+(this.band||0));
   const grade=p.grade*sign,goal=clamp(cap-grade*6.4,0,cap+1.15);
   const brakeBlend=this.hold<.25?(.42+.38*this.hold/.25):1;
@@ -324,11 +330,13 @@ const AudioFX={muted:false,open(){if(this.muted)return;try{if(!this.ctx){this.ct
 // rotate three Kevin MacLeod CC BY 4.0 carols (uploaded separately as
 // bgm-carol-*.mp3). Until those files exist, fall back to the original
 // bgm-carol.mp3; if that is missing too, the race runs silently.
-// Follows the sound on/off setting.
+// Follows the sound on/off setting. Level is 0.60 x the volume slider
+// (was 0.35): teacher voice lines run at ~0.5-0.64 through the master
+// bus, and the calm carol recordings were masked at 0.28 absolute.
 const CAROL_TRACKS=['bgm-carol-jingle-calm.mp3','bgm-carol-deck-halls.mp3','bgm-carol-sugar-plum.mp3'];
 const RaceBgm={el:null,carolIndex:-1,missing:new Set(),
  isCarol(){const t=game.track;return !!(t&&(t.weather==='\uB208'||t.night));},
- level(){if(this.el)this.el.volume=.35*volume;},
+ level(){if(this.el)this.el.volume=.60*volume;},
  start(){this.stop();if(AudioFX.muted)return;this.missing=new Set();
   if(!this.isCarol()){this.play('bgm-f1-style.mp3');return;}
   this.carolIndex=this.carolIndex<0?Math.floor(Math.random()*CAROL_TRACKS.length):(this.carolIndex+1)%CAROL_TRACKS.length;
