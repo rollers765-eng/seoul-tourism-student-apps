@@ -42,8 +42,18 @@
   pending=true;last=Date.now();
   const controller=new AbortController(),stop=setTimeout(()=>controller.abort(),6000);
   try{
-   const r=await fetch('https://seogwang-arcade-preview.rollers765.chatgpt.site/api/str6/teams',{cache:'no-store',credentials:'omit',signal:controller.signal});
-   if(!r.ok)throw Error();const j=await r.json();
+   // Read the same Supabase standings RPC the game itself uses (str_rank_v3_teams);
+   // the legacy str6 API below holds older data and disagreed with the game.
+   const key='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdGpyZXViYXJta2xja2poZWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxMzk5NjMsImV4cCI6MjEwOTcxNTk2M30.tm-tMip7NkXPCJ7JZ9D95CkOjTGgtT75UaR9zZ53pKw';
+   let j=null;
+   try{
+    const r=await fetch('https://tstjreubarmklckjhelv.supabase.co/rest/v1/rpc/str_rank_v3_teams',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:'{}',cache:'no-store',credentials:'omit',signal:controller.signal});
+    if(r.ok)j=await r.json();
+   }catch{}
+   if(!j||!Array.isArray(j.best)){
+    const r=await fetch('https://seogwang-arcade-preview.rollers765.chatgpt.site/api/str6/teams',{cache:'no-store',credentials:'omit',signal:controller.signal});
+    if(!r.ok)throw Error();j=await r.json();
+   }
    if(!Array.isArray(j.best))throw Error();
    paint(j.best);loaded=true;
   }catch{status.textContent=loaded?'직전 확인 순위 · 갱신 대기':'순위를 불러오지 못했어요.';}
