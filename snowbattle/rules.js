@@ -675,7 +675,6 @@
       if (!ch || ch.team !== 'ally') return false;
       if (ch.state === 'stunned' || ch.state === 'ko') return false;
 
-      ch.manualAimId = null;
       this.selectedAllyId = ch.id;
       ch.state = 'charging';
       ch.charge = 0;
@@ -683,7 +682,7 @@
       ch.moveShotFired = false;
       ch.targetX = ch.x;
       ch.targetZ = ch.z;
-      const dir = this._manualDirection(ch);
+      const dir = CONFIG.ALLY_THROW_DIR;
       ch.facing = Math.atan2(dir.x, dir.z);
 
       if (ch.ai) {
@@ -700,24 +699,6 @@
       const p = clampToTerritory('ally',ch.x+dx,ch.z+dz,this.obstacles,this.isPortrait);
       ch.targetX=p.x;
       ch.targetZ=p.z;
-    }
-
-    _manualDirection(ch) {
-      let opponent = ch.manualAimId ? this.getCharacter(ch.manualAimId) : null;
-      if (!opponent || opponent.state === 'ko') {
-        opponent = null;
-        let closest = Infinity;
-        for (const candidate of this.characters) {
-          if (candidate.team === ch.team || candidate.state === 'ko') continue;
-          const d = (candidate.x-ch.x)**2+(candidate.z-ch.z)**2;
-          if (d < closest) { closest=d; opponent=candidate; }
-        }
-        ch.manualAimId = opponent?.id || null;
-      }
-      if (!opponent) return CONFIG.ALLY_THROW_DIR;
-      const dx=opponent.x-ch.x, dz=opponent.z-ch.z;
-      const length=Math.hypot(dx,dz);
-      return length > .01 ? {x:dx/length,z:dz/length} : CONFIG.ALLY_THROW_DIR;
     }
 
     dragAllyTo(worldX, worldZ) {
@@ -755,7 +736,7 @@
     }
 
     _throwManual(ch, charge) {
-      const dir = this._manualDirection(ch);
+      const dir = CONFIG.ALLY_THROW_DIR;
       ch.facing = Math.atan2(dir.x, dir.z);
       this._spawnSnowball(ch, charge, dir.x, dir.z, true);
     }
@@ -804,7 +785,7 @@
       const ch = this.getCharacter(this.selectedAllyId);
       if (!ch || ch.state !== 'charging') return null;
 
-      const dir = this._manualDirection(ch);
+      const dir = CONFIG.ALLY_THROW_DIR;
       return computeTrajectory(ch.x,ch.z,ch.charge,dir.x,dir.z,this.obstacles,true,this.characters);
     }
 
@@ -910,10 +891,6 @@
         }
 
         if (ch.state === 'charging') {
-          if (ch.id === this.selectedAllyId) {
-            const dir = this._manualDirection(ch);
-            ch.facing = Math.atan2(dir.x,dir.z);
-          }
           const maxTime = ch.id === this.selectedAllyId
             ? CONFIG.ALLY_FULL_HOLD_TIME : CONFIG.MAX_CHARGE_TIME;
           ch.charge = Math.min(1, ch.charge + dt / maxTime);
