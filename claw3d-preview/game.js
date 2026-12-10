@@ -1,4 +1,4 @@
-/* 왔다가게 인형뽑기 3D · 검수용 v1
+/* 왔다가게 인형뽑기 3D · 검수용 v2
    Three.js(r160, 저장소 로컬 vendor) + 순수 JS. 외부 이미지·음원·CDN 없음. */
 (function () {
   'use strict';
@@ -279,6 +279,7 @@
     helpScreen: $('#helpScreen'),
     helpBtn: $('#helpBtn'),
     soundBtn: $('#soundBtn'),
+    hint: $('#clawHint'), graphicsScreen: $('#graphicsScreen'), zoom: $('#viewZoom'),
   };
 
   /* ════════════════════════════════════════════
@@ -974,6 +975,24 @@
     machine.add(hub);
     crane.hub = hub;
 
+    const guide = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.RingGeometry(.083,.104,36),
+      new THREE.MeshBasicMaterial({color:0xffec9a,side:THREE.DoubleSide,depthWrite:false}));
+    ring.rotation.x = -Math.PI/2;
+    const backing = new THREE.Mesh(new THREE.RingGeometry(.072,.117,36),
+      new THREE.MeshBasicMaterial({color:0x523915,side:THREE.DoubleSide,depthWrite:false}));
+    backing.rotation.x=-Math.PI/2;backing.position.y=-.003;
+    guide.add(backing,ring);
+    const dots=[];
+    const dotMat=new THREE.MeshBasicMaterial({color:0xffec9a,transparent:true,opacity:.76,depthWrite:false});
+    const dotGeo=new THREE.SphereGeometry(.013,7,5);
+    for(let i=0;i<9;i++){
+      const dot=new THREE.Mesh(dotGeo,dotMat);
+      dots.push(dot);guide.add(dot);
+    }
+    guide.visible=false;machine.add(guide);
+    crane.guide=guide;crane.guideDots=dots;
+
     // 손가락 3개
     const fingerGeo = new THREE.BoxGeometry(0.03, 0.19, 0.038);
     const tipGeo = new THREE.BoxGeometry(0.027, 0.12, 0.032);
@@ -1155,7 +1174,10 @@
   let dolls = [];
 
   function clearDolls() {
-    dolls.forEach((d) => { dollRoot.remove(d.group); if (d.shadow) dollRoot.remove(d.shadow); });
+    dolls.forEach((d) => {
+      dollRoot.remove(d.group);
+      if(d.shadow){dollRoot.remove(d.shadow);d.shadow.geometry.dispose();d.shadow.material.dispose();}
+    });
     dolls = [];
   }
 
@@ -1259,6 +1281,16 @@
      ════════════════════════════════════════════ */
   const input = { keys: new Set(), stickActive: false, stickX: 0, stickY: 0, pointerId: null };
 
+  function updateGuide() {
+    const aim=state.phase==='idle' && state.roundActive && !anyScreenOpen();
+    crane.guide.visible=aim;
+    if(!aim)return;
+    crane.guide.position.set(crane.x,CFG.floorY+.018,crane.z);
+    crane.guideDots.forEach((dot,i)=>{
+      dot.position.y=(crane.hubY-CFG.floorY-.28)*(i+1)/(crane.guideDots.length+1);
+    });
+  }
+
   function setPhase(p) {
     if (state.phase === p) return;
     state.prevPhase = state.phase;
@@ -1269,6 +1301,11 @@
     } else if (p === 'idle' || p === 'roundOver') {
       Sound.motorLevel(0);
     }
+    const dropLabel=dom.dropBtn.querySelector('.drop-main');
+    dropLabel.textContent=({
+      idle:'집게 내리기',descend:'내려가는 중',close:'인형 집는 중',lift:'올리는 중',
+      toChute:'배출구로 이동',release:'인형 내려놓기',home:'복귀 중'
+    })[p] || '집게 내리기';
     if (p === 'idle') {
       state.timeLeft = CFG.aimSeconds;
       state.timerOn = false;
@@ -1286,9 +1323,10 @@
   }
 
   function drop(auto) {
-    if (!state.roundActive || state.paused) return false;
+    if (!state.roundActive || state.paused || state.hidden || anyScreenOpen()) return false;
     if (state.phase !== 'idle' || state.attempts <= 0) return false;
 
+    clearInputs();
     state.attempts -= 1;
     state.timerOn = false;
     state.slipped = false;
@@ -1404,7 +1442,7 @@
     crane.cable.position.set(crane.x, topY - len / 2, crane.z);
 
     // 매달린 인형 따라가기
-    if (state.carrying) {
+    if (state.carrying && state.phase !== 'release') {
       const d = state.carrying;
       const sway = Math.sin(state.phaseT * 5.2) * 0.012 * (state.phase === 'toChute' ? 1 : 0.3);
       d.group.position.set(
@@ -1467,6 +1505,12 @@
         state.phaseT += dt;
         if (!moveTween) {
           state.phaseT = 0;
+          if(state.carrying){
+            const d=state.carrying;
+            d.group.position.x=CFG.chute.x-d.centerLocal.x;
+            d.group.position.z=CFG.chute.z-d.centerLocal.z;
+            d.vy=0;
+          }
           setPhase('release');
           crane.openTarget = 1;
           Sound.close();
@@ -1475,26 +1519,19 @@
       }
       case 'release': {
         state.phaseT += dt;
-        const t = clamp(state.phaseT / TIMING.release, 0, 1);
-        if (state.carrying) {
-          const d = state.carrying;
-          if (t > 0.16) {
-            d.group.position.y -= dt * (0.6 + t * 2.4);
-            d.group.rotation.y += dt * 3.2;
-            d.group.position.x = lerp(d.group.position.x, CFG.chute.x, Math.min(1, dt * 6));
-            d.group.position.z = lerp(d.group.position.z, CFG.chute.z, Math.min(1, dt * 6));
+        const d=state.carrying;
+        if(d && state.phaseT>.10) {
+          d.vy-=9.8*dt;
+          d.group.position.y+=d.vy*dt;
+          d.group.rotation.y+=dt*1.7;
+          const c=dollCenter(d);
+          const cleared=d.group.position.y+d.centerLocal.y<=CFG.floorY-.04;
+          if(cleared && Math.hypot(c.x-CFG.chute.x,c.z-CFG.chute.z)<=CFG.chute.r){
+            state.carrying=null;
+            d.caught=true;d.grabbed=false;d.group.visible=false;
+            if(d.shadow)d.shadow.visible=false;
+            Sound.success();registerCatch(d);setPhase('celebrate');showWin(d);
           }
-        }
-        if (t >= 1 && state.carrying) {
-          const d = state.carrying;
-          state.carrying = null;
-          d.caught = true;
-          d.group.visible = false;
-          if (d.shadow) d.shadow.visible = false;
-          Sound.success();
-          registerCatch(d);
-          setPhase('celebrate');
-          showWin(d);
         }
         break;
       }
@@ -1543,12 +1580,13 @@
         if (v) { ix += v[0]; iz += v[1]; }
       }
     }
-    const mag = Math.min(1, Math.hypot(ix, iz));
+    const inputLength = Math.hypot(ix, iz);
+    const mag = Math.min(1, inputLength);
     if (mag > 0.06) {
       // 화면에 보이는 방향 기준 (카메라 방위각 반영)
       const rx = Math.cos(cam.az), rz = -Math.sin(cam.az);
       const fx = -Math.sin(cam.az), fz = -Math.cos(cam.az);
-      const nx = (ix / (mag || 1)), nz = (iz / (mag || 1));
+      const nx = ix / inputLength, nz = iz / inputLength;
       const dx = rx * nx + fx * nz;
       const dz = rz * nx + fz * nz;
       const sp = CFG.wheelSpeed * mag * dt;
@@ -1693,18 +1731,32 @@
   }
 
   /* ── 오버레이 ── */
-  const SCREENS = ['startScreen', 'bookScreen', 'winScreen', 'overScreen', 'helpScreen'];
+  const SCREENS = ['startScreen', 'bookScreen', 'winScreen', 'overScreen', 'helpScreen','graphicsScreen'];
+  const returnFocus = new Map();
   function anyScreenOpen() {
     return SCREENS.some((id) => !dom[id].hidden);
   }
   function openScreen(id) {
     clearInputs();
-    dom[id].hidden = false;
-    const focusable = dom[id].querySelector('button');
-    if (focusable) setTimeout(() => focusable.focus({ preventScroll: true }), 30);
+    returnFocus.set(id,document.activeElement);
+    dom[id].hidden=false;
+    dom[id].querySelector('button')?.focus({preventScroll:true});
   }
   function closeScreen(id) {
-    dom[id].hidden = true;
+    dom[id].hidden=true;
+    const back=returnFocus.get(id);
+    returnFocus.delete(id);
+    if(back instanceof HTMLElement && !back.closest('[hidden]') && !back.disabled)
+      back.focus({preventScroll:true});
+  }
+  function dismissInfo(id) {
+    if(!['bookScreen','helpScreen'].includes(id))return;
+    closeScreen(id);
+    if(id==='bookScreen' && state.returnToOver){
+      state.returnToOver=false;
+      openScreen('overScreen');
+      dom.overClose.focus({preventScroll:true});
+    }
   }
 
   function showWin(d) {
@@ -1784,13 +1836,14 @@
     tAz: 0, tEl: 0.16, tDist: 4.6,
     baseDist: 4.6, baseEl: 0.16, targetY: 1.4,
     shiftX: 0, tShiftX: 0,
-    view: 'front', dragging: false, lastX: 0, lastY: 0,
+    view: 'front', zoom: false, dragging: false, pointerId:null, lastX: 0, lastY: 0,
   };
 
   function fitCamera() {
     const w = window.innerWidth, h = window.innerHeight;
     const aspect = w / h;
     const portrait = aspect < 0.92;
+    renderer.setSize(w,h,false);
     camera.aspect = aspect;
     camera.fov = portrait ? 52 : 45;
     camera.updateProjectionMatrix();
@@ -1806,7 +1859,9 @@
     cam.targetY = portrait ? 1.58 : 1.52;
     cam.tShiftX = (portrait || state.roundActive) ? 0 : -0.42;
 
-    applyView(cam.view, true);
+    if(cam.view==='free'){
+      cam.tDist=cam.baseDist*(cam.zoom?.75:1);
+    }else applyView(cam.view,true);
   }
 
   function applyView(name, instant) {
@@ -1815,16 +1870,23 @@
       front: { az: 0, zoom: 1, elMul: 1 },
       left: { az: -0.88, zoom: 1, elMul: 1.05 },
       right: { az: 0.88, zoom: 1, elMul: 1.05 },
-      zoom: { az: 0, zoom: 0.7, elMul: 0.72 },
     };
     const p = presets[name] || presets.front;
     cam.tAz = p.az;
     cam.tEl = cam.baseEl * p.elMul;
-    cam.tDist = cam.baseDist * p.zoom;
+    cam.tDist = cam.baseDist * (cam.zoom?.75:1);
     if (instant) { cam.az = cam.tAz; cam.el = cam.tEl; cam.dist = cam.tDist; cam.shiftX = cam.tShiftX; }
-    document.querySelectorAll('.seg button').forEach((b) => {
+    document.querySelectorAll('.seg [data-view]').forEach((b) => {
       b.setAttribute('aria-pressed', String(b.dataset.view === name));
     });
+  }
+
+  function toggleZoom(){
+    cam.zoom=!cam.zoom;
+    cam.tDist=cam.baseDist*(cam.zoom?.75:1);
+    dom.zoom.textContent=cam.zoom?'축소':'확대';
+    dom.zoom.setAttribute('aria-label',cam.zoom?'화면 축소':'화면 확대');
+    dom.zoom.setAttribute('aria-pressed',String(cam.zoom));
   }
 
   function updateCamera(dt) {
@@ -1869,7 +1931,7 @@
     };
     dom.stick.addEventListener('pointerdown', (e) => {
       e.preventDefault();
-      if (state.paused) return;
+      if (state.paused || anyScreenOpen() || state.phase!=='idle' || input.pointerId!==null || e.button!==0) return;
       Sound.init(); Sound.resume();
       input.stickActive = true;
       input.pointerId = e.pointerId;
@@ -1891,22 +1953,26 @@
 
     // 캔버스 드래그 = 카메라 회전
     dom.canvas.addEventListener('pointerdown', (e) => {
-      if (state.paused || anyScreenOpen()) return;
+      if (state.paused || anyScreenOpen() || cam.pointerId!==null || input.stickActive || e.button!==0) return;
       cam.dragging = true;
+      cam.pointerId=e.pointerId;
       cam.lastX = e.clientX; cam.lastY = e.clientY;
       dom.canvas.classList.add('dragging');
       try { dom.canvas.setPointerCapture(e.pointerId); } catch (err) {}
     });
     dom.canvas.addEventListener('pointermove', (e) => {
-      if (!cam.dragging) return;
+      if (!cam.dragging || cam.pointerId!==e.pointerId) return;
+      cam.view='free';
       const dx = e.clientX - cam.lastX;
       const dy = e.clientY - cam.lastY;
       cam.lastX = e.clientX; cam.lastY = e.clientY;
       cam.tAz = clamp(cam.tAz - dx * 0.006, -1.45, 1.45);
       cam.tEl = clamp(cam.tEl + dy * 0.004, 0.03, 0.62);
-      document.querySelectorAll('.seg button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+      document.querySelectorAll('.seg [data-view]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
     });
-    const endDrag = () => {
+    const endDrag = (e) => {
+      if(e.pointerId!==cam.pointerId)return;
+      cam.pointerId=null;
       cam.dragging = false;
       dom.canvas.classList.remove('dragging');
     };
@@ -1916,23 +1982,30 @@
 
     // 키보드
     window.addEventListener('keydown', (e) => {
-      const k = e.key.toLowerCase();
-      if (k === ' ' || k === 'spacebar' || k.startsWith('arrow')) e.preventDefault();
-      if (anyScreenOpen()) {
-        if (k === 'escape') {
-          const open = SCREENS.find((id) => !dom[id].hidden && id !== 'startScreen');
-          if (open) closeScreen(open);
+      const k=e.key.toLowerCase();
+      if(e.altKey||e.ctrlKey||e.metaKey)return;
+      const open=SCREENS.find(id=>!dom[id].hidden);
+      if(open){
+        if(k==='escape'){e.preventDefault();dismissInfo(open);}
+        if(k==='tab'){
+          const available=[...dom[open].querySelectorAll('button:not(:disabled),a[href]')];
+          if(available.length){
+            const index=available.indexOf(document.activeElement);
+            if(index<0 || (e.shiftKey?index===0:index===available.length-1)){
+              e.preventDefault();available[e.shiftKey?available.length-1:0].focus();
+            }
+          }
         }
         return;
       }
-      if (k === ' ' || k === 'spacebar') { drop(false); return; }
-      if (k === 'm') { toggleSound(); return; }
-      if (k === 'escape') {
-        if (!dom.helpScreen.hidden) { closeScreen('helpScreen'); return; }
+      if(k===' '||k==='spacebar'){
+        if(e.target.closest?.('button,input,select,textarea,a,[contenteditable]'))return;
+        e.preventDefault();if(!e.repeat)drop(false);return;
       }
-      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) {
-        input.keys.add(k);
-        startAimTimer();
+      if(k==='m'&&!e.repeat){toggleSound();return;}
+      if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k)){
+        e.preventDefault();
+        if(state.phase==='idle')input.keys.add(k);
       }
     });
     window.addEventListener('keyup', (e) => {
@@ -1952,11 +2025,14 @@
   }
 
   function clearInputs() {
+    const stickId=input.pointerId, camId=cam.pointerId;
     input.keys.clear();
     input.stickActive = false;
     input.stickX = 0; input.stickY = 0;
     input.pointerId = null;
-    cam.dragging = false;
+    cam.dragging = false; cam.pointerId=null;
+    if(stickId!==null && dom.stick.hasPointerCapture(stickId))dom.stick.releasePointerCapture(stickId);
+    if(camId!==null && dom.canvas.hasPointerCapture(camId))dom.canvas.releasePointerCapture(camId);
     dom.canvas.classList.remove('dragging');
     dom.stick.classList.remove('active');
     dom.knob.style.transform = 'translate(-50%, -50%)';
@@ -2018,6 +2094,12 @@
      ════════════════════════════════════════════ */
   function bindUI() {
     dom.startBtn.addEventListener('click', () => { startRound(); dom.startBtn.blur(); });
+    // A second finger may not synthesize a click while the joystick is captured.
+    dom.dropBtn.addEventListener('pointerdown',e=>{
+      if(e.pointerType!=='touch'||e.button!==0)return;
+      e.preventDefault();
+      drop(false);
+    },{passive:false});
     dom.dropBtn.addEventListener('click', () => {
       Sound.init(); Sound.resume();
       drop(false);
@@ -2033,31 +2115,15 @@
       renderBook();
       openScreen('bookScreen');
     });
-    document.querySelectorAll('[data-close]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const id = btn.dataset.close;
-        closeScreen(id);
-        if (id === 'bookScreen' && state.returnToOver) {
-          state.returnToOver = false;
-          if (!state.roundActive && state.attempts <= 0) openScreen('overScreen');
-        }
-      });
+    document.querySelectorAll('[data-close]').forEach(btn=>{
+      btn.addEventListener('click',()=>dismissInfo(btn.dataset.close));
     });
-    document.querySelectorAll('.seg button').forEach((btn) => {
-      btn.addEventListener('click', () => { Sound.click(); applyView(btn.dataset.view, false); });
+    document.querySelectorAll('.seg [data-view]').forEach(btn=>{
+      btn.addEventListener('click',()=>{Sound.click();applyView(btn.dataset.view,false);btn.blur();});
     });
-    document.querySelectorAll('.screen').forEach((screen) => {
-      screen.addEventListener('pointerdown', (e) => {
-        // 패널 바깥(배경) 클릭 시 닫기 (시작 화면 제외)
-        if (screen.id === 'startScreen') return;
-        if (e.target === screen) {
-          closeScreen(screen.id);
-          if (screen.id === 'bookScreen' && state.returnToOver) {
-            state.returnToOver = false;
-            if (!state.roundActive && state.attempts <= 0) openScreen('overScreen');
-          }
-        }
-      });
+    dom.zoom.addEventListener('click',()=>{Sound.click();toggleZoom();dom.zoom.blur();});
+    [dom.bookScreen,dom.helpScreen].forEach(screen=>{
+      screen.addEventListener('click',e=>{if(e.target===screen)dismissInfo(screen.id);});
     });
     window.addEventListener('resize', () => { fitCamera(); });
     window.addEventListener('orientationchange', () => setTimeout(fitCamera, 120));
@@ -2084,6 +2150,7 @@
     const rawDt = Math.min(0.05, (now - lastFrame) / 1000 || 0.016);
     const dt = rawDt * timeScale;
     lastFrame = now;
+    if(state.hidden || state.paused)return requestAnimationFrame(loop);
     updateCamera(dt);
     if (!state.paused && !anyScreenOpen()) {
       updateCrane(dt);
@@ -2094,21 +2161,36 @@
         spotLight.intensity = 0.85 * flicker;
       }
     }
-    renderer.render(scene, camera);
+    updateGuide();
+    const hintHidden=!state.roundActive||state.phase!=='idle'||anyScreenOpen()||state.timerOn||state.attempts<CFG.attempts;
+    if(dom.hint.hidden!==hintHidden)dom.hint.hidden=hintHidden;
+    renderer.render(scene,camera);
     requestAnimationFrame(loop);
   }
 
+  function graphicsError(lost){
+    state.paused=true;
+    if(lost)clearInputs();
+    for(const id of SCREENS)dom[id].hidden=true;
+    document.body.classList.add('prestart');
+    if(lost)$('#graphicsNote').textContent='그래픽 연결이 끊겼어요. 다시 시도하면 새 판으로 시작하고 저장된 도감은 그대로 남아요.';
+    dom.graphicsScreen.hidden=false;
+    $('#graphicsRetry').focus({preventScroll:true});
+  }
+
   function boot() {
+    $('#graphicsRetry').addEventListener('click',()=>location.reload());
     try {
       renderer = new THREE.WebGLRenderer({
-        canvas: dom.canvas, antialias: true, powerPreference: 'high-performance',
+        canvas:dom.canvas,antialias:true,powerPreference:'high-performance'
       });
-    } catch (e) {
-      document.body.insertAdjacentHTML('beforeend',
-        '<p style="position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:#fff8e8;color:#5b3825;font-weight:800;z-index:99">이 기기에서는 3D 화면(WebGL)을 열 수 없어요. 다른 브라우저에서 다시 열어 주세요.</p>');
-      return;
+    }catch(e){
+      try {
+        renderer=new THREE.WebGLRenderer({canvas:dom.canvas,antialias:false,powerPreference:'default'});
+      }catch(_){graphicsError(false);return;}
     }
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    dom.canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();graphicsError(true);});
+    renderer.setPixelRatio(Math.min(matchMedia('(pointer:coarse)').matches?1.5:2,window.devicePixelRatio||1));
     renderer.setSize(window.innerWidth, window.innerHeight, false);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -2147,8 +2229,8 @@
   /* ════════════════════════════════════════════
      20. 검수용 디버그 훅
      ════════════════════════════════════════════ */
-  window.__claw = {
-    version: 'claw3d-preview-v1',
+  if(new URLSearchParams(location.search).get('qa')==='1') window.__claw = {
+    version: 'claw3d-preview-v2',
     state() {
       return {
         phase: state.phase,

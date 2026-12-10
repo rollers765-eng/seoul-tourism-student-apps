@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#fff8e8">
 <title>왔다가게 인형뽑기 3D · 검수판</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body class="prestart">
 
@@ -39,7 +39,7 @@
         <button type="button" data-view="front" aria-pressed="true">앞</button>
         <button type="button" data-view="left" aria-pressed="false">왼쪽</button>
         <button type="button" data-view="right" aria-pressed="false">오른쪽</button>
-        <button type="button" data-view="zoom" aria-pressed="false">확대</button>
+        <button type="button" id="viewZoom" aria-label="화면 확대" aria-pressed="false">확대</button>
       </div>
       <button type="button" class="icon-btn" id="soundBtn" aria-label="소리 끄기" aria-pressed="true">
         <svg class="ic-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.5v13L7.2 14.5H4z" fill="currentColor"/><path d="M15.2 8.4a5 5 0 0 1 0 7.2M17.8 5.9a8.4 8.4 0 0 1 0 12.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
@@ -62,6 +62,7 @@
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
+<p id="clawHint" class="claw-hint" hidden>앞에서 좌우, 옆에서 깊이를 맞춰요</p>
 
 <div id="controls">
   <div id="stick" class="stick" role="application" aria-label="집게 이동 조이스틱" tabindex="-1">
@@ -84,12 +85,12 @@
     </div>
     <ul class="howto">
       <li><b>조이스틱</b>으로 집게를 옮기고 <b>집게 내리기</b>로 내려요.</li>
-      <li>기계 화면을 <b>드래그</b>하면 시점이 돌아가요.</li>
+      <li><b>앞</b>에서 좌우, <b>옆</b>에서 깊이를 확인하세요. 점선 아래가 집게가 내려갈 자리예요.</li>
       <li>한 번에 <b>30초</b>, 무료 <b>5회</b>. 인형을 배출구까지 옮겨야 성공!</li>
     </ul>
     <div class="start-cta">
       <button type="button" class="cta" id="startBtn">시작하기</button>
-      <p class="fine">검수용 v1 · 결제·코인 없음 · 기록은 이 기기에만 저장</p>
+      <p class="fine">검수용 v2 · 결제·코인 없음 · 기록은 이 기기에만 저장</p>
     </div>
   </div>
 </section>
@@ -138,16 +139,24 @@
       <dt>집게 이동</dt><dd>왼쪽 아래 조이스틱, 또는 방향키 · WASD</dd>
       <dt>집게 내리기</dt><dd>오른쪽 아래 큰 버튼, 또는 스페이스바</dd>
       <dt>시점 돌리기</dt><dd>기계 화면을 좌우로 드래그 (조작 판정은 그대로)</dd>
-      <dt>시점 버튼</dt><dd>앞 · 왼쪽 · 오른쪽 · 확대 — 좌표와 판정은 바뀌지 않아요</dd>
+      <dt>시점 버튼</dt><dd>앞 · 왼쪽 · 오른쪽으로 바꿔 보고, 확대는 현재 각도를 유지해요.</dd>
       <dt>시간</dt><dd>첫 조작부터 30초, 끝나면 그 자리에서 한 번 내려가요</dd>
       <dt>성공 조건</dt><dd>집게가 인형을 잡아 배출구 위에서 놓아야 성공</dd>
     </dl>
-    <p class="fine">인형은 집게 중심과의 거리·높이·기울기에 따라 잡히거나 미끄러져요. 성공 확률을 몰래 낮추지 않습니다.</p>
+    <p class="fine">인형은 집게 중심과의 거리·노출도·기울기에 따라 잡히거나 미끄러져요. 성공 확률을 몰래 낮추지 않습니다.</p>
     <button type="button" class="cta" data-close="helpScreen">알겠어요</button>
   </div>
 </section>
 
+<section id="graphicsScreen" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="graphicsTitle">
+  <div class="panel graphics-panel">
+    <h2 id="graphicsTitle">3D 화면을 열지 못했어요</h2>
+    <p class="lead" id="graphicsNote">Safari나 Chrome에서 다시 열어 보세요. PC에서는 브라우저 설정에서 그래픽 가속을 켜면 도움이 될 수 있어요.</p>
+    <button type="button" class="cta" id="graphicsRetry">다시 시도</button>
+    <a class="ghost" id="graphicsHome" href="../arcade/">서광 오락실로 돌아가기</a>
+  </div>
+</section>
 <script src="vendor/three.min.js"></script>
-<script src="game.js"></script>
+<script src="game.js?v=2"></script>
 </body>
 </html>

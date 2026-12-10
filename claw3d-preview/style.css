@@ -257,3 +257,27 @@ body.prestart #controls,body.prestart #timer{opacity:0;pointer-events:none;trans
 @media (prefers-reduced-motion:reduce){
   *{transition-duration:.01ms!important;animation-duration:.01ms!important}
 }
+
+
+/* 검수판 v2: 보조 표시는 조작 버튼과 분리한다. */
+.claw-hint{position:fixed;z-index:8;left:50%;transform:translateX(-50%);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 66px);
+  margin:0;padding:6px 10px;max-width:calc(100% - 24px);background:#39271be8;color:#fff6df;border:1px solid #d5ac72;
+  border-radius:100px;font-size:11px;font-weight:800;text-align:center;pointer-events:none;white-space:nowrap}
+.graphics-panel{width:min(390px,100%);text-align:center}
+.graphics-panel h2{margin-bottom:8px}
+.graphics-panel a{display:grid;place-items:center;text-decoration:none;padding:7px}
+#graphicsScreen{z-index:40}
+.screen .panel{max-height:min(calc(100dvh - 32px),760px)}
+@media (orientation:portrait){
+  .claw-hint{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 103px)}
+}
+@media (max-height:420px) and (orientation:landscape){
+  .start-panel{grid-template-columns:minmax(130px,1fr) minmax(130px,1.15fr) minmax(110px,.65fr);gap:5px 10px;padding:8px 11px}
+  .start-cta{min-width:0}
+  .start-panel .howto li{font-size:10px}
+  .start-cta .cta{min-height:42px;font-size:15px}
+  .claw-hint{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 43px)}
+}
+@media (pointer:coarse){
+  .seg button,#soundBtn,#helpBtn{min-height:42px}
+}
