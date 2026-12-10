@@ -196,13 +196,22 @@ class QuarterWorld {
  }
  label(name,x,y,z){if(this.building){const [cx,cz,dx,dz,sx,sy,sz]=this.building;x=cx+dx+(x-cx)*sx;z=cz+dz+(z-cz)*sz;y*=sy;}const T=THREE,c=document.createElement('canvas');c.width=320;c.height=80;const g=c.getContext('2d');const led=name.startsWith('관악03');g.fillStyle=led?'#142925':'#fff5db';g.beginPath();g.roundRect(4,5,312,66,led?7:23);g.fill();g.strokeStyle='#658379';g.lineWidth=5;g.stroke();g.fillStyle=led?'#bef17e':'#304c45';const max=284;let font=led?30:37;g.font='bold '+font+'px system-ui';const measured=g.measureText(name).width;if(measured>max){font=Math.max(14,Math.floor(font*max/measured));g.font='bold '+font+'px system-ui';}g.textAlign='center';g.textBaseline='middle';g.fillText(name,160,39,max);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;this.textures.push(tex);const m=new T.Sprite(new T.SpriteMaterial({map:tex,depthTest:true}));m.position.set(x*Config.courseScale,y+landHeight(x*Config.courseScale,z*Config.courseScale),z*Config.courseScale);m.scale.set(name.includes('마을버스')?5.4:4,1,1);m.userData.label=name;this.scene.add(m);this.labels.push(m);}
  landmarks(t){const b=this.box.bind(this),s=(...a)=>this.put(this.ball,...a),safe=(x,z)=>Math.min(...t.path.map(p=>Math.hypot(x-p.x/Config.courseScale,z-p.z/Config.courseScale)));
+ // STR3: register circular building colliders (world metres) on the track.
+ // A circle is kept only when its surface stays 1.0-3.0 m beyond the road
+ // edge, so normal on-road driving never touches it but a car leaving the
+ // road can no longer pass through the wall.
+ t.colliders=[];
+ const hit=(x,z,w,d)=>{let cx=x,cz=z;if(this.building){const q=this.building;cx=q[0]+q[2]+(x-q[0])*q[4];cz=q[1]+q[3]+(z-q[1])*q[6];w*=q[4];d*=q[6];}
+  const S=Config.courseScale,r=Math.min(w,d)/2,n=Math.max(1,Math.ceil(Math.max(w,d)/Math.min(w,d)-.25)),span=Math.max(w,d)-2*r;
+  for(let i=0;i<n;i++){const o=n>1?-span/2+span*i/(n-1):0,px=(cx+(w>=d?o:0))*S,pz=(cz+(w>=d?0:o))*S,rr=r*S;let md=Infinity;for(const p of t.path){const dd=Math.hypot(p.x-px,p.z-pz);if(dd<md)md=dd;}
+   if(md-rr>=t.width+1&&md-rr<=t.width+3)t.colliders.push({x:px,z:pz,r:rr});}};
   const house=(x,z,w,d,h,col,wall=0xe9d0a9)=>{this.baseHeight=landHeight(x*Config.courseScale,z*Config.courseScale);b(0xbda889,x,-.32,z,w+.2,.82,d+.18);b(0x9db087,x+.34,.01,z+.32,w+.8,.12,d+.5);b(wall,x,h/2,z,w,h,d);b(col,x,h+.16,z,w+.5,.48,d+.55);b(col,x,h+.42,z,w*.87,.25,d*.74);
    for(let k=-w/2+.7;k<w/2-.25;k+=1.35){b(0xffe9c7,x+k,h*.54,z+d/2,1,.94,.10);b(0x73999e,x+k,h*.54,z+d/2+.07,.80,.71,.09);}
-   b(0x64857f,x,.76,z+d/2+.12,.85,1.48,.17);b(0xd39b74,x,1.63,z+d/2+.23,1.45,.22,.62);this.baseHeight=null;};
+   b(0x64857f,x,.76,z+d/2+.12,.85,1.48,.17);b(0xd39b74,x,1.63,z+d/2+.23,1.45,.22,.62);hit(x,z,w,d);this.baseHeight=null;};
   // Original miniature facades. Locations and connecting paths are stylized.
   const main=[0,14.1,-.5,-1.5,1.32,1.42,1.18],somang=[0,1,-.5,1.25,1.32,1.35,1.18],gym=[18.4,-12.5,0,0,1.19,1.45,1.26],faith=[-2.9,-32.9,-.75,-1.25,1.2,1.24,1.08],dining=[0,-42,-.5,1.25,1.15,1.20,1.10];
   this.building=main;
-  b(0xc6cdd0,0,1.5,14.1,14.6,3,3.35);b(0x759f87,0,3.05,14.1,15,.23,3.75);
+  b(0xc6cdd0,0,1.5,14.1,14.6,3,3.35);b(0x759f87,0,3.05,14.1,15,.23,3.75);hit(0,14.1,14.6,3.35);
   for(const side of [-1,1])for(const y of [.60,1.52,2.47])for(let x=-6.35;x<6.7;x+=1.43){
    b(0xe1e3de,x,y,14.1+side*1.69,1.17,.50,.09);b(0x536f7d,x,y,14.1+side*1.75,.98,.34,.06);}
   b(0xd5dbd9,-.4,1.9,14.2,1.67,3.8,3.48);b(0x749786,-.4,3.85,14.2,1.85,.18,3.64);
@@ -224,7 +233,7 @@ class QuarterWorld {
   for(let j=0;j<3;j++)b(0xd7ddda,-2+j*1.7,4.03,-42,.9,.64,.82);
   this.building=null;house(-9.5,21,5,3.6,3,0xa83c2a,0xe6cdb2);this.label('구암관',-9.5,4.6,21);
   house(12.5,34.8,6,4,2.8,0x7d8f69,0xdfe4da);this.label('실습관',12.5,4.4,34.8);
-  b(0x878d88,13.5,.75,-4,2.3,1.5,1.9);b(0x5f6a66,13.5,1.62,-4,2.5,.24,2.1);b(0xd8c98a,14.35,.75,-3.05,.18,1.1,.12);this.label('변전실',13.5,2.9,-4);
+  b(0x878d88,21.5,.75,-6,2.3,1.5,1.9);b(0x5f6a66,21.5,1.62,-6,2.5,.24,2.1);b(0xd8c98a,22.35,.75,-5.05,.18,1.1,.12);hit(21.5,-6,2.5,2.1);this.label('변전실',21.5,2.9,-6);
   this.building=null;b(0x879093,-14.5,.03,17.4,6.4,.15,3.3);for(let i=0;i<6;i++)b(0xf6eaca,-17.1+i,.13,17.4,.065,.03,2.5);this.label('주차장',-14.5,1.6,17.4);for(const gate of t.gates){
    const x=gate.x/Config.courseScale,z=gate.z/Config.courseScale,q=gate.road,front=gate.name==='정문';
    this.baseHeight=landHeight(gate.x,gate.z);const theta=Math.atan2(q.tx,q.tz);
@@ -240,7 +249,7 @@ class QuarterWorld {
   for(const side of [-1,1])for(let j=0;j<6;j++)for(const y of [1.04,2.20]){
    b(0xbac1bf,gx-2.58+j*1.03,y,gz+side*3.92,.78,.69,.08);b(0x536977,gx-2.58+j*1.03,y,gz+side*3.97,.63,.50,.05);}
   for(let j=0;j<3;j++){b(0xb6b7ae,gx,.1+j*.13,gz+4.7-j*.28,2.2,.2+j*.26,.36);for(const side of [-1,1])b(0x6e7d7d,gx+side*1.06,.54+j*.13,gz+4.7-j*.28,.065,.68,.065);}
-  b(0x283d42,gx,2.38,gz+4.09,3.1,.62,.13);this.label('서광 랠리',gx,2.42,gz+4.03);this.label('체육관',gx,4.22,gz);this.baseHeight=null;this.building=null;this.basketballCourt();
+  b(0x283d42,gx,2.38,gz+4.09,3.1,.62,.13);hit(gx,gz,6.3,7.8);this.label('서광 랠리',gx,2.42,gz+4.03);this.label('체육관',gx,4.22,gz);this.baseHeight=null;this.building=null;this.basketballCourt();
 
   this.building=main;for(const x of [-4.8,3.2])b(0xc0cfac,x,3.24,13.85,1.05,.23,.64);
   for(let x=-6;x<7;x+=1.5)b(0x8db395,x,3.15,14.1,.045,.04,2.5);
