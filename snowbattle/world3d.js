@@ -775,6 +775,138 @@
     });
   }
 
+  // Landmarks outside the playable boundary: no movement or projectile blockers.
+  function buildSportsAnnex() {
+    const concrete = 0xbfc2c5, snow = 0xf2f8ff, steel = 0x667b88;
+    const materials = new Map();
+    function box(parent, w, h, d, x, y, z, color, solid = false) {
+      if (!materials.has(color)) materials.set(color, new THREE.MeshLambertMaterial({color}));
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), materials.get(color));
+      mesh.position.set(x,y,z);
+      mesh.castShadow = solid;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
+    }
+    function texture(w, h, draw) {
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      draw(canvas.getContext('2d'), w, h);
+      const map = new THREE.CanvasTexture(canvas);
+      map.encoding = THREE.sRGBEncoding;
+      map.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+      return map;
+    }
+
+    const court = new THREE.Group();
+    court.name = 'blue-basketball-half-court';
+    court.position.set(.15, getGroundY(.15,-12.78), -12.78);
+    scene.add(court);
+    box(court,6.46,.27,4.28,0,.018,0,concrete,true);
+    const courtMap = texture(768,512,(ctx,w,h)=>{
+      ctx.scale(w/768,h/512);
+      ctx.fillStyle = '#2876ad'; ctx.fillRect(0,0,768,512);
+      ctx.fillStyle = '#3694cb'; ctx.fillRect(19,17,730,476);
+      ctx.fillStyle = '#216697'; ctx.fillRect(283,20,202,219);
+      ctx.strokeStyle = '#f5fbff'; ctx.lineWidth = 5;
+      ctx.strokeRect(22,21,724,469);
+      ctx.strokeRect(283,21,202,218);
+      ctx.beginPath(); ctx.moveTo(122,21); ctx.lineTo(122,65);
+      ctx.bezierCurveTo(122,432,646,432,646,65); ctx.lineTo(646,21); ctx.stroke();
+      ctx.beginPath(); ctx.arc(384,239,101,0,Math.PI); ctx.stroke();
+      ctx.beginPath(); ctx.arc(384,490,75,Math.PI,Math.PI*2); ctx.stroke();
+    });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(6.32,4.18), new THREE.MeshLambertMaterial({map:courtMap}));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = .157;
+    floor.receiveShadow = true;
+    court.add(floor);
+    for (const [x,z,w,d] of [[-2.81,-2.04,1.12,.19],[2.71,-2.03,.86,.17],[-3.11,1.51,.32,1.20],[2.87,2.04,.61,.20]]) {
+      box(court,w,.06,d,x,.17,z,snow);
+    }
+    box(court,.38,.16,.38,0,.235,-2.02,concrete);
+    box(court,.075,1.40,.075,0,.91,-2.02,steel,true);
+    box(court,.075,.085,.34,0,1.60,-1.87,steel);
+    box(court,.65,.38,.055,0,1.57,-1.70,steel);
+    box(court,.59,.32,.024,0,1.57,-1.661,0xe8f5ff);
+    box(court,.19,.13,.014,0,1.54,-1.643,0x8fbbcf);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(.124,.017,6,16),
+      new THREE.MeshLambertMaterial({color:0xe58239}));
+    rim.rotation.x = -Math.PI/2;
+    rim.position.set(0,1.44,-1.50);
+    court.add(rim);
+    const netPoints = [];
+    for (let i=0;i<10;i++) {
+      const a=i*Math.PI/5,b=(i+.5)*Math.PI/5,d=(i-.5)*Math.PI/5;
+      for (const bottom of [b,d]) netPoints.push(
+        .121*Math.cos(a),0,.121*Math.sin(a),
+        .072*Math.cos(bottom),-.19,.072*Math.sin(bottom));
+    }
+    const netGeometry = new THREE.BufferGeometry();
+    netGeometry.setAttribute('position', new THREE.Float32BufferAttribute(netPoints,3));
+    const net = new THREE.LineSegments(netGeometry, new THREE.LineBasicMaterial({color:0xf3f8ff}));
+    net.position.copy(rim.position);
+    court.add(net);
+
+    const gym = new THREE.Group();
+    gym.name = 'irueojim-gym-pilotis';
+    gym.position.set(12.1,getGroundY(12.1,-8.75),-8.75);
+    gym.rotation.y = -Math.PI/4;
+    scene.add(gym);
+    const brick = 0xa25d51, warmBrick = 0xbe7866, mortar = 0xc49180;
+    const base = .12, soffit = 1.25;
+    box(gym,9.7,.66,4.8,0,base-.33,0,0x9da4ae);
+    box(gym,9.64,.06,4.75,0,base+.034,0,0x9ca4ac);
+    // The ground floor stays open: just concrete columns and a recessed stair core.
+    for (const x of [-4.25,-2.05,.20,2.45,4.25]) for (const z of [-1.92,1.84]) {
+      box(gym,.34,1.36,.34,x,.58,z,concrete,true);
+      if (z>0) {
+        box(gym,.35,.28,.35,x,base+.15,z,0x4d5660);
+        for (const dx of [-.095,.018,.132]) box(gym,.048,.22,.022,x+dx,base+.16,z+.184,0xe0af48);
+      }
+    }
+    box(gym,1.20,1.13,1.14,-4.13,.70,-.90,brick);
+    box(gym,9.70,.19,4.82,0,soffit,0,concrete,true);
+    box(gym,9.46,2.27,4.57,0,2.48,0,brick,true);
+    const front = 2.293;
+    for (const y of [1.60,2.34,3.09,3.49]) box(gym,9.42,.032,.035,0,y,front,mortar);
+    for (const x of [-4.56,-2.78,-.96,.96,2.78,4.56]) box(gym,.12,2.22,.10,x,2.50,front,warmBrick);
+    for (const y of [2.02,2.78]) for (const x of [-3.65,-1.88,0,1.88,3.65]) {
+      box(gym,1.33,.44,.05,x,y,front+.024,steel);
+      box(gym,1.22,.34,.024,x,y,front+.058,0x83a9c8);
+      box(gym,.038,.34,.022,x,y,front+.079,0xd4e0eb);
+      box(gym,1.43,.065,.17,x,y-.24,front+.025,concrete);
+    }
+    for (const z of [-1.55,-.48,.59,1.66]) {
+      box(gym,.055,.49,.77,4.745,2.77,z,steel);
+      box(gym,.027,.38,.66,4.784,2.77,z,0x8eafc6);
+    }
+    box(gym,9.90,.19,4.97,0,3.69,0,steel,true);
+    box(gym,9.78,.15,4.88,0,3.84,0,snow);
+    box(gym,1.42,.22,1.02,2.98,4.00,-.89,steel);
+    box(gym,1.50,.08,1.10,2.98,4.15,-.89,snow);
+    // Exterior stair and rail, tucked into the visible façade.
+    for (let i=0;i<9;i++) {
+      const y=base+(i+1)*.123, x=4.28-i*.29;
+      box(gym,.32,y,.57,x,y/2,2.58,concrete,true);
+      if (i%2===0) box(gym,.036,.44,.036,x,y+.20,2.86,steel);
+    }
+    const rail = box(gym,2.65,.041,.048,3.11,.12+.123*5+.42,2.86,steel);
+    rail.rotation.z = -Math.atan(.123/.29);
+    const signMap = texture(512,112,(ctx,w,h)=>{
+      ctx.fillStyle='#374958'; ctx.fillRect(0,0,w,h);
+      ctx.fillStyle='#7399b1'; ctx.fillRect(0,0,w,8);
+      ctx.font='bold 61px "Noto Sans KR","Apple SD Gothic Neo",sans-serif';
+      ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#fff8ee';
+      ctx.fillText('이루어짐 체육관',w/2,61,w-30);
+    });
+    const plaque = new THREE.Mesh(new THREE.PlaneGeometry(3.23,.71),
+      new THREE.MeshBasicMaterial({map:signMap}));
+    plaque.name = 'irueojim-gym-sign';
+    plaque.position.set(0,2.43,front+.108);
+    gym.add(plaque);
+  }
+
   function buildEnvironment() {
     const groundGeo = new THREE.PlaneGeometry(42, 42, 30, 30);
     groundGeo.rotateX(-Math.PI / 2);
@@ -809,12 +941,13 @@
     }
 
     buildMainSchoolBuilding(-13.8, -13.6);
+    buildSportsAnnex();
     buildGatePillars(-10.4, -10.1, true);
     buildGatePillars(10.8, 10.4, false);
 
     buildTerraceFlowerbed(-12.2, -1.6, Math.PI / 4);
-    buildTerraceFlowerbed(-1.4, -12.4, Math.PI / 4);
-    buildTerraceFlowerbed(11.6, -2.0, Math.PI / 4);
+    buildTerraceFlowerbed(4.0, -16.5, Math.PI / 4);
+    buildTerraceFlowerbed(14.9, -1.6, Math.PI / 4);
 
     buildStreetLamp(-9.6, -5.8);
     buildStreetLamp(-5.6, -9.8);
@@ -824,8 +957,8 @@
     buildPineTree(-13.0, -5.5, 1.15);
     buildPineTree(-12.8, 3.6, 1.05);
     buildPineTree(-5.8, -13.0, 1.12);
-    buildPineTree(4.6, -12.4, 0.98);
-    buildPineTree(12.4, -5.4, 1.06);
+    buildPineTree(5.0, -14.4, 0.98);
+    buildPineTree(16.1, -3.6, 1.06);
     buildPineTree(12.5, 4.2, 1.15);
     buildPineTree(-5.2, 12.0, 0.95);
     buildPineTree(5.4, 12.2, 1.05);
