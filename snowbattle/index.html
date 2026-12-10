@@ -79,7 +79,7 @@
       transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1.25, 0.36, 1);
     }
 
-    #victory-banner.show {
+    #victory-banner.active {
       opacity: 1;
       transform: translate(-50%, -50%) scale(1);
     }
@@ -217,6 +217,16 @@
     .btn-mute:active {
       transform: scale(0.93);
     }
+
+    .audio-controls {position:relative;display:flex;gap:5px;pointer-events:auto;flex-shrink:0;}
+    .btn-audio-settings {pointer-events:auto;width:36px;height:36px;border-radius:12px;border:2px solid rgba(255,255,255,.92);background:rgba(246,250,255,.92);box-shadow:0 6px 16px rgba(34,56,84,.16);font-size:15px;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+    .btn-audio-settings:active {transform:scale(.93);}
+    .audio-settings-panel {position:absolute;top:44px;right:0;width:218px;padding:13px 14px 12px;border:2px solid #fff;border-radius:15px;background:rgba(246,250,255,.97);box-shadow:0 10px 26px rgba(34,56,84,.24);color:#243b55;pointer-events:auto;z-index:30;display:flex;flex-direction:column;gap:10px;}
+    .audio-settings-panel[hidden] {display:none;}
+    .audio-settings-panel strong {font-size:13px;font-weight:900;}
+    .audio-setting {display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px;font-size:12px;font-weight:800;}
+    .audio-setting input {grid-column:1 / -1;width:100%;accent-color:#d94e4e;touch-action:pan-x;}
+    .audio-setting output {font-variant-numeric:tabular-nums;color:#a33d3d;}
 
     /* Bottom Tip */
     #control-tip {
@@ -462,7 +472,7 @@
       .hud-score-line { font-size: 10.2px; }
       .hud-pips { gap: 3px; }
       .pip { width: 8px; height: 8px; border-radius: 2.5px; }
-      .btn-mute { width: 31px; height: 31px; font-size: 14px; border-radius: 10px; }
+      .btn-mute, .btn-audio-settings { width: 31px; height: 31px; font-size: 14px; border-radius: 10px; }
       #control-tip { font-size: 11px; padding: 6px 12px; }
       #victory-banner { font-size: 19px; padding: 11px 22px; }
     }
@@ -473,7 +483,7 @@
     button, .secondary-link {touch-action: manipulation;font-family: inherit;}
     .final-ceremony #hud, .final-ceremony #control-tip {visibility:hidden;}
     .secondary-link {display:inline-block;margin-top:10px;padding:8px;color:#31506e;font:inherit;font-size:13px;font-weight:700;text-decoration:underline;background:none;border:0;cursor:pointer;}
-    @media (max-height: 430px) {
+    @media (max-height: 480px) {
       .modal {padding: 12px 14px;}
       .modal h1 {font-size: 20px;}
       .modal .subtitle {margin-bottom: 8px;}
@@ -514,7 +524,15 @@
           <span class="stage-tag">1 vs 1</span> · 60초 승부
         </div>
       </div>
-      <button class="btn-mute" id="btn-mute" type="button" aria-label="음소거" aria-pressed="false">🔊</button>
+      <div class="audio-controls">
+        <button class="btn-mute" id="btn-mute" type="button" aria-label="전체 소리 음소거" aria-pressed="false">🔊</button>
+        <button class="btn-audio-settings" id="btn-audio-settings" type="button" aria-label="사운드 설정 열기" aria-expanded="false" aria-controls="audio-settings-panel">⚙</button>
+        <div class="audio-settings-panel" id="audio-settings-panel" role="group" aria-label="음악과 효과음 음량" hidden>
+          <strong>사운드 설정</strong>
+          <label class="audio-setting" for="music-volume"><span>배경음악</span><output id="music-volume-value">47%</output><input id="music-volume" type="range" min="0" max="100" value="47" aria-label="배경음악 음량"></label>
+          <label class="audio-setting" for="sfx-volume"><span>효과음</span><output id="sfx-volume-value">50%</output><input id="sfx-volume" type="range" min="0" max="100" value="50" aria-label="효과음 음량"></label>
+        </div>
+      </div>
     </div>
 
     <div class="hud-card">
@@ -540,7 +558,7 @@
     <div class="modal">
       <span class="badge">서울관광고등학교 · 5단계 학과 대항전</span>
       <h1>서광고 오르막길 눈싸움 대전</h1>
-      <p class="subtitle">우리 팀으로 출전할 학과를 선택하세요.<br>빨간 목도리 학생을 드래그해 이동하세요.<br>짧게 누르면 가까이, 길게 누르면 멀리 던져요.</p>
+      <p class="subtitle">우리 팀으로 출전할 학과를 선택하세요.<br>빨간 목도리 학생을 드래그해 움직이고 손을 떼면 던집니다.<br>충전 시간이 길수록 눈덩이가 더 멀리 날아가요.</p>
       <div class="dept-label">출전 학과 선택</div>
       <div class="dept-grid" id="dept-grid">
         <button class="dept-btn selected" type="button" data-dept="cafe" aria-pressed="true">
@@ -608,6 +626,7 @@
   <script src="campus-road.js?v=20261210-winter"></script>
   <script src="matchup.js?v=20261210"></script>
   <script src="ko-gear.js?v=20261210-gear"></script>
-  <script src="world3d.js?v=20261210-gear"></script>
+  <script src="audio.js?v=20261210-audio"></script>
+  <script src="world3d.js?v=20261210-audio-fix"></script>
 </body>
 </html>

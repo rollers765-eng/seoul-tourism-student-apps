@@ -14,6 +14,9 @@
     MAX_HP: 3,
     SNOWMAN_MAX_HP: 3,
     MAX_CHARGE_TIME: 0.68,
+    KO_FALL_DURATION: 0.34,
+    KO_SIT_DELAY: 2.0,
+    KO_SIT_TRANSITION: 0.4,
     STUN_DURATION: 1.0,
     THROW_ANIM_DURATION: 0.18,
     HIT_RECOIL_DURATION: 0.24,
@@ -588,6 +591,7 @@
         hitRecoilDirX: 0,
         hitRecoilDirZ: 0,
         koProgress: 0,
+        koElapsed: 0,
         walkPhase: index * 1.7,
         ai: isAi ? {
           mode: 'move',
@@ -748,8 +752,9 @@
 
       for (let i = 0; i < this.characters.length; i++) {
         const ch = this.characters[i];
-        if (ch.state === 'ko' && ch.koProgress < 1) {
-          ch.koProgress = Math.min(1, ch.koProgress + stepDt * 3.1);
+        if (ch.state === 'ko') {
+          ch.koElapsed += stepDt;
+          ch.koProgress = Math.min(1, ch.koElapsed / CONFIG.KO_FALL_DURATION);
         }
         if (ch.hitRecoil > 0) {
           ch.hitRecoil = Math.max(0, ch.hitRecoil - stepDt / CONFIG.HIT_RECOIL_DURATION);
@@ -1083,6 +1088,7 @@
       if (target.hp <= 0) {
         target.state = 'ko';
         target.koProgress = 0;
+        target.koElapsed = 0;
         target.stunTimer = 0;
         if (shooterTeam === 'ally' && target.team === 'enemy') {
           this.score += CONFIG.SCORE_KO;

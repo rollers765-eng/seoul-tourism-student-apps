@@ -123,301 +123,12 @@
     });
   }
 
-  // ---------------------------------------------------------------------------
-  // Web Audio API: 효과음 5종 + 승리 팡파르 + 징글벨 캐롤 BGM (저볼륨)
-  // ---------------------------------------------------------------------------
-  const NOTE_FREQ = {
-    C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00, C6: 1046.50
+  // 단계별 오리지널 배경음악과 효과음, 별도 버스 믹서는 audio.js에서 제공합니다.
+  const SoundFX = global.SnowbattleAudio || {
+    bgmRunning: false, unlock() {}, startBgm() {}, stopBgmLoop() {},
+    playThrow() {}, playSnowBreak() {}, playCharHit() {}, playCharacterKo() {}, playHeavyCollapse() {},
+    playFightCue() {}, playVictoryFanfare() {}
   };
-
-  const JINGLE_BELLS_SEQ = [
-    ['E5', 1], ['E5', 1], ['E5', 2],
-    ['E5', 1], ['E5', 1], ['E5', 2],
-    ['E5', 1], ['G5', 1], ['C5', 1.5], ['D5', 0.5], ['E5', 4],
-    ['F5', 1], ['F5', 1], ['F5', 1.5], ['F5', 0.5],
-    ['F5', 1], ['E5', 1], ['E5', 1], ['E5', 0.5], ['E5', 0.5],
-    ['E5', 1], ['D5', 1], ['D5', 1], ['E5', 1], ['D5', 2], ['G5', 2],
-    ['E5', 1], ['E5', 1], ['E5', 2],
-    ['E5', 1], ['E5', 1], ['E5', 2],
-    ['E5', 1], ['G5', 1], ['C5', 1.5], ['D5', 0.5], ['E5', 4],
-    ['F5', 1], ['F5', 1], ['F5', 1.5], ['F5', 0.5],
-    ['F5', 1], ['E5', 1], ['E5', 1], ['E5', 0.5], ['E5', 0.5],
-    ['G5', 1], ['G5', 1], ['F5', 1], ['D5', 1], ['C5', 4]
-  ];
-
-  const SoundFX = {
-    ctx: null,
-    noiseBuffer: null,
-    muted: false,
-    bgmRunning: false,
-    bgmTimerId: null,
-    bgmIndex: 0,
-
-    ensureContext() {
-      if (this.muted) return null;
-      if (!this.ctx) {
-        const AudioCtx = global.AudioContext || global.webkitAudioContext;
-        if (!AudioCtx) return null;
-        try { this.ctx = new AudioCtx(); } catch (_) { return null; }
-      }
-      if (this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
-      }
-      if (!this.noiseBuffer && this.ctx) {
-        const sr = this.ctx.sampleRate;
-        const buf = this.ctx.createBuffer(1, sr * 0.6, sr);
-        const data = buf.getChannelData(0);
-        for (let i = 0; i < data.length; i++) {
-          data[i] = Math.random() * 2 - 1;
-        }
-        this.noiseBuffer = buf;
-      }
-      return this.ctx;
-    },
-
-    unlock() {
-      const ctx = this.ensureContext();
-      if (ctx && ctx.state === 'suspended') {
-        ctx.resume().catch(() => {});
-      }
-    },
-
-    startBgm() {
-      this.bgmRunning = true;
-      if (this.muted) return;
-      this.unlock();
-      if (this.bgmTimerId !== null) return;
-      this._scheduleNextBgmNote();
-    },
-
-    stopBgmLoop() {
-      if (this.bgmTimerId !== null) {
-        clearTimeout(this.bgmTimerId);
-        this.bgmTimerId = null;
-      }
-    },
-
-    _scheduleNextBgmNote() {
-      if (!this.bgmRunning || this.muted) {
-        this.stopBgmLoop();
-        return;
-      }
-
-      const [noteName, beats] = JINGLE_BELLS_SEQ[this.bgmIndex];
-      this.bgmIndex = (this.bgmIndex + 1) % JINGLE_BELLS_SEQ.length;
-
-      const beatMs = 215;
-      const durSec = (beats * beatMs) / 1000;
-      const freq = NOTE_FREQ[noteName];
-
-      const ctx = this.ensureContext();
-      if (ctx && freq) {
-        const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, now);
-
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(0.014, now + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0004, now + Math.max(0.14, durSec * 0.92));
-
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + durSec + 0.03);
-      }
-
-      this.bgmTimerId = setTimeout(() => {
-        this.bgmTimerId = null;
-        this._scheduleNextBgmNote();
-      }, beats * beatMs);
-    },
-
-    toggleMute() {
-      this.muted = !this.muted;
-      btnMute.textContent = this.muted ? '🔇' : '🔊';
-      btnMute.setAttribute('aria-pressed', String(this.muted));
-      if (this.muted) {
-        this.stopBgmLoop();
-      } else {
-        this.unlock();
-        if (this.bgmRunning) {
-          this._scheduleNextBgmNote();
-        }
-      }
-    },
-
-    playThrow(charge) {
-      const ctx = this.ensureContext();
-      if (!ctx || !this.noiseBuffer) return;
-      const now = ctx.currentTime;
-      const strong = charge >= 0.55;
-
-      const src = ctx.createBufferSource();
-      src.buffer = this.noiseBuffer;
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.Q.value = strong ? 2.4 : 1.8;
-      filter.frequency.setValueAtTime(strong ? 620 : 950, now);
-      filter.frequency.exponentialRampToValueAtTime(strong ? 2100 : 1850, now + (strong ? 0.14 : 0.08));
-
-      const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(strong ? 0.24 : 0.13, now + 0.025);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + (strong ? 0.22 : 0.12));
-
-      src.connect(filter);
-      filter.connect(gain);
-      gain.connect(ctx.destination);
-      src.start(now);
-      src.stop(now + (strong ? 0.24 : 0.14));
-
-      if (strong) {
-        const osc = ctx.createOscillator();
-        const oGain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(240, now);
-        osc.frequency.exponentialRampToValueAtTime(520, now + 0.12);
-        oGain.gain.setValueAtTime(0.09, now);
-        oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-        osc.connect(oGain);
-        oGain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.16);
-      }
-    },
-
-    playSnowBreak(isLight) {
-      const ctx = this.ensureContext();
-      if (!ctx || !this.noiseBuffer) return;
-      const now = ctx.currentTime;
-
-      const src = ctx.createBufferSource();
-      src.buffer = this.noiseBuffer;
-      const hp = ctx.createBiquadFilter();
-      hp.type = 'highpass';
-      hp.frequency.setValueAtTime(isLight ? 1400 : 900, now);
-
-      const nGain = ctx.createGain();
-      nGain.gain.setValueAtTime(isLight ? 0.12 : 0.18, now);
-      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-
-      src.connect(hp);
-      hp.connect(nGain);
-      nGain.connect(ctx.destination);
-      src.start(now);
-      src.stop(now + 0.16);
-
-      const osc = ctx.createOscillator();
-      const oGain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(isLight ? 160 : 135, now);
-      osc.frequency.exponentialRampToValueAtTime(55, now + 0.09);
-      oGain.gain.setValueAtTime(isLight ? 0.12 : 0.2, now);
-      oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-      osc.connect(oGain);
-      oGain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.11);
-    },
-
-    playCharHit() {
-      const ctx = this.ensureContext();
-      if (!ctx || !this.noiseBuffer) return;
-      const now = ctx.currentTime;
-
-      const osc = ctx.createOscillator();
-      const oGain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(320, now);
-      osc.frequency.exponentialRampToValueAtTime(95, now + 0.12);
-      oGain.gain.setValueAtTime(0.28, now);
-      oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-      osc.connect(oGain);
-      oGain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.15);
-
-      const src = ctx.createBufferSource();
-      src.buffer = this.noiseBuffer;
-      const bp = ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(2200, now);
-      bp.Q.value = 1.2;
-
-      const nGain = ctx.createGain();
-      nGain.gain.setValueAtTime(0.22, now);
-      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
-      src.connect(bp);
-      bp.connect(nGain);
-      nGain.connect(ctx.destination);
-      src.start(now);
-      src.stop(now + 0.15);
-    },
-
-    playHeavyCollapse() {
-      const ctx = this.ensureContext();
-      if (!ctx || !this.noiseBuffer) return;
-      const now = ctx.currentTime;
-
-      const osc = ctx.createOscillator();
-      const oGain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(140, now);
-      osc.frequency.exponentialRampToValueAtTime(38, now + 0.28);
-      oGain.gain.setValueAtTime(0.34, now);
-      oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-      osc.connect(oGain);
-      oGain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.34);
-
-      const src = ctx.createBufferSource();
-      src.buffer = this.noiseBuffer;
-      const lp = ctx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(1600, now);
-      lp.frequency.exponentialRampToValueAtTime(380, now + 0.34);
-
-      const nGain = ctx.createGain();
-      nGain.gain.setValueAtTime(0.24, now);
-      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
-      src.connect(lp);
-      lp.connect(nGain);
-      nGain.connect(ctx.destination);
-      src.start(now);
-      src.stop(now + 0.38);
-    },
-
-    playVictoryFanfare() {
-      const ctx = this.ensureContext();
-      if (!ctx) return;
-      const now = ctx.currentTime;
-      const notes = [
-        { freq: NOTE_FREQ.C5, delay: 0.00, dur: 0.14 },
-        { freq: NOTE_FREQ.E5, delay: 0.11, dur: 0.14 },
-        { freq: NOTE_FREQ.G5, delay: 0.22, dur: 0.16 },
-        { freq: NOTE_FREQ.C6, delay: 0.34, dur: 0.42 }
-      ];
-      notes.forEach(n => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(n.freq, now + n.delay);
-        gain.gain.setValueAtTime(0.001, now + n.delay);
-        gain.gain.linearRampToValueAtTime(0.14, now + n.delay + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + n.delay + n.dur);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + n.delay);
-        osc.stop(now + n.delay + n.dur + 0.03);
-      });
-    }
-  };
-
-  btnMute.addEventListener('click', () => SoundFX.toggleMute());
 
   // ---------------------------------------------------------------------------
   // WebGLRenderer & 씬 초기화 (눈부심 완화 겨울 오후 톤)
@@ -1994,7 +1705,7 @@
       cancelActiveInput();
       SoundFX.stopBgmLoop();
     } else if (game.phase === 'playing' && !introActive) {
-      SoundFX.startBgm();
+      SoundFX.startBgm(game.round);
     }
   });
 
@@ -2197,22 +1908,12 @@
       round:game.round, maxRounds:game.maxRounds, teamSize:game.getStageConfig().teamSize,
       ally:getAllyDept(), enemy:getEnemyDept(game.round),
       onFight() {
-        const ctx = SoundFX.ensureContext();
-        if (!ctx) return;
-        for (const [hz,delay] of [[190,0],[380,.07]]) {
-          const osc = ctx.createOscillator(), gain = ctx.createGain(), t = ctx.currentTime+delay;
-          osc.type = 'triangle';
-          osc.frequency.value = hz;
-          gain.gain.setValueAtTime(.08,t);
-          gain.gain.exponentialRampToValueAtTime(.001,t+.20);
-          osc.connect(gain).connect(ctx.destination);
-          osc.start(t); osc.stop(t+.21);
-        }
+        SoundFX.playFightCue();
       },
       onDone() {
         introActive = false;
         zoomControls.hidden = false;
-        if (!document.hidden) SoundFX.startBgm();
+        if (!document.hidden) SoundFX.startBgm(game.round);
       }
     });
   }
@@ -2243,6 +1944,7 @@
   // ---------------------------------------------------------------------------
   function handleGameEvents(events) {
     if (!Array.isArray(events) || events.length === 0) return;
+    let softImpactsPlayed = 0;
 
     for (let i = 0; i < events.length; i++) {
       const ev = events[i];
@@ -2255,12 +1957,14 @@
         }
         case 'hit_ground': {
           spawnSnowBurst(ev.x, ev.y, ev.z, 7, 3.2, false);
-          SoundFX.playSnowBreak(true);
+          if (softImpactsPlayed < 2) SoundFX.playSnowBreak(true);
+          softImpactsPlayed++;
           break;
         }
         case 'hit_obstacle': {
           spawnSnowBurst(ev.x, ev.y, ev.z, 10, 3.8, false);
-          SoundFX.playSnowBreak(false);
+          if (softImpactsPlayed < 2) SoundFX.playSnowBreak(false);
+          softImpactsPlayed++;
           break;
         }
         case 'snowman_break': {
@@ -2299,7 +2003,7 @@
           }
           spawnSnowBurst(ev.x, ev.y + 0.9, ev.z, 22, 5.5, false);
           spawnSnowBurst(ev.x, ev.y + 1.1, ev.z, 10, 4.2, true);
-          SoundFX.playHeavyCollapse();
+          SoundFX.playCharacterKo();
           triggerCameraShake(0.32, 0.28);
           if (ev.team === 'ally') {
             triggerAllyHitFeedback(true);
@@ -2315,7 +2019,7 @@
           zoomControls.hidden = true;
           cancelActiveInput();
           SoundFX.bgmRunning = false;
-          SoundFX.stopBgmLoop();
+          SoundFX.stopBgmLoop(0.06);
           const summary = ev;
           if (summary.result === 'victory') {
             startVictoryCeremony(summary);
@@ -2378,8 +2082,16 @@
 
       if (isKo) {
         const fall = 1 - (1-ch.koProgress)**3;
-        v.bodyPivot.rotation.x = -Math.PI * 0.48 * fall;
-        v.bodyPivot.position.y = 0.22 * fall;
+        const sitStart = CONFIG.KO_FALL_DURATION + CONFIG.KO_SIT_DELAY;
+        const sitT = Math.max(0, Math.min(1, ((ch.koElapsed || 0) - sitStart) / CONFIG.KO_SIT_TRANSITION));
+        const sit = sitT * sitT * (3 - 2 * sitT);
+        // 잠깐 넘어져 있다가 2초 후 무리 없이 제자리에 앉아 쉬는 자세로 전환한다.
+        v.bodyPivot.rotation.x = (-Math.PI * 0.48 * fall) * (1 - sit) - 0.08 * sit;
+        v.bodyPivot.position.y = (0.22 * fall) * (1 - sit) - 0.03 * sit;
+        v.leftLeg.rotation.x = -0.58 * sit;
+        v.rightLeg.rotation.x = -0.58 * sit;
+        v.leftArmPivot.rotation.x = -1.05 * sit;
+        v.rightArmPivot.rotation.x = -1.05 * sit;
       } else if (isCelebrating) {
         // 승리 세러머니 점프 & 만세
         const phase = nowSec * 8.5 + v.charIndex * 1.1;
@@ -2406,7 +2118,7 @@
 
         // 차징(투구 준비) 애니메이션
         if (isCharging) {
-          const ratio = Math.max(0, Math.min(1, ch.chargeRatio != null ? ch.chargeRatio : 0));
+          const ratio = Math.max(0, Math.min(1, ch.charge != null ? ch.charge : 0));
           v.rightArmPivot.rotation.x = -1.65 - ratio * 0.95;
           v.leftArmPivot.rotation.x = -0.55 - ratio * 0.25;
           v.bodyPivot.rotation.x = -0.08 - ratio * 0.14;
