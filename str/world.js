@@ -31,6 +31,23 @@ class QuarterWorld {
   this.nextDust=0;
   this.lamp=new T.PointLight(0xffa34e,0,4);this.scene.add(this.lamp);
  }
+ // STR8 first-corner warm-up: Three.js compiles each material's shader
+ // program lazily on its first visible draw, so scenery that first enters
+ // the frustum at the opening corner (apartments, stone wall, villas,
+ // labels, rival cars) used to compile mid-race and hitch the frame.
+ // Compile every program up front from viewpoints along the first third
+ // of the lap, and pre-build the skid/dust/impact effect meshes so the
+ // first contacts do not allocate meshes mid-race either. render()
+ // repositions the camera every frame, so no camera state is restored.
+ warmup(){const t=this.track;
+  try{const cam=this.camera;
+   for(const f of [0,.06,.12,.2,.3]){const p=t.at(f*t.length),a=t.at(Math.min(t.length,f*t.length+6));
+    cam.position.set(p.x,landHeight(p.x,p.z)+3.2,p.z);cam.lookAt(a.x,a.h+1,a.z);
+    this.renderer.compile(this.scene,cam);}
+  }catch(e){console.warn(e);}
+  for(const [list,max,geo,col] of [[this.traces,Config.mobileQuality.skids,this.boxGeo,0x424441],[this.clouds,Config.mobileQuality.dust,this.ball,0xcbbaa4]])while(list.length<max){const fx=this.effect(list,max,geo,col,0,-50,0,.1,.02,.1,0,0);fx.mesh.visible=false;}
+  const pool=this.impacts||(this.impacts=[]);while(pool.length<32){const fx=this.effect(pool,32,this.plain,0xffdc70,0,-50,0,.05,.05,.05,0,0);fx.mesh.visible=false;}
+ }
  makeShapes(){const T=THREE;
   this.boxGeo=new T.BoxGeometry(1,1,1,3,3,3);const v=this.boxGeo.attributes.position;
   for(let i=0;i<v.count;i++){const p=new T.Vector3().fromBufferAttribute(v,i),q=p.clone().clampScalar(-.34,.34);p.sub(q).normalize().multiplyScalar(.16).add(q);v.setXYZ(i,p.x,p.y,p.z);}this.boxGeo.computeVertexNormals();
