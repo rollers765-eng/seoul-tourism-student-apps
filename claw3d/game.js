@@ -58,51 +58,59 @@
      ════════════════════════════════════════════ */
   const DOLLS = [
     {
-      id: 'chef', name: '요리사',
+      id: 'chef', name: '요리사', species: 'bunny', pose: 'flopRight',
       job: '재료를 다듬고 불을 다뤄 손님에게 맛있는 한 접시를 내는 사람이에요.',
-      outfit: '#fdf8ec', apron: '#ffffff', trim: '#c23a2b', hair: '#5b3a2b',
+      fur: '#f2dfc6', belly: '#fff4e4', earInner: '#e6a6a1', nose: '#c9787a',
+      outfit: '#fffaf0', apron: '#f6e8d2', trim: '#c23a2b',
       hat: 'toque', hatColor: '#fffdf7', prop: 'pan',
     },
     {
-      id: 'baker', name: '제빵사',
+      id: 'baker', name: '제빵사', species: 'bear', pose: 'sit',
       job: '반죽을 치대고 구워 매일 아침 갓 나온 빵을 만드는 사람이에요.',
-      outfit: '#f8eed7', apron: '#d9a95c', trim: '#a9743c', hair: '#7a4a2c',
+      fur: '#d89b69', belly: '#fff0d5', earInner: '#a96c4d', nose: '#69463b',
+      outfit: '#f8eed7', apron: '#d9a95c', trim: '#a9743c',
       hat: 'baker', hatColor: '#f4e4c4', prop: 'baguette',
     },
     {
-      id: 'pastry', name: '파티시에',
+      id: 'pastry', name: '파티시에', species: 'cat', pose: 'tummy',
       job: '케이크와 디저트를 만들어 기념일을 달콤하게 만드는 사람이에요.',
-      outfit: '#fdeef3', apron: '#ef93ab', trim: '#d9738f', hair: '#4b2f28',
+      fur: '#f2a392', belly: '#fff0e8', earInner: '#f0b5c1', nose: '#c8787d',
+      outfit: '#fdeef3', apron: '#ef93ab', trim: '#d9738f',
       hat: 'toque', hatColor: '#f7adc0', prop: 'cake',
     },
     {
-      id: 'hotelier', name: '호텔리어',
+      id: 'hotelier', name: '호텔리어', species: 'penguin', pose: 'flopLeft',
       job: '호텔 로비에서 손님을 맞고 머무는 동안 필요한 일을 챙기는 사람이에요.',
-      outfit: '#2f4468', apron: '#3a5484', trim: '#e6c06a', hair: '#2f241f',
+      fur: '#536c83', belly: '#fff2d9', earInner: '#a9c5cf', nose: '#e8aa55',
+      outfit: '#2f4468', apron: '#3a5484', trim: '#e6c06a',
       hat: 'cap', hatColor: '#2b3f61', prop: 'bell',
     },
     {
-      id: 'crewMint', name: '승무원 · 민트',
+      id: 'crewMint', name: '승무원 · 민트', species: 'puppy', pose: 'cuddle',
       job: '비행기 안에서 손님의 안전과 편안한 여행을 책임지는 사람이에요.',
-      outfit: '#f4fbf8', apron: '#7fd8c2', trim: '#4fbfa6', hair: '#4b2f26',
+      fur: '#9acdbb', belly: '#fff4e3', earInner: '#6f9f8d', nose: '#654a45',
+      outfit: '#f4fbf8', apron: '#7fd8c2', trim: '#4fbfa6',
       hat: 'pillbox', hatColor: '#7fd8c2', prop: 'wings',
     },
     {
-      id: 'crewWine', name: '승무원 · 버건디',
+      id: 'crewWine', name: '승무원 · 버건디', species: 'fox', pose: 'tummy',
       job: '장거리 노선에서 손님의 식사와 휴식을 세심하게 챙기는 사람이에요.',
-      outfit: '#fbf5f1', apron: '#8e3b4c', trim: '#7a3040', hair: '#2f211d',
+      fur: '#db896f', belly: '#fff0dc', earInner: '#b75f55', nose: '#74443e',
+      outfit: '#fbf5f1', apron: '#8e3b4c', trim: '#7a3040',
       hat: 'pillbox', hatColor: '#8e3b4c', prop: 'wings',
     },
     {
-      id: 'bartender', name: '바텐더',
+      id: 'bartender', name: '바텐더', species: 'bear', pose: 'snooze',
       job: '무알코올 칵테일을 섞으며 손님의 이야기를 들어 주는 사람이에요.',
-      outfit: '#f2ece0', apron: '#2c2a30', trim: '#c9a24a', hair: '#241d1a',
+      fur: '#927463', belly: '#f6e4cf', earInner: '#6e5145', nose: '#513b34',
+      outfit: '#f2ece0', apron: '#2c2a30', trim: '#c9a24a',
       hat: 'none', hatColor: '#241d1a', prop: 'shaker',
     },
     {
-      id: 'dealer', name: '카지노 딜러',
+      id: 'dealer', name: '카지노 딜러', species: 'raccoon', pose: 'loaf',
       job: '게임 규칙을 정확히 진행하며 손님이 즐겁게 머물도록 돕는 사람이에요.',
-      outfit: '#f1e9da', apron: '#232a29', trim: '#c9a24a', hair: '#241d1a',
+      fur: '#858995', belly: '#f5eadd', earInner: '#666a73', nose: '#49464b',
+      outfit: '#f1e9da', apron: '#232a29', trim: '#c9a24a',
       hat: 'visor', hatColor: '#1f2a27', prop: 'cards',
     },
   ];
@@ -312,6 +320,47 @@
     return m;
   }
 
+  let fabricTex = null;
+  const plushMaterialCache = new Map();
+  function plushMaterial(color) {
+    if (plushMaterialCache.has(color)) return plushMaterialCache.get(color);
+    if (!fabricTex) {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      const rnd = mulberry32(0x5eedc10);
+      const image = ctx.createImageData(128, 128);
+      for (let i = 0; i < image.data.length; i += 4) {
+        const grain = Math.floor(244 + rnd() * 12);
+        image.data[i] = grain;
+        image.data[i + 1] = grain;
+        image.data[i + 2] = grain;
+        image.data[i + 3] = 255;
+      }
+      ctx.putImageData(image, 0, 0);
+      ctx.globalAlpha = 0.12;
+      for (let i = 0; i < 430; i++) {
+        const x = rnd() * 128, y = rnd() * 128;
+        ctx.strokeStyle = i % 2 ? '#8f8075' : '#ffffff';
+        ctx.lineWidth = 0.45 + rnd() * 0.45;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + 0.8 + rnd() * 2.2, y - 0.4 + rnd() * 0.8);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      fabricTex = new THREE.CanvasTexture(canvas);
+      fabricTex.colorSpace = THREE.SRGBColorSpace;
+      fabricTex.wrapS = fabricTex.wrapT = THREE.RepeatWrapping;
+      fabricTex.repeat.set(1.5, 1.5);
+    }
+    const material = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(color), map: fabricTex, roughness: 1, metalness: 0,
+    });
+    plushMaterialCache.set(color, material);
+    return material;
+  }
+
   const GEO = {};
   function initGeo() {
     GEO.sphere = new THREE.SphereGeometry(1, 20, 14);
@@ -330,7 +379,7 @@
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-      const n = 1 + 0.024 * Math.sin(x * 11.3) * Math.cos(y * 9.1) + 0.014 * Math.sin(z * 13.7 + y * 7.3);
+      const n = 1 + 0.009 * Math.sin(x * 11.3) * Math.cos(y * 9.1) + 0.006 * Math.sin(z * 13.7 + y * 7.3);
       p.setXYZ(i, x * n, y * n, z * n);
     }
     g.computeVertexNormals();
@@ -1036,102 +1085,115 @@
   /* ════════════════════════════════════════════
      10. 인형 만들기
      ════════════════════════════════════════════ */
-  const SKIN = '#f8ddc2';
-  const SKIN2 = '#f2cdae';
-  const EYE = '#3b2a24';
-  const CHEEK = '#efa49c';
-  const MOUTH = '#8a4b38';
-
   function buildDoll(def) {
     const g = new THREE.Group();
-    const outfit = def.outfit;
+    const soft = (color, pos, scale, rot = [0, 0, 0], shadow = true) => {
+      const mesh = new THREE.Mesh(GEO.plush, plushMaterial(color));
+      mesh.position.set(pos[0], pos[1], pos[2]);
+      mesh.scale.set(scale[0], scale[1], scale[2]);
+      mesh.rotation.set(rot[0], rot[1], rot[2]);
+      mesh.castShadow = shadow;
+      mesh.receiveShadow = false;
+      g.add(mesh);
+      return mesh;
+    };
     const trim = def.trim;
+    const fur = def.fur;
+    const cream = def.belly;
 
-    // 다리 / 신발
+    // A low, bean-shaped body, oversized soft head and four stubby paws.
+    soft(fur, [0, 0.155, -0.005], [0.158, 0.128, 0.142]);
+    soft(cream, [0, 0.151, 0.119], [0.101, 0.078, 0.035], [0, 0, 0], false);
     [-1, 1].forEach((s) => {
-      addPart(g, GEO.sphere, '#5c4634', [s * 0.052, 0.036, 0.006], [0.05, 0.042, 0.055], [0, 0, 0], { shadow: true });
+      soft(fur, [s * 0.13, 0.17, 0.036], [0.059, 0.075, 0.062], [0, 0, -s * 0.34]);
+      soft(fur, [s * 0.145, 0.103, 0.09], [0.045, 0.041, 0.043]);
+      soft('#f3b6ab', [s * 0.145, 0.101, 0.129], [0.019, 0.014, 0.008], [0, 0, 0], false);
+      soft(fur, [s * 0.071, 0.055, 0.045], [0.066, 0.048, 0.067]);
+      soft('#f4b8aa', [s * 0.071, 0.05, 0.099], [0.024, 0.014, 0.008], [0, 0, 0], false);
     });
-    // 몸통
-    addPart(g, GEO.plush, outfit, [0, 0.168, 0], [0.137, 0.152, 0.123]);
-    // 앞치마 / 조끼 패널
-    addPart(g, GEO.sphere, def.apron, [0, 0.168, 0.02], [0.118, 0.135, 0.115], [0.06, 0, 0], { shadow: false });
-    // 머리
-    addPart(g, GEO.plush, SKIN, [0, 0.352, 0], [0.12, 0.12, 0.114]);
-    // 귀
-    [-1, 1].forEach((s) => addPart(g, GEO.small, SKIN2, [s * 0.108, 0.36, 0.008], [0.031, 0.034, 0.022]));
-    // 팔
-    [-1, 1].forEach((s) => {
-      addPart(g, GEO.sphere, outfit, [s * 0.133, 0.2, 0.008], [0.047, 0.078, 0.047], [0, 0, s * 0.26]);
-      addPart(g, GEO.small, SKIN, [s * 0.147, 0.146, 0.02], [0.031, 0.031, 0.031]);
-    });
-    // 머리카락 (덮개)
-    addPart(g, GEO.hair, def.hair, [0, 0.362, -0.032], [0.123, 0.121, 0.125], [0.08, 0, 0]);
-    // 얼굴
-    [-1, 1].forEach((s) => {
-      addPart(g, GEO.small, EYE, [s * 0.043, 0.357, 0.105], [0.017, 0.019, 0.012], [0, 0, 0], { shadow: false });
-      addPart(g, GEO.small, '#ffffff', [s * 0.048, 0.364, 0.115], [0.0055, 0.0055, 0.004], [0, 0, 0], { shadow: false });
-      addPart(g, GEO.small, CHEEK, [s * 0.073, 0.329, 0.098], [0.023, 0.017, 0.011], [0, 0, 0], { shadow: false, mat: { roughness: 1 } });
-    });
-    addPart(g, GEO.torusArc, MOUTH, [0, 0.322, 0.112], [0.016, 0.016, 0.016], [0, 0, Math.PI], { shadow: false });
-    // 목 칼라
-    const collar = addPart(g, GEO.torus, trim, [0, 0.286, 0], [0.052, 0.052, 0.052], [Math.PI / 2, 0, 0], { shadow: false });
-    collar.scale.z = 0.03;
-    // 단추
-    addPart(g, GEO.small, def.trim, [0, 0.205, 0.121], [0.008, 0.008, 0.006], [0, 0, 0], { shadow: false });
-    addPart(g, GEO.small, def.trim, [0, 0.168, 0.126], [0.008, 0.008, 0.006], [0, 0, 0], { shadow: false });
-    // 이름표
-    addPart(g, GEO.box, '#fff8e6', [0.062, 0.222, 0.118], [0.048, 0.028, 0.008], [0, 0, 0], { shadow: false });
-    addPart(g, GEO.box, def.trim, [0.062, 0.222, 0.123], [0.036, 0.008, 0.004], [0, 0, 0], { shadow: false });
 
-    // 머리 장식
+    // Little tails make the silhouettes read as stuffed animals from the side.
+    if (def.species === 'fox') {
+      soft(fur, [0.015, 0.105, -0.16], [0.072, 0.062, 0.105], [0.18, 0, -0.24]);
+      soft('#fff1da', [0.023, 0.105, -0.235], [0.052, 0.047, 0.042]);
+    } else if (def.species === 'bunny') {
+      soft('#fff4e4', [0, 0.093, -0.15], [0.051, 0.051, 0.047]);
+    } else {
+      soft(def.species === 'raccoon' ? '#d7d1c5' : fur, [0, 0.11, -0.15], [0.047, 0.047, 0.052]);
+    }
+
+    // Head and a pale muzzle: no skin, hair, sharp human nose or realistic face.
+    soft(fur, [0, 0.315, 0.036], [0.148, 0.132, 0.132]);
+    if (def.species === 'penguin') {
+      soft('#fff3d9', [0, 0.311, 0.151], [0.092, 0.078, 0.027], [0, 0, 0], false);
+    } else if (def.species === 'raccoon') {
+      [-1, 1].forEach((s) => soft('#5b5d66', [s * 0.049, 0.336, 0.164], [0.041, 0.029, 0.016], [0, 0, s * 0.16], false));
+    }
+    if (def.species !== 'penguin') {
+      [-1, 1].forEach((s) => soft(cream, [s * 0.027, 0.286, 0.169], [0.036, 0.028, 0.022], [0, 0, s * 0.1], false));
+    }
+    [-1, 1].forEach((s) => {
+      const eyeZ = def.species === 'penguin' ? 0.183 : 0.18;
+      soft('#efa4a0', [s * 0.084, 0.292, 0.164], [0.021, 0.013, 0.008], [0, 0, s * 0.12], false);
+      addPart(g, GEO.small, '#332b2a', [s * 0.048, 0.337, eyeZ], [0.0135, 0.017, 0.010], [0, 0, 0], { shadow: false, mat: { roughness: 0.24 } });
+      addPart(g, GEO.small, '#fffaf0', [s * 0.052, 0.344, eyeZ + 0.008], [0.0045, 0.005, 0.003], [0, 0, 0], { shadow: false, mat: { roughness: 0.2 } });
+    });
+    if (def.species === 'penguin') {
+      addPart(g, GEO.cone, def.nose, [0, 0.292, 0.191], [0.018, 0.022, 0.016], [Math.PI / 2, 0, 0], { shadow: false });
+    } else {
+      addPart(g, GEO.small, def.nose, [0, 0.298, 0.194], [0.012, 0.009, 0.008], [0, 0, 0], { shadow: false, mat: { roughness: 0.65 } });
+    }
+    addPart(g, GEO.torusArc, '#8b5b56', [0, 0.274, 0.191], [0.013, 0.012, 0.006], [0, 0, Math.PI], { shadow: false });
+
+    // Rounded ears with a soft inset; species-specific shapes stay easy to read.
+    const ears = {
+      bunny: { y: 0.423, outer: [0.043, 0.096, 0.034], inner: [0.021, 0.068, 0.009], x: 0.096, tilt: 0.12 },
+      bear: { y: 0.416, outer: [0.052, 0.054, 0.038], inner: [0.026, 0.029, 0.009], x: 0.105, tilt: 0.02 },
+      cat: { y: 0.419, outer: [0.045, 0.072, 0.034], inner: [0.023, 0.043, 0.009], x: 0.098, tilt: 0.2 },
+      fox: { y: 0.423, outer: [0.043, 0.077, 0.034], inner: [0.021, 0.046, 0.009], x: 0.098, tilt: 0.16 },
+      puppy: { y: 0.342, outer: [0.045, 0.078, 0.038], inner: [0.022, 0.047, 0.009], x: 0.124, tilt: 0.62 },
+      raccoon: { y: 0.416, outer: [0.046, 0.05, 0.036], inner: [0.021, 0.025, 0.009], x: 0.105, tilt: 0.03 },
+      penguin: { y: 0.382, outer: [0.035, 0.046, 0.035], inner: [0.018, 0.026, 0.008], x: 0.137, tilt: 0.05 },
+    }[def.species];
+    [-1, 1].forEach((s) => {
+      soft(fur, [s * ears.x, ears.y, 0.006], ears.outer, [0, 0, -s * ears.tilt]);
+      if (def.species !== 'penguin') {
+        soft(def.earInner, [s * ears.x, ears.y, 0.039], ears.inner, [0, 0, -s * ears.tilt], false);
+      }
+    });
+
+    // Soft career bib and bow, then a tiny prop rather than a rigid full-size outfit.
+    soft(def.apron, [0, 0.125, 0.153], [0.073, 0.052, 0.019], [0, 0, 0], false);
+    [-1, 1].forEach((s) => {
+      soft(trim, [s * 0.021, 0.218, 0.148], [0.026, 0.017, 0.015], [0, 0, s * 0.35], false);
+    });
+    soft(trim, [0, 0.218, 0.16], [0.014, 0.014, 0.013], [0, 0, 0], false);
+    addPart(g, GEO.small, trim, [0, 0.133, 0.174], [0.007, 0.007, 0.004], [0, 0, 0], { shadow: false });
+
+    // Plush-sized versions of each tiny job accessory.
     if (def.hat === 'toque') {
-      const big = def.id === 'chef';
-      const hh = big ? 0.15 : 0.125;
-      addPart(g, GEO.cyl, def.hatColor, [0, 0.49 + (big ? 0.01 : 0), 0], [0.072, hh, 0.072], [0, 0, 0], { mat: { roughness: 0.95 } });
-      addPart(g, GEO.sphere, def.hatColor, [0, 0.49 + hh / 2 + 0.012, 0], [0.084, 0.058, 0.084], [0, 0, 0], { mat: { roughness: 0.95 } });
-      addPart(g, GEO.cyl, trim, [0, 0.462, 0], [0.076, 0.022, 0.076], [0, 0, 0], { shadow: false });
+      soft(def.hatColor, [0, 0.438, 0.025], [0.073, 0.039, 0.066]);
+      soft(def.hatColor, [0, 0.452, 0.025], [0.047, 0.034, 0.047]);
+      soft(trim, [0, 0.413, 0.03], [0.078, 0.012, 0.069], [0, 0, 0], false);
     } else if (def.hat === 'baker') {
-      addPart(g, GEO.sphere, def.hatColor, [0, 0.455, 0], [0.118, 0.055, 0.118], [0, 0, 0], { mat: { roughness: 1 } });
-      addPart(g, GEO.cyl, def.hatColor, [0, 0.44, 0], [0.104, 0.03, 0.104], [0, 0, 0], { mat: { roughness: 1 } });
-      // 밀 이삭
-      addPart(g, GEO.box, '#e0b357', [0.075, 0.49, 0.03], [0.012, 0.09, 0.012], [0, 0, 0.35]);
-      [0.46, 0.49, 0.52].forEach((y, i) => addPart(g, GEO.sphere, '#f0c874', [0.085 + i * 0.008, y, 0.035], [0.014, 0.018, 0.012], [0, 0, 0.35]));
-    } else if (def.hat === 'cap') {
-      addPart(g, GEO.cyl, def.hatColor, [0, 0.462, 0], [0.088, 0.062, 0.088], [0, 0, 0], { mat: { roughness: 0.8 } });
-      addPart(g, GEO.torus, trim, [0, 0.442, 0], [0.086, 0.086, 0.086], [Math.PI / 2, 0, 0], { shadow: false });
-      addPart(g, GEO.box, def.hatColor, [0, 0.432, 0.062], [0.17, 0.016, 0.07], [0.06, 0, 0], { mat: { roughness: 0.85 } });
-      addPart(g, GEO.small, trim, [0, 0.472, 0.082], [0.016, 0.014, 0.008], [0, 0, 0], { shadow: false, mat: { roughness: 0.4, metalness: 0.5 } });
+      [-1, 0, 1].forEach((s) => soft(def.hatColor, [s * 0.039, 0.439 + (s === 0 ? 0.012 : 0), 0.022], [0.045, 0.039, 0.05]));
+    } else if (def.hat === 'cap' || def.hat === 'visor') {
+      soft(def.hatColor, [0, 0.432, 0.019], [0.085, 0.031, 0.073]);
+      soft(def.hatColor, [0, 0.422, 0.071], [0.089, 0.012, 0.04], [0.08, 0, 0], false);
+      soft(trim, [0, 0.417, 0.021], [0.08, 0.008, 0.063], [0, 0, 0], false);
     } else if (def.hat === 'pillbox') {
-      addPart(g, GEO.cyl12, def.hatColor, [0, 0.468, 0.004], [0.079, 0.056, 0.079], [0, 0, 0], { mat: { roughness: 0.95 } });
-      addPart(g, GEO.torus, '#f4b23c', [0, 0.445, 0.004], [0.078, 0.078, 0.078], [Math.PI / 2, 0, 0], { shadow: false, mat: { roughness: 0.4, metalness: 0.4 } });
-      // 스카프
-      addPart(g, GEO.torus, def.trim, [0, 0.284, 0.006], [0.062, 0.062, 0.062], [Math.PI / 2, 0, 0], { shadow: false });
-      addPart(g, GEO.box, def.trim, [0.03, 0.245, 0.078], [0.035, 0.06, 0.02], [0.2, 0, 0.3], { shadow: false });
-    } else if (def.hat === 'visor') {
-      addPart(g, GEO.cyl12, def.hatColor, [0, 0.455, -0.004], [0.09, 0.045, 0.09], [0, 0, 0], { mat: { roughness: 0.75 } });
-      addPart(g, GEO.box, def.hatColor, [0, 0.432, 0.062], [0.165, 0.016, 0.075], [0.05, 0, 0], { mat: { roughness: 0.75 } });
-      addPart(g, GEO.torus, '#f4b23c', [0, 0.436, 0], [0.086, 0.086, 0.086], [Math.PI / 2, 0, 0], { shadow: false, mat: { roughness: 0.4, metalness: 0.4 } });
+      soft(def.hatColor, [0, 0.437, 0.025], [0.075, 0.029, 0.066]);
+      soft('#f4b23c', [0, 0.418, 0.045], [0.069, 0.008, 0.009], [0, 0, 0], false);
     }
 
-    // 넥타이 / 보타이
-    if (def.id === 'bartender' || def.id === 'dealer') {
-      const bowColor = def.id === 'dealer' ? '#a3282f' : '#1d1b20';
-      [-1, 1].forEach((s) => {
-        addPart(g, GEO.cone, bowColor, [s * 0.024, 0.258, 0.117], [0.026, 0.03, 0.012], [Math.PI / 2, 0, s * Math.PI / 2], { shadow: false });
-      });
-      addPart(g, GEO.small, bowColor, [0, 0.258, 0.122], [0.012, 0.014, 0.012], [0, 0, 0], { shadow: false });
-    } else if (def.id === 'hotelier') {
-      addPart(g, GEO.box, '#f4b23c', [0, 0.295, 0.115], [0.014, 0.06, 0.008], [0, 0, 0], { shadow: false, mat: { roughness: 0.4, metalness: 0.4 } });
-    }
-
-    // 직업 소품
     const prop = new THREE.Group();
-    prop.position.set(0.015, 0.255, 0.03);
-    prop.scale.setScalar(1.22);
+    prop.position.set(0.11, 0.14, 0.105);
+    prop.scale.setScalar(0.68);
     g.add(prop);
     buildProp(prop, def);
 
     g.userData.def = def;
+    g.userData.species = def.species;
     return g;
   }
 
@@ -1184,62 +1246,59 @@
   function layoutDolls() {
     clearDolls();
     const rnd = mulberry32((Date.now() ^ 0x5f3759df) >>> 0);
-    const area = { minX: -0.9, maxX: 0.9, minZ: -0.58, maxZ: 0.58 };
-
     const order = [
       'chef', 'baker', 'pastry', 'hotelier', 'crewMint', 'crewWine', 'bartender', 'dealer',
       'baker', 'crewMint', 'hotelier', 'pastry', 'dealer', 'chef',
     ];
-
-    const spots = [];
-    // 1) 배출구 근처의 노리기 쉬운 인형
-    spots.push({ x: CFG.easySpot.x, z: CFG.easySpot.z, easy: true });
-
-    // 2) 나머지 — 겹치지 않게
-    let tries = 0;
-    while (spots.length < order.length && tries < 1200) {
-      tries++;
-      const minGap = tries < 700 ? 0.288 : 0.25;
-      const x = lerp(area.minX, area.maxX, rnd());
-      const z = lerp(area.minZ, area.maxZ, rnd());
-      if (Math.hypot(x - CFG.chute.x, z - CFG.chute.z) < 0.44) continue;
-      let ok = true;
-      for (const s of spots) {
-        if (Math.hypot(x - s.x, z - s.z) < minGap) { ok = false; break; }
-      }
-      if (!ok) continue;
-      spots.push({ x, z });
-    }
+    const spots = [
+      { x: CFG.easySpot.x, z: CFG.easySpot.z, easy: true },
+      ...[-0.74, -0.37, 0, 0.37, 0.74].map((x) => ({ x, z: -0.40 })),
+      ...[-0.58, -0.18, 0.22, 0.62].map((x) => ({ x, z: 0.11 })),
+      ...[-0.55, -0.18, 0.18, 0.55].map((x, i) => ({ x, z: -0.15 + (i % 2 ? 0.025 : -0.025), lift: 0.14 + (i % 2) * 0.025 })),
+    ];
+    const poseAngles = {
+      sit: [0.12, 0, 0.04], flopLeft: [0.08, 0, 0.98], flopRight: [0.06, 0, -0.92],
+      tummy: [0.78, 0, 0.08], cuddle: [0.22, 0, 0.55], snooze: [0.22, 0, -1.12],
+      loaf: [0.38, 0, 0.16],
+    };
 
     order.forEach((id, i) => {
       const def = DOLL_BY_ID[id];
-      const spot = spots[i] || { x: lerp(area.minX, area.maxX, rnd()), z: lerp(area.minZ, area.maxZ, rnd()) };
+      const base = spots[i] || { x: 0, z: 0 };
+      const spot = {
+        ...base,
+        x: base.x + (base.easy ? 0 : (rnd() - 0.5) * 0.035),
+        z: base.z + (base.easy ? 0 : (rnd() - 0.5) * 0.035),
+      };
       const group = buildDoll(def);
       group.scale.setScalar(1.16);
-      group.position.set(spot.x, CFG.floorY, spot.z);
-      const tiltX = (rnd() - 0.5) * 0.16;
-      const tiltZ = (rnd() - 0.5) * 0.22;
-      group.rotation.set(tiltX, (rnd() - 0.5) * 1.1, tiltZ);
+      const pose = poseAngles[def.pose] || poseAngles.sit;
+      group.rotation.set(pose[0] + (rnd() - 0.5) * 0.08, (rnd() - 0.5) * 0.82, pose[2] + (rnd() - 0.5) * 0.1);
+      group.position.set(spot.x, 0, spot.z);
       group.userData.baseRot = group.rotation.y;
       dollRoot.add(group);
 
       machine.updateMatrixWorld(true);
+      let box = new THREE.Box3().setFromObject(group);
+      group.position.y += CFG.floorY + (spot.lift || 0) - box.min.y;
+      machine.updateMatrixWorld(true);
+      box = new THREE.Box3().setFromObject(group);
+      const center = box.getCenter(new THREE.Vector3());
+      const shadowY = CFG.floorY + (spot.lift || 0) + 0.006;
       const shadow = new THREE.Mesh(
         new THREE.PlaneGeometry(0.56, 0.56),
-        new THREE.MeshBasicMaterial({ map: contactTexture(), transparent: true, depthWrite: false, opacity: 0.9 })
+        new THREE.MeshBasicMaterial({ map: contactTexture(), transparent: true, depthWrite: false, opacity: spot.lift ? 0.52 : 0.82 })
       );
       shadow.rotation.x = -Math.PI / 2;
-      shadow.position.set(spot.x, CFG.floorY + 0.006, spot.z);
+      shadow.position.set(spot.x, shadowY, spot.z);
       shadow.renderOrder = 3;
       dollRoot.add(shadow);
 
-      const box = new THREE.Box3().setFromObject(group);
-      const center = box.getCenter(new THREE.Vector3());
       const d = {
         def, group,
         centerLocal: new THREE.Vector3(center.x - group.position.x, center.y - group.position.y, center.z - group.position.z),
         centerY: center.y,
-        tilt: Math.max(Math.abs(tiltX), Math.abs(tiltZ)),
+        tilt: Math.min(0.32, Math.max(Math.abs(group.rotation.x), Math.abs(group.rotation.z)) * 0.24),
         exposure: 1,
         caught: false,
         grabbed: false,
