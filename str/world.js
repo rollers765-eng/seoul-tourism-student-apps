@@ -17,7 +17,7 @@ class QuarterWorld {
   this.renderer.setPixelRatio(Math.min(devicePixelRatio,Config.mobileQuality.pixelRatio));this.scene=new T.Scene();this.scene.background=new T.Color(track.night?0xaaa9ba:0xf1e5c9);
   this.camera=new T.PerspectiveCamera(40,1,.1,150);this.focus=new T.Vector3();this.first=true;this.waveArms=[];this.labels=[];this.cache=new Map();this.geos=new Set();this.factor=1;this.slow=0;this.textures=[];this.batches=new Map();this.tmp=new T.Object3D();
   this.scene.add(new T.HemisphereLight(0xfff5dc,0xa1ab98,2));const light=new T.DirectionalLight(0xffe5bd,1.9);light.position.set(-16,32,14);this.scene.add(light);
-  this.makeShapes();this.ground(track);this.brickBoundary(track);this.makePuddles(track);this.onLand=true;this.landmarkScale=Config.courseScale;this.cone=new T.ConeGeometry(1,1,8);this.gable=new T.CylinderGeometry(1,1,1,3);this.gable.rotateZ(Math.PI/2);this.westSites=this.leftCampusSites(track);this.landmarks(track);this.onLand=false;this.landmarkScale=1;this.rallyScenery(track);this.downhillRoadside(track);
+  this.makeShapes();this.ground(track);this.brickBoundary(track);this.makePuddles(track);this.onLand=true;this.landmarkScale=Config.courseScale;this.cone=new T.ConeGeometry(1,1,8);this.gable=new T.CylinderGeometry(1,1,1,3);this.gable.rotateZ(Math.PI/2);this.westSites=this.leftCampusSites(track);this.landmarks(track);this.onLand=false;this.landmarkScale=1;this.rallyScenery(track);this.downhillRoadside(track);this.outerRoads(track);this.southWalk(track);
   for(const batch of this.batches.values()){const mesh=new T.InstancedMesh(batch.geo,batch.mat,batch.mats.length);batch.mats.forEach((m,i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,batch.colors[i]);});this.scene.add(mesh);}this.batches.clear();
   this.cars=racers.map((r,i)=>this.car(r,i));this.traces=[];this.clouds=[];this.nextMark=0;
   if(track.weather!=='맑음'){
@@ -231,7 +231,7 @@ class QuarterWorld {
    this.building=faith;for(let j=0;j<5;j++)b(0x86584b,-6.5+j*1.80,1.85,-32.9+side*2.13,.21,3.5,.16);
    this.building=dining;b(0xe8be66,0,3.07,-42+side*1.94,7.7,.38,.2);}
   for(let j=0;j<3;j++)b(0xd7ddda,-2+j*1.7,4.03,-42,.9,.64,.82);
-  this.building=null;house(-9.5,21,5,3.6,3,0xa83c2a,0xe6cdb2);this.label('구암관',-9.5,4.6,21);
+  this.building=null;house(-12.5,17.1,5,3.6,3,0xa83c2a,0xe6cdb2);this.label('구암관',-12.5,4.6,17.1);
   house(12.5,34.8,6,4,2.8,0x7d8f69,0xdfe4da);this.label('실습관',12.5,4.4,34.8);
   b(0x878d88,21.5,.75,-6,2.3,1.5,1.9);b(0x5f6a66,21.5,1.62,-6,2.5,.24,2.1);b(0xd8c98a,22.35,.75,-5.05,.18,1.1,.12);hit(21.5,-6,2.5,2.1);this.label('변전실',21.5,2.9,-6);
   this.building=null;b(0x879093,-14.5,.03,17.4,6.4,.15,3.3);for(let i=0;i<6;i++)b(0xf6eaca,-17.1+i,.13,17.4,.065,.03,2.5);this.label('주차장',-14.5,1.6,17.4);for(const gate of t.gates){
@@ -314,7 +314,82 @@ class QuarterWorld {
    if(west){const k=.85+(i%3)*.15;this.put(this.cone,0x709775,x,2*k,z,2*k,4*k,2*k);this.put(this.cone,0x98ae82,x,3*k,z,1.45*k,3*k,1.45*k);}
    else if(i%3===1){house(x,z,3.2,2.5,2,[0xbc7f66,0x819eb4][i%2]);}else s(0x92b681,x,1.4,z,1.2,1.7,1.3);
   }
+    this.building=null;
+    // STR4 (satellite-photo surroundings): east apartment towers, west/south
+    // low-rise villas, east stone retaining wall, pine clusters, cherry trees.
+    // Pure scenery - no hit() colliders; every item was verified statically to
+    // stay outside all three course corridors (see review notes).
+    const apt=(x,z,h)=>{const bh=this.baseHeight;this.baseHeight=this.landHeight(x*1.3,z*1.3);
+      b(0xd8d3c8,x,0,z,7.8,.18,5); b(0xb9c0c9,x,h/2,z,7.8,h,5);
+      for(let f=0;f<3;f++)b(0x8fa3b8,x,.8+f*(h-1.6)/2,z,7.9,.34,5.1);
+      b(0x6d6a63,x,h+.22,z,8.3,.45,5.5); this.baseHeight=bh;};
+    apt(50,-44,17); apt(50,-33,20); apt(50,-22,15); apt(50,27,19); apt(50,38,16);
+    const villa=(x,z,c)=>{const bh=this.baseHeight;this.baseHeight=this.landHeight(x*1.3,z*1.3);
+      b(0xcfc8bb,x,0,z,6,.16,4.4); b(c,x,1.5,z,5.6,3,4);
+      this.put(this.gable,0xb0563f,x,3.3,z,6.2,.55,2.9);
+      b(0x5d5148,x,1.1,z+2.06,1.1,1.5,.14); this.baseHeight=bh;};
+    villa(-54,-18,0xd9cfc0); villa(-55,-6,0xc9d4dc); villa(-53,6,0xe3d7c3);
+    villa(-55,18,0xd6c9bd); villa(-52,28,0xccd6c2);
+    villa(-30,67,0xd9cfc0); villa(-19,69,0xc9d4dc); villa(-8,67,0xe3d7c3);
+    villa(3,69,0xd6c9bd); villa(14,67,0xccd6c2); villa(24,69,0xd9cfc0);
+    const stoneWall=(z0,z1)=>{const n=Math.max(2,Math.round((z1-z0)/2.2));
+      for(let i=0;i<n;i++){const za=z0+(z1-z0)*i/n,zb=z0+(z1-z0)*(i+1)/n,zc=(za+zb)/2;
+        const bh=this.baseHeight;this.baseHeight=this.landHeight(39.5*1.3,zc*1.3);
+        b(i%2?0x8c877c:0x9a958a,39.5,.3,zc,.7,.6,zb-za-.06);
+        b(0xa9a194,39.5,.68,zc,.86,.16,zb-za-.04); this.baseHeight=bh;}};
+    stoneWall(-34,-2); stoneWall(2,17);
+    const pine=(x,z,k)=>{const gy=this.landHeight(x*1.3,z*1.3),bh=this.baseHeight;this.baseHeight=gy;
+      b(0x7a5c43,x,.7*k,z,.26*k,1.4*k,.26*k);
+      this.put(this.cone,0x4e7a4a,x,2.2*k,z,2.2*k,3.2*k,2.2*k);
+      this.put(this.cone,0x5d8a52,x,3.4*k,z,1.5*k,2.4*k,1.5*k);
+      this.baseHeight=bh;};
+    pine(44,-48,1.15); pine(48,-44,1.3); pine(42,-39,1); pine(47,-36,1.2); pine(52,-38,.9);
+    pine(-40,-44,1.1); pine(-39,-37,1.25); pine(-38,-35,.95);
+    const cherry=(x,z,k)=>{const bh=this.baseHeight;this.baseHeight=this.landHeight(x*1.3,z*1.3);
+      b(0x966c57,x,.62*k,z,.2*k,1.24*k,.2*k);
+      s(0xf19dba,x,1.55*k,z,.98*k,.72*k,.9*k); s(0xffc9da,x+.55*k,1.25*k,z+.2*k,.62*k,.5*k,.58*k);
+      s(0xffc9da,x-.5*k,1.3*k,z-.25*k,.55*k,.45*k,.5*k); this.baseHeight=bh;};
+    cherry(-25,61.8,1.05); cherry(-15,61.8,.9); cherry(-5,61.8,1.1); cherry(5,61.8,.95); cherry(15,61.8,1);
+    cherry(-28,-54,1.05); cherry(-40.5,-10,.95); cherry(-40.5,8,1.1);
   this.landmarkScale=1;this.onLand=false;for(let d=1;d<t.length;d+=2.6){const p=t.at(d);if(p.h<2.7||(d>=t.brickStart-1&&d<=t.brickEnd+1))continue;const x=p.x+p.tz*(t.width+3.4),z=p.z-p.tx*(t.width+3.4);if(!this.railClear(t,p,x,z,2.65))continue;b(0x977d64,x,landHeight(x,z)+.33,z,.18,.75,.18);b(0xedc89e,x,landHeight(x,z)+.60,z,.16,.19,2.65,Math.atan2(p.tx,p.tz));}
+ }
+ outerRoads(t){
+  // STR4: roads outside the campus (from the satellite photo). Segmented
+  // surface strips following the terrain, dashed yellow centre lines, and
+  // paver sidewalks flanking the south road. Scenery only, no colliders.
+  const road=(x0,z0,x1,z1,hw)=>{const dx=x1-x0,dz=z1-z0,len=Math.hypot(dx,dz),n=Math.max(2,Math.round(len/7)),ux=dx/len,uz=dz/len,px=-uz,pz=ux;
+   for(let i=0;i<n;i++){const a=i/n,b=(i+1)/n,ax=x0+dx*a,az=z0+dz*a,bx=x0+dx*b,bz=z0+dz*b;
+    const c1=[ax+px*hw,az+pz*hw],c2=[ax-px*hw,az-pz*hw],c3=[bx-px*hw,bz-pz*hw],c4=[bx+px*hw,bz+pz*hw];
+    const H=(c,l)=>this.landHeight(c[0],c[1])+l;
+    this.surface(0x565b60,[[c1[0],H(c1,.045),c1[1]],[c2[0],H(c2,.045),c2[1]],[c3[0],H(c3,.045),c3[1]],[c4[0],H(c4,.045),c4[1]]]);
+    if(i%2===0){const cw=.14,d1=[ax+px*cw,az+pz*cw],d2=[ax-px*cw,az-pz*cw],d3=[bx-px*cw,bz-pz*cw],d4=[bx+px*cw,bz+pz*cw];
+     this.surface(0xe9bd45,[[d1[0],H(d1,.058),d1[1]],[d2[0],H(d2,.058),d2[1]],[d3[0],H(d3,.058),d3[1]],[d4[0],H(d4,.058),d4[1]]]);}}};
+  road(-56,-66,-56,44,2.6);
+  road(56.5,-36,56.5,74,2.6);
+  road(-60,75.4,52,75.4,2.9);
+  const pave=(zc)=>{const n=16;for(let i=0;i<n;i++){const ax=-60+112*i/n,bx=-60+112*(i+1)/n;
+   const ya=(x)=>this.landHeight(x,zc)+.05;
+   this.surface(i%2?0xcbb9a3:0xc4b39f,[[ax,ya(ax),zc-1.1],[ax,ya(ax),zc+1.1],[bx,ya(bx),zc+1.1],[bx,ya(bx),zc-1.1]]);}};
+  pave(71.2); pave(79.6);
+ }
+ southWalk(t){
+  // STR4: paver sidewalk + yellow edge line on the south side of the yard
+  // course's southern straight (main-gate approach). Starts outside the
+  // driving corridor (width+0.90 > width+0.83 car reach), yard course only.
+  if(t.id!=='yard')return;
+  const P=t.path,N=P.length,W=t.width;
+  const seg=(i,a0,a1,c)=>{const p=P[i],q=P[(i+1)%N],tng=q.clone().sub(p).normalize();
+   const sd=new THREE.Vector3(-tng.z,0,tng.x); if(sd.z<0)sd.negate();
+   const A=p.clone().addScaledVector(sd,a0),B=p.clone().addScaledVector(sd,a1),
+         C=q.clone().addScaledVector(sd,a1),D=q.clone().addScaledVector(sd,a0);
+   A.y=this.landHeight(A.x,A.z)+.055; B.y=this.landHeight(B.x,B.z)+.055;
+   C.y=this.landHeight(C.x,C.z)+.055; D.y=this.landHeight(D.x,D.z)+.055;
+   this.surface(c,[A,B,C,D]);};
+  for(let i=0;i<N;i++){const p=P[i],q=P[(i+1)%N],dx=q.x-p.x,dz=q.z-p.z;
+   if(Math.abs(dz)>Math.abs(dx)*.6||Math.abs(dx)<2)continue;
+   if(Math.abs(p.z-P[0].z)>4.5)continue;
+   seg(i,W+.90,W+2.45,i%2?0xcbb9a3:0xc4b39f);
+   seg(i,W+2.45,W+2.72,0xe9bd45);}
  }
  basketballCourt(){
   // A compact half court fits beside the gym without narrowing any of the three courses.
