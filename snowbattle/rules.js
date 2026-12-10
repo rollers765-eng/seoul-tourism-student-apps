@@ -14,6 +14,7 @@
     MAX_HP: 3,
     SNOWMAN_MAX_HP: 3,
     MAX_CHARGE_TIME: 0.68,
+    ALLY_TAP_POWER: 0.54,
     KO_FALL_DURATION: 0.34,
     KO_SIT_DELAY: 2.0,
     KO_SIT_TRANSITION: 0.4,
@@ -667,6 +668,10 @@
       ch.targetZ = clamped.z;
     }
 
+    _allyThrowPower(charge) {
+      return CONFIG.ALLY_TAP_POWER + charge * (1 - CONFIG.ALLY_TAP_POWER);
+    }
+
     releaseAllyDrag() {
       if (!this.selectedAllyId) return false;
       const ch = this.getCharacter(this.selectedAllyId);
@@ -674,7 +679,7 @@
 
       if (!ch || this.phase !== 'playing' || ch.state !== 'charging') return false;
 
-      const chargeAmount = ch.charge;
+      const chargeAmount = this._allyThrowPower(ch.charge);
       this._spawnSnowball(ch, chargeAmount, CONFIG.ALLY_THROW_DIR.x, CONFIG.ALLY_THROW_DIR.z);
       ch.charge = 0;
       ch.fullChargeNotified = false;
@@ -710,7 +715,7 @@
       return computeTrajectory(
         ch.x,
         ch.z,
-        ch.charge,
+        this._allyThrowPower(ch.charge),
         CONFIG.ALLY_THROW_DIR.x,
         CONFIG.ALLY_THROW_DIR.z,
         this.obstacles

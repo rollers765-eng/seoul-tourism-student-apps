@@ -37,7 +37,6 @@
   }
 
   const prefs = readPrefs();
-  const rawAssets = new Map();
   const decodedAssets = new Map();
 
   const SoundFX = {
@@ -53,7 +52,8 @@
     bgmRunning: false,
     currentStage: 1,
     bgmVoice: null,
-    loadPromise: null,
+    failedAssets: new Set(),
+    pendingBgm: null,
     decodePromises: new Map(),
     voices: new Map(),
     lastPlayed: new Map(),
@@ -146,47 +146,42 @@
     unlock() {
       const ctx = this.ensureContext();
       if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
-      this.preload().then(() => this._decodeAssets([`stage-${this.currentStage}`, ...Object.keys(EFFECTS)]));
       return ctx;
     },
 
-    preload() {
-      if (this.loadPromise) return this.loadPromise;
-      const all = [];
-      Object.keys(MUSIC).forEach(stage => all.push([`stage-${stage}`, MUSIC[stage]]));
-      Object.keys(EFFECTS).forEach(name => all.push([name, EFFECTS[name]]));
-      this.loadPromise = Promise.all(all.map(async ([id, path]) => {
-        try {
-          const url = new URL(path, new URL('.', document.baseURI));
-          const response = await fetch(url.href, { cache: 'force-cache' });
-          if (!response.ok) throw new Error(`HTTP ${response.status}`);
-          rawAssets.set(id, await response.arrayBuffer());
-        } catch (error) {
-          console.warn(`[SnowbattleAudio] Could not load ${path}`, error);
-        }
-      }));
-      return this.loadPromise;
+    prepareStage(stage) {
+      if (this.muted) return;
+      // The four small effects and the current stage are prepared during VS.
+      // Future stages are not downloaded until they are actually needed.
+      for (const id of Object.keys(EFFECTS)) this._loadAsset(id);
+      this._loadAsset(`stage-${stage}`);
     },
 
-    _decodeAssets(ids) {
+    _loadAsset(id) {
       const ctx = this.ensureContext();
-      if (!ctx) return Promise.resolve();
-      const requested = ids || [`stage-${this.currentStage}`, ...Object.keys(EFFECTS)];
-      return Promise.all(requested.map(id => {
-        if (decodedAssets.has(id)) return Promise.resolve(decodedAssets.get(id));
-        if (this.decodePromises.has(id)) return this.decodePromises.get(id);
-        const data = rawAssets.get(id);
-        if (!data) return Promise.resolve(null);
-        const task = ctx.decodeAudioData(data.slice(0)).then(buffer => {
+      if (!ctx || this.failedAssets.has(id)) return Promise.resolve(null);
+      if (decodedAssets.has(id)) return Promise.resolve(decodedAssets.get(id));
+      if (this.decodePromises.has(id)) return this.decodePromises.get(id);
+      const path = EFFECTS[id] || MUSIC[Number(id.slice(6))];
+      if (!path) return Promise.resolve(null);
+      const task = (async () => {
+        try {
+          const url = new URL(path, new URL('.', document.baseURI));
+          const response = await fetch(url.href, {cache:'force-cache'});
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
           decodedAssets.set(id, buffer);
           return buffer;
-        }).catch(error => {
-          console.warn(`[SnowbattleAudio] Could not decode ${id}`, error);
+        } catch (error) {
+          this.failedAssets.add(id);
+          console.warn(`[SnowbattleAudio] Could not load ${path}`, error);
           return null;
-        }).finally(() => { this.decodePromises.delete(id); });
-        this.decodePromises.set(id, task);
-        return task;
-      }));
+        } finally {
+          this.decodePromises.delete(id);
+        }
+      })();
+      this.decodePromises.set(id, task);
+      return task;
     },
 
     startBgm(stage = this.currentStage) {
@@ -203,8 +198,11 @@
       const stage = this.currentStage;
       const buffer = decodedAssets.get(`stage-${stage}`);
       if (!buffer) {
-        this.preload().then(() => this._decodeAssets([`stage-${stage}`])).then(() => {
-          if (this.bgmRunning && this.currentStage === stage) this._startBgmWhenReady();
+        if (this.pendingBgm === stage || this.failedAssets.has(`stage-${stage}`)) return;
+        this.pendingBgm = stage;
+        this._loadAsset(`stage-${stage}`).then(result => {
+          if (this.pendingBgm === stage) this.pendingBgm = null;
+          if (result && this.bgmRunning && this.currentStage === stage) this._startBgmWhenReady();
         });
         return;
       }
@@ -255,8 +253,9 @@
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
       const buffer = decodedAssets.get(id);
       if (!buffer) {
-        this.preload().then(() => this._decodeAssets([id])).then(() => {
-          if (decodedAssets.has(id)) this._playEffect(id, options);
+        const requestedAt = performance.now();
+        this._loadAsset(id).then(result => {
+          if (result && performance.now() - requestedAt < 180) this._playEffect(id, options);
         });
         return;
       }
@@ -405,6 +404,5 @@
   };
 
   SoundFX.bindControls();
-  SoundFX.preload();
   global.SnowbattleAudio = SoundFX;
 })(window);

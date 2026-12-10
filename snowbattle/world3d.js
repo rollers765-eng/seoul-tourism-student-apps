@@ -125,7 +125,7 @@
 
   // 단계별 오리지널 배경음악과 효과음, 별도 버스 믹서는 audio.js에서 제공합니다.
   const SoundFX = global.SnowbattleAudio || {
-    bgmRunning: false, unlock() {}, startBgm() {}, stopBgmLoop() {},
+    bgmRunning: false, unlock() {}, prepareStage() {}, startBgm() {}, stopBgmLoop() {},
     playThrow() {}, playSnowBreak() {}, playCharHit() {}, playCharacterKo() {}, playHeavyCollapse() {},
     playFightCue() {}, playVictoryFanfare() {}
   };
@@ -1521,29 +1521,15 @@
   // ---------------------------------------------------------------------------
   const raycaster = new THREE.Raycaster();
   const pointerNDC = new THREE.Vector2();
-  const fallbackPlane = new THREE.Plane(new THREE.Vector3(.036, 1, .036).normalize(), 0);
+  const groundOrigin = getGroundY(0,0);
+  const gradeNormal = new THREE.Vector3(groundOrigin-getGroundY(1,0),1,groundOrigin-getGroundY(0,1)).normalize();
+  const slopePlane = new THREE.Plane().setFromNormalAndCoplanarPoint(gradeNormal,new THREE.Vector3(0,groundOrigin,0));
   const projVec = new THREE.Vector3();
 
   let activePointerId = null;
   let dragOffsetX = 0;
   let dragOffsetZ = 0;
   let hasThrownOnce = false;
-
-  function getGroundPointFromEvent(e) {
-    const rect = renderer.domElement.getBoundingClientRect();
-    pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-    raycaster.setFromCamera(pointerNDC, camera);
-
-    if (groundMesh) {
-      const hits = raycaster.intersectObject(groundMesh, false);
-      if (hits.length > 0) {
-        return hits[0].point;
-      }
-    }
-    const fallbackPoint = new THREE.Vector3();
-    return raycaster.ray.intersectPlane(fallbackPlane, fallbackPoint);
-  }
 
   function pickAllyCharacter(e) {
     const rect = renderer.domElement.getBoundingClientRect();
@@ -1607,13 +1593,12 @@
     const rect = canvasEl.getBoundingClientRect();
     pointerNDC.set((event.clientX-rect.left)/rect.width*2-1, 1-(event.clientY-rect.top)/rect.height*2);
     raycaster.setFromCamera(pointerNDC, camera);
-    return raycaster.ray.intersectPlane(fallbackPlane, new THREE.Vector3());
+    return raycaster.ray.intersectPlane(slopePlane, new THREE.Vector3());
   }
 
   canvasEl.addEventListener('pointerdown', e => {
     if (game.phase !== 'playing' || introActive || e.button !== 0) return;
     e.preventDefault();
-    SoundFX.unlock();
     if (e.pointerType === 'touch') {
       touches.set(e.pointerId, { x:e.clientX, y:e.clientY });
       capture(e.pointerId);
@@ -1630,7 +1615,7 @@
     if (activePointerId !== null) return;
     const picked = pickAllyCharacter(e);
     if (!picked) return;
-    const pt = getGroundPointFromEvent(e);
+    const pt = pointOnGrade(e);
     if (game.beginAllyDrag(picked.id)) {
       activePointerId = e.pointerId;
       capture(e.pointerId);
@@ -1648,7 +1633,7 @@
     }
     if (e.pointerId !== activePointerId || !game.selectedAllyId) return;
     e.preventDefault();
-    const pt = getGroundPointFromEvent(e);
+    const pt = pointOnGrade(e);
     if (pt) game.dragAllyTo(pt.x + dragOffsetX, pt.z + dragOffsetZ);
   }, { passive:false });
 
@@ -1903,6 +1888,7 @@
     initCharacterVisuals();
     updateHUD();
     SoundFX.unlock();
+    SoundFX.prepareStage(game.round);
     introActive = true;
     global.SnowbattleMatchup.play({
       round:game.round, maxRounds:game.maxRounds, teamSize:game.getStageConfig().teamSize,
