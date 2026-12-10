@@ -297,6 +297,114 @@
       *,*::before,*::after{transition:none!important;animation:none!important}
       .sths-card:hover{transform:none}
     }
+
+    /* ===== 정보바 + 배너 (muse-hub-banner) ===== */
+    .sths-infobar{
+      margin:0 0 12px;padding:10px 14px;border:2px solid var(--sths-brown);border-radius:18px;
+      background:linear-gradient(135deg,#fff6d8,#ffeec0);box-shadow:0 4px 0 rgba(91,56,37,.85);
+      color:var(--sths-brown);font-size:13px;font-weight:800;
+    }
+    .sths-infobar-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+    .sths-infobar-row + .sths-infobar-row{margin-top:7px}
+    .sths-clock{font-size:14px;font-weight:950;letter-spacing:-.02em}
+    .sths-clock time{font-variant-numeric:tabular-nums}
+    .sths-pill{
+      display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border:1.5px solid var(--sths-brown);
+      border-radius:999px;background:#fff;color:var(--sths-brown);font-size:12.5px;font-weight:900;
+      box-shadow:0 2px 0 rgba(91,56,37,.7);white-space:nowrap;
+    }
+    button.sths-pill{cursor:pointer;font-family:inherit}
+    button.sths-pill:hover{background:var(--sths-cream)}
+    .sths-pill--meal{background:var(--sths-amber)}
+    .sths-pill .sths-pill-sub{color:#80501f;font-weight:800}
+    .sths-infobar .sths-tomorrow{color:#6b4a2f;font-size:12.5px}
+    .sths-meal-panel,.sths-tt-panel{
+      margin-top:9px;padding:10px 12px;border:1.5px dashed #c99b4a;border-radius:14px;background:rgba(255,253,248,.92);
+      font-size:13px;line-height:1.65;color:var(--sths-ink);font-weight:600;
+    }
+    .sths-meal-panel[hidden],.sths-tt-panel[hidden]{display:none}
+    .sths-meal-panel strong,.sths-tt-panel strong{color:var(--sths-brown)}
+    .sths-meal-list{margin:4px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px 14px}
+    .sths-tt-controls{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+    .sths-tt-controls label{font-size:12.5px;font-weight:900;color:var(--sths-brown)}
+    .sths-tt-controls select{
+      min-height:36px;padding:5px 8px;border:1.5px solid var(--sths-brown);border-radius:10px;background:#fff;
+      color:var(--sths-brown);font:inherit;font-size:13px;font-weight:850;
+    }
+    .sths-tt-link{
+      display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border:1.5px solid var(--sths-brown);
+      border-radius:999px;background:#fff;color:var(--sths-brown);font-size:12.5px;font-weight:900;text-decoration:none;
+      box-shadow:0 2px 0 rgba(91,56,37,.7);
+    }
+    .sths-tt-list{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+    .sths-tt-list li{
+      padding:5px 10px;border:1px solid var(--sths-line);border-radius:10px;background:var(--sths-cream);
+      font-size:12.5px;font-weight:800;color:var(--sths-brown);
+    }
+    .sths-tt-list li b{color:#a36a32;margin-right:4px}
+    .sths-tt-note{margin:8px 0 0;font-size:12px;color:var(--sths-muted);font-weight:600}
+    .sths-banner{
+      position:relative;overflow:hidden;padding:18px 20px 16px;border:2.5px solid var(--sths-brown);border-radius:26px;
+      background:
+        radial-gradient(circle at 88% -10%,rgba(255,255,255,.75),transparent 34%),
+        radial-gradient(circle at 6% 110%,rgba(255,255,255,.5),transparent 30%),
+        linear-gradient(135deg,#ffe9a8 0%,#ffd86d 45%,var(--sths-gold) 100%);
+      box-shadow:0 6px 0 rgba(91,56,37,.85),var(--sths-card-shadow);
+    }
+    .sths-banner::before{
+      content:"";position:absolute;inset:0;pointer-events:none;opacity:.16;
+      background-image:radial-gradient(rgba(91,56,37,.55) 1.6px,transparent 1.7px);
+      background-size:22px 22px;background-position:6px 6px;
+    }
+    .sths-banner > *{position:relative;z-index:1}
+    .sths-banner-star{position:absolute;z-index:0;color:#fff;opacity:.85;font-size:22px;line-height:1;pointer-events:none;
+      text-shadow:0 2px 0 rgba(91,56,37,.35)}
+    .sths-banner-main{display:flex;align-items:center;gap:14px}
+    .sths-banner-badge{
+      display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 6px;border:2px solid var(--sths-brown);
+      border-radius:999px;background:#fff;color:var(--sths-brown);font-size:13px;font-weight:950;
+      box-shadow:0 3px 0 rgba(91,56,37,.8);
+    }
+    .sths-banner-badge img{width:26px;height:26px;object-fit:contain;border-radius:50%}
+    .sths-banner h1{
+      margin:10px 0 0;color:var(--sths-brown);font-size:clamp(26px,5.4vw,40px);line-height:1.18;
+      letter-spacing:-.05em;font-weight:950;word-break:keep-all;
+      text-shadow:2.5px 2.5px 0 rgba(255,255,255,.75);
+    }
+    .sths-banner .sths-school-en{margin-top:6px}
+    .sths-banner-lead{margin:8px 0 0;color:#5c4a3d;font-size:13.5px;line-height:1.55;font-weight:700;word-break:keep-all}
+    .sths-banner-characters{
+      flex:0 0 auto;width:min(240px,34vw);max-height:150px;object-fit:contain;object-position:center bottom;
+      filter:drop-shadow(0 6px 8px rgba(91,56,37,.25));
+    }
+    .sths-banner .sths-search{margin-top:14px}
+    .sths-banner .sths-search input{
+      border:2.5px solid var(--sths-brown);border-radius:999px;min-height:54px;
+      box-shadow:0 4px 0 rgba(91,56,37,.85);
+    }
+    .sths-banner .sths-search-count{background:var(--sths-amber);color:var(--sths-brown)}
+    .sths-banner-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+    .sths-banner .sths-notice-line{border-top-color:rgba(91,56,37,.28)}
+    .sths-chips--pills{margin:14px 2px 2px;gap:9px}
+    .sths-chips--pills .sths-chip{
+      padding:10px 16px;border:2px solid var(--sths-brown);font-size:14px;
+      box-shadow:0 3px 0 rgba(91,56,37,.85);background:#fff;
+    }
+    .sths-chips--pills .sths-chip:first-child{background:var(--sths-brown);color:#fff}
+    .sths-chips--pills .sths-chip:hover{background:var(--sths-cream)}
+    .sths-chips--pills .sths-chip:first-child:hover{background:#6f4630}
+    .sths-pill:focus-visible,.sths-tt-link:focus-visible,.sths-tt-controls select:focus-visible{
+      outline:3px solid var(--sths-focus);outline-offset:2px;
+    }
+    @media (max-width:560px){
+      .sths-infobar{padding:9px 11px;font-size:12.5px;border-radius:16px}
+      .sths-banner{padding:14px 15px 13px;border-radius:22px}
+      .sths-banner-main{gap:10px}
+      .sths-banner h1{font-size:25px}
+      .sths-banner-characters{width:112px;max-height:104px}
+      .sths-banner-lead{font-size:12.5px}
+      .sths-chips--pills .sths-chip{padding:8px 13px;font-size:13px}
+    }
   </style>
 </head>
 <body>
@@ -316,18 +424,58 @@
   </header>
 
   <main class="sths-wrap">
-    <section class="sths-hero" aria-labelledby="page-title">
-      <div class="sths-hero-main">
-        <img class="sths-emblem" src="./assets/school-emblem.jpg" width="669" height="669" alt="서울관광고등학교 교표">
-        <div class="sths-hero-titles">
-          <h1 class="sths-school-name" id="page-title">서울관광고등학교</h1>
-          <p class="sths-school-en">SEOUL TOURISM HIGHSCHOOL</p>
-          <p class="sths-slogan">함께 배우고, 각자의 꿈을 향해</p>
-        </div>
-        <img class="sths-hero-characters" src="./arcade/art/pop-school-characters.webp" alt="서울관광고등학교 학생과 전공 직업 캐릭터들" fetchpriority="high">
+    <section class="sths-infobar" aria-label="오늘의 학교 정보">
+      <div class="sths-infobar-row">
+        <span class="sths-clock" id="info-clock">날짜와 시간을 불러오는 중…</span>
+        <button class="sths-pill sths-pill--meal" type="button" id="meal-toggle" aria-expanded="false" aria-controls="meal-panel">🍚 오늘의 급식 <span aria-hidden="true">▾</span></button>
+        <span class="sths-pill" id="info-weather">🌤️ 날씨 확인 중…</span>
+        <span class="sths-pill" id="info-dust">먼지 확인 중…</span>
       </div>
-      <p class="sths-lead">학교생활부터 진로와 전공체험까지, 설치 없이 바로 여는 학생용 웹앱을 한곳에 모았어요.</p>
-      <div class="sths-hero-row">
+      <div class="sths-infobar-row">
+        <span class="sths-tomorrow" id="info-tomorrow"></span>
+        <button class="sths-pill" type="button" id="tt-toggle" aria-expanded="false" aria-controls="tt-panel">🕐 오늘 시간표 <span aria-hidden="true">▾</span></button>
+      </div>
+      <div class="sths-meal-panel" id="meal-panel" hidden>
+        <strong>오늘의 급식</strong>
+        <div id="meal-body" aria-live="polite">급식 정보를 불러오는 중이에요…</div>
+      </div>
+      <div class="sths-tt-panel" id="tt-panel" hidden>
+        <div class="sths-tt-controls">
+          <strong>오늘 시간표</strong>
+          <label for="tt-grade">학년</label>
+          <select id="tt-grade">
+            <option value="1">1학년</option>
+            <option value="2">2학년</option>
+            <option value="3">3학년</option>
+          </select>
+          <label for="tt-class">반</label>
+          <select id="tt-class"></select>
+          <a class="sths-tt-link" href="https://컴시간학생.kr/" target="_blank" rel="noopener noreferrer">컴시간알리미 열기 ↗</a>
+        </div>
+        <div id="tt-body" aria-live="polite"></div>
+        <p class="sths-tt-note">시간표는 NEIS 기준이라 당일 수업 교체가 늦게 반영될 수 있어요. 변경 사항은 컴시간알리미에서 확인해 주세요.</p>
+      </div>
+    </section>
+
+    <section class="sths-banner" aria-labelledby="page-title">
+      <span class="sths-banner-star" style="top:12px;right:16px" aria-hidden="true">★</span>
+      <span class="sths-banner-star" style="bottom:64px;left:10px;font-size:16px" aria-hidden="true">★</span>
+      <div class="sths-banner-main">
+        <div class="sths-hero-titles">
+          <span class="sths-banner-badge"><img src="./assets/school-emblem.jpg" width="669" height="669" alt="">서울관광고등학교</span>
+          <h1 id="page-title">함께 배우고,<br>각자의 꿈을 향해</h1>
+          <p class="sths-school-en">SEOUL TOURISM HIGHSCHOOL</p>
+          <p class="sths-banner-lead">학교생활부터 진로와 전공체험까지, 설치 없이 바로 여는 학생용 웹앱을 한곳에 모았어요.</p>
+        </div>
+        <img class="sths-banner-characters" src="./arcade/art/pop-school-characters.webp" alt="서울관광고등학교 학생과 전공 직업 캐릭터들" fetchpriority="high">
+      </div>
+      <form class="sths-search" role="search" id="app-search-form">
+        <label for="app-search">웹앱 검색</label>
+        <span class="sths-search-icon" aria-hidden="true">⌕</span>
+        <input id="app-search" type="search" inputmode="search" autocomplete="off" placeholder="앱 이름이나 키워드로 검색해 보세요">
+        <span class="sths-search-count" id="search-count" aria-live="polite">7개 앱</span>
+      </form>
+      <div class="sths-banner-row">
         <details class="sths-qr sths-qr--compact">
           <summary><span class="sths-qr-closed">QR 열기</span><span class="sths-qr-open">QR 닫기</span></summary>
           <div class="sths-qr-panel">
@@ -340,21 +488,13 @@
       <p class="sths-notice-line">📱 별도 설치 없이 사용합니다 · 입력 내용은 별도 안내가 없는 경우 학생 본인의 브라우저에만 저장됩니다 · 오류 신고 및 문의: 인스타 DM <a href="https://www.instagram.com/hwantastic_world" target="_blank" rel="noopener noreferrer">@hwantastic_world</a></p>
     </section>
 
-    <div class="sths-store-tools" aria-label="웹앱 검색과 카테고리">
-      <form class="sths-search" role="search" id="app-search-form">
-        <label for="app-search">웹앱 검색</label>
-        <span class="sths-search-icon" aria-hidden="true">⌕</span>
-        <input id="app-search" type="search" inputmode="search" autocomplete="off" placeholder="앱 이름이나 키워드로 검색해 보세요">
-        <span class="sths-search-count" id="search-count" aria-live="polite">7개 앱</span>
-      </form>
-      <nav class="sths-chips" aria-label="카테고리 바로 가기">
-        <a class="sths-chip" href="#apps">전체</a>
-        <a class="sths-chip" href="#classroom">📚 수업·교과</a>
-        <a class="sths-chip" href="#play">🎮 게임·방송</a>
-        <a class="sths-chip" href="#career">🧭 진로·학과</a>
-        <a class="sths-chip" href="#experience">✨ 전공체험·면접</a>
-      </nav>
-    </div>
+    <nav class="sths-chips sths-chips--pills" aria-label="카테고리 바로 가기">
+      <a class="sths-chip" href="#apps">전체</a>
+      <a class="sths-chip" href="#classroom">📚 수업·교과</a>
+      <a class="sths-chip" href="#play">🎮 게임·방송</a>
+      <a class="sths-chip" href="#career">🧭 진로·학과</a>
+      <a class="sths-chip" href="#experience">✨ 전공체험·면접</a>
+    </nav>
 
     <div id="apps">
       <section class="sths-section" id="classroom" aria-labelledby="classroom-title" data-section>
@@ -515,6 +655,7 @@
       <p class="sths-bgm-credit">BGM “Easy Lemon” Kevin MacLeod (incompetech.com)<br>
       Licensed under Creative Commons: By Attribution 4.0 License<br>
       <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">https://creativecommons.org/licenses/by/4.0/</a></p>
+      <p class="sths-bgm-credit">급식·시간표 데이터: NEIS 교육정보 개방포털 · 날씨·미세먼지 데이터: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> (CC BY 4.0)</p>
     </footer>
   </main>
 
@@ -678,6 +819,216 @@
           if (bgmEnabled) bgmSetEnabled(false, true);
         }, true);
       }
+    }());
+  </script>
+
+  <script>
+    (function () {
+      'use strict';
+      var NEIS = 'https://open.neis.go.kr/hub/';
+      var SCHOOL = 'ATPT_OFCDC_SC_CODE=B10&SD_SCHUL_CODE=7010739';
+      var LAT = '37.4878', LON = '126.9438';
+
+      function pad(n) { return (n < 10 ? '0' : '') + n; }
+      function ymd(d) { return '' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()); }
+      function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+      function fetchJson(url) {
+        return fetch(url).then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        });
+      }
+
+      /* ---------- 시계 ---------- */
+      var clockEl = document.getElementById('info-clock');
+      var DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+      function tickClock() {
+        if (!clockEl) return;
+        var now = new Date();
+        var h = now.getHours();
+        var ampm = h < 12 ? '오전' : '오후';
+        var h12 = h % 12; if (h12 === 0) h12 = 12;
+        clockEl.innerHTML = (now.getMonth() + 1) + '월 ' + now.getDate() + '일 (' + DAYS[now.getDay()] + ') ' +
+          ampm + ' <time>' + pad(h12) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds()) + '</time>';
+      }
+      tickClock();
+      window.setInterval(tickClock, 1000);
+
+      /* ---------- 급식 ---------- */
+      var mealToggle = document.getElementById('meal-toggle');
+      var mealPanel = document.getElementById('meal-panel');
+      var mealBody = document.getElementById('meal-body');
+      var mealLoaded = false;
+      function cleanDish(name) {
+        return name.replace(/\s*\([\d.,\s]+\)\s*$/, '').trim();
+      }
+      function loadMeal() {
+        if (mealLoaded || !mealBody) return;
+        mealLoaded = true;
+        var url = NEIS + 'mealServiceDietInfo?Type=json&' + SCHOOL + '&MLSV_YMD=' + ymd(new Date());
+        fetchJson(url).then(function (data) {
+          var rows = null;
+          try { rows = data.mealServiceDietInfo[1].row; } catch (e) { rows = null; }
+          if (!rows || !rows.length) {
+            mealBody.textContent = '오늘은 급식이 없어요. (주말·방학·시험 기간 등)';
+            return;
+          }
+          var lunch = null;
+          rows.forEach(function (row) { if (String(row.MMEAL_SC_CODE) === '2') lunch = row; });
+          var meal = lunch || rows[0];
+          var dishes = String(meal.DDISH_NM || '').split(/<br\s*\/?>/i)
+            .map(cleanDish).filter(function (d) { return d; });
+          var label = meal.MMEAL_SC_NM || '급식';
+          var cal = meal.CAL_INFO ? ' · ' + esc(meal.CAL_INFO) : '';
+          mealBody.innerHTML = '<strong>' + esc(label) + '</strong>' + cal +
+            '<ul class="sths-meal-list">' +
+            dishes.map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') +
+            '</ul>';
+        }).catch(function () {
+          mealLoaded = false;
+          mealBody.textContent = '급식 정보를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.';
+        });
+      }
+      if (mealToggle && mealPanel) {
+        mealToggle.addEventListener('click', function () {
+          var open = mealPanel.hidden;
+          mealPanel.hidden = !open;
+          mealToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+          if (open) loadMeal();
+        });
+      }
+
+      /* ---------- 날씨·미세먼지 ---------- */
+      var weatherEl = document.getElementById('info-weather');
+      var dustEl = document.getElementById('info-dust');
+      var tomorrowEl = document.getElementById('info-tomorrow');
+      function weatherText(code) {
+        if (code === 0) return ['☀️', '맑음'];
+        if (code === 1) return ['🌤️', '대체로 맑음'];
+        if (code === 2) return ['⛅', '구름조금'];
+        if (code === 3) return ['☁️', '흐림'];
+        if (code === 45 || code === 48) return ['🌫️', '안개'];
+        if (code >= 51 && code <= 57) return ['🌦️', '이슬비'];
+        if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return ['🌧️', '비'];
+        if ((code >= 71 && code <= 77) || code === 85 || code === 86) return ['🌨️', '눈'];
+        if (code >= 95) return ['⛈️', '천둥번개'];
+        return ['🌤️', '날씨'];
+      }
+      fetchJson('https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' + LON +
+        '&current=temperature_2m,weather_code' +
+        '&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max' +
+        '&timezone=Asia%2FSeoul')
+        .then(function (data) {
+          var cur = data.current || {};
+          var w = weatherText(cur.weather_code);
+          if (weatherEl) {
+            weatherEl.textContent = w[0] + ' ' + w[1] + ' ' +
+              (typeof cur.temperature_2m === 'number' ? cur.temperature_2m.toFixed(1) + '°C' : '');
+          }
+          var daily = data.daily || {};
+          if (tomorrowEl && daily.weather_code && daily.weather_code.length > 1) {
+            var tw = weatherText(daily.weather_code[1]);
+            var rain = (daily.precipitation_probability_max && daily.precipitation_probability_max[1] != null)
+              ? ' · 강수 ' + daily.precipitation_probability_max[1] + '%' : '';
+            tomorrowEl.textContent = '내일 ' + tw[0] + ' ' + tw[1] + ' ' +
+              Math.round(daily.temperature_2m_min[1]) + '° ~ ' +
+              Math.round(daily.temperature_2m_max[1]) + '°' + rain;
+          }
+        })
+        .catch(function () {
+          if (weatherEl) weatherEl.textContent = '🌤️ 날씨를 불러오지 못했어요';
+          if (tomorrowEl) tomorrowEl.textContent = '';
+        });
+
+      function dustGrade(pm10, pm25) {
+        function grade(v, cuts) {
+          if (v == null || isNaN(v)) return 0;
+          if (v <= cuts[0]) return 1;
+          if (v <= cuts[1]) return 2;
+          if (v <= cuts[2]) return 3;
+          return 4;
+        }
+        var g = Math.max(grade(pm10, [30, 80, 150]), grade(pm25, [15, 35, 75]));
+        return ['', '좋음', '보통', '나쁨', '매우나쁨'][g] || '확인 중';
+      }
+      fetchJson('https://air-quality-api.open-meteo.com/v1/air-quality?latitude=' + LAT +
+        '&longitude=' + LON + '&current=pm10,pm2_5')
+        .then(function (data) {
+          var cur = data.current || {};
+          if (dustEl) dustEl.textContent = '먼지: ' + dustGrade(cur.pm10, cur.pm2_5);
+        })
+        .catch(function () {
+          if (dustEl) dustEl.textContent = '먼지 정보를 불러오지 못했어요';
+        });
+
+      /* ---------- 시간표 (NEIS hisTimetable) ---------- */
+      var ttToggle = document.getElementById('tt-toggle');
+      var ttPanel = document.getElementById('tt-panel');
+      var ttBody = document.getElementById('tt-body');
+      var gradeSel = document.getElementById('tt-grade');
+      var classSel = document.getElementById('tt-class');
+      var TT_KEY = 'sths-tt-class';
+      if (classSel) {
+        for (var i = 1; i <= 12; i += 1) {
+          var opt = document.createElement('option');
+          opt.value = String(i);
+          opt.textContent = i + '반';
+          classSel.appendChild(opt);
+        }
+      }
+      try {
+        var saved = JSON.parse(window.localStorage.getItem(TT_KEY) || 'null');
+        if (saved && gradeSel && classSel) {
+          if (saved.grade) gradeSel.value = String(saved.grade);
+          if (saved.classNm) classSel.value = String(saved.classNm);
+        }
+      } catch (e) { /* 저장값이 없거나 깨졌으면 기본값 사용 */ }
+
+      function loadTimetable() {
+        if (!ttBody || !gradeSel || !classSel) return;
+        var grade = gradeSel.value, classNm = classSel.value;
+        try {
+          window.localStorage.setItem(TT_KEY, JSON.stringify({ grade: grade, classNm: classNm }));
+        } catch (e) { /* 저장 불가 환경 무시 */ }
+        ttBody.textContent = '시간표를 불러오는 중이에요…';
+        var url = NEIS + 'hisTimetable?Type=json&' + SCHOOL +
+          '&ALL_TI_YMD=' + ymd(new Date()) + '&GRADE=' + encodeURIComponent(grade) +
+          '&CLASS_NM=' + encodeURIComponent(classNm);
+        fetchJson(url).then(function (data) {
+          var rows = null;
+          try { rows = data.hisTimetable[1].row; } catch (e) { rows = null; }
+          if (!rows || !rows.length) {
+            ttBody.textContent = '오늘은 ' + grade + '학년 ' + classNm +
+              '반 시간표가 없어요. (주말·방학·시험 기간이거나 반 번호를 확인해 주세요)';
+            return;
+          }
+          rows = rows.slice().sort(function (a, b) {
+            return (parseInt(a.PERIO, 10) || 0) - (parseInt(b.PERIO, 10) || 0);
+          });
+          ttBody.innerHTML = '<ul class="sths-tt-list">' + rows.map(function (row) {
+            return '<li><b>' + esc(row.PERIO) + '교시</b>' + esc(row.ITRT_CNTNT) + '</li>';
+          }).join('') + '</ul>';
+        }).catch(function () {
+          ttBody.textContent = '시간표를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+        });
+      }
+      if (ttToggle && ttPanel) {
+        ttToggle.addEventListener('click', function () {
+          var open = ttPanel.hidden;
+          ttPanel.hidden = !open;
+          ttToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+          if (open) loadTimetable();
+        });
+      }
+      [gradeSel, classSel].forEach(function (sel) {
+        if (sel) sel.addEventListener('change', function () {
+          if (ttPanel && !ttPanel.hidden) loadTimetable();
+        });
+      });
     }());
   </script>
 </body>
