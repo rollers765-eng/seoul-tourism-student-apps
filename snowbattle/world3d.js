@@ -423,9 +423,12 @@
   // WebGLRenderer & 씬 초기화 (눈부심 완화 겨울 오후 톤)
   // ---------------------------------------------------------------------------
   let renderer;
+  const TOUCH_DISPLAY = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;
+  const NORMAL_PIXEL_RATIO = Math.min(window.devicePixelRatio || 1, 1.5);
+  let overviewResolution = false;
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(NORMAL_PIXEL_RATIO);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
@@ -497,6 +500,7 @@
   const clampZoom = v => THREE.MathUtils.clamp(v, 0.84, 1.65);
   function setViewZoom(value) {
     viewZoom = clampZoom(value);
+    if (!pinch) syncOverviewResolution();
     camera.zoom = viewZoom;
     if (viewZoom <= 1) cameraPan.set(0, 0, 0);
     else {
@@ -506,6 +510,16 @@
     }
     camera.updateProjectionMatrix();
     applyCameraPose();
+  }
+
+  function syncOverviewResolution() {
+    // Don't reallocate the drawing buffer for every pinch event; use a
+    // lower density once the gesture settles in a far-out view on touch.
+    if (!TOUCH_DISPLAY || NORMAL_PIXEL_RATIO <= 1.12) return;
+    const next = overviewResolution ? viewZoom < .97 : viewZoom <= .90;
+    if (next === overviewResolution) return;
+    overviewResolution = next;
+    renderer.setPixelRatio(next ? 1.12 : NORMAL_PIXEL_RATIO);
   }
 
   function resetGameplayCamera() {
@@ -907,6 +921,41 @@
     scene.add(pool);
   }
 
+  // Static opaque voxel blocks use shared geometry and instance colors. Keep
+  // animated snowmen, the championship banner and transparent lamps separate.
+  function batchStaticBlocks(roots) {
+    scene.updateMatrixWorld(true);
+    const groups = new Map();
+    for (const root of roots) root.traverseVisible(mesh => {
+      if (!mesh.isMesh || mesh.geometry.type !== 'BoxGeometry' ||
+          mesh.material.type !== 'MeshLambertMaterial' || mesh.material.map || mesh.material.transparent ||
+          mesh.material.vertexColors || mesh.material.side !== THREE.FrontSide) return;
+      const key = Number(mesh.castShadow)*2 + Number(mesh.receiveShadow);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(mesh);
+    });
+    const cube = new THREE.BoxGeometry(1,1,1);
+    const material = new THREE.MeshLambertMaterial({color:0xffffff});
+    const scale = new THREE.Matrix4();
+    const matrix = new THREE.Matrix4();
+    groups.forEach((originals,key) => {
+      const batch = new THREE.InstancedMesh(cube,material,originals.length);
+      batch.name = 'static-campus-blocks';
+      batch.castShadow = !!(key&2);
+      batch.receiveShadow = !!(key&1);
+      originals.forEach((original,i) => {
+        const {width,height,depth} = original.geometry.parameters;
+        matrix.copy(original.matrixWorld).multiply(scale.makeScale(width,height,depth));
+        batch.setMatrixAt(i,matrix);
+        batch.setColorAt(i,original.material.color);
+        original.parent.remove(original);
+      });
+      batch.instanceMatrix.needsUpdate = true;
+      batch.instanceColor.needsUpdate = true;
+      scene.add(batch);
+    });
+  }
+
   function buildEnvironment() {
     const groundGeo = new THREE.PlaneGeometry(42, 42, 30, 30);
     groundGeo.rotateX(-Math.PI / 2);
@@ -925,6 +974,8 @@
     scene.add(groundMesh);
 
     global.SnowbattleCampus.buildRoad(THREE, scene, getGroundY);
+
+    const staticStart = scene.children.length;
 
     // 중앙 경계선 점선
     const lineMat = new THREE.MeshLambertMaterial({ color: 0x9bb8d3 });
@@ -960,15 +1011,14 @@
     buildPineTree(-5.2, 12.0, 0.95);
     buildPineTree(5.4, 12.2, 1.05);
 
-    game.obstacles.forEach(obs => {
-      if (obs.type === 'snowman') {
-        snowmanVisuals.set(obs.id, buildSnowmanMesh(obs));
-      } else if (obs.type === 'barricade') {
-        buildBarricadeMesh(obs);
-      } else {
-        buildFenceMesh(obs);
-      }
-    });
+    for (const obs of game.obstacles) {
+      if (obs.type === 'barricade') buildBarricadeMesh(obs);
+      if (obs.type === 'fence') buildFenceMesh(obs);
+    }
+    batchStaticBlocks(scene.children.slice(staticStart));
+    for (const obs of game.obstacles) {
+      if (obs.type === 'snowman') snowmanVisuals.set(obs.id, buildSnowmanMesh(obs));
+    }
   }
 
   function buildGatePillars(x, z, withBanner) {
@@ -1251,52 +1301,44 @@
   // 은은하게 내리는 복셀 눈송이 배경 (75개, 부드러운 속도와 흔들림)
   // ---------------------------------------------------------------------------
   const snowflakes = [];
+  const flakeTransform = new THREE.Object3D();
+  let flakeMesh;
   function buildSnowflakes() {
-    const flakeGeo = new THREE.BoxGeometry(0.12, 0.12, 0.12);
-    const flakeMat = new THREE.MeshBasicMaterial({
-      color: 0xe4ecf4,
-      transparent: true,
-      opacity: 0.68
-    });
-
-    const count = 75;
-    for (let i = 0; i < count; i++) {
-      const mesh = new THREE.Mesh(flakeGeo, flakeMat);
-      const x = (Math.random() - 0.5) * 32;
-      const y = 0.5 + Math.random() * 18;
-      const z = (Math.random() - 0.5) * 32;
-      mesh.position.set(x, y, z);
-      const s = 0.55 + Math.random() * 0.65;
-      mesh.scale.setScalar(s);
-      scene.add(mesh);
+    const geo = new THREE.BoxGeometry(.12,.12,.12);
+    const mat = new THREE.MeshBasicMaterial({color:0xe4ecf4,transparent:true,opacity:.68,depthWrite:false});
+    flakeMesh = new THREE.InstancedMesh(geo,mat,75);
+    flakeMesh.name = 'instanced-snowfall';
+    flakeMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    for (let i=0;i<75;i++) {
       snowflakes.push({
-        mesh,
-        baseX: x,
-        baseZ: z,
-        speedY: 0.55 + Math.random() * 0.65,
-        swayAmp: 0.25 + Math.random() * 0.35,
-        swayFreq: 0.5 + Math.random() * 0.55,
-        phase: Math.random() * Math.PI * 2
+        x:(Math.random()-.5)*32, y:.5+Math.random()*18, z:(Math.random()-.5)*32,
+        scale:.55+Math.random()*.65, phase:Math.random()*Math.PI*2,
+        speedY:.55+Math.random()*.65, swayAmp:.25+Math.random()*.35,
+        swayFreq:.5+Math.random()*.55
       });
     }
+    updateSnowflakes(0,0);
+    scene.add(flakeMesh);
   }
 
   function updateSnowflakes(dt, nowSec) {
-    for (let i = 0; i < snowflakes.length; i++) {
-      const f = snowflakes[i];
-      f.mesh.position.y -= f.speedY * dt;
-      f.mesh.position.x = f.baseX + Math.sin(nowSec * f.swayFreq + f.phase) * f.swayAmp;
-      f.mesh.position.z = f.baseZ + Math.cos(nowSec * f.swayFreq * 0.75 + f.phase) * f.swayAmp * 0.65;
-      f.mesh.rotation.y += 0.65 * dt;
-
-      if (f.mesh.position.y < -1.0) {
-        f.mesh.position.y = 17.5 + Math.random() * 2.5;
-      }
+    flakeTransform.rotation.y = nowSec*.65;
+    for (let i=0;i<snowflakes.length;i++) {
+      const f=snowflakes[i], t=nowSec*f.swayFreq;
+      f.y -= f.speedY*dt;
+      if (f.y < -1) f.y=17.5+Math.random()*2.5;
+      flakeTransform.position.set(f.x+Math.sin(t+f.phase)*f.swayAmp,
+        f.y, f.z+Math.sin(t*.75+f.phase)*f.swayAmp*.65);
+      flakeTransform.scale.setScalar(f.scale);
+      flakeTransform.updateMatrix();
+      flakeMesh.setMatrixAt(i,flakeTransform.matrix);
     }
+    flakeMesh.instanceMatrix.needsUpdate = true;
   }
 
   buildEnvironment();
   buildSnowflakes();
+  const looseGear = global.SnowbattleGear?.create(THREE, scene, getGroundY, {reducedMotion:REDUCED_MOTION});
 
   // ---------------------------------------------------------------------------
   // 복셀 학생 캐릭터 메시 생성 및 동기화 (승리 말풍선 포함)
@@ -1344,6 +1386,13 @@
     rightLeg.position.set(0.16, 0.25, 0);
     rightLeg.castShadow = true;
     bodyPivot.add(rightLeg);
+    const shoeMat = new THREE.MeshLambertMaterial({color:isBrown ? 0x302b2c : 0x344157});
+    const boots = [leftLeg,rightLeg].map(leg => {
+      const boot = new THREE.Mesh(new THREE.BoxGeometry(.31,.16,.41),shoeMat);
+      boot.position.set(0,-.17,.073);
+      leg.add(boot);
+      return boot;
+    });
 
     const torso = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.68, 0.42), torsoMat);
     torso.position.y = 0.84;
@@ -1482,6 +1531,9 @@
       ring,
       ringMat,
       ringColor,
+      scarf,
+      scarfTail,
+      boots,
       leftLeg,
       rightLeg,
       leftArmPivot,
@@ -1499,6 +1551,7 @@
   }
 
   function initCharacterVisuals() {
+    looseGear?.clear();
     const current = new Map(game.characters.map(ch => [ch.id, (ch.team === 'ally' ? getAllyDept() : getEnemyDept(game.round)).id]));
     charVisuals.forEach((v,id) => {
       if (current.get(id) === v.deptId) return;
@@ -1812,6 +1865,7 @@
   // Two touch pointers turn a charge into a camera gesture; neither lift can fire.
   const touches = new Map();
   let pinch = null;
+  let pendingPinch = null;
   let waitForFingersUp = false;
   const clampPan = n => {
     const bound = Math.min(4.2, 14 * (viewZoom - 1));
@@ -1825,6 +1879,19 @@
     return { distance: Math.max(8, Math.hypot(a.x-b.x, a.y-b.y)),
       midpoint:{clientX:(a.x+b.x)/2, clientY:(a.y+b.y)/2} };
   }
+  function applyPendingPinch() {
+    if (!pinch || !pendingPinch) return;
+    const pair = pendingPinch;
+    pendingPinch = null;
+    setViewZoom(pinch.zoom * pair.distance / pinch.distance);
+    const now = pointOnGrade(pair.midpoint);
+    if (viewZoom > 1 && now && pinch.anchor) {
+      cameraPan.x = clampPan(cameraPan.x + pinch.anchor.x - now.x);
+      cameraPan.z = clampPan(cameraPan.z + pinch.anchor.z - now.z);
+      applyCameraPose();
+    }
+  }
+
   function pointOnGrade(event) {
     const rect = canvasEl.getBoundingClientRect();
     pointerNDC.set((event.clientX-rect.left)/rect.width*2-1, 1-(event.clientY-rect.top)/rect.height*2);
@@ -1865,16 +1932,7 @@
     if (touches.has(e.pointerId)) {
       e.preventDefault();
       touches.set(e.pointerId, { x:e.clientX, y:e.clientY });
-      if (pinch && touches.size === 2) {
-        const pair = pinchPair();
-        setViewZoom(pinch.zoom * pair.distance / pinch.distance);
-        const now = pointOnGrade(pair.midpoint);
-        if (viewZoom > 1 && now && pinch.anchor) {
-          cameraPan.x = clampPan(cameraPan.x + pinch.anchor.x - now.x);
-          cameraPan.z = clampPan(cameraPan.z + pinch.anchor.z - now.z);
-          applyCameraPose();
-        }
-      }
+      if (pinch && touches.size === 2) pendingPinch = pinchPair();
       if (waitForFingersUp) return;
     }
     if (e.pointerId !== activePointerId || !game.selectedAllyId) return;
@@ -1886,7 +1944,9 @@
   function finishPointer(e, shouldThrow) {
     const wasTouch = touches.delete(e.pointerId);
     if (wasTouch && waitForFingersUp) {
+      applyPendingPinch();
       pinch = null;
+      syncOverviewResolution();
       if (touches.size === 0) waitForFingersUp = false;
       return;
     }
@@ -1910,6 +1970,7 @@
     activePointerId = null;
     touches.clear();
     pinch = null;
+    pendingPinch = null;
     waitForFingersUp = false;
     for (const id of captured) {
       if (id !== null && canvasEl.hasPointerCapture(id)) canvasEl.releasePointerCapture(id);
@@ -2221,6 +2282,21 @@
           break;
         }
         case 'char_ko': {
+          const ch = game.getCharacter(ev.charId);
+          const visual = charVisuals.get(ev.charId);
+          if (ch && visual && looseGear && visual.scarf.visible) {
+            visual.root.position.set(ch.x,ch.y,ch.z);
+            visual.root.updateMatrixWorld(true);
+            const part = (mesh,kind) => ({
+              kind, position:mesh.getWorldPosition(new THREE.Vector3()),
+              quaternion:mesh.getWorldQuaternion(new THREE.Quaternion()),color:mesh.material.color.getHex()
+            });
+            looseGear.spawn([part(visual.scarf,'scarf'),...visual.boots.map(boot=>part(boot,'shoe'))],
+              {x:ch.hitRecoilDirX,z:ch.hitRecoilDirZ});
+            visual.scarf.visible = false;
+            visual.scarfTail.visible = false;
+            visual.boots.forEach(boot=>{boot.visible=false;});
+          }
           spawnSnowBurst(ev.x, ev.y + 0.9, ev.z, 22, 5.5, false);
           spawnSnowBurst(ev.x, ev.y + 1.1, ev.z, 10, 4.2, true);
           SoundFX.playHeavyCollapse();
@@ -2266,6 +2342,8 @@
       if (!v) continue;
 
       const isKo = ch.state === 'ko';
+      v.scarf.visible = v.scarfTail.visible = !isKo || !looseGear;
+      for (const boot of v.boots) boot.visible = !isKo || !looseGear;
       const isStunned = ch.state === 'stunned';
       const isCharging = ch.state === 'charging';
       const isSelected = ch.id === selectedId;
@@ -2432,6 +2510,7 @@
     const nowSec = nowMs * 0.001;
     if (document.hidden || !errorOverlay.classList.contains('hidden')) return;
 
+    applyPendingPinch();
     if (!introActive) game.update(dt);
     handleGameEvents(game.consumeEvents());
 
@@ -2443,6 +2522,7 @@
     updateParticles(dt);
     updateSnowTrails(dt);
     updateConfetti(dt);
+    looseGear?.update(dt);
     updateSnowflakes(dt, nowSec);
 
     let jitter = 0;
