@@ -23,6 +23,13 @@
   function create(THREE, scene, getGroundY, { reducedMotion = false } = {}) {
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
     const layout = {
+      earmuffs: [
+        [.67,.065,.14,0,.225,0,.74],
+        [.08,.27,.14,-.295,.10,0,.78],
+        [.08,.27,.14,.295,.10,0,.78],
+        [.14,.24,.26,-.31,-.03,0,1],
+        [.14,.24,.26,.31,-.03,0,1]
+      ],
       scarf: [
         [.70,.13,.47,0,0,0,1],
         [.19,.08,.47,.18,-.006,-.37,.93],
@@ -55,7 +62,7 @@
       };
     }
 
-    const pools = { scarf: makePool('scarf', 10), shoe: makePool('shoe', 20) };
+    const pools = { scarf: makePool('scarf', 10), shoe: makePool('shoe', 20), earmuffs: makePool('earmuffs', 10) };
     const matrix = new THREE.Matrix4(), rotation = new THREE.Quaternion();
     const one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
     const normal = new THREE.Vector3(), surface = new THREE.Quaternion();
@@ -102,8 +109,9 @@
         let piece = pool.slots.find(p => !p.live);
         if (!piece) piece = pool.slots.reduce((a, b) => a.age >= b.age ? a : b);
         const scarf = kind === 'scarf';
-        const side = scarf ? .43 : shoeSide;
-        if (!scarf) shoeSide = -shoeSide;
+        const muffs = kind === 'earmuffs';
+        const side = muffs ? -.8 : scarf ? .43 : shoeSide;
+        if (kind === 'shoe') shoeSide = -shoeSide;
         piece.live = true;
         piece.resting = reducedMotion;
         piece.bounced = false;
@@ -114,8 +122,8 @@
         piece.q.copy(quaternion);
         piece.shown.copy(quaternion);
         piece.spin.set(.8, .37, side * .47).normalize();
-        const speed = scarf ? 1.45 : 1.88, spread = scarf ? .55 : 1.02;
-        piece.v.set(x * speed - z * side * spread, scarf ? 2.35 : 2.6, z * speed + x * side * spread);
+        const speed = muffs ? 1.20 : scarf ? 1.45 : 1.88, spread = muffs ? 1.3 : scarf ? .55 : 1.02;
+        piece.v.set(x * speed - z * side * spread, muffs ? 2.65 : scarf ? 2.35 : 2.6, z * speed + x * side * spread);
         if (reducedMotion) {
           piece.p.x += piece.v.x * .22;
           piece.p.z += piece.v.z * .22;
@@ -135,7 +143,7 @@
         for (const piece of slots) {
           if (!piece.live) continue;
           piece.age += step;
-          if (piece.age > 2.7) { piece.live = false; dirty = compact = true; continue; }
+          if (piece.age > 3.4) { piece.live = false; dirty = compact = true; continue; }
           if (!piece.resting) {
             piece.v.y -= step * 10.8;
             piece.p.addScaledVector(piece.v, step);
@@ -170,7 +178,12 @@
       upload();
     }
 
-    return { spawn, update, clear };
+    function makeEarmuffs(color) {
+      return new THREE.Mesh(pools.earmuffs.mesh.geometry.clone(),
+        new THREE.MeshLambertMaterial({ color, vertexColors: true }));
+    }
+
+    return { spawn, update, clear, makeEarmuffs };
   }
 
   global.SnowbattleGear = Object.freeze({ create });

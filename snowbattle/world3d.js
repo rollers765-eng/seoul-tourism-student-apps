@@ -1139,6 +1139,12 @@
     hairBack.position.set(0, 1.58, -0.22);
     bodyPivot.add(hairBack);
 
+    const earmuffs = looseGear?.makeEarmuffs(teamColor);
+    if (earmuffs) {
+      earmuffs.position.set(0, 1.55, -0.025);
+      bodyPivot.add(earmuffs);
+    }
+
     // 학과 소품은 눈덩이 던지는 오른손을 가리지 않게 의상에 붙인다.
     function costumeBox(w,h,d,x,y,z,color) {
       const part = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), new THREE.MeshLambertMaterial({color}));
@@ -1244,6 +1250,7 @@
       ringColor,
       scarf,
       scarfTail,
+      earmuffs,
       boots,
       leftLeg,
       rightLeg,
@@ -1766,6 +1773,12 @@
     });
   }
 
+  function knockoutRevealMs() {
+    const revealTime = CONFIG.KO_FALL_DURATION + CONFIG.KO_SIT_DELAY + CONFIG.KO_SIT_TRANSITION + 0.28;
+    return Math.max(0, ...game.characters.map(ch => ch.state === 'ko'
+      ? (revealTime - ch.koElapsed) * 1000 : 0));
+  }
+
   function startVictoryCeremony(summary) {
     clearVictoryCeremony();
     ceremonyActive = true;
@@ -1801,7 +1814,7 @@
         victoryBannerEl.classList.remove('active');
       }
       showResultOverlay(summary);
-    }, isFinalWin ? 4400 : 2000);
+    }, isFinalWin ? 4400 : Math.max(2000, knockoutRevealMs()));
   }
 
   function showResultOverlay(summary) {
@@ -1981,10 +1994,13 @@
               kind, position:mesh.getWorldPosition(new THREE.Vector3()),
               quaternion:mesh.getWorldQuaternion(new THREE.Quaternion()),color:mesh.material.color.getHex()
             });
-            looseGear.spawn([part(visual.scarf,'scarf'),...visual.boots.map(boot=>part(boot,'shoe'))],
+            const parts = [part(visual.scarf,'scarf'),...visual.boots.map(boot=>part(boot,'shoe'))];
+            if (visual.earmuffs) parts.push(part(visual.earmuffs,'earmuffs'));
+            looseGear.spawn(parts,
               {x:ch.hitRecoilDirX,z:ch.hitRecoilDirZ});
             visual.scarf.visible = false;
             visual.scarfTail.visible = false;
+            if (visual.earmuffs) visual.earmuffs.visible = false;
             visual.boots.forEach(boot=>{boot.visible=false;});
           }
           spawnSnowBurst(ev.x, ev.y + 0.9, ev.z, 22, 5.5, false);
@@ -2010,7 +2026,15 @@
           if (summary.result === 'victory') {
             startVictoryCeremony(summary);
           } else {
-            showResultOverlay(summary);
+            const reveal = knockoutRevealMs();
+            if (reveal > 0) {
+              ceremonyTimeoutId = setTimeout(() => {
+                ceremonyTimeoutId = null;
+                showResultOverlay(summary);
+              }, reveal);
+            } else {
+              showResultOverlay(summary);
+            }
           }
           break;
         }
@@ -2034,6 +2058,7 @@
       const isKo = ch.state === 'ko';
       v.scarf.visible = v.scarfTail.visible = !isKo || !looseGear;
       for (const boot of v.boots) boot.visible = !isKo || !looseGear;
+      if (v.earmuffs) v.earmuffs.visible = !isKo;
       const isStunned = ch.state === 'stunned';
       const isCharging = ch.state === 'charging';
       const isSelected = ch.id === selectedId;
@@ -2061,6 +2086,8 @@
       v.bodyPivot.rotation.set(0, ch.facing != null ? ch.facing : (ch.team === 'ally' ? -Math.PI * 0.75 : Math.PI * 0.25), 0);
       v.leftLeg.rotation.x = 0;
       v.rightLeg.rotation.x = 0;
+      v.leftLeg.position.y = v.rightLeg.position.y = 0.25;
+      v.leftLeg.position.z = v.rightLeg.position.z = 0;
       v.leftArmPivot.rotation.set(0, 0, 0);
       v.rightArmPivot.rotation.set(0, 0, 0);
       v.handBall.visible = false;
@@ -2072,12 +2099,16 @@
         const sitT = Math.max(0, Math.min(1, ((ch.koElapsed || 0) - sitStart) / CONFIG.KO_SIT_TRANSITION));
         const sit = sitT * sitT * (3 - 2 * sitT);
         // 잠깐 넘어져 있다가 2초 후 무리 없이 제자리에 앉아 쉬는 자세로 전환한다.
-        v.bodyPivot.rotation.x = (-Math.PI * 0.48 * fall) * (1 - sit) - 0.08 * sit;
-        v.bodyPivot.position.y = (0.22 * fall) * (1 - sit) - 0.03 * sit;
-        v.leftLeg.rotation.x = -0.58 * sit;
-        v.rightLeg.rotation.x = -0.58 * sit;
-        v.leftArmPivot.rotation.x = -1.05 * sit;
-        v.rightArmPivot.rotation.x = -1.05 * sit;
+        v.bodyPivot.rotation.x = (-Math.PI * 0.48 * fall) * (1 - sit) + 0.12 * sit;
+        v.bodyPivot.position.y = (0.22 * fall) * (1 - sit) - 0.35 * sit;
+        const knee = 1.48 * sit;
+        for (const leg of [v.leftLeg, v.rightLeg]) {
+          leg.rotation.x = -knee;
+          leg.position.y = 0.50 - 0.25 * Math.cos(knee);
+          leg.position.z = 0.25 * Math.sin(knee);
+        }
+        v.leftArmPivot.rotation.x = -0.76 * sit;
+        v.rightArmPivot.rotation.x = -0.76 * sit;
       } else if (isCelebrating) {
         // 승리 세러머니 점프 & 만세
         const phase = nowSec * 8.5 + v.charIndex * 1.1;

@@ -14,10 +14,12 @@
     MAX_HP: 3,
     SNOWMAN_MAX_HP: 3,
     MAX_CHARGE_TIME: 0.68,
-    ALLY_TAP_POWER: 0.54,
+    ALLY_CLOSE_POWER: 0.28,
+    ALLY_CLOSE_HOLD_TIME: 0.26,
+    ALLY_FULL_HOLD_TIME: 1.0,
     KO_FALL_DURATION: 0.34,
     KO_SIT_DELAY: 2.0,
-    KO_SIT_TRANSITION: 0.4,
+    KO_SIT_TRANSITION: 0.65,
     STUN_DURATION: 1.0,
     THROW_ANIM_DURATION: 0.18,
     HIT_RECOIL_DURATION: 0.24,
@@ -669,7 +671,9 @@
     }
 
     _allyThrowPower(charge) {
-      return CONFIG.ALLY_TAP_POWER + charge * (1 - CONFIG.ALLY_TAP_POWER);
+      const closeRatio = CONFIG.ALLY_CLOSE_HOLD_TIME / CONFIG.ALLY_FULL_HOLD_TIME;
+      const progress = Math.max(0, (charge - closeRatio) / (1 - closeRatio));
+      return CONFIG.ALLY_CLOSE_POWER + progress * (1 - CONFIG.ALLY_CLOSE_POWER);
     }
 
     releaseAllyDrag() {
@@ -814,7 +818,9 @@
         }
 
         if (ch.state === 'charging') {
-          ch.charge = Math.min(1, ch.charge + dt / CONFIG.MAX_CHARGE_TIME);
+          const maxTime = ch.id === this.selectedAllyId
+            ? CONFIG.ALLY_FULL_HOLD_TIME : CONFIG.MAX_CHARGE_TIME;
+          ch.charge = Math.min(1, ch.charge + dt / maxTime);
           if (ch.id === this.selectedAllyId && ch.charge >= 1 && !ch.fullChargeNotified) {
             ch.fullChargeNotified = true;
             this.events.push({
