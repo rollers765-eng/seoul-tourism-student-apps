@@ -86,16 +86,18 @@
     resultOverlay.classList.add('hidden');
     errorDetail.textContent = message;
     errorOverlay.classList.remove('hidden');
+    document.getElementById('snow-help').classList.add('hidden');
+    for (const id of ['snow-practice','snow-help-open','ally-picker','throw-skill']) document.getElementById(id).hidden=true;
     hudMetaEl.textContent = '3D 오류';
   }
 
   if (typeof global.THREE === 'undefined') {
-    showInitError('vendor/three.min.js 파일을 불러오지 못했습니다. 저장소에 파일이 올바른 경로로 업로드되어 있는지 확인해 주세요.');
+    showInitError('게임 파일을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
     return;
   }
 
   if (!global.SnowbattleRules) {
-    showInitError('rules.js 게임 규칙 스크립트를 불러오지 못했습니다.');
+    showInitError('게임 파일을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
     return;
   }
 
@@ -180,7 +182,7 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
   } catch (err) {
-    showInitError('WebGL 3D 렌더러를 생성할 수 없습니다. 브라우저 설정에서 하드웨어 가속(WebGL)을 활성화하거나 다른 브라우저로 접속해 주세요. (' + (err && err.message ? err.message : 'WebGL Error') + ')');
+    showInitError('Safari나 Chrome에서 직접 열어 보세요. PC에서는 브라우저 설정에서 그래픽 가속을 켠 뒤 다시 시도할 수 있어요.');
     return;
   }
 
@@ -1353,6 +1355,21 @@
   // ---------------------------------------------------------------------------
   const charVisuals = new Map();
 
+  function playerNumber(ch) {
+    if(ch.team!=='ally'||!/^ally-[12]$/.test(ch.id)) return null;
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=64;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#19334e';ctx.strokeStyle='#fff';ctx.lineWidth=5;
+    ctx.beginPath();ctx.arc(32,32,27,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.font='900 41px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';
+    ctx.fillText(ch.id.slice(-1),32,34);
+    const tex=new THREE.CanvasTexture(canvas);
+    const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,depthWrite:false}));
+    sprite.position.set(0,2.87,0);sprite.scale.set(.66,.66,1);sprite.renderOrder=15;sprite.visible=false;
+    return sprite;
+  }
+
   function createCharacterVisual(ch, charIndex) {
     const root = new THREE.Group();
 
@@ -1371,6 +1388,8 @@
     const ring = new THREE.Mesh(ringGeo, ringMat);
     ring.position.y = 0.06;
     root.add(ring);
+    const numberBadge=playerNumber(ch);
+    if(numberBadge) root.add(numberBadge);
 
     const bodyPivot = new THREE.Group();
     root.add(bodyPivot);
@@ -1545,6 +1564,7 @@
       ring,
       ringMat,
       ringColor,
+      numberBadge,
       scarf,
       scarfTail,
       earmuffs,
@@ -1835,6 +1855,98 @@
   let dragOffsetX = 0;
   let dragOffsetZ = 0;
   let hasThrownOnce = false;
+  let activeAllyId = 'ally-1';
+  let practiceSession = null;
+  let practiceSeen = false;
+  try { practiceSeen = localStorage.getItem('sb-practice-v1') === '1'; } catch (_) {}
+  const practicePanel=document.getElementById('snow-practice');
+  const practiceStep=document.getElementById('snow-practice-step');
+  const practiceText=document.getElementById('snow-practice-text');
+  const practiceNext=document.getElementById('snow-practice-next');
+  const helpPanel=document.getElementById('snow-help');
+  const helpButton=document.getElementById('snow-help-open');
+  const helpClose=document.getElementById('snow-help-close');
+  const allyPicker=document.getElementById('ally-picker');
+  const allyButtons=[...allyPicker.querySelectorAll('button')];
+  const helpOpen=()=>!helpPanel.classList.contains('hidden');
+
+  function practiceMessage(step, message) {
+    practiceStep.textContent=step;
+    practiceText.textContent=message;
+  }
+
+  function updatePractice() {
+    const session=practiceSession;
+    if(!session || session.step!==0) return;
+    const ch=game.characters[0];
+    if(Math.hypot(ch.x-session.x,ch.z-session.z)<.62) return;
+    session.step=1;
+    practiceMessage('2/3 · 가까이 던지기','초록 점선은 앞쪽으로만 나가요. 가볍게 눌렀다 떼서 가까이에 던져 보세요.');
+  }
+
+  function practiceThrow(charge) {
+    const session=practiceSession;
+    if(!session) return;
+    if(session.step===1 && charge<=.64) {
+      session.step=2;
+      practiceMessage('3/3 · 멀리 던지기','이번엔 거리 게이지를 70% 이상 채운 다음 손을 떼 보세요.');
+    } else if(session.step===2 && charge>=.784) {
+      session.step=3;
+      practiceMessage('연습 완료!','자리를 옮겨 경로를 맞추고, 누르는 시간으로 거리를 조절하면 돼요.');
+      practiceNext.hidden=false;
+      document.getElementById('snow-practice-skip').hidden=true;
+    }
+  }
+
+  function beginPractice(continueToMatch) {
+    cancelActiveInput();
+    startOverlay.classList.add('hidden');
+    resetGameplayCamera();
+    activeAllyId='ally-1';
+    game.storyStage=0; game.round=1; game.score=0; game.resetRound('playing');
+    game.practice=true;
+    const {x,z}=game.characters[0];
+    practiceSession={continueToMatch,step:0,x,z};
+    game.roundSkill=null;
+    hasThrownOnce=false;
+    practiceNext.hidden=true;
+    document.getElementById('snow-practice-skip').hidden=false;
+    practiceMessage('1/3 · 자리 잡기','아군을 누른 채 옆으로 움직여 점선을 맞춰 보세요. PC는 방향키로 이동해요.');
+    practicePanel.hidden=false;
+    zoomControls.hidden=false;
+    initCharacterVisuals();SoundFX.unlock();updateHUD();
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  }
+
+  function continueFromEntry() {
+    if(selectedMode==='story') openStoryBracket();
+    else startRoundUI('start');
+  }
+
+  function exitPractice() {
+    if(!practiceSession) return;
+    const {continueToMatch}=practiceSession;
+    practiceSession=null;
+    practiceSeen=true;
+    try { localStorage.setItem('sb-practice-v1','1'); } catch (_) {}
+    cancelActiveInput();
+    practicePanel.hidden=true;
+    game.resetRound('ready');
+    zoomControls.hidden=true;
+    initCharacterVisuals();
+    if(continueToMatch) continueFromEntry();
+    else {startOverlay.classList.remove('hidden');btnStart.focus({preventScroll:true});}
+    updateHUD();
+  }
+
+  practiceNext.addEventListener('click',exitPractice);
+  document.getElementById('snow-practice-skip').addEventListener('click',exitPractice);
+  document.getElementById('btn-practice').addEventListener('click',()=>beginPractice(false));
+  helpButton.addEventListener('click',()=>{
+    cancelActiveInput();helpPanel.classList.remove('hidden');helpClose.focus();
+  });
+  function closeHelp() {helpPanel.classList.add('hidden');if(document.activeElement===helpClose) helpClose.blur();}
+  helpClose.addEventListener('click',closeHelp);
 
   function pickAllyCharacter(e) {
     const rect = renderer.domElement.getBoundingClientRect();
@@ -1905,7 +2017,7 @@
   }
 
   canvasEl.addEventListener('pointerdown', e => {
-    if (game.phase !== 'playing' || introActive || !settingsPanel.hidden || keyboardAim || e.button !== 0) return;
+    if (game.phase !== 'playing' || introActive || !settingsPanel.hidden || helpOpen() || keyboardAim || e.button !== 0) return;
     e.preventDefault();
     if (e.pointerType === 'touch') {
       touches.set(e.pointerId, { x:e.clientX, y:e.clientY });
@@ -1926,6 +2038,7 @@
     if (!picked) return;
     const pt = pointOnGrade(e);
     if (game.beginAllyDrag(picked.id)) {
+      if (!picked.isAi) activeAllyId=picked.id;
       activePointerId = e.pointerId;
       capture(e.pointerId);
       dragOffsetX = pt ? picked.x - pt.x : 0;
@@ -1963,7 +2076,7 @@
       updateThrowSkill();
       return;
     }
-    if (game.releaseAllyDrag() && !hasThrownOnce) {
+    if (game.releaseAllyDrag() && !hasThrownOnce && !game.practice) {
       hasThrownOnce = true;
       controlTipEl.classList.add('faded');
     }
@@ -1991,7 +2104,7 @@
   }
   canvasEl.addEventListener('contextmenu', e => e.preventDefault());
   function activateThrowSkill() {
-    if (introActive || !settingsPanel.hidden || pinch || !game.useThrowSkill()) return;
+    if (introActive || !settingsPanel.hidden || helpOpen() || pinch || !game.useThrowSkill()) return;
     if (!hasThrownOnce) {
       hasThrownOnce = true;
       controlTipEl.classList.add('faded');
@@ -2004,9 +2117,22 @@
     activateThrowSkill();
   });
   skillButton.addEventListener('click', activateThrowSkill);
+  const canControl=ch=>Boolean(ch&&ch.team==='ally'&&!ch.isAi&&ch.state!=='ko'&&ch.state!=='stunned');
   function keyboardPlayer() {
-    return game.characters.find(ch => ch.team === 'ally' && !ch.isAi && ch.state !== 'ko' && ch.state !== 'stunned');
+    const chosen=game.getCharacter(activeAllyId);
+    return canControl(chosen)?chosen:game.characters.find(canControl);
   }
+  function selectManualAlly(id) {
+    if(game.phase!=='playing'||introActive||helpOpen()||!settingsPanel.hidden||activePointerId!==null||pinch) return;
+    const ch=game.getCharacter(id);
+    if(!canControl(ch)||id===activeAllyId) return;
+    cancelActiveInput();
+    activeAllyId=id;
+    updateHUD();
+  }
+  for(const b of allyButtons)b.addEventListener('click',()=>{
+    selectManualAlly(b.dataset.ally);b.blur();
+  });
   function tickKeyboard(dt) {
     if (activePointerId !== null || pinch || !moveKeys.size) return;
     const ch = keyboardAim && game.selectedAllyId ? game.getCharacter(game.selectedAllyId) : keyboardPlayer();
@@ -2017,9 +2143,12 @@
     game.moveAllyWithKeys(ch.id, x*k, z*k);
   }
   window.addEventListener('keydown', e => {
+    if(helpOpen()){if(e.code==='Escape'){e.preventDefault();closeHelp();}return;}
     if (e.altKey || e.ctrlKey || e.metaKey || game.phase !== 'playing' || introActive ||
         !settingsPanel.hidden || e.target.closest?.('button,input,select,textarea,a,[contenteditable]')) return;
-    if (arrows.includes(e.code) && activePointerId === null && !pinch) {
+    if (['Digit1','Digit2','Numpad1','Numpad2'].includes(e.code)&&!e.repeat) {
+      e.preventDefault();selectManualAlly('ally-'+e.code.slice(-1));
+    } else if (arrows.includes(e.code) && activePointerId === null && !pinch) {
       e.preventDefault();
       moveKeys.add(e.code);
     } else if (e.code === 'Space' && !e.repeat) {
@@ -2044,7 +2173,7 @@
     e.preventDefault();
     keyboardAim = false;
     const thrown = game.releaseAllyDrag();
-    if (thrown && !hasThrownOnce) {
+    if (thrown && !hasThrownOnce && !game.practice) {
       hasThrownOnce = true;
       controlTipEl.classList.add('faded');
     }
@@ -2104,7 +2233,7 @@
   }
 
   function updateThrowSkill() {
-    const hidden = game.phase !== 'playing' || introActive || !settingsPanel.hidden;
+    const hidden = game.practice || game.phase !== 'playing' || introActive || !settingsPanel.hidden || helpOpen();
     if (skillButton.hidden !== hidden) skillButton.hidden = hidden;
     if (hidden) return;
     const ready = game.canUseThrowSkill();
@@ -2174,6 +2303,16 @@
 
   function updateHUD() {
     updateThrowSkill();
+    const actionable=game.phase==='playing'&&!introActive&&errorOverlay.classList.contains('hidden');
+    helpButton.hidden=!actionable||game.practice;
+    allyPicker.hidden=!actionable||game.getStageConfig().manualAllies<2;
+    if(!allyPicker.hidden){
+      const id=game.selectedAllyId||keyboardPlayer()?.id;
+      for(const b of allyButtons){
+        b.disabled=!canControl(game.getCharacter(b.dataset.ally));
+        b.setAttribute('aria-pressed',String(b.dataset.ally===id));
+      }
+    }
     const allyDept = getAllyDept();
     const enemyDept = getEnemyDept(game.round || 1);
 
@@ -2192,7 +2331,7 @@
     const timeText = formatTime(game.timeLeft != null ? game.timeLeft : (CONFIG.ROUND_TIME || 60));
     if (hudMetaEl && errorOverlay.classList.contains('hidden')) {
       const modeLabel = game.storyStage && tournament?.current ? `${tournament.current.name} ${tournament.gameNumber}경기` : `${game.round || 1}/${maxRounds}단계`;
-      hudMetaEl.textContent = `${modeLabel} · ${timeText}${settingsPanel.hidden ? '' : ' · 일시정지'}`;
+      hudMetaEl.textContent = game.practice ? '투척 연습 · 점수 없음' : `${modeLabel} · ${timeText}${settingsPanel.hidden ? '' : ' · 일시정지'}`;
     }
 
     if (roundScoreEl) {
@@ -2485,6 +2624,7 @@
     if (introActive || (game.phase === 'playing' && action !== 'start')) return;
     clearVictoryCeremony();
     cancelActiveInput();
+    activeAllyId='ally-1';
     resetGameplayCamera();
     zoomControls.hidden = true;
 
@@ -2536,8 +2676,8 @@
 
   if (btnStart) {
     btnStart.addEventListener('click', () => {
-      if(selectedMode==='story') openStoryBracket();
-      else startRoundUI('start');
+      if(!practiceSeen) beginPractice(true);
+      else continueFromEntry();
     });
   }
 
@@ -2579,6 +2719,7 @@
 
       switch (ev.type) {
         case 'throw': {
+          if (ev.team==='ally' && practiceSession) practiceThrow(ev.charge);
           SoundFX.playThrow(ev.charge != null ? ev.charge : 0.4);
           break;
         }
@@ -2684,7 +2825,7 @@
   // 캐릭터 애니메이션 & 포물선 조준선 동기화
   // ---------------------------------------------------------------------------
   function syncCharacters(nowSec) {
-    const selectedId = game.selectedAllyId;
+    const selectedId = game.selectedAllyId || (!allyPicker.hidden ? keyboardPlayer()?.id : null);
 
     for (let i = 0; i < game.characters.length; i++) {
       const ch = game.characters[i];
@@ -2704,6 +2845,11 @@
 
       v.root.position.set(ch.x, ch.y, ch.z);
 
+      if(v.numberBadge){
+        v.numberBadge.visible=!allyPicker.hidden&&!isCelebrating&&canControl(ch);
+        v.numberBadge.material.color.setHex(isSelected?0xffe066:0xffffff);
+        v.numberBadge.scale.setScalar(isSelected?.78:.66);
+      }
       // 발밑 링 강조
       v.ring.visible = !isKo;
       if (!isKo) {
@@ -2888,9 +3034,10 @@
     if (document.hidden || !errorOverlay.classList.contains('hidden')) return;
 
     applyPendingPinch();
-    if (!introActive && settingsPanel.hidden) {
+    if (!introActive && settingsPanel.hidden && !helpOpen()) {
       tickKeyboard(dt);
       game.update(dt);
+      updatePractice();
     }
     handleGameEvents(game.consumeEvents());
 

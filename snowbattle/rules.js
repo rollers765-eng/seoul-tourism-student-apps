@@ -461,7 +461,6 @@
             moveSpeed: 2.60,
             cooldownMin: 3.65,
             cooldownRange: 1.80,
-            spread: 0.55,
             chargeError: 0.29,
             dodgeRadius: 2.2,
             dodgeStep: 1.10,
@@ -473,7 +472,6 @@
             moveSpeed: 3.7,
             cooldownMin: 1.9,
             cooldownRange: 1.5,
-            spread: 0.32,
             chargeError: 0.19,
             dodgeRadius: 3.0,
             dodgeStep: 1.85,
@@ -484,7 +482,6 @@
             moveSpeed: 4.45,
             cooldownMin: 1.5,
             cooldownRange: 1.3,
-            spread: 0.22,
             chargeError: 0.14,
             dodgeRadius: 3.8,
             dodgeStep: 2.3,
@@ -495,7 +492,6 @@
             moveSpeed: 5.25,
             cooldownMin: 1.18,
             cooldownRange: 1.05,
-            spread: 0.14,
             chargeError: 0.09,
             dodgeRadius: 4.4,
             dodgeStep: 2.6,
@@ -506,7 +502,6 @@
             moveSpeed: 4.7 * 1.30,
             cooldownMin: 1.25 / 1.30,
             cooldownRange: 1.15 / 1.30,
-            spread: 0.08,
             chargeError: 0.05,
             dodgeRadius: 5.0,
             dodgeStep: 2.85,
@@ -521,7 +516,6 @@
         moveSpeed: 4.8 * (1+grade*.02),
         cooldownMin: 1.2 * (1-grade*.025),
         cooldownRange: 1.05,
-        spread: 0.14,
         chargeError: 0.09,
         dodgeRadius: 4.1,
         dodgeStep: 2.35,
@@ -572,6 +566,7 @@
 
       this._resetSnowmen();
 
+      this.practice = false;
       const stageCfg = this.getStageConfig();
       const chars = [];
 
@@ -653,8 +648,9 @@
           timer: Math.max(0.55, (0.9 + index * 0.55) * (aiProf.cooldownMin / 1.25)),
           desiredCharge: 0.5,
           lastDodgeBallId: null,
-          throwDirX: baseDir.x,
-          throwDirZ: baseDir.z
+          lastOpponentId: null,
+          recovering: false,
+          liningUp: false
         } : null
       };
     }
@@ -870,6 +866,11 @@
         return;
       }
 
+      if (this.practice) {
+        this._updateCharacters(stepDt);
+        this._updateSnowballs(stepDt);
+        return;
+      }
       this.elapsedTime += stepDt;
       this.timeLeft = Math.max(0, this.timeLeft - stepDt);
 
@@ -981,13 +982,49 @@
       }
     }
 
-    _pickRandomTerritoryPoint(team) {
-      const sign = team === 'ally' ? 1 : -1;
-      const randSum = sign * (2.3 + Math.random() * 8.8);
-      const randDiff = (Math.random() - 0.5) * (this.isPortrait ? 9.5 : 14.0);
-      const gx = (randSum + randDiff) * 0.5;
-      const gz = (randSum - randDiff) * 0.5;
-      return clampToTerritory(team, gx, gz, this.obstacles, this.isPortrait);
+    _aiPathClear(ch, point) {
+      const steps = Math.max(1, Math.ceil(Math.hypot(point.x-ch.x,point.z-ch.z)/0.6));
+      for (let i=1;i<=steps;i++) {
+        const x=ch.x+(point.x-ch.x)*i/steps;
+        const z=ch.z+(point.z-ch.z)*i/steps;
+        const p=clampToTerritory(ch.team,x,z,this.obstacles,this.isPortrait);
+        if (Math.hypot(p.x-x,p.z-z)>.16) return false;
+      }
+      return true;
+    }
+
+    _pickAiLane(ch, opponent, returning) {
+      const sign = ch.team === 'ally' ? 1 : -1;
+      // x-z is the lane across the diagonal; x+z is depth in each half.
+      const spread = this.isPortrait ? 4.8 : 6.6;
+      const desired = opponent ? Math.max(-spread,Math.min(spread,opponent.x-opponent.z)) : 0;
+      const side = (Number(ch.id.split('-')[1])%2 ? 1 : -1);
+      const lanes = [desired,desired+side*1.6,desired-side*1.6,0,side*3.6,-side*3.6,side*spread,-side*spread];
+      let best = null, bestCost = Infinity;
+      for (const depth of (returning ? [5.8,8.2,3.8] : [7.8,5.6,9.6])) {
+        for (const lane of lanes) {
+          const d=Math.max(-spread,Math.min(spread,lane));
+          const p=clampToTerritory(ch.team,(sign*depth+d)*.5,(sign*depth-d)*.5,this.obstacles,this.isPortrait);
+          if (!this._aiPathClear(ch,p)) continue;
+          const crowd = this.characters.reduce((cost,c)=>{
+            if(c===ch || c.team!==ch.team || c.state==='ko') return cost;
+            return cost+Math.max(0,2-Math.min(Math.hypot(c.x-p.x,c.z-p.z),Math.hypot(c.targetX-p.x,c.targetZ-p.z)))*2.6;
+          },0);
+          const cost=Math.abs(p.x-p.z-desired)*1.3+crowd+Math.hypot(p.x-ch.x,p.z-ch.z)*.22
+            +Math.abs(depth-6.8)*.18;
+          if(cost<bestCost){bestCost=cost;best=p;}
+        }
+      }
+      if(best) return best;
+      // If a fence blocks the direct route, take a safe short step around it.
+      const recovery = [];
+      for(const dx of [-1,0,1]) for(const dz of [-1,0,1]){
+        if(!dx&&!dz) continue;
+        const p=clampToTerritory(ch.team,ch.x+dx*1.6,ch.z+dz*1.6,this.obstacles,this.isPortrait);
+        if(this._aiPathClear(ch,p) && Math.hypot(p.x-ch.x,p.z-ch.z)>.3) recovery.push(p);
+      }
+      recovery.sort((a,b)=>Math.abs(a.x+a.z-sign*6)-Math.abs(b.x+b.z-sign*6));
+      return recovery[0]||{x:ch.x,z:ch.z};
     }
 
     _updateAllAI(dt) {
@@ -1031,56 +1068,52 @@
             dodge = Math.random() < aiProf.dodgeChance;
           }
         }
-        if (dodge && ai.mode !== 'charging') {
-          const perpX = -threat.vz;
-          const perpZ = threat.vx;
-          const len = Math.hypot(perpX, perpZ) || 1;
-          const dodgePoint = clampToTerritory(
-            ch.team,
-            ch.x + (perpX / len) * aiProf.dodgeStep,
-            ch.z + (perpZ / len) * aiProf.dodgeStep,
-            this.obstacles,
-            this.isPortrait
-          );
-          ch.targetX = dodgePoint.x;
-          ch.targetZ = dodgePoint.z;
+        if (dodge && ai.mode === 'move' && !ai.recovering && ai.lastEvadedBall!==threat.id) {
+          const len=Math.hypot(threat.vx,threat.vz)||1;
+          const duck=[1,-1].map(side=>clampToTerritory(ch.team,
+            ch.x-side*threat.vz/len*aiProf.dodgeStep,
+            ch.z+side*threat.vx/len*aiProf.dodgeStep,this.obstacles,this.isPortrait))
+            .filter(p=>this._aiPathClear(ch,p)&&Math.hypot(p.x-ch.x,p.z-ch.z)>.35)
+            .sort((a,b)=>Math.abs(a.x+a.z)+Math.abs(a.x-a.z)*.35-Math.abs(b.x+b.z)-Math.abs(b.x-b.z)*.35);
+          ai.lastEvadedBall=threat.id;
+          if(duck.length){
+            ch.targetX=duck[0].x;ch.targetZ=duck[0].z;
+            ai.recovering=true;ai.liningUp=false;ai.timer=Math.min(.75,Math.max(.45,ai.timer));
+            continue;
+          }
         }
 
         if (ai.mode === 'move') {
-          if (ai.timer <= 0) {
-            const target = opponents[Math.floor(Math.random() * opponents.length)];
-            const dx = target.x - ch.x;
-            const dz = target.z - ch.z;
-            const dist = Math.hypot(dx, dz) || 1;
-
-            const spread = (Math.random() - 0.5) * aiProf.spread;
-            const baseAngle = Math.atan2(dz, dx) + spread;
-            ai.throwDirX = Math.cos(baseAngle);
-            ai.throwDirZ = Math.sin(baseAngle);
-
-            const idealCharge = Math.max(0.30, Math.min(0.95, (dist - 3.2) / 18.0));
-            ai.desiredCharge = Math.max(0.24, Math.min(0.98, idealCharge + (Math.random() - 0.5) * aiProf.chargeError));
-
-            ch.state = 'charging';
-            ch.charge = 0;
-            ch.targetX = ch.x;
-            ch.targetZ = ch.z;
-            ch.facing = Math.atan2(ai.throwDirX, ai.throwDirZ);
-            ai.mode = 'charging';
-          } else if (Math.hypot(ch.targetX - ch.x, ch.targetZ - ch.z) < 0.25 && Math.random() < aiProf.repositionChance * dt) {
-            const nextPt = this._pickRandomTerritoryPoint(ch.team);
-            ch.targetX = nextPt.x;
-            ch.targetZ = nextPt.z;
+          const target = opponents.find(c=>c.id===ai.lastOpponentId) ||
+            opponents.reduce((a,b)=>Math.abs(a.x-a.z-ch.x+ch.z)<Math.abs(b.x-b.z-ch.x+ch.z)?a:b);
+          const goalGap=Math.hypot(ch.targetX-ch.x,ch.targetZ-ch.z);
+          const edge=Math.abs(ch.x+ch.z)>11.4||Math.abs(ch.x-ch.z)>(this.isPortrait?7.4:9.3);
+          if (ai.recovering && ai.timer>0 && goalGap>.35) continue;
+          if (ai.recovering || (edge && !ai.liningUp) || (ai.timer<=0 && !ai.liningUp)) {
+            const p=this._pickAiLane(ch,target,ai.recovering||edge);
+            ch.targetX=p.x;ch.targetZ=p.z;
+            ai.recovering=false;ai.liningUp=true;ai.lastOpponentId=target.id;
+            ai.timer=Math.min(1.9,Math.hypot(p.x-ch.x,p.z-ch.z)/aiProf.moveSpeed+.25);
+            continue;
+          }
+          if (ai.liningUp && (goalGap<.32 || ai.timer<=0)) {
+            const dist=Math.max(0,(target.x-ch.x)*baseDir.x+(target.z-ch.z)*baseDir.z);
+            const idealCharge=Math.max(.30,Math.min(.95,(dist-3.2)/18.0));
+            ai.desiredCharge=Math.max(.24,Math.min(.98,idealCharge+(Math.random()-.5)*aiProf.chargeError));
+            ch.state='charging';ch.charge=0;ch.targetX=ch.x;ch.targetZ=ch.z;
+            ch.facing=Math.atan2(baseDir.x,baseDir.z);
+            ai.mode='charging';ai.liningUp=false;
           }
         } else if (ai.mode === 'charging') {
           if (ch.charge >= ai.desiredCharge) {
-            this._spawnSnowball(ch, ch.charge, ai.throwDirX, ai.throwDirZ);
+            this._spawnSnowball(ch, ch.charge, baseDir.x, baseDir.z);
             ch.charge = 0;
             ch.state = 'throwing';
             ch.throwAnimTimer = CONFIG.THROW_ANIM_DURATION;
             ch.facing = Math.atan2(baseDir.x, baseDir.z);
 
-            const nextPt = this._pickRandomTerritoryPoint(ch.team);
+            ai.lastOpponentId = null;
+            const nextPt = this._pickAiLane(ch, null, true);
             ch.targetX = nextPt.x;
             ch.targetZ = nextPt.z;
 
@@ -1145,7 +1178,7 @@
         obs.hitShakeTimer = 0.28;
         if (obs.hp <= 0) {
           obs.destroyed = true;
-          if (shooterTeam === 'ally') {
+          if (shooterTeam === 'ally' && !this.practice) {
             this.score += CONFIG.SCORE_SNOWMAN_BREAK;
           }
           this.events.push({
@@ -1180,6 +1213,7 @@
     }
 
     _applyHit(target, hitPos, shooterTeam, ballVx, ballVz) {
+      if (this.practice) return;
       target.hp = Math.max(0, target.hp - 1);
       target.charge = 0;
       target.fullChargeNotified = false;
