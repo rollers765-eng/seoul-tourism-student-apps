@@ -105,13 +105,6 @@
     '.sths-shared-qr-panel p:last-child{margin:10px 0 0!important;color:#6f5a49!important;font-size:12.5px!important}',
     '.sths-shared-qr-panel img{display:block!important;width:min(220px,100%)!important;height:auto!important;margin:0 auto!important;border-radius:12px!important}',
     '.sths-shared-live{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}',
-    'body:has(>#world)>header{top:calc(var(--sths-shared-topbar-height) + 18px)!important}',
-    'body:has(>#world)>#connection{top:calc(var(--sths-shared-topbar-height) + 85px)!important}',
-    'body:has(>#world)>.seat-guide{top:calc(var(--sths-shared-topbar-height) + 96px)!important}',
-    'body:has(>#world)>.cafe-game{top:calc(var(--sths-shared-topbar-height) + 120px)!important}',
-    'body:has(>#world)>.panel{top:calc(var(--sths-shared-topbar-height) + 16px)!important}',
-    'body:has(>#world)>.overlay{align-items:start!important;padding-top:calc(var(--sths-shared-topbar-height) + 16px)!important}',
-    'body:has(>#world)>.overlay .card{margin:auto!important;max-height:calc(100dvh - var(--sths-shared-topbar-height) - 40px)!important}',
     '@media (max-width:560px){.sths-shared-inner{min-height:52px!important;padding:7px 10px!important;gap:8px!important}.sths-shared-brand{gap:7px!important}.sths-shared-brand img{width:36px!important;height:36px!important}.sths-shared-brand strong{font-size:14px!important}.sths-shared-brand small{display:none!important}.sths-shared-actions{gap:5px!important}.sths-shared-button{min-height:36px!important;padding:8px 9px!important;font-size:12px!important}}',
     '@media (max-width:400px){.sths-shared-brand strong{display:none!important}.sths-shared-actions{gap:4px!important}.sths-shared-button{gap:4px!important;padding-right:7px!important;padding-left:7px!important;font-size:11.5px!important}}'
   ].join('\n');
@@ -157,27 +150,10 @@
   var liveRegion = header.querySelector('.sths-shared-live');
 
   var originalBodyPaddingTop = null;
-  var stage = document.getElementById('stage');
-  var isFullscreenStage = Boolean(stage);
-  var isFullscreenWorld = Boolean(document.getElementById('world'));
 
   function updateLayoutOffset() {
     var height = Math.ceil(header.getBoundingClientRect().height);
     document.documentElement.style.setProperty('--sths-shared-topbar-height', height + 'px');
-
-    if (isFullscreenStage) {
-      document.documentElement.style.setProperty('overflow', 'hidden', 'important');
-      document.body.style.setProperty('overflow', 'hidden', 'important');
-      var scale = Math.min(
-        window.innerWidth / 1920,
-        Math.max(0, window.innerHeight - height) / 1080
-      );
-      stage.style.top = 'calc(50% + ' + (height / 2) + 'px)';
-      stage.style.transform = 'translate(-50%,-50%) scale(' + scale + ')';
-      return;
-    }
-
-    if (isFullscreenWorld) return;
 
     if (originalBodyPaddingTop === null) {
       originalBodyPaddingTop = parseFloat(window.getComputedStyle(document.body).paddingTop) || 0;
