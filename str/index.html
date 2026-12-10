@@ -92,6 +92,7 @@ const upgradeSpec=[
  {name:'니트로 탱크',effect:'단계당 충전 +12% · 지속 +15%'}
 ];
 const topSpeed=(car,up)=>car.speed+up[0]/3.6;
+const boostTopSpeed=(car,up)=>topSpeed(car,up)+car.speed*(Config.nitroMultiplier-1);
 const carUp=(save,id)=>save.carUpgrades[id]??[0,0,0];
 const cleanUp=raw=>[0,1,2].map(i=>clamp(Math.floor(Number(raw?.[i])||0),0,3));
 function migrateGarage(save){
@@ -181,7 +182,7 @@ function carInPuddle(t,car){
  return false;
 }
 class Car{
- constructor(track,model,team,lane=0,d=0,up=[0,0,0]){const p=track.at(d);Object.assign(this,{model,team,d,x:p.x+p.tz*lane,z:p.z-p.tx*lane,h:p.h,grade:p.grade,yaw:Math.atan2(p.tx,p.tz),speed:0,vx:0,vz:0,nitro:.72,lane,up,slide:0,braked:false,hold:0,driftWindow:0,puddleTimer:0,onPuddle:false,hit:0,laps:[],clock:0,bestD:d,stuck:0,boost:false,contacts:0});}
+ constructor(track,model,team,lane=0,d=0,up=[0,0,0]){const p=track.at(d);Object.assign(this,{model,team,d,x:p.x+p.tz*lane,z:p.z-p.tx*lane,h:p.h,grade:p.grade,yaw:Math.atan2(p.tx,p.tz),speed:0,vx:0,vz:0,nitro:.72,lane,up,slide:0,braked:false,hold:0,driftWindow:0,puddleTimer:0,onPuddle:false,hit:0,laps:[],clock:0,bestD:d,stuck:0,lapPeak:d,stuckX:p.x+p.tz*lane,stuckZ:p.z-p.tx*lane,still:0,boost:false,contacts:0});}
  step(t,i,dt){
   this.steer=i.steer;const p=t.at(this.d),m=this.model,sign=Math.sin(this.yaw)*p.tx+Math.cos(this.yaw)*p.tz;
   const grass=Math.abs(this.lane)>t.width-.12,dirt=p.surface==='dirt',brake=!!i.brake;
@@ -211,9 +212,17 @@ class Car{
    const normal=this.vx*q.tz-this.vz*q.tx;if(normal*q.lane>0){this.vx-=normal*1.25*q.tz;this.vz+=normal*1.25*q.tx;}
    if(!this.hit){this.speed*=.66;this.hit=.4;}
   }
-  this.clock+=dt;if(this.d>=(this.laps.length+1)*t.length&&this.laps.length<3)this.laps.push(this.clock);
-  this.stuck=this.d>this.bestD+.4?0:this.stuck+dt;if(this.stuck===0)this.bestD=this.d;
-  if(this.stuck>2.4&&!brake){const recover=t.at(this.d);this.yaw=Math.atan2(recover.tx,recover.tz);this.x=recover.x;this.z=recover.z;this.vx=this.vz=0;this.speed=2;this.stuck=0;this.bestD=this.d;}
+  this.clock+=dt;if(this.d>this.lapPeak)this.lapPeak=this.d;
+  // STR2 lap gate: a lap counts only when the car really passed the mid-course
+  // gate (half a lap beyond the previous counted lap) and is on the road while
+  // crossing the start line, so cutting across the grass cannot bank a lap.
+  if(this.laps.length<3&&this.d>=(this.laps.length+1)*t.length&&Math.abs(this.lane)<=t.width&&this.lapPeak>=this.laps.length*t.length+t.length*.5){this.laps.push(this.clock);this.lapPeak=this.d;}
+  // STR2 stuck check by real displacement: grinding along a curb keeps the
+  // track distance d growing, which defeated the old d-based timer. Under 1 m
+  // of actual movement for 2.4 s (without braking) means the car is stuck.
+  if(Math.hypot(this.x-this.stuckX,this.z-this.stuckZ)>1){this.stuckX=this.x;this.stuckZ=this.z;this.still=0;}
+  else this.still+=dt;
+  if(this.still>2.4&&!brake){const recover=t.at(this.d);this.yaw=Math.atan2(recover.tx,recover.tz);this.x=recover.x;this.z=recover.z;this.vx=this.vz=0;this.speed=2;this.still=0;this.stuckX=this.x;this.stuckZ=this.z;this.stuck=0;this.bestD=this.d;}
  }
  guide(t,offset=0){const a=t.at(this.d+3.2+this.speed*.17),yaw=Math.atan2(a.x+a.tz*offset-this.x,a.z-a.tx*offset-this.z),err=wrap(yaw-this.yaw);return {steer:clamp(-err*2.1,-1,1),brake:Math.abs(err)>.77&&this.speed>7,boost:false};}
 }
@@ -302,7 +311,7 @@ const AudioFX={muted:false,open(){if(this.muted)return;try{if(!this.ctx){this.ct
   PitAudio.duck(.6);
  },cue(hz,end,dur){PitAudio.duck(dur+.1);if(this.muted||!this.ctx)return;const a=this.ctx,t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(end,t+dur);g.gain.setValueAtTime(.065,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(PitAudio.bus(a));o.start();o.stop(t+dur);}};
 class Controls{
- constructor(){this.keys=new Set();this.owners=new Map();this.angle=0;this.last=null;this.limit=2.12;
+ constructor(){this.keys=new Set();this.owners=new Map();this.angle=0;this.last=null;this.limit=2.12;this.lastRelease=0;
  const driving=()=>['race','count'].includes(game.phase);
  const raceSurface=$('race'),editable=e=>(e.target instanceof Element?e.target:e.target?.parentElement)?.closest('input,textarea,select,[contenteditable="true"]');
  for(const type of ['selectstart','contextmenu','dragstart']){
@@ -316,10 +325,10 @@ class Controls{
  el.addEventListener('touchmove',blockTouch,{passive:false});
  el.onpointerdown=e=>{if(!['race','count'].includes(game.phase)||this.owners.has(id)||e.button!==0)return;e.preventDefault();const selection=window.getSelection?.();if(selection&&!selection.isCollapsed)selection.removeAllRanges();try{el.setPointerCapture(e.pointerId);}catch{}this.owners.set(id,e.pointerId);el.dataset.down='true';if(id==='wheel'){this.last=this.read(e);const r=el.getBoundingClientRect();this.angle=clamp((e.clientX-r.left-r.width/2)/(r.width/2),-1,1)*.38;this.paint();}};
  el.onpointermove=e=>{if(id!=='wheel'||this.owners.get(id)!==e.pointerId)return;let a=this.read(e);if(this.last===null){const r=el.getBoundingClientRect();this.angle=clamp((e.clientX-r.left-r.width/2)/(r.width/2),-1,1)*this.limit;}if(a!==null&&this.last!==null)this.angle=clamp(this.angle+wrap(a-this.last),-this.limit,this.limit);this.last=a;this.paint();};
- const clear=e=>{if(this.owners.get(id)!==e.pointerId)return;this.owners.delete(id);el.dataset.down='false';if(id==='wheel'&&e.type!=='pointerup'){this.angle=0;this.paint();}};
+ const clear=e=>{if(this.owners.get(id)!==e.pointerId)return;this.owners.delete(id);this.lastRelease=performance.now();el.dataset.down='false';if(id==='wheel'&&e.type!=='pointerup'){this.angle=0;this.paint();}};
  for(const ev of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(ev,clear);el.oncontextmenu=e=>e.preventDefault();}
  const bound=['ArrowLeft','ArrowRight','KeyA','KeyD','ArrowDown','KeyS','ShiftLeft','ShiftRight'];
- window.addEventListener('keydown',e=>{if(['race','count'].includes(game.phase)&&bound.includes(e.code)){e.preventDefault();this.keys.add(e.code);}});window.addEventListener('keyup',e=>this.keys.delete(e.code));window.addEventListener('blur',()=>game.pause());document.addEventListener('visibilitychange',()=>{if(document.hidden)game.pause();});}
+ window.addEventListener('keydown',e=>{if(['race','count'].includes(game.phase)&&bound.includes(e.code)){e.preventDefault();this.keys.add(e.code);}});window.addEventListener('keyup',e=>this.keys.delete(e.code));window.addEventListener('blur',()=>{if(this.owners.size||performance.now()-this.lastRelease<600)return;game.pause();});document.addEventListener('visibilitychange',()=>{if(document.hidden)game.pause();});}
  read(e){const r=$('wheel').getBoundingClientRect(),x=e.clientX-r.x-r.width/2,y=e.clientY-r.y-r.height/2;return Math.hypot(x,y)<r.width*.1?null:Math.atan2(y,x);}
  analog(){const n=Math.abs(this.angle/this.limit),d=Config.steeringDeadzone;return n<d?0:Math.sign(this.angle)*Math.pow((n-d)/(1-d),1.12)*Config.steeringSensitivity;}
  paint(){$('wheel').style.setProperty('--angle',this.angle+'rad');}
@@ -498,7 +507,7 @@ class Game{
 const saveKey='seoul.str.clay.v1',defaults=()=>({cash:0,owned:['peach','mint'],up:[0,0,0],career:0,careerCup:[],careerCupSetup:null,bests:{},paid:[],muted:false,gentle:false});
 class UI{
  constructor(){this.course=0;this.team=0;try{const n=Number(localStorage.getItem('str-entry-team'));if(Number.isInteger(n)&&teams[n])this.team=n;}catch{}this.car=0;this.mode='싱글';this.memoryOnly=false;this.photos=new Map();this.photoQueued=false;this.save=this.load();
- $('retry').onclick=()=>{this.course=routes.findIndex(r=>r.id===game.track.id);game.start();};$('gpSelect').onchange=e=>{const i=Number(e.target.value);void this.change(s=>{if(GRAND_PRIX[i]&&i<=CareerCup.unlocked(s))s.gpIndex=i;});};$('cameraMode').onchange=e=>{cameraMode=e.target.value;setZoom(zoomIndex);};$('volume').value=volume*100;$('volume').oninput=e=>{volume=Number(e.target.value)/100;if(PitAudio.master)PitAudio.master.gain.value=AudioFX.muted?0:volume;try{localStorage.setItem('str7-volume',String(volume));}catch{}};$('oldBoard').onchange=()=>PitMenu.board(this);$('strRefreshRanks').onclick=()=>{PublicRace.teamBoard();PitMenu.board(this);PublicRace.refreshCourses();};$('go').onclick=()=>this.launch();$('pause').onclick=()=>game.pause();$('resume').onclick=()=>game.resume();$('back').onclick=()=>game.leave();const shop=$('shop'),syncShop=()=>{const open=shop.open||shop.hasAttribute('open');$('shopBtn').textContent=open?'상점 닫기':'차량 구매 · 업그레이드';$('shopBtn').setAttribute('aria-expanded',String(open));};
+ $('retry').onclick=()=>{this.course=routes.findIndex(r=>r.id===game.track.id);game.start();};$('gpSelect').onchange=e=>{const i=Number(e.target.value);void this.change(s=>{if(GRAND_PRIX[i]&&i<=CareerCup.unlocked(s))s.gpIndex=i;});};$('cameraMode').onchange=e=>{cameraMode=e.target.value;setZoom(zoomIndex);};$('volume').value=volume*100;$('volume').oninput=e=>{volume=Number(e.target.value)/100;if(PitAudio.master)PitAudio.master.gain.value=AudioFX.muted?0:volume;try{localStorage.setItem('str7-volume',String(volume));}catch{}};$('oldBoard').onchange=()=>PitMenu.board(this);$('strRefreshRanks').onclick=()=>{PublicRace.teamBoard();PitMenu.board(this);PublicRace.refreshCourses();};$('go').onclick=()=>this.launch();let pauseArm=0;$('pause').addEventListener('pointerdown',()=>{pauseArm=performance.now();});$('pause').onclick=e=>{if(performance.now()-pauseArm<1000||(e.detail===0&&document.activeElement===$('pause')))game.pause();pauseArm=0;};$('resume').onclick=()=>game.resume();$('back').onclick=()=>game.leave();const shop=$('shop'),syncShop=()=>{const open=shop.open||shop.hasAttribute('open');$('shopBtn').textContent=open?'상점 닫기':'차량 구매 · 업그레이드';$('shopBtn').setAttribute('aria-expanded',String(open));};
  const closeShop=()=>{if(shop.open&&shop.close)shop.close();else shop.removeAttribute('open');syncShop();$('shopBtn').focus({preventScroll:true});};
  $('shopBtn').onclick=()=>{if(shop.hasAttribute('open')){closeShop();return;}if(shop.showModal)shop.showModal();else shop.setAttribute('open','');syncShop();PitShop.open(this);$('shopClose').focus({preventScroll:true});};
  $('shopClose').onclick=closeShop;shop.addEventListener('close',syncShop);shop.addEventListener('cancel',e=>{e.preventDefault();closeShop();});
@@ -533,7 +542,7 @@ class UI{
  $('courses').replaceChildren(...routes.map((r,i)=>new Option(r.level+' · '+r.name+(r.weather==='밤'?' / 야간':' / 주간'),i)));$('courses').value=this.course;$('courses').disabled=this.mode==='커리어';
  this.buttons('teams',teams.map(a=>a[0]),this.team,i=>{this.team=i;try{localStorage.setItem('str-entry-team',String(i));}catch{}this.refresh();});PublicRace.entryTeam(teams[this.team][0]);const title=a=>a.name;this.buttons('cars',cars.map(a=>(s.owned.includes(a.id)?'':'🔒 ')+title(a)),this.car,i=>{this.car=i;this.refresh();});
  if(fixed)for(const id of ['teams','cars'])for(const b of $(id).children)b.disabled=true;
- const car=cars[this.car],owned=s.owned.includes(car.id);$('go').disabled=!owned;$('go').textContent=!owned?'상점에서 차량 구매':inCup&&cup.length===3?'첫 코스부터 다시 도전 ▸':inCup?(cup.length+1)+'/3 경기 시작 ▸':this.mode==='혼자달리기'?'랩타임 도전 ▸':'레이스 시작 ▸';$('carTitle').textContent=title(car);$('spec').textContent=!owned?'상점에서 '+car.cost+' 캐시로 해금':teams[this.team][0]+' · 최고 '+Math.round(topSpeed(car,fixed?.up??carUp(s,car.id))*3.6)+' km/h · 무게 '+car.mass.toFixed(2);
+ const car=cars[this.car],owned=s.owned.includes(car.id);$('go').disabled=!owned;$('go').textContent=!owned?'상점에서 차량 구매':inCup&&cup.length===3?'첫 코스부터 다시 도전 ▸':inCup?(cup.length+1)+'/3 경기 시작 ▸':this.mode==='혼자달리기'?'랩타임 도전 ▸':'레이스 시작 ▸';$('carTitle').textContent=title(car);$('spec').textContent=!owned?'상점에서 '+car.cost+' 캐시로 해금':teams[this.team][0]+' · 최고 '+Math.round(topSpeed(car,fixed?.up??carUp(s,car.id))*3.6)+' km/h · 니트로 '+Math.round(boostTopSpeed(car,fixed?.up??carUp(s,car.id))*3.6)+' km/h · 무게 '+car.mass.toFixed(2);
  const best=s.bests[routes[this.course].recordKey];$('record').textContent='내 기기에만 저장되는 최고 랩 '+(best?fmt(best):'—')+(s.bests[routes[this.course].id]?' · 이전 코스 '+fmt(s.bests[routes[this.course].id]):'')+(inCup?' · 커리어 '+cup.length+'/3경기 완료':'');
  if($('shop').hasAttribute('open'))PitShop.sync(this);
  PitMenu.refresh(this);$('careerInfo').textContent=gp.name+' · 6대 · '+cup.length+'/3 경기 완료 · 1~6위 12/9/7/5/3/1점';CareerCup.render('cupGarage',cup.length?cup:CareerCup.normalize(CareerCup.slot(s,gpIndex).last));if(inCup&&cup.length===3)$('cupPanel').open=true;this.portrait();}

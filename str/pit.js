@@ -109,11 +109,11 @@ const PitShop={
    const m=cars[idx],owned=save.owned.includes(m.id),card=rail.children[i];
    card.setAttribute('aria-pressed',String(i===this.index));
    card.firstElementChild.textContent=owned?(ui.car===idx?'출전 차량':'보유'):(m.cost+' 캐시');
-   card.lastElementChild.textContent=Math.round(topSpeed(m,carUp(save,m.id))*3.6)+' km/h · '+m.trait;
+   card.lastElementChild.textContent=Math.round(topSpeed(m,carUp(save,m.id))*3.6)+' km/h · 니트로 '+Math.round(boostTopSpeed(m,carUp(save,m.id))*3.6)+' km/h · '+m.trait;
   });
   const idx=garageOrder[this.index],m=cars[idx],owned=save.owned.includes(m.id),up=carUp(save,m.id);
   const fixed=ui.mode==='커리어'&&CareerCup.setup(save);
-  $('pitUpCar').textContent=m.name+(owned?' · 최고 '+Math.round(topSpeed(m,up)*3.6)+' km/h':' · 구입 후 업그레이드 가능')+(fixed&&owned?' · 이번 커리어의 차량·성능은 시즌 시작 설정 유지':'');
+  $('pitUpCar').textContent=m.name+(owned?' · 최고 '+Math.round(topSpeed(m,up)*3.6)+' km/h · 니트로 '+Math.round(boostTopSpeed(m,up)*3.6)+' km/h':' · 구입 후 업그레이드 가능')+(fixed&&owned?' · 이번 커리어의 차량·성능은 시즌 시작 설정 유지':'');
   $('pitPrev').disabled=this.index===0;$('pitNext').disabled=this.index===garageOrder.length-1;
   $('pitShopCash').textContent='보유 '+save.cash.toLocaleString()+' 캐시';
   const purchase=$('pitBuy');purchase.disabled=owned||save.cash<m.cost;
