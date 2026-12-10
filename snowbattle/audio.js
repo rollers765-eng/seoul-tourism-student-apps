@@ -27,12 +27,12 @@
     try {
       const raw = JSON.parse(global.localStorage.getItem(PREFS_KEY) || '{}');
       return {
-        music: Number.isFinite(raw.music) ? clamp(raw.music, 0, MAX_MUSIC_VOLUME) : 0.17,
+        music: Number.isFinite(raw.music) ? clamp(raw.music, 0, MAX_MUSIC_VOLUME) : MAX_MUSIC_VOLUME / 2,
         sfx: Number.isFinite(raw.sfx) ? clamp(raw.sfx, 0, MAX_SFX_VOLUME) : 0.32,
         muted: Boolean(raw.muted)
       };
     } catch (_) {
-      return { music: 0.17, sfx: 0.32, muted: false };
+      return { music: MAX_MUSIC_VOLUME / 2, sfx: 0.32, muted: false };
     }
   }
 
@@ -382,14 +382,27 @@
       const sfxSlider = document.getElementById('sfx-volume');
       if (muteButton) muteButton.addEventListener('click', () => this.toggleMute());
       if (settingsButton && panel) {
-        settingsButton.addEventListener('click', () => {
-          panel.hidden = !panel.hidden;
-          settingsButton.setAttribute('aria-expanded', String(!panel.hidden));
+        const togglePanel = open => {
+          if (panel.hidden === !open) return;
+          panel.hidden = !open;
+          settingsButton.setAttribute('aria-expanded', String(open));
+          global.dispatchEvent(new CustomEvent('snowbattle:audio-panel',{detail:open}));
+        };
+        settingsButton.addEventListener('click', () => togglePanel(panel.hidden));
+        document.getElementById('btn-close-audio')?.addEventListener('click', () => {
+          togglePanel(false);
+          settingsButton.blur();
+        });
+        document.addEventListener('keydown', event => {
+          if (!panel.hidden && event.key === 'Escape') {
+            event.preventDefault();
+            togglePanel(false);
+            settingsButton.blur();
+          }
         });
         document.addEventListener('pointerdown', event => {
           if (!panel.hidden && !panel.contains(event.target) && !settingsButton.contains(event.target)) {
-            panel.hidden = true;
-            settingsButton.setAttribute('aria-expanded', 'false');
+            togglePanel(false);
           }
         });
       }

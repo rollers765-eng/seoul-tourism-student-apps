@@ -180,7 +180,9 @@
   position: absolute;
   right: max(11px,env(safe-area-inset-right));
   bottom: max(10px,env(safe-area-inset-bottom));
-  min-height: 36px;
+  min-height: 44px;
+  min-width: 110px;
+  z-index: 3;
   border: 1px solid #cfebff88;
   border-radius: 8px;
   padding: 4px 9px;
@@ -215,7 +217,7 @@
   .sb-faceoff-team { min-height: 52px; }
   .sb-faceoff-copy { gap: 1px; }
   .sb-faceoff-copy strong { font-size: clamp(16px,7.1vh,28px); }
-  .sb-faceoff-skip { min-height: 31px; }
+  .sb-faceoff-skip { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sb-faceoff-team.sb-faceoff-enemy, .sb-faceoff-team.sb-faceoff-ally, .sb-faceoff-versus, .sb-faceoff-fight .sb-faceoff-impact { animation: none; }

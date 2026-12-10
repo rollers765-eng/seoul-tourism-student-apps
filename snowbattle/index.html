@@ -500,9 +500,17 @@
     #throw-skill:focus-visible {outline:2px solid #ffdc85;outline-offset:2px;}
     #zoom-controls button {background:#edf5fc;border:0;border-radius:8px;color:#19334e;font-size:15px;font-weight:800;min-width:36px;min-height:36px;padding:4px;cursor:pointer;}
     #zoom-controls button:focus-visible {outline:2px solid #ffdc85;outline-offset:2px;}
+    #start-best-score {color:#315a78;font-size:13px;font-weight:800;margin:0 0 10px;}
+    #aim-status {position:fixed;z-index:9;left:50%;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 76px);transform:translateX(-50%);display:flex;align-items:center;gap:7px;max-width:calc(100vw - 18px);padding:6px 9px;border-radius:10px;background:#172b42;color:#fff;font-size:11px;font-weight:800;pointer-events:none;white-space:nowrap;}
+    #aim-status[hidden] {display:none;}
+    #aim-status[data-result="hit"] {background:#164c34;}
+    #aim-status[data-result="blocked"] {background:#734d1b;}
+    #aim-gauge {width:64px;height:8px;accent-color:#99e2ff;}
+    #aim-status[data-result="hit"] #aim-gauge {accent-color:#83efaf;}
+    #btn-close-audio {min-height:38px;border:0;border-radius:8px;color:#1a3d61;background:#e2f1fb;font-weight:800;cursor:pointer;}
     #zoom-controls:not([hidden]) ~ #control-tip {bottom:calc(max(12px,env(safe-area-inset-bottom)) + 47px);}
   </style>
-  <link rel="stylesheet" href="matchup.css?v=20261210">
+  <link rel="stylesheet" href="matchup.css?v=20261210-muse">
 </head>
 <body>
   <div id="game-container"></div>
@@ -532,8 +540,9 @@
         <button class="btn-audio-settings" id="btn-audio-settings" type="button" aria-label="사운드 설정 열기" aria-expanded="false" aria-controls="audio-settings-panel">⚙</button>
         <div class="audio-settings-panel" id="audio-settings-panel" role="group" aria-label="음악과 효과음 음량" hidden>
           <strong>사운드 설정</strong>
-          <label class="audio-setting" for="music-volume"><span>배경음악</span><output id="music-volume-value">47%</output><input id="music-volume" type="range" min="0" max="100" value="47" aria-label="배경음악 음량"></label>
+          <label class="audio-setting" for="music-volume"><span>배경음악</span><output id="music-volume-value">50%</output><input id="music-volume" type="range" min="0" max="100" value="50" aria-label="배경음악 음량"></label>
           <label class="audio-setting" for="sfx-volume"><span>효과음</span><output id="sfx-volume-value">50%</output><input id="sfx-volume" type="range" min="0" max="100" value="50" aria-label="효과음 음량"></label>
+        <button id="btn-close-audio" type="button">설정 닫기 · 경기 재개</button>
         </div>
       </div>
     </div>
@@ -555,6 +564,7 @@
   </div>
 
   <button id="throw-skill" type="button" title="조준하는 중에 다른 손가락으로 누르거나 PC에서 스페이스" hidden></button>
+  <div id="aim-status" hidden><span id="aim-reading"></span><progress id="aim-gauge" max="100" value="0" aria-label="투척 거리"></progress></div>
   <div id="control-tip">드래그 후 손을 떼면 투척 · 두 손가락으로 확대·축소</div>
 
   <!-- 시작 오버레이 (학과 선택 중심) -->
@@ -562,7 +572,8 @@
     <div class="modal">
       <span class="badge">서울관광고등학교 · 5단계 학과 대항전</span>
       <h1>서광고 오르막길 눈싸움 대전</h1>
-      <p class="subtitle">우리 팀으로 출전할 학과를 선택하세요.<br>빨간 목도리 학생을 드래그해 움직이고 손을 떼면 던집니다.<br>누른 시간만큼 멀리 던져요. 조준 중 새 스킬 버튼(PC: 스페이스)을 누르면 라운드마다 한 번 특수 투척을 써요.</p>
+      <p class="subtitle">우리 팀으로 출전할 학과를 선택하세요.<br>빨간 목도리 학생을 드래그해 움직이고 손을 떼면 던집니다.<br>초록 점선이 보일 때 떼면 명중하기 쉬워요.<br>PC: 방향키 이동 · 스페이스 누르고 떼기 · Shift 스킬</p>
+      <p id="start-best-score"></p>
       <div class="dept-label">출전 학과 선택</div>
       <div class="dept-grid" id="dept-grid">
         <button class="dept-btn selected" type="button" data-dept="cafe" aria-pressed="true">
@@ -626,11 +637,11 @@
   </div>
 
   <script src="vendor/three.min.js"></script>
-  <script src="rules.js?v=20261210-skills"></script>
+  <script src="rules.js?v=20261210-muse"></script>
   <script src="campus-road.js?v=20261210-winter"></script>
-  <script src="matchup.js?v=20261210"></script>
+  <script src="matchup.js?v=20261210-muse"></script>
   <script src="ko-gear.js?v=20261210-seat"></script>
-  <script src="audio.js?v=20261210-audio-safe"></script>
-  <script src="world3d.js?v=20261210-campus"></script>
+  <script src="audio.js?v=20261210-muse"></script>
+  <script src="world3d.js?v=20261210-muse"></script>
 </body>
 </html>

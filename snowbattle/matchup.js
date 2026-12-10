@@ -124,8 +124,8 @@
     document.addEventListener('keydown', state.key);
     skip.focus({preventScroll: true});
 
-    state.fightTimer = setTimeout(fight, 1860);
-    state.doneTimer = setTimeout(finish, 2480);
+    state.fightTimer = setTimeout(fight, 2500);
+    state.doneTimer = setTimeout(finish, 3380);
   }
 
   global.SnowbattleMatchup = {play, cancel, isActive: () => active !== null};

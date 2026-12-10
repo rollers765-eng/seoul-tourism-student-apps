@@ -104,8 +104,8 @@
         id: 'snowman-center',
         type: 'snowman',
         team: 'neutral',
-        x: 0.0,
-        z: 0.0,
+        x: 1.02,
+        z: -1.02,
         radius: 0.78,
         height: 1.62,
         hp: CONFIG.SNOWMAN_MAX_HP,
@@ -361,9 +361,10 @@
     return null;
   }
 
-  function computeTrajectory(startX, startZ, charge, dirX, dirZ, obstacles, manual = false) {
+  function computeTrajectory(startX, startZ, charge, dirX, dirZ, obstacles, manual = false, characters = null) {
     const vel = (manual ? getManualThrowVelocity : getThrowVelocity)(charge, dirX, dirZ);
     const simBall = {
+      team: 'ally',
       x: startX + dirX * 0.45,
       y: getGroundY(startX, startZ) + CONFIG.THROW_RELEASE_Y,
       z: startZ + dirZ * 0.45,
@@ -375,15 +376,20 @@
     const points = [{ x: simBall.x, y: simBall.y, z: simBall.z }];
     const maxSteps = 180;
     let hitObstacle = false;
+    let hitCharacter = null;
     let landing = { x: simBall.x, y: getGroundY(simBall.x, simBall.z), z: simBall.z };
 
     for (let i = 0; i < maxSteps; i++) {
-      const res = stepSnowball(simBall, CONFIG.FIXED_STEP, obstacles, null);
+      const res = stepSnowball(simBall, CONFIG.FIXED_STEP, obstacles, characters);
       if (res) {
         if (res.hit === 'obstacle') {
           hitObstacle = true;
           landing = { x: res.x, y: res.y, z: res.z };
           points.push({ x: res.x, y: res.y, z: res.z });
+        } else if (res.hit === 'character') {
+          hitCharacter = res.character.id;
+          landing = { x: res.x, y: res.y, z: res.z };
+          points.push(landing);
         } else if (res.hit === 'ground') {
           landing = { x: res.x, y: getGroundY(res.x, res.z), z: res.z };
           points.push({ x: res.x, y: res.y, z: res.z });
@@ -395,7 +401,7 @@
       points.push({ x: simBall.x, y: simBall.y, z: simBall.z });
     }
 
-    return { points, landing, hitObstacle };
+    return { points, landing, hitObstacle, hitCharacter };
   }
 
   /**
@@ -430,13 +436,14 @@
       switch (this.round) {
         case 1:
           return {
-            moveSpeed: 3.0,
-            cooldownMin: 2.35,
-            cooldownRange: 1.75,
-            spread: 0.44,
-            chargeError: 0.25,
+            moveSpeed: 2.60,
+            cooldownMin: 3.65,
+            cooldownRange: 1.80,
+            spread: 0.55,
+            chargeError: 0.29,
             dodgeRadius: 2.2,
-            dodgeStep: 1.35,
+            dodgeStep: 1.10,
+            dodgeChance: 0.27,
             repositionChance: 0.05
           };
         case 2:
@@ -622,6 +629,7 @@
           mode: 'move',
           timer: Math.max(0.55, (0.9 + index * 0.55) * (aiProf.cooldownMin / 1.25)),
           desiredCharge: 0.5,
+          lastDodgeBallId: null,
           throwDirX: baseDir.x,
           throwDirZ: baseDir.z
         } : null
@@ -667,6 +675,7 @@
       if (!ch || ch.team !== 'ally') return false;
       if (ch.state === 'stunned' || ch.state === 'ko') return false;
 
+      ch.manualAimId = null;
       this.selectedAllyId = ch.id;
       ch.state = 'charging';
       ch.charge = 0;
@@ -674,13 +683,41 @@
       ch.moveShotFired = false;
       ch.targetX = ch.x;
       ch.targetZ = ch.z;
-      ch.facing = Math.atan2(CONFIG.ALLY_THROW_DIR.x, CONFIG.ALLY_THROW_DIR.z);
+      const dir = this._manualDirection(ch);
+      ch.facing = Math.atan2(dir.x, dir.z);
 
       if (ch.ai) {
         ch.ai.mode = 'move';
         ch.ai.timer = 0.9;
       }
       return true;
+    }
+
+    moveAllyWithKeys(charId, dx, dz) {
+      const ch = this.getCharacter(charId);
+      if (this.phase !== 'playing' || !ch || ch.team !== 'ally' ||
+          ch.state === 'ko' || ch.state === 'stunned') return;
+      const p = clampToTerritory('ally',ch.x+dx,ch.z+dz,this.obstacles,this.isPortrait);
+      ch.targetX=p.x;
+      ch.targetZ=p.z;
+    }
+
+    _manualDirection(ch) {
+      let opponent = ch.manualAimId ? this.getCharacter(ch.manualAimId) : null;
+      if (!opponent || opponent.state === 'ko') {
+        opponent = null;
+        let closest = Infinity;
+        for (const candidate of this.characters) {
+          if (candidate.team === ch.team || candidate.state === 'ko') continue;
+          const d = (candidate.x-ch.x)**2+(candidate.z-ch.z)**2;
+          if (d < closest) { closest=d; opponent=candidate; }
+        }
+        ch.manualAimId = opponent?.id || null;
+      }
+      if (!opponent) return CONFIG.ALLY_THROW_DIR;
+      const dx=opponent.x-ch.x, dz=opponent.z-ch.z;
+      const length=Math.hypot(dx,dz);
+      return length > .01 ? {x:dx/length,z:dz/length} : CONFIG.ALLY_THROW_DIR;
     }
 
     dragAllyTo(worldX, worldZ) {
@@ -718,7 +755,9 @@
     }
 
     _throwManual(ch, charge) {
-      this._spawnSnowball(ch, charge, CONFIG.ALLY_THROW_DIR.x, CONFIG.ALLY_THROW_DIR.z, true);
+      const dir = this._manualDirection(ch);
+      ch.facing = Math.atan2(dir.x, dir.z);
+      this._spawnSnowball(ch, charge, dir.x, dir.z, true);
     }
 
     releaseAllyDrag() {
@@ -765,15 +804,8 @@
       const ch = this.getCharacter(this.selectedAllyId);
       if (!ch || ch.state !== 'charging') return null;
 
-      return computeTrajectory(
-        ch.x,
-        ch.z,
-        ch.charge,
-        CONFIG.ALLY_THROW_DIR.x,
-        CONFIG.ALLY_THROW_DIR.z,
-        this.obstacles,
-        true
-      );
+      const dir = this._manualDirection(ch);
+      return computeTrajectory(ch.x,ch.z,ch.charge,dir.x,dir.z,this.obstacles,true,this.characters);
     }
 
     _spawnSnowball(shooter, charge, dirX, dirZ, manual = false) {
@@ -878,6 +910,10 @@
         }
 
         if (ch.state === 'charging') {
+          if (ch.id === this.selectedAllyId) {
+            const dir = this._manualDirection(ch);
+            ch.facing = Math.atan2(dir.x,dir.z);
+          }
           const maxTime = ch.id === this.selectedAllyId
             ? CONFIG.ALLY_FULL_HOLD_TIME : CONFIG.MAX_CHARGE_TIME;
           ch.charge = Math.min(1, ch.charge + dt / maxTime);
@@ -985,19 +1021,27 @@
           }
         }
 
-        if (threat && ai.mode !== 'charging') {
+        let dodge = Boolean(threat);
+        if (threat && aiProf.dodgeChance !== undefined) {
+          dodge = false;
+          if (ai.mode !== 'charging' && ai.lastDodgeBallId !== threat.id) {
+            ai.lastDodgeBallId = threat.id;
+            dodge = Math.random() < aiProf.dodgeChance;
+          }
+        }
+        if (dodge && ai.mode !== 'charging') {
           const perpX = -threat.vz;
           const perpZ = threat.vx;
           const len = Math.hypot(perpX, perpZ) || 1;
-          const dodge = clampToTerritory(
+          const dodgePoint = clampToTerritory(
             ch.team,
             ch.x + (perpX / len) * aiProf.dodgeStep,
             ch.z + (perpZ / len) * aiProf.dodgeStep,
             this.obstacles,
             this.isPortrait
           );
-          ch.targetX = dodge.x;
-          ch.targetZ = dodge.z;
+          ch.targetX = dodgePoint.x;
+          ch.targetZ = dodgePoint.z;
         }
 
         if (ai.mode === 'move') {

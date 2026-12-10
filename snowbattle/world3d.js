@@ -3,6 +3,7 @@
 
   const btnChangeTeam = document.getElementById('btn-change-team');
   const BEST_SCORE_KEY = 'snowbattle_seogwang_best_score_v1';
+  const DEPT_KEY = 'snowbattle_department_v1';
 
   const DEPARTMENTS = [
     { id: 'cafe', name: '카페경영과', icon: '☕' },
@@ -11,6 +12,10 @@
   ];
 
   let selectedDeptId = 'cafe';
+  try {
+    const stored = localStorage.getItem(DEPT_KEY);
+    if (DEPARTMENTS.some(d=>d.id===stored)) selectedDeptId = stored;
+  } catch (_) {}
 
   function getAllyDept() {
     return DEPARTMENTS.find(d => d.id === selectedDeptId) || DEPARTMENTS[0];
@@ -39,6 +44,11 @@
   const hudMetaEl = document.getElementById('hud-meta');
   const roundScoreEl = document.getElementById('round-score');
   const controlTipEl = document.getElementById('control-tip');
+  const startBest = document.getElementById('start-best-score');
+  const settingsPanel = document.getElementById('audio-settings-panel');
+  const aimStatus = document.getElementById('aim-status');
+  const aimReading = document.getElementById('aim-reading');
+  const aimGauge = document.getElementById('aim-gauge');
   const btnMute = document.getElementById('btn-mute');
 
   const startOverlay = document.getElementById('start-overlay');
@@ -105,19 +115,28 @@
     return next;
   }
 
+  function showPersonalBest(value = loadBestScore()) {
+    startBest.textContent = value ? `이 기기 최고 기록 · ${value.toLocaleString()}점` : '이 기기 최고 기록 · 아직 없음';
+  }
+  showPersonalBest();
   // 학과 선택 버튼 이벤트
   if (deptGridEl) {
     const deptButtons = deptGridEl.querySelectorAll('.dept-btn');
+    function refreshDeptButtons() {
+      deptButtons.forEach(b => {
+        const isSel = b.dataset.dept === selectedDeptId;
+        b.classList.toggle('selected', isSel);
+        b.setAttribute('aria-pressed', String(isSel));
+        const check = b.querySelector('.dept-check');
+        if (check) check.textContent = isSel ? '선택됨' : '선택';
+      });
+    }
+    refreshDeptButtons();
     deptButtons.forEach(btn => {
       btn.addEventListener('click', () => {
-        selectedDeptId = btn.getAttribute('data-dept') || 'cafe';
-        deptButtons.forEach(b => {
-          const isSel = b === btn;
-          b.classList.toggle('selected', isSel);
-          b.setAttribute('aria-pressed', String(isSel));
-          const check = b.querySelector('.dept-check');
-          if (check) check.textContent = isSel ? '선택됨' : '선택';
-        });
+        selectedDeptId = btn.dataset.dept;
+        try { localStorage.setItem(DEPT_KEY,selectedDeptId); } catch (_) {}
+        refreshDeptButtons();
         updateHUD();
       });
     });
@@ -1388,6 +1407,7 @@
   const arcGroup = new THREE.Group();
   const arcClearMat = new THREE.MeshBasicMaterial({ color: 0xff4747 });
   const arcBlockedMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+  const arcHitMat = new THREE.MeshBasicMaterial({ color: 0x30ad67 });
 
   for (let i = 0; i < ARC_DOT_COUNT; i++) {
     const dot = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), arcClearMat);
@@ -1657,6 +1677,9 @@
 
   // Two touch pointers turn a charge into a camera gesture; neither lift can fire.
   const touches = new Map();
+  const moveKeys = new Set();
+  const arrows = ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'];
+  let keyboardAim = false;
   let pinch = null;
   let pendingPinch = null;
   let waitForFingersUp = false;
@@ -1693,7 +1716,7 @@
   }
 
   canvasEl.addEventListener('pointerdown', e => {
-    if (game.phase !== 'playing' || introActive || e.button !== 0) return;
+    if (game.phase !== 'playing' || introActive || !settingsPanel.hidden || keyboardAim || e.button !== 0) return;
     e.preventDefault();
     if (e.pointerType === 'touch') {
       touches.set(e.pointerId, { x:e.clientX, y:e.clientY });
@@ -1771,11 +1794,15 @@
     for (const id of captured) {
       if (id !== null && canvasEl.hasPointerCapture(id)) canvasEl.releasePointerCapture(id);
     }
+    const actor = keyboardPlayer();
+    if (actor && moveKeys.size) game.moveAllyWithKeys(actor.id,0,0);
+    moveKeys.clear();
+    keyboardAim = false;
     game.cancelAllyDrag();
   }
   canvasEl.addEventListener('contextmenu', e => e.preventDefault());
   function activateThrowSkill() {
-    if (introActive || pinch || !game.useThrowSkill()) return;
+    if (introActive || !settingsPanel.hidden || pinch || !game.useThrowSkill()) return;
     if (!hasThrownOnce) {
       hasThrownOnce = true;
       controlTipEl.classList.add('faded');
@@ -1788,10 +1815,55 @@
     activateThrowSkill();
   });
   skillButton.addEventListener('click', activateThrowSkill);
+  function keyboardPlayer() {
+    return game.characters.find(ch => ch.team === 'ally' && !ch.isAi && ch.state !== 'ko' && ch.state !== 'stunned');
+  }
+  function tickKeyboard(dt) {
+    if (activePointerId !== null || pinch || !moveKeys.size) return;
+    const ch = keyboardAim && game.selectedAllyId ? game.getCharacter(game.selectedAllyId) : keyboardPlayer();
+    if (!ch) return;
+    const x = Number(moveKeys.has('ArrowRight')) - Number(moveKeys.has('ArrowLeft'));
+    const z = Number(moveKeys.has('ArrowDown')) - Number(moveKeys.has('ArrowUp'));
+    const k = 10 * dt / Math.max(1,Math.hypot(x,z));
+    game.moveAllyWithKeys(ch.id, x*k, z*k);
+  }
   window.addEventListener('keydown', e => {
-    if (e.code !== 'Space' || e.repeat || introActive || !game.canUseThrowSkill()) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || game.phase !== 'playing' || introActive ||
+        !settingsPanel.hidden || e.target.closest?.('button,input,select,textarea,a,[contenteditable]')) return;
+    if (arrows.includes(e.code) && activePointerId === null && !pinch) {
+      e.preventDefault();
+      moveKeys.add(e.code);
+    } else if (e.code === 'Space' && !e.repeat) {
+      e.preventDefault();
+      if (activePointerId !== null) {
+        activateThrowSkill();
+      } else if (!keyboardAim && !pinch) {
+        const ch = keyboardPlayer();
+        keyboardAim = Boolean(ch && game.beginAllyDrag(ch.id));
+        updateThrowSkill();
+      }
+    } else if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && keyboardAim && !e.repeat) {
+      activateThrowSkill();
+    }
+  });
+  window.addEventListener('keyup', e => {
+    if (arrows.includes(e.code) && moveKeys.delete(e.code) && !moveKeys.size) {
+      const ch = keyboardPlayer();
+      if (ch) game.moveAllyWithKeys(ch.id,0,0);
+    }
+    if (e.code !== 'Space' || !keyboardAim) return;
     e.preventDefault();
-    activateThrowSkill();
+    keyboardAim = false;
+    const thrown = game.releaseAllyDrag();
+    if (thrown && !hasThrownOnce) {
+      hasThrownOnce = true;
+      controlTipEl.classList.add('faded');
+    }
+    updateThrowSkill();
+  });
+  window.addEventListener('snowbattle:audio-panel', e => {
+    if (e.detail) cancelActiveInput();
+    updateHUD();
   });
   window.addEventListener('blur', cancelActiveInput);
   canvasEl.addEventListener('webglcontextlost', e => {
@@ -1843,7 +1915,7 @@
   }
 
   function updateThrowSkill() {
-    const hidden = game.phase !== 'playing' || introActive;
+    const hidden = game.phase !== 'playing' || introActive || !settingsPanel.hidden;
     if (skillButton.hidden !== hidden) skillButton.hidden = hidden;
     if (hidden) return;
     const ready = game.canUseThrowSkill();
@@ -1872,7 +1944,7 @@
     const maxRounds = CONFIG.MAX_ROUNDS || 5;
     const timeText = formatTime(game.timeLeft != null ? game.timeLeft : (CONFIG.ROUND_TIME || 60));
     if (hudMetaEl && errorOverlay.classList.contains('hidden')) {
-      hudMetaEl.textContent = `${game.round || 1}/${maxRounds}단계 · ${timeText}`;
+      hudMetaEl.textContent = `${game.round || 1}/${maxRounds}단계 · ${timeText}${settingsPanel.hidden ? '' : ' · 일시정지'}`;
     }
 
     if (roundScoreEl) {
@@ -1953,6 +2025,7 @@
     const totalScore = summary.score;
     const timeLeft = (summary && summary.timeLeft != null) ? summary.timeLeft : (game.timeLeft || 0);
     const bestScore = saveBestScore(totalScore);
+    showPersonalBest(bestScore);
 
     if (resultBadge) {
       resultBadge.textContent = `${currentRound}/${maxRounds}단계 · ${allyDept.name} vs ${enemyDept.name}`;
@@ -1973,7 +2046,9 @@
     } else {
       if (resultIcon) resultIcon.textContent = '❄️';
       if (resultTitle) resultTitle.textContent = summary.byTimeOver ? '시간 종료!' : `${currentRound}단계 패배`;
-      if (resultDesc) resultDesc.textContent = `${enemyDept.name} 팀의 눈덩이 공세에 밀렸습니다. 다시 도전해 보세요!`;
+      if (resultDesc) resultDesc.textContent = summary.byTimeOver
+        ? '제한 시간 종료! 생존 인원과 남은 체력 판정에서 뒤졌어요.'
+        : '우리 팀이 모두 쓰러졌어요. 초록 점선이 보일 때 던져 보세요!';
       if (btnResultAction) btnResultAction.textContent = `${currentRound}단계 다시 도전`;
       lastResultAction = 'retry';
     }
@@ -2035,6 +2110,7 @@
       },
       onDone() {
         introActive = false;
+        if (document.activeElement?.tagName === 'BUTTON') document.activeElement.blur();
         zoomControls.hidden = false;
         if (!document.hidden) SoundFX.startBgm(game.round);
       }
@@ -2319,12 +2395,21 @@
         arcDots[i].visible = false;
       }
       landingMarker.visible = false;
+      aimStatus.hidden = true;
       return;
     }
 
     const pts = preview.points;
     const isBlocked = preview.hitObstacle;
-    const dotMat = isBlocked ? arcBlockedMat : arcClearMat;
+    const isHit = Boolean(preview.hitCharacter);
+    const dotMat = isBlocked ? arcBlockedMat : isHit ? arcHitMat : arcClearMat;
+    const ch = game.getCharacter(game.selectedAllyId);
+    const pct = Math.round(100 * (ch?.charge ?? 0));
+    const status = isBlocked ? '엄폐물에 막혀요' : isHit ? '명중 예상 · 지금 던지기!' : '투척 거리';
+    if (aimReading.textContent !== status) aimReading.textContent = status;
+    if (Number(aimGauge.value) !== pct) aimGauge.value = pct;
+    aimStatus.dataset.result = isBlocked ? 'blocked' : isHit ? 'hit' : 'clear';
+    aimStatus.hidden = false;
 
     for (let i = 0; i < arcDots.length; i++) {
       const dot = arcDots[i];
@@ -2346,7 +2431,7 @@
       const gy = getGroundY(endPt.x, endPt.z);
       landingMarker.visible = true;
       landingMarker.position.set(endPt.x, Math.max(endPt.y, gy) + 0.06, endPt.z);
-      outerRingMat.color.setHex(isBlocked ? 0xf59e0b : 0xff4242);
+      outerRingMat.color.setHex(isBlocked ? 0xf59e0b : isHit ? 0x30ad67 : 0xff4242);
       const pulse = 0.94 + Math.sin(nowSec * 10) * 0.08;
       outerRing.scale.setScalar(pulse);
     } else {
@@ -2371,7 +2456,10 @@
     if (document.hidden || !errorOverlay.classList.contains('hidden')) return;
 
     applyPendingPinch();
-    if (!introActive) game.update(dt);
+    if (!introActive && settingsPanel.hidden) {
+      tickKeyboard(dt);
+      game.update(dt);
+    }
     handleGameEvents(game.consumeEvents());
 
     syncCharacters(nowSec);
