@@ -151,6 +151,7 @@ class Track{
    const site=this.frontages.filter(a=>a.gap<17).sort((a,b)=>dist(a)-dist(b))[0];
    if(gate)q.label=gate.name;else if(site&&dist(site)<7.5)q.label=site.name+' 앞길';else if(q.label==='정문 앞길')q.label='남쪽 캠퍼스길';
   }
+  this.colliders=[];
   // The western descent after the rear entrance, indexed in driving order.
   const rear=this.gates[1].road.d;
   const descent=this.path.filter(q=>q.d>rear+6&&q.x<0&&q.z<16);
@@ -182,7 +183,7 @@ function carInPuddle(t,car){
  return false;
 }
 class Car{
- constructor(track,model,team,lane=0,d=0,up=[0,0,0]){const p=track.at(d);Object.assign(this,{model,team,d,x:p.x+p.tz*lane,z:p.z-p.tx*lane,h:p.h,grade:p.grade,yaw:Math.atan2(p.tx,p.tz),speed:0,vx:0,vz:0,nitro:.72,lane,up,slide:0,braked:false,hold:0,driftWindow:0,puddleTimer:0,onPuddle:false,hit:0,laps:[],clock:0,bestD:d,stuck:0,lapPeak:d,stuckX:p.x+p.tz*lane,stuckZ:p.z-p.tx*lane,still:0,boost:false,contacts:0});}
+ constructor(track,model,team,lane=0,d=0,up=[0,0,0]){const p=track.at(d);Object.assign(this,{model,team,d,x:p.x+p.tz*lane,z:p.z-p.tx*lane,h:p.h,grade:p.grade,yaw:Math.atan2(p.tx,p.tz),speed:0,vx:0,vz:0,nitro:.72,lane,up,slide:0,braked:false,hold:0,driftWindow:0,puddleTimer:0,onPuddle:false,hit:0,laps:[],clock:0,bestD:d,stuck:0,lapPeak:d,stuckX:p.x+p.tz*lane,stuckZ:p.z-p.tx*lane,still:0,boost:false,contacts:0,band:0});}
  step(t,i,dt){
   this.steer=i.steer;const p=t.at(this.d),m=this.model,sign=Math.sin(this.yaw)*p.tx+Math.cos(this.yaw)*p.tz;
   const grass=Math.abs(this.lane)>t.width-.12,dirt=p.surface==='dirt',brake=!!i.brake;
@@ -196,7 +197,7 @@ class Car{
   const sliding=this.slide>0&&Math.abs(i.steer)>.15&&this.speed>2.8;
   this.boost=!!i.boost&&!brake&&this.nitro>.025;
   this.nitro=clamp(this.nitro+dt*(this.boost?-.37/(1+.15*this.up[2]):(sliding?.25:.032)*(1+.12*this.up[2])),0,1);
-  const cap=topSpeed(m,this.up)*(grass?.52:dirt?.88:1)+(this.boost?m.speed*(Config.nitroMultiplier-1):0);
+  const cap=(topSpeed(m,this.up)*(grass?.52:dirt?.88:1)+(this.boost?m.speed*(Config.nitroMultiplier-1):0))*(1+(this.band||0));
   const grade=p.grade*sign,goal=clamp(cap-grade*6.4,0,cap+1.15);
   const brakeBlend=this.hold<.25?(.42+.38*this.hold/.25):1;
   this.speed=brake?Math.max(0,this.speed-Config.brakeStrength*brakeBlend*dt/m.mass):this.speed+clamp(goal-this.speed,-12*dt,(m.accel+.12*this.up[0]-grade*4)*dt);
@@ -211,6 +212,15 @@ class Car{
    const l=Math.sign(q.lane)*edge;this.x=q.x+l*q.tz;this.z=q.z-l*q.tx;
    const normal=this.vx*q.tz-this.vz*q.tx;if(normal*q.lane>0){this.vx-=normal*1.25*q.tz;this.vz+=normal*1.25*q.tx;}
    if(!this.hit){this.speed*=.66;this.hit=.4;}
+  }
+  // STR3 building collision: world.js registers circular colliders for the
+  // campus buildings on the track. Push out and shed speed like a track-edge
+  // hit so cars can no longer drive through walls.
+  if(t.colliders)for(const c of t.colliders){
+   const dx=this.x-c.x,dz=this.z-c.z,rr=c.r+.95,d2=dx*dx+dz*dz;
+   if(d2<rr*rr&&d2>1e-4){const dl=Math.sqrt(d2),nx=dx/dl,nz=dz/dl;this.x=c.x+nx*rr;this.z=c.z+nz*rr;
+    const vn=this.vx*nx+this.vz*nz;if(vn<0){this.vx-=vn*1.25*nx;this.vz-=vn*1.25*nz;}
+    if(!this.hit){this.speed*=.66;this.hit=.4;}}
   }
   this.clock+=dt;if(this.d>this.lapPeak)this.lapPeak=this.d;
   // STR2 lap gate: a lap counts only when the car really passed the mid-course
@@ -409,7 +419,7 @@ const CareerCup={
   return x&&Number.isInteger(x.car)&&cars[x.car]&&save.owned.includes(cars[x.car].id)&&Number.isInteger(x.team)&&teams[x.team]&&Array.isArray(x.up)&&x.up.length===3&&x.up.every(n=>Number.isInteger(n)&&n>=0&&n<=3)?x:null;
  },
  order(g){
-  const racers=g.racers.map(r=>Object.assign(Object.create(Car.prototype),r,{laps:r.laps.slice()}));
+  const racers=g.racers.map(r=>Object.assign(Object.create(Car.prototype),r,{laps:r.laps.slice(),band:0}));
   const sim={racers,player:racers[0],track:g.track,elapsed:g.elapsed,contactTimes:{},quietGrid:true};
   for(let step=0;step<5400&&racers.some(r=>r.laps.length<3);step++){
    sim.elapsed+=1/60;
@@ -477,7 +487,15 @@ class Game{
  rank(){const p=this.player;return 1+this.racers.slice(1).filter(a=>a.laps.length===3?(p.laps.length<3||a.laps[2]<p.laps[2]):a.d>p.d).length;}
  tick(dt){
  if(this.phase==='count'){const n=Math.ceil(this.count);this.count-=dt;if(this.count<=0){this.phase='race';PitAudio.play('race',this.track);$('overlay').hidden=true;AudioFX.cue(500,800,.18);}else if(n!==Math.ceil(this.count)){ui.overlay(String(Math.ceil(this.count)),this.track.name,false,false);AudioFX.cue(310,250,.10);}return;}
- if(this.phase!=='race')return;this.elapsed+=dt;const p=this.player,was=p.boost,hit=p.hit;this.racers.forEach((r,i)=>{if(r.laps.length===3)return;r.step(this.track,i?runningMate.guide(this.track,r):this.controls.input(dt),dt);});
+ if(this.phase!=='race')return;this.elapsed+=dt;const p=this.player,was=p.boost,hit=p.hit;
+ // STR3 rubber band (live races only): a rival more than 6 m ahead eases off
+ // toward -6%, one more than 6 m behind gains toward +4%, ramping smoothly.
+ // CareerCup.order clones start with band 0, so headless career sims and lap
+ // validation are untouched.
+ for(let i=1;i<this.racers.length;i++){const r=this.racers[i],gap=r.d-p.d;
+  const target=gap>6?-.06*Math.min(1,(gap-6)/54):gap<-6?.04*Math.min(1,(-gap-6)/54):0;
+  r.band=(r.band||0)+clamp(target-(r.band||0),-dt*.015,dt*.015);}
+ this.racers.forEach((r,i)=>{if(r.laps.length===3)return;r.step(this.track,i?runningMate.guide(this.track,r):this.controls.input(dt),dt);});
  if(!was&&p.boost)AudioFX.boostSound();
  solveContacts(this);
  if(p.hit>hit){AudioFX.cue(92,36,.10);this.shake=.14;}
