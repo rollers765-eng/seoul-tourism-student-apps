@@ -494,10 +494,13 @@
       *, *::before, *::after {animation-duration: .01ms !important;transition-duration: .01ms !important;}
     }
     #zoom-controls {position:fixed;z-index:11;right:max(10px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:3px;padding:3px;border-radius:11px;background:#1a344d;}
-    #zoom-controls[hidden] {display:none;}
+    #zoom-controls[hidden], #throw-skill[hidden] {display:none;}
+    #throw-skill {position:fixed;z-index:11;left:max(10px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));min-height:44px;padding:6px 10px;border:1px solid #b3edff;border-radius:12px;background:#15486c;color:#fff;font:inherit;font-size:12px;font-weight:800;line-height:1.2;cursor:pointer;touch-action:manipulation;}
+    #throw-skill:disabled {background:#2a4058;color:#f0f5fb;border-color:#89a7b9;cursor:default;}
+    #throw-skill:focus-visible {outline:2px solid #ffdc85;outline-offset:2px;}
     #zoom-controls button {background:#edf5fc;border:0;border-radius:8px;color:#19334e;font-size:15px;font-weight:800;min-width:36px;min-height:36px;padding:4px;cursor:pointer;}
     #zoom-controls button:focus-visible {outline:2px solid #ffdc85;outline-offset:2px;}
-    #zoom-controls:not([hidden]) + #control-tip {bottom:calc(max(12px,env(safe-area-inset-bottom)) + 47px);}
+    #zoom-controls:not([hidden]) ~ #control-tip {bottom:calc(max(12px,env(safe-area-inset-bottom)) + 47px);}
   </style>
   <link rel="stylesheet" href="matchup.css?v=20261210">
 </head>
@@ -551,6 +554,7 @@
     <button id="zoom-in" type="button" aria-label="확대">+</button>
   </div>
 
+  <button id="throw-skill" type="button" title="조준하는 중에 다른 손가락으로 누르거나 PC에서 스페이스" hidden></button>
   <div id="control-tip">드래그 후 손을 떼면 투척 · 두 손가락으로 확대·축소</div>
 
   <!-- 시작 오버레이 (학과 선택 중심) -->
@@ -558,7 +562,7 @@
     <div class="modal">
       <span class="badge">서울관광고등학교 · 5단계 학과 대항전</span>
       <h1>서광고 오르막길 눈싸움 대전</h1>
-      <p class="subtitle">우리 팀으로 출전할 학과를 선택하세요.<br>빨간 목도리 학생을 드래그해 움직이고 손을 떼면 던집니다.<br>짧게 누르고 떼면 가까이, 더 오래 누르면 멀리 던져요.</p>
+      <p class="subtitle">우리 팀으로 출전할 학과를 선택하세요.<br>빨간 목도리 학생을 드래그해 움직이고 손을 떼면 던집니다.<br>누른 시간만큼 멀리 던져요. 조준 중 새 스킬 버튼(PC: 스페이스)을 누르면 라운드마다 한 번 특수 투척을 써요.</p>
       <div class="dept-label">출전 학과 선택</div>
       <div class="dept-grid" id="dept-grid">
         <button class="dept-btn selected" type="button" data-dept="cafe" aria-pressed="true">
@@ -622,11 +626,11 @@
   </div>
 
   <script src="vendor/three.min.js"></script>
-  <script src="rules.js?v=20261210-range"></script>
+  <script src="rules.js?v=20261210-skills"></script>
   <script src="campus-road.js?v=20261210-winter"></script>
   <script src="matchup.js?v=20261210"></script>
   <script src="ko-gear.js?v=20261210-seat"></script>
   <script src="audio.js?v=20261210-audio-safe"></script>
-  <script src="world3d.js?v=20261210-seat"></script>
+  <script src="world3d.js?v=20261210-campus"></script>
 </body>
 </html>

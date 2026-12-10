@@ -15,8 +15,10 @@
     SNOWMAN_MAX_HP: 3,
     MAX_CHARGE_TIME: 0.68,
     ALLY_CLOSE_POWER: 0.28,
-    ALLY_CLOSE_HOLD_TIME: 0.26,
-    ALLY_FULL_HOLD_TIME: 1.0,
+    ALLY_FULL_HOLD_TIME: 0.75,
+    ALLY_CLOSE_RANGE: 6.3,
+    ALLY_FULL_RANGE: 21.9,
+    FLURRY_CHANCE: 0.10,
     KO_FALL_DURATION: 0.34,
     KO_SIT_DELAY: 2.0,
     KO_SIT_TRANSITION: 0.65,
@@ -307,6 +309,20 @@
     };
   }
 
+  function getManualThrowVelocity(charge, dirX, dirZ) {
+    const q = Math.max(0, Math.min(1, charge));
+    const range = CONFIG.ALLY_CLOSE_RANGE + q * (CONFIG.ALLY_FULL_RANGE - CONFIG.ALLY_CLOSE_RANGE);
+    const step = CONFIG.FIXED_STEP;
+    const frames = Math.round(27 + 31 * q);
+    const crossing = (frames - 0.35) * step;
+    const launchHeight = CONFIG.THROW_RELEASE_Y - 0.08 - getGroundY(dirX * 0.45, dirZ * 0.45);
+    const horizontal = (range - 0.45) / (frames * step);
+    // Choose a velocity whose first ground contact occurs on the selected fixed step.
+    const vy = getGroundY(dirX, dirZ) * horizontal +
+      CONFIG.GRAVITY * (crossing + step) * 0.5 - launchHeight / crossing;
+    return { vx: dirX * horizontal, vy, vz: dirZ * horizontal };
+  }
+
   function stepSnowball(ball, dt, obstacles, characters) {
     ball.x += ball.vx * dt;
     ball.z += ball.vz * dt;
@@ -345,8 +361,8 @@
     return null;
   }
 
-  function computeTrajectory(startX, startZ, charge, dirX, dirZ, obstacles) {
-    const vel = getThrowVelocity(charge, dirX, dirZ);
+  function computeTrajectory(startX, startZ, charge, dirX, dirZ, obstacles, manual = false) {
+    const vel = (manual ? getManualThrowVelocity : getThrowVelocity)(charge, dirX, dirZ);
     const simBall = {
       x: startX + dirX * 0.45,
       y: getGroundY(startX, startZ) + CONFIG.THROW_RELEASE_Y,
@@ -386,7 +402,8 @@
    * 게임 상태 및 5단계 규칙 엔진 (아군 AI 지원 · 난이도 곡선 · 피격 반동 · 완충 알림)
    */
   class SnowbattleGame {
-    constructor() {
+    constructor(roll = Math.random) {
+      this.roll = roll;
       this.obstacles = createObstacles();
       this.fences = this.obstacles;
       this.events = [];
@@ -509,8 +526,13 @@
       }
     }
 
-    resetRound(initialPhase) {
+    resetRound(initialPhase, keepSkill = false) {
       this.phase = initialPhase || 'playing';
+      if (!keepSkill) {
+        this.roundSkill = this.phase === 'playing' ? (this.roll() < 0.5 ? 'move' : 'burst') : null;
+      }
+      this.skillUsed = false;
+      this.pendingBurst = null;
       this.elapsedTime = 0;
       this.timeLeft = CONFIG.ROUND_TIME_LIMIT;
       this.ballAccumulator = 0;
@@ -560,7 +582,7 @@
 
     retryCurrentRound() {
       this.score = this.roundStartScore;
-      this.resetRound('playing');
+      this.resetRound('playing', true);
       this.events.push({ type: 'round_retry', round: this.round, score: this.score });
     }
 
@@ -649,6 +671,7 @@
       ch.state = 'charging';
       ch.charge = 0;
       ch.fullChargeNotified = false;
+      ch.moveShotFired = false;
       ch.targetX = ch.x;
       ch.targetZ = ch.z;
       ch.facing = Math.atan2(CONFIG.ALLY_THROW_DIR.x, CONFIG.ALLY_THROW_DIR.z);
@@ -670,10 +693,32 @@
       ch.targetZ = clamped.z;
     }
 
-    _allyThrowPower(charge) {
-      const closeRatio = CONFIG.ALLY_CLOSE_HOLD_TIME / CONFIG.ALLY_FULL_HOLD_TIME;
-      const progress = Math.max(0, (charge - closeRatio) / (1 - closeRatio));
-      return CONFIG.ALLY_CLOSE_POWER + progress * (1 - CONFIG.ALLY_CLOSE_POWER);
+    canUseThrowSkill() {
+      const ch = this.getCharacter(this.selectedAllyId);
+      return this.phase === 'playing' && !this.skillUsed && this.roundSkill !== null &&
+        ch?.state === 'charging';
+    }
+
+    useThrowSkill() {
+      if (!this.canUseThrowSkill()) return false;
+      const ch = this.getCharacter(this.selectedAllyId);
+      const charge = ch.charge;
+      this.skillUsed = true;
+      if (this.roundSkill === 'move') {
+        this._throwManual(ch, charge);
+        ch.charge = 0;
+        ch.fullChargeNotified = false;
+        ch.moveShotFired = true;
+        ch.throwAnimTimer = CONFIG.THROW_ANIM_DURATION;
+      } else {
+        this.releaseAllyDrag();
+        this.pendingBurst = { id: ch.id, charge, remaining: 0.16 };
+      }
+      return true;
+    }
+
+    _throwManual(ch, charge) {
+      this._spawnSnowball(ch, charge, CONFIG.ALLY_THROW_DIR.x, CONFIG.ALLY_THROW_DIR.z, true);
     }
 
     releaseAllyDrag() {
@@ -683,8 +728,12 @@
 
       if (!ch || this.phase !== 'playing' || ch.state !== 'charging') return false;
 
-      const chargeAmount = this._allyThrowPower(ch.charge);
-      this._spawnSnowball(ch, chargeAmount, CONFIG.ALLY_THROW_DIR.x, CONFIG.ALLY_THROW_DIR.z);
+      if (ch.moveShotFired && ch.charge < 0.16) {
+        ch.state = 'throwing';
+        ch.charge = 0;
+        return false;
+      }
+      this._throwManual(ch, ch.charge);
       ch.charge = 0;
       ch.fullChargeNotified = false;
       ch.state = 'throwing';
@@ -719,15 +768,16 @@
       return computeTrajectory(
         ch.x,
         ch.z,
-        this._allyThrowPower(ch.charge),
+        ch.charge,
         CONFIG.ALLY_THROW_DIR.x,
         CONFIG.ALLY_THROW_DIR.z,
-        this.obstacles
+        this.obstacles,
+        true
       );
     }
 
-    _spawnSnowball(shooter, charge, dirX, dirZ) {
-      const vel = getThrowVelocity(charge, dirX, dirZ);
+    _spawnSnowball(shooter, charge, dirX, dirZ, manual = false) {
+      const vel = (manual ? getManualThrowVelocity : getThrowVelocity)(charge, dirX, dirZ);
       const startX = shooter.x + dirX * 0.45;
       const startZ = shooter.z + dirZ * 0.45;
       const startY = getGroundY(shooter.x, shooter.z) + CONFIG.THROW_RELEASE_Y;
@@ -742,6 +792,7 @@
         vx: vel.vx,
         vy: vel.vy,
         vz: vel.vz,
+        flurryIn: manual && this.roll() < CONFIG.FLURRY_CHANCE ? 0.19 : null,
         alive: true
       };
       this.snowballs.push(ball);
@@ -749,7 +800,7 @@
       this.events.push({
         type: 'throw',
         team: shooter.team,
-        charge,
+        charge: manual ? CONFIG.ALLY_CLOSE_POWER + (1 - CONFIG.ALLY_CLOSE_POWER) * charge : charge,
         x: startX,
         y: startY,
         z: startZ
@@ -787,6 +838,15 @@
       this._updateCharacters(stepDt);
       this._updateAllAI(stepDt);
       this._updateSnowballs(stepDt);
+      const burst = this.pendingBurst;
+      if (burst && (burst.remaining -= stepDt) <= 0) {
+        this.pendingBurst = null;
+        const ch = this.getCharacter(burst.id);
+        if (ch && ch.state !== 'ko' && ch.state !== 'stunned') {
+          this._throwManual(ch, burst.charge);
+          ch.throwAnimTimer = CONFIG.THROW_ANIM_DURATION;
+        }
+      }
       this._checkWinCondition();
     }
 
@@ -1002,6 +1062,11 @@
         }
 
         const res = stepSnowball(b, fixedDt, this.obstacles, this.characters);
+        if (b.flurryIn !== null && ((b.flurryIn -= fixedDt) <= 0 || res)) {
+          this.events.push({ type: 'snowball_flurry', x: b.x, y: b.y, z: b.z });
+          this.snowballs.splice(i, 1);
+          continue;
+        }
         if (res) {
           b.alive = false;
           if (res.hit === 'obstacle') {

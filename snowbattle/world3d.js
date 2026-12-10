@@ -189,6 +189,7 @@
   let endingStartedAt = 0;
   let championBanner = null;
   const zoomControls = document.getElementById('zoom-controls');
+  const skillButton = document.getElementById('throw-skill');
   const zoomReset = document.getElementById('zoom-reset');
 
   function applyCameraPose(jitter = 0) {
@@ -408,61 +409,149 @@
     const group = new THREE.Group();
     const baseY = getGroundY(x, z);
 
-    const wallMat = new THREE.MeshLambertMaterial({ color: 0xf5ecd8 });
-    const trimMat = new THREE.MeshLambertMaterial({ color: 0xdccbb0 });
-    const roofSnowMat = new THREE.MeshLambertMaterial({ color: 0xdbe6f0 });
-    const windowMat = new THREE.MeshLambertMaterial({ color: 0x6fa4cf });
-    const frameMat = new THREE.MeshLambertMaterial({ color: 0x4f6175 });
-    const canopyMat = new THREE.MeshLambertMaterial({ color: 0xc26956 });
-
-    const body = new THREE.Mesh(new THREE.BoxGeometry(10.2, 6.2, 4.4), wallMat);
-    body.position.y = 3.1;
-    body.castShadow = true;
-    body.receiveShadow = true;
-    group.add(body);
-
-    [2.1, 4.2, 6.0].forEach(hy => {
-      const band = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.24, 4.65), trimMat);
-      band.position.y = hy;
-      group.add(band);
-    });
-
-    const roofSnow = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.36, 4.8), roofSnowMat);
-    roofSnow.position.y = 6.38;
-    roofSnow.receiveShadow = true;
-    group.add(roofSnow);
-
-    for (let floor = 0; floor < 3; floor++) {
-      for (let col = -2; col <= 2; col++) {
-        if (floor === 0 && col === 0) continue;
-        const wx = col * 1.85;
-        const wy = 1.15 + floor * 2.0;
-
-        const frame = new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.1, 0.14), frameMat);
-        frame.position.set(wx, wy, 2.22);
-        group.add(frame);
-
-        const glass = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.92, 0.18), windowMat);
-        glass.position.set(wx, wy, 2.23);
-        group.add(glass);
-      }
+    group.name = 'winter-campus-photo-landmarks';
+    const palette = {
+      brick: 0xa35b4d, chimney: 0x884b41, mortar: 0xc18472,
+      sandstone: 0xd8ba91, concrete: 0xb1b7c0, snow: 0xecf4ff,
+      frame: 0x485768, glass: 0x78a7c9, darkGlass: 0x364c62,
+      shadow: 0x555661, steel: 0xc1c7cf, pine: 0x4a6951,
+      hazard: 0xdec054, asphalt: 0x626471
+    };
+    const materials = {};
+    function box(w, h, d, bx, by, bz, type, solid = false) {
+      const mat = materials[type] ||= new THREE.MeshLambertMaterial({ color: palette[type] });
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
+      mesh.position.set(bx,by,bz);
+      mesh.castShadow = mesh.receiveShadow = solid;
+      group.add(mesh);
+      return mesh;
+    }
+    function plaque(name, w, h, bx, by, bz, draw) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = Math.round(512 * h / w);
+      draw(c.getContext('2d'), c.width, c.height);
+      const map = new THREE.CanvasTexture(c);
+      map.encoding = THREE.sRGBEncoding;
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshBasicMaterial({map}));
+      mesh.name = name;
+      mesh.position.set(bx,by,bz);
+      group.add(mesh);
+    }
+    function lettering(ctx, txt, x, y, size, ink, width) {
+      ctx.font = '800 ' + size + 'px "Noto Sans KR", "Apple SD Gothic Neo", sans-serif';
+      ctx.fillStyle = ink;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(txt,x,y,width);
     }
 
-    const door = new THREE.Mesh(new THREE.BoxGeometry(1.65, 1.75, 0.18), frameMat);
-    door.position.set(0, 0.88, 2.23);
-    group.add(door);
+    // Photo cues: long strips of brick and windows, with the offset clock bay.
+    box(10.6,6.15,4.45,0,3.075,0,'brick',true);
+    box(10.85,.22,4.64,0,6.23,0,'concrete',true);
+    box(10.83,.15,4.57,0,6.41,0,'snow');
+    box(1.9,1.31,1.31,2.81,6.38,1.55,'chimney',true);
+    box(2,.14,1.42,2.81,7.107,1.55,'snow');
+    for (let row=1; row<19; row++) {
+      box(10.6,.017,.046,0,.31*row,2.236,'mortar');
+    }
+    const bays = [-4.14,-2.40,-.66,1.08,2.82,4.56];
+    const entrance = bays[4];
+    for (let i=0;i<bays.length;i++) {
+      const wx=bays[i];
+      box(.14,5.97,.13,wx-.83,3.13,2.266,'chimney');
+      for(let f=0;f<3;f++){
+        if (f===0 && i===4) continue;
+        const y=.87+1.79*f;
+        box(1.45,.79,.105,wx,y,2.257,'frame');
+        box(1.27,.63,.083,wx,y,2.323,((i+f)%4===0)?'darkGlass':'glass');
+        box(.036,.63,.029,wx-.31,y,2.372,'steel');
+        box(.036,.63,.029,wx+.32,y,2.372,'steel');
+        box(1.46,.075,.14,wx,y+.48,2.308,'sandstone');
+        box(1.44,.058,.16,wx,y-.39,2.314,'concrete');
+      }
+    }
+    box(1.34,.38,.10,entrance,6.62,2.236,'darkGlass');
+    box(.048,.38,.02,entrance,6.62,2.295,'steel');
+    box(1.65,1.48,.13,entrance,.81,2.26,'frame');
+    box(1.36,1.23,.08,entrance,.83,2.347,'darkGlass');
+    box(.049,1.21,.035,entrance,.84,2.397,'steel');
+    box(2.27,.18,.96,entrance,1.67,2.58,'sandstone',true);
+    box(2.31,.09,.94,entrance,1.81,2.58,'snow');
+    for(let i=-1;i<=1;i++){
+      box(.035,.91,.035,entrance+.34*i,7.56,1.55,'steel');
+    }
+    box(.25,.16,.025,entrance+.12,7.81,1.55,'snow');
 
-    const canopy = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.24, 1.2), canopyMat);
-    canopy.position.set(0, 1.92, 2.75);
-    canopy.castShadow = true;
-    group.add(canopy);
+    plaque('campus-blue-clock',.76,.76,entrance,5.29,2.321,(c,w,h)=>{
+      const center=w/2;
+      c.fillStyle='#41698f'; c.fillRect(0,0,w,h);
+      c.fillStyle='#d7eaff';c.beginPath();c.arc(center,center,w*.43,0,2*Math.PI);c.fill();
+      c.strokeStyle='#335775';c.lineWidth=9;c.lineCap='round';
+      for(let i=0;i<12;i++){
+        const a=i*Math.PI/6;c.beginPath();
+        c.moveTo(center+Math.sin(a)*w*.345,center+Math.cos(a)*w*.345);
+        c.lineTo(center+Math.sin(a)*w*.39,center+Math.cos(a)*w*.39);c.stroke();
+      }
+      c.lineWidth=14;c.beginPath();c.moveTo(w*.432,w*.57);c.lineTo(center,center);c.lineTo(w*.695,w*.31);c.stroke();
+    });
 
-    const canopySnow = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.14, 1.3), roofSnowMat);
-    canopySnow.position.set(0, 2.1, 2.75);
-    group.add(canopySnow);
+    // Low pine planter along the brick elevation; snow collects on the ledges.
+    box(6.43,.37,.75,-1.51,.172,3.05,'chimney',true);
+    box(6.48,.082,.78,-1.51,.391,3.05,'snow');
+    for(let j=0;j<6;j++){
+      const bx=-4.25+j*1.04, top=.77+(j%3)*.09;
+      box(.11,.32,.13,bx,.50,3.03,'chimney');
+      box(.72,.37,.55,bx,top,3.03,'pine',true);
+      box(.46,.21,.42,bx+.06,top+.18,3.05,'pine');
+      box(.49,.077,.44,bx+.07,top+.31,3.05,'snow');
+    }
 
-    const signSprite = createSignSprite('사랑관 · 서울관광고', '#244163', '#ffffff');
-    signSprite.position.set(0, 7.65, 1.8);
+    // Side classroom wing: outdoor stairs, silver rails and an open ground floor.
+    box(3.85,4.33,3.11,6.52,4.39,.25,'brick',true);
+    box(3.98,.19,3.27,6.52,6.63,.25,'concrete',true);
+    box(3.98,.105,3.24,6.52,6.78,.25,'snow');
+    box(3.76,.24,2.08,6.52,2.17,1.24,'concrete',true);
+    box(3.35,1.79,.10,6.55,.99,1.01,'shadow');
+    box(3.94,.09,2.1,6.52,.073,1.14,'asphalt');
+    for(let i=0;i<3;i++){
+      const px=5.12+i*1.39;
+      box(.24,2.01,.3,px,1.09,2.06,'concrete',true);
+      box(.247,.55,.307,px,.36,2.06,'shadow');
+      const warning=box(.057,.44,.013,px,.37,2.223,'hazard');
+      warning.rotation.z=-.30;
+    }
+    for(let i=0;i<7;i++){
+      const px=5.4+i*.46, hy=.31+i*.26;
+      box(.48,hy,.63,px,hy*.5,2.60,'concrete',true);
+      box(.45,.042,.61,px,hy+.021,2.6,'snow');
+      box(.029,.46,.029,px,hy+.23,2.87,'steel');
+    }
+    const handrail=box(3.27,.053,.049,6.76,1.55,2.87,'steel');
+    handrail.rotation.z=Math.atan2(.26,.46);
+    for(let f=0;f<2;f++)for(let i=0;i<3;i++){
+      const wx=5.37+1.10*i, wy=3.12+1.51*f;
+      box(.96,.68,.086,wx,wy,1.83,'frame');
+      box(.83,.57,.065,wx,wy,1.885,'glass');
+      box(.027,.57,.029,wx,wy,1.928,'steel');
+    }
+    plaque('campus-led-sign',2.56,.62,6.65,4.02,1.973,(c,w,h)=>{
+      c.fillStyle='#283342';c.fillRect(0,0,w,h);
+      c.strokeStyle='#8493a0';c.lineWidth=10;c.strokeRect(0,0,w,h);
+      lettering(c,'서울관광고등학교',w/2,h*.44,49,'#b9e8ff',w*.91);
+      lettering(c,'SEOUL TOURISM HIGH SCHOOL',w/2,h*.77,20,'#f5f8ff',w*.90);
+    });
+    plaque('campus-guide-map',.69,1.00,5.65,1.2,1.115,(c,w,h)=>{
+      c.fillStyle='#f6f2e8';c.fillRect(0,0,w,h);
+      lettering(c,'학교 안내',w/2,h*.12,72,'#324857',w*.87);
+      const spots=['후문','믿음관','체육관','사랑관','정문'];
+      spots.forEach((t,i)=>{
+        c.fillStyle=i%2?'#b8d3aa':'#d9e5dd';c.fillRect(w*.12,h*(.23+.128*i),w*.76,h*.1);
+        lettering(c,t,w/2,h*(.28+.128*i),49,'#344754',w*.84);
+      });
+    });
+
+    const signSprite = createSignSprite('서울관광고등학교', '#633d3e', '#fff6e6');
+    signSprite.position.set(-1.78, 7.5, 1.66);
     group.add(signSprite);
 
     const flagCanvas = document.createElement('canvas');
@@ -1611,6 +1700,7 @@
       capture(e.pointerId);
       if (touches.size === 2 && !waitForFingersUp) {
         game.cancelAllyDrag();
+        updateThrowSkill();
         activePointerId = null;
         const pair = pinchPair();
         pinch = { distance:pair.distance, anchor:pointOnGrade(pair.midpoint), zoom:viewZoom };
@@ -1628,6 +1718,7 @@
       capture(e.pointerId);
       dragOffsetX = pt ? picked.x - pt.x : 0;
       dragOffsetZ = pt ? picked.z - pt.z : 0;
+      updateThrowSkill();
     }
   }, { passive:false });
 
@@ -1657,12 +1748,14 @@
     activePointerId = null;
     if (!shouldThrow) {
       game.cancelAllyDrag();
+      updateThrowSkill();
       return;
     }
     if (game.releaseAllyDrag() && !hasThrownOnce) {
       hasThrownOnce = true;
       controlTipEl.classList.add('faded');
     }
+    updateThrowSkill();
   }
   canvasEl.addEventListener('pointerup', e => finishPointer(e, true));
   canvasEl.addEventListener('pointercancel', e => finishPointer(e, false));
@@ -1681,6 +1774,25 @@
     game.cancelAllyDrag();
   }
   canvasEl.addEventListener('contextmenu', e => e.preventDefault());
+  function activateThrowSkill() {
+    if (introActive || pinch || !game.useThrowSkill()) return;
+    if (!hasThrownOnce) {
+      hasThrownOnce = true;
+      controlTipEl.classList.add('faded');
+    }
+    updateThrowSkill();
+  }
+  skillButton.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch' || introActive || pinch) return;
+    e.preventDefault();
+    activateThrowSkill();
+  });
+  skillButton.addEventListener('click', activateThrowSkill);
+  window.addEventListener('keydown', e => {
+    if (e.code !== 'Space' || e.repeat || introActive || !game.canUseThrowSkill()) return;
+    e.preventDefault();
+    activateThrowSkill();
+  });
   window.addEventListener('blur', cancelActiveInput);
   canvasEl.addEventListener('webglcontextlost', e => {
     e.preventDefault();
@@ -1730,7 +1842,19 @@
     countEl.textContent = `${alive}/${total}`;
   }
 
+  function updateThrowSkill() {
+    const hidden = game.phase !== 'playing' || introActive;
+    if (skillButton.hidden !== hidden) skillButton.hidden = hidden;
+    if (hidden) return;
+    const ready = game.canUseThrowSkill();
+    const name = game.roundSkill === 'move' ? '이동 투척' : '연속 투척';
+    const label = game.skillUsed ? name + ' · 사용 완료' : name + (ready ? ' · 사용' : ' · 조준 중 사용');
+    if (skillButton.textContent !== label) skillButton.textContent = label;
+    if (skillButton.disabled === ready) skillButton.disabled = !ready;
+  }
+
   function updateHUD() {
+    updateThrowSkill();
     const allyDept = getAllyDept();
     const enemyDept = getEnemyDept(game.round || 1);
 
@@ -1899,10 +2023,10 @@
     }
 
     initCharacterVisuals();
+    introActive = true;
     updateHUD();
     SoundFX.unlock();
     SoundFX.prepareStage(game.round);
-    introActive = true;
     global.SnowbattleMatchup.play({
       round:game.round, maxRounds:game.maxRounds, teamSize:game.getStageConfig().teamSize,
       ally:getAllyDept(), enemy:getEnemyDept(game.round),
@@ -1952,6 +2076,13 @@
       switch (ev.type) {
         case 'throw': {
           SoundFX.playThrow(ev.charge != null ? ev.charge : 0.4);
+          break;
+        }
+        case 'snowball_flurry': {
+          spawnSnowBurst(ev.x, ev.y, ev.z, 14, 4.0, false);
+          spawnSnowBurst(ev.x, ev.y, ev.z, 5, 2.4, true);
+          if (softImpactsPlayed < 2) SoundFX.playSnowBreak(true);
+          softImpactsPlayed++;
           break;
         }
         case 'hit_ground': {
