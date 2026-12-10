@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="서울관광고 왔다가게 앞에서 집게를 조작해 진로 인형 8종을 모아 보세요.">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#fff8e8">
+<title>왔다가게 인형뽑기 3D · 서광 오락실</title>
+<link rel="stylesheet" href="style.css?v=release1">
+</head>
+<body class="prestart">
+
+<canvas id="stage" aria-label="왔다가게 매점 앞 인형뽑기 기계 3D 화면"></canvas>
+<div id="vignette" aria-hidden="true"></div>
+
+<header id="hud">
+  <div class="brand">
+    <span class="brand-sign">왔다가게</span>
+    <span class="brand-title">인형뽑기 3D<em>08</em></span>
+  </div>
+  <div class="hud-right">
+    <div class="stats">
+      <div class="chip" id="triesChip">
+        <span class="chip-label">남은 시도</span>
+        <span class="chip-value"><b id="triesLeft">5</b><i class="dots" id="triesDots" aria-hidden="true"></i></span>
+      </div>
+      <div class="chip">
+        <span class="chip-label">뽑은 개수</span>
+        <span class="chip-value"><b id="caughtCount">0</b></span>
+      </div>
+      <button type="button" class="chip chip-btn" id="bookBtn">
+        <span class="chip-label">도감</span>
+        <span class="chip-value"><b id="bookCount">0/8</b></span>
+      </button>
+    </div>
+    <div class="tools">
+      <div class="seg" role="group" aria-label="시점 전환">
+        <button type="button" data-view="front" aria-pressed="true">앞</button>
+        <button type="button" data-view="left" aria-pressed="false">왼쪽</button>
+        <button type="button" data-view="right" aria-pressed="false">오른쪽</button>
+        <button type="button" id="viewZoom" aria-label="화면 확대" aria-pressed="false">확대</button>
+      </div>
+      <button type="button" class="icon-btn" id="soundBtn" aria-label="소리 끄기" aria-pressed="true">
+        <svg class="ic-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.5v13L7.2 14.5H4z" fill="currentColor"/><path d="M15.2 8.4a5 5 0 0 1 0 7.2M17.8 5.9a8.4 8.4 0 0 1 0 12.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+        <svg class="ic-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.5v13L7.2 14.5H4z" fill="currentColor"/><path d="M15.6 9.4l4.6 5.2M20.2 9.4l-4.6 5.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="helpBtn" aria-label="조작 도움말">?</button>
+    </div>
+  </div>
+</header>
+
+<div id="timer" class="timer" role="timer" aria-label="조준 남은 시간">
+  <div class="timer-ring">
+    <svg viewBox="0 0 44 44" aria-hidden="true">
+      <circle class="ring-bg" cx="22" cy="22" r="18"></circle>
+      <circle class="ring-fg" id="ringFg" cx="22" cy="22" r="18"></circle>
+    </svg>
+    <b id="timeLeft">30</b>
+  </div>
+  <div class="timer-copy"><span>조준 시간</span><small id="timerNote">첫 조작부터 30초</small></div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<p id="clawHint" class="claw-hint" hidden>앞에서 좌우, 옆에서 깊이를 맞춰요</p>
+
+<div id="controls">
+  <div id="stick" class="stick" role="application" aria-label="집게 이동 조이스틱" tabindex="-1">
+    <span class="stick-cross" aria-hidden="true"></span>
+    <div class="stick-knob" id="stickKnob" aria-hidden="true"></div>
+    <span class="stick-label">이동</span>
+  </div>
+  <button type="button" id="dropBtn" class="drop-btn" aria-keyshortcuts="Space">
+    <span class="drop-main">집게 내리기</span>
+    <span class="drop-sub">SPACE</span>
+  </button>
+</div>
+
+<section id="startScreen" class="screen screen-start" aria-labelledby="startTitle">
+  <div class="panel start-panel">
+    <div class="start-head">
+      <p class="eyebrow">서광 오락실 · 8번 오락기</p>
+      <h1 id="startTitle"><span class="red">왔다가게</span> 인형뽑기 3D</h1>
+      <p class="lead">서울관광고 매점 앞 인형뽑기. 집게를 옮겨 진로 인형 8종을 모아 보세요.</p>
+    </div>
+    <ul class="howto">
+      <li><b>조이스틱</b>으로 집게를 옮기고 <b>집게 내리기</b>로 내려요.</li>
+      <li><b>앞</b>에서 좌우, <b>옆</b>에서 깊이를 확인하세요. 점선 아래가 집게가 내려갈 자리예요.</li>
+      <li>한 번에 <b>30초</b>, 무료 <b>5회</b>. 인형을 배출구까지 옮겨야 성공!</li>
+    </ul>
+    <div class="start-cta">
+      <button type="button" class="cta" id="startBtn">시작하기</button>
+      <p class="fine">결제·코인 없음 · 도감은 이 기기에만 저장</p>
+    </div>
+  </div>
+</section>
+
+<section id="bookScreen" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="bookTitle">
+  <div class="panel book-panel">
+    <div class="panel-head">
+      <h2 id="bookTitle">인형 도감 <small>진로 인형 8종</small></h2>
+      <button type="button" class="icon-btn close" data-close="bookScreen" aria-label="도감 닫기">×</button>
+    </div>
+    <p class="book-sum">모은 인형 <b id="bookSum">0</b> / 8종</p>
+    <div class="book-grid" id="bookGrid"></div>
+    <p class="fine">못 뽑은 인형은 실루엣으로 보여요. 도감은 이 기기에만 저장됩니다.</p>
+  </div>
+</section>
+
+<section id="winScreen" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="winTitle">
+  <div class="panel win-panel">
+    <p class="eyebrow" id="winEyebrow">도감에 등록!</p>
+    <div class="win-portrait"><img id="winImg" alt=""></div>
+    <h2 id="winTitle">제빵사</h2>
+    <p class="win-job" id="winJob"></p>
+    <p class="win-note" id="winNote"></p>
+    <button type="button" class="cta" id="winNext">계속 뽑기</button>
+  </div>
+</section>
+
+<section id="overScreen" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="overTitle">
+  <div class="panel over-panel">
+    <p class="eyebrow" id="overEyebrow">시도 5회를 모두 썼어요</p>
+    <h2 id="overTitle">이번 판 <b id="overCaught">0</b>마리</h2>
+    <p class="lead" id="overMsg"></p>
+    <div class="over-book" id="overBook"></div>
+    <button type="button" class="cta" id="retryBtn">다시 도전</button>
+    <button type="button" class="ghost" id="overClose">도감 보기</button>
+  </div>
+</section>
+
+<section id="helpScreen" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="panel help-panel">
+    <div class="panel-head">
+      <h2 id="helpTitle">조작 안내</h2>
+      <button type="button" class="icon-btn close" data-close="helpScreen" aria-label="도움말 닫기">×</button>
+    </div>
+    <dl class="help-list">
+      <dt>집게 이동</dt><dd>왼쪽 아래 조이스틱, 또는 방향키 · WASD</dd>
+      <dt>집게 내리기</dt><dd>오른쪽 아래 큰 버튼, 또는 스페이스바</dd>
+      <dt>시점 돌리기</dt><dd>기계 화면을 좌우로 드래그 (조작 판정은 그대로)</dd>
+      <dt>시점 버튼</dt><dd>앞 · 왼쪽 · 오른쪽으로 바꿔 보고, 확대는 현재 각도를 유지해요.</dd>
+      <dt>시간</dt><dd>첫 조작부터 30초, 끝나면 그 자리에서 한 번 내려가요</dd>
+      <dt>성공 조건</dt><dd>집게가 인형을 잡아 배출구 위에서 놓아야 성공</dd>
+    </dl>
+    <p class="fine">인형은 집게 중심과의 거리·노출도·기울기에 따라 잡히거나 미끄러져요. 성공 확률을 몰래 낮추지 않습니다.</p>
+    <button type="button" class="cta" data-close="helpScreen">알겠어요</button>
+  </div>
+</section>
+
+<section id="graphicsScreen" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="graphicsTitle">
+  <div class="panel graphics-panel">
+    <h2 id="graphicsTitle">3D 화면을 열지 못했어요</h2>
+    <p class="lead" id="graphicsNote">Safari나 Chrome에서 다시 열어 보세요. PC에서는 브라우저 설정에서 그래픽 가속을 켜면 도움이 될 수 있어요.</p>
+    <button type="button" class="cta" id="graphicsRetry">다시 시도</button>
+    <a class="ghost" id="graphicsHome" href="../arcade/">서광 오락실로 돌아가기</a>
+  </div>
+</section>
+<script src="vendor/three.min.js"></script>
+<script src="game.js?v=release1"></script>
+</body>
+</html>
