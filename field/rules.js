@@ -231,10 +231,10 @@
    if(best.length)return best;
    return [];
   }
-  tick(playerDirection){
-   const commands={0:playerDirection};
+  tick(playerDirection, autoPlayer=false){
+   const commands=autoPlayer?{}:{0:playerDirection};
    let plans=0;
-   if(!this.practice)for(const t of this.teams.slice(1)){
+   if(!this.practice)for(const t of this.teams.slice(autoPlayer?0:1)){
     if(!t.lives)continue;
     if(t.cooldown>0){t.cooldown--;continue;}
     if(t.route.length){
@@ -248,7 +248,7 @@
     }
     if(t.route.length)commands[t.id]=t.route.shift();
    }
-   this.step(commands,true,true);
+   this.step(commands,true,!autoPlayer);
   }
  }
  return {Match,DIR,STEP,clamp};

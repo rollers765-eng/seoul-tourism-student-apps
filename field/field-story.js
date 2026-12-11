@@ -13,154 +13,135 @@
  const TEAMS=Object.freeze([1,2,3].flatMap(grade=>departments.map(d=>Object.freeze({
   ...d,grade,key:d.kind+'-'+grade,label:grade+'학년 '+d.department
  }))));
- const schema=[
-  ['play-in','예비전',1,[1,1]],['q1','예선 A',2,[5,0]],['q2','예선 B',2,[5,1]],
-  ['q3','예선 C',2,[5,2]],['q4','예선 D',2,[5,3]],['final','4팀 결승',3,null]
- ];
- const placeholders=[['',''],['','예비전 승자'],['',''],['',''],['',''],
-  ['예선 A 승자','예선 B 승자','예선 C 승자','예선 D 승자']];
- const pct=n=>n===null||n===undefined||!Number.isFinite(Number(n))?null:Math.max(0,Math.min(100,Number(n)));
- const layoutObservers=new WeakMap();
- function create(teamKey,random=Math.random){
+ const BASE=[12,8,5,2];
+ const DRAW=[[0,1,5,7],[4,2,1],[0,7,6,4],[5,7,8,1],[7,4,2,8],[0,1,3,8],
+  [4,8,5],[3,5,2,6],[0,6,5,2],[6,8,3],[2,1,3,7],[0,6,4,3]];
+ const int=(n,lo,hi)=>Math.min(hi,Math.max(lo,Math.round(n)));
+ const points=(rank,area)=>(BASE[rank-1]||0)*10+int(area,0,100);
+ const fmt=n=>(n/10).toFixed(1);
+ function create(teamKey,random=Math.random,simulate){
   const team=TEAMS.find(t=>t.key===teamKey);
-  if(!team)throw new RangeError('Unknown Field Story team: '+teamKey);
-  const seeds=TEAMS.map(t=>({t,tie:random()})).sort((a,b)=>b.t.grade-a.t.grade||a.tie-b.tie).map(s=>s.t);
-  const entrants=[[seeds[7],seeds[8]],[seeds[0],null],[seeds[3],seeds[4]],[seeds[1],seeds[6]],[seeds[2],seeds[5]]];
-  const matches=schema.map(([id,label,stage,feed],i)=>({id,label,stage,feed,teams:entrants[i]||Array(4).fill(null),winner:null,source:null,score:placeholders[i].map(()=>null)}));
-  const run={
-   team,matches,current:null,eliminated:false,
-   get lineup(){return this.current?[team,...this.current.teams.filter(t=>t&&t!==team)]:[];},
+  if(!team)throw RangeError('Unknown team '+teamKey);
+  const seeds=[team,...TEAMS.filter(t=>t!==team).map(t=>[t,random()]).sort((a,b)=>a[1]-b[1]).map(x=>x[0])];
+  const fills=new Set();
+  let localNo=0;
+  const matches=DRAW.map((indices,i)=>{
+   const scoring=indices.map(n=>seeds[n]);
+   const teams=[...scoring];let guest=null;
+   if(teams.length<4){
+    guest=seeds.find(t=>t!==team&&!teams.includes(t)&&!fills.has(t))||seeds.find(t=>t!==team&&!teams.includes(t));
+    fills.add(guest);teams.push(guest);
+   }
+   const ours=scoring.includes(team);
+   return {id:'league-'+(i+1),phase:'league',label:ours?'리그 '+(++localNo)+'경기 / 5':'리그 경기',stage:ours?Math.min(3,1+Math.floor((localNo-1)/2)):2,
+    teams,scoring,guest,ourGame:ours,rows:null,winner:null};
+  });
+  const stats=new Map(seeds.map((t,i)=>[t,{team:t,played:0,points:0,area:0,wins:0,tie:i}]));
+  const run={team,matches,current:null,eliminated:false,champion:null,semifinal:null,final:null,leagueDone:false,qualified:null,
+   get lineup(){return this.current?[team,...this.current.teams.filter(t=>t!==team)]:[];},
    get opponent(){return this.lineup[1]||null;},
-   get champion(){return matches.at(-1).winner;},
-   record(won,oursPercent,theirsPercent){
-    if(!this.current||typeof won!=='boolean'||this.current.id==='final')return null;
-    const rows=[{id:0,area:oursPercent},{id:1,area:theirsPercent}];
-    return this.recordStandings(won?rows:rows.reverse());
-   },
+   get standings(){return [...stats.values()].sort((a,b)=>b.points-a.points||b.area-a.area||b.wins-a.wins||a.tie-b.tie).map((r,i)=>({...r,rank:i+1}));},
+   get playerRank(){return this.standings.find(row=>row.team===team)?.rank;},
    recordStandings(rows){
     if(!this.current)return null;
-    const played=this.current,lineup=this.lineup;
-    const byTeam=new Map(rows.map(r=>[lineup[r.id],pct(r.area)]));
-    const winTeam=lineup[rows[0]?.id];if(!winTeam)return null;
-    const won=winTeam===team,score=played.teams.map(t=>byTeam.get(t)??null);
-    complete(played,played.teams.indexOf(winTeam),score,'played');
-    if(!won)this.eliminated=true;
+    const match=this.current,lineup=this.lineup;
+    if(rows.length!==lineup.length||new Set(rows.map(x=>x.id)).size!==lineup.length||rows.some(x=>!lineup[x.id]||!Number.isFinite(x.area)))return null;
+    const data=complete(match,rows.map(x=>({team:lineup[x.id],area:x.area})));
+    if(match.phase!=='league'&&match.winner!==team)this.eliminated=true;
     settle();
-    return {status:!won?'eliminated':played.id==='final'?'champion':'advanced',
-     match:played,opponent:lineup[1],champion:this.champion};
+    return {status:this.champion===team?'champion':this.current?'advanced':'eliminated',
+     match,points:data.find(x=>x.team===team)?.points||0,rank:this.playerRank,champion:this.champion};
    },
    render(container){return render(container,this);}
   };
-  function complete(m,index,score,source){
-   m.winner=m.teams[index];m.source=source;m.score=score;
-   if(m.feed)matches[m.feed[0]].teams[m.feed[1]]=m.winner;
+  function complete(match,ordered){
+   const result=ordered.map((r,i)=>({...r,rank:i+1,area:int(r.area*10,0,1000)/10,
+    points:match.phase==='league'&&match.scoring.includes(r.team)?points(i+1,r.area):null}));
+   match.rows=result;match.winner=result[0].team;
+   if(match.phase==='league')for(const r of result){
+    if(r.points===null)continue;
+    const s=stats.get(r.team);s.played++;s.points+=r.points;s.area+=Math.round(r.area*10);if(r.rank===1)s.wins++;
+   }
+   return result;
   }
+  function cpu(m){
+   // Shuffle spawn slots so the advantageous corner isn't always the same team.
+   const lineup=m.teams.map(t=>[t,random()]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
+   if(simulate){
+    const result=simulate(lineup,m);
+    if(result?.length===lineup.length&&new Set(result.map(r=>r.id)).size===lineup.length&&result.every(r=>lineup[r.id]&&Number.isFinite(r.area))){
+     complete(m,result.map(r=>({team:lineup[r.id],area:r.area})));return;
+    }
+   }
+   const simulated=lineup.map(t=>({team:t,area:8+random()*19+(t.grade-1)*2.4})).sort((a,b)=>b.area-a.area);
+   complete(m,simulated);
+  }
+  function playoff(id,label,teams){return{id,phase:id,label,stage:3,teams,ourGame:teams.includes(team),rows:null,winner:null};}
   function settle(){
    run.current=null;
-   const next=run.eliminated?null:matches.find(m=>!m.winner&&m.teams.includes(team));
-   const stop=next?.stage??Infinity;
    for(const m of matches){
-    if(m.winner||m.stage>stop||m.teams.some(t=>!t))continue;
-    if(m.teams.includes(team)){
-     if(!run.eliminated)run.current=m;
-     continue;
-    }
-    const side=m.teams.length===2?(random()<.5+.082*(m.teams[0].grade-m.teams[1].grade)?0:1):
-     m.teams.map((t,i)=>[i,random()+.14*(t.grade-1)]).sort((a,b)=>b[1]-a[1])[0][0];
-    complete(m,side,m.teams.map(()=>null),'ai');
+    if(m.rows)continue;
+    if(m.ourGame){run.current=m;return;}
+    cpu(m);
    }
+   run.leagueDone=true;
+   if(!run.qualified){
+    run.qualified=run.standings.slice(0,3).map(row=>row.team);
+    if(!run.qualified.includes(team))run.eliminated=true;
+    run.semifinal=playoff('semi','준결승 · 리그 2위 vs 3위',run.qualified.slice(1));
+   }
+   if(!run.semifinal.rows){
+    if(run.semifinal.ourGame&&!run.eliminated){run.current=run.semifinal;return;}
+    cpu(run.semifinal);
+   }
+   if(!run.final)run.final=playoff('final','결승 · 리그 1위 vs 준결승 승자',[run.qualified[0],run.semifinal.winner]);
+   if(!run.final.rows){
+    if(run.final.ourGame&&!run.eliminated){run.current=run.final;return;}
+    cpu(run.final);
+   }
+   run.champion=run.final.winner;
   }
   settle();
   return run;
  }
- function render(container,run){
-  const doc=container.ownerDocument;
-  const mk=(tag,cls,text)=>{
-   const node=doc.createElement(tag);
-   if(cls)node.className=cls;
-   if(text!=null)node.textContent=text;
-   return node;
+ function render(host,run){
+  const doc=host.ownerDocument;
+  const el=(tag,text,cls)=>{
+   const n=doc.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;
   };
-  layoutObservers.get(container)?.disconnect();
-  const section=mk('section','ft-story');
-  section.setAttribute('aria-label','운동장 점령전 스토리 대진표');
-  const grid=mk('div','ft-story__grid');
-  const ns='http://www.w3.org/2000/svg',svg=doc.createElementNS(ns,'svg');
-  svg.setAttribute('class','ft-story__links');svg.setAttribute('aria-hidden','true');
-  grid.append(svg);
-  const cards=run.matches.map((m,i)=>{
-   const card=mk('article','ft-story__match ft-story__'+m.id);
-   card.dataset.match=m.id;
-   if(m===run.current){
-    card.classList.add('is-current');card.setAttribute('aria-current','step');
-   }
-   const head=mk('h4','ft-story__heading',m.label);
-   if(m===run.current)head.append(mk('span','ft-story__next','다음 경기'));
-   card.append(head);
-   m.teams.forEach((t,j)=>{
-    const row=mk('div','ft-story__entrant');
-    const label=mk('span','ft-story__team');
-    if(t){
-     label.style.setProperty('--ft-team',t.color);
-     label.append(mk('span','ft-story__grade',t.grade+'학년'),mk('strong','ft-story__department',t.department));
-     if(t===run.team){row.classList.add('is-mine');row.dataset.mine='';label.setAttribute('aria-label','우리 팀: '+t.label);}
-    }else{label.classList.add('is-pending');label.textContent=placeholders[i][j]||'미정';}
-    row.append(label);
-    if(t&&m.score[j]!=null)row.append(mk('span','ft-story__score',m.score[j].toFixed(1)+'%'));
-    if(t&&t===m.winner){row.classList.add('is-winner');row.append(mk('span','ft-story__win','승'));}
-    card.append(row);
+  const league=el('section',null,'ft-league');
+  league.append(el('h3','9팀 리그 순위'),el('p','매 경기 1~4위는 12·8·5·2점. 점령률의 10분의 1(37% → 3.7점)을 더해요. 동점이면 누적 점령률, 1위 횟수, 시작 전 추첨 순이에요.'));
+  const table=el('table',null,'ft-league-table'),head=el('thead'),header=el('tr');
+  for(const text of ['순위','팀','경기','승점','평균 점령률']){const th=el('th',text);th.scope='col';header.append(th);}
+  head.append(header);table.append(head);
+  const body=el('tbody');
+  for(const row of run.standings){
+   const tr=el('tr',null,(row.team===run.team?'is-mine ':'')+(row.rank<=3?'is-seeded':''));
+   tr.append(el('td',row.rank+'위'),el('th',row.team.label),el('td',row.played+' / 5'),el('td',fmt(row.points)),
+    el('td',row.played?(row.area/10/row.played).toFixed(1)+'%':'—'));
+   tr.children[1].scope='row';body.append(tr);
+  }
+  table.append(body);league.append(table,el('p','모든 팀의 승점은 5경기만 집계해요. 일부 AI 경기의 빈자리를 메운 지원팀은 그 경기 승점을 받지 않아요.'));
+  const recent=el('ol',null,'ft-league-recent');
+  for(const m of run.matches.filter(m=>m.ourGame)){
+   const result=m.rows?.find(r=>r.team===run.team);
+   const li=el('li',m.label+' · '+(result?result.rank+'위 · '+result.area.toFixed(1)+'% · +'+fmt(result.points)+'점':'경기 전'));
+   if(m===run.current)li.setAttribute('aria-current','step');
+   recent.append(li);
+  }
+  league.append(el('h3','우리 팀 5경기'),recent);
+  const playoffs=el('div',null,'ft-league-playoff');playoffs.append(el('h3','플레이오프'));
+  for(const [m,label,slots] of [[run.semifinal,'준결승',['리그 2위','리그 3위']],[run.final,'결승',[run.qualified?.[0]?.label||'리그 1위',run.semifinal?.winner?.label||'준결승 승자']]]){
+   const card=el('article',null,'ft-league-card');card.append(el('h4',label));
+   if(m&&m===run.current)card.setAttribute('aria-current','step');
+   (m?.teams.map(t=>t.label)||slots).forEach((label,i)=>{
+    const r=m?.rows?.find(r=>r.team===m.teams[i]);
+    card.append(el('p',label+(r?' · '+r.area.toFixed(1)+'%':''),r?.rank===1?'is-winner':''));
    });
-   grid.append(card);
-   return card;
-  });
-  const crown=mk('div','ft-story__champion');
-  crown.setAttribute('aria-live','polite');
-  crown.append(mk('span','ft-story__trophy','🏆'),mk('span','ft-story__crown-label','우승팀'),mk('strong','ft-story__crown-team',run.champion?.label||'미정'));
-  if(run.champion)crown.classList.add('has-champion');
-  grid.append(crown);
-  const legend=mk('p','ft-story__legend','밑줄: 우리 팀 · 초록: 승리 팀 · 금색 테두리: 다음 경기');
-  section.append(grid,legend);
-  container.replaceChildren(section);
-
-  // Measure the actual card positions in each layout so lines stay connected even
-  // after a font reflow or an odd amount of text on narrow screens.
-  function drawLinks(){
-   const r=grid.getBoundingClientRect();
-   if(!r.width||!r.height)return;
-   svg.setAttribute('viewBox','0 0 '+r.width+' '+r.height);
-   svg.replaceChildren();
-   const box=node=>{const b=node.getBoundingClientRect();return {
-    l:b.left-r.left,t:b.top-r.top,r:b.right-r.left,b:b.bottom-r.top,x:b.left+b.width/2-r.left,y:b.top+b.height/2-r.top
-   };};
-   const bounds=[...cards,crown].map(box);
-   const portrait=getComputedStyle(grid).getPropertyValue('--ft-portrait').trim()==='1';
-   for(let i=0;i<cards.length;i++){
-    const stop=run.matches[i].feed?.[0]??cards.length;
-    const a=bounds[i],b=bounds[stop];let d;
-    if(i===0||stop===cards.length){
-     const y=(a.b+b.t)/2;d='M'+a.x+' '+a.b+'V'+y+'H'+b.x+'V'+b.t;
-    }else if(portrait){
-     const left=i<=2,lane=left?(i===1?2:5):r.width-(i===3?2:5);
-     const y=b.t+18+(i%2)*19;
-     d='M'+(left?a.l:a.r)+' '+a.y+'H'+lane+'V'+y+'H'+(left?b.l:b.r);
-    }else{
-     const right=a.x>b.x,px=right?a.l:a.r,qx=right?b.r:b.l,mid=(px+qx)/2;
-     const y=b.t+(i%2===1?.36:.69)*(b.b-b.t);
-     d='M'+px+' '+a.y+'H'+mid+'V'+y+'H'+qx;
-    }
-    const p=doc.createElementNS(ns,'path');p.setAttribute('d',d);
-    if(run.matches[i].winner===run.team)p.classList.add('is-mine');
-    if(stop===cards.length&&run.champion)p.classList.add('is-final');
-    svg.append(p);
-   }
+   playoffs.append(card);
   }
-  drawLinks();
-  if(typeof ResizeObserver==='function'){
-   const ro=new ResizeObserver(drawLinks);
-   ro.observe(grid);for(const c of cards)ro.observe(c);
-   layoutObservers.set(container,ro);
-  }
-  return section;
+  playoffs.append(el('p',run.champion?'🏆 최종 우승 · '+run.champion.label:'리그 1위는 결승 직행. 준결승과 결승은 단판이에요.'));
+  league.append(playoffs);host.replaceChildren(league);return league;
  }
- return Object.freeze({TEAMS,create,render});
+ return Object.freeze({TEAMS,create,points,render});
 });

@@ -138,3 +138,17 @@ body :is(input,textarea,[contenteditable]),body [contenteditable] *{-webkit-user
 
 #storyTheirs{display:grid;gap:4px}#storyTheirs span{font:inherit}
 .four-way #storyTheirs span{display:block;border:1px solid #ffffff28;border-radius:7px;padding:3px 5px;background:#ffffff0a}
+
+/* Auto-run controls: no drag zone, only four explicit direction buttons. */
+.direction-pad{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));grid-template-rows:repeat(2,minmax(44px,1fr));gap:3px;touch-action:none;-webkit-touch-callout:none}
+.arena .direction-pad{position:absolute;left:clamp(5px,1.5%,17px);bottom:clamp(5px,1.5%,15px);z-index:4;pointer-events:none}
+.direction-pad button{min-width:44px;min-height:44px;padding:0;border-radius:10px;background:#162a22;border:1px solid #eff9d4;color:#fffdf0;font-size:22px;line-height:1;font-weight:950;opacity:.52;pointer-events:auto;touch-action:none}
+.direction-pad .direction-up{grid-column:2;grid-row:1}
+.direction-pad button:nth-child(n+2){grid-row:2}
+.direction-pad button:is(.is-heading,.is-down,:focus-visible){background:#d7ff79;color:#15281e;border-color:#f2ffc6;opacity:.92}
+.stick-layout{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px;margin:6px 0 0;padding-inline:clamp(6px,1.5%,18px)}
+#stickDockToggle{grid-column:2;grid-row:1;justify-self:end;min-height:44px;padding:6px 10px;font-size:12px;color:#dbe9ca}
+#stickDockToggle[aria-pressed=true]{border-color:#b9d582;background:#31452f}
+#joystickDock:not([hidden]){grid-column:1;grid-row:1;display:flex;justify-content:flex-start;width:100%;padding:3px 0 6px}
+#joystickDock .direction-pad button{opacity:1}
+@media(orientation:landscape) and (max-height:520px){.stick-layout{grid-column:1/-1}}

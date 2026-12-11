@@ -157,7 +157,7 @@
  const levels=['기초 연습','영역 경쟁','결승 도전'];
  const nameFor={single:'싱글',team:'팀플',story:'스토리'};
  let views=[];
- const heldKeys=new Map();
+ let heading=DIR.right;
  const modeLayer=()=>{$('entry').hidden=mode!=='entry';$('storyIntro').hidden=mode!=='storyIntro';$('storyBoardBox').hidden=!story||!['storyIntro','result'].includes(mode);$('result').hidden=mode!=='result'||!resultOpen;$('showResult').hidden=mode!=='result'||resultOpen;$('cutStats').hidden=mode!=='play';$('pauseLayer').hidden=!paused;$('pause').disabled=!['play','practice'].includes(mode);$('skip').hidden=mode!=='practice';$('joystick').hidden=paused||!['play','practice'].includes(mode);if($('joystick').hidden)resetMovement();syncStickDock();};
  const timer=()=>Math.max(0,Math.min(g.practice?12:g.inOvertime?15:90,Math.ceil((g.limit-g.frame)*STEP/1000)));
  const setText=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t;};
@@ -205,13 +205,6 @@
   views[t.id]={x:from.x,y:from.y,endX:px(t.pos),endY:py(t.pos),at:clock,duration:STEP*ticks,
    diagonal:diagonal&&!via,via,corner:.26,dir:t.dir,oldDir:from.dir,fromTile:old.pos,
    closing:old.trail.length&&!t.trail.length?[old.origin,...old.trail]:null};
- }
- function settlePlayer(){
-  const v=views[0];if(!v||heldKeys.size||stickHeading!==null)return;
-  const clock=viewClock();
-  if(v.at+v.duration-clock<=65)return;
-  const from=viewAt(v,clock);
-  Object.assign(v,{x:from.x,y:from.y,at:clock,duration:65,diagonal:false,via:from.beforeCorner?v.via:null});
  }
  function drawRunner(t,x,y,ended,motion,spectator,visual){
   const c=ctx,d=t.pos-t.prev,dir=visual?.dir??t.dir,side=[DIR.left,DIR.downLeft,DIR.upLeft].includes(dir)||dir==null&&d===-1?-1:1;
@@ -359,13 +352,13 @@
  function message(text,warning=false){
   $('event').classList.toggle('warning',warning);setText('event',text);$('event').hidden=false;eventUntil=performance.now()+1600;
  }
- const baseHint='운동장에서 누르고 밀면 이동해요. 손을 떼면 멈춰요.';
+ const baseHint='자동으로 달려요. 방향키를 한 번 눌러 방향만 바꿔요.';
  const stageCaption=()=>nameFor[kind]+' '+stage+'단계 · '+levels[stage-1];
  function selectKind(value){
   kind=value;stage=1;story=null;progress=null;
   for(const button of document.querySelectorAll('.mode-picker [data-kind]'))button.setAttribute('aria-pressed',String(button.dataset.kind===kind));
   $('storyTeamPicker').hidden=kind!=='story';syncWeatherPicker();
-  setText('modeDesc',kind==='story'?'학년과 학과를 골라 9개 팀 토너먼트에 출전하세요. 2 대 2 예선을 통과한 네 팀이 결승에서 한꺼번에 겨뤄요.':kind==='team'?'남학생과 여학생이 한 팀이에요. AI 단짝과 땅을 공유하고 1·2단계에서 2위 안에 들면 진출해요.':'작게 점령하는 데서 시작해 3단계까지 도전하세요. 1·2단계는 2위 안에 들면 진출해요.');
+  setText('modeDesc',kind==='story'?'9팀이 팀당 5경기를 치러요. 1위는 결승 직행, 2·3위는 준결승에서 겨뤄요.':kind==='team'?'남학생과 여학생이 한 팀이에요. AI 단짝과 땅을 공유하고 1·2단계에서 2위 안에 들면 진출해요.':'작게 점령하는 데서 시작해 3단계까지 도전하세요. 1·2단계는 2위 안에 들면 진출해요.');
  }
  function refreshBracket(expanded){
   if(!story)return;
@@ -374,18 +367,18 @@
  function showStoryIntro(){
   if(!story?.current||!story.opponent)return home();
   stopClaimVoice();ambience(false);syncWeatherPicker();mode='storyIntro';paused=false;resultOpen=false;views=[];
-  const lineup=story.lineup,final=story.current.id==='final';
-  g=new Match({kind:'story',seed:9,storyFinal:final,labels:lineup.map(t=>t.label),grades:lineup.map(t=>t.grade)});
-  setText('storyRound',story.current.label+' · 단판 승부');
+  const lineup=story.lineup,league=story.current.phase==='league';
+  g=new Match({kind:'story',seed:9,storyFinal:league,labels:lineup.map(t=>t.label),grades:lineup.map(t=>t.grade)});
+  setText('storyRound',story.current.label+(league?' · 승점제':' · 단판 승부'));
   setText('storyOurs',story.team.label);
   const opponents=lineup.slice(1).map((t,i)=>{
    const row=document.createElement('span');row.textContent=t.label;row.style.color=cols[i+1];return row;
   });
   $('storyTheirs').replaceChildren(...opponents);
-  $('storyIntro').classList.toggle('four-way',final);
-  setText('storyLine',final?'네 팀이 한 운동장에서 동시에 뛰어요. 1위 팀이 우승합니다.':
-   '단짝과 서로의 선을 지키며 결승 한 자리를 노려 보세요.');
-  setText('storyFormat',(final?'2 대 2 대 2 대 2 · 8명':'2 대 2')+' · 90초 단판');
+  $('storyIntro').classList.toggle('four-way',league);
+  setText('storyLine',league?'네 팀이 함께 뛰어요. 경기 순위와 점령률로 승점을 얻습니다.':
+   story.current.phase==='semi'?'준결승을 이기면 리그 1위와 결승에서 만나요.':'단판을 이긴 팀이 학교 최종 우승팀이에요.');
+  setText('storyFormat',league?'2 대 2 대 2 대 2 · 8명 · 90초':'2 대 2 · 90초 단판');
   $('event').hidden=true;rebuildRivals();modeLayer();paintOwners();hud();refreshBracket(true);$('storyPlay').focus({preventScroll:true});
  }
  function start(practice=false,automatic=false){
@@ -393,11 +386,11 @@
   const opts={kind,level:stage,seed:Date.now(),practice};
   if(!practice&&kind==='story'){
    opts.level=Math.min(3,story.current.stage);
-   opts.storyFinal=story.current.id==='final';
+   opts.storyFinal=story.current.phase==='league';
    opts.labels=story.lineup.map(t=>t.label);opts.grades=story.lineup.map(t=>t.grade);
   }
   g=new Match(opts);pointGuide=practice;autoPractice=automatic;
-  views=[];resetMovement();acc=0;pulse=[];lastSecond=null;paused=false;resultSaved=false;progress=null;
+  views=[];heading=DIR.right;resetMovement();acc=0;pulse=[];lastSecond=null;paused=false;resultSaved=false;progress=null;
   resultOpen=false;ambience(false);
   if(bgm)bgm.currentTime=0;if(rainAmbience)rainAmbience.currentTime=0;
   refreshWeather(FieldWeather.pick(kind,weatherChoice.value,practice));lastStep=-1;lastChalk=-1;soundCounts.steps=soundCounts.chalk=0;ambience(!practice);
@@ -431,9 +424,14 @@
    resultCaption=story.current.label;
    const outcome=story.recordStandings(rows.map(r=>({id:r.id,area:percentage(r)})));
    progress=outcome?.status;
-   note=progress==='advanced'?'다음 경기로! 운동장 아래 대진표에서 결승 진출 팀을 확인하세요.':
-    progress==='champion'?story.team.label+' 우승!':'여기까지 잘 싸웠어요. 대진표에서 우승팀을 확인해 보세요.';
-   setText('resultTitle',progress==='champion'?'우리 팀 우승!':won?'다음 라운드 진출':story.champion?.label+' 우승!');
+   if(outcome?.match.phase==='league'){
+    const brief=(story.leagueDone?'리그 최종 ':'리그 현재 ')+outcome.rank+'위 · 이번 경기 승점 +'+(outcome.points/10).toFixed(1);
+    note=brief+' · '+(story.current?.phase==='final'?'결승 직행!':story.current?.phase==='semi'?'준결승 진출!':story.current?'다음 리그 경기로 이어져요.':'상위 3팀이 플레이오프에 진출했어요.');
+    setText('resultTitle',p.rank+'위로 리그 경기 종료');
+   }else{
+    note=progress==='advanced'?'다음은 리그 1위와 결승이에요.':progress==='champion'?story.team.label+' 우승!':'최종 우승 · '+(story.champion?.label||'미정');
+    setText('resultTitle',progress==='champion'?'우리 팀 우승!':won?'결승 진출!':p.rank+'위로 경기 종료');
+   }
    refreshBracket(true);
   }else{
    progress=stage<3&&p.rank<=2?'advanced':null;
@@ -444,7 +442,7 @@
   const finishTags={majority:'50% 이상 점령',time:'90초 종료',overtime:'동률 연장 승부',tiebreak:'연장 종료 · 점수·차단·목숨 순 (완전 동률은 추첨)'};
   setText('resultLabel',resultCaption+' · '+finishTags[g.result.reason]);
   $('roundNote').hidden=false;setText('roundNote',note);
-  setText('retry',progress==='advanced'?(kind==='story'?'다음 대진 보기':'다음 단계'):kind==='story'?'새 토너먼트':stage===3?'1단계부터 다시':'이 단계 다시하기');
+  setText('retry',progress==='advanced'?(kind==='story'?'다음 경기 보기':'다음 단계'):kind==='story'?'새 리그 시작':stage===3?'1단계부터 다시':'이 단계 다시하기');
   setText('resultStats',(g.paired?'팀 ':'')+'점령 '+percentage(p).toFixed(1)+'% · 상대 꼬리 차단 '+p.cuts+'회 · '+(g.paired?'우리 팀 꼬리 끊김 ':'내 꼬리 끊김 ')+p.cutTaken+'회 · 최고 콤보 '+(p.combo?'×'+p.combo:'—')+' · '+p.score.toLocaleString()+'점');
   $('standing').replaceChildren(...rows.map(r=>{
    const li=document.createElement('li'),n=document.createElement('span'),v=document.createElement('b');
@@ -470,7 +468,7 @@
  }
  function advance(now){
   let changed=false;
-  const direction=stickPointer!==null?stickHeading:Array.from(heldKeys.values()).at(-1)??null;
+  const direction=heading;
   const before=g.teams.map(t=>({pos:t.pos,trail:t.trail,origin:t.trailOrigin,chalk:t.trail.length>0}));
   g.tick(direction);
   const movers=[];
@@ -528,81 +526,47 @@
   const k=e.key.toLowerCase();
   if(k==='escape'&&mode==='result'&&resultOpen){e.preventDefault();setResult(false);return;}
   if(e.target.closest?.('input,textarea,select'))return;
-  if(map[k]!==undefined&&['play','practice'].includes(mode)&&!paused){e.preventDefault();if(!e.repeat&&!heldKeys.has(k)){heldKeys.set(k,map[k]);unlock();}}
+  if(map[k]!==undefined&&['play','practice'].includes(mode)&&!paused){e.preventDefault();if(!e.repeat){steer(map[k]);unlock();}}
   if(k==='escape'&&['play','practice'].includes(mode)){e.preventDefault();setPause(!paused);}
  });
- window.addEventListener('keyup',e=>{if(heldKeys.delete(e.key.toLowerCase()))settlePlayer();});
- const arena=$('arena'),joystick=$('joystick'),knob=$('joystickKnob');
- const dock=$('joystickDock'),dockToggle=$('stickDockToggle'),portrait=matchMedia('(orientation:portrait)');
- let stickPointer=null,stickHeading=null,stickCapture=null,stickOrigin=null,stickRadius=0;
+ const arena=$('arena'),joystick=$('joystick');
+ const dock=$('joystickDock'),dockToggle=$('stickDockToggle');
+ const arrows=[...joystick.querySelectorAll('[data-dir]')];
  let dockWanted=false;
- try{dockWanted=localStorage.getItem('seogwang.field.dock')==='1';}catch{}
+ try{dockWanted=localStorage.getItem('seogwang.field.dpad-dock')==='1';}catch{}
+ function resetMovement(){for(const b of arrows)b.classList.remove('is-down');}
+ function showHeading(){for(const b of arrows)b.classList.toggle('is-heading',Number(b.dataset.dir)===heading);}
+ function steer(dir){
+  if(paused||!['play','practice'].includes(mode))return;
+  const runner=g.teams[0];
+  if(runner.trail.length&&runner.dir!==null&&(runner.dir+2)%4===dir)return;
+  heading=dir;showHeading();
+ }
  function syncStickDock(){
-  const docked=portrait.matches&&dockWanted,destination=docked?dock:arena;
+  const destination=dockWanted?dock:arena;
   if(joystick.parentElement!==destination){
-   resetStick();
-   if(docked)dock.append(joystick);else arena.insertBefore(joystick,$('countdown'));
+   resetMovement();
+   if(dockWanted)dock.append(joystick);else arena.insertBefore(joystick,$('countdown'));
   }
-  dock.hidden=!docked||joystick.hidden;
-  dockToggle.setAttribute('aria-pressed',String(docked));
-  dockToggle.textContent=docked?'조이스틱을 운동장 위로 올리기':'조이스틱을 화면 아래로 내리기';
+  dock.hidden=!dockWanted||joystick.hidden;
+  dockToggle.setAttribute('aria-pressed',String(dockWanted));
+  dockToggle.textContent=dockWanted?'방향키 위로 ↑':'방향키 아래로 ↓';
+  showHeading();
  }
  dockToggle.addEventListener('click',()=>{
   dockWanted=!dockWanted;
-  try{localStorage.setItem('seogwang.field.dock',dockWanted?'1':'0');}catch{}
+  try{localStorage.setItem('seogwang.field.dpad-dock',dockWanted?'1':'0');}catch{}
   syncStickDock();
  });
- if(portrait.addEventListener)portrait.addEventListener('change',syncStickDock);
- else portrait.addListener(syncStickDock);
- function resetMovement(){heldKeys.clear();resetStick();}
- function resetStick(e){
-  if(e&&stickPointer!==e.pointerId)return;
-  const id=stickPointer,capture=stickCapture;
-  stickPointer=stickHeading=stickCapture=stickOrigin=null;
-  joystick.dataset.active='false';delete joystick.dataset.direction;knob.style.transform='';
-  delete joystick.dataset.floating;joystick.style.left='';joystick.style.top='';
-  settlePlayer();
-  try{if(id!==null&&capture?.hasPointerCapture(id))capture.releasePointerCapture(id);}catch{}
- }
- const sectors=[DIR.right,DIR.downRight,DIR.down,DIR.downLeft,DIR.left,DIR.upLeft,DIR.up,DIR.upRight];
- function moveStick(e){
-  if(e.pointerId!==stickPointer||!stickOrigin)return;
-  if(e.cancelable)e.preventDefault();
-  const x=e.clientX-stickOrigin.x,y=e.clientY-stickOrigin.y;
-  const radius=stickRadius,length=Math.hypot(x,y),ratio=Math.min(1,radius/Math.max(1,length));
-  knob.style.transform='translate(calc(-50% + '+ (x*ratio).toFixed(1)+'px),calc(-50% + '+(y*ratio).toFixed(1)+'px))';
-  if(length<radius*.43){stickHeading=null;delete joystick.dataset.direction;settlePlayer();return;}
-  const a=Math.atan2(y,x),n=Math.PI/4;
-  const previous=sectors.indexOf(stickHeading);
-  if(previous>=0&&Math.abs(Math.atan2(Math.sin(a-previous*n),Math.cos(a-previous*n)))<n*.61)return;
-  const h=sectors[(Math.round(a/n)+8)%8];
-  if(h!==stickHeading){stickHeading=h;joystick.dataset.direction=String(h);}
- }
- function beginStick(e,floating){
-  if(paused||joystick.hidden||e.button!==0||stickPointer!==null)return;
-  if(floating&&(joystick.parentElement!==arena||!['touch','pen'].includes(e.pointerType)))return;
-  if(e.cancelable)e.preventDefault();
-  unlock();stickPointer=e.pointerId;stickCapture=e.currentTarget;joystick.dataset.active='true';
-  const r=joystick.getBoundingClientRect();stickRadius=r.width*.30;
-  if(floating){
-   const bounds=arena.getBoundingClientRect(),limit=(v,size,width)=>Math.max(0,Math.min(v-width/2,size-width));
-   joystick.dataset.floating='true';
-   joystick.style.left=limit(e.clientX-bounds.left-arena.clientLeft,arena.clientWidth,r.width)+'px';
-   joystick.style.top=limit(e.clientY-bounds.top-arena.clientTop,arena.clientHeight,r.height)+'px';
-   // Even if the ring is visually clamped at the arena edge, the first touch is neutral.
-   stickOrigin={x:e.clientX,y:e.clientY};
-  }else stickOrigin={x:r.left+r.width/2,y:r.top+r.height/2};
-  try{stickCapture.setPointerCapture(e.pointerId);}catch{}
-  moveStick(e);
- }
- joystick.addEventListener('pointerdown',e=>beginStick(e,false));
- canvas.addEventListener('pointerdown',e=>beginStick(e,true));
- window.addEventListener('pointermove',moveStick,{capture:true,passive:false});
- window.addEventListener('pointerup',resetStick,true);
- for(const type of ['pointercancel','lostpointercapture'])window.addEventListener(type,e=>resetStick(e),true);
- for(const type of ['touchstart','touchmove']){
-  joystick.addEventListener(type,e=>{if(e.cancelable)e.preventDefault();},{passive:false});
-  canvas.addEventListener(type,e=>{if(!joystick.hidden&&joystick.parentElement===arena&&e.cancelable)e.preventDefault();},{passive:false});
+ for(const button of arrows){
+  button.addEventListener('pointerdown',e=>{
+   if(e.button!==0||joystick.hidden)return;
+   e.preventDefault();
+   try{button.setPointerCapture(e.pointerId);}catch{}
+   button.classList.add('is-down');unlock();steer(Number(button.dataset.dir));
+  });
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,()=>button.classList.remove('is-down'));
+  button.addEventListener('click',e=>{if(e.detail===0){unlock();steer(Number(button.dataset.dir));}});
  }
  for(const type of ['selectstart','contextmenu','dragstart'])document.addEventListener(type,e=>{
   if(!(e.target.nodeType===1?e.target:e.target.parentElement)?.closest('input,textarea,select,[contenteditable]')&&e.cancelable)e.preventDefault();
@@ -611,7 +575,12 @@
  $('sound').addEventListener('click',()=>{sound=!sound;if(!sound)stopClaimVoice();store.sound=sound;put(key,store);fixSound();unlock();ambience(mode==='play'&&!paused);});
  $('storyTeam').replaceChildren(...FieldStory.TEAMS.map(t=>new Option(t.label,t.key)));
  for(const button of document.querySelectorAll('.mode-picker [data-kind]'))button.addEventListener('click',()=>selectKind(button.dataset.kind));
- function newStory(){unlock();story=FieldStory.create($('storyTeam').value);showStoryIntro();}
+ function simulateStory(lineup,match){
+  const model=new Match({kind:'story',seed:(Math.random()*2**32)>>>0,level:match.stage,storyFinal:lineup.length===4,labels:lineup.map(t=>t.label),grades:lineup.map(t=>t.grade)});
+  while(!model.result)model.tick(null,true);
+  return model.result.rank.map(r=>({id:r.id,area:r.area/model.size*100}));
+ }
+ function newStory(){unlock();story=FieldStory.create($('storyTeam').value,Math.random,simulateStory);showStoryIntro();}
  $('start').addEventListener('click',()=>kind==='story'?newStory():start(first,first));
  $('storyPlay').addEventListener('click',()=>start(false));$('storyBack').addEventListener('click',home);
  $('practice').addEventListener('click',()=>start(true,false));
