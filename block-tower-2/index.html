@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="description" content="목숨 3개로 60초를 끝까지! 황금 블록·바람·학교 건물 스킨, 친구와 번갈아 쌓는 2인 모드까지.">
+<title>60초 블록 탑 2</title>
+<style>
+:root{color-scheme:dark;--b:#120f1d;--panel:#21182d;--pink:#fb92cb;--gold:#ffe188;--mint:#9ef6d3;--ink:#fff5e5;--muted:#d6c6df;--line:#65456c;--red:#e5484d}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(ellipse at 50% 0%,#34203b,transparent 650px),var(--b);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Noto Sans KR",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,a{-webkit-tap-highlight-color:transparent}
+a{color:var(--gold)}
+button{font:inherit;cursor:pointer;border:0}
+button:focus-visible,a:focus-visible{outline:3px solid var(--mint);outline-offset:4px}
+h1,p{margin:0}
+.bt2-wrap{width:min(540px,100%);margin:auto;padding:18px clamp(12px,4vw,24px) 40px}
+.bt2-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.bt2-renew{flex:0 0 auto;min-height:44px;min-width:64px;padding:8px 12px;border-radius:10px;background:var(--red);color:#fff;font-weight:900;letter-spacing:.02em;box-shadow:0 3px 0 #a92c30;touch-action:none}
+.bt2-renew:active{transform:translateY(2px);box-shadow:0 1px 0 #a92c30}
+.bt2-title{flex:1;min-width:0;text-align:center;font-size:clamp(20px,5.5vw,30px);line-height:1.15;color:var(--gold);text-shadow:2px 2px 0 #a52773;letter-spacing:-.02em}
+.bt2-back{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 10px;border-radius:8px;background:#33253d;color:var(--ink);border:1px solid var(--line);text-decoration:none;font-weight:700;font-size:13px;white-space:nowrap}
+.bt2-cab{max-width:490px;margin:0 auto;border:1px solid var(--line);border-radius:18px;background:#211930;padding:clamp(10px,3vw,17px)}
+.bt2-mode{margin:0 0 8px;text-align:center;color:var(--muted);font-size:13px}
+.bt2-turn{margin:0 0 8px;text-align:center;font-weight:900;font-size:17px;color:#8cc9fc}
+.bt2-turn-p2{color:#f39fca}
+.bt2-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;text-align:center;margin-bottom:8px}
+.bt2-stats>div{background:#110d19;border:1px solid #4e3659;border-radius:6px;padding:4px 2px;font-size:12px;color:var(--muted)}
+.bt2-stats strong{display:block;color:var(--gold);font:700 clamp(15px,4.5vw,22px)/1.25 ui-monospace,monospace;white-space:nowrap}
+.bt2-lives{color:#ff7a7a!important}
+.bt2-lives-low{animation:bt2-pulse 1s infinite}
+@keyframes bt2-pulse{50%{opacity:.45}}
+.bt2-status{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-bottom:8px;min-height:26px}
+.bt2-chip{border:1px solid var(--line);border-radius:20px;padding:2px 10px;font-size:12px;font-weight:700;color:var(--muted);background:#110d19}
+.bt2-chip-combo{color:#221329;background:var(--gold);border-color:var(--gold)}
+.bt2-chip-wind{color:#bfe3ff;border-color:#5b8bc0;background:#16283f}
+.bt2-chip-special{color:#ffe9a8;border-color:#c9a13b;background:#3a2c10}
+.bt2-screen{position:relative;background:#171729;border:1px solid #755680;border-radius:8px;overflow:hidden}
+.bt2-screen canvas{display:block;width:100%;height:auto;max-height:min(52vh,440px);object-fit:contain;touch-action:none}
+.bt2-overlay{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#150e22b8;padding:12px}
+.bt2-overlay strong{font-size:clamp(21px,5vw,29px);color:var(--gold)}
+.bt2-overlay p{color:var(--ink);font-size:14px;margin-top:6px}
+.bt2-modepick{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.bt2-modebtn{min-height:44px;padding:8px 14px;border-radius:8px;background:#33253d;color:var(--ink);border:1px solid var(--line);font-weight:700;font-size:14px;touch-action:none}
+.bt2-modebtn-on{background:var(--gold);color:#221329;border-color:var(--gold)}
+.bt2-feedback{min-height:24px;color:var(--mint);text-align:center;font-weight:750;font-size:14px}
+.bt2-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.bt2-primary,.bt2-ghost{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 17px;border-radius:8px;font-weight:900;touch-action:none}
+.bt2-primary{background:var(--gold);color:#221329;box-shadow:0 4px 0 #c17b48}
+.bt2-primary:active{transform:translateY(2px);box-shadow:0 2px 0 #c17b48}
+.bt2-primary:disabled{opacity:.55;cursor:default}
+.bt2-ghost{background:#33253d;color:var(--ink);border:1px solid var(--line);min-height:44px}
+.bt2-note{margin-top:9px;color:var(--muted);font-size:14px}
+.bt2-audio{display:flex;gap:8px;justify-content:center;margin-top:12px}
+.bt2-toggle{min-height:44px;padding:6px 14px;border-radius:8px;background:#33253d;color:var(--muted);border:1px solid var(--line);font-weight:700;touch-action:none}
+.bt2-toggle[aria-pressed="true"]{color:var(--gold);border-color:var(--gold)}
+.bt2-save{margin-top:10px;color:var(--muted);font-size:12px;text-align:center}
+.bt2-rankbtn{width:100%;margin-top:10px}
+.bt2-rank{margin-top:10px;border:1px dashed var(--line);border-radius:12px;padding:12px 15px;color:var(--muted);font-size:14px}
+.bt2-rank b{color:var(--gold)}
+.bt2-link1{margin-top:14px;text-align:right}
+.bt2-link1 a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:10px 16px;border-radius:12px;background:#2b1b33;border:2px solid var(--gold);color:var(--gold);font-weight:900;font-size:15px;text-decoration:none;box-shadow:0 3px 0 #7a5a1e}
+.bt2-link1 a:active{transform:translateY(2px);box-shadow:0 1px 0 #7a5a1e}
+.bt2-footer{margin-top:19px;text-align:center;color:var(--muted);font-size:12px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main class="bt2-wrap">
+<div class="bt2-head">
+<button type="button" class="bt2-renew" id="bt2Renew">renew</button>
+<h1 class="bt2-title" id="bt2Title" tabindex="-1">60초 블록 탑 2</h1>
+<a class="bt2-back" href="../arcade/">‹ 오락실</a>
+</div>
+<div class="bt2-cab">
+<p class="bt2-mode" id="bt2Mode">1인 모드 · 기기 기록만 저장</p>
+<p class="bt2-turn" id="bt2Turn" hidden></p>
+<div class="bt2-stats">
+<div>목숨<strong class="bt2-lives" id="bt2Lives">♥♥♥</strong></div>
+<div>남은 시간<strong id="bt2Time">60</strong></div>
+<div>점수<strong id="bt2Score">0</strong></div>
+<div>내 최고<strong id="bt2Best">0</strong></div>
+</div>
+<div class="bt2-status" id="bt2Status">
+<span class="bt2-chip bt2-chip-combo" id="bt2Combo" hidden></span>
+<span class="bt2-chip" id="bt2Speed">속도 Lv.1</span>
+<span class="bt2-chip" id="bt2Goal">다음 목표까지 10층</span>
+<span class="bt2-chip bt2-chip-wind" id="bt2Wind" hidden></span>
+<span class="bt2-chip bt2-chip-special" id="bt2Special" hidden></span>
+</div>
+<div class="bt2-screen">
+<canvas id="bt2Canvas" width="320" height="300"></canvas>
+<div class="bt2-overlay" id="bt2Overlay" aria-live="polite"><div>
+<strong id="bt2Result">준비되면 시작!</strong>
+<p id="bt2Detail">움직이는 블록을 탑 위에 맞춰요. 빗나가도 목숨이 3개 있어요. 딱 맞으면 +150점!</p>
+<div class="bt2-modepick" id="bt2ModePick" role="group" aria-label="플레이 인원">
+<button type="button" class="bt2-modebtn bt2-modebtn-on" id="bt2Mode1" aria-pressed="true">혼자 하기 · 1인</button>
+<button type="button" class="bt2-modebtn" id="bt2Mode2" aria-pressed="false">둘이서 번갈아 · 2인</button>
+</div>
+</div></div>
+</div>
+<div class="bt2-feedback" id="bt2Feedback" aria-live="polite"></div>
+<div class="bt2-controls">
+<button type="button" class="bt2-ghost" id="bt2Start">시작</button>
+<button type="button" class="bt2-primary" id="bt2Drop" disabled>블록 놓기</button>
+</div>
+<p class="bt2-note">화면을 탭하거나 <b>블록 놓기</b>를 누르세요. 키보드는 <b>스페이스</b>. 블록 +100점, 딱 맞으면 +150점. 빗나가면 목숨 1개가 줄어요.</p>
+<div class="bt2-audio" role="group" aria-label="게임 사운드">
+<button type="button" class="bt2-toggle" data-audio="music" aria-pressed="true">음악</button>
+<button type="button" class="bt2-toggle" data-audio="sfx" aria-pressed="true">효과음</button>
+<button type="button" class="bt2-toggle" data-audio="voice" aria-pressed="true">게임 음성</button>
+</div>
+<p class="bt2-save" id="bt2Save">최고 기록은 이 브라우저에만 저장돼요.</p>
+<button type="button" class="bt2-ghost bt2-rankbtn" id="bt2RankBtn" aria-expanded="false">주간 랭킹 보기</button>
+<section class="bt2-rank" id="bt2Rank" hidden>
+<p><b>주간 랭킹 준비 중이에요.</b></p>
+<p>60초 블록 탑 2의 주간 랭킹은 아직 준비 중입니다. 지금은 기기 최고 기록으로 도전해 보세요! 내 최고 <b id="bt2RankBest">0</b>점</p>
+</section>
+</div>
+<div class="bt2-link1"><a href="../arcade/">▶ 60초 블록 탑 1 접속하기</a></div>
+<footer class="bt2-footer">서울관광고 학생용 웹앱 · 서광 오락실</footer>
+</main>
+<script src="../arcade/audio.js"></script>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n).toLocaleString('ko-KR');
+const E={title:$('bt2Title'),renew:$('bt2Renew'),mode:$('bt2Mode'),turn:$('bt2Turn'),
+lives:$('bt2Lives'),time:$('bt2Time'),score:$('bt2Score'),best:$('bt2Best'),
+combo:$('bt2Combo'),speed:$('bt2Speed'),goal:$('bt2Goal'),wind:$('bt2Wind'),special:$('bt2Special'),
+canvas:$('bt2Canvas'),overlay:$('bt2Overlay'),result:$('bt2Result'),detail:$('bt2Detail'),
+mode1:$('bt2Mode1'),mode2:$('bt2Mode2'),feedback:$('bt2Feedback'),start:$('bt2Start'),drop:$('bt2Drop'),
+save:$('bt2Save'),rankBtn:$('bt2RankBtn'),rank:$('bt2Rank'),rankBest:$('bt2RankBest')};
+const storeKey='seogwang.arcade.blockTower2.best.v1';
+const AUDIO=window.ArcadeAudio;
+const NAMES=['실습관','구암관','벧엘관','소망관','후생관','사랑관','믿음관'];
+const LANDMARKS=['체육관','사랑관','믿음관','실습관','구암관','벧엘관','소망관','후생관'];
+const COLORS=['#ffe28c','#f39fca','#a2f5d3','#b0a4ef','#8cc9fc'];
+const SPECIALS=['gold','heal','slow','danger'];
+function buildingName(n){return n%10===0?LANDMARKS[(n/10-1)%LANDMARKS.length]:NAMES[(n-1)%NAMES.length];}
+const CORE=(()=>{
+  const W=320,ROUND=60000,BASE_SPEED=0.08,STEP=0.009;
+  const initial=(now,players)=>({start:now,move:now,endAt:now+ROUND,
+    blocks:[{x:100,width:120,kind:'base',name:'서광고',land:null}],
+    score:0,scores:players===2?[0,0]:[0],floors:[0,0],
+    streak:0,bestStreak:0,lives:3,ended:null,players,turn:0,
+    slowLeft:0,goldLeft:0,windDir:0,windStrength:1,windUntil:0,last:null});
+  const remaining=(s,now)=>Math.max(0,Math.ceil((s.endAt-now)/1000));
+  const movingX=(span,move,now,speed)=>{
+    if(span<=0)return 0;
+    const v=Math.max(0,now-move)*speed%(2*span);
+    return v<=span?v:2*span-v;
+  };
+  const speedFor=s=>(BASE_SPEED+Math.min(Math.max(s.blocks.length-1,0),14)*STEP)*(s.slowLeft>0?0.5:1);
+  function nextBlock(s){
+    const nextFloor=s.blocks.length, top=s.blocks.at(-1);
+    if(s.goldLeft>0) return {kind:'gold',width:top.width};
+    if(nextFloor%5===0){
+      const kind=SPECIALS[(nextFloor/5-1)%SPECIALS.length];
+      if(kind==='danger') return {kind,width:Math.max(24,Math.round(top.width*0.7))};
+      return {kind,width:top.width};
+    }
+    return {kind:'normal',width:top.width};
+  }
+  function drop(s,x,now){
+    if(s.ended) return s;
+    if(!remaining(s,now)) return {...s,ended:'time',last:{missed:false,ended:'time'}};
+    const top=s.blocks.at(-1), nb=nextBlock(s);
+    const safe=Math.max(0,Math.min(W-nb.width,x));
+    const exact=Math.abs(safe-top.x)<=5;
+    const l=exact?top.x:Math.max(safe,top.x);
+    const w=exact?nb.width:Math.min(safe+nb.width,top.x+top.width)-l;
+    const turn=s.turn, players=s.players;
+    const scores=s.scores.slice(), floors=s.floors.slice();
+    if(w<7){
+      const lives=s.lives-1;
+      return {...s,blocks:s.blocks.length>1?s.blocks.slice(0,-1):s.blocks,lives,
+        ended:lives<=0?'lives':null,streak:0,move:now,turn:(turn+1)%players,
+        slowLeft:s.slowLeft>0?s.slowLeft-1:0,
+        last:{missed:true,perfect:false,pts:0,kind:nb.kind,reward:null,milestone:0}};
+    }
+    let pw=exact?nb.width:w, px=exact?top.x:l;
+    if(nb.kind==='heal'){ pw=Math.min(w+20,top.width); if(px+pw>top.x+top.width) px=top.x+top.width-pw; }
+    const pts=nb.kind==='danger'?(exact?450:300):nb.kind==='gold'?(exact?300:200):(exact?150:100);
+    const streak=exact?s.streak+1:0;
+    const newFloor=s.blocks.length;
+    const name=buildingName(newFloor);
+    const blocks=[...s.blocks,{x:px,width:pw,kind:nb.kind,name,land:newFloor%10===0?name:null}];
+    scores[turn]+=pts; floors[turn]+=1;
+    let goldLeft=s.goldLeft, endAt=s.endAt, reward=null;
+    if(nb.kind==='gold'&&goldLeft>0) goldLeft-=1;
+    let slowLeft=s.slowLeft;
+    if(nb.kind==='slow') slowLeft=3; else if(slowLeft>0) slowLeft-=1;
+    if(exact&&streak===3){
+      reward='width';
+      const b={...blocks.at(-1)}, below=blocks.at(-2);
+      b.width=Math.min(b.width+15,120,below.width);
+      b.x=Math.max(below.x,Math.min(b.x,below.x+below.width-b.width));
+      blocks[blocks.length-1]=b;
+    }
+    if(exact&&streak===5){ reward='time'; endAt+=5000; }
+    if(exact&&streak===10){ reward='gold'; goldLeft+=1; }
+    let milestone=0;
+    if(newFloor%10===0){
+      milestone=newFloor;
+      if((newFloor/10)%2===1){ scores[turn]+=500; endAt+=5000; }
+      else goldLeft+=2;
+    }
+    let windDir=s.windDir, windStrength=s.windStrength, windUntil=s.windUntil;
+    if(newFloor%10===0){ windDir=Math.random()<0.5?-1:1; windStrength=Math.random()<0.5?1:2; windUntil=now+5000; }
+    return {...s,blocks,scores,floors,score:scores[0]+(scores[1]||0),streak,
+      bestStreak:Math.max(s.bestStreak,streak),goldLeft,endAt,slowLeft,
+      windDir,windStrength,windUntil,move:now,turn:(turn+1)%players,
+      last:{missed:false,perfect:exact,pts,kind:nb.kind,reward,milestone}};
+  }
+  return {W,ROUND,initial,remaining,movingX,speedFor,nextBlock,drop};
+})();
+const c=E.canvas.getContext('2d');
+const stage=document.createElement('canvas'); stage.width=320; stage.height=300;
+const bg=stage.getContext('2d');
+const sky=bg.createLinearGradient(0,0,0,300); sky.addColorStop(0,'#202953'); sky.addColorStop(.58,'#4d356b'); sky.addColorStop(1,'#d17a85'); bg.fillStyle=sky; bg.fillRect(0,0,320,300);
+for(let i=0;i<22;i++){ const x=(19+i*73)%320,y=(11+i*43)%164; bg.fillStyle=i%3?'#ffdfad64':'#ffe8c9b5'; bg.fillRect(x,y,i%3?1:2,i%3?1:2); }
+bg.fillStyle='#ffce9e'; bg.beginPath(); bg.arc(265,56,19,0,Math.PI*2); bg.fill(); bg.fillStyle='#252c57'; bg.beginPath(); bg.arc(273,50,16,0,Math.PI*2); bg.fill();
+for(let layer=0;layer<2;layer++){ const bottom=275+layer*2; for(let i=0;i<15;i++){ const x=i*24-layer*10,y=bottom-28-(i*23+layer*19)%58; bg.fillStyle=layer?'#342745':'#554067'; bg.fillRect(x,y,20+layer*4,bottom-y); bg.fillRect(x+3,y-3,7,3); for(let j=0;j<3;j++){ if((i+j+layer)%3!==0){ bg.fillStyle=layer?'#f9af7966':'#eaa18555'; bg.fillRect(x+4+(j%2)*8,y+9+j*8,3,4); } } } }
+bg.fillStyle='#272033'; bg.fillRect(0,275,320,25); bg.fillStyle='#d58b99'; bg.fillRect(0,275,320,2); for(let i=0;i<320;i+=17){ bg.fillStyle=i%2?'#463450':'#3e2b46'; bg.fillRect(i,284,10,2); }
+const fancy=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+let players=1, best=0, s=null, raf=0, storage=true, collapseId=0, roundId=0;
+let sparkle=null, debris=[], pops=[], dropMessage='', messageUntil=0, lastDrop=-1000;
+try{ const probe=storeKey+'.probe'; localStorage.setItem(probe,'1'); localStorage.removeItem(probe); const b=Number(localStorage.getItem(storeKey)); if(Number.isSafeInteger(b)&&b>=0) best=b; }catch{ storage=false; }
+if(!storage) E.save.textContent='이 브라우저는 기록을 저장할 수 없어요. 현재 창에서만 기록이 유지됩니다.';
+function record(){ E.best.textContent=fmt(best); E.rankBest.textContent=fmt(best); }
+function colorFor(blk,n){
+  if(blk.kind==='gold') return '#ffd94d';
+  if(blk.kind==='heal') return '#7be3a8';
+  if(blk.kind==='slow') return '#8cc9fc';
+  if(blk.kind==='danger') return '#ff8a80';
+  if(blk.land==='체육관') return '#f4b23c';
+  if(blk.land==='사랑관') return '#f8a9ca';
+  if(blk.land==='믿음관') return '#c96f4a';
+  if(blk.land) return '#e8b4d8';
+  return COLORS[n%COLORS.length];
+}
+function drawBuilding(x,y,w,n,active,blk){
+  const r=Math.min(5,w/3);
+  c.fillStyle='#161027aa'; c.beginPath(); c.roundRect(x+2,y+4,w,19,r); c.fill();
+  const base=colorFor(blk,n);
+  const g=c.createLinearGradient(0,y,0,y+18);
+  g.addColorStop(0,'#fff8'); g.addColorStop(.24,base); g.addColorStop(.77,base); g.addColorStop(1,'#3b295b');
+  c.fillStyle=base; c.beginPath(); c.roundRect(x,y,w,18,r); c.fill(); c.fillStyle=g; c.fill();
+  c.strokeStyle=active?'#fff2cb':(blk.kind==='gold'?'#fff0a8':'#fff7'); c.lineWidth=active?1.6:1; c.stroke(); c.lineWidth=1;
+  if(blk.land==='체육관'){
+    c.fillStyle='#fff3'; c.beginPath(); c.arc(x+w/2,y+1,Math.min(w/2,9),Math.PI,0); c.fill();
+  } else if(w>13){
+    c.fillStyle='#fff9'; c.beginPath(); c.roundRect(x+4,y+3,Math.min(w-8,w*.45),2,1); c.fill();
+  }
+  const special=blk.kind==='gold'||blk.kind==='heal'||blk.kind==='slow'||blk.kind==='danger';
+  if(!special&&w>=34){
+    c.fillStyle='#fff2ccee';
+    const nw=Math.min(3,Math.floor((w-8)/9));
+    for(let i=0;i<nw;i++){ c.fillRect(x+6+i*9,y+8,4,5); }
+  }
+  if(special&&w>=26){
+    c.fillStyle='#221329'; c.font='900 11px system-ui,sans-serif'; c.textAlign='left'; c.textBaseline='middle';
+    c.fillText({gold:'★',heal:'✚',slow:'½',danger:'!'}[blk.kind],x+6,y+9.5);
+    c.textAlign='left'; c.textBaseline='alphabetic';
+  }
+  if(blk.name&&w>=(special?64:46)){
+    c.fillStyle='#fff'; c.font='700 9px system-ui,sans-serif'; c.textAlign='center'; c.textBaseline='middle';
+    c.fillText(blk.name,x+w/2,y+9.5);
+    c.textAlign='left'; c.textBaseline='alphabetic';
+  }
+}
+function render(now,collapse){
+  c.drawImage(stage,0,0);
+  const bs=s?s.blocks:CORE.initial(0,players).blocks;
+  const first=Math.max(0,bs.length-10);
+  if(collapse){
+    for(const p of collapse){
+      const pr=Math.max(0,Math.min(1,(now-p.at)/650));
+      c.save();
+      c.globalAlpha=1-pr*0.65;
+      c.translate(p.x+p.w/2,p.y+9+pr*pr*150);
+      c.rotate(pr*p.rot*0.9);
+      drawBuilding(-p.w/2,-9,p.w,0,false,{kind:p.kind,name:p.name,land:p.land});
+      c.restore();
+    }
+  } else {
+    for(let i=first;i<bs.length;i++){ const item=bs[i]; drawBuilding(item.x,259-(i-first)*22,item.width,i,false,item); }
+    if(s&&!s.ended){
+      const upper=bs.at(-1), y=259-(bs.length-first)*22;
+      const nb=CORE.nextBlock(s), x=position(now);
+      c.strokeStyle='#ffdda9a0'; c.setLineDash([2,3]); c.beginPath();
+      for(const edge of [upper.x,upper.x+upper.width]){ c.moveTo(edge,y-6); c.lineTo(edge,y+19); }
+      c.stroke(); c.setLineDash([]);
+      const fname=buildingName(bs.length);
+      drawBuilding(x,y,nb.width,bs.length,true,{kind:nb.kind,name:fname,land:bs.length%10===0?fname:null});
+    }
+    for(const d of debris){
+      const pr=Math.max(0,Math.min(1,(now-d.at)/700));
+      if(pr>=1) continue;
+      c.save(); c.globalAlpha=1-pr*0.6; c.translate(d.x+d.w/2,d.y+9+pr*pr*90); c.rotate(pr*d.rot*0.8);
+      drawBuilding(-d.w/2,-9,d.w,0,false,{kind:d.kind,name:d.name,land:d.land});
+      c.restore();
+    }
+  }
+  if(sparkle&&fancy&&now>sparkle.at){
+    const elapsed=now-sparkle.at, t=elapsed/500;
+    if(t<1){
+      c.save(); c.globalAlpha=1-t;
+      for(let i=0;i<14;i++){ const angle=i*Math.PI*2/14; const x=sparkle.x+Math.cos(angle)*t*38, y=sparkle.y+Math.sin(angle)*t*22+t*t*12; c.fillStyle=i%2?'#fff0b1':'#ffc084'; c.fillRect(x,y,i%3===0?3:2,2); }
+      c.restore();
+    }
+  }
+  for(const p of pops){
+    const pr=(now-p.at)/800; if(pr<0||pr>=1) continue;
+    c.save(); c.globalAlpha=1-pr; c.fillStyle=p.color; c.font='900 15px system-ui,sans-serif'; c.textAlign='center';
+    c.fillText(p.text,p.x,p.y-pr*26); c.restore();
+  }
+}
+function position(now){
+  const top=s.blocks.at(-1), nb=CORE.nextBlock(s);
+  const span=CORE.W-nb.width;
+  let x=CORE.movingX(span,s.move,now,CORE.speedFor(s));
+  if(s.windUntil>now&&s.windDir!==0){
+    const drift=s.windDir*Math.round(Math.min(0.2*nb.width,24)*(s.windStrength===2?1:0.6));
+    x=Math.max(0,Math.min(CORE.W-nb.width,x+drift));
+  }
+  return x;
+}
+function updateTurn(){
+  if(players!==2||!s){ E.turn.hidden=true; return; }
+  E.turn.hidden=false;
+  const p=s.turn;
+  E.turn.textContent=(p===0?'🔵 1P 차례':'🟠 2P 차례')+' · 1P '+fmt(s.scores[0])+'점 · 2P '+fmt(s.scores[1]||0)+'점';
+  E.turn.classList.toggle('bt2-turn-p2',p===1);
+}
+function outputs(now){
+  if(!s) return;
+  E.time.textContent=CORE.remaining(s,now);
+  E.score.textContent=fmt(s.score||0);
+  E.lives.textContent='♥'.repeat(Math.max(0,s.lives))+'♡'.repeat(Math.max(0,3-s.lives));
+  E.lives.classList.toggle('bt2-lives-low',s.lives===1);
+  if(s.streak>=2){ E.combo.hidden=false; E.combo.textContent='🔥 '+s.streak+'연속!'; } else E.combo.hidden=true;
+  const floors=s.blocks.length-1;
+  E.speed.textContent='속도 Lv.'+Math.min(5,1+Math.floor(floors/6));
+  const next=Math.floor(floors/10)*10+10;
+  E.goal.textContent='다음 목표까지 '+(next-floors)+'층';
+  if(s.windUntil>now&&s.windDir!==0){
+    E.wind.hidden=false;
+    E.wind.textContent='바람 '+(s.windDir>0?'→':'←')+' 세기 '+s.windStrength+' · '+Math.ceil((s.windUntil-now)/1000)+'초';
+  } else E.wind.hidden=true;
+  const nb=CORE.nextBlock(s);
+  if(nb.kind==='gold'){ E.special.hidden=false; E.special.textContent='★ 황금 블록 · 점수 2배'; }
+  else if(nb.kind==='heal'){ E.special.hidden=false; E.special.textContent='✚ 회복 블록 · 너비 회복'; }
+  else if(nb.kind==='slow'){ E.special.hidden=false; E.special.textContent='½ 슬로우 블록 · 다음 3개 느리게'; }
+  else if(nb.kind==='danger'){ E.special.hidden=false; E.special.textContent='! 위험 블록 · +300점'; }
+  else E.special.hidden=true;
+  updateTurn();
+}
+function frame(now){
+  if(!s||s.ended) return;
+  outputs(now);
+  if(!CORE.remaining(s,now)){ s={...s,ended:'time'}; render(now); finish('time'); return; }
+  debris=debris.filter(d=>now-d.at<750);
+  pops=pops.filter(p=>now-p.at<850);
+  render(now);
+  E.feedback.textContent=now<=messageUntil?dropMessage:'';
+  raf=requestAnimationFrame(frame);
+}
+function collapseAnim(done){
+  const id=++collapseId;
+  const bs=s.blocks, first=Math.max(0,bs.length-10), t0=performance.now();
+  const parts=[];
+  for(let i=first;i<bs.length;i++){
+    parts.push({x:bs[i].x,y:259-(i-first)*22,w:bs[i].width,kind:bs[i].kind,name:bs[i].name,land:bs[i].land,at:t0+(bs.length-1-i)*55,rot:(i%2?1:-1)});
+  }
+  const tick=now=>{
+    if(id!==collapseId) return;
+    render(now,parts);
+    if(now-t0<1000) requestAnimationFrame(tick); else done();
+  };
+  requestAnimationFrame(tick);
+}
+function finish(type){
+  cancelAnimationFrame(raf); raf=0;
+  const prev=best, total=s.score;
+  if(total>best){
+    best=total;
+    try{ if(storage) localStorage.setItem(storeKey,String(best)); }catch{ storage=false; E.save.textContent='저장되지 않았어요. 현재 창에서만 기록이 유지됩니다.'; }
+  }
+  AUDIO?.stopMusic();
+  AUDIO?.play(total>prev?'record':type==='time'?'time':'fail');
+  record();
+  const show=()=>{
+    E.overlay.hidden=false;
+    E.result.textContent=total>prev?'내 최고 기록 갱신!':type==='time'?'60초가 끝났어요!':'목숨을 다 썼어요!';
+    if(players===2){
+      const win=s.scores[0]===s.scores[1]?'무승부!':(s.scores[0]>s.scores[1]?'1P 승리!':'2P 승리!');
+      E.detail.textContent='합산 '+fmt(total)+'점 · '+win+' 1P '+fmt(s.scores[0])+'점 '+s.floors[0]+'층 · 2P '+fmt(s.scores[1]||0)+'점 '+s.floors[1]+'층 · 최고 콤보 '+s.bestStreak+'연속';
+    } else {
+      E.detail.textContent=fmt(total)+'점 · '+(s.blocks.length-1)+'층 · 최고 콤보 '+s.bestStreak+'연속';
+    }
+    E.start.textContent='다시 시작'; E.start.disabled=false; E.drop.disabled=true; E.feedback.textContent='';
+    E.start.focus();
+  };
+  if(type==='lives'&&fancy) collapseAnim(show);
+  else { render(performance.now()); show(); }
+}
+function beginRound(){
+  collapseId++;
+  const id=++roundId;
+  const now=performance.now();
+  cancelAnimationFrame(raf); raf=0;
+  s=CORE.initial(now,players);
+  sparkle=null; debris=[]; pops=[]; dropMessage=''; messageUntil=0; lastDrop=-1000;
+  E.overlay.hidden=true; E.start.textContent='시작'; E.drop.disabled=false;
+  E.mode.textContent=players===2?'2인 모드 · 번갈아 쌓기 · 목숨 3개 공유':'1인 모드 · 기기 기록만 저장';
+  let unlocked=null;
+  try{ unlocked=AUDIO&&AUDIO.unlock?AUDIO.unlock():null; }catch{}
+  if(unlocked&&typeof unlocked.then==='function'){
+    void unlocked.then(()=>{ if(id===roundId&&s&&!s.ended){ AUDIO.play('start'); AUDIO.startMusic(); } });
+  } else if(AUDIO){ AUDIO.play('start'); AUDIO.startMusic(); }
+  outputs(now); render(now);
+  frame(now);
+  E.drop.focus();
+}
+function drop(){
+  if(!s||s.ended) return;
+  const elapsed=Math.floor(performance.now()-s.start);
+  if(elapsed-lastDrop<55) return; lastDrop=elapsed;
+  const now=s.start+elapsed;
+  const oldTop=s.blocks.at(-1), oldLen=s.blocks.length;
+  s=CORE.drop(s,position(now),now);
+  outputs(now); render(now);
+  const info=s.last;
+  if(info&&info.missed&&!s.ended){
+    const first=Math.max(0,oldLen-10);
+    debris.push({x:oldTop.x,y:259-(oldLen-1-first)*22,w:oldTop.width,kind:oldTop.kind,name:oldTop.name,land:oldTop.land,at:now,rot:Math.random()<0.5?-1:1});
+    AUDIO?.play('fail');
+    dropMessage='빗나갔어요! 목숨 -1 · 맨 위 한 층이 무너졌어요';
+    messageUntil=now+1400;
+  } else if(info&&!info.missed&&!info.ended){
+    const perfect=info.perfect;
+    AUDIO?.play(perfect?'perfect':'place');
+    if(perfect){
+      const b=s.blocks.at(-1);
+      const by=259-Math.min(s.blocks.length-1,9)*22;
+      sparkle={x:b.x+b.width/2,y:by,at:now};
+      pops.push({x:b.x+b.width/2,y:by,text:'+'+info.pts,at:now,color:'#ffe188'});
+    }
+    if(info.milestone){
+      const b=s.blocks.at(-1);
+      pops.push({x:b.x+b.width/2,y:259-Math.min(s.blocks.length-1,9)*22-24,text:'+500',at:now,color:'#9ef6d3'});
+    }
+    const parts=[];
+    parts.push(perfect?(s.streak>1?'딱 맞았다! '+s.streak+'연속 · +'+info.pts:'딱 맞았다! +'+info.pts):'좋아요! +'+info.pts);
+    if(info.reward==='width') parts.push('너비 회복!');
+    if(info.reward==='time') parts.push('시간 +5초!');
+    if(info.reward==='gold') parts.push('다음 블록 황금!');
+    if(info.milestone){
+      if((info.milestone/10)%2===1) parts.push(info.milestone+'층 달성! +500 · 시간 +5초');
+      else parts.push(info.milestone+'층 달성! 황금 블록 2개!');
+    }
+    dropMessage=parts.join(' ');
+    messageUntil=now+1400;
+  }
+  if(s.ended){ finish(s.ended); return; }
+  updateTurn();
+  E.feedback.textContent=dropMessage;
+}
+function setPlayers(n){
+  players=n;
+  E.mode1.classList.toggle('bt2-modebtn-on',n===1);
+  E.mode2.classList.toggle('bt2-modebtn-on',n===2);
+  E.mode1.setAttribute('aria-pressed',String(n===1));
+  E.mode2.setAttribute('aria-pressed',String(n===2));
+  if(!s||s.ended) E.mode.textContent=n===2?'2인 모드 · 번갈아 쌓기 · 목숨 3개 공유':'1인 모드 · 기기 기록만 저장';
+}
+function press(el,fn,guardMs){
+  const guard=guardMs||400;
+  let lastRun=0, down=false;
+  const run=e=>{ const t=performance.now(); if(t-lastRun<guard) return; lastRun=t; fn(e); };
+  el.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse'&&e.button!==0) return;
+    e.preventDefault();
+    try{ el.setPointerCapture(e.pointerId); }catch{}
+    down=true;
+  });
+  el.addEventListener('pointerup',e=>{ if(!down) return; down=false; run(e); });
+  el.addEventListener('pointercancel',()=>{ down=false; });
+  el.addEventListener('lostpointercapture',()=>{ down=false; });
+  el.addEventListener('click',e=>{ run(e); });
+}
+press(E.renew,()=>{ beginRound(); });
+press(E.start,beginRound);
+press(E.drop,drop,150);
+press(E.mode1,()=>setPlayers(1));
+press(E.mode2,()=>setPlayers(2));
+press(E.rankBtn,()=>{
+  const open=E.rank.hidden;
+  E.rank.hidden=!open;
+  E.rankBtn.setAttribute('aria-expanded',String(open));
+  E.rankBtn.textContent=open?'주간 랭킹 닫기':'주간 랭킹 보기';
+});
+for(const el of document.querySelectorAll('[data-audio]')){
+  const key=el.dataset.audio;
+  el.setAttribute('aria-pressed',String(!!AUDIO?.get(key)));
+  el.disabled=!AUDIO;
+  press(el,()=>{
+    AUDIO?.unlock();
+    const on=!AUDIO.get(key);
+    AUDIO.set(key,on);
+    el.setAttribute('aria-pressed',String(on));
+    if(key==='music'&&on&&s&&!s.ended) AUDIO.startMusic();
+  });
+}
+E.canvas.addEventListener('pointerdown',e=>{ e.preventDefault(); drop(); });
+document.addEventListener('keydown',e=>{
+  if(e.code!=='Space'||!s||s.ended||e.ctrlKey||e.altKey||e.metaKey) return;
+  if(e.target===E.drop||e.target===E.start||e.target===E.renew) return;
+  e.preventDefault();
+  if(!e.repeat) drop();
+});
+document.addEventListener('selectstart',e=>{ if(!e.target.closest('input,textarea')) e.preventDefault(); });
+document.addEventListener('contextmenu',e=>{ if(!e.target.closest('input,textarea')) e.preventDefault(); });
+record();
+setPlayers(1);
+render(0);
+})();
+</script>
+</body>
+</html>
