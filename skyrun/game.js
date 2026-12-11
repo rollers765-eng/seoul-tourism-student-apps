@@ -548,7 +548,7 @@ function handle(ev){
    if(e.center){Sound.clip('perfect',.35)||Sound.tone(1046,.25,{vol:.1});}
    Sound.tone(784,.16,{vol:.09});Sound.tone(1175,.22,{vol:.07,at:.08});
   }
-  else if(e.type==='miss'){pop('링을 놓쳤어요 · 콤보 초기화','warn');Sound.tone(330,.25,{type:'triangle',vol:.07,to:250});}
+  else if(e.type==='miss'){pop(e.retry?'마지막 링을 다시 통과하세요':'링을 놓쳤어요 · 콤보 초기화','warn');Sound.tone(330,.25,{type:'triangle',vol:.07,to:250});}
   else if(e.type==='item'){pop(`${e.kind==='badge'?'서광 배지':'소프트콘'} +${e.points}`,'item');Sound.tone(1320,.09,{type:'square',vol:.04});Sound.tone(1760,.1,{type:'square',vol:.035,at:.06});}
   else if(e.type==='cloud'){pop(e.broke?'구름 속! 감속 · 콤보 끊김':'구름 속! 잠깐 감속','warn');Sound.noise(.6,.07);}
   else if(e.type==='respawn'){

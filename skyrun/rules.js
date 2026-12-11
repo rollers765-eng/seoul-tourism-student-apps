@@ -36,7 +36,7 @@
   SAFE_TIME:1.2,      // 복귀 직후 무적 시간(초)
   BUILDING_MARGIN:1.2,
   PASS_PTS:100,       // 링 통과
-  COMBO_PTS:20,       // 연속 통과 콤보 1단계마다 추가
+  COMBO_PTS:20,       // 연속 정중앙 통과 콤보 1단계마다 추가
   CENTER_PTS:150,     // 정중앙 보너스
   TIME_BONUS:20,      // 마지막 링까지 통과했을 때 남은 1초당
   ITEM_PTS:{badge:50,cone:30}
@@ -165,15 +165,19 @@
   const ring=COURSE.rings[index];
   if(offset<=C.RING_R){
    const center=offset<=C.CENTER_R;
-   state.combo++;state.bestCombo=Math.max(state.bestCombo,state.combo);state.passed++;
-   let pts=C.PASS_PTS+C.COMBO_PTS*(state.combo-1);
+   state.combo=center?state.combo+1:0;state.bestCombo=Math.max(state.bestCombo,state.combo);state.passed++;
+   if(state.ringState[index]==='miss')state.missed--;
+   let pts=C.PASS_PTS+C.COMBO_PTS*Math.max(0,state.combo-1);
    if(center){state.centers++;pts+=C.CENTER_PTS;}
    state.score+=pts;state.ringState[index]=center?'center':'pass';
    state.checkpoint={x:ring.x,y:ring.y,z:ring.z,yaw:ring.yaw};
    events.push({type:'ring',index,center,points:pts,combo:state.combo,offset});
   }else{
-   state.missed++;state.combo=0;state.ringState[index]='miss';
-   events.push({type:'miss',index,offset});
+   if(state.ringState[index]!=='miss')state.missed++;
+   state.combo=0;state.ringState[index]='miss';
+   const retry=index===COURSE.rings.length-1;
+   events.push({type:'miss',index,offset,retry});
+   if(retry)return;
   }
   state.next=index+1;
   if(state.next<COURSE.rings.length&&COURSE.rings[state.next].stage!==ring.stage)

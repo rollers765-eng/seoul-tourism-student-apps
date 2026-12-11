@@ -81,17 +81,20 @@ function throughRing(s,index,dx,dy){
  let ring=ev.find(e=>e.type==='ring');
  assert.ok(ring&&ring.center,'정중앙');assert.equal(s.combo,1);assert.equal(ring.points,C.PASS_PTS+C.CENTER_PTS);
  ev=throughRing(s,1,4.5,0);ring=ev.find(e=>e.type==='ring');
- assert.ok(ring&&!ring.center,'일반 통과');assert.equal(s.combo,2);assert.equal(ring.points,C.PASS_PTS+C.COMBO_PTS);
+ assert.ok(ring&&!ring.center,'일반 통과');assert.equal(s.combo,0);assert.equal(ring.points,C.PASS_PTS);
  ev=throughRing(s,2,0,1.5);ring=ev.find(e=>e.type==='ring');
- assert.ok(ring.center);assert.equal(s.combo,3);assert.equal(s.bestCombo,3);
+ assert.ok(ring.center);assert.equal(s.combo,1);assert.equal(s.bestCombo,1);
  const before=s.score;
  ev=throughRing(s,3,12,0);
  assert.ok(ev.some(e=>e.type==='miss'),'링 밖으로 지나치면 놓침');
  assert.equal(s.combo,0,'놓치면 콤보만 초기화');assert.equal(s.score,before,'점수는 그대로');
- assert.equal(s.bestCombo,3);assert.equal(s.next,4);
+ assert.equal(s.bestCombo,1);assert.equal(s.next,4);
  assert.ok(ev.some(e=>e.type==='stage'&&e.name==='이루어짐 체육관'),'다음 구간 안내');
  assert.equal(s.passed,3);assert.equal(s.centers,2);
- console.log('ok 5 ring pass, center, miss resets combo only');
+ const chain=R.createFlight();run(chain,C.INTRO+.1);
+ throughRing(chain,0,0,0);const two=throughRing(chain,1,0,0).find(e=>e.type==='ring');
+ assert.equal(chain.combo,2);assert.equal(two.points,C.PASS_PTS+C.CENTER_PTS+C.COMBO_PTS);
+ console.log('ok 5 center-only streak, ordinary pass and miss scoring');
 }
 
 // 6. 다음 링을 건너뛰고 그다음 링을 통과하면, 건너뛴 링은 놓침으로 처리
@@ -213,5 +216,17 @@ function throughRing(s,index,dx,dy){
  assert.ok(Math.hypot(s.pos.x-cp.x,s.pos.z-cp.z)<3,'returned to the cleared ring');
  assert.equal(s.next,3);assert.equal(s.passed,1);assert.equal(s.score,earned);
  console.log('ok 14 missed rings do not change the checkpoint or duplicate score');
+}
+// 15. Missing the final ring does not end the flight or award a time bonus.
+{
+ const s=R.createFlight();run(s,C.INTRO+.1);
+ const last=COURSE.rings.length-1;s.next=last;
+ const miss=throughRing(s,last,12,0);
+ assert.ok(miss.some(e=>e.type==='miss'));
+ assert.equal(s.phase,'play');assert.equal(s.next,last);assert.equal(s.timeBonus,0);
+ const clean=throughRing(s,last,0,0);
+ assert.ok(clean.some(e=>e.type==='end'&&e.reason==='course'));
+ assert.ok(s.timeBonus>0);
+ console.log('ok 15 final miss stays playable; passing ends with a time bonus');
 }
 console.log('skyrun rules: all passed');
