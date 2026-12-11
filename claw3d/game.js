@@ -58,7 +58,7 @@
      ════════════════════════════════════════════ */
   const DOLLS = [
     {
-      id: 'chef', name: '요리사', species: 'bunny', pose: 'flopRight',
+      id: 'chef', name: '요리사', species: 'bunny', pose: 'sit', // flopRight면 팬이 바닥 쪽으로 돌아가 납작하게 떨어진 것처럼 보인다
       job: '재료를 다듬고 불을 다뤄 손님에게 맛있는 한 접시를 내는 사람이에요.',
       fur: '#f2dfc6', belly: '#fff4e4', earInner: '#e6a6a1', nose: '#c9787a',
       outfit: '#fffaf0', apron: '#f6e8d2', trim: '#c23a2b',
@@ -1121,7 +1121,9 @@
       arm.add(knee);
       const lower = new THREE.Mesh(seg2Geo, mat(pink, { roughness: 0.35, metalness: 0.15 }));
       lower.position.set(0.016, -0.215, 0);
-      lower.rotation.z = 0.48;
+      // 기울기 부호 수정: +0.48이면 아래쪽 원통이 무릎(0.036,-0.158)과 끝부분(-0.004,-0.272)
+      // 모두에서 0.05씩 어긋나 열린 상태에서 다리가 떠 보인다. -0.34면 양쪽 끝이 관절 공 안에 들어간다.
+      lower.rotation.z = -0.34;
       lower.castShadow = true;
       arm.add(lower);
       const tip = new THREE.Mesh(GEO.sphere, mat(pinkDeep, { roughness: 0.35, metalness: 0.2 }));
