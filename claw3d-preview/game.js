@@ -38,7 +38,7 @@
     clawReach: 0.47,        // 허브 중심에서 닫힌 발톱 끝까지의 아래 방향 길이 (physics MACHINE.claw 와 같은 값)
     wheelSpeed: 0.42,        // 조이스틱 최고 이동 속도 (0.8 → 0.42: 천천히 부드럽게)
     dollScale: 0.82,
-    dollCount: 24,
+    dollCount: 29,
     gap: 0.05,              // 인형끼리 최소 간격 — 서로 닿지 않고 또렷하게 보이도록
     store: {
       collection: 'sgclaw3d.v1.collection',
@@ -49,7 +49,7 @@
       gravity: -9.82,
       timeStep: 1 / 60,
       maxStepsPerFrame: 3,
-      dollCount: 24,          // 인형 수 (22~24, 바닥 전체 2층·뒤 3층 더미)
+      dollCount: 29,          // 인형 수 (29마리 — 뒤 3층 더미·오른쪽 끝·앞줄까지 채운다)
       dollDensity: 28,       // 인형 밀도 (가벼울수록 잘 밀림)
       dollFriction: 1.2,     // 인형 마찰
       dollRestitution: 0.02, // 인형 튕김 (거의 0)
@@ -585,7 +585,7 @@
       g.fillRect(w / 2 - 150, 186, 300, 6);
       g.fillStyle = '#5b3825';
       g.font = '900 58px ' + KFONT;
-      g.fillText('인형뽑기 3D', w / 2, 236);
+      g.fillText('인형뽑기', w / 2, 236);
     });
   }
 
@@ -1597,9 +1597,9 @@
       const j = Math.floor(rnd() * (i + 1));
       const t = pool[i]; pool[i] = pool[j]; pool[j] = t;
     }
-    const n = clamp(Math.round(CFG.physics.dollCount), 1, 24);
+    const n = clamp(Math.round(CFG.physics.dollCount), 1, 34);
     const out = [];
-    for (let i = 0; i < n; i++) out.push(pool[i % pool.length]);   // 18~24마리는 중복 허용
+    for (let i = 0; i < n; i++) out.push(pool[i % pool.length]);   // 28~34마리는 중복 허용
     return out;
   }
 
@@ -1661,7 +1661,7 @@
   /* ════════════════════════════════════════════
      12. 집게 조작 · 시도
      ════════════════════════════════════════════ */
-  const input = { keys: new Set(), stickActive: false, stickX: 0, stickY: 0, pointerId: null };
+  const input = { keys: new Set(), stickActive: false, stickX: 0, stickY: 0, pointerId: null, sx: 0, sy: 0 };
   const clawState = { x: CFG.chute.x, z: CFG.chute.z, y: CFG.clawHome, tx: CFG.chute.x, tz: CFG.chute.z, angle: CFG.physics.openAngle };
 
   function updateGuide() {
@@ -1694,11 +1694,11 @@
 
   // 시점별 안내 문구
   const HINTS = {
-    front: '앞에서 좌우로 옮기고, 바닥 금선 길이로 깊이를 맞춰요',
-    left: '옆에서 보면 앞뒤 깊이가 보여요 · 좌우는 조이스틱으로',
-    right: '옆에서 보면 앞뒤 깊이가 보여요 · 좌우는 조이스틱으로',
+    front: '조이스틱 오른쪽=오른쪽, 위=안쪽이에요 · 바닥 금선 길이로 깊이를 맞춰요',
+    left: '옆에서 보면 앞뒤 깊이가 보여요 · 조이스틱 방향은 그대로(오른쪽=오른쪽)',
+    right: '옆에서 보면 앞뒤 깊이가 보여요 · 조이스틱 방향은 그대로(오른쪽=오른쪽)',
     top: '위에서는 인형 사이 빈자리를 보고, 앞·옆 시점에서 깊이를 확인해요',
-    free: '돌려 본 시점에서 좌우·앞뒤를 맞춰 보세요',
+    free: '시점을 돌려도 조이스틱은 기계 기준 그대로예요',
   };
   function updateHintText() {
     const t = HINTS[cam.view] || HINTS.front;
@@ -1796,20 +1796,34 @@
   }
 
   // 키보드 탭 한 번에도 집게가 조금씩 움직이도록
+  // 조이스틱은 어떤 시점(앞·왼쪽·오른쪽·위·자유 회전)에서도 기계 정면 기준으로 고정한다.
+  //   오른쪽 = +X, 왼쪽 = -X, 위 = -Z(안쪽), 아래 = +Z(앞쪽)
+  // (예전에는 입력을 cam.az 로 돌려 카메라 시점에 맞췄는데, 시점을 바꾸면 같은 조작이
+  //  대각선으로 가고 시점이 움직이는 동안 방향이 계속 돌아 '계속 오른쪽으로 흘러가는'
+  //  것처럼 느껴졌다. 이제 시점과 조작을 분리한다.)
   function stepCrane(ix, iz) {
     const len = Math.hypot(ix, iz);
     if (!len) return;
-    const rx = Math.cos(cam.az), rz = -Math.sin(cam.az);
-    const fx = -Math.sin(cam.az), fz = -Math.cos(cam.az);
     const nx = ix / len, nz = iz / len;
     const step = 0.05;   // 키 한 번 톡 — 예전 0.13 은 너무 크게 튀었다
-    clawState.tx = clamp(clawState.tx + (rx * nx + fx * nz) * step, -CFG.playX, CFG.playX);
-    clawState.tz = clamp(clawState.tz + (rz * nx + fz * nz) * step, -CFG.playZ, CFG.playZ);
+    // ix: 오른쪽 + / iz: 위(안쪽) + → 월드: x + / z − (기계 정면 기준 고정)
+    clawState.tx = clamp(clawState.tx + nx * step, -CFG.playX, CFG.playX);
+    clawState.tz = clamp(clawState.tz - nz * step, -CFG.playZ, CFG.playZ);
     phys.setCarriageTarget(clawState.tx, clawState.tz);
     startAimTimer();
   }
 
   function updateAim(dt) {
+    // 조이스틱 입력은 한 프레임에 확 튀지 않게 0.10초 램프로 눌러 준다.
+    // 손을 떼면 같은 곡선으로 0 으로 돌아가고, 캐리지 감속(1.9 m/s²)과 겹쳐 천천히 선다.
+    const k = 1 - Math.exp(-Math.max(0, dt) / (input.stickActive ? 0.10 : 0.07));
+    const tx = input.stickActive ? input.stickX : 0;
+    const ty = input.stickActive ? input.stickY : 0;
+    input.sx += (tx - input.sx) * k;
+    input.sy += (ty - input.sy) * k;
+    if (Math.abs(input.sx) < 0.002) input.sx = 0;
+    if (Math.abs(input.sy) < 0.002) input.sy = 0;
+
     let ix = 0, iz = 0;
     const moveKeys = {
       arrowleft: [-1, 0], a: [-1, 0],
@@ -1817,10 +1831,10 @@
       arrowup: [0, 1], w: [0, 1],
       arrowdown: [0, -1], s: [0, -1],
     };
-    if (input.stickActive) { ix = input.stickX; iz = -input.stickY; }
+    if (input.stickActive) { ix = input.sx; iz = -input.sy; }
     else {
-      for (const k of input.keys) {
-        const v = moveKeys[k];
+      for (const k2 of input.keys) {
+        const v = moveKeys[k2];
         if (v) { ix += v[0]; iz += v[1]; }
       }
       // 키를 오래 누를수록 서서히 빨라진다 — 톡 누르면 미세 조정, 계속 누르면 최고 속도
@@ -1831,14 +1845,11 @@
     const inputLength = Math.hypot(ix, iz);
     const mag = Math.min(1, inputLength);
     if (mag > 0.012) {
-      const rx = Math.cos(cam.az), rz = -Math.sin(cam.az);
-      const fx = -Math.sin(cam.az), fz = -Math.cos(cam.az);
       const nx = ix / inputLength, nz = iz / inputLength;
-      const dx = rx * nx + fx * nz;
-      const dz = rz * nx + fz * nz;
       const sp = CFG.wheelSpeed * mag * dt;
-      clawState.tx = clamp(clawState.tx + dx * sp, -CFG.playX, CFG.playX);
-      clawState.tz = clamp(clawState.tz + dz * sp, -CFG.playZ, CFG.playZ);
+      // ix: 오른쪽 + / iz: 위(안쪽) + → 월드: x + / z − (시점과 상관없이 기계 기준)
+      clawState.tx = clamp(clawState.tx + nx * sp, -CFG.playX, CFG.playX);
+      clawState.tz = clamp(clawState.tz - nz * sp, -CFG.playZ, CFG.playZ);
       phys.setCarriageTarget(clawState.tx, clawState.tz);
       Sound.motorLevel(Math.min(1, mag * 0.95));
       startAimTimer();
@@ -2325,14 +2336,15 @@
       let dx = clientX - cx, dy = clientY - cy;
       const len = Math.hypot(dx, dy);
       if (len > max) { dx = (dx / len) * max; dy = (dy / len) * max; }
-      // 데드존 + 지수 곡선 — 살짝 밀면 아주 천천히 움직여 미세 조정이 되고,
-      // 끝까지 밀어야 최고 속도(0.92)에 가까워진다. 손가락 떨림은 DEAD 안에서 무시.
-      const DEAD = 0.06;
+      // 데드존 + 지수 곡선 — 손가락을 조금만 움직이면 아주 조금(미세 조정),
+      // 끝까지 밀어야 최고 속도(0.80)에 가까워진다. 손가락 떨림은 DEAD 안에서 무시.
+      // (예전 지수 1.8 · 최고 0.92 는 중간만 밀어도 거의 전속이라 '살짝 밀었는데 확' 갔다)
+      const DEAD = 0.10;
       const curve = (v) => {
         const a = Math.abs(v);
         if (a <= DEAD) return 0;
         const t = Math.min(1, (a - DEAD) / (1 - DEAD));
-        return Math.sign(v) * 0.92 * Math.pow(t, 1.8);
+        return Math.sign(v) * 0.80 * Math.pow(t, 2.2);
       };
       input.stickX = curve(dx / max);
       input.stickY = curve(dy / max);
@@ -2366,6 +2378,15 @@
         if (e.pointerId !== undefined && input.pointerId !== null && e.pointerId !== input.pointerId) return;
         endStick();
       });
+    });
+    // 안전망: 조이스틱 밖(창 밖·앱 전환)에서 손을 떼도 입력이 갇혀 오른쪽으로 계속 흐르지 않게.
+    // 다른 손가락(집게 내리기 버튼 등)의 pointerup 에는 반응하지 않는다.
+    ['pointerup', 'pointercancel'].forEach((ev) => {
+      window.addEventListener(ev, (e) => {
+        if (!input.stickActive) return;
+        if (e && e.pointerId !== undefined && input.pointerId !== null && e.pointerId !== input.pointerId) return;
+        endStick();
+      }, true);
     });
 
     // 캔버스 드래그 = 카메라 회전
@@ -2456,6 +2477,7 @@
     input.keys.clear();
     input.stickActive = false;
     input.stickX = 0; input.stickY = 0;
+    input.sx = 0; input.sy = 0;
     input.keyT = 0;
     input.pointerId = null;
     cam.dragging = false; cam.pointerId=null;
@@ -2704,7 +2726,7 @@
       ['cableDamping', '케이블 감쇠', 0.2, 6, 0.1, false],
       ['descendSpeed', '내리는 속도', 0.2, 1.5, 0.05, false],
       ['liftSpeed', '올리는 속도', 0.2, 1.5, 0.05, false],
-      ['dollCount', '인형 수(새 판)', 1, 24, 1, true],
+      ['dollCount', '인형 수(새 판)', 1, 34, 1, true],
       ['guardHeight', '가림막 높이(새 판)', 0, 0.24, 0.01, true],
     ];
     const inputs = {};

@@ -55,7 +55,7 @@
     gravity: -9.82,
     timeStep: 1 / 60,
     maxStepsPerFrame: 3,
-    dollCount: 20,
+    dollCount: 29,
     dollDensity: 28,
     dollFriction: 1.2,
     dollRestitution: 0.02,
@@ -80,7 +80,7 @@
     liftSpeed: 0.55,
     topJerk: 0.18,          // 맨 위 정지 충격(멈출 때 흔들림 세기)
     guardHeight: 0.20,      // 배출구 아크릴 가림막 높이 (인형 한 층은 넘어오지 못한다)
-    settleSeconds: 3.5,
+    settleSeconds: 4.0,
     seed: 1,
   };
 
@@ -396,10 +396,16 @@
 
     function jitter(v, amt) { return v + (rand() - 0.5) * amt; }
 
-    // 자리 계획 — 위로 쌓을수록 뒤(-z)에서 앞(+z)으로 2~3cm 씩 밀어 얹는다
+    // 자리 계획 — 뒤에서 앞으로 계단처럼 낮아지면서 기계 바닥을 빈 구석 없이 덮는다.
+    //   x: 오른쪽 +, z: 앞쪽 +  (사출구는 x -0.99~-0.49 · z 0.19~0.69 라 비워 둔다)
+    //   v5: 오른쪽 끝(+)·사출구 뒤 왼쪽(-)·앞줄(+z)까지 인형을 채워 어느 구석도 휑하지 않게.
     const PILE = Object.assign({
-      backX: [-0.60, -0.20, 0.20, 0.60], backZ: -0.44,
-      midX: null, midZ: -0.03,
+      // 뒤 벽 앞 3층 기둥 — 왼쪽 끝에서 오른쪽 끝까지 다섯 기둥
+      backZ: -0.50, backX: [-0.86, -0.44, 0.00, 0.44, 0.86],
+      // 가운데 2층 기둥 — 사출구 뒤쪽과 오른쪽 중간의 빈 곳을 메운다
+      midZ: -0.18, midX: [-0.74, -0.26, 0.24, 0.72],
+      // 앞쪽 1층 — 유리 앞쪽 바닥까지 이어지는 낮은 줄 (바닥 높이에 바로 놓아 굴러가지 않게)
+      frontZ: 0.50, frontX: [-0.30, 0.18, 0.66, 0.98],
     }, (opts.config && opts.config.pile) || {});
 
     function pilePlan(n) {
@@ -413,31 +419,36 @@
           plan.push({
             x, z, layer: k, kind: tag || 'stack',
             pose: k === 2 ? 'prone' : 'flat',
-            heading: k === 0 ? SLAB : 0.05,
+            heading: k % 2 ? 0.05 : SLAB,   // x축 ↔ z축으로 엇갈려 얹어 위층이 홈에 눕는다
             a: k === 0 ? 0.07 : -0.06,
             drop: 0.20 + k * 0.315,
           });
         }
       };
-      // 1) 뒤 — 세 층 기둥 (인형이 많으면 네 기둥)
-      PILE.backX.forEach((x) => stack(x, PILE.backZ, 3, 'back'));
-      // 2) 가운데 — 두 층 기둥으로 바닥 앞쪽까지 덮는다 (뒤보다 한 층 낮아 계단이 된다)
-      const midX = PILE.midX || (n >= 22 ? [-0.45, 0, 0.45] : [-0.35, 0.35]);
-      midX.forEach((x) => stack(x, PILE.midZ, 2, 'mid'));
+      // 1) 뒤 — 세 층 기둥 다섯 개 (왼쪽 끝 ~ 오른쪽 끝)
+      (PILE.backX || []).forEach((x) => stack(x, PILE.backZ, 3, 'back'));
+      // 2) 가운데 — 두 층 기둥으로 뒤 줄과 앞 줄 사이를 덮는다 (뒤보다 한 층 낮아 계단이 된다)
+      (PILE.midX || []).forEach((x) => stack(x, PILE.midZ, 2, 'mid'));
       // 3) 사출구 가림막 옆 유혹 인형 — 두 층, 위 인형이 가림막 위로 걸침
       plan.push({ x: cx + 0.41, z: cz - 0.02, layer: 0, pose: 'flat', heading: SLAB - 0.05, a: 0.08, drop: 0.20, kind: 'tempt' });
       plan.push({ x: cx + 0.40, z: cz + 0.07, layer: 1, pose: 'lean', heading: Math.atan2(-0.40, -0.07), a: 0.34, drop: 0.37, kind: 'tempt' });
-      // 4) 남는 자리는 앞쪽에 세워짐·기댐·옆으로 누움 자세로 채운다 (사출구 자리는 비운다)
-      const FRONT = [
-        { x: -0.30, z: 0.34, pose: 'sit', heading: 0.18, a: 0.05, drop: 0.20 },
-        { x: 0.18, z: 0.46, pose: 'lean', heading: -0.22, a: -0.28, drop: 0.21 },
-        { x: 0.72, z: 0.36, pose: 'sit', heading: 0.32, a: 0.07, drop: 0.20 },
-        { x: 0.92, z: 0.08, pose: 'side', heading: 0.5, a: 1, drop: 0.13 },
-        { x: 0.44, z: 0.58, pose: 'prone', heading: 0.3, a: 0.12, drop: 0.14 },
-        { x: 0.30, z: 0.06, pose: 'flat', heading: SLAB + 0.2, a: 0.08, drop: 0.14 },
-      ];
-      for (let i = 0; plan.length < n && i < FRONT.length; i++) {
-        plan.push(Object.assign({ layer: 0, kind: 'front' }, FRONT[i]));
+      // 4) 앞쪽 — 한 층짜리 낮은 줄 (사출구 자리는 비운다). 바닥 높이에 바로 놓아
+      //    떨어뜨리지 않는다 — 앞줄 인형이 굴러 뒤로 몰리지 않고 그 자리에 남는다.
+      (PILE.frontX || []).forEach((x, i) => {
+        const sit = i % 2 === 1;
+        plan.push({
+          x, z: PILE.frontZ, layer: 0, kind: 'front',
+          pose: sit ? 'sit' : 'flat',
+          heading: sit ? 0.18 : SLAB + 0.12,
+          a: sit ? 0.05 : 0.08,
+        });
+      });
+      // 5) 남는 자리는 앞줄 뒤쪽에 세워짐·눕힘을 섞어 채운다 (인형이 모자랄 때만 쓰인다)
+      if (plan.length < n) {
+        [[-0.10, 0.32, 'sit'], [0.42, 0.34, 'flat']].forEach(([x, z, pose]) => {
+          if (plan.length >= n) return;
+          plan.push({ x, z, layer: 0, kind: 'fill', pose, heading: pose === 'sit' ? 0.24 : SLAB + 0.1, a: 0.06 });
+        });
       }
       plan.length = Math.min(plan.length, n);
       return plan;
@@ -670,10 +681,30 @@
         n++;
         STAT.steps++;
       }
+      rescueBrokenDolls();
       STAT.substeps = n;
       STAT.lastStepMs = Date.now() - t0;
       return n * config.timeStep;   // 이번 프레임에 실제로 진행된 시뮬레이션 시간
     }
+
+    // 안전망: 유리벽 모서리와 발톱 사이에 끼인 인형이 아주 드물게 해석 불능(NaN)이 된다.
+    // 그대로 두면 그 인형이 사라지고 판 전체가 흔들리므로, 그 자리에서 안전한 높이로 되살린다.
+    let brokenTotal = 0;
+    function rescueBrokenDolls() {
+      for (const d of dolls) {
+        const t = d.body.translation();
+        if (Number.isFinite(t.x) && Number.isFinite(t.y) && Number.isFinite(t.z)) continue;
+        brokenTotal++;
+        const x = clampNum(-M.halfX + 0.35, M.halfX - 0.35, Number.isFinite(t.x) ? t.x : 0);
+        const z = clampNum(-M.halfZ + 0.30, M.halfZ - 0.30, Number.isFinite(t.z) ? t.z : 0);
+        d.body.setTranslation({ x, y: M.floorY + 0.45, z }, true);
+        d.body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
+        d.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+        d.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+        d.body.wakeUp();
+      }
+    }
+    function clampNum(a, b, v) { return Math.min(b, Math.max(a, v)); }
 
     /* ── 상태 읽기 ── */
     function fingerAngle(i) {
@@ -716,7 +747,7 @@
           caught: attempt.caught.slice(),
           catchInfo: attempt.catchInfo.slice(),
         },
-        stats: { steps: STAT.steps, lastStepMs: STAT.lastStepMs, substeps: STAT.substeps, caughtTotal: STAT.caughtTotal },
+        stats: { steps: STAT.steps, lastStepMs: STAT.lastStepMs, substeps: STAT.substeps, caughtTotal: STAT.caughtTotal, broken: brokenTotal },
         allAsleep: allAsleep(),
       };
     }
