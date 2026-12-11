@@ -116,15 +116,15 @@ pad.addEventListener('pointerdown',e=>{
  try{pad.setPointerCapture(e.pointerId);}catch{}
  e.preventDefault();
 });
-pad.addEventListener('pointermove',e=>{
+window.addEventListener('pointermove',e=>{
  if(pid!==e.pointerId)return;
  controls.x=(e.clientX-originX)/dragScale;
  controls.y=(e.clientY-originY)/dragScale;
  e.preventDefault();
 });
-pad.addEventListener('pointerup',e=>{if(pid!==e.pointerId)return;pid=null;release();e.preventDefault();});
+window.addEventListener('pointerup',e=>{if(pid!==e.pointerId)return;pid=null;release();e.preventDefault();});
 const cancel=e=>{if(e&&pid!==e.pointerId)return;pid=null;if(s.state==='pour'||s.state==='settle'){keyRun=false;keys.clear();shopAudio.clearRound();s.cancel();cancelAnimationFrame(loop);rendering(s);show();}};
-pad.addEventListener('pointercancel',cancel);pad.addEventListener('lostpointercapture',cancel);
+window.addEventListener('pointercancel',cancel);pad.addEventListener('lostpointercapture',cancel);
 document.addEventListener('keydown',e=>{if(!keyRun&&e.target!==pad)return;
  if(e.code==='Space'){e.preventDefault();if(!e.repeat&&!keyRun&&pid===null){keyAngle=-Math.PI/2;controls.x=0;controls.y=-.58;if(start(0,-.58))keyRun=true;}}
  else if(['ArrowLeft','ArrowRight'].includes(e.key)&&keyRun){e.preventDefault();keys.add(e.key);}});

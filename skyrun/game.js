@@ -429,15 +429,15 @@ zone.addEventListener('pointerdown',e=>{
  if(touch.stickId!==null||mode!=='play')return;e.preventDefault();
  touch.stickId=e.pointerId;try{zone.setPointerCapture(e.pointerId);}catch{}stickEl.classList.add('on');stickMove(e);
 });
-zone.addEventListener('pointermove',e=>{if(e.pointerId===touch.stickId)stickMove(e);});
+window.addEventListener('pointermove',e=>{if(e.pointerId===touch.stickId)stickMove(e);});
 const stickEnd=e=>{if(e.pointerId!==touch.stickId)return;touch.stickId=null;touch.sx=touch.sy=0;knob.style.transform='';stickEl.classList.remove('on');pushInput();};
-for(const t of ['pointerup','pointercancel','lostpointercapture'])zone.addEventListener(t,stickEnd);
+for(const t of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(t,stickEnd,true);
 boostBtn.addEventListener('pointerdown',e=>{
  if(touch.boostId!==null||mode!=='play')return;e.preventDefault();
  touch.boostId=e.pointerId;try{boostBtn.setPointerCapture(e.pointerId);}catch{}boostBtn.classList.add('on');pushInput();
 });
 const boostEnd=e=>{if(e.pointerId!==touch.boostId)return;touch.boostId=null;boostBtn.classList.remove('on');pushInput();};
-for(const t of ['pointerup','pointercancel','lostpointercapture'])boostBtn.addEventListener(t,boostEnd);
+for(const t of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(t,boostEnd,true);
 boostBtn.addEventListener('contextmenu',e=>e.preventDefault());
 stage.addEventListener('contextmenu',e=>{if(mode==='play')e.preventDefault();});
 // 화면 회전·창 크기 변경·탭 전환 때 입력 초기화

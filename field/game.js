@@ -331,8 +331,11 @@
   if(k==='escape'&&['play','practice'].includes(mode)){e.preventDefault();setPause(!paused);}
  });
  for(const button of $('pad').querySelectorAll('[data-dir]')){
-  button.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();button.setPointerCapture?.(e.pointerId);button.classList.add('on');drive(DIR[button.dataset.dir]);});
-  for(const evt of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(evt,()=>button.classList.remove('on'));
+  let owner=null;
+  button.addEventListener('pointerdown',e=>{if(e.button!==0||owner!==null)return;e.preventDefault();owner=e.pointerId;try{button.setPointerCapture(e.pointerId);}catch{}button.classList.add('on');drive(DIR[button.dataset.dir]);});
+  const clear=e=>{if(e&&e.pointerId!==owner)return;owner=null;button.classList.remove('on');};
+  for(const evt of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(evt,clear,true);
+  window.addEventListener('blur',()=>clear());
   button.addEventListener('click',e=>{if(e.detail===0)drive(DIR[button.dataset.dir]);});
  }
  $('sound').addEventListener('click',()=>{sound=!sound;store.sound=sound;put(key,store);fixSound();unlock();ambience(mode==='play'&&!paused);});

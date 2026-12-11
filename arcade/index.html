@@ -170,7 +170,9 @@ body{min-height:100vh;background-repeat:no-repeat}
  #popCombo.pop-count::before{content:"";position:absolute;z-index:-1;inset:-78% -29%;background:repeating-conic-gradient(from 10deg,transparent 0 18deg,var(--combo-color) 20deg 23deg,transparent 26deg 51deg);mask-image:radial-gradient(ellipse,transparent 39%,black 55%,transparent 67%);animation:combo-rays .58s ease-out both;pointer-events:none}
  @keyframes combo-rays{from{transform:scale(.65) rotate(-12deg);opacity:1}to{transform:scale(1.2) rotate(10deg);opacity:.08}}
  @media(prefers-reduced-motion:reduce){#popCombo.pop-count::before{animation:none}}
- </style></head><body><main class="wrap">
+ </style><link rel="stylesheet" href="./arcade-touch.css?v=1">
+<script defer src="./arcade-touch.js?v=1" data-drag='#popBoard, #canvas, #drop'></script>
+</head><body><main class="wrap">
 <div class="top"><a id="portal" href="https://rollers765-eng.github.io/seoul-tourism-student-apps/">‹ 학생용 웹앱</a><span class="chip">1988 EDITION</span></div>
 <section id="lobby">
 <header class="sign"><div class="marquee"><small>✦ RETRO ’88 · SEOGWANG ARCADE</small><h1><span>서광</span> 오락실</h1><p>한 판 더? 오늘의 기록에 도전!</p></div><span class="open-sign" aria-hidden="true"><i></i> OPEN</span></header>

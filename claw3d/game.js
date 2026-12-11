@@ -2884,14 +2884,14 @@
       try { dom.stick.setPointerCapture(e.pointerId); } catch (err) {}
       setStick(e.clientX, e.clientY);
     });
-    dom.stick.addEventListener('pointermove', (e) => {
+    window.addEventListener('pointermove', (e) => {
       if (!input.stickActive || e.pointerId !== input.pointerId) return;
       e.preventDefault();
       setStick(e.clientX, e.clientY);
     });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => {
-      dom.stick.addEventListener(ev, (e) => {
-        if (e.pointerId !== undefined && input.pointerId !== null && e.pointerId !== input.pointerId) return;
+      window.addEventListener(ev, (e) => {
+        if (e.pointerId !== input.pointerId) return;
         endStick();
       });
     });
@@ -2899,13 +2899,14 @@
     // 캔버스 드래그 = 카메라 회전
     dom.canvas.addEventListener('pointerdown', (e) => {
       if (state.paused || anyScreenOpen() || cam.pointerId!==null || input.stickActive || e.button!==0) return;
+      e.preventDefault();
       cam.dragging = true;
       cam.pointerId=e.pointerId;
       cam.lastX = e.clientX; cam.lastY = e.clientY;
       dom.canvas.classList.add('dragging');
       try { dom.canvas.setPointerCapture(e.pointerId); } catch (err) {}
     });
-    dom.canvas.addEventListener('pointermove', (e) => {
+    window.addEventListener('pointermove', (e) => {
       if (!cam.dragging || cam.pointerId!==e.pointerId) return;
       cam.view='free';
       updateHintText();
@@ -2923,8 +2924,8 @@
       cam.dragging = false;
       dom.canvas.classList.remove('dragging');
     };
-    ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture'].forEach((ev) => {
-      dom.canvas.addEventListener(ev, endDrag);
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => {
+      window.addEventListener(ev, endDrag, true);
     });
 
     // 키보드
