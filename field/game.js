@@ -178,7 +178,7 @@
  fixSound();
  function savedBest(){$('record').textContent=store.best?'기기 최고 · '+store.best.nick+' · '+store.best.area.toFixed(1)+'%':'';}
  savedBest();
- let g=new Match({seed:9}),mode='entry',pending=null,queue=[],paused=false,acc=0,then=0,eventUntil=0,pulse=[],lastSecond=null,pointGuide=true,resultSaved=false;
+ let g=new Match({seed:9}),mode='entry',pending=null,queue=[],paused=false,acc=0,then=0,eventUntil=0,pulse=[],lastSecond=null,pointGuide=true,resultSaved=false,resultDismissed=false;
  let series=new Series(),roundNo=1,weather=series.weather,zoomed=false,viewX=bw/2,viewY=bh/2,greetUntil=0,greetReply=0,musicAt=0,musicStep=0;
  const synth=window.speechSynthesis;
  const greetingVoice=new Audio('greeting.mp3');greetingVoice.preload='auto';greetingVoice.volume=.74;
@@ -235,7 +235,7 @@
   ctx.restore();
  }
  let first=!seen, autoPractice=false, lastDir=null;
- const modeLayer=()=>{['entry','result'].forEach(i=>$(i).hidden=mode!==i);$('pauseLayer').hidden=!paused;$('pause').disabled=!['play','practice'].includes(mode);$('skip').hidden=mode!=='practice';$('pad').hidden=paused||!['play','practice'].includes(mode);$('greeting').hidden=mode!=='greeting';};
+ const modeLayer=()=>{$('entry').hidden=mode!=='entry';$('result').hidden=mode!=='result'||resultDismissed;$('pauseLayer').hidden=!paused;$('pause').disabled=!['play','practice'].includes(mode);$('skip').hidden=mode!=='practice';$('pad').hidden=paused||!['play','practice'].includes(mode);$('greeting').hidden=mode!=='greeting';};
  const timer=()=>Math.min(g.practice?12:90,Math.ceil((g.limit-g.frame)*STEP/1000));
  const setText=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t;};
  const rivals=teams.map((name,i)=>{
@@ -257,7 +257,8 @@
     if(d===2)oc.fillRect(x,y+cellH-1.25,cellW,1.25);if(d===3)oc.fillRect(x,y,1.25,cellH);
    }
    // 한 번 흔들린 땅(두 번 덮어야 빼앗김)은 작은 금 표시로 알린다.
-   if(g.armor&&g.armor[i]===1){oc.fillStyle='#101b1c';oc.beginPath();oc.arc(x+cellW/2,y+cellH/2,2.6,0,Math.PI*2);oc.fill();}
+   // AI에게 두 번 흔들린 플레이어 땅(armor=2)은 더 큰 표시로 알린다.
+   if(g.armor&&g.armor[i]>=1){oc.fillStyle='#101b1c';oc.beginPath();oc.arc(x+cellW/2,y+cellH/2,g.armor[i]===2?3.4:2.6,0,Math.PI*2);oc.fill();if(g.armor[i]===2){oc.strokeStyle='#ffd76a';oc.lineWidth=1;oc.beginPath();oc.arc(x+cellW/2,y+cellH/2,4.6,0,Math.PI*2);oc.stroke();}}
   }
   oc.globalAlpha=1;
  }
@@ -389,10 +390,12 @@
  function drive(d){
   if(paused||!['play','practice'].includes(mode))return;
   unlock();if(queue.length<2&&queue[queue.length-1]!==d)queue.push(d);
+  // 자동재생이 막혀 BGM이 시작되지 않았으면, 첫 조작에서 다시 시도한다.
+  syncBgm();
  }
  function start(practice=false,automatic=false){
   unlock();stopSpeech();roundNo=practice?1:series.round;weather=practice?{id:'clear',label:'맑음',icon:'☀'}:series.weather;
-  mode=practice?'practice':'greeting';musicAt=0;musicStep=0;greetUntil=0;greetReply=0;
+  mode=practice?'practice':'greeting';musicAt=0;musicStep=0;greetUntil=0;greetReply=0;resultDismissed=false;
   setText('roundBadge',(practice?'연습':roundNo+' / 3 라운드')+' · '+weather.icon+' '+weather.label);
   setText('seriesScore',series.results.length?'누적 '+series.standings().find(r=>r.id===0).points+'점':'');
   if(!practice){greetUntil=performance.now()+2780;greetReply=0;
@@ -414,7 +417,7 @@
   else{home();$('instruction').textContent='연습 완료. 경기 시작을 누르면 3라운드 승부가 열려요.';}
  }
  function home(){
-  stopSpeech();series=new Series();roundNo=1;weather=series.weather;greetUntil=0;greetReply=0;
+  stopSpeech();series=new Series();roundNo=1;weather=series.weather;greetUntil=0;greetReply=0;resultDismissed=false;
   setText('roundBadge','1 / 3 라운드 · ☀ 맑음');setText('seriesScore','');
   g=new Match({seed:9});pulse=[];pathFX.length=0;mode='entry';paused=false;queue=[];pending=null;acc=0;lastSecond=null;
   $('event').hidden=true;$('instruction').textContent='방향키·WASD 또는 방향패드로 이동. 선을 그려 내 땅으로 돌아오세요.';
@@ -422,7 +425,7 @@
  }
  function finish(){
   if(mode==='practice'){donePractice();return;}
-  mode='result';paused=false;modeLayer();hud();$('event').hidden=true;syncBgm();
+  mode='result';paused=false;resultDismissed=false;modeLayer();hud();$('event').hidden=true;syncBgm();
   if(series.done){
    // 3라운드 종료: 캐릭터들이 사라지지 않고 필드 하단 사이드에 앉아 쉰다.
    const seats=[[5,22],[14,22],[23,22],[32,22]];
@@ -453,6 +456,13 @@
   if(series.done&&best.rank===1)beep([[523,.09,.55,.2],[659,.09,.7,.2],[784,.11,.85,.3],[1047,.12,1,.45]],'triangle');
   $('retry').focus({preventScroll:true});
  }
+ // 결과 모달 닫기: ✕·Esc·바깥 클릭으로 닫으면 앉아 쉬는 선수들이 보인다.
+ // mode는 'result'로 남아 있어 3라운드 종료 앉기 연출이 계속 그려진다.
+ function closeResult(){
+  if(mode!=='result')return;
+  resultDismissed=true;$('result').hidden=true;
+  if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
+ }
  function advance(now){
   let changed=false;
   pending=queue.shift()??null;
@@ -470,6 +480,7 @@
     }
    } else if(e.type==='armor'){
     if(e.id===0)message('상대 땅이 흔들렸어요 · 한 번 더 덮으면 빼앗아요');
+    else if(e.shookPlayer)message('내 땅이 흔들리고 있어요 · 지켜야 해요!',true);
    } else if(e.type==='cut'){
     if(e.id===0){
      queue=[];lastDir=null;message(e.lives?'꼬리가 끊겼어요 · 내 땅에서 다시 시작':'목숨 소진 · 최종 점령률 관전',true);
@@ -505,6 +516,7 @@
   if(e.altKey||e.ctrlKey||e.metaKey||e.target.closest?.('input,textarea'))return;
   const k=e.key.toLowerCase();
   if(map[k]!==undefined&&['play','practice'].includes(mode)&&!paused){e.preventDefault();if(!e.repeat)drive(map[k]);}
+  if(k==='escape'&&mode==='result'){e.preventDefault();closeResult();}
   if(k==='escape'&&['play','practice'].includes(mode)){e.preventDefault();setPause(!paused);}
  });
  for(const button of $('pad').querySelectorAll('[data-dir]')){
@@ -517,6 +529,8 @@
  $('practice').addEventListener('click',()=>start(true,true));
  $('skip').addEventListener('click',donePractice);
  $('retry').addEventListener('click',()=>{if(series.done)series=new Series();start(false);});
+ $('resultClose').addEventListener('click',closeResult);
+ $('result').addEventListener('click',e=>{if(e.target===$('result'))closeResult();});
  $('zoom').addEventListener('click',()=>{zoomed=!zoomed;$('zoom').setAttribute('aria-pressed',String(zoomed));setText('zoom',zoomed?'전체 보기':'확대 보기');});$('menu').addEventListener('click',home);
  $('pause').addEventListener('click',()=>setPause(true));$('resume').addEventListener('click',()=>{unlock();setPause(false);});$('exit').addEventListener('click',home);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true);then=performance.now();});
