@@ -1,13 +1,14 @@
 (function(root){'use strict';
 const storage={getItem(k){try{return localStorage.getItem(k)}catch{return null}},setItem(k,v){try{localStorage.setItem(k,v)}catch{}}};
 const Sound={
- ctx:null,master:null,engine:null,music:null,buffers:{},muted:storage.getItem('sts-muted')==='1',
+ ctx:null,master:null,engine:null,music:null,bgmBuf:null,musicSrc:null,buffers:{},muted:storage.getItem('sts-muted')==='1',
  init(){
   if(this.ctx)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
   try{this.ctx=new AC();}catch{return;}
   this.master=this.ctx.createGain();this.master.gain.value=this.muted?0:.8;this.master.connect(this.ctx.destination);
   for(const name of ['start','perfect','end','record'])
    fetch(`audio/${name}.mp3`).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>this.ctx.decodeAudioData(b)).then(buf=>{this.buffers[name]=buf;}).catch(()=>{});
+  fetch('audio/bgm-sky.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>this.ctx.decodeAudioData(b)).then(buf=>{this.bgmBuf=buf;}).catch(()=>{});
  },
  resume(){if(this.ctx&&this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});},
  setMuted(m){this.muted=m;storage.setItem('sts-muted',m?'1':'0');if(this.master)this.master.gain.setTargetAtTime(m?0:.8,this.ctx.currentTime,.03);},
@@ -32,8 +33,21 @@ const Sound={
  },
  updateEngine(speed){if(!this.engine)return;const t=this.ctx.currentTime,hz=48+speed*1.7;this.engine.o1.frequency.setTargetAtTime(hz,t,.15);this.engine.o2.frequency.setTargetAtTime(hz*2.01,t,.15);this.engine.f.frequency.setTargetAtTime(420+speed*14,t,.2);},
  stopEngine(){if(!this.engine)return;const e=this.engine,t=this.ctx.currentTime;e.g.gain.setTargetAtTime(0,t,.08);setTimeout(()=>{try{e.o1.stop();e.o2.stop();}catch{}},400);this.engine=null;},
- // 경쾌하고 따뜻한 짧은 반복 음악(작게)
+ // '서광 스카이' — 오리지널 4성부 BGM(audio/bgm-sky.mp3, C major, 76 BPM, 101초 루프).
+ // MP3가 아직 안 왔거나 없으면 기존의 작은 신스 루프로 대신한다.
  startMusic(){
+  if(!this.ctx||this.music)return;
+  if(this.bgmBuf){
+   try{
+    const s=this.ctx.createBufferSource();s.buffer=this.bgmBuf;s.loop=true;
+    const g=this.ctx.createGain();g.gain.value=0.5;
+    s.connect(g).connect(this.master);s.start();
+    this.musicSrc=s;this.music='mp3';return;
+   }catch{}
+  }
+  this.startSynthMusic();
+ },
+ startSynthMusic(){
   if(!this.ctx||this.music)return;
   const notes=[392,440,523,587,659,587,523,440, 392,523,659,784,659,523,587,523],bass=[131,131,175,175,147,147,196,196];
   let i=0,next=this.ctx.currentTime+.05;const beat=60/116/2;
@@ -43,10 +57,13 @@ const Sound={
    i++;next+=beat;}};
   tick();this.music=setInterval(tick,90);
  },
- stopMusic(){clearInterval(this.music);this.music=null;},
+ stopMusic(){
+  if(this.musicSrc){try{this.musicSrc.stop();}catch{}this.musicSrc=null;}
+  if(this.music&&this.music!=='mp3')clearInterval(this.music);
+  this.music=null;
+ },
  stopAll(){this.stopEngine();this.stopMusic();}
 };
 
 root.SkySound=Sound;
 })(globalThis);
-
