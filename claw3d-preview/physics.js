@@ -390,8 +390,8 @@
       const WALL_Z = -0.44;
       // 2) 사출구 가림막 바로 옆 유혹 기둥 (두 층, 위 인형이 가림막 쪽으로 걸침)
       const tempts = [
-        { x: cx + 0.46, z: cz - 0.04 },   // 가림막 오른쪽 벽 바깥
-        { x: cx - 0.02, z: cz - 0.44 },   // 가림막 뒤쪽 벽 바깥
+        { x: cx + 0.41, z: cz - 0.02 },   // 가림막 오른쪽 벽 바깥
+        { x: cx - 0.02, z: cz - 0.40 },   // 가림막 뒤쪽 벽 바깥
       ];
       // 3) 남는 인형은 앞쪽 바닥에
       const singles = [
@@ -426,12 +426,13 @@
         let y = fy + DOLL_LIE_Y + p.layer * DOLL_LIE_TOP;
         let roll = (rand() - 0.5) * 0.10;
         if (p.kind === 'tempt' && p.layer === 1) {
-          // 유혹 인형: 위층을 가림막 쪽으로 조금 밀어 걸치게 한다
+          // 유혹 인형: 받침 인형 위에서 가림막 쪽으로 6cm 밀어 걸치게 한다.
+          // 낮은 받침 위에 높이 얹혀 있어 '툭 밀면 넘어올 것 같은' 자세가 된다.
           const dx = cx - c.x, dz = cz - c.z;
           const len = Math.hypot(dx, dz) || 1;
-          c.x += (dx / len) * 0.05; c.z += (dz / len) * 0.05;
-          y -= 0.01;
-          roll += 0.16;
+          c.x += (dx / len) * 0.06; c.z += (dz / len) * 0.06;
+          y = fy + DOLL_LIE_Y + 0.24;
+          roll += 0.14;
         }
         if (p.kind === 'single') y += 0.02 + (p.lap || 0) * 0.04;
         placeLying(d, c, heading, y, roll);
