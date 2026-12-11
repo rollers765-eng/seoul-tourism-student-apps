@@ -4,16 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
+<!-- BT2_BUILD_MARKER: bt2-review-20261211-2209 -->
 <meta name="description" content="목숨 3개로 60초를 끝까지! 황금 블록·바람·학교 건물 스킨, 친구와 번갈아 쌓는 2인 모드까지.">
+<!-- The shared audio module resolves voice clips against the document base. -->
+<base href="../arcade/">
 <title>60초 블록 탑 2</title>
 <style>
 :root{color-scheme:dark;--b:#120f1d;--panel:#21182d;--pink:#fb92cb;--gold:#ffe188;--mint:#9ef6d3;--ink:#fff5e5;--muted:#d6c6df;--line:#65456c;--red:#e5484d}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:radial-gradient(ellipse at 50% 0%,#34203b,transparent 650px),var(--b);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Noto Sans KR",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 button,a{-webkit-tap-highlight-color:transparent}
 a{color:var(--gold)}
-button{font:inherit;cursor:pointer;border:0}
+button{font:inherit;cursor:pointer;border:0;touch-action:none}
 button:focus-visible,a:focus-visible{outline:3px solid var(--mint);outline-offset:4px}
 h1,p{margin:0}
 .bt2-wrap{width:min(540px,100%);margin:auto;padding:18px clamp(12px,4vw,24px) 40px}
@@ -39,7 +43,7 @@ h1,p{margin:0}
 .bt2-chip-special{color:#ffe9a8;border-color:#c9a13b;background:#3a2c10}
 .bt2-screen{position:relative;background:#171729;border:1px solid #755680;border-radius:8px;overflow:hidden}
 .bt2-screen canvas{display:block;width:100%;height:auto;max-height:min(52vh,440px);object-fit:contain;touch-action:none}
-.bt2-overlay{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#150e22b8;padding:12px}
+.bt2-overlay{position:absolute;inset:0;display:grid;place-content:safe center;overflow-y:auto;text-align:center;background:#150e22b8;padding:12px}
 .bt2-overlay strong{font-size:clamp(21px,5vw,29px);color:var(--gold)}
 .bt2-overlay p{color:var(--ink);font-size:14px;margin-top:6px}
 .bt2-modepick{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
@@ -146,7 +150,7 @@ const CORE=(()=>{
   const initial=(now,players)=>({start:now,move:now,endAt:now+ROUND,
     blocks:[{x:100,width:120,kind:'base',name:'서광고',land:null}],
     score:0,scores:players===2?[0,0]:[0],floors:[0,0],
-    streak:0,bestStreak:0,lives:3,ended:null,players,turn:0,
+    streak:0,bestStreak:0,maxFloor:0,lives:3,ended:null,players,turn:0,
     slowLeft:0,goldLeft:0,windDir:0,windStrength:1,windUntil:0,last:null});
   const remaining=(s,now)=>Math.max(0,Math.ceil((s.endAt-now)/1000));
   const movingX=(span,move,now,speed)=>{
@@ -160,10 +164,14 @@ const CORE=(()=>{
     if(s.goldLeft>0) return {kind:'gold',width:top.width};
     if(nextFloor%5===0){
       const kind=SPECIALS[(nextFloor/5-1)%SPECIALS.length];
-      if(kind==='danger') return {kind,width:Math.max(24,Math.round(top.width*0.7))};
+      if(kind==='danger') return {kind,width:Math.min(top.width,Math.max(24,Math.round(top.width*0.7)))};
       return {kind,width:top.width};
     }
     return {kind:'normal',width:top.width};
+  }
+  function widen(block,amount){
+    const width=Math.min(120,block.width+amount);
+    return {...block,x:Math.max(0,Math.min(W-width,block.x-(width-block.width)/2)),width};
   }
   function drop(s,x,now){
     if(s.ended) return s;
@@ -183,36 +191,33 @@ const CORE=(()=>{
         last:{missed:true,perfect:false,pts:0,kind:nb.kind,reward:null,milestone:0}};
     }
     let pw=exact?nb.width:w, px=exact?top.x:l;
-    if(nb.kind==='heal'){ pw=Math.min(w+20,top.width); if(px+pw>top.x+top.width) px=top.x+top.width-pw; }
+    if(nb.kind==='heal'){ const healed=widen({x:px,width:pw},20); px=healed.x; pw=healed.width; }
     const pts=nb.kind==='danger'?(exact?450:300):nb.kind==='gold'?(exact?300:200):(exact?150:100);
     const streak=exact?s.streak+1:0;
     const newFloor=s.blocks.length;
     const name=buildingName(newFloor);
     const blocks=[...s.blocks,{x:px,width:pw,kind:nb.kind,name,land:newFloor%10===0?name:null}];
-    scores[turn]+=pts; floors[turn]+=1;
+    scores[turn]+=pts; floors[turn]=Math.max(floors[turn],newFloor);
     let goldLeft=s.goldLeft, endAt=s.endAt, reward=null;
     if(nb.kind==='gold'&&goldLeft>0) goldLeft-=1;
     let slowLeft=s.slowLeft;
     if(nb.kind==='slow') slowLeft=3; else if(slowLeft>0) slowLeft-=1;
     if(exact&&streak===3){
       reward='width';
-      const b={...blocks.at(-1)}, below=blocks.at(-2);
-      b.width=Math.min(b.width+15,120,below.width);
-      b.x=Math.max(below.x,Math.min(b.x,below.x+below.width-b.width));
-      blocks[blocks.length-1]=b;
+      blocks[blocks.length-1]=widen(blocks.at(-1),15);
     }
     if(exact&&streak===5){ reward='time'; endAt+=5000; }
     if(exact&&streak===10){ reward='gold'; goldLeft+=1; }
     let milestone=0;
-    if(newFloor%10===0){
+    if(newFloor%10===0&&newFloor>s.maxFloor){
       milestone=newFloor;
       if((newFloor/10)%2===1){ scores[turn]+=500; endAt+=5000; }
       else goldLeft+=2;
     }
     let windDir=s.windDir, windStrength=s.windStrength, windUntil=s.windUntil;
-    if(newFloor%10===0){ windDir=Math.random()<0.5?-1:1; windStrength=Math.random()<0.5?1:2; windUntil=now+5000; }
+    if(milestone){ windDir=Math.random()<0.5?-1:1; windStrength=Math.random()<0.5?1:2; windUntil=now+5000; }
     return {...s,blocks,scores,floors,score:scores[0]+(scores[1]||0),streak,
-      bestStreak:Math.max(s.bestStreak,streak),goldLeft,endAt,slowLeft,
+      bestStreak:Math.max(s.bestStreak,streak),maxFloor:Math.max(s.maxFloor,newFloor),goldLeft,endAt,slowLeft,
       windDir,windStrength,windUntil,move:now,turn:(turn+1)%players,
       last:{missed:false,perfect:exact,pts,kind:nb.kind,reward,milestone}};
   }
@@ -227,11 +232,24 @@ bg.fillStyle='#ffce9e'; bg.beginPath(); bg.arc(265,56,19,0,Math.PI*2); bg.fill()
 for(let layer=0;layer<2;layer++){ const bottom=275+layer*2; for(let i=0;i<15;i++){ const x=i*24-layer*10,y=bottom-28-(i*23+layer*19)%58; bg.fillStyle=layer?'#342745':'#554067'; bg.fillRect(x,y,20+layer*4,bottom-y); bg.fillRect(x+3,y-3,7,3); for(let j=0;j<3;j++){ if((i+j+layer)%3!==0){ bg.fillStyle=layer?'#f9af7966':'#eaa18555'; bg.fillRect(x+4+(j%2)*8,y+9+j*8,3,4); } } } }
 bg.fillStyle='#272033'; bg.fillRect(0,275,320,25); bg.fillStyle='#d58b99'; bg.fillRect(0,275,320,2); for(let i=0;i<320;i+=17){ bg.fillStyle=i%2?'#463450':'#3e2b46'; bg.fillRect(i,284,10,2); }
 const fancy=!matchMedia('(prefers-reduced-motion: reduce)').matches;
-let players=1, best=0, s=null, raf=0, storage=true, collapseId=0, roundId=0;
+let players=1, best=0, s=null, raf=0, storage=true, collapseId=0, roundId=0, missAudio=null;
 let sparkle=null, debris=[], pops=[], dropMessage='', messageUntil=0, lastDrop=-1000;
 try{ const probe=storeKey+'.probe'; localStorage.setItem(probe,'1'); localStorage.removeItem(probe); const b=Number(localStorage.getItem(storeKey)); if(Number.isSafeInteger(b)&&b>=0) best=b; }catch{ storage=false; }
 if(!storage) E.save.textContent='이 브라우저는 기록을 저장할 수 없어요. 현재 창에서만 기록이 유지됩니다.';
 function record(){ E.best.textContent=fmt(best); E.rankBest.textContent=fmt(best); }
+function playMiss(){
+  if(!AUDIO?.get('sfx')) return;
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC) return;
+    missAudio=missAudio||new AC();
+    if(missAudio.state==='suspended') void missAudio.resume();
+    const t=missAudio.currentTime, osc=missAudio.createOscillator(), gain=missAudio.createGain();
+    osc.type='triangle'; osc.frequency.setValueAtTime(260,t); osc.frequency.exponentialRampToValueAtTime(150,t+.18);
+    gain.gain.setValueAtTime(.0001,t); gain.gain.exponentialRampToValueAtTime(.045,t+.01); gain.gain.exponentialRampToValueAtTime(.0001,t+.2);
+    osc.connect(gain); gain.connect(missAudio.destination); osc.start(t); osc.stop(t+.21);
+  }catch{}
+}
 function colorFor(blk,n){
   if(blk.kind==='gold') return '#ffd94d';
   if(blk.kind==='heal') return '#7be3a8';
@@ -346,7 +364,7 @@ function outputs(now){
   if(s.streak>=2){ E.combo.hidden=false; E.combo.textContent='🔥 '+s.streak+'연속!'; } else E.combo.hidden=true;
   const floors=s.blocks.length-1;
   E.speed.textContent='속도 Lv.'+Math.min(5,1+Math.floor(floors/6));
-  const next=Math.floor(floors/10)*10+10;
+  const next=Math.floor(s.maxFloor/10)*10+10;
   E.goal.textContent='다음 목표까지 '+(next-floors)+'층';
   if(s.windUntil>now&&s.windDir!==0){
     E.wind.hidden=false;
@@ -372,17 +390,19 @@ function frame(now){
 }
 function collapseAnim(done){
   const id=++collapseId;
-  const bs=s.blocks, first=Math.max(0,bs.length-10), t0=performance.now();
-  const parts=[];
-  for(let i=first;i<bs.length;i++){
-    parts.push({x:bs[i].x,y:259-(i-first)*22,w:bs[i].width,kind:bs[i].kind,name:bs[i].name,land:bs[i].land,at:t0+(bs.length-1-i)*55,rot:(i%2?1:-1)});
-  }
+  const t0=performance.now();
   const tick=now=>{
     if(id!==collapseId) return;
-    render(now,parts);
-    if(now-t0<1000) requestAnimationFrame(tick); else done();
+    render(now);
+    if(now-t0<700) requestAnimationFrame(tick); else done();
   };
   requestAnimationFrame(tick);
+}
+function ensurePlayVisible(){
+  const top=E.mode.getBoundingClientRect().top;
+  const bottom=E.drop.getBoundingClientRect().bottom;
+  if(top<0) window.scrollBy({top:top-8,behavior:'instant'});
+  else if(bottom>window.innerHeight) window.scrollBy({top:Math.min(Math.max(0,top-8),bottom-window.innerHeight+8),behavior:'instant'});
 }
 function finish(type){
   cancelAnimationFrame(raf); raf=0;
@@ -399,12 +419,13 @@ function finish(type){
     E.result.textContent=total>prev?'내 최고 기록 갱신!':type==='time'?'60초가 끝났어요!':'목숨을 다 썼어요!';
     if(players===2){
       const win=s.scores[0]===s.scores[1]?'무승부!':(s.scores[0]>s.scores[1]?'1P 승리!':'2P 승리!');
-      E.detail.textContent='합산 '+fmt(total)+'점 · '+win+' 1P '+fmt(s.scores[0])+'점 '+s.floors[0]+'층 · 2P '+fmt(s.scores[1]||0)+'점 '+s.floors[1]+'층 · 최고 콤보 '+s.bestStreak+'연속';
+      E.detail.textContent='합산 '+fmt(total)+'점 · '+win+' 1P '+fmt(s.scores[0])+'점 최고 '+s.floors[0]+'층 · 2P '+fmt(s.scores[1]||0)+'점 최고 '+s.floors[1]+'층 · 최고 콤보 '+s.bestStreak+'연속';
     } else {
       E.detail.textContent=fmt(total)+'점 · '+(s.blocks.length-1)+'층 · 최고 콤보 '+s.bestStreak+'연속';
     }
     E.start.textContent='다시 시작'; E.start.disabled=false; E.drop.disabled=true; E.feedback.textContent='';
-    E.start.focus();
+    E.start.focus({preventScroll:true});
+    ensurePlayVisible();
   };
   if(type==='lives'&&fancy) collapseAnim(show);
   else { render(performance.now()); show(); }
@@ -425,7 +446,8 @@ function beginRound(){
   } else if(AUDIO){ AUDIO.play('start'); AUDIO.startMusic(); }
   outputs(now); render(now);
   frame(now);
-  E.drop.focus();
+  E.drop.focus({preventScroll:true});
+  ensurePlayVisible();
 }
 function drop(){
   if(!s||s.ended) return;
@@ -436,10 +458,10 @@ function drop(){
   s=CORE.drop(s,position(now),now);
   outputs(now); render(now);
   const info=s.last;
-  if(info&&info.missed&&!s.ended){
+  if(info&&info.missed){
     const first=Math.max(0,oldLen-10);
-    debris.push({x:oldTop.x,y:259-(oldLen-1-first)*22,w:oldTop.width,kind:oldTop.kind,name:oldTop.name,land:oldTop.land,at:now,rot:Math.random()<0.5?-1:1});
-    AUDIO?.play('fail');
+    if(oldLen>1) debris.push({x:oldTop.x,y:259-(oldLen-1-first)*22,w:oldTop.width,kind:oldTop.kind,name:oldTop.name,land:oldTop.land,at:now,rot:Math.random()<0.5?-1:1});
+    if(!s.ended) playMiss();
     dropMessage='빗나갔어요! 목숨 -1 · 맨 위 한 층이 무너졌어요';
     messageUntil=now+1400;
   } else if(info&&!info.missed&&!info.ended){
@@ -451,7 +473,7 @@ function drop(){
       sparkle={x:b.x+b.width/2,y:by,at:now};
       pops.push({x:b.x+b.width/2,y:by,text:'+'+info.pts,at:now,color:'#ffe188'});
     }
-    if(info.milestone){
+    if(info.milestone&&(info.milestone/10)%2===1){
       const b=s.blocks.at(-1);
       pops.push({x:b.x+b.width/2,y:259-Math.min(s.blocks.length-1,9)*22-24,text:'+500',at:now,color:'#9ef6d3'});
     }
@@ -470,6 +492,7 @@ function drop(){
   if(s.ended){ finish(s.ended); return; }
   updateTurn();
   E.feedback.textContent=dropMessage;
+  ensurePlayVisible();
 }
 function setPlayers(n){
   players=n;
@@ -481,7 +504,7 @@ function setPlayers(n){
 }
 function press(el,fn,guardMs){
   const guard=guardMs||400;
-  let lastRun=0, down=false;
+  let lastRun=-Infinity, down=false;
   const run=e=>{ const t=performance.now(); if(t-lastRun<guard) return; lastRun=t; fn(e); };
   el.addEventListener('pointerdown',e=>{
     if(e.pointerType==='mouse'&&e.button!==0) return;
@@ -489,7 +512,7 @@ function press(el,fn,guardMs){
     try{ el.setPointerCapture(e.pointerId); }catch{}
     down=true;
   });
-  el.addEventListener('pointerup',e=>{ if(!down) return; down=false; run(e); });
+  el.addEventListener('pointerup',e=>{ if(!down) return; down=false; if(el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId); run(e); });
   el.addEventListener('pointercancel',()=>{ down=false; });
   el.addEventListener('lostpointercapture',()=>{ down=false; });
   el.addEventListener('click',e=>{ run(e); });
