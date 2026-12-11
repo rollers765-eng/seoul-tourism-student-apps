@@ -32,15 +32,16 @@
       pivot: { r: 0.105, y: -0.030 },
       // 발톱 하나의 중심선 — 피벗 기준 로컬 좌표. 한 구간 = 캡슐(원기둥+양끝 반구) 하나.
       // 위에서 아래로: 어깨 → 위팔(바깥으로 둥글게) → 팔꿈치 → 아래팔(안으로) → 고리 바닥 → 끝(위로 말림)
+      // 2026-12-11: 발 굵기를 5% 줄였다 (r × 0.95). 메쉬는 이 값을 그대로 읽어 콜라이더와 1:1.
       arm: [
-        { a: [0.000, 0.000], b: [0.017, -0.065], r: 0.024 },   // 어깨 관절
-        { a: [0.017, -0.065], b: [0.023, -0.135], r: 0.023 },  // 위팔(바깥 아치)
-        { a: [0.023, -0.135], b: [0.007, -0.190], r: 0.022 },  // 팔꿈치 ~ 아래팔(안쪽으로)
-        { a: [0.007, -0.190], b: [-0.015, -0.228], r: 0.021 }, // 아래팔 ~ 손목
-        { a: [-0.015, -0.228], b: [-0.030, -0.242], r: 0.019 },// 손목 ~ 고리 바닥(가장 낮음)
-        { a: [-0.030, -0.242], b: [-0.043, -0.228], r: 0.017 },// 고리 끝(안쪽·위로 말림)
+        { a: [0.000, 0.000], b: [0.017, -0.065], r: 0.0228 },   // 어깨 관절
+        { a: [0.017, -0.065], b: [0.023, -0.135], r: 0.0219 },  // 위팔(바깥 아치)
+        { a: [0.023, -0.135], b: [0.007, -0.190], r: 0.0209 },  // 팔꿈치 ~ 아래팔(안쪽으로)
+        { a: [0.007, -0.190], b: [-0.015, -0.228], r: 0.0200 }, // 아래팔 ~ 손목
+        { a: [-0.015, -0.228], b: [-0.030, -0.242], r: 0.0181 },// 손목 ~ 고리 바닥(가장 낮음)
+        { a: [-0.030, -0.242], b: [-0.043, -0.228], r: 0.0162 },// 고리 끝(안쪽·위로 말림)
       ],
-      tip: { x: -0.043, y: -0.228, r: 0.017 },
+      tip: { x: -0.043, y: -0.228, r: 0.0162 },
       home: null,          // 시작·복귀 자리 — 아래에서 MACHINE.chute 로 채운다
     },
   };
@@ -52,7 +53,7 @@
     gravity: -9.82,
     timeStep: 1 / 60,
     maxStepsPerFrame: 3,
-    dollCount: 13,
+    dollCount: 20,
     dollDensity: 28,
     dollFriction: 1.2,
     dollRestitution: 0.02,
@@ -355,63 +356,85 @@
       clearEvents();
     }
 
-    // 공중에서 다양한 자세로 떨어뜨려 수북한 더미를 만든다
-    // 아래층은 바닥에 흩어 놓고, 위층은 아래층 인형 근처에서 더 높이 떨어뜨려 겹쳐 쌓는다
-    function dollPose(i, rnd) {
-      const yaw = rnd() * Math.PI * 2;
-      const kind = i % 5;
-      let tx = 0, tz = 0;
-      if (kind === 0) {                       // 바로 선 자세(살짝 기욺)
-        tx = (rnd() - 0.5) * 0.45; tz = (rnd() - 0.5) * 0.45;
-      } else if (kind === 1) {                // 옆으로 누운 자세
-        tx = (rnd() < 0.5 ? 1 : -1) * (Math.PI / 2) * (0.82 + rnd() * 0.18);
-      } else if (kind === 2) {                // 비스듬히 기대거나 옆으로 뒤집힌 자세
-        tx = (rnd() < 0.5 ? 1 : -1) * 0.72; tz = (rnd() - 0.5) * 1.1;
-      } else if (kind === 3) {                // 엎드리거나 거꾸로
-        tx = Math.PI * (0.82 + rnd() * 0.18); tz = (rnd() - 0.5) * 0.4;
-      } else {                                // 아무렇게나 굴러떨어진 자세
-        tx = (rnd() - 0.5) * 2.6; tz = (rnd() - 0.5) * 2.6;
-      }
-      return quatMul(quatMul(quatY(yaw), quatZ(tz)), { x: Math.sin(tx / 2), y: 0, z: 0, w: Math.cos(tx / 2) });
+    // ── 인형 더미 배치 ──
+    // 뒤 벽에 기대어 세 층으로 포개는 기둥을 세운다. 바닥에 깔린 인형 위로 두 층이
+    // 벽을 받침으로 버티기 때문에, 물리 정착 뒤에도 "인형 세 개 높이"가 유지된다.
+    // 기둥은 뒤쪽(-z) 벽 앞에 나란히 세워 뒤가 수북하고, 앞쪽은 인형을 뽑을 자리로 비워 둔다.
+    // 사출구 가림막 바로 옆에는 두 층으로 받친 '유혹 인형'을 걸쳐 놓는다.
+    const DOLL_LIE_Y = 0.200;     // 누운 인형을 이 높이에서 놓으면 바닥에 살짝 닿는다
+    const DOLL_LIE_TOP = 0.315;   // 층 사이 간격 (누운 인형 두께 ~0.33 에서 살짝 겹치게)
+    const DOLL_LIE_HALF = 0.195;  // 몸통 중심까지의 거리(원점 → 몸통 중심)
+
+    function jitter(v, amt) { return v + (rand() - 0.5) * amt; }
+
+    function placeLying(d, center, heading, layerY, roll) {
+      // 발끝 원점을 몸통 중심에서 heading 반대쪽으로 DOLL_LIE_HALF 만큼 옮긴다
+      const x = center.x - Math.sin(heading) * DOLL_LIE_HALF;
+      const z = center.z - Math.cos(heading) * DOLL_LIE_HALF;
+      const q = quatMul(quatMul(quatY(heading), quatZ(roll)),
+        { x: Math.sin(Math.PI / 2 / 2), y: 0, z: 0, w: Math.cos(Math.PI / 2 / 2) });
+      d.body.setTranslation({ x, y: layerY, z }, true);
+      d.body.setRotation(q, true);
+      d.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      d.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      d.body.wakeUp();
     }
 
     function spawnDolls() {
       const fy = M.floorY;
-      const margin = 0.17;
-      const cx = M.chute.x, cz = M.chute.z, hh = M.chute.half + 0.1;
+      const cx = M.chute.x, cz = M.chute.z;
       const n = dolls.length;
-      const topFrom = Math.ceil(n * 0.55);     // 이 번호부터는 더미 위로
-      const laid = [];
+      // 1) 뒤 벽 앞에 3층 기둥을 나란히 세운 "벽돌담". 기둥끼리 옆을 막아 주고
+      //    뒤 유리가 받쳐 주어, 정착 뒤에도 세 층이 그대로 남는다.
+      const cols = [-0.80, -0.40, 0.0, 0.40, 0.80];
+      const WALL_Z = -0.44;
+      // 2) 사출구 가림막 바로 옆 유혹 기둥 (두 층, 위 인형이 가림막 쪽으로 걸침)
+      const tempts = [
+        { x: cx + 0.46, z: cz - 0.04 },   // 가림막 오른쪽 벽 바깥
+        { x: cx - 0.02, z: cz - 0.44 },   // 가림막 뒤쪽 벽 바깥
+      ];
+      // 3) 남는 인형은 앞쪽 바닥에
+      const singles = [
+        { x: 0.08, z: 0.38 }, { x: 0.56, z: 0.32 }, { x: 0.88, z: 0.12 },
+        { x: -0.08, z: 0.10 }, { x: 0.40, z: 0.02 }, { x: -0.30, z: 0.30 },
+        { x: 0.74, z: 0.44 }, { x: 0.24, z: 0.20 },
+      ];
+      const plan = [];
+      // 인형이 22마리 이상이면 기둥 5개, 그보다 적으면 4개 (앞쪽에 설 자리를 남긴다)
+      const wallCols = Math.max(1, Math.min(cols.length, n >= 22 ? 5 : 4));
+      const c0 = Math.floor((cols.length - wallCols) / 2);
+      for (let i = 0; i < wallCols; i++) {
+        const x = cols[c0 + i];
+        for (let k = 0; k < 3; k++) plan.push({ x, z: WALL_Z, layer: k, kind: 'wall' });
+      }
+      tempts.forEach((t) => {
+        for (let k = 0; k < 2; k++) plan.push({ x: t.x, z: t.z, layer: k, kind: 'tempt' });
+      });
+      for (let i = 0; plan.length < n; i++) {
+        const s2 = singles[i % singles.length];
+        plan.push({ x: s2.x, z: s2.z, layer: 0, kind: 'single', lap: Math.floor(i / singles.length) });
+      }
+      plan.length = Math.min(plan.length, n);
+
       dolls.forEach((d, i) => {
-        const onPile = i >= topFrom && laid.length > 0;
-        let x = 0, z = 0, ok = false;
-        for (let k = 0; k < 70; k++) {
-          if (onPile) {
-            const base = laid[Math.floor(rand() * laid.length)];
-            x = base.x + (rand() - 0.5) * 0.32;
-            z = base.z + (rand() - 0.5) * 0.32;
-          } else {
-            x = -M.halfX + margin + rand() * (2 * (M.halfX - margin));
-            z = -M.halfZ + margin + rand() * (2 * (M.halfZ - margin));
-          }
-          x = Math.max(-M.halfX + margin, Math.min(M.halfX - margin, x));
-          z = Math.max(-M.halfZ + margin, Math.min(M.halfZ - margin, z));
-          if (Math.abs(x - cx) > hh + 0.12 || Math.abs(z - cz) > hh + 0.12) { ok = true; break; }
+        const p = plan[i];
+        if (!p) return;
+        const c = { x: jitter(p.x, 0.03), z: jitter(p.z, 0.03) };
+        let heading = rand() * 0.14 - 0.07;
+        if (p.layer === 0 || p.kind === 'single') heading += Math.PI / 2;   // 1층은 가로로 눕힌다
+        if (p.kind === 'tempt') heading += p.layer === 0 ? Math.PI / 2 : Math.atan2(cx - c.x, cz - c.z);
+        let y = fy + DOLL_LIE_Y + p.layer * DOLL_LIE_TOP;
+        let roll = (rand() - 0.5) * 0.10;
+        if (p.kind === 'tempt' && p.layer === 1) {
+          // 유혹 인형: 위층을 가림막 쪽으로 조금 밀어 걸치게 한다
+          const dx = cx - c.x, dz = cz - c.z;
+          const len = Math.hypot(dx, dz) || 1;
+          c.x += (dx / len) * 0.05; c.z += (dz / len) * 0.05;
+          y -= 0.01;
+          roll += 0.16;
         }
-        if (!ok) {   // 배출구 쪽으로만 몰렸으면 반대쪽 빈 자리로 보낸다
-          x = cx > 0 ? -M.halfX + margin + 0.1 : M.halfX - margin - 0.1;
-          z = cz > 0 ? -M.halfZ + margin + 0.1 : M.halfZ - margin - 0.1;
-        }
-        const y = onPile
-          ? fy + 0.40 + rand() * 0.26
-          : fy + 0.14 + rand() * 0.20 + i * 0.008;
-        const q = dollPose(i, rand);
-        d.body.setTranslation({ x, y, z }, true);
-        d.body.setRotation(q, true);
-        d.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
-        d.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
-        d.body.wakeUp();
-        laid.push({ x, z });
+        if (p.kind === 'single') y += 0.02 + (p.lap || 0) * 0.04;
+        placeLying(d, c, heading, y, roll);
       });
       STAT.spawned = dolls.length;
     }

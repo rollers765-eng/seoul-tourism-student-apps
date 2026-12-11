@@ -38,7 +38,7 @@
     clawReach: 0.47,        // 허브 중심에서 닫힌 발톱 끝까지의 아래 방향 길이 (physics MACHINE.claw 와 같은 값)
     wheelSpeed: 0.8,
     dollScale: 0.82,
-    dollCount: 13,
+    dollCount: 20,
     gap: 0.05,              // 인형끼리 최소 간격 — 서로 닿지 않고 또렷하게 보이도록
     store: {
       collection: 'sgclaw3d.v1.collection',
@@ -49,7 +49,7 @@
       gravity: -9.82,
       timeStep: 1 / 60,
       maxStepsPerFrame: 3,
-      dollCount: 13,          // 인형 수 (9 기본, 12~14 중복 허용)
+      dollCount: 20,          // 인형 수 (18~24, 3층 더미가 되도록 넉넉히)
       dollDensity: 28,       // 인형 밀도 (가벼울수록 잘 밀림)
       dollFriction: 1.2,     // 인형 마찰
       dollRestitution: 0.02, // 인형 튕김 (거의 0)
@@ -1119,12 +1119,12 @@
   const CLAW_RIG_FALLBACK = {
     pivot: { r: 0.105, y: -0.030 },
     arm: [
-      { a: [0.000, 0.000], b: [0.017, -0.065], r: 0.024 },
-      { a: [0.017, -0.065], b: [0.023, -0.135], r: 0.023 },
-      { a: [0.023, -0.135], b: [0.007, -0.190], r: 0.022 },
-      { a: [0.007, -0.190], b: [-0.015, -0.228], r: 0.021 },
-      { a: [-0.015, -0.228], b: [-0.030, -0.242], r: 0.019 },
-      { a: [-0.030, -0.242], b: [-0.043, -0.228], r: 0.017 },
+      { a: [0.000, 0.000], b: [0.017, -0.065], r: 0.0228 },
+      { a: [0.017, -0.065], b: [0.023, -0.135], r: 0.0219 },
+      { a: [0.023, -0.135], b: [0.007, -0.190], r: 0.0209 },
+      { a: [0.007, -0.190], b: [-0.015, -0.228], r: 0.0200 },
+      { a: [-0.015, -0.228], b: [-0.030, -0.242], r: 0.0181 },
+      { a: [-0.030, -0.242], b: [-0.043, -0.228], r: 0.0162 },
     ],
   };
   function clawRig() {
@@ -1173,27 +1173,27 @@
     machine.add(cable);
     crane.cable = cable;
 
-    // 집게 몸통 — 참고 이미지 스타일: 분홍·마젠타 돔 캡 + 금색 밴드
+    // 집게 몸통 — 은색(크롬) 돔 캡 + 스틸 마운트 링
     const hub = new THREE.Group();
-    // 참고 사진처럼 몸통은 작은 모터 하우징, 아래는 발톱이 달리는 넓은 금색 마운트 링
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.084, 22, 12, 0, TAU, 0, Math.PI / 2), mat('#e83e8c', { roughness: 0.3, metalness: 0.15 }));
+    // 몸통은 작은 모터 하우징, 아래는 발톱이 달리는 넓은 스틸 마운트 링
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.084, 22, 12, 0, TAU, 0, Math.PI / 2), mat('#e4e9ef', { roughness: 0.16, metalness: 0.95 }));
     dome.position.y = 0.028;
     dome.castShadow = true;
     hub.add(dome);
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.092, 0.05, 20), mat('#d8527f', { roughness: 0.35, metalness: 0.2 }));
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.092, 0.05, 20), mat('#c2c9d2', { roughness: 0.24, metalness: 0.9 }));
     collar.position.y = 0.004;
     collar.castShadow = true;
     hub.add(collar);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.094, 0.118, 0.036, 22), mat(gold, { roughness: 0.26, metalness: 0.8 }));
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.094, 0.118, 0.036, 22), mat('#b4bcc6', { roughness: 0.3, metalness: 0.92 }));
     band.position.y = -0.026;
     band.castShadow = true;
     hub.add(band);
-    const bandRim = new THREE.Mesh(new THREE.TorusGeometry(0.116, 0.009, 8, 24), mat(gold, { roughness: 0.26, metalness: 0.8 }));
+    const bandRim = new THREE.Mesh(new THREE.TorusGeometry(0.116, 0.009, 8, 24), mat('#cfd6de', { roughness: 0.22, metalness: 0.95 }));
     bandRim.rotation.x = Math.PI / 2;
     bandRim.position.y = -0.043;
     hub.add(bandRim);
     // 마운트 링 아래에서 발톱 관절이 나온다
-    const hubCore = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.062, 0.03, 16), mat('#6f5b66', { roughness: 0.45, metalness: 0.6 }));
+    const hubCore = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.062, 0.03, 16), mat('#6e757d', { roughness: 0.42, metalness: 0.75 }));
     hubCore.position.y = -0.048;
     hub.add(hubCore);
     hub.scale.setScalar(1.72);
@@ -1264,17 +1264,17 @@
     // 형상 값은 physics.js 의 MACHINE.claw 와 같은 것을 그대로 읽어 쓴다(물리 콜라이더와 1:1).
     const rig = clawRig();
     const pv = rig.pivot || { r: 0.078, y: -0.038 };
-    const pinkMatBody = mat('#f0679f', { roughness: 0.22, metalness: 0.55 });
-    const pinkMatDeep = mat('#e0489a', { roughness: 0.3, metalness: 0.5 });
-    const goldMatJoint = mat(gold, { roughness: 0.26, metalness: 0.85 });
+    // 발톱은 은색(크롬). 마디(관절)와 끝 고무 팁만 조금 진한 톤으로 나눈다
+    const silverMatBody = mat('#e6ebf1', { roughness: 0.18, metalness: 0.95 });
+    const steelMatJoint = mat('#98a1ab', { roughness: 0.3, metalness: 0.9 });
     const rubberMat = mat('#3a3038', { roughness: 0.85, metalness: 0.05 });
     const upVec = new THREE.Vector3(0, 1, 0);
-    const goldJoints = new Set([1, 3]);          // 팔꿈치·손목 관절만 금색
+    const steelJoints = new Set([1, 3]);         // 팔꿈치·손목 관절만 진한 스틸
     const nodeMats = (si, atEnd) => {
-      if (si === 0 && !atEnd) return goldMatJoint;              // 어깨 관절
+      if (si === 0 && !atEnd) return steelMatJoint;             // 어깨 관절
       if (atEnd && si === rig.arm.length - 1) return rubberMat; // 고리 끝 고무 팁
-      if (atEnd && goldJoints.has(si)) return goldMatJoint;
-      return pinkMatBody;                                       // 나머지는 막대와 같은 색(마디가 안 보이게)
+      if (atEnd && steelJoints.has(si)) return steelMatJoint;
+      return silverMatBody;                                     // 나머지는 막대와 같은 색(마디가 안 보이게)
     };
     for (let i = 0; i < 3; i++) {
       const yaw = (i / 3) * TAU;
@@ -1291,7 +1291,7 @@
         // 캡슐의 원기둥 부분
         const rod = new THREE.Mesh(
           new THREE.CylinderGeometry(seg.r, seg.r, len, 12, 1, false),
-          pinkMatBody
+          silverMatBody
         );
         rod.position.copy(a).add(b).multiplyScalar(0.5);
         rod.quaternion.setFromUnitVectors(upVec, dir.clone().normalize());
@@ -1538,9 +1538,9 @@
       const j = Math.floor(rnd() * (i + 1));
       const t = pool[i]; pool[i] = pool[j]; pool[j] = t;
     }
-    const n = clamp(Math.round(CFG.physics.dollCount), 1, 14);
+    const n = clamp(Math.round(CFG.physics.dollCount), 1, 24);
     const out = [];
-    for (let i = 0; i < n; i++) out.push(pool[i % pool.length]);   // 12~14마리는 중복 허용
+    for (let i = 0; i < n; i++) out.push(pool[i % pool.length]);   // 18~24마리는 중복 허용
     return out;
   }
 
@@ -1728,7 +1728,7 @@
     const rx = Math.cos(cam.az), rz = -Math.sin(cam.az);
     const fx = -Math.sin(cam.az), fz = -Math.cos(cam.az);
     const nx = ix / len, nz = iz / len;
-    const step = 0.13;
+    const step = 0.05;   // 키 한 번 톡 — 예전 0.13 은 너무 크게 튀었다
     clawState.tx = clamp(clawState.tx + (rx * nx + fx * nz) * step, -CFG.playX, CFG.playX);
     clawState.tz = clamp(clawState.tz + (rz * nx + fz * nz) * step, -CFG.playZ, CFG.playZ);
     phys.setCarriageTarget(clawState.tx, clawState.tz);
@@ -1749,10 +1749,14 @@
         const v = moveKeys[k];
         if (v) { ix += v[0]; iz += v[1]; }
       }
+      // 키를 오래 누를수록 서서히 빨라진다 — 톡 누르면 미세 조정, 계속 누르면 최고 속도
+      input.keyT = (ix || iz) ? (input.keyT || 0) + dt : 0;
+      const ramp = 0.38 + 0.62 * Math.min(1, (input.keyT || 0) / 0.55);
+      ix *= ramp; iz *= ramp;
     }
     const inputLength = Math.hypot(ix, iz);
     const mag = Math.min(1, inputLength);
-    if (mag > 0.06) {
+    if (mag > 0.012) {
       const rx = Math.cos(cam.az), rz = -Math.sin(cam.az);
       const fx = -Math.sin(cam.az), fz = -Math.cos(cam.az);
       const nx = ix / inputLength, nz = iz / inputLength;
@@ -2243,10 +2247,17 @@
       let dx = clientX - cx, dy = clientY - cy;
       const len = Math.hypot(dx, dy);
       if (len > max) { dx = (dx / len) * max; dy = (dy / len) * max; }
-      // 작은 움직임도 크게 반응하도록 감도 곡선 적용
-      const boost = (v) => Math.sign(v) * Math.min(1, Math.abs(v) * 1.5);
-      input.stickX = boost(dx / max);
-      input.stickY = boost(dy / max);
+      // 데드존 + 지수 곡선 — 살짝 밀면 아주 천천히 움직여 미세 조정이 되고,
+      // 끝까지 밀어야 최고 속도(0.92)에 가까워진다. 손가락 떨림은 DEAD 안에서 무시.
+      const DEAD = 0.06;
+      const curve = (v) => {
+        const a = Math.abs(v);
+        if (a <= DEAD) return 0;
+        const t = Math.min(1, (a - DEAD) / (1 - DEAD));
+        return Math.sign(v) * 0.92 * Math.pow(t, 1.8);
+      };
+      input.stickX = curve(dx / max);
+      input.stickY = curve(dy / max);
       dom.knob.style.transform = 'translate(calc(-50% + ' + dx.toFixed(1) + 'px), calc(-50% + ' + dy.toFixed(1) + 'px))';
     };
     const endStick = () => {
@@ -2367,6 +2378,7 @@
     input.keys.clear();
     input.stickActive = false;
     input.stickX = 0; input.stickY = 0;
+    input.keyT = 0;
     input.pointerId = null;
     cam.dragging = false; cam.pointerId=null;
     if(stickId!==null && dom.stick.hasPointerCapture(stickId))dom.stick.releasePointerCapture(stickId);
@@ -2614,7 +2626,7 @@
       ['cableDamping', '케이블 감쇠', 0.2, 6, 0.1, false],
       ['descendSpeed', '내리는 속도', 0.2, 1.5, 0.05, false],
       ['liftSpeed', '올리는 속도', 0.2, 1.5, 0.05, false],
-      ['dollCount', '인형 수(새 판)', 1, 14, 1, true],
+      ['dollCount', '인형 수(새 판)', 1, 24, 1, true],
       ['guardHeight', '가림막 높이(새 판)', 0, 0.24, 0.01, true],
     ];
     const inputs = {};
