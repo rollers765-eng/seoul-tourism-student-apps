@@ -29,7 +29,8 @@
     rows[row.id].points+=row.points;rows[row.id].percent+=row.percent/this.results.length;
    }
    rows.sort((a,b)=>b.points-a.points||b.percent-a.percent||a.id-b.id);
-   return rows.map((r,i)=>({...r,rank:i&&r.points===rows[i-1].points&&Math.abs(r.percent-rows[i-1].percent)<1e-8?rows[i-1].rank:i+1}));
+   rows.forEach((r,i)=>{r.rank=i&&r.points===rows[i-1].points&&Math.abs(r.percent-rows[i-1].percent)<1e-8?rows[i-1].rank:i+1;});
+   return rows;
   }
  }
  class Match{
@@ -227,3 +228,4 @@
  }
  return {Match,Series,SERIES_WEATHER,DIR,STEP,clamp};
 });
+

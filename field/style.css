@@ -42,3 +42,31 @@ footer{margin-top:5px;display:flex;justify-content:space-between;font-size:9px;c
 .arena{width:min(100%,calc((100dvh - 109px)*1.583))}.under{width:min(100%,calc((100dvh - 109px)*1.583));display:block;margin:2px auto}.under p{display:none}
 .arena .pad{grid-template-columns:repeat(3,36px);grid-template-rows:repeat(3,34px)}
 }
+
+
+/* The camera projects the old logical grid into a near-square campus view. */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.arena-zone{position:relative;width:min(100%,max(360px,calc(100dvh - 199px)),744px);margin:auto}
+.arena-zone .arena{width:100%;aspect-ratio:1;border-color:#756451;background:#765b46}
+.arena-zone .pad{position:absolute;z-index:4;bottom:3%;left:2.5%;grid-template-columns:repeat(3,clamp(35px,9vw,53px));grid-template-rows:repeat(3,clamp(33px,9vw,48px));gap:2px;pointer-events:none}
+.arena-zone .pad button{pointer-events:auto;background:#11292a;color:#fff;border:1px solid #e2ffef;opacity:.5;font-size:20px;text-shadow:0 1px 3px #000}
+.arena-zone .pad button:active,.arena-zone .pad button:focus-visible{background:#d7ff79;color:#152518;opacity:.96;text-shadow:none}
+.arena-zone .pad span{display:none}
+.rivals>span{min-width:63px}
+.rivals .share-meter{display:block;height:3px;border-radius:4px;overflow:hidden;background:#415450;margin-top:2px}
+.rivals .share-meter i{display:block;height:100%;width:0;border-radius:4px;margin:0;background:var(--team)}
+.standing li{flex-wrap:wrap;align-items:baseline}
+@media (orientation:portrait){
+ .arena-zone{width:min(100%,max(250px,calc(100dvh - 278px)),560px)}
+ .arena-zone .pad{position:static;justify-content:center;grid-template-columns:repeat(3,clamp(44px,12vw,53px));grid-template-rows:repeat(3,clamp(35px,10vw,42px));margin:7px auto 1px}
+ .arena-zone .pad button{opacity:1;background:#1b302d;border-color:#658278}
+ .arena-zone .pad button:active,.arena-zone .pad button:focus-visible{opacity:1;background:#d7ff79}
+}
+@media (orientation:landscape) and (max-height:540px){
+ .arena-zone{width:min(100%,max(175px,calc(100dvh - 109px)),744px)}
+ .arena-zone .pad{left:calc(100% + 12px);bottom:5%;grid-template-columns:repeat(3,36px);grid-template-rows:repeat(3,32px)}
+ .under{width:min(100%,max(175px,calc(100dvh - 109px)))}
+}
+@media (orientation:landscape) and (max-height:540px) and (max-width:470px){
+ .arena-zone .pad{left:1.5%;bottom:3%;grid-template-columns:repeat(3,29px);grid-template-rows:repeat(3,28px)}
+}

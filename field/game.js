@@ -3,17 +3,17 @@
  const {Match,Series,DIR,STEP,clamp}=FieldRules;
  const $=id=>document.getElementById(id);
  const canvas=$('field'),ctx=canvas.getContext('2d');
- const bw=canvas.width,bh=canvas.height,tile=24,GW=38,GH=24;
+ const bw=canvas.width,bh=canvas.height,GW=38,GH=24;
+ const yard={x:49,y:128,w:544,h:531},cellW=yard.w/GW,cellH=yard.h/GH;
  const cols=['#d7ff79','#ff8e7c','#7edbff','#ceafff'];
  const teams=['나','돌파형','견제형','수비형'];
  const suits=['#805135','#9d443d','#263f70','#594177'];
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const lineColor='#f4edcd';
  const base=document.createElement('canvas');base.width=bw;base.height=bh;
  const b=base.getContext('2d');
  const overlay=document.createElement('canvas');overlay.width=bw;overlay.height=bh;
  const oc=overlay.getContext('2d');
- const px=i=>(i%GW+.5)*tile,py=i=>(Math.floor(i/GW)+.5)*tile;
+ const px=i=>yard.x+(i%GW+.5)*cellW,py=i=>yard.y+(Math.floor(i/GW)+.5)*cellH;
  const round=(c,x,y,w,h,r)=>{
   c.beginPath();
   if(c.roundRect)c.roundRect(x,y,w,h,r);
@@ -22,55 +22,140 @@
  const fillRound=(c,x,y,w,h,r,color)=>{round(c,x,y,w,h,r);c.fillStyle=color;c.fill();};
  const strokeRound=(c,x,y,w,h,r,color,s)=>{round(c,x,y,w,h,r);c.strokeStyle=color;c.lineWidth=s;c.stroke();};
  const seg=(c,points,color,w)=>{c.strokeStyle=color;c.lineWidth=w;c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();};
- const courtMark=(x,y,w,h)=>{
-  b.strokeStyle=lineColor;b.lineWidth=2;b.strokeRect(x,y,w,h);
-  seg(b,[[x+w*.5,y],[x+w*.5,y+h]],lineColor,2);
-  b.beginPath();b.arc(x+w*.5,y+h*.5,16,0,Math.PI*2);b.stroke();
-  for(const s of [1,-1]){
-   const ex=s===1?x:x+w;b.strokeRect(s===1?ex:ex-21,y+h*.32,21,h*.36);
-   b.beginPath();b.arc(ex,y+h*.5,34,s===1?-Math.PI/2:Math.PI/2,s===1?Math.PI/2:Math.PI*1.5);b.stroke();
-   seg(b,[[ex+s*8,y+h*.44],[ex+s*8,y+h*.56]],'#ffe6a4',3);
-  }
+ const groundLabel=(c,name,x,y,w)=>{
+  fillRound(c,x-w/2,y-14,w,28,7,'#172923f2');
+  strokeRound(c,x-w/2,y-14,w,28,7,'#e8d3a38c',1);
+  c.fillStyle='#fff1d5';c.textAlign='center';c.textBaseline='middle';
+  c.font='800 18px system-ui, sans-serif';c.fillText(name,x,y);
  };
  function paintField(){
-  b.fillStyle='#18302b';b.fillRect(0,0,bw,bh);
-  const edge=b.createLinearGradient(0,0,bw,bh);edge.addColorStop(0,'#35524b');edge.addColorStop(1,'#1d2c2a');
-  fillRound(b,7,7,898,562,22,edge);
-  fillRound(b,24,22,864,532,102,'#a46c54');
-  for(let i=0;i<4;i++)strokeRound(b,28+i*10,27+i*10,856-i*20,522-i*20,100-i*9,'#ead2adbe',1.3);
-  fillRound(b,68,66,776,443,64,'#3e654e');
-  fillRound(b,83,82,747,412,48,'#4b7660');
-  for(let i=0;i<15;i++){b.fillStyle=i%2?'#36665380':'#77a57b43';b.fillRect(96+i*47,101,47,374);}
-  const x=180,y=116,w=550,h=343;
-  b.strokeStyle='#d8e8c9cc';b.lineWidth=2.6;b.strokeRect(x,y,w,h);
-  seg(b,[[455,y],[455,y+h]],'#d8e8c9cc',2);
-  b.beginPath();b.arc(455,287.5,49,0,Math.PI*2);b.stroke();
-  b.fillStyle=lineColor;b.beginPath();b.arc(455,287.5,3,0,Math.PI*2);b.fill();
-  for(const left of [true,false]){
-   const a=left?x:x+w;b.strokeRect(left?a:a-62,y+85,62,173);
-   b.strokeRect(left?a:a-24,y+129,24,86);
-   const gx=left?a-19:a;
-   b.fillStyle='#e3ebd72b';b.fillRect(gx,y+143,19,57);b.strokeRect(gx,y+143,19,57);
-   for(let j=3;j<55;j+=7)seg(b,[[gx,y+143+j],[gx+19,y+143+j]],'#e1f2d9aa',1);
-   for(let j=3;j<19;j+=5)seg(b,[[gx+j,y+143],[gx+j,y+200]],'#e1f2d9aa',1);
+  const sky=b.createLinearGradient(0,0,0,bh);
+  sky.addColorStop(0,'#344b3e');sky.addColorStop(1,'#182e2d');
+  b.fillStyle=sky;b.fillRect(0,0,bw,bh);
+  let seed=811;
+  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  const {x,y,w,h}=yard, right=x+w, bottom=y+h;
+  fillRound(b,12,93,630,622,22,'#32463a');
+  // Downhill bends away from the rear gate; it never enters the board.
+  const road=[[683,86],[676,139],[682,278],[690,412],[668,529],[657,607],[683,679],[740,737]];
+  b.lineCap='round';b.lineJoin='round';
+  seg(b,road,'#1b2b2b',48);seg(b,road,'#76695a',43);seg(b,road,'#3b4243',37);
+  b.setLineDash([8,12]);seg(b,road,'#d8bd77b8',1.6);b.setLineDash([]);
+  for(let i=0;i<8;i++){const n=i*10;seg(b,[[662+n*.52,651+n],[670+n*.52,648+n]],'#d9c39d7a',1);}
+  // Beneath the field, leave a narrow lawn instead of drawing a playing surface.
+  fillRound(b,36,681,573,56,16,'#54764f');fillRound(b,43,689,557,40,13,'#608058');
+  for(let i=0;i<90;i++){const lx=48+rand()*542,ly=691+rand()*34;seg(b,[[lx,ly],[lx+1,ly-3-rand()*4]],i%3?'#9bae6748':'#274f3b7a',1);}
+  fillRound(b,x-21,y-21,w+42,h+42,24,'#8a6150');
+  strokeRound(b,x-16,y-16,w+32,h+32,19,'#d9ac8150',1.2);
+  strokeRound(b,x-10,y-10,w+20,h+20,14,'#e2b69553',1.15);
+  // Orthographic square dirt surface. The 38 × 24 logical grid is unchanged.
+  const dirt=b.createLinearGradient(x,y,right,bottom);
+  dirt.addColorStop(0,'#bf9565');dirt.addColorStop(.55,'#ac7d54');dirt.addColorStop(1,'#a27955');
+  b.fillStyle=dirt;b.fillRect(x,y,w,h);
+  for(let i=0;i<4400;i++){
+   const dx=x+rand()*(w-3),dy=y+rand()*(h-3);
+   b.fillStyle=i%4?'#f7d6a21d':'#69432734';
+   b.fillRect(dx,dy,1+rand()*2,.6+rand()*1.1);
   }
-  fillRound(b,110,77,192,94,8,'#3e777d');
-  courtMark(120,89,172,68);
-  for(let i=0;i<3;i++)fillRound(b,615,12+i*8,200,7,2,['#768686','#546d69','#344f4b'][i]);
-  for(const x of [638,672,723,766,791])for(let i=0;i<3;i++){b.fillStyle=['#e5bf7d','#d5ebe9','#b3cc92'][i];b.fillRect(x+(i%2)*3,13+i*8,5,4);}
-  for(const y of [39,523]){
-   for(let i=0;i<10;i++)seg(b,[[334+i*24,y],[334+i*24,y+8]],'#f5e7bfd0',1.5);
+  for(let i=0;i<30;i++){
+   const tx=x+9+rand()*(w-100),ty=y+8+rand()*(h-17);
+   seg(b,[[tx,ty],[tx+rand()*80+10,ty+2-rand()*3]],i%2?'#f0cd9c28':'#6d482324',.8);
   }
-  // Subtle grid doubles as a visual ruler; all markings are traversable.
-  b.strokeStyle='#10282431';b.lineWidth=1;b.beginPath();
-  for(let x=tile;x<bw;x+=tile){b.moveTo(x,0);b.lineTo(x,bh);}
-  for(let y=tile;y<bh;y+=tile){b.moveTo(0,y);b.lineTo(bw,y);}b.stroke();
-  let r=87;
-  for(let i=0;i<2300;i++){
-   r=(Math.imul(r,1664525)+1013904223)>>>0;const x=r%bw;
-   r=(Math.imul(r,1664525)+1013904223)>>>0;b.fillStyle=(i%3?'#deedd81a':'#06191524');
-   b.fillRect(x,r%bh,1,i%3?1:2);
+  b.strokeStyle='#f7e5bb23';b.lineWidth=1;b.beginPath();
+  for(let i=1;i<GW;i++){b.moveTo(x+i*cellW,y);b.lineTo(x+i*cellW,bottom);}
+  for(let i=1;i<GH;i++){b.moveTo(x,y+i*cellH);b.lineTo(right,y+i*cellH);}b.stroke();
+  b.setLineDash([5,4]);b.strokeStyle='#fff1d288';b.strokeRect(x+.5,y+.5,w-1,h-1);b.setLineDash([]);
+  // 믿음관: brick facade, inset windows and a deep roof parapet.
+  fillRound(b,54,16,548,88,8,'#182b2a');fillRound(b,45,8,545,87,7,'#75463b');
+  fillRound(b,45,8,545,27,7,'#a0725e');b.fillStyle='#cfad8a';b.fillRect(52,14,529,2);
+  b.fillStyle='#9c654e';b.fillRect(46,32,543,58);
+  for(let by=36;by<86;by+=6){seg(b,[[48,by],[587,by]],'#3c272333',1);for(let bx=55+((by/6|0)%2)*9;bx<580;bx+=19)seg(b,[[bx,by],[bx,by+6]],'#3c272330',1);}
+  for(let i=0;i<19;i++)for(let f=0;f<2;f++){
+   const wx=56+i*27,wy=42+f*19;
+   fillRound(b,wx,wy,19,12,2,'#dcb49b');b.fillStyle=i%5===1?'#bdac80':'#354b4a';b.fillRect(wx+2,wy+2,15,8);
+   seg(b,[[wx+10,wy+2],[wx+10,wy+10]],'#c5c6a387',1);
   }
+  // 이루어짐: round silver roof, blue-glass elevation, and a dark piloti level.
+  fillRound(b,608,177,50,383,15,'#1c3030');fillRound(b,604,166,51,386,15,'#b7c6be');
+  const roof=b.createLinearGradient(604,0,650,0);roof.addColorStop(0,'#72868c');roof.addColorStop(.42,'#e0e4d9');roof.addColorStop(1,'#8298a1');
+  fillRound(b,603,159,52,310,17,roof);
+  for(let sy=180;sy<460;sy+=16)seg(b,[[606,sy],[627,sy-5],[652,sy]],'#4f656958',1.2);
+  b.fillStyle='#586a69';b.fillRect(605,469,47,71);
+  for(let i=0;i<3;i++){b.fillStyle='#243c45';b.fillRect(608+i*15,482,10,49);b.fillStyle='#e1d2b1';b.fillRect(617+i*15,522,3,20);}
+  // 후문: hinged gate between masonry posts at the upper right.
+  fillRound(b,622,71,14,28,4,'#ac7561');fillRound(b,700,71,14,28,4,'#ac7561');
+  b.fillStyle='#e2c6a2';b.fillRect(620,69,18,5);b.fillRect(698,69,18,5);
+  seg(b,[[635,75],[701,75],[701,91],[635,91],[635,75]],'#83958a',3);
+  for(let sx=641;sx<699;sx+=7)seg(b,[[sx,76],[sx,90]],'#bec4a2',1);
+  for(const [tx,ty,s] of [[25,124,13],[25,207,11],[25,282,13],[25,364,10],[25,443,12],[25,518,11],[23,580,11],[24,652,13],[35,709,9],[611,694,11],[599,721,9],[730,113,11],[638,119,13],[719,165,11]]){
+   b.fillStyle='#192e29';b.beginPath();b.ellipse(tx+3,ty+3,s,s*.8,0,0,Math.PI*2);b.fill();
+   b.fillStyle='#496851';b.beginPath();b.ellipse(tx,ty,s,s*.87,0,0,Math.PI*2);b.fill();
+   b.fillStyle='#6b8957';b.beginPath();b.ellipse(tx-3,ty-4,s*.63,s*.55,0,0,Math.PI*2);b.fill();
+  }
+  // Small benches stay outside the active grid.
+  for(const [lx,ly] of [[18,306],[18,387],[101,686],[374,686]]){
+   b.fillStyle='#40352b';b.fillRect(lx,ly,25,8);b.fillStyle='#a87d51';b.fillRect(lx-1,ly-2,27,5);
+  }
+  groundLabel(b,'믿음관',316,34,90);
+  groundLabel(b,'후문',668,55,63);
+  groundLabel(b,'이루어짐 체육관',661,457,144);
+  groundLabel(b,'잔디밭',307,710,78);
+  groundLabel(b,'내리막길',697,623,89);
+ }
+ const crowd=[
+  [24,266,0,1],[24,311,1,0],[25,346,2,2],[25,392,3,0],[24,471,0,1],
+  [72,690,2,0],[125,696,3,1],[162,689,1,2],[477,691,2,1],[515,688,3,0],[548,688,0,2],
+  [621,581,3,1],[623,613,2,0],[619,640,0,2]
+ ];
+ function paintCrowd(time){
+  const c=ctx;
+  for(let i=0;i<crowd.length;i++){
+   const [x,y,id,pose]=crowd[i], swing=reduced?0:Math.sin(time*.0034+i*1.7);
+   c.save();c.translate(x,y);
+   c.fillStyle='#1729236b';c.beginPath();c.ellipse(0,2,5.8,2.6,0,0,Math.PI*2);c.fill();
+   if(pose===2)c.translate(0,-Math.max(0,swing)*2.4);
+   c.lineCap='round';
+   const sitting=pose===0, dy=sitting?2:0;
+   if(sitting)seg(c,[[-3,-1],[-5,3],[4,3]],'#172b38',2.3);
+   else{seg(c,[[-1,-2],[-3,3]],'#172b38',2.1);seg(c,[[1,-2],[3,3]],'#172b38',2.1);}
+   fillRound(c,-3.7,-9+dy,7.4,7,2.2,suits[id]);
+   seg(c,[[-3,-7+dy],[-6,-5+dy]],suits[id],2.2);
+   seg(c,[[3,-7+dy],[5,-8+dy],[6+swing,-9+dy-(pose===1?3+swing*2:0)]],suits[id],2.3);
+   fillRound(c,-3.35,-15+dy,6.7,7,3.2,'#352923');
+   fillRound(c,-2.25,-12.7+dy,5.2,4.5,2.1,'#edbf96');
+   c.restore();
+  }
+ }
+ const pathFX=[];
+ function markFootprints(previous,now){
+  if(reduced)return;
+  for(const t of g.teams){
+   if(!t.lives||t.prev===t.pos||previous[t.id].pos!==t.prev)continue;
+   const chalk=!!(t.trail.length||previous[t.id].chalk);
+   const turn=previous[t.id].dir!==null&&previous[t.id].dir!==t.dir;
+   pathFX.push({at:now,x:px(t.prev),y:py(t.prev),dx:px(t.pos)-px(t.prev),dy:py(t.pos)-py(t.prev),chalk,turn,dust:turn||g.frame%3===t.id%3,seed:g.frame*13+t.id*31});
+  }
+  while(pathFX.length>84)pathFX.shift();
+ }
+ function paintFootprints(now){
+  while(pathFX.length&&now-pathFX[0].at>1900)pathFX.shift();
+  if(!pathFX.length)return;
+  ctx.save();ctx.beginPath();ctx.rect(yard.x,yard.y,yard.w,yard.h);ctx.clip();
+  for(const mark of pathFX){
+   const {x,y,dx,dy,seed}=mark, age=now-mark.at, walk=Math.hypot(dx,dy)||1;
+   if(mark.chalk){
+    ctx.fillStyle='#fff5db';ctx.globalAlpha=Math.max(0,1-age/1900)*.67;
+    for(let i=0;i<7;i++){const s=(i+.7)/8,j=Math.sin(seed+i*17)*3.5;ctx.fillRect(x+dx*s-dy/walk*j,y+dy*s+dx/walk*j,1+i%2,1);}
+   }
+   if(mark.dust&&age<560){
+    const t=age/560;ctx.fillStyle='#ebc38d';ctx.globalAlpha=(1-t)*.47;
+    for(let i=0;i<(mark.turn?6:4);i++){
+     const angle=(seed+i*2.4)%6.28, distance=2+t*(5+i*1.8);
+     ctx.beginPath();ctx.ellipse(x+Math.cos(angle)*distance-dx*t*.3,y+Math.sin(angle)*distance-dy*t*.3,1.15+t*2.5,1+t*1.4,angle,0,Math.PI*2);ctx.fill();
+    }
+   }
+  }
+  ctx.restore();
  }
  paintField();
  let sound=true,audio=null;
@@ -94,7 +179,7 @@
  function savedBest(){$('record').textContent=store.best?'기기 최고 · '+store.best.nick+' · '+store.best.area.toFixed(1)+'%':'';}
  savedBest();
  let g=new Match({seed:9}),mode='entry',pending=null,queue=[],paused=false,acc=0,then=0,eventUntil=0,pulse=[],lastSecond=null,pointGuide=true,resultSaved=false;
- let series=new Series(),roundNo=1,weather=series.weather,zoomed=true,viewX=bw/2,viewY=bh/2,greetUntil=0,greetReply=0,musicAt=0,musicStep=0;
+ let series=new Series(),roundNo=1,weather=series.weather,zoomed=false,viewX=bw/2,viewY=bh/2,greetUntil=0,greetReply=0,musicAt=0,musicStep=0;
  const synth=window.speechSynthesis;
  const greetingVoice=new Audio('greeting.mp3');greetingVoice.preload='auto';greetingVoice.volume=.74;
  // BGM: Kevin MacLeod "Five Armies" (incompetech.com, CC BY 4.0).
@@ -155,22 +240,24 @@
  const setText=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t;};
  const rivals=teams.map((name,i)=>{
   const s=document.createElement('span'), dot=document.createElement('i'), val=document.createElement('b');
-  dot.style.background=cols[i];s.append(dot,name+' ',val);$('rivals').append(s);return val;
+  dot.style.background=cols[i];s.style.setProperty('--team',cols[i]);
+  const line=document.createElement('span');line.className='share-meter';line.setAttribute('aria-hidden','true');
+  const track=document.createElement('i');line.append(track);s.append(dot,name+' ',val,line);$('rivals').append(s);return {val,track};
  });
  function paintOwners(){
   oc.clearRect(0,0,bw,bh);
   for(let i=0;i<g.size;i++){
    const owner=g.owner[i];if(owner<0)continue;
-   const x=Math.floor(i%g.w)*tile,y=Math.floor(i/g.w)*tile,color=cols[owner];
-   oc.globalAlpha=g.core[i]===owner?.59:.43;oc.fillStyle=color;oc.fillRect(x,y,tile,tile);
-   oc.globalAlpha=.89;
+   const x=yard.x+(i%g.w)*cellW,y=yard.y+Math.floor(i/g.w)*cellH,color=cols[owner];
+   oc.globalAlpha=g.core[i]===owner?.59:.43;oc.fillStyle=color;oc.fillRect(x,y,cellW+.2,cellH+.2);
+   oc.globalAlpha=.85;oc.fillStyle='#fff2cf';
    for(let d=0;d<4;d++){
     if(g.owner[g.next(i,d)]===owner)continue;
-    if(d===0)oc.fillRect(x,y,tile,2);if(d===1)oc.fillRect(x+tile-2,y,2,tile);
-    if(d===2)oc.fillRect(x,y+tile-2,tile,2);if(d===3)oc.fillRect(x,y,2,tile);
+    if(d===0)oc.fillRect(x,y,cellW,1.25);if(d===1)oc.fillRect(x+cellW-1.25,y,1.25,cellH);
+    if(d===2)oc.fillRect(x,y+cellH-1.25,cellW,1.25);if(d===3)oc.fillRect(x,y,1.25,cellH);
    }
    // 한 번 흔들린 땅(두 번 덮어야 빼앗김)은 작은 금 표시로 알린다.
-   if(g.armor&&g.armor[i]===1){oc.fillStyle='#101b1c';oc.beginPath();oc.arc(x+tile/2,y+tile/2,3,0,Math.PI*2);oc.fill();}
+   if(g.armor&&g.armor[i]===1){oc.fillStyle='#101b1c';oc.beginPath();oc.arc(x+cellW/2,y+cellH/2,2.6,0,Math.PI*2);oc.fill();}
   }
   oc.globalAlpha=1;
  }
@@ -215,7 +302,7 @@
   viewX=clamp(reduced?tx:viewX+(tx-viewX)*.18,marginX,bw-marginX);
   viewY=clamp(reduced?ty:viewY+(ty-viewY)*.18,marginY,bh-marginY);
   ctx.translate(bw/2-viewX*scale,bh/2-viewY*scale);ctx.scale(scale,scale);
-  ctx.drawImage(base,0,0);ctx.drawImage(overlay,0,0);paintWeather(time);
+  ctx.drawImage(base,0,0);ctx.drawImage(overlay,0,0);paintFootprints(time);paintCrowd(time);paintWeather(time);
   if(mode==='practice'&&pointGuide){
    const route=[194,195,196,197,198,236,274,273,272];
    ctx.save();ctx.globalAlpha=.73;ctx.setLineDash([5,8]);seg(ctx,route.map(i=>[px(i),py(i)]),'#fff8dc',3.5);ctx.restore();
@@ -226,7 +313,7 @@
    ctx.globalAlpha=(1-t)*.66;ctx.fillStyle=cols[f.id];
    for(let k=0;k<f.cells.length;k++){
     const i=f.cells[k];if(!reduced&&k/f.cells.length>t*2.6+.15)continue;
-    ctx.fillRect(px(i)-tile/2+1,py(i)-tile/2+1,tile-2,tile-2);
+    ctx.fillRect(px(i)-cellW/2+1,py(i)-cellH/2+1,cellW-2,cellH-2);
    }
   }
   ctx.globalAlpha=1;pulse=pulse.filter(f=>time-f.at<570);
@@ -275,12 +362,18 @@
  function hud(){
   const t=timer(),p=g.teams[0],risk=Math.min(100,p.trail.length*5);
   setText('time',Math.floor(t/60)+':'+String(t%60).padStart(2,'0'));
-  setText('area',g.percent(0).toFixed(1)+'%');
+  // Derive both HUD and team bars from exactly one ownership snapshot.
+  const share=g.teams.map((_,i)=>g.percent(i)), label=share.map(n=>n.toFixed(1)+'%');
+  setText('area',label[0]);
   setText('lives','● '.repeat(p.lives)+'○ '.repeat(3-p.lives));
   $('lives').setAttribute('aria-label','목숨 '+p.lives+'개');
   setText('combo',p.combo?'×'+p.combo:'—');
   setText('riskNumber',risk+'%');$('risk').value=risk;
-  rivals.forEach((r,i)=>{r.textContent=g.practice&&i?'연습 제외':g.percent(i).toFixed(1)+'%';});
+  rivals.forEach(({val,track},i)=>{
+   const active=!g.practice||i===0,text=active?label[i]:'연습 제외',width=(active?share[i]:0)+'%';
+   if(val.textContent!==text)val.textContent=text;
+   if(track.style.width!==width)track.style.width=width;
+  });
   const urgent=mode==='play'&&t<=15&&t>0;
   $('clockCard').classList.toggle('urgent',urgent);$('countdown').hidden=!urgent;
   if(urgent&&t!==lastSecond){
@@ -309,7 +402,7 @@
    $('greetSub').textContent=roundNo===1?'서로 인사하고 시작!':'준비됐나요?';
    if(roundNo===1)speak(.96);
   }g=new Match({practice,seed:Date.now()});pointGuide=practice;autoPractice=automatic;
-  pending=null;queue=[];acc=0;pulse=[];lastSecond=null;lastDir=null;paused=false;resultSaved=false;
+  pending=null;queue=[];acc=0;pulse=[];pathFX.length=0;lastSecond=null;lastDir=null;paused=false;resultSaved=false;
   $('event').hidden=true;$('instruction').textContent=practice?'오른쪽으로 나가 아래로 한 칸 이상, 왼쪽으로 돌아와 선을 닫아 보세요.':'내 색 밖에서는 꼬리가 노출돼요. 오래 나갔다 돌아올수록 배짱 보너스가 커져요.';
   modeLayer();paintOwners();hud();syncBgm();
   if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
@@ -323,7 +416,7 @@
  function home(){
   stopSpeech();series=new Series();roundNo=1;weather=series.weather;greetUntil=0;greetReply=0;
   setText('roundBadge','1 / 3 라운드 · ☀ 맑음');setText('seriesScore','');
-  g=new Match({seed:9});mode='entry';paused=false;queue=[];pending=null;acc=0;lastSecond=null;
+  g=new Match({seed:9});pulse=[];pathFX.length=0;mode='entry';paused=false;queue=[];pending=null;acc=0;lastSecond=null;
   $('event').hidden=true;$('instruction').textContent='방향키·WASD 또는 방향패드로 이동. 선을 그려 내 땅으로 돌아오세요.';
   modeLayer();paintOwners();hud();syncBgm();$('start').focus({preventScroll:true});
  }
@@ -337,16 +430,21 @@
   }
   series.add(g.result,g.size);
   const totals=series.standings(), best=totals.find(row=>row.id===0);
+  const rankLabel=(row,list)=>(list.filter(r=>r.rank===row.rank).length>1?'공동 ':'')+row.rank+'위';
+  const avgLabel=row=>{
+   const near=totals.some(r=>Math.abs(r.percent-row.percent)>1e-8&&r.percent.toFixed(1)===row.percent.toFixed(1));
+   return row.percent.toFixed(near?2:1)+'%';
+  };
   setText('seriesScore','누적 '+best.points+'점');
-  setText('seriesResult',series.done?'최종 '+best.rank+'위 · 총 '+best.points+'점 · 평균 점령 '+best.percent.toFixed(1)+'%':'현재 종합 '+best.rank+'위 · 누적 '+best.points+'점');
+  setText('seriesResult',series.done?'최종 '+rankLabel(best,totals)+' · 총 '+best.points+'점 · 평균 점령 '+avgLabel(best):'현재 종합 '+rankLabel(best,totals)+' · 누적 '+best.points+'점');
   setText('retry',series.done?'새 3라운드 도전':'다음 라운드');
-  const rows=g.result.rank, p=rows.find(r=>r.id===0), draw=rows.filter(r=>r.rank===1).length>1;
-  setText('resultTitle',p.rank===1?(draw?'공동 1위':'운동장 점령 성공!'):p.rank+'위로 경기 종료');
+  const rows=g.result.rank, p=rows.find(r=>r.id===0), standing=series.done?totals:rows;
+  setText('resultTitle',p.rank===1&&rows.filter(r=>r.rank===1).length===1?'운동장 점령 성공!':rankLabel(p,rows)+'로 경기 종료');
   setText('resultLabel',roundNo+' / 3 라운드 · '+weather.label+' · '+(g.result.reason==='majority'?'60% 이상 점령':'90초 종료'));
-  setText('resultStats','점령 '+(p.area/g.size*100).toFixed(1)+'% · 끊은 선 '+p.cuts+'회 · 최고 콤보 '+(p.combo?'×'+p.combo:'—')+' · '+p.score.toLocaleString()+'점');
-  $('standing').replaceChildren(...(series.done?totals:rows).map(r=>{
+  setText('resultStats','점령 '+(p.area/g.size*100).toFixed(1)+'% · 상대 꼬리 차단 '+p.cuts+'회 · 최고 콤보 '+(p.combo?'×'+p.combo:'—')+' · '+p.score.toLocaleString()+'점');
+  $('standing').replaceChildren(...standing.map(r=>{
    const li=document.createElement('li'), n=document.createElement('span'), v=document.createElement('b');
-   n.textContent=r.rank+'위 '+teams[r.id];v.textContent=series.done?r.points+'점 · '+r.percent.toFixed(1)+'%':(r.area/g.size*100).toFixed(1)+'% · '+(5-r.rank)+'점';li.classList.toggle('mine',r.id===0);li.append(n,v);return li;
+   n.textContent=rankLabel(r,standing)+' '+teams[r.id];v.textContent=series.done?r.points+'점 · '+avgLabel(r):(r.area/g.size*100).toFixed(1)+'% · '+(5-r.rank)+'점';li.classList.toggle('mine',r.id===0);li.append(n,v);return li;
   }));
   const nick=[store.nick,...common.map(k=>get(k,{}).nick)].find(validName)||'';
   $('nick').value=nick;$('save').disabled=false;setText('saveStatus','이 기록은 공유 순위에 올라가지 않아요.');
@@ -359,7 +457,8 @@
   let changed=false;
   pending=queue.shift()??null;
   if(pending!==null)lastDir=pending;
-  g.tick(pending);
+  const previous=g.teams.map(t=>({pos:t.pos,dir:t.dir,chalk:t.trail.length>0}));
+  g.tick(pending);markFootprints(previous,now);
   for(const e of g.events){
    if(e.type==='claim'){
     changed=true;pulse.push({at:now,cells:e.cells,id:e.id});
@@ -435,3 +534,4 @@
  });
  modeLayer();paintOwners();hud();requestAnimationFrame(frame);
 })();
+
