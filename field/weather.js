@@ -3,17 +3,22 @@
  'use strict';
  const hues={clear:'맑음',rain:'가랑비',snow:'눈'},order=Object.keys(hues),limit=(value,min,max)=>Math.max(min,Math.min(max,value));
  function create(w,h,reduced=false){
-  let seed=119,weather='clear',clock=0,feet=[];
+  let seed=119,weather='clear',clock=0,feet=[],marks=[];
   const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   const drops=Array.from({length:57},()=>[rnd()*w,rnd()*h,0.55+rnd()*.95,rnd()]);
   const patches=Array.from({length:25},()=>[24+rnd()*(w-48),24+rnd()*(h-48),8+rnd()*27,.08+rnd()*.28,rnd()]);
-  function reset(v){weather=order.includes(v)?v:'clear';clock=0;feet=[];}
-  function tick(ms){clock+=limit(ms,0,80);feet=feet.filter(f=>clock<f.end);}
+  function reset(v){weather=order.includes(v)?v:'clear';clock=0;feet=[];marks=[];}
+  function tick(ms){clock+=limit(ms,0,80);feet=feet.filter(f=>clock<f.end);marks=marks.filter(f=>clock<f.end);}
   function footprint(x,y,dir,chalk,id){
-   if(reduced)return;const vel=[[-2,11],[-11,2],[2,-11],[11,-2]][dir]||[0,0];
+   if(chalk){
+    const vertical=dir===0||dir===2;
+    marks.push({x,y,vertical,born:clock,end:clock+(id===0?1350:900)});
+    if(marks.length>48)marks.shift();
+   }
+   if(reduced)return;const vel=[[-2,11],[-11,2],[2,-11],[11,-2],[-8,8],[-8,-8],[8,-8],[8,8]][dir]||[0,0];
    for(let i=0;i<(id===0?4:3);i++){
-    const bright=chalk&&i<2,life=bright?210:430;
-    feet.push({x:x+(rnd()-.5)*5,y:y+3+(rnd()-.5)*4,dx:vel[0]+(rnd()-.5)*16,dy:vel[1]+(rnd()-.5)*12-4,r:2.5+rnd()*2.9,born:clock,end:clock+life,bright});
+    const bright=chalk&&i<2,life=bright?335:575;
+    feet.push({x:x+(rnd()-.5)*5,y:y+3+(rnd()-.5)*4,dx:vel[0]+(rnd()-.5)*16,dy:vel[1]+(rnd()-.5)*12-4,r:3+rnd()*3.4,born:clock,end:clock+life,bright});
    }
    if(feet.length>96)feet.splice(0,feet.length-96);
   }
@@ -33,7 +38,17 @@
    c.restore();
   }
   function dust(c){
-   c.save();for(const o of feet){const t=(clock-o.born)/(o.end-o.born);c.globalAlpha=(1-t)*(o.bright?.87:.43);c.fillStyle=o.bright?'#fff6d7':weather==='snow'?'#f5fbff':weather==='rain'?'#cbeaf5':'#e4bd83';const p=o.r*(o.bright?.55:1+t*.85);ellipse(c,o.x+o.dx*t,o.y+o.dy*t,p,p*.64);c.fill();}
+   c.save();
+   for(const m of marks){
+    const f=(1-(clock-m.born)/(m.end-m.born))*.52;
+    c.globalAlpha=f;c.fillStyle='#fff3ce';
+    for(let i=0;i<5;i++){
+     const offset=(i-2)*2.6,spread=(i%2?-1:1)*(2+i*.44);
+     const x=m.x+(m.vertical?spread:offset),y=m.y+(m.vertical?offset:spread);
+     c.fillRect(x-1,y-1,1.6+(i%2),1.5);
+    }
+   }
+   for(const o of feet){const t=(clock-o.born)/(o.end-o.born);c.globalAlpha=(1-t)*(o.bright?.95:.58);c.fillStyle=o.bright?'#fff6d7':weather==='snow'?'#f5fbff':weather==='rain'?'#cbeaf5':'#e4bd83';const p=o.r*(o.bright?.55:1+t*.85);ellipse(c,o.x+o.dx*t,o.y+o.dy*t,p,p*.64);c.fill();}
    c.restore();
   }
   function sky(c){
@@ -47,7 +62,7 @@
    }
    c.restore();
   }
-  const state=()=>({weather,clock,accumulation:weather==='clear'?0:Math.min(1,clock/57000),footprints:feet.length});
+  const state=()=>({weather,clock,accumulation:weather==='clear'?0:Math.min(1,clock/57000),footprints:feet.length,chalkMarks:marks.length});
   return {reset,tick,footprint,ground,dust,sky,state};
  }
  return {create,hues,order};
