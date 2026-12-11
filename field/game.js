@@ -36,12 +36,7 @@
   const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   const {x,y,w,h}=yard, right=x+w, bottom=y+h;
   fillRound(b,12,93,630,622,22,'#32463a');
-  // Downhill bends away from the rear gate; it never enters the board.
-  const road=[[683,86],[676,139],[682,278],[690,412],[668,529],[657,607],[683,679],[740,737]];
   b.lineCap='round';b.lineJoin='round';
-  seg(b,road,'#1b2b2b',48);seg(b,road,'#76695a',43);seg(b,road,'#3b4243',37);
-  b.setLineDash([8,12]);seg(b,road,'#d8bd77b8',1.6);b.setLineDash([]);
-  for(let i=0;i<8;i++){const n=i*10;seg(b,[[662+n*.52,651+n],[670+n*.52,648+n]],'#d9c39d7a',1);}
   // 소망관: 운동장 바로 아래 긴 벽돌 건물 (안내도 ⑦). 좌우 가장자리만 작은 잔디 띠로 남긴다.
   fillRound(b,40,671,560,58,8,'#182b2a');fillRound(b,45,665,550,58,7,'#75463b');
   fillRound(b,45,665,550,16,7,'#a0725e');b.fillStyle='#cfad8a';b.fillRect(52,669,529,2);
@@ -83,20 +78,20 @@
    fillRound(b,wx,wy,19,12,2,'#dcb49b');b.fillStyle=i%5===1?'#bdac80':'#354b4a';b.fillRect(wx+2,wy+2,15,8);
    seg(b,[[wx+10,wy+2],[wx+10,wy+10]],'#c5c6a387',1);
   }
-  // 이루어짐 체육관: 돔 지붕의 긴 강당 — 운동장 바로 위, 믿음관 아래.
-  fillRound(b,60,72,520,54,10,'#1c3030');fillRound(b,64,70,512,54,10,'#b7c6be');
-  const roof=b.createLinearGradient(0,36,0,72);roof.addColorStop(0,'#e0e4d9');roof.addColorStop(.55,'#a8b8b5');roof.addColorStop(1,'#72868c');
-  b.fillStyle=roof;b.beginPath();b.arc(320,70,34,Math.PI,0);b.closePath();b.fill();
-  b.strokeStyle='#5d707680';b.lineWidth=1.2;b.beginPath();b.arc(320,70,34,Math.PI,0);b.stroke();
-  for(let sx=289;sx<=351;sx+=15){const h=Math.sqrt(Math.max(0,34*34-(sx-320)*(sx-320)))*.55;if(h>2)seg(b,[[sx,70],[sx,70-h]],'#4f656958',1);}
-  for(let wx=80;wx<560;wx+=22){b.fillStyle='#243c45';b.fillRect(wx,80,13,26);b.fillStyle='#9fb8bd';b.fillRect(wx+2,82,9,8);}
-  b.fillStyle='#586a69';b.fillRect(64,108,512,16);
-  for(let i=0;i<12;i++){b.fillStyle='#243c45';b.fillRect(72+i*42,110,16,12);b.fillStyle='#e1d2b1';b.fillRect(78+i*42,110,3,12);}
-  // 후문: hinged gate between masonry posts at the upper right.
-  fillRound(b,622,71,14,28,4,'#ac7561');fillRound(b,700,71,14,28,4,'#ac7561');
-  b.fillStyle='#e2c6a2';b.fillRect(620,69,18,5);b.fillRect(698,69,18,5);
-  seg(b,[[635,75],[701,75],[701,91],[635,91],[635,75]],'#83958a',3);
-  for(let sx=641;sx<699;sx+=7)seg(b,[[sx,76],[sx,90]],'#bec4a2',1);
+  // 화단: 믿음관 앞 — 흙 베드와 알록달록한 꽃. 배경 장식이다.
+  fillRound(b,140,64,440,54,10,'#4a2f1e');
+  fillRound(b,146,70,428,42,8,'#6b4226');
+  for(let fx=0;fx<3;fx++)for(let fy=0;fy<14;fy++){
+   const px=162+fy*30,py=80+fx*14,col=['#f27fb8','#ffd76a','#fff5db','#e85d6a','#ceafff'][(fx*14+fy)%5];
+   b.fillStyle='#4f7a45';b.fillRect(px-1,py+3,2,6);
+   b.fillStyle=col;b.beginPath();b.arc(px,py,4.4,0,Math.PI*2);b.fill();
+   b.fillStyle='#fff2c9';b.beginPath();b.arc(px,py,1.6,0,Math.PI*2);b.fill();
+  }
+  // 후문: 왼쪽 위 — 기둥 사이의 여닫이 문. 기존 후문과 같은 스타일.
+  fillRound(b,22,66,14,28,4,'#ac7561');fillRound(b,104,66,14,28,4,'#ac7561');
+  b.fillStyle='#e2c6a2';b.fillRect(20,64,18,5);b.fillRect(102,64,18,5);
+  seg(b,[[35,70],[105,70],[105,86],[35,86],[35,70]],'#83958a',3);
+  for(let sx=41;sx<105;sx+=7)seg(b,[[sx,71],[sx,85]],'#bec4a2',1);
   for(const [tx,ty,s] of [[25,124,13],[25,207,11],[25,282,13],[25,364,10],[25,443,12],[25,518,11],[23,580,11],[24,652,13],[35,709,9],[611,694,11],[599,721,9],[730,113,11],[638,119,13],[719,165,11]]){
    b.fillStyle='#192e29';b.beginPath();b.ellipse(tx+3,ty+3,s,s*.8,0,0,Math.PI*2);b.fill();
    b.fillStyle='#496851';b.beginPath();b.ellipse(tx,ty,s,s*.87,0,0,Math.PI*2);b.fill();
@@ -107,10 +102,8 @@
    b.fillStyle='#40352b';b.fillRect(lx,ly,25,8);b.fillStyle='#a87d51';b.fillRect(lx-1,ly-2,27,5);
   }
   groundLabel(b,'믿음관',140,30,90);
-  groundLabel(b,'후문',668,55,63);
-  groundLabel(b,'이루어짐 체육관',320,100,144);
+  groundLabel(b,'후문',70,108,63);
   groundLabel(b,'소망관',320,694,78);
-  groundLabel(b,'내리막길',697,623,89);
  }
  const crowd=[
   [24,266,0,1],[24,311,1,0],[25,346,2,2],[25,392,3,0],[24,471,0,1],
