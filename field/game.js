@@ -42,9 +42,17 @@
   seg(b,road,'#1b2b2b',48);seg(b,road,'#76695a',43);seg(b,road,'#3b4243',37);
   b.setLineDash([8,12]);seg(b,road,'#d8bd77b8',1.6);b.setLineDash([]);
   for(let i=0;i<8;i++){const n=i*10;seg(b,[[662+n*.52,651+n],[670+n*.52,648+n]],'#d9c39d7a',1);}
-  // Beneath the field, leave a narrow lawn instead of drawing a playing surface.
-  fillRound(b,36,681,573,56,16,'#54764f');fillRound(b,43,689,557,40,13,'#608058');
-  for(let i=0;i<90;i++){const lx=48+rand()*542,ly=691+rand()*34;seg(b,[[lx,ly],[lx+1,ly-3-rand()*4]],i%3?'#9bae6748':'#274f3b7a',1);}
+  // 소망관: 운동장 바로 아래 긴 벽돌 건물 (안내도 ⑦). 좌우 가장자리만 작은 잔디 띠로 남긴다.
+  fillRound(b,40,671,560,58,8,'#182b2a');fillRound(b,45,665,550,58,7,'#75463b');
+  fillRound(b,45,665,550,16,7,'#a0725e');b.fillStyle='#cfad8a';b.fillRect(52,669,529,2);
+  b.fillStyle='#9c654e';b.fillRect(46,681,548,42);
+  for(let by=685;by<720;by+=5){seg(b,[[48,by],[587,by]],'#3c272333',1);for(let bx=55+((by/5|0)%2)*9;bx<580;bx+=19)seg(b,[[bx,by],[bx,by+5]],'#3c272330',1);}
+  for(let i=0;i<19;i++)for(let f=0;f<2;f++){
+   const wx=56+i*27,wy=686+f*17;
+   fillRound(b,wx,wy,19,11,2,'#dcb49b');b.fillStyle=i%5===1?'#bdac80':'#354b4a';b.fillRect(wx+2,wy+2,15,7);
+   seg(b,[[wx+10,wy+2],[wx+10,wy+9]],'#c5c6a387',1);
+  }
+  fillRound(b,14,726,58,12,6,'#54764f');fillRound(b,606,726,40,12,6,'#54764f');
   fillRound(b,x-21,y-21,w+42,h+42,24,'#8a6150');
   strokeRound(b,x-16,y-16,w+32,h+32,19,'#d9ac8150',1.2);
   strokeRound(b,x-10,y-10,w+20,h+20,14,'#e2b69553',1.15);
@@ -66,22 +74,24 @@
   for(let i=1;i<GH;i++){b.moveTo(x,y+i*cellH);b.lineTo(right,y+i*cellH);}b.stroke();
   b.setLineDash([5,4]);b.strokeStyle='#fff1d288';b.strokeRect(x+.5,y+.5,w-1,h-1);b.setLineDash([]);
   // 믿음관: brick facade, inset windows and a deep roof parapet.
-  fillRound(b,54,16,548,88,8,'#182b2a');fillRound(b,45,8,545,87,7,'#75463b');
-  fillRound(b,45,8,545,27,7,'#a0725e');b.fillStyle='#cfad8a';b.fillRect(52,14,529,2);
-  b.fillStyle='#9c654e';b.fillRect(46,32,543,58);
-  for(let by=36;by<86;by+=6){seg(b,[[48,by],[587,by]],'#3c272333',1);for(let bx=55+((by/6|0)%2)*9;bx<580;bx+=19)seg(b,[[bx,by],[bx,by+6]],'#3c272330',1);}
-  for(let i=0;i<19;i++)for(let f=0;f<2;f++){
-   const wx=56+i*27,wy=42+f*19;
+  fillRound(b,54,14,548,44,8,'#182b2a');fillRound(b,45,8,545,44,7,'#75463b');
+  fillRound(b,45,8,545,18,7,'#a0725e');b.fillStyle='#cfad8a';b.fillRect(52,12,529,2);
+  b.fillStyle='#9c654e';b.fillRect(46,26,543,26);
+  for(let by=30;by<50;by+=5){seg(b,[[48,by],[587,by]],'#3c272333',1);for(let bx=55+((by/5|0)%2)*9;bx<580;bx+=19)seg(b,[[bx,by],[bx,by+5]],'#3c272330',1);}
+  for(let i=0;i<19;i++){
+   const wx=56+i*27,wy=32;
    fillRound(b,wx,wy,19,12,2,'#dcb49b');b.fillStyle=i%5===1?'#bdac80':'#354b4a';b.fillRect(wx+2,wy+2,15,8);
    seg(b,[[wx+10,wy+2],[wx+10,wy+10]],'#c5c6a387',1);
   }
-  // 이루어짐: round silver roof, blue-glass elevation, and a dark piloti level.
-  fillRound(b,608,177,50,383,15,'#1c3030');fillRound(b,604,166,51,386,15,'#b7c6be');
-  const roof=b.createLinearGradient(604,0,650,0);roof.addColorStop(0,'#72868c');roof.addColorStop(.42,'#e0e4d9');roof.addColorStop(1,'#8298a1');
-  fillRound(b,603,159,52,310,17,roof);
-  for(let sy=180;sy<460;sy+=16)seg(b,[[606,sy],[627,sy-5],[652,sy]],'#4f656958',1.2);
-  b.fillStyle='#586a69';b.fillRect(605,469,47,71);
-  for(let i=0;i<3;i++){b.fillStyle='#243c45';b.fillRect(608+i*15,482,10,49);b.fillStyle='#e1d2b1';b.fillRect(617+i*15,522,3,20);}
+  // 이루어짐 체육관: 돔 지붕의 긴 강당 — 운동장 바로 위, 믿음관 아래.
+  fillRound(b,60,72,520,54,10,'#1c3030');fillRound(b,64,70,512,54,10,'#b7c6be');
+  const roof=b.createLinearGradient(0,36,0,72);roof.addColorStop(0,'#e0e4d9');roof.addColorStop(.55,'#a8b8b5');roof.addColorStop(1,'#72868c');
+  b.fillStyle=roof;b.beginPath();b.arc(320,70,34,Math.PI,0);b.closePath();b.fill();
+  b.strokeStyle='#5d707680';b.lineWidth=1.2;b.beginPath();b.arc(320,70,34,Math.PI,0);b.stroke();
+  for(let sx=289;sx<=351;sx+=15){const h=Math.sqrt(Math.max(0,34*34-(sx-320)*(sx-320)))*.55;if(h>2)seg(b,[[sx,70],[sx,70-h]],'#4f656958',1);}
+  for(let wx=80;wx<560;wx+=22){b.fillStyle='#243c45';b.fillRect(wx,80,13,26);b.fillStyle='#9fb8bd';b.fillRect(wx+2,82,9,8);}
+  b.fillStyle='#586a69';b.fillRect(64,108,512,16);
+  for(let i=0;i<12;i++){b.fillStyle='#243c45';b.fillRect(72+i*42,110,16,12);b.fillStyle='#e1d2b1';b.fillRect(78+i*42,110,3,12);}
   // 후문: hinged gate between masonry posts at the upper right.
   fillRound(b,622,71,14,28,4,'#ac7561');fillRound(b,700,71,14,28,4,'#ac7561');
   b.fillStyle='#e2c6a2';b.fillRect(620,69,18,5);b.fillRect(698,69,18,5);
@@ -93,19 +103,21 @@
    b.fillStyle='#6b8957';b.beginPath();b.ellipse(tx-3,ty-4,s*.63,s*.55,0,0,Math.PI*2);b.fill();
   }
   // Small benches stay outside the active grid.
-  for(const [lx,ly] of [[18,306],[18,387],[101,686],[374,686]]){
+  for(const [lx,ly] of [[18,306],[18,387],[100,730],[380,730]]){
    b.fillStyle='#40352b';b.fillRect(lx,ly,25,8);b.fillStyle='#a87d51';b.fillRect(lx-1,ly-2,27,5);
   }
-  groundLabel(b,'믿음관',316,34,90);
+  groundLabel(b,'믿음관',140,30,90);
   groundLabel(b,'후문',668,55,63);
-  groundLabel(b,'이루어짐 체육관',661,457,144);
-  groundLabel(b,'잔디밭',307,710,78);
+  groundLabel(b,'이루어짐 체육관',320,100,144);
+  groundLabel(b,'소망관',320,694,78);
   groundLabel(b,'내리막길',697,623,89);
  }
  const crowd=[
   [24,266,0,1],[24,311,1,0],[25,346,2,2],[25,392,3,0],[24,471,0,1],
-  [72,690,2,0],[125,696,3,1],[162,689,1,2],[477,691,2,1],[515,688,3,0],[548,688,0,2],
-  [621,581,3,1],[623,613,2,0],[619,640,0,2]
+  [24,676,2,0],[24,700,3,1],[24,724,1,2],
+  [621,180,2,0],[623,215,3,1],[620,250,1,2],
+  [621,581,3,1],[623,613,2,0],[619,640,0,2],
+  [624,676,2,1],[624,700,3,0],[624,724,0,2]
  ];
  function paintCrowd(time){
   const c=ctx;
