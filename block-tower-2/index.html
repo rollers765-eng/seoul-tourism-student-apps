@@ -64,6 +64,25 @@ h1,p{margin:0}
 .bt2-rankbtn{width:100%;margin-top:10px}
 .bt2-rank{margin-top:10px;border:1px dashed var(--line);border-radius:12px;padding:12px 15px;color:var(--muted);font-size:14px}
 .bt2-rank b{color:var(--gold)}
+.bt2-rankhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bt2-rankhead h2{font-size:17px;color:var(--gold)}
+.bt2-rankhead button{min-height:38px;padding:5px 10px}
+.bt2-rank-period,.bt2-rank-note{margin-top:5px;font-size:12px}
+.bt2-rank-status{margin-top:8px;color:var(--mint);font-weight:700}
+.bt2-rank-form{margin-top:10px;padding:10px;border-radius:10px;background:#130f1b;border:1px solid var(--line)}
+.bt2-rank-form label{display:block;font-weight:800;color:var(--ink)}
+.bt2-rank-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;margin-top:6px}
+.bt2-rank-entry input{min-width:0;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#0f0b16;color:var(--ink);font:inherit}
+.bt2-rank-entry button{min-height:44px;padding:6px 12px;border-radius:8px;background:var(--gold);color:#221329;font-weight:900}
+.bt2-rank-consent{display:flex!important;align-items:center;gap:7px;margin-top:8px;font-size:12px}
+.bt2-rank-consent input{width:18px;height:18px;accent-color:var(--mint)}
+.bt2-rank-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:5px}
+.bt2-rank-list li{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 9px;border-radius:8px;background:#171120;border:1px solid #49364f}
+.bt2-rank-list li:first-child{border-color:#c9a13b;color:var(--gold)}
+.bt2-rank-list li:nth-child(2){border-color:#8194a5}
+.bt2-rank-list li:nth-child(3){border-color:#9e7155}
+.bt2-rank-list li strong{color:var(--ink)}
+.bt2-rank-list li b{color:var(--gold);white-space:nowrap}
 .bt2-link1{margin-top:14px;text-align:right}
 .bt2-link1 a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:10px 16px;border-radius:12px;background:#2b1b33;border:2px solid var(--gold);color:var(--gold);font-weight:900;font-size:15px;text-decoration:none;box-shadow:0 3px 0 #7a5a1e}
 .bt2-link1 a:active{transform:translateY(2px);box-shadow:0 1px 0 #7a5a1e}
@@ -118,15 +137,25 @@ h1,p{margin:0}
 </div>
 <p class="bt2-save" id="bt2Save">최고 기록은 이 브라우저에만 저장돼요.</p>
 <button type="button" class="bt2-ghost bt2-rankbtn" id="bt2RankBtn" aria-expanded="false">주간 랭킹 보기</button>
-<section class="bt2-rank" id="bt2Rank" hidden>
-<p><b>주간 랭킹 준비 중이에요.</b></p>
-<p>60초 블록 탑 2의 주간 랭킹은 아직 준비 중입니다. 지금은 기기 최고 기록으로 도전해 보세요! 내 최고 <b id="bt2RankBest">0</b>점</p>
+<section class="bt2-rank" id="bt2Rank" hidden aria-labelledby="bt2RankTitle">
+<div class="bt2-rankhead"><h2 id="bt2RankTitle">60초 블록 탑 2 · 주간 랭킹</h2><button type="button" class="bt2-ghost" id="bt2RankRefresh">새로고침</button></div>
+<p class="bt2-rank-period" id="bt2RankPeriod">매주 월요일 0시 갱신 · 한국시간</p>
+<p class="bt2-rank-status" id="bt2RankStatus" role="status" aria-live="polite"></p>
+<form class="bt2-rank-form" id="bt2RankForm" hidden>
+<label for="bt2RankNick">게임 별명 · 2~12자</label>
+<div class="bt2-rank-entry"><input id="bt2RankNick" maxlength="12" autocomplete="off" spellcheck="false" required placeholder="예: 블록별17"><button type="submit" id="bt2RankSubmit">순위 등록</button></div>
+<label class="bt2-rank-consent"><input type="checkbox" id="bt2RankAttest" required> 실명·학번이 아닌 별명으로 등록합니다.</label>
+<p class="bt2-rank-note">별명과 점수는 공개됩니다. 1인 모드만 등록할 수 있으며, 주간 최고 기록 1개가 남아요.</p>
+</form>
+<ol class="bt2-rank-list" id="bt2RankList" aria-label="이번 주 상위 20위"></ol>
+<p class="bt2-rank-note">실명·학번과 사람 이름처럼 보이는 별명은 등록할 수 없어요.</p>
 </section>
 </div>
 <div class="bt2-link1"><a href="../arcade/">▶ 60초 블록 탑 1 접속하기</a></div>
 <footer class="bt2-footer">서울관광고 학생용 웹앱 · 서광 오락실</footer>
 </main>
 <script src="../arcade/audio.js"></script>
+<script src="../block-tower-2/weekly-rank.js"></script>
 <script>
 (()=>{
 'use strict';
@@ -137,7 +166,9 @@ lives:$('bt2Lives'),time:$('bt2Time'),score:$('bt2Score'),best:$('bt2Best'),
 combo:$('bt2Combo'),speed:$('bt2Speed'),goal:$('bt2Goal'),wind:$('bt2Wind'),special:$('bt2Special'),
 canvas:$('bt2Canvas'),overlay:$('bt2Overlay'),result:$('bt2Result'),detail:$('bt2Detail'),
 mode1:$('bt2Mode1'),mode2:$('bt2Mode2'),feedback:$('bt2Feedback'),start:$('bt2Start'),drop:$('bt2Drop'),
-save:$('bt2Save'),rankBtn:$('bt2RankBtn'),rank:$('bt2Rank'),rankBest:$('bt2RankBest')};
+save:$('bt2Save'),rankBtn:$('bt2RankBtn'),rank:$('bt2Rank'),rankRefresh:$('bt2RankRefresh'),
+rankPeriod:$('bt2RankPeriod'),rankStatus:$('bt2RankStatus'),rankForm:$('bt2RankForm'),rankNick:$('bt2RankNick'),
+rankAttest:$('bt2RankAttest'),rankSubmit:$('bt2RankSubmit'),rankList:$('bt2RankList')};
 const storeKey='seogwang.arcade.blockTower2.best.v1';
 const AUDIO=window.ArcadeAudio;
 const NAMES=['실습관','구암관','벧엘관','소망관','후생관','사랑관','믿음관'];
@@ -147,7 +178,7 @@ const SPECIALS=['gold','heal','slow','danger'];
 function buildingName(n){return n%10===0?LANDMARKS[(n/10-1)%LANDMARKS.length]:NAMES[(n-1)%NAMES.length];}
 const CORE=(()=>{
   const W=320,ROUND=60000,BASE_SPEED=0.08,STEP=0.009;
-  const initial=(now,players)=>({start:now,move:now,endAt:now+ROUND,
+  const initial=(now,players,seed=1)=>({start:now,move:now,endAt:now+ROUND,rngState:seed>>>0||1,
     blocks:[{x:100,width:120,kind:'base',name:'서광고',land:null}],
     score:0,scores:players===2?[0,0]:[0],floors:[0,0],
     streak:0,bestStreak:0,maxFloor:0,lives:3,ended:null,players,turn:0,
@@ -159,6 +190,11 @@ const CORE=(()=>{
     return v<=span?v:2*span-v;
   };
   const speedFor=s=>(BASE_SPEED+Math.min(Math.max(s.blocks.length-1,0),14)*STEP)*(s.slowLeft>0?0.5:1);
+  function nextRandom(seed){
+    let n=seed>>>0||1;
+    n^=n<<13; n^=n>>>17; n^=n<<5; n>>>=0;
+    return {value:n/4294967296,seed:n||1};
+  }
   function nextBlock(s){
     const nextFloor=s.blocks.length, top=s.blocks.at(-1);
     if(s.goldLeft>0) return {kind:'gold',width:top.width};
@@ -214,10 +250,13 @@ const CORE=(()=>{
       if((newFloor/10)%2===1){ scores[turn]+=500; endAt+=5000; }
       else goldLeft+=2;
     }
-    let windDir=s.windDir, windStrength=s.windStrength, windUntil=s.windUntil;
-    if(milestone){ windDir=Math.random()<0.5?-1:1; windStrength=Math.random()<0.5?1:2; windUntil=now+5000; }
+    let windDir=s.windDir, windStrength=s.windStrength, windUntil=s.windUntil, rngState=s.rngState;
+    if(milestone){
+      const first=nextRandom(rngState),second=nextRandom(first.seed);
+      rngState=second.seed; windDir=first.value<0.5?-1:1; windStrength=second.value<0.5?1:2; windUntil=now+5000;
+    }
     return {...s,blocks,scores,floors,score:scores[0]+(scores[1]||0),streak,
-      bestStreak:Math.max(s.bestStreak,streak),maxFloor:Math.max(s.maxFloor,newFloor),goldLeft,endAt,slowLeft,
+      bestStreak:Math.max(s.bestStreak,streak),maxFloor:Math.max(s.maxFloor,newFloor),goldLeft,endAt,slowLeft,rngState,
       windDir,windStrength,windUntil,move:now,turn:(turn+1)%players,
       last:{missed:false,perfect:exact,pts,kind:nb.kind,reward,milestone}};
   }
@@ -234,9 +273,10 @@ bg.fillStyle='#272033'; bg.fillRect(0,275,320,25); bg.fillStyle='#d58b99'; bg.fi
 const fancy=!matchMedia('(prefers-reduced-motion: reduce)').matches;
 let players=1, best=0, s=null, raf=0, storage=true, collapseId=0, roundId=0, missAudio=null;
 let sparkle=null, debris=[], pops=[], dropMessage='', messageUntil=0, lastDrop=-1000;
+let rankedRound=null,rankTrace=[];
 try{ const probe=storeKey+'.probe'; localStorage.setItem(probe,'1'); localStorage.removeItem(probe); const b=Number(localStorage.getItem(storeKey)); if(Number.isSafeInteger(b)&&b>=0) best=b; }catch{ storage=false; }
 if(!storage) E.save.textContent='이 브라우저는 기록을 저장할 수 없어요. 현재 창에서만 기록이 유지됩니다.';
-function record(){ E.best.textContent=fmt(best); E.rankBest.textContent=fmt(best); }
+function record(){ E.best.textContent=fmt(best); }
 function playMiss(){
   if(!AUDIO?.get('sfx')) return;
   try{
@@ -381,7 +421,7 @@ function outputs(now){
 function frame(now){
   if(!s||s.ended) return;
   outputs(now);
-  if(!CORE.remaining(s,now)){ s={...s,ended:'time'}; render(now); finish('time'); return; }
+  if(!CORE.remaining(s,now)){ s={...s,ended:'time'}; render(now); finish('time',Math.floor(now-s.start)); return; }
   debris=debris.filter(d=>now-d.at<750);
   pops=pops.filter(p=>now-p.at<850);
   render(now);
@@ -404,8 +444,11 @@ function ensurePlayVisible(){
   if(top<0) window.scrollBy({top:top-8,behavior:'instant'});
   else if(bottom>window.innerHeight) window.scrollBy({top:Math.min(Math.max(0,top-8),bottom-window.innerHeight+8),behavior:'instant'});
 }
-function finish(type){
+function finish(type,endMs){
   cancelAnimationFrame(raf); raf=0;
+  const submittedRound=rankedRound, submittedTrace=rankTrace.slice();
+  const submittedEnd=Number.isSafeInteger(endMs)?endMs:Math.floor(performance.now()-s.start);
+  rankedRound=null;rankTrace=[];
   const prev=best, total=s.score;
   if(total>best){
     best=total;
@@ -426,21 +469,32 @@ function finish(type){
     E.start.textContent='다시 시작'; E.start.disabled=false; E.drop.disabled=true; E.feedback.textContent='';
     E.start.focus({preventScroll:true});
     ensurePlayVisible();
+    if(players===2) window.BT2WeeklyRank?.note('2인 모드는 주간 순위에 등록되지 않아요. 개인 기록은 1인 모드로 도전해 주세요.');
+    else void window.BT2WeeklyRank?.finish(submittedRound,submittedTrace,submittedEnd,type);
   };
   if(type==='lives'&&fancy) collapseAnim(show);
   else { render(performance.now()); show(); }
 }
-function beginRound(){
+function randomSeed(){
+  try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]||1;}
+  catch{return Math.floor(Math.random()*4294967295)+1;}
+}
+async function beginRound(){
   collapseId++;
   const id=++roundId;
-  const now=performance.now();
   cancelAnimationFrame(raf); raf=0;
-  s=CORE.initial(now,players);
+  E.start.disabled=true; E.start.textContent='준비 중…';
+  let unlocked=null; try{ unlocked=AUDIO&&AUDIO.unlock?AUDIO.unlock():null; }catch{}
+  let round=null;
+  if(players===1) round=await window.BT2WeeklyRank?.begin?.();
+  if(id!==roundId) return;
+  const now=performance.now();
+  rankedRound=round; rankTrace=[];
+  s=CORE.initial(now,players,round?.seed??randomSeed());
   sparkle=null; debris=[]; pops=[]; dropMessage=''; messageUntil=0; lastDrop=-1000;
   E.overlay.hidden=true; E.start.textContent='시작'; E.drop.disabled=false;
-  E.mode.textContent=players===2?'2인 모드 · 번갈아 쌓기 · 목숨 3개 공유':'1인 모드 · 기기 기록만 저장';
-  let unlocked=null;
-  try{ unlocked=AUDIO&&AUDIO.unlock?AUDIO.unlock():null; }catch{}
+  E.start.disabled=false;
+  E.mode.textContent=players===2?'2인 모드 · 번갈아 쌓기 · 목숨 3개 공유 · 순위 제외':round?'1인 모드 · 이번 판 주간 순위 도전':'1인 모드 · 연결 없이 플레이';
   if(unlocked&&typeof unlocked.then==='function'){
     void unlocked.then(()=>{ if(id===roundId&&s&&!s.ended){ AUDIO.play('start'); AUDIO.startMusic(); } });
   } else if(AUDIO){ AUDIO.play('start'); AUDIO.startMusic(); }
@@ -489,7 +543,8 @@ function drop(){
     dropMessage=parts.join(' ');
     messageUntil=now+1400;
   }
-  if(s.ended){ finish(s.ended); return; }
+  if(rankedRound&&CORE.remaining(s,now)>0) rankTrace.push(elapsed);
+  if(s.ended){ finish(s.ended,elapsed); return; }
   updateTurn();
   E.feedback.textContent=dropMessage;
   ensurePlayVisible();
@@ -523,10 +578,7 @@ press(E.drop,drop,150);
 press(E.mode1,()=>setPlayers(1));
 press(E.mode2,()=>setPlayers(2));
 press(E.rankBtn,()=>{
-  const open=E.rank.hidden;
-  E.rank.hidden=!open;
-  E.rankBtn.setAttribute('aria-expanded',String(open));
-  E.rankBtn.textContent=open?'주간 랭킹 닫기':'주간 랭킹 보기';
+  window.BT2WeeklyRank?.toggle?.();
 });
 for(const el of document.querySelectorAll('[data-audio]')){
   const key=el.dataset.audio;
