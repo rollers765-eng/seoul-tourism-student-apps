@@ -5,6 +5,8 @@ const P = require('../claw3d/physics.js');
 
 const DT = 1 / 60;
 const FIXED_SEEDS = [107, 204, 301, 398, 495, 592, 689, 786, 883, 980, 1077, 1174, 1271, 1368, 1465, 1562, 1659, 1756, 1853, 1950];
+// 인형 더미와 집게 시작 자리(배출구 위) 기준
+const DOLLS = 13;
 const EMPTY_SEEDS = [107, 301, 495, 689, 883, 1077, 1271, 1465, 1659, 1853];
 
 function ids(n) {
@@ -14,6 +16,26 @@ function ids(n) {
 function stepFor(p, seconds) {
   const n = Math.round(seconds / DT);
   for (let i = 0; i < n; i++) p.step(DT);
+}
+
+// 인형에서 집게가 노려야 하는 자리 — 몸통과 머리 사이(허리)의 월드 좌표.
+// d.x/d.z 는 인형 몸통 원점이라, 누워 있는 인형은 원점이 발끝 쪽에 있다.
+const WAIST = 0.19;   // 원점에서 허리까지 (DOLL_PARTS 몸통 0.148 · 머리 0.325 의 사이, 스케일 전)
+function grabCenter(d) {
+  const v = rotQ({ x: d.qx, y: d.qy, z: d.qz, w: d.qw }, { x: 0, y: WAIST, z: 0 });
+  return { x: d.x + v.x, y: d.y + v.y, z: d.z + v.z };
+}
+function rotQ(q, v) {
+  const { x, y, z, w } = q;
+  const ix = w * v.x + y * v.z - z * v.y;
+  const iy = w * v.y + z * v.x - x * v.z;
+  const iz = w * v.z + x * v.y - y * v.x;
+  const iw = -x * v.x - y * v.y - z * v.z;
+  return {
+    x: ix * w + iw * -x + iy * -z - iz * -y,
+    y: iy * w + iw * -y + iz * -x - ix * -z,
+    z: iz * w + iw * -z + ix * -y - iy * -x,
+  };
 }
 
 function isolated(st) {
@@ -82,14 +104,14 @@ function pct(list) {
   const RAPIER = await import('../claw3d/vendor/rapier3d-compat.mjs');
   await RAPIER.init();
 
-  // ── 1. 정착: 3초 안에 모두 잠들고, 바닥·벽을 뚫지 않는다
+  // ── 1. 정착: 3.5초 안에 모두 잠들고, 바닥·벽을 뚫지 않는다
   {
     for (const seed of FIXED_SEEDS.slice(0, 4)) {
       const p = P.create({ RAPIER, config: { seed } });
-      p.resetDolls(ids(9));
+      p.resetDolls(ids(DOLLS));
       const st = p.readState();
-      assert.equal(st.dolls.length, 9, 'doll count');
-      assert.ok(p.allAsleep(), 'seed ' + seed + ': 3초 안에 모두 잠들어야 한다');
+      assert.equal(st.dolls.length, DOLLS, 'doll count');
+      assert.ok(p.allAsleep(), 'seed ' + seed + ': 3.5초 안에 모두 잠들어야 한다');
       const M = p.machine;
       assert.equal(st.dolls.filter((d) => d.caught).length, 0, 'seed ' + seed + ': 정착 중 배출구로 떨어진 인형이 없어야 한다');
       for (const d of st.dolls) {
@@ -101,13 +123,13 @@ function pct(list) {
         assert.ok(Math.abs(d.z) < M.halfZ + 0.06, 'seed ' + seed + ' ' + d.id + ': 벽을 뚫었다 z=' + d.z.toFixed(3));
       }
     }
-    console.log('ok 1: 9마리 정착 · 3초 내 잠듦 · 바닥/벽 관통 없음 · NaN 없음');
+    console.log('ok 1: ' + DOLLS + '마리 정착 · 3.5초 내 잠듦 · 바닥/벽 관통 없음 · NaN 없음');
   }
 
   // ── 2. 감지 구역: 어떤 경로로든 구멍에 들어가면 획득
   {
     const p = P.create({ RAPIER, config: { seed: 4242 } });
-    p.resetDolls(ids(9));
+    p.resetDolls(ids(DOLLS));
     p.clearEvents();
     p.beginAttempt();
     const target = p.readState().dolls[0];
@@ -127,27 +149,29 @@ function pct(list) {
     const center = [], half = [], empty = [];
     for (const seed of FIXED_SEEDS) {
       const p = P.create({ RAPIER, config: { seed } });
-      p.resetDolls(ids(9));
+      p.resetDolls(ids(DOLLS));
       let st = p.readState();
       const iso = isolated(st);
       if (!iso.doll) continue;
       const id = iso.doll.id;
 
       let d = st.dolls.find((x) => x.id === id);
-      const rc = runAttempt(p, { x: d.x, z: d.z });
+      const c0 = grabCenter(d);
+      const rc = runAttempt(p, { x: c0.x, z: c0.z });
       center.push(rc.caught.includes(id));
 
-      p.resetDolls(ids(9));
+      p.resetDolls(ids(DOLLS));
       st = p.readState();
       d = st.dolls.find((x) => x.id === id);
       if (d) {
-        const ax = Math.max(-0.95, Math.min(0.95, d.x + 0.10));   // 몸통 반지름(0.13)의 절반(0.065)보다 더 빗나간 조준
-        const rh = runAttempt(p, { x: ax, z: d.z });
+        const c1 = grabCenter(d);
+        const ax = Math.max(-0.95, Math.min(0.95, c1.x + 0.10));   // 몸통 반지름(0.13)의 절반(0.065)보다 더 빗나간 조준
+        const rh = runAttempt(p, { x: ax, z: c1.z });
         half.push(rh.caught.includes(id));
       }
 
       if (EMPTY_SEEDS.includes(seed)) {
-        p.resetDolls(ids(9));
+        p.resetDolls(ids(DOLLS));
         st = p.readState();
         const es = emptySpot(p, st);
         if (es.near >= 0.42) {
@@ -168,12 +192,12 @@ function pct(list) {
   {
     const p = P.create({ RAPIER, config: { seed: 777 } });
     const C = p.config;
-    p.resetDolls(ids(9));
+    p.resetDolls(ids(DOLLS));
     p.setClawPower(1);
     stepFor(p, 0.1);
     p.setClawPower(C.clawForceLeft);
     stepFor(p, 0.1);
-    assert.equal(C.clawForceLeft, 0.75, '기본 잔여 힘 비율');
+    assert.equal(C.clawForceLeft, 0.95, '기본 잔여 힘 비율');
     assert.ok(C.clawForce > 0, '집게 힘');
     console.log('ok 4: 집게 힘 100% → 올린 뒤 ' + Math.round(C.clawForceLeft * 100) + '%');
   }

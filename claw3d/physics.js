@@ -23,42 +23,52 @@
     rim: 0.05,
     claw: {
       homeY: 2.04,         // 허브 중심의 최고 높이
-      lowY: 1.50,          // 허브 중심의 최저 높이(바닥 한계)
+      lowY: 1.50,          // 허브 중심의 최저 높이(고리가 인형 몸통 아래를 감싸는 높이)
       cable: 0.20,         // 윈치 앵커 ~ 허브 고리
       hubR: 0.085,
       yaw: [0, (2 * Math.PI) / 3, (4 * Math.PI) / 3],
       scale: 1.72,         // buildCrane 의 hub.scale
-      // 팔톱 모양(허브 기준 로컬, buildCrane 과 같은 좌표)
+      // 관절 피벗 — 허브 아래 둘레 세 곳(허브 중심 기준 로컬, scale 을 곱해 쓴다)
+      pivot: { r: 0.105, y: -0.030 },
+      // 발톱 하나의 중심선 — 피벗 기준 로컬 좌표. 한 구간 = 캡슐(원기둥+양끝 반구) 하나.
+      // 위에서 아래로: 어깨 → 위팔(바깥으로 둥글게) → 팔꿈치 → 아래팔(안으로) → 고리 바닥 → 끝(위로 말림)
       arm: [
-        { a: [0.028, -0.015], b: [0.036, -0.158], r: 0.017 },
-        { a: [0.036, -0.158], b: [-0.004, -0.272], r: 0.015 },
+        { a: [0.000, 0.000], b: [0.017, -0.065], r: 0.024 },   // 어깨 관절
+        { a: [0.017, -0.065], b: [0.023, -0.135], r: 0.023 },  // 위팔(바깥 아치)
+        { a: [0.023, -0.135], b: [0.007, -0.190], r: 0.022 },  // 팔꿈치 ~ 아래팔(안쪽으로)
+        { a: [0.007, -0.190], b: [-0.015, -0.228], r: 0.021 }, // 아래팔 ~ 손목
+        { a: [-0.015, -0.228], b: [-0.030, -0.242], r: 0.019 },// 손목 ~ 고리 바닥(가장 낮음)
+        { a: [-0.030, -0.242], b: [-0.043, -0.228], r: 0.017 },// 고리 끝(안쪽·위로 말림)
       ],
-      tip: { x: -0.004, y: -0.272, r: 0.021 },
-      joint: { x: 0.028, y: -0.015 },
+      tip: { x: -0.043, y: -0.228, r: 0.017 },
+      home: null,          // 시작·복귀 자리 — 아래에서 MACHINE.chute 로 채운다
     },
   };
+  // 집게는 실제 인형뽑기처럼 배출구 위에서 시작하고, 한 번이 끝나면 늘 그 자리로 돌아온다
+  MACHINE.claw.home = { x: MACHINE.chute.x, z: MACHINE.chute.z };
 
   /* ── 조절값 — CFG.physics 로 덮어쓴다 ── */
   const DEFAULTS = {
     gravity: -9.82,
     timeStep: 1 / 60,
     maxStepsPerFrame: 3,
-    dollCount: 9,
+    dollCount: 13,
     dollDensity: 28,
     dollFriction: 1.2,
     dollRestitution: 0.02,
     dollLinearDamping: 0.05,
     dollAngularDamping: 0.32,
     floorFriction: 0.85,
-    fingerFriction: 1.15,
-    clawForce: 1.2,         // 발톱 모터 최대 토크(N·m) = 집게 힘
-    clawForceLeft: 0.75,    // 다 올라간 뒤 남는 힘 비율
+    fingerFriction: 1.4,
+    fingerDensity: 90,      // 발톱 밀도(가벼운 알루미늄 느낌) — 무거우면 모터가 각도를 못 버틴다
+    clawForce: 1.6,         // 발톱 모터 최대 토크(N·m) = 집게 힘
+    clawForceLeft: 0.95,    // 다 올라간 뒤 남는 힘 비율
     motorStiffness: 80,     // 발톱 모터 스프링 강성
     motorDamping: 2.2,      // 발톱 모터 감쇠
     clawCloseSpeed: 2.4,    // 목표 각이 움직이는 속도(rad/s)
     clawOpenSpeed: 3.6,
-    closeAngle: 0.29,
-    openAngle: 0.52,
+    closeAngle: 0.09,
+    openAngle: 0.46,
     cableDamping: 2.2,      // 허브 흔들림 감쇠
     hubUpright: 0,          // 허브 수평 복원 토크(0 = 끔, 케이블에 매달린 그대로 기운다)
     carriageAccel: 3.4,
@@ -66,8 +76,8 @@
     descendSpeed: 0.55,
     liftSpeed: 0.62,
     topJerk: 0.35,          // 맨 위 정지 충격(멈출 때 흔들림 세기)
-    guardHeight: 0.07,      // 배출구 아크릴 가림막 높이
-    settleSeconds: 3.0,
+    guardHeight: 0.20,      // 배출구 아크릴 가림막 높이 (인형 한 층은 넘어오지 못한다)
+    settleSeconds: 3.5,
     seed: 1,
   };
 
@@ -211,20 +221,23 @@
 
     /* ── 집게 ── */
     function buildClaw() {
+      const home = claw.home || { x: 0, z: 0 };
+      const pvx = (claw.pivot ? claw.pivot.r : 0) * claw.scale;   // 피벗이 허브 중심에서 벌어진 거리
+      const pvy = (claw.pivot ? claw.pivot.y : 0) * claw.scale;
       carriage = world.createRigidBody(
-        R.RigidBodyDesc.kinematicPositionBased().setTranslation(0, M.glassTop - 0.08, 0)
+        R.RigidBodyDesc.kinematicPositionBased().setTranslation(home.x, M.glassTop - 0.08, home.z)
       );
       world.createCollider(
         R.ColliderDesc.cuboid(0.09, 0.05, 0.08).setCollisionGroups(groups(G.MACHINE, G.MACHINE)),
         carriage
       );
       winch = world.createRigidBody(
-        R.RigidBodyDesc.kinematicPositionBased().setTranslation(0, claw.homeY + claw.cable, 0)
+        R.RigidBodyDesc.kinematicPositionBased().setTranslation(home.x, claw.homeY + claw.cable, home.z)
       );
 
       hub = world.createRigidBody(
         R.RigidBodyDesc.dynamic()
-          .setTranslation(0, claw.homeY, 0)
+          .setTranslation(home.x, claw.homeY, home.z)
           .setLinearDamping(config.cableDamping)
           .setAngularDamping(config.cableDamping)
           .setCanSleep(false)
@@ -243,44 +256,41 @@
       for (let i = 0; i < 3; i++) {
         const yaw = claw.yaw[i];
         const q = quatY(yaw);
+        // 발톱 몸통의 원점 = 피벗(허브 아래 둘레). 허브 중심에서 yaw 방향으로 r 만큼 벌린 자리.
+        const hubT = hub.translation();
         const body = world.createRigidBody(
           R.RigidBodyDesc.dynamic()
-            .setTranslation(hub.translation().x, hub.translation().y, hub.translation().z)
+            .setTranslation(hubT.x + pvx * Math.cos(yaw), hubT.y + pvy, hubT.z - pvx * Math.sin(yaw))
             .setRotation(q)
             .setLinearDamping(0.25)
             .setAngularDamping(0.5)
             .setCanSleep(false)
         );
         const fGroup = groups(G.FINGER, G.DOLL);
+        // 보이는 발톱과 똑같은 캡슐(원기둥 + 양끝 반구)을 그대로 콜라이더로 쓴다
         for (const seg of claw.arm) {
-          const dx = seg.b[0] - seg.a[0], dy = seg.b[1] - seg.a[1];
+          const ax = seg.a[0] * claw.scale, ay = seg.a[1] * claw.scale;
+          const bx = seg.b[0] * claw.scale, by = seg.b[1] * claw.scale;
+          const dx = bx - ax, dy = by - ay;
           const len = Math.hypot(dx, dy);
-          const half = Math.max(0.004, len / 2 - seg.r * 0.4);
+          const r = seg.r * claw.scale;
+          const half = Math.max(0.004, len / 2);
           const ang = Math.atan2(-dx, dy);
           const segCol = world.createCollider(
-            R.ColliderDesc.capsule(half, seg.r)
-              .setTranslation(((seg.a[0] + seg.b[0]) / 2) * claw.scale, ((seg.a[1] + seg.b[1]) / 2) * claw.scale, 0)
+            R.ColliderDesc.capsule(half, r)
+              .setTranslation((ax + bx) / 2, (ay + by) / 2, 0)
               .setRotation(quatZ(ang))
-              .setDensity(300).setFriction(config.fingerFriction).setRestitution(0.02)
+              .setDensity(config.fingerDensity).setFriction(config.fingerFriction).setRestitution(0.02)
               .setActiveEvents(R.ActiveEvents.COLLISION_EVENTS)
               .setCollisionGroups(fGroup),
             body
           );
           fingerHandles.add(segCol.handle);
         }
-        const tipCol = world.createCollider(
-          R.ColliderDesc.ball(claw.tip.r)
-            .setTranslation(claw.tip.x * claw.scale, claw.tip.y * claw.scale, 0)
-            .setDensity(300).setFriction(config.fingerFriction).setRestitution(0.02)
-            .setActiveEvents(R.ActiveEvents.COLLISION_EVENTS)
-            .setCollisionGroups(fGroup),
-          body
-        );
-        fingerHandles.add(tipCol.handle);
-        // 관절: 발톱은 허브의 (yaw 만큼 돌아간) Z 축으로만 돈다
+        // 관절: 발톱은 허브의 (yaw 만큼 돌아간) Z 축으로, 피벗 자리에서만 돈다
         const axisHub = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
         const jd = R.JointData.revoluteWithAxes(
-          { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }, axisHub, { x: 0, y: 0, z: 1 }
+          { x: pvx * Math.cos(yaw), y: pvy, z: -pvx * Math.sin(yaw) }, { x: 0, y: 0, z: 0 }, axisHub, { x: 0, y: 0, z: 1 }
         );
         const joint = world.createImpulseJoint(jd, hub, body, true);
         joint.configureMotorModel(R.MotorModel.ForceBased);
@@ -345,28 +355,63 @@
       clearEvents();
     }
 
-    // 공중에서 무작위 자세로 떨어뜨려 더미를 만든다
+    // 공중에서 다양한 자세로 떨어뜨려 수북한 더미를 만든다
+    // 아래층은 바닥에 흩어 놓고, 위층은 아래층 인형 근처에서 더 높이 떨어뜨려 겹쳐 쌓는다
+    function dollPose(i, rnd) {
+      const yaw = rnd() * Math.PI * 2;
+      const kind = i % 5;
+      let tx = 0, tz = 0;
+      if (kind === 0) {                       // 바로 선 자세(살짝 기욺)
+        tx = (rnd() - 0.5) * 0.45; tz = (rnd() - 0.5) * 0.45;
+      } else if (kind === 1) {                // 옆으로 누운 자세
+        tx = (rnd() < 0.5 ? 1 : -1) * (Math.PI / 2) * (0.82 + rnd() * 0.18);
+      } else if (kind === 2) {                // 비스듬히 기대거나 옆으로 뒤집힌 자세
+        tx = (rnd() < 0.5 ? 1 : -1) * 0.72; tz = (rnd() - 0.5) * 1.1;
+      } else if (kind === 3) {                // 엎드리거나 거꾸로
+        tx = Math.PI * (0.82 + rnd() * 0.18); tz = (rnd() - 0.5) * 0.4;
+      } else {                                // 아무렇게나 굴러떨어진 자세
+        tx = (rnd() - 0.5) * 2.6; tz = (rnd() - 0.5) * 2.6;
+      }
+      return quatMul(quatMul(quatY(yaw), quatZ(tz)), { x: Math.sin(tx / 2), y: 0, z: 0, w: Math.cos(tx / 2) });
+    }
+
     function spawnDolls() {
       const fy = M.floorY;
-      const margin = 0.16;
+      const margin = 0.17;
       const cx = M.chute.x, cz = M.chute.z, hh = M.chute.half + 0.1;
+      const n = dolls.length;
+      const topFrom = Math.ceil(n * 0.55);     // 이 번호부터는 더미 위로
+      const laid = [];
       dolls.forEach((d, i) => {
-        let x = 0, z = 0;
-        for (let k = 0; k < 40; k++) {
-          x = -M.halfX + margin + rand() * (2 * (M.halfX - margin));
-          z = -M.halfZ + margin + rand() * (2 * (M.halfZ - margin));
-          if (Math.abs(x - cx) > hh + 0.12 || Math.abs(z - cz) > hh + 0.12) break;
+        const onPile = i >= topFrom && laid.length > 0;
+        let x = 0, z = 0, ok = false;
+        for (let k = 0; k < 70; k++) {
+          if (onPile) {
+            const base = laid[Math.floor(rand() * laid.length)];
+            x = base.x + (rand() - 0.5) * 0.32;
+            z = base.z + (rand() - 0.5) * 0.32;
+          } else {
+            x = -M.halfX + margin + rand() * (2 * (M.halfX - margin));
+            z = -M.halfZ + margin + rand() * (2 * (M.halfZ - margin));
+          }
+          x = Math.max(-M.halfX + margin, Math.min(M.halfX - margin, x));
+          z = Math.max(-M.halfZ + margin, Math.min(M.halfZ - margin, z));
+          if (Math.abs(x - cx) > hh + 0.12 || Math.abs(z - cz) > hh + 0.12) { ok = true; break; }
         }
-        const y = fy + 0.16 + rand() * 0.34 + i * 0.012;
-        const yaw = rand() * Math.PI * 2;
-        const tiltA = (rand() - 0.5) * 1.5;
-        const tiltB = (rand() - 0.5) * 1.5;
-        const q = quatMul(quatY(yaw), quatMul(quatZ(tiltA), { x: Math.sin(tiltB / 2), y: 0, z: 0, w: Math.cos(tiltB / 2) }));
+        if (!ok) {   // 배출구 쪽으로만 몰렸으면 반대쪽 빈 자리로 보낸다
+          x = cx > 0 ? -M.halfX + margin + 0.1 : M.halfX - margin - 0.1;
+          z = cz > 0 ? -M.halfZ + margin + 0.1 : M.halfZ - margin - 0.1;
+        }
+        const y = onPile
+          ? fy + 0.40 + rand() * 0.26
+          : fy + 0.14 + rand() * 0.20 + i * 0.008;
+        const q = dollPose(i, rand);
         d.body.setTranslation({ x, y, z }, true);
         d.body.setRotation(q, true);
         d.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
         d.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
         d.body.wakeUp();
+        laid.push({ x, z });
       });
       STAT.spawned = dolls.length;
     }
@@ -393,9 +438,10 @@
     }
 
     /* ── 집게 제어 ── */
+    const homePos = claw.home || { x: 0, z: 0 };
     const drive = {
-      x: 0, z: 0, vx: 0, vz: 0,
-      targetX: 0, targetZ: 0,
+      x: homePos.x, z: homePos.z, vx: 0, vz: 0,
+      targetX: homePos.x, targetZ: homePos.z,
       winchY: claw.homeY + claw.cable,
       targetWinchY: claw.homeY + claw.cable,
       angle: config.openAngle,
@@ -577,15 +623,16 @@
     /* ── 상태 읽기 ── */
     function fingerAngle(i) {
       const b = fingerBodies[i];
-      const q = b.rotation();
       const yaw = claw.yaw[i];
-      // yaw 프레임으로 되돌린 뒤 팔 끝 방향으로 각을 잰다
-      const tipLocal = { x: claw.tip.x * claw.scale, y: claw.tip.y * claw.scale, z: 0 };
-      const v = quatRotate(q, tipLocal);
-      const c = Math.cos(-yaw), s = Math.sin(-yaw);
-      const vx = c * v.x + s * v.z;
-      const vy = v.y;
-      return Math.atan2(vx, -vy) + Math.atan2(-claw.tip.x, -claw.tip.y);
+      // 허브 회전을 걲어내고, 발톱 로컬 x축이 yaw 평면에서 이룬 각을 읽는다.
+      // 보이는 발톱은 pivot(회전.y=yaw) 아래 arm.rotation.z 에 이 값을 그대로 넣으므로
+      // 메시와 콜라이더가 같은 각도로 돌아간다.
+      const qh = hub.rotation();
+      const qb = b.rotation();
+      const v0 = quatRotate({ x: -qh.x, y: -qh.y, z: -qh.z, w: qh.w }, quatRotate(qb, { x: 1, y: 0, z: 0 }));
+      const c = Math.cos(yaw), sn = Math.sin(yaw);
+      const x = c * v0.x - sn * v0.z;
+      return Math.atan2(v0.y, x);
     }
 
     function readState() {
@@ -655,6 +702,21 @@
         d.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
         d.body.wakeUp();
         return true;
+      },
+      // 검수용: 발톱 콜라이더의 월드 좌표(구간 양끝) — 메쉬와 겹치는지 확인할 때 쓴다
+      fingerWorld() {
+        return fingerBodies.map((b) => {
+          const t = b.translation(), q = b.rotation();
+          return claw.arm.map((seg) => {
+            const pa = quatRotate(q, { x: seg.a[0] * claw.scale, y: seg.a[1] * claw.scale, z: 0 });
+            const pb = quatRotate(q, { x: seg.b[0] * claw.scale, y: seg.b[1] * claw.scale, z: 0 });
+            return {
+              a: { x: t.x + pa.x, y: t.y + pa.y, z: t.z + pa.z },
+              b: { x: t.x + pb.x, y: t.y + pb.y, z: t.z + pb.z },
+              r: seg.r * claw.scale,
+            };
+          });
+        });
       },
       dollCount: () => dolls.length,
       aliveCount: () => dolls.filter((d) => !d.caught).length,
