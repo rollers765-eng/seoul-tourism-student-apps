@@ -86,9 +86,9 @@ body.prestart #controls,body.prestart #timer{opacity:0;pointer-events:none;trans
 .timer.idle .ring-fg{stroke:#dcc7a2}
 
 /* ── 토스트 ─────────────────────────────── */
-#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 112px);transform:translate(-50%,10px);z-index:12;
-  max-width:min(86vw,480px);padding:9px 16px;border-radius:13px;border:1px solid #f4b23c66;background:#3f2516f0;color:#fff3d9;
-  font-size:13.5px;font-weight:750;line-height:1.38;text-align:center;box-shadow:0 10px 26px #2a170c55;
+#toast{position:fixed;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 104px);transform:translate(-50%,-10px);z-index:12;
+  max-width:min(86vw,480px);padding:9px 16px;border-radius:13px;border:1.5px solid #f4b23c;background:#2e1a0ef5;color:#fff3d9;
+  font-size:13.5px;font-weight:750;line-height:1.38;text-align:center;box-shadow:0 10px 26px #2a170c66;
   opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
@@ -215,7 +215,7 @@ body.prestart #controls,body.prestart #timer{opacity:0;pointer-events:none;trans
   .seg button{flex:1;padding:7px 2px}
   .timer{bottom:calc(env(safe-area-inset-bottom) + 128px);padding:5px 12px 5px 6px}
   .timer-copy small{display:none}
-  #toast{bottom:calc(env(safe-area-inset-bottom) + 196px)}
+  #toast{top:calc(max(12px,env(safe-area-inset-top)) + 122px)}
   #controls{padding-bottom:calc(env(safe-area-inset-bottom) + 14px)}
   .stick{width:clamp(104px,29vw,124px)}
   .drop-btn{width:clamp(142px,40vw,172px);height:clamp(74px,19vw,86px)}
@@ -248,8 +248,9 @@ body.prestart #controls,body.prestart #timer{opacity:0;pointer-events:none;trans
   .stick{width:clamp(96px,20vmin,126px)}
   .drop-btn{width:clamp(140px,28vmin,186px);height:clamp(66px,15vmin,82px);border-radius:22px}
   .drop-main{font-size:16px}
-  #toast{bottom:calc(env(safe-area-inset-bottom) + 96px)}
-  .start-panel{max-height:56vh;overflow:auto;gap:6px 16px}
+  #toast{top:calc(max(8px,env(safe-area-inset-top)) + 78px)}
+  .start-panel{max-height:56vh;overflow:auto;gap:6px 16px;grid-template-columns:1fr 1fr}
+  .start-cta{grid-column:1/-1;min-width:0}
   .start-panel h1{font-size:clamp(21px,3.2vmin,28px)}
   .start-panel .howto li{font-size:11px}
   .start-head .lead{font-size:11.5px}
@@ -260,7 +261,7 @@ body.prestart #controls,body.prestart #timer{opacity:0;pointer-events:none;trans
 
 
 /* 검수판 v2: 보조 표시는 조작 버튼과 분리한다. */
-.claw-hint{position:fixed;z-index:8;left:50%;transform:translateX(-50%);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 66px);
+.claw-hint{position:fixed;z-index:8;left:50%;transform:translateX(-50%);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 100px);
   margin:0;padding:6px 10px;max-width:calc(100% - 24px);background:#39271be8;color:#fff6df;border:1px solid #d5ac72;
   border-radius:100px;font-size:11px;font-weight:800;text-align:center;pointer-events:none;white-space:nowrap}
 .graphics-panel{width:min(390px,100%);text-align:center}
@@ -269,14 +270,14 @@ body.prestart #controls,body.prestart #timer{opacity:0;pointer-events:none;trans
 #graphicsScreen{z-index:40}
 .screen .panel{max-height:min(calc(100dvh - 32px),760px)}
 @media (orientation:portrait){
-  .claw-hint{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 103px)}
+  .claw-hint{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 192px)}
 }
 @media (max-height:420px) and (orientation:landscape){
   .start-panel{grid-template-columns:minmax(130px,1fr) minmax(130px,1.15fr) minmax(110px,.65fr);gap:5px 10px;padding:8px 11px}
   .start-cta{min-width:0}
   .start-panel .howto li{font-size:10px}
   .start-cta .cta{min-height:42px;font-size:15px}
-  .claw-hint{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 43px)}
+  .claw-hint{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 96px)}
 }
 @media (pointer:coarse){
   .seg button,#soundBtn,#helpBtn{min-height:42px}

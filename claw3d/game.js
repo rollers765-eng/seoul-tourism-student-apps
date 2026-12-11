@@ -36,8 +36,8 @@
     clawHome: 2.04,
     clawLow: 1.58,
     wheelSpeed: 0.8,
-    firmDist: 0.098,
-    edgeDist: 0.168,
+    firmDist: 0.125,
+    edgeDist: 0.195,
     easySpot: { x: -0.38, z: 0.52 },
     store: {
       collection: 'sgclaw3d.v1.collection',
@@ -54,7 +54,7 @@
   };
 
   /* ════════════════════════════════════════════
-     2. 인형 8종 정의 — 오리지널 도형 캐릭터
+     2. 인형 10종 정의 — 오리지널 도형 캐릭터
      ════════════════════════════════════════════ */
   const DOLLS = [
     {
@@ -112,6 +112,20 @@
       fur: '#858995', belly: '#f5eadd', earInner: '#666a73', nose: '#49464b',
       outfit: '#f1e9da', apron: '#232a29', trim: '#c9a24a',
       hat: 'visor', hatColor: '#1f2a27', prop: 'cards',
+    },
+    {
+      id: 'barista', name: '바리스타', species: 'cat', pose: 'sit',
+      job: '커피를 내리고 손님에게 따뜻한 한 잔을 건네는 사람이에요.',
+      fur: '#a9805a', belly: '#f6e4cf', earInner: '#7d5a3c', nose: '#5b3d2c',
+      outfit: '#f2e8d8', apron: '#2f7d6c', trim: '#f4b23c',
+      hat: 'cap', hatColor: '#3a2e24', prop: 'cup',
+    },
+    {
+      id: 'golden', name: '황금 교표', species: 'bear', pose: 'sit',
+      job: '서광의 상징, 황금 교표 인형이에요. 기계에 가끔만 나타나는 행운의 인형이에요.',
+      fur: '#f4b23c', belly: '#fff3cf', earInner: '#c98a1e', nose: '#7a4d12',
+      outfit: '#fff3cf', apron: '#d9a521', trim: '#c23a2b',
+      hat: 'cap', hatColor: '#f4b23c', prop: 'emblem',
     },
   ];
   const DOLL_BY_ID = Object.fromEntries(DOLLS.map((d) => [d.id, d]));
@@ -241,6 +255,7 @@
     grab: null,
     carrying: null,
     slipped: false,
+    edgeRolled: false,
     lastResult: null,
     newIds: new Set(),
     moving: false,
@@ -1025,22 +1040,44 @@
     crane.hub = hub;
 
     const guide = new THREE.Group();
-    const ring = new THREE.Mesh(new THREE.RingGeometry(.083,.104,36),
-      new THREE.MeshBasicMaterial({color:0xffec9a,side:THREE.DoubleSide,depthWrite:false}));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(.115,.14,36),
+      new THREE.MeshBasicMaterial({color:0xffc93c,side:THREE.DoubleSide,depthWrite:false}));
     ring.rotation.x = -Math.PI/2;
-    const backing = new THREE.Mesh(new THREE.RingGeometry(.072,.117,36),
+    const backing = new THREE.Mesh(new THREE.RingGeometry(.1,.155,36),
       new THREE.MeshBasicMaterial({color:0x523915,side:THREE.DoubleSide,depthWrite:false}));
     backing.rotation.x=-Math.PI/2;backing.position.y=-.003;
     guide.add(backing,ring);
     const dots=[];
-    const dotMat=new THREE.MeshBasicMaterial({color:0xffec9a,transparent:true,opacity:.76,depthWrite:false});
-    const dotGeo=new THREE.SphereGeometry(.013,7,5);
+    const dotMat=new THREE.MeshBasicMaterial({color:0xffc93c,transparent:true,opacity:.9,depthWrite:false});
+    const dotGeo=new THREE.SphereGeometry(.02,8,6);
     for(let i=0;i<9;i++){
       const dot=new THREE.Mesh(dotGeo,dotMat);
       dots.push(dot);guide.add(dot);
     }
     guide.visible=false;machine.add(guide);
-    crane.guide=guide;crane.guideDots=dots;
+    crane.guide=guide;crane.guideDots=dots;crane.guideRing=ring;
+    // 집게 바로 아래 바닥에 떨어지는 그림자 원 — 앞 시점에서도 깊이를 가늠하게 한다
+    const shadowDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(0.16, 28),
+      new THREE.MeshBasicMaterial({ color: 0x3a2212, transparent: true, opacity: 0.3, depthWrite: false })
+    );
+    shadowDisc.rotation.x = -Math.PI / 2;
+    shadowDisc.renderOrder = 2;
+    shadowDisc.visible = false;
+    machine.add(shadowDisc);
+    crane.shadowDisc = shadowDisc;
+    // 집게에서 바닥까지 이어지는 점선 낙하선
+    const dropLineGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1, 0),
+    ]);
+    const dropLine = new THREE.Line(dropLineGeo, new THREE.LineDashedMaterial({
+      color: 0xffc93c, dashSize: 0.09, gapSize: 0.07, transparent: true, opacity: 0.85, depthWrite: false,
+    }));
+    dropLine.computeLineDistances();
+    dropLine.visible = false;
+    dropLine.renderOrder = 4;
+    machine.add(dropLine);
+    crane.dropLine = dropLine;
 
     // 손가락 3개
     const fingerGeo = new THREE.BoxGeometry(0.03, 0.19, 0.038);
@@ -1163,32 +1200,32 @@
     });
 
     // Soft career bib and bow, then a tiny prop rather than a rigid full-size outfit.
-    soft(def.apron, [0, 0.125, 0.153], [0.073, 0.052, 0.019], [0, 0, 0], false);
+    soft(def.apron, [0, 0.125, 0.153], [0.092, 0.066, 0.02], [0, 0, 0], false);
     [-1, 1].forEach((s) => {
-      soft(trim, [s * 0.021, 0.218, 0.148], [0.026, 0.017, 0.015], [0, 0, s * 0.35], false);
+      soft(trim, [s * 0.021, 0.218, 0.148], [0.033, 0.022, 0.019], [0, 0, s * 0.35], false);
     });
     soft(trim, [0, 0.218, 0.16], [0.014, 0.014, 0.013], [0, 0, 0], false);
     addPart(g, GEO.small, trim, [0, 0.133, 0.174], [0.007, 0.007, 0.004], [0, 0, 0], { shadow: false });
 
     // Plush-sized versions of each tiny job accessory.
     if (def.hat === 'toque') {
-      soft(def.hatColor, [0, 0.438, 0.025], [0.073, 0.039, 0.066]);
-      soft(def.hatColor, [0, 0.452, 0.025], [0.047, 0.034, 0.047]);
-      soft(trim, [0, 0.413, 0.03], [0.078, 0.012, 0.069], [0, 0, 0], false);
+      soft(def.hatColor, [0, 0.438, 0.025], [0.095, 0.05, 0.086]);
+      soft(def.hatColor, [0, 0.452, 0.025], [0.061, 0.044, 0.061]);
+      soft(trim, [0, 0.413, 0.03], [0.1, 0.015, 0.09], [0, 0, 0], false);
     } else if (def.hat === 'baker') {
-      [-1, 0, 1].forEach((s) => soft(def.hatColor, [s * 0.039, 0.439 + (s === 0 ? 0.012 : 0), 0.022], [0.045, 0.039, 0.05]));
+      [-1, 0, 1].forEach((s) => soft(def.hatColor, [s * 0.039, 0.439 + (s === 0 ? 0.012 : 0), 0.022], [0.058, 0.05, 0.065]));
     } else if (def.hat === 'cap' || def.hat === 'visor') {
-      soft(def.hatColor, [0, 0.432, 0.019], [0.085, 0.031, 0.073]);
-      soft(def.hatColor, [0, 0.422, 0.071], [0.089, 0.012, 0.04], [0.08, 0, 0], false);
-      soft(trim, [0, 0.417, 0.021], [0.08, 0.008, 0.063], [0, 0, 0], false);
+      soft(def.hatColor, [0, 0.432, 0.019], [0.11, 0.04, 0.095]);
+      soft(def.hatColor, [0, 0.422, 0.071], [0.115, 0.015, 0.052], [0.08, 0, 0], false);
+      soft(trim, [0, 0.417, 0.021], [0.104, 0.01, 0.082], [0, 0, 0], false);
     } else if (def.hat === 'pillbox') {
-      soft(def.hatColor, [0, 0.437, 0.025], [0.075, 0.029, 0.066]);
-      soft('#f4b23c', [0, 0.418, 0.045], [0.069, 0.008, 0.009], [0, 0, 0], false);
+      soft(def.hatColor, [0, 0.437, 0.025], [0.098, 0.038, 0.086]);
+      soft('#f4b23c', [0, 0.418, 0.045], [0.09, 0.01, 0.012], [0, 0, 0], false);
     }
 
     const prop = new THREE.Group();
-    prop.position.set(0.11, 0.14, 0.105);
-    prop.scale.setScalar(0.68);
+    prop.position.set(0.13, 0.15, 0.11);
+    prop.scale.setScalar(0.92);
     g.add(prop);
     buildProp(prop, def);
 
@@ -1227,6 +1264,15 @@
       [-0.05, 0, 0.05].forEach((r, i) => {
         P(GEO.box, i === 1 ? '#f4b23c' : '#fffdf5', [0.13, 0.035, 0.045], [0.052, 0.072, 0.004], [0.15, r, 0.05], { shadow: false, mat: { roughness: 0.7 } });
       });
+    } else if (def.prop === 'cup') {
+      P(GEO.cyl, '#fffaf0', [0.125, 0.04, 0.05], [0.045, 0.055, 0.045], [0, 0, 0], { mat: { roughness: 0.6 } });
+      P(GEO.cyl, '#6b4226', [0.125, 0.068, 0.05], [0.038, 0.008, 0.038], [0, 0, 0], { mat: { roughness: 0.5 } });
+      P(GEO.box, '#fffaf0', [0.178, 0.04, 0.05], [0.012, 0.03, 0.012], [0, 0, 0], { shadow: false, mat: { roughness: 0.6 } });
+      P(GEO.cyl, '#2f7d6c', [0.125, 0.012, 0.05], [0.05, 0.01, 0.05], [0, 0, 0], { mat: { roughness: 0.6 } });
+    } else if (def.prop === 'emblem') {
+      P(GEO.cyl, '#f4b23c', [0.125, 0.04, 0.05], [0.055, 0.012, 0.055], [0, 0, 0.1], { mat: { roughness: 0.3, metalness: 0.7 } });
+      P(GEO.small, '#c23a2b', [0.125, 0.048, 0.05], [0.02, 0.02, 0.008], [0, 0, 0], { shadow: false, mat: { roughness: 0.5 } });
+      P(GEO.box, '#fff3cf', [0.125, 0.075, 0.05], [0.014, 0.028, 0.006], [0, 0, 0], { shadow: false, mat: { roughness: 0.5 } });
     }
   }
 
@@ -1246,8 +1292,10 @@
   function layoutDolls() {
     clearDolls();
     const rnd = mulberry32((Date.now() ^ 0x5f3759df) >>> 0);
+    const goldenIn = rnd() < 0.35;
     const order = [
       'chef', 'baker', 'pastry', 'hotelier', 'crewMint', 'crewWine', 'bartender', 'dealer',
+      'barista', goldenIn ? 'golden' : 'chef',
       'baker', 'crewMint', 'hotelier', 'pastry', 'dealer', 'chef',
     ];
     const spots = [
@@ -1255,6 +1303,7 @@
       ...[-0.74, -0.37, 0, 0.37, 0.74].map((x) => ({ x, z: -0.40 })),
       ...[-0.58, -0.18, 0.22, 0.62].map((x) => ({ x, z: 0.11 })),
       ...[-0.55, -0.18, 0.18, 0.55].map((x, i) => ({ x, z: -0.15 + (i % 2 ? 0.025 : -0.025), lift: 0.14 + (i % 2) * 0.025 })),
+      ...[-0.2, 0.3].map((x) => ({ x, z: 0.38 })),
     ];
     const poseAngles = {
       sit: [0.12, 0, 0.04], flopLeft: [0.08, 0, 0.98], flopRight: [0.06, 0, -0.92],
@@ -1343,11 +1392,18 @@
   function updateGuide() {
     const aim=state.phase==='idle' && state.roundActive && !anyScreenOpen();
     crane.guide.visible=aim;
+    crane.shadowDisc.visible=aim;
+    crane.dropLine.visible=aim;
     if(!aim)return;
     crane.guide.position.set(crane.x,CFG.floorY+.018,crane.z);
     crane.guideDots.forEach((dot,i)=>{
       dot.position.y=(crane.hubY-CFG.floorY-.28)*(i+1)/(crane.guideDots.length+1);
     });
+    const pulse = 1 + 0.07 * Math.sin(performance.now() * 0.005);
+    crane.guideRing.scale.setScalar(pulse);
+    crane.shadowDisc.position.set(crane.x, CFG.floorY + 0.012, crane.z);
+    crane.dropLine.position.set(crane.x, CFG.floorY + 0.02, crane.z);
+    crane.dropLine.scale.y = Math.max(0.05, crane.hubY - CFG.floorY - 0.02);
   }
 
   function setPhase(p) {
@@ -1389,6 +1445,7 @@
     state.attempts -= 1;
     state.timerOn = false;
     state.slipped = false;
+    state.edgeRolled = false;
     state.grab = null;
     state.lastResult = null;
     updateHUD();
@@ -1419,14 +1476,15 @@
       const c = dollCenter(d);
       const dist = Math.hypot(c.x - cx, c.z - cz);
       if (dist > CFG.edgeDist) return;
-      const score = dist + d.tilt * 0.045 + (1 - d.exposure) * 0.02;
+      const score = dist + d.tilt * 0.045 + (1 - d.exposure) * 0.01;
       if (!best || score < best.score) best = { doll: d, dist, score };
     });
     if (!best) return { type: 'empty' };
 
-    const firm = CFG.firmDist + (1 - best.doll.exposure) * 0.022 - best.doll.tilt * 0.01;
+    const firm = CFG.firmDist + (1 - best.doll.exposure) * 0.012 - best.doll.tilt * 0.008 + (best.doll.easy ? 0.035 : 0);
     if (best.dist <= firm) return { type: 'grab', doll: best.doll, dist: best.dist };
-    return { type: 'edge', doll: best.doll, dist: best.dist };
+    const hold = clamp(0.9 - ((best.dist - firm) / Math.max(0.01, CFG.edgeDist - firm)) * 0.6, 0.3, 0.9);
+    return { type: 'edge', doll: best.doll, dist: best.dist, hold };
   }
 
   function attachDoll(d) {
@@ -1540,8 +1598,14 @@
         state.phaseT += dt;
         const t = clamp(state.phaseT / TIMING.lift, 0, 1);
         crane.hubY = lerp(CFG.clawLow, CFG.clawHome, easeInOut(t));
-        if (state.carrying && state.grab && state.grab.type === 'edge' && t > 0.42 && !state.slipped) {
-          slipDoll();
+        if (state.carrying && state.grab && state.grab.type === 'edge' && t > 0.42 && !state.slipped && !state.edgeRolled) {
+          state.edgeRolled = true;
+          if (Math.random() < (state.grab.hold ?? 0.5)) {
+            state.grab.type = 'grab';
+            toast('흔들렸지만 꽉 잡았어요!');
+          } else {
+            slipDoll();
+          }
         }
         if (t >= 1) {
           if (state.carrying) {
@@ -1622,6 +1686,19 @@
     } else {
       setPhase('idle');
     }
+  }
+
+  // 키보드 탭 한 번에도 집게가 조금씩 움직이도록 (누르고 있으면 연속 이동)
+  function stepCrane(ix, iz) {
+    const len = Math.hypot(ix, iz);
+    if (!len) return;
+    const rx = Math.cos(cam.az), rz = -Math.sin(cam.az);
+    const fx = -Math.sin(cam.az), fz = -Math.cos(cam.az);
+    const nx = ix / len, nz = iz / len;
+    const step = 0.13;
+    crane.x = clamp(crane.x + (rx * nx + fx * nz) * step, -CFG.playX, CFG.playX);
+    crane.z = clamp(crane.z + (rz * nx + fz * nz) * step, -CFG.playZ, CFG.playZ);
+    startAimTimer();
   }
 
   function updateAim(dt) {
@@ -1713,7 +1790,7 @@
     });
     dom.caught.textContent = state.caught;
     const kinds = DOLLS.filter((d) => collection[d.id]).length;
-    dom.bookCount.textContent = kinds + '/8';
+    dom.bookCount.textContent = kinds + '/' + DOLLS.length;
     dom.bookSum.textContent = kinds;
   }
 
@@ -1826,7 +1903,7 @@
     dom.winTitle.textContent = d.def.name;
     dom.winJob.textContent = d.def.job;
     const kinds = DOLLS.filter((x) => collection[x.id]).length;
-    dom.winNote.textContent = '이번 판 ' + state.caught + '마리 · 도감 ' + kinds + '/8종' +
+    dom.winNote.textContent = '이번 판 ' + state.caught + '마리 · 도감 ' + kinds + '/' + DOLLS.length + '종' +
       (isNew ? ' · 새 인형!' : ' · 이미 있던 인형이에요');
     dom.winNext.textContent = state.attempts > 0 ? '계속 뽑기' : '결과 보기';
     openScreen('winScreen');
@@ -1908,7 +1985,7 @@
     camera.updateProjectionMatrix();
 
     const tan = Math.tan((camera.fov * Math.PI) / 180 / 2);
-    const usable = portrait ? 0.6 : 0.72;
+    const usable = portrait ? 0.6 : 0.78;
     const needH = 3.5;
     const needW = portrait ? 2.72 : 3.0;
     const dH = (needH / 2) / (tan * usable);
@@ -1929,11 +2006,12 @@
       front: { az: 0, zoom: 1, elMul: 1 },
       left: { az: -0.88, zoom: 1, elMul: 1.05 },
       right: { az: 0.88, zoom: 1, elMul: 1.05 },
+      top: { az: 0, zoom: 1, el: 1.12, distMul: 1.35 },
     };
     const p = presets[name] || presets.front;
     cam.tAz = p.az;
-    cam.tEl = cam.baseEl * p.elMul;
-    cam.tDist = cam.baseDist * (cam.zoom?.75:1);
+    cam.tEl = p.el ?? cam.baseEl * p.elMul;
+    cam.tDist = cam.baseDist * (p.distMul || 1) * (cam.zoom ? .75 : 1);
     if (instant) { cam.az = cam.tAz; cam.el = cam.tEl; cam.dist = cam.tDist; cam.shiftX = cam.tShiftX; }
     document.querySelectorAll('.seg [data-view]').forEach((b) => {
       b.setAttribute('aria-pressed', String(b.dataset.view === name));
@@ -1976,8 +2054,10 @@
       let dx = clientX - cx, dy = clientY - cy;
       const len = Math.hypot(dx, dy);
       if (len > max) { dx = (dx / len) * max; dy = (dy / len) * max; }
-      input.stickX = dx / max;
-      input.stickY = dy / max;
+      // 작은 움직임도 크게 반응하도록 감도 곡선 적용
+      const boost = (v) => Math.sign(v) * Math.min(1, Math.abs(v) * 1.5);
+      input.stickX = boost(dx / max);
+      input.stickY = boost(dy / max);
       dom.knob.style.transform = 'translate(calc(-50% + ' + dx.toFixed(1) + 'px), calc(-50% + ' + dy.toFixed(1) + 'px))';
     };
     const endStick = () => {
@@ -2064,7 +2144,13 @@
       if(k==='m'&&!e.repeat){toggleSound();return;}
       if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k)){
         e.preventDefault();
-        if(state.phase==='idle')input.keys.add(k);
+        if(state.phase==='idle' && state.roundActive && !anyScreenOpen()){
+          input.keys.add(k);
+          if(!e.repeat){
+            const v={arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0],arrowup:[0,1],w:[0,1],arrowdown:[0,-1],s:[0,-1]}[k];
+            if(v)stepCrane(v[0],v[1]);
+          }
+        }
       }
     });
     window.addEventListener('keyup', (e) => {
