@@ -69,14 +69,14 @@ async function getRound(roundId: string, playerId: string) {
   return Array.isArray(rows) ? rows[0] ?? null : null;
 }
 
-async function verifyAttempt(body: Record<string, unknown>, now = Date.now()) {
+async function verifyAttempt(body: Record<string, unknown>, now = Date.now(), cumulative = false) {
   const playerId = uuid(body.player);
   const roundId = uuid(body.round_id);
   if (!playerId || !roundId) return {error: 'round'} as const;
   const round = await getRound(roundId, playerId);
-  if (!round || round.used_at) return {error: 'round'} as const;
+  if (!round || (!cumulative && round.used_at)) return {error: 'round'} as const;
   const week = weekInfo(new Date(now));
-  if (round.week_start !== week.start) return {error: 'week'} as const;
+  if (!cumulative && round.week_start !== week.start) return {error: 'week'} as const;
   if (Date.parse(round.expires_at) <= now) return {error: 'expired'} as const;
 
   const sim = simulate(body.trace, Number(round.seed));
@@ -164,11 +164,33 @@ async function submit(body: Record<string, unknown>) {
   };
 }
 
+async function cumulativeBoard() {
+  const rows = await rpc('bt2_cumulative_board', {});
+  return {entries: Array.isArray(rows) ? rows : []};
+}
+
+async function saveCompleted(body: Record<string, unknown>) {
+  const nick = validNickname(body.nickname);
+  if (!nick.valid) return {saved:false, reason:nick.reason, message:messageFor(nick.reason)};
+  const verified = await verifyAttempt(body, Date.now(), true);
+  if ('error' in verified) return {saved:false, reason:verified.error, message:messageFor(verified.error)};
+  const result = await rpc('bt2_record_completed', {
+    p_round_id: verified.roundId,
+    p_player: verified.playerId,
+    p_nickname: nick.nickname,
+    p_score: verified.sim.score,
+    p_floors: verified.sim.floors,
+  });
+  if (!result || typeof result !== 'object') throw new Error('storage');
+  return {...result, message: result.saved ? '이번 판을 누적 기록에 저장했어요.' : messageFor(result.reason)};
+}
+
 Deno.serve(async (request: Request) => {
   if (request.method === 'OPTIONS') return new Response('ok', {headers: CORS_HEADERS});
   try {
     if (request.method === 'GET') {
       const action = new URL(request.url).searchParams.get('action');
+      if (action === 'cumulative') return json(await cumulativeBoard());
       if (action !== 'board') return json({error: '지원하지 않는 요청이에요.'}, 400);
       return json(await board());
     }
@@ -188,6 +210,7 @@ Deno.serve(async (request: Request) => {
       if (!row || typeof row.round_id !== 'string') throw new Error('storage');
       return json({round_id: row.round_id, seed, week: row.week_start});
     }
+    if (body.action === 'record') return json(await saveCompleted(body));
     if (body.action === 'check') return json(await check(body));
     if (body.action === 'score') return json(await submit(body));
     return json({error: '지원하지 않는 요청이에요.'}, 400);

@@ -4,13 +4,13 @@ const API='https://tstjreubarmklckjhelv.supabase.co/functions/v1/block-tower-2-w
 const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdGpyZXViYXJta2xja2poZWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxMzk5NjMsImV4cCI6MjEwOTcxNTk2M30.tm-tMip7NkXPCJ7JZ9D95CkOjTGgtT75UaR9zZ53pKw';
 const STORE='seogwang.arcade.blockTower2.rank.v1';
 const $=id=>document.getElementById(id);
-const panel=$('bt2Rank'),toggle=$('bt2RankBtn'),refreshButton=$('bt2RankRefresh');
+const panel=$('bt2Rank'),toggle=$('bt2RankBtn'),cum=$('bt2CumBtn'),refreshButton=$('bt2RankRefresh');
+const title=$('bt2RankTitle'),record=$('bt2RecordResult'),notice=$('bt2RecordStatus'),note=$('bt2RecordNote'),consent=$('bt2RankConsent');
 const period=$('bt2RankPeriod'),status=$('bt2RankStatus'),list=$('bt2RankList');
 const form=$('bt2RankForm'),nameInput=$('bt2RankNick'),attest=$('bt2RankAttest'),submitButton=$('bt2RankSubmit');
-const playerKey=STORE;
 const scoreFormat=new Intl.NumberFormat('ko-KR');
 const dateFormat=new Intl.DateTimeFormat('ko-KR',{month:'numeric',day:'numeric',timeZone:'Asia/Seoul'});
-let player=null,nickname='',active=null,sequence=0;
+let player=null,nickname='',active=null,sequence=0,boardType='board';
 try{
   const saved=JSON.parse(localStorage.getItem(STORE)||'{}');
   if(typeof saved.player==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(saved.player))player=saved.player.toLowerCase();
@@ -53,35 +53,45 @@ async function request(action,data=null,timeoutMs=6000){
 }
 function showPanel(open){
   panel.hidden=!open;
-  toggle.setAttribute('aria-expanded',String(open));
-  toggle.textContent=open?'주간 랭킹 닫기':'주간 랭킹 보기';
+  toggle.setAttribute('aria-expanded',String(open&&boardType==='board'));
+  cum.setAttribute('aria-expanded',String(open&&boardType==='cumulative'));
 }
-function renderBoard(data){
-  if(!data||!Array.isArray(data.entries)||!/^\d{4}-\d{2}-\d{2}$/.test(data.week||''))throw new Error('순위 응답을 확인할 수 없어요.');
-  const start=Date.parse(data.week+'T00:00:00+09:00'),close=Date.parse(data.closes);
-  if(!Number.isFinite(start)||!Number.isFinite(close))throw new Error('순위 날짜를 확인할 수 없어요.');
-  period.textContent=dateFormat.format(start)+' ~ '+dateFormat.format(close-1)+' · 한국시간 월요일 0시 갱신';
+function renderBoard(data,type){
+  if(!data||!Array.isArray(data.entries))throw new Error('순위 응답을 확인할 수 없어요.');
+  const all=type==='cumulative';
+  if(!all){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(data.week||''))throw new Error('순위 날짜를 확인할 수 없어요.');
+    const start=Date.parse(data.week+'T00:00:00+09:00'),close=Date.parse(data.closes);
+    if(!Number.isFinite(start)||!Number.isFinite(close))throw new Error('순위 날짜를 확인할 수 없어요.');
+    period.textContent=dateFormat.format(start)+' ~ '+dateFormat.format(close-1)+' · 한국시간 월요일 0시 갱신';
+  }else period.textContent='1인 모드에 등록한 모든 판 합계 · 주가 바뀌어도 유지';
   list.replaceChildren();
   data.entries.slice(0,20).forEach((row,index)=>{
-    if(!row||typeof row.nickname!=='string'||!Number.isFinite(Number(row.score)))return;
+    const pointsKey=all?'total':'score';
+    if(!row||typeof row.nickname!=='string'||!Number.isFinite(Number(row[pointsKey])))return;
     const item=document.createElement('li');
     const rank=document.createElement('strong');rank.textContent=(index<3?['🥇','🥈','🥉'][index]+' ':'')+(index+1)+'위';
-    const nick=document.createElement('span');nick.textContent=row.nickname;
-    const points=document.createElement('b');points.textContent=scoreFormat.format(Number(row.score))+'점';
+    const nick=document.createElement('span');nick.textContent=row.nickname+(all?' · '+scoreFormat.format(Number(row.played))+'판':'');
+    const points=document.createElement('b');points.textContent=scoreFormat.format(Number(row[pointsKey]))+'점';
     item.append(rank,nick,points);list.append(item);
   });
-  status.textContent=list.children.length?'이번 주 상위 20위':'아직 이번 주에 등록된 기록이 없어요.';
+  status.textContent=list.children.length?(all?'누적 상위 20위':'이번 주 상위 20위'):'아직 등록된 기록이 없어요.';
 }
 async function refresh(){
-  const seq=++sequence;
-  status.textContent='주간 순위를 불러오는 중이에요…';
-  try{const data=await request('board');if(seq===sequence&& !panel.hidden)renderBoard(data);}
-  catch(error){if(seq===sequence&& !panel.hidden)status.textContent=error.message;}
+  const seq=++sequence,type=boardType;
+  status.textContent='순위를 불러오는 중이에요…';
+  try{const data=await request(type);if(seq===sequence&&!panel.hidden)renderBoard(data,type);}
+  catch(error){if(seq===sequence&&!panel.hidden)status.textContent=error.message;}
 }
-function open(){showPanel(true);void refresh();}
-function displayMessage(text){
-  showPanel(true);
-  status.textContent=text;
+function open(type='board'){
+  boardType=type;
+  title.textContent=type==='cumulative'?'60초 블록 탑 2 · 누적 랭킹':'60초 블록 탑 2 · 주간 랭킹';
+  list.setAttribute('aria-label',type==='cumulative'?'누적 상위 20위':'이번 주 상위 20위');
+  period.textContent='';list.replaceChildren();showPanel(true);void refresh();
+}
+function choose(type){
+  if(!panel.hidden&&boardType===type)showPanel(false);
+  else open(type);
 }
 async function begin(){
   if(!player)return null;
@@ -91,54 +101,63 @@ async function begin(){
     return {round_id:round.round_id,seed:Number(round.seed),player};
   }catch{return null;}
 }
-async function finish(round,trace,endMs,outcome){
-  if(!round){displayMessage('이번 판은 순위 서버에 연결되지 않아 기기 기록만 저장됐어요.');return;}
-  showPanel(true);
-  await refresh();
-  status.textContent='이번 점수가 TOP 20에 드는지 확인하는 중이에요…';
-  try{
-    const result=await request('check',{round_id:round.round_id,trace,outcome,end_ms:endMs},8000);
-    if(result.eligible){
-      active={round_id:round.round_id,trace,outcome,end_ms:endMs,player:round.player};
-      nameInput.value=result.nickname||nickname||'';
-      attest.checked=false;
-      form.hidden=false;
-      status.textContent=scoreFormat.format(result.score)+'점 · 현재 '+result.rank+'위 후보예요. 실명·학번이 아닌 별명과 확인란을 확인해 등록하세요.';
-      nameInput.focus({preventScroll:true});
-    }else{
-      form.hidden=true;
-      status.textContent=result.message||'이번 점수는 주간 순위에 등록되지 않았어요.';
-    }
-  }catch(error){form.hidden=true;status.textContent=error.message+' 기기 최고 기록은 유지돼요.';}
-  panel.scrollIntoView({block:'nearest',behavior:'smooth'});
+function clear(){
+  active=null;record.hidden=true;form.hidden=false;notice.textContent='';submitButton.disabled=false;
+}
+function finish(current){
+  active=current;
+  record.hidden=false;form.hidden=false;
+  submitButton.disabled=false;
+  nameInput.value=nickname||'';
+  attest.checked=false;
+  consent.hidden=!current.round;
+  attest.required=!!current.round;
+  note.textContent=current.round
+    ? '점수와 상관없이 이번 판이 누적돼요. 주간 순위에는 최고 기록만 반영돼요.'
+    : current.players===2?'2인 모드는 이 기기에만 저장돼요.':'이번 판은 서버 연결 없이 시작되어 이 기기에만 저장할 수 있어요.';
+  notice.textContent='';
+  record.scrollIntoView({block:'nearest',behavior:'auto'});
 }
 form.addEventListener('submit',async event=>{
   event.preventDefault();
   if(!active||submitButton.disabled)return;
-  if(!attest.checked){status.textContent='실명·학번이 아닌 별명을 사용했는지 확인해 주세요.';attest.focus();return;}
   const checked=validNickname(nameInput.value);
-  if(!checked.ok){status.textContent=checked.message;nameInput.focus();return;}
+  if(!checked.ok){notice.textContent=checked.message;nameInput.focus();return;}
   const current=active;
-  submitButton.disabled=true;
-  status.textContent='기록을 확인하고 있어요…';
+  if(current.round&&!attest.checked){
+    notice.textContent='공개 기록에 사용할 별명인지 확인해 주세요.';attest.focus();return;
+  }
+  nickname=checked.value;
+  const stored=current.saveLocalRecord(nickname);
+  saveLocal();
+  if(!current.round){
+    form.hidden=true;active=null;
+    notice.textContent=stored?'별명으로 이 기기에 저장했어요.':'별명을 붙였어요. 저장 공간을 사용할 수 없어 이 창에서만 유지돼요.';
+    return;
+  }
+  const start=$('bt2Start');
+  submitButton.disabled=true;start.disabled=true;
+  notice.textContent='누적 기록에 저장하는 중이에요…';
   try{
-    const saved=await request('score',{...current,nickname:checked.value},8000);
+    const saved=await request('record',{round_id:current.round.round_id,trace:current.trace,outcome:current.outcome,end_ms:current.endMs,nickname},10000);
     if(saved.saved){
-      active=null;nickname=checked.value;saveLocal();form.hidden=true;
-      await refresh();
-      status.textContent=saved.message||'이번 주 주간 순위판에 기록을 올렸어요.';
+      active=null;form.hidden=true;
+      notice.textContent='공개 누적 '+scoreFormat.format(saved.played)+'판 · '+scoreFormat.format(saved.total)+'점 저장 완료'+(saved.weekly_saved?' · 주간 기록 갱신!':'');
+      if(!panel.hidden)void refresh();
     }else{
-      if(['used','expired','week','personal','rank'].includes(saved.reason)){active=null;form.hidden=true;}
-      status.textContent=saved.message||'기록을 등록하지 못했어요.';
+      const permanent=['used','expired','week','round','score'].includes(saved.reason);
+      if(permanent){active=null;form.hidden=true;}
+      notice.textContent=(saved.message||'공개 기록을 등록하지 못했어요.')+(stored?' 이 기기 기록은 저장했어요.':'');
     }
-  }catch(error){status.textContent=error.message;}
-  finally{submitButton.disabled=false;}
+  }catch(error){notice.textContent=(stored?'이 기기에는 저장했어요. ':'')+error.message+' 다시 저장을 눌러 보세요.';}
+  finally{submitButton.disabled=false;start.disabled=false;}
 });
 refreshButton.addEventListener('click',()=>void refresh());
-toggle.addEventListener('click',()=>panel.hidden?open():showPanel(false));
+toggle.addEventListener('click',()=>choose('board'));
+cum.addEventListener('click',()=>choose('cumulative'));
 if(new URLSearchParams(location.search).get('weekly')==='1'){
   open();
   requestAnimationFrame(()=>panel.scrollIntoView({block:'start'}));
 }
-window.BT2WeeklyRank={begin,finish,open,toggle:()=>panel.hidden?open():showPanel(false),note:displayMessage};
+window.BT2WeeklyRank={begin,finish,clear,open};
 })();

@@ -16,7 +16,10 @@ function add(current,round){
  const key=round.players===2?'duo':'solo', mode=current[key];
  return {...current,[key]:{count:mode.count+1,total:mode.total+round.score,best:Math.max(mode.best,round.score)},recent:[round,...current.recent].slice(0,LIMIT)};
 }
-const exports={KEY,read,add,blank};
+function nameRound(history,run,nickname){
+ return {...history,recent:history.recent.map(row=>row.run===run?{...row,nickname}:row)};
+}
+const exports={KEY,read,add,blank,nameRound};
 if(typeof module!=='undefined'&&module.exports)module.exports=exports;
 else window.BT2Records=exports;
 })();
