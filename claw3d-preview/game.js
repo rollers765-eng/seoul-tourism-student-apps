@@ -34,11 +34,11 @@
     playZ: 0.60,
     chute: { x: -0.74, z: 0.44, r: 0.23 },
     clawHome: 2.04,
-    clawLow: 1.46,          // 빈 집게가 내려가는 한계(발톱 끝이 바닥에 닿기 직전)
-    clawReach: 0.46,        // 허브 중심에서 닫힌 발톱 끝까지의 아래 방향 길이
+    clawLow: 1.46,          // 빈 집게가 내려가는 한계(physics MACHINE.claw.lowY 와 같은 값)
+    clawReach: 0.47,        // 허브 중심에서 닫힌 발톱 끝까지의 아래 방향 길이 (physics MACHINE.claw 와 같은 값)
     wheelSpeed: 0.8,
     dollScale: 0.82,
-    dollCount: 9,
+    dollCount: 13,
     gap: 0.05,              // 인형끼리 최소 간격 — 서로 닿지 않고 또렷하게 보이도록
     store: {
       collection: 'sgclaw3d.v1.collection',
@@ -49,29 +49,29 @@
       gravity: -9.82,
       timeStep: 1 / 60,
       maxStepsPerFrame: 3,
-      dollCount: 9,          // 인형 수 (9 기본, 12~14 중복 허용)
+      dollCount: 13,          // 인형 수 (9 기본, 12~14 중복 허용)
       dollDensity: 28,       // 인형 밀도 (가벼울수록 잘 밀림)
       dollFriction: 1.2,     // 인형 마찰
       dollRestitution: 0.02, // 인형 튕김 (거의 0)
       dollLinearDamping: 0.05,
       dollAngularDamping: 0.32,
       floorFriction: 0.85,
-      fingerFriction: 1.15,  // 발톱 마찰
-      clawForce: 1.2,        // 집게 힘 — 발톱 모터 최대 토크(N·m)
-      clawForceLeft: 0.75,   // 다 올라간 뒤 남는 힘 비율
+      fingerFriction: 1.4,   // 발톱 마찰
+      clawForce: 1.6,        // 집게 힘 — 발톱 모터 최대 토크(N·m)
+      clawForceLeft: 0.95,   // 다 올라간 뒤 남는 힘 비율
       motorStiffness: 80,
       motorDamping: 2.2,
       clawCloseSpeed: 2.4,   // 닫는 속도(rad/s)
       clawOpenSpeed: 3.6,
-      closeAngle: 0.29,      // 다 닫힌 발톱 각
-      openAngle: 0.52,       // 최대 열린 발톱 각
+      closeAngle: 0.09,      // 다 닫힌 발톱 각(고리가 안쪽까지 말림)
+      openAngle: 0.46,       // 최대 열린 발톱 각
       cableDamping: 2.2,     // 케이블 흔들림 감쇠
       carriageAccel: 3.4,    // 캐리지 가속
       carriageSpeed: 0.80,
       descendSpeed: 0.55,
       liftSpeed: 0.62,       // 올리는 속도
       topJerk: 0.35,         // 맨 위 정지 충격
-      guardHeight: 0.07,     // 배출구 아크릴 가림막 높이
+      guardHeight: 0.20,     // 배출구 아크릴 가림막 높이 (인형 한 층은 넘어오지 못한다)
       settleSeconds: 3.0,    // 정착 시간
     },
   };
@@ -892,6 +892,47 @@
     tunnel.position.set(CFG.chute.x, 0.86, CFG.chute.z);
     machine.add(tunnel);
 
+    // 배출구를 둘러싼 투명 아크릴 가림막 — 인형이 수북해도 이 높이를 넘어온 것만 배출구로 떨어진다.
+    // (높이는 물리 콜라이더 CFG.physics.guardHeight 와 정확히 같다)
+    {
+      const gh = CFG.physics.guardHeight;
+      const side = 0.5, thick = 0.026, half = side / 2;
+      const acrylic = new THREE.MeshStandardMaterial({
+        color: 0xe4f2fb, roughness: 0.04, metalness: 0.02, transparent: true, opacity: 0.26,
+        side: THREE.DoubleSide, depthWrite: false,
+      });
+      const paneY = 0.982 + gh / 2;
+      // 4면 유리 (구멍 한쪽은 열어 두지 않는다 — 위에서만 들어온다)
+      [[0, half, side, thick], [0, -half, side, thick], [half, 0, thick, side], [-half, 0, thick, side]].forEach((w, k) => {
+        const pane = new THREE.Mesh(new THREE.BoxGeometry(w[2], gh, w[3]), acrylic);
+        pane.position.set(CFG.chute.x + w[0], paneY, CFG.chute.z + w[1]);
+        pane.renderOrder = 2;
+        machine.add(pane);
+      });
+      // 금색 모서리 기둥 + 위 테두리 — 유리 칸막이의 윤곽을 또렷하게
+      const railMat = mat(gold, { roughness: 0.32, metalness: 0.65 });
+      [[half, half], [half, -half], [-half, half], [-half, -half]].forEach((c) => {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.034, gh, 0.034), railMat);
+        post.position.set(CFG.chute.x + c[0], 0.982 + gh / 2, CFG.chute.z + c[1]);
+        post.castShadow = true;
+        machine.add(post);
+      });
+      [[0, half], [0, -half], [half, 0], [-half, 0]].forEach((c) => {
+        const horiz = c[0] === 0;
+        const top = new THREE.Mesh(new THREE.BoxGeometry(horiz ? side : 0.03, 0.022, horiz ? 0.03 : side), railMat);
+        top.position.set(CFG.chute.x + c[0], 0.982 + gh, CFG.chute.z + c[1]);
+        top.castShadow = true;
+        machine.add(top);
+      });
+      // 바닥 테두리도 같은 높이의 안쪽 선으로 마감
+      [[0, half], [0, -half], [half, 0], [-half, 0]].forEach((c) => {
+        const horiz = c[0] === 0;
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(horiz ? side : 0.03, 0.016, horiz ? 0.03 : side), railMat);
+        foot.position.set(CFG.chute.x + c[0], 0.994, CFG.chute.z + c[1]);
+        machine.add(foot);
+      });
+    }
+
     // 유리
     // 유리 — 한 겹으로만 그리고(양면 렌더 제거) 깊이 쓰기를 꺼서
     // 인형과 겹칠 때 면끼리 깜빡이거나 깨져 보이지 않게 한다.
@@ -1073,6 +1114,24 @@
     machine.add(clawFill);
   }
 
+  // 집게 발톱 형상 — claw3d/physics.js 의 MACHINE.claw 와 같은 값을 쓴다.
+  // (물리가 없을 때만 쓰는 대비값. 보이는 메쉬와 콤라이더가 1:1 로 겹친다)
+  const CLAW_RIG_FALLBACK = {
+    pivot: { r: 0.105, y: -0.030 },
+    arm: [
+      { a: [0.000, 0.000], b: [0.017, -0.065], r: 0.024 },
+      { a: [0.017, -0.065], b: [0.023, -0.135], r: 0.023 },
+      { a: [0.023, -0.135], b: [0.007, -0.190], r: 0.022 },
+      { a: [0.007, -0.190], b: [-0.015, -0.228], r: 0.021 },
+      { a: [-0.015, -0.228], b: [-0.030, -0.242], r: 0.019 },
+      { a: [-0.030, -0.242], b: [-0.043, -0.228], r: 0.017 },
+    ],
+  };
+  function clawRig() {
+    const m = window.ClawPhysics && window.ClawPhysics.MACHINE;
+    return (m && m.claw && m.claw.arm) ? m.claw : CLAW_RIG_FALLBACK;
+  }
+
   function buildCrane() {
     crane = {
       x: 0, z: 0, hubY: CFG.clawHome, open: 0, openTarget: 0,
@@ -1116,20 +1175,26 @@
 
     // 집게 몸통 — 참고 이미지 스타일: 분홍·마젠타 돔 캡 + 금색 밴드
     const hub = new THREE.Group();
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.108, 22, 12, 0, TAU, 0, Math.PI / 2), mat('#e83e8c', { roughness: 0.32, metalness: 0.1 }));
+    // 참고 사진처럼 몸통은 작은 모터 하우징, 아래는 발톱이 달리는 넓은 금색 마운트 링
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.084, 22, 12, 0, TAU, 0, Math.PI / 2), mat('#e83e8c', { roughness: 0.3, metalness: 0.15 }));
     dome.position.y = 0.028;
     dome.castShadow = true;
     hub.add(dome);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.108, 0.116, 0.055, 20), mat(gold, { roughness: 0.3, metalness: 0.7 }));
-    band.position.y = 0.0;
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.092, 0.05, 20), mat('#d8527f', { roughness: 0.35, metalness: 0.2 }));
+    collar.position.y = 0.004;
+    collar.castShadow = true;
+    hub.add(collar);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.094, 0.118, 0.036, 22), mat(gold, { roughness: 0.26, metalness: 0.8 }));
+    band.position.y = -0.026;
     band.castShadow = true;
     hub.add(band);
-    const bandRim = new THREE.Mesh(new THREE.TorusGeometry(0.114, 0.011, 8, 22), mat(gold, { roughness: 0.3, metalness: 0.7 }));
+    const bandRim = new THREE.Mesh(new THREE.TorusGeometry(0.116, 0.009, 8, 24), mat(gold, { roughness: 0.26, metalness: 0.8 }));
     bandRim.rotation.x = Math.PI / 2;
-    bandRim.position.y = -0.027;
+    bandRim.position.y = -0.043;
     hub.add(bandRim);
-    const hubCore = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.05, 14), mat('#8a6f7d', { roughness: 0.4, metalness: 0.5 }));
-    hubCore.position.y = -0.05;
+    // 마운트 링 아래에서 발톱 관절이 나온다
+    const hubCore = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.062, 0.03, 16), mat('#6f5b66', { roughness: 0.45, metalness: 0.6 }));
+    hubCore.position.y = -0.048;
     hub.add(hubCore);
     hub.scale.setScalar(1.72);
     hub.position.set(0, CFG.clawHome, 0);
@@ -1194,40 +1259,53 @@
     machine.add(depthLine);
     crane.depthLine = depthLine;
 
-    // 손가락 3개 — 참고 이미지 스타일: 가늘고 마디 있는 핑크빛 다리, 끝이 살짝 안쪽으로 굽음
-    // (닿는 길이·개폐 회전 구조는 기존과 동일해 잡기 판정은 그대로)
-    const pink = '#f27fb8';
-    const pinkDeep = '#e85d9e';
-    const segGeo = new THREE.CylinderGeometry(0.011, 0.009, 0.15, 8);
-    const seg2Geo = new THREE.CylinderGeometry(0.009, 0.007, 0.13, 8);
+    // 손가락 3개 — 실제 아케이드 집게처럼 허브 아래 둘레의 관절에서 시작해
+    // 바깥으로 벌어졌다가 무릎에서 안쪽으로 꺾이고, 끝은 안쪽으로 말리는 갈고리(고리).
+    // 형상 값은 physics.js 의 MACHINE.claw 와 같은 것을 그대로 읽어 쓴다(물리 콜라이더와 1:1).
+    const rig = clawRig();
+    const pv = rig.pivot || { r: 0.078, y: -0.038 };
+    const pinkMatBody = mat('#f0679f', { roughness: 0.22, metalness: 0.55 });
+    const pinkMatDeep = mat('#e0489a', { roughness: 0.3, metalness: 0.5 });
+    const goldMatJoint = mat(gold, { roughness: 0.26, metalness: 0.85 });
+    const rubberMat = mat('#3a3038', { roughness: 0.85, metalness: 0.05 });
+    const upVec = new THREE.Vector3(0, 1, 0);
+    const goldJoints = new Set([1, 3]);          // 팔꿈치·손목 관절만 금색
+    const nodeMats = (si, atEnd) => {
+      if (si === 0 && !atEnd) return goldMatJoint;              // 어깨 관절
+      if (atEnd && si === rig.arm.length - 1) return rubberMat; // 고리 끝 고무 팁
+      if (atEnd && goldJoints.has(si)) return goldMatJoint;
+      return pinkMatBody;                                       // 나머지는 막대와 같은 색(마디가 안 보이게)
+    };
     for (let i = 0; i < 3; i++) {
+      const yaw = (i / 3) * TAU;
       const pivot = new THREE.Group();
-      pivot.rotation.y = (i / 3) * TAU;
+      pivot.rotation.y = yaw;
+      // 관절 자리는 허브 아래 둘레에 120° 간격으로 — 허브 로컬 좌표에서 yaw 만큼 돌린 위치
+      pivot.position.set(pv.r * Math.cos(yaw), pv.y, -pv.r * Math.sin(yaw));
       const arm = new THREE.Group();
-      const upper = new THREE.Mesh(segGeo, mat(pink, { roughness: 0.35, metalness: 0.15 }));
-      upper.position.set(0.028, -0.085, 0);
-      upper.rotation.z = 0.1;
-      upper.castShadow = true;
-      arm.add(upper);
-      const knee = new THREE.Mesh(GEO.sphere, mat(pinkDeep, { roughness: 0.35, metalness: 0.2 }));
-      knee.scale.setScalar(0.017);
-      knee.position.set(0.036, -0.158, 0);
-      arm.add(knee);
-      const lower = new THREE.Mesh(seg2Geo, mat(pink, { roughness: 0.35, metalness: 0.15 }));
-      lower.position.set(0.016, -0.215, 0);
-      // 기울기 부호 수정: +0.48이면 아래쪽 원통이 무릎(0.036,-0.158)과 끝부분(-0.004,-0.272)
-      // 모두에서 0.05씩 어긋나 열린 상태에서 다리가 떠 보인다. -0.34면 양쪽 끝이 관절 공 안에 들어간다.
-      lower.rotation.z = -0.34;
-      lower.castShadow = true;
-      arm.add(lower);
-      const tip = new THREE.Mesh(GEO.sphere, mat(pinkDeep, { roughness: 0.35, metalness: 0.2 }));
-      tip.scale.setScalar(0.013);
-      tip.position.set(-0.004, -0.272, 0);
-      arm.add(tip);
-      const joint = new THREE.Mesh(GEO.sphere, mat(gold, { roughness: 0.35, metalness: 0.6 }));
-      joint.scale.setScalar(0.02);
-      joint.position.set(0.028, -0.015, 0);
-      arm.add(joint);
+      rig.arm.forEach((seg, si) => {
+        const a = new THREE.Vector3(seg.a[0], seg.a[1], 0);
+        const b = new THREE.Vector3(seg.b[0], seg.b[1], 0);
+        const dir = b.clone().sub(a);
+        const len = dir.length();
+        // 캡슐의 원기둥 부분
+        const rod = new THREE.Mesh(
+          new THREE.CylinderGeometry(seg.r, seg.r, len, 12, 1, false),
+          pinkMatBody
+        );
+        rod.position.copy(a).add(b).multiplyScalar(0.5);
+        rod.quaternion.setFromUnitVectors(upVec, dir.clone().normalize());
+        rod.castShadow = true;
+        arm.add(rod);
+        // 캡슐의 양끝 반구 — 물리 캡슐과 똑같은 구
+        [[a, false], [b, true]].forEach(([p, atEnd]) => {
+          const knob = new THREE.Mesh(GEO.sphere, nodeMats(si, atEnd));
+          knob.scale.setScalar(seg.r);
+          knob.position.copy(p);
+          knob.castShadow = true;
+          arm.add(knob);
+        });
+      });
       pivot.add(arm);
       pivot.userData.arm = arm;
       hub.add(pivot);
@@ -1525,7 +1603,7 @@
      12. 집게 조작 · 시도
      ════════════════════════════════════════════ */
   const input = { keys: new Set(), stickActive: false, stickX: 0, stickY: 0, pointerId: null };
-  const clawState = { x: 0, z: 0, y: CFG.clawHome, tx: 0, tz: 0, angle: CFG.physics.openAngle };
+  const clawState = { x: CFG.chute.x, z: CFG.chute.z, y: CFG.clawHome, tx: CFG.chute.x, tz: CFG.chute.z, angle: CFG.physics.openAngle };
 
   function updateGuide() {
     const aim = state.phase === 'idle' && state.roundActive && !anyScreenOpen();
@@ -1612,7 +1690,12 @@
     state.lastResult = null;
     state.stallT = 0;
     state.lastHubY = clawState.y;
-    state.descendTo = PH().lowY;
+    // 배출구 위에서 내리면 투명 가림막을 뚫지 않도록 가림막 위까지만 내려간다
+    const guardTop = CFG.floorY + CFG.physics.guardHeight;
+    const overGuard = Math.abs(clawState.tx - CFG.chute.x) < 0.30 && Math.abs(clawState.tz - CFG.chute.z) < 0.30;
+    state.descendTo = overGuard
+      ? Math.max(PH().lowY, guardTop + CFG.clawReach + 0.05)
+      : PH().lowY;
     updateHUD();
     Sound.resume();
     Sound.init();
@@ -1753,7 +1836,7 @@
       case 'release': {
         state.phaseT += dt;
         if (state.phaseT > 1.0) {
-          phys.setCarriageTarget(0, 0);
+          phys.setCarriageTarget(CFG.chute.x, CFG.chute.z);
           phys.setWinchTarget(M.homeY);
           setPhase('home');
         }
@@ -1814,6 +1897,9 @@
     });
     const now = performance.now();
     st.events.slipped.forEach((id) => {
+      // 배출구로 들어간 인형과, 배출구 위에서 일부러 놓는 순간의 낙하는 '놓침'이 아니다
+      if (st.events.caught.includes(id)) return;
+      if (state.phase === 'release' || state.phase === 'celebrate' || state.phase === 'home') return;
       if (now - lastSlipToast < 900) return;
       lastSlipToast = now;
       state.slipped = true;
@@ -1840,8 +1926,13 @@
     });
   }
 
-  function dollCenter(d) {
-    return { x: d.group.position.x, z: d.group.position.z };
+  // 인형에서 집게가 노려야 하는 자리 — 몸통과 머리 사이(허리).
+  // 몸통 원점은 누워 있는 인형에서 발끝 쪽이라, 조준·안내는 이 자리를 쓴다.
+  const WAIST_LOCAL = 0.19;   // 스케일 전 몸통(0.148)과 머리(0.325) 사이
+  function dollCenter(d, y) {
+    if (!d || !d.group) return { x: 0, z: 0 };
+    const v = new THREE.Vector3(0, WAIST_LOCAL, 0).multiplyScalar(CFG.dollScale).applyQuaternion(d.group.quaternion);
+    return { x: d.group.position.x + v.x, y: d.group.position.y + v.y, z: d.group.position.z + v.z };
   }
 
 
@@ -1998,7 +2089,7 @@
     if (state.attempts <= 0) {
       endRound();
     } else {
-      phys.setCarriageTarget(0, 0);
+      phys.setCarriageTarget(CFG.chute.x, CFG.chute.z);
       phys.setWinchTarget(PH().homeY);
       phys.setClawTarget(CFG.physics.openAngle);
       setPhase('home');
@@ -2031,8 +2122,8 @@
     state.holdT = 0;
     state.stallT = 0;
     dolls.forEach((d) => { d.missed = false; });
-    clawState.tx = 0; clawState.tz = 0;
-    phys.setCarriageTarget(0, 0);
+    clawState.tx = CFG.chute.x; clawState.tz = CFG.chute.z;
+    phys.setCarriageTarget(CFG.chute.x, CFG.chute.z);
     phys.setWinchTarget(PH().homeY);
     phys.setClawTarget(CFG.physics.openAngle);
     phys.setClawPower(CFG.physics.clawForceLeft);
@@ -2517,14 +2608,14 @@
       ['clawForceLeft', '올린 뒤 힘 비율', 0.2, 1, 0.05, false],
       ['fingerFriction', '발톱 마찰', 0.2, 2, 0.05, false],
       ['dollFriction', '인형 마찰', 0.2, 2, 0.05, false],
-      ['closeAngle', '닫힌 각', 0.05, 0.6, 0.01, false],
+      ['closeAngle', '닫힌 각', -0.2, 0.6, 0.01, false],
       ['openAngle', '열린 각', 0.3, 1.0, 0.01, false],
       ['topJerk', '맨 위 정지 충격', 0, 1.5, 0.05, false],
       ['cableDamping', '케이블 감쇠', 0.2, 6, 0.1, false],
       ['descendSpeed', '내리는 속도', 0.2, 1.5, 0.05, false],
       ['liftSpeed', '올리는 속도', 0.2, 1.5, 0.05, false],
       ['dollCount', '인형 수(새 판)', 1, 14, 1, true],
-      ['guardHeight', '가림막 높이(새 판)', 0, 0.2, 0.01, true],
+      ['guardHeight', '가림막 높이(새 판)', 0, 0.24, 0.01, true],
     ];
     const inputs = {};
     rows.forEach(([key, label, min, max, step, restart]) => {
@@ -2646,7 +2737,15 @@
       setSpeed(v) { timeScale = clamp(v, 0.1, 6); },
       snapshot() {
         if (!phys) return [];
-        return phys.readState().dolls.map((d) => ({ id: d.id, x: +d.x.toFixed(4), y: +d.y.toFixed(4), z: +d.z.toFixed(4), caught: d.caught, asleep: d.asleep }));
+        return phys.readState().dolls.map((d) => {
+          const v = new THREE.Vector3(0, WAIST_LOCAL, 0).multiplyScalar(CFG.dollScale)
+            .applyQuaternion(new THREE.Quaternion(d.qx, d.qy, d.qz, d.qw));
+          return {
+            id: d.id, x: +d.x.toFixed(4), y: +d.y.toFixed(4), z: +d.z.toFixed(4),
+            cx: +(d.x + v.x).toFixed(4), cy: +(d.y + v.y).toFixed(4), cz: +(d.z + v.z).toFixed(4),
+            caught: d.caught, asleep: d.asleep,
+          };
+        });
       },
     };
   }
