@@ -22,8 +22,6 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--mint);outline-offse
 h1,p{margin:0}
 .bt2-wrap{width:min(540px,100%);margin:auto;padding:18px clamp(12px,4vw,24px) 40px}
 .bt2-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
-.bt2-renew{flex:0 0 auto;min-height:44px;min-width:64px;padding:8px 12px;border-radius:10px;background:var(--red);color:#fff;font-weight:900;letter-spacing:.02em;box-shadow:0 3px 0 #a92c30;touch-action:none}
-.bt2-renew:active{transform:translateY(2px);box-shadow:0 1px 0 #a92c30}
 .bt2-title{flex:1;min-width:0;text-align:center;font-size:clamp(20px,5.5vw,30px);line-height:1.15;color:var(--gold);text-shadow:2px 2px 0 #a52773;letter-spacing:-.02em}
 .bt2-back{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 10px;border-radius:8px;background:#33253d;color:var(--ink);border:1px solid var(--line);text-decoration:none;font-weight:700;font-size:13px;white-space:nowrap}
 .bt2-cab{max-width:490px;margin:0 auto;border:1px solid var(--line);border-radius:18px;background:#211930;padding:clamp(10px,3vw,17px)}
@@ -94,7 +92,6 @@ h1,p{margin:0}
 <body>
 <main class="bt2-wrap">
 <header class="bt2-mast"><div class="bt2-head">
-<button type="button" class="bt2-renew" id="bt2Renew" aria-label="새 게임 시작">리셋</button>
 <div class="bt2-brand"><p class="bt2-kicker">SEOGWANG · CAMPUS TOWER 02</p><h1 class="bt2-title" id="bt2Title" tabindex="-1">60초 블록 탑 <em>2</em></h1></div>
 <a class="bt2-back" href="../arcade/">‹ 오락실</a>
 </div></header>
@@ -176,7 +173,7 @@ h1,p{margin:0}
 'use strict';
 const $=id=>document.getElementById(id);
 const fmt=n=>Number(n).toLocaleString('ko-KR');
-const E={title:$('bt2Title'),renew:$('bt2Renew'),mode:$('bt2Mode'),turn:$('bt2Turn'),
+const E={title:$('bt2Title'),mode:$('bt2Mode'),turn:$('bt2Turn'),
 lives:$('bt2Lives'),time:$('bt2Time'),score:$('bt2Score'),best:$('bt2Best'),
 combo:$('bt2Combo'),speed:$('bt2Speed'),goal:$('bt2Goal'),wind:$('bt2Wind'),special:$('bt2Special'),
 canvas:$('bt2Canvas'),overlay:$('bt2Overlay'),result:$('bt2Result'),detail:$('bt2Detail'),
@@ -584,7 +581,6 @@ function press(el,fn,guardMs){
   el.addEventListener('lostpointercapture',()=>{ down=false; });
   el.addEventListener('click',e=>{ run(e); });
 }
-press(E.renew,()=>{ beginRound(); });
 press(E.start,beginRound);
 press(E.drop,drop,150);
 press(E.mode1,()=>setPlayers(1));
@@ -604,7 +600,7 @@ for(const el of document.querySelectorAll('[data-audio]')){
 E.canvas.addEventListener('pointerdown',e=>{ e.preventDefault(); drop(); });
 document.addEventListener('keydown',e=>{
   if(e.code!=='Space'||!s||s.ended||e.ctrlKey||e.altKey||e.metaKey) return;
-  if(e.target===E.drop||e.target===E.start||e.target===E.renew) return;
+  if(e.target===E.drop||e.target===E.start) return;
   e.preventDefault();
   if(!e.repeat) drop();
 });
