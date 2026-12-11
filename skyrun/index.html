@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#100f20"><meta name="robots" content="noindex">
+<title>서광 스카이런 · 서광 오락실</title>
+<meta name="description" content="경비행기를 직접 몰고 서울관광고 상공의 링을 통과하는 60초 비행 아케이드">
+<link rel="stylesheet" href="style.css?v=20261211-sts1">
+</head>
+<body>
+<main class="app">
+<header class="mast">
+ <a class="back" href="../arcade/#seogwang-skyrun" aria-label="서광 오락실로 돌아가기">‹ 오락실</a>
+ <div class="title"><span class="eyebrow">CARTRIDGE 10 · CAMPUS FLIGHT</span><h1>서광 <em>스카이런</em></h1></div>
+ <div class="top-actions"><button id="sound" type="button" aria-pressed="true">소리 켜짐</button><button id="pause" type="button" disabled>일시정지</button></div>
+</header>
+<div class="stage" id="stage">
+ <canvas id="view" aria-label="서울관광고 상공을 나는 경비행기 화면"></canvas>
+ <div class="hud" id="hud" hidden>
+  <div class="hud-left">
+   <div class="cell time" id="timeCell"><span>남은 시간</span><strong id="time">60</strong></div>
+   <div class="cell"><span>점수</span><strong id="score">0</strong></div>
+   <div class="cell combo"><span>콤보</span><strong id="combo">0</strong></div>
+  </div>
+  <div class="hud-right">
+   <div class="cell"><span id="stageName">운동장</span><strong id="rings">0 / 13</strong></div>
+   <div class="cell boost"><span>부스트</span><i class="gauge"><b id="gauge"></b></i></div>
+  </div>
+ </div>
+ <p id="banner" class="banner" role="status" aria-live="polite" hidden></p>
+ <div id="pops" class="pops" aria-hidden="true"></div>
+ <p id="hint" class="hint" hidden></p>
+ <div id="touch" class="touch" hidden>
+  <div id="stickZone" class="stick-zone" aria-label="조종 스틱: 좌우 선회, 위로 상승, 아래로 하강"><div class="stick" id="stick"><i id="knob"></i></div></div>
+  <button id="boostBtn" class="boost-btn" type="button" aria-label="부스트, 누르는 동안 가속">부스트</button>
+ </div>
+ <section id="titleLayer" class="layer" aria-labelledby="titleHeading">
+  <div class="panel intro">
+   <img src="skyrun-title.webp" width="960" height="540" alt="노을빛 서광고 운동장과 붉은 벽돌길 위를 선회하는 파란 경비행기" decoding="async">
+   <div class="intro-copy">
+    <span class="over">60초 · 링 13개 · 4구간</span>
+    <h2 id="titleHeading">서울관광고 위를<br>직접 날아요</h2>
+    <p>운동장 → 이루어짐 체육관 → 후문 붉은 벽돌길 → 본관 상공. 빛나는 링 가운데를 연달아 지나면 콤보 보너스! 너무 낮게 날거나 건물에 닿으면 마지막 링에서 다시 출발해요.</p>
+    <ul class="keys">
+     <li class="pc-only"><b>WASD · 방향키</b> 선회·상승·하강</li>
+     <li class="pc-only"><b>Space</b> 부스트 <b>P</b> 일시정지</li>
+     <li class="touch-only"><b>왼쪽 스틱</b> 선회·상승·하강</li>
+     <li class="touch-only"><b>오른쪽 버튼</b> 누르는 동안 부스트</li>
+    </ul>
+    <div class="actions"><button class="primary" id="start" type="button">▶ 이륙하기</button><p class="best">내 최고 <strong id="titleBest">0</strong>점</p></div>
+    <small class="fine">기기 내 기록 · 온라인 대전 없음 · 효과음은 서광 오락실 공용 음원</small>
+   </div>
+  </div>
+ </section>
+ <section id="pauseLayer" class="layer" hidden aria-labelledby="pauseHeading">
+  <div class="panel small"><span class="over">PAUSED</span><h2 id="pauseHeading">잠깐 멈춤</h2><p>타이머도 멈췄어요.</p>
+   <div class="actions"><button class="primary" id="resume" type="button">계속하기</button><button id="quit" type="button">처음으로</button></div></div>
+ </section>
+ <section id="resultLayer" class="layer" hidden aria-labelledby="resultHeading">
+  <div class="panel small result"><span class="over" id="resultOver">FLIGHT REPORT</span><h2 id="resultHeading">비행 완료!</h2>
+   <p class="big"><strong id="resultScore">0</strong>점 <span id="newBest" class="new-best" hidden>최고 기록!</span></p>
+   <dl class="stats">
+    <div><dt>통과한 링</dt><dd id="resultRings">0 / 13</dd></div>
+    <div><dt>정중앙 통과</dt><dd id="resultCenters">0</dd></div>
+    <div><dt>최고 콤보</dt><dd id="resultCombo">0</dd></div>
+    <div><dt>내 최고</dt><dd id="resultBest">0</dd></div>
+   </dl>
+   <p class="detail" id="resultDetail"></p>
+   <div class="actions"><button class="primary" id="retry" type="button">다시하기</button><a class="ghost" href="../arcade/#seogwang-skyrun">오락실로</a></div></div>
+ </section>
+</div>
+</main>
+<script src="rules.js?v=20261211-sts1"></script><script src="game.js?v=20261211-sts1"></script>
+</body>
+</html>
