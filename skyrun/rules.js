@@ -169,12 +169,12 @@
    let pts=C.PASS_PTS+C.COMBO_PTS*(state.combo-1);
    if(center){state.centers++;pts+=C.CENTER_PTS;}
    state.score+=pts;state.ringState[index]=center?'center':'pass';
+   state.checkpoint={x:ring.x,y:ring.y,z:ring.z,yaw:ring.yaw};
    events.push({type:'ring',index,center,points:pts,combo:state.combo,offset});
   }else{
    state.missed++;state.combo=0;state.ringState[index]='miss';
    events.push({type:'miss',index,offset});
   }
-  state.checkpoint={x:ring.x,y:ring.y,z:ring.z,yaw:ring.yaw};
   state.next=index+1;
   if(state.next<COURSE.rings.length&&COURSE.rings[state.next].stage!==ring.stage)
    events.push({type:'stage',stage:COURSE.rings[state.next].stage,name:STAGES[COURSE.rings[state.next].stage]});

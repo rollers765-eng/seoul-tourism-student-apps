@@ -394,10 +394,14 @@ function layout(){
 const keys=new Set();
 const KEYMAP={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Space:'boost',ShiftLeft:'boost',ShiftRight:'boost'};
 const touch={stickId:null,boostId:null,sx:0,sy:0};
+function held(action){
+ for(const code of keys)if(KEYMAP[code]===action)return true;
+ return false;
+}
 function pushInput(){
  if(!state)return;
- const kTurn=(keys.has('right')?1:0)-(keys.has('left')?1:0),kClimb=(keys.has('up')?1:0)-(keys.has('down')?1:0);
- R.setInput(state,{turn:R.clamp(kTurn+touch.sx,-1,1),climb:R.clamp(kClimb+touch.sy,-1,1),boost:keys.has('boost')||touch.boostId!==null});
+ const kTurn=(held('right')?1:0)-(held('left')?1:0),kClimb=(held('up')?1:0)-(held('down')?1:0);
+ R.setInput(state,{turn:R.clamp(kTurn+touch.sx,-1,1),climb:R.clamp(kClimb+touch.sy,-1,1),boost:held('boost')||touch.boostId!==null});
 }
 function resetAllInput(){
  keys.clear();touch.stickId=null;touch.boostId=null;touch.sx=0;touch.sy=0;
@@ -408,9 +412,9 @@ addEventListener('keydown',e=>{
  if(e.code==='KeyP'||e.code==='Escape'){if(mode==='play'){pause();e.preventDefault();}else if(mode==='paused'&&e.code==='KeyP'){resume();e.preventDefault();}return;}
  if(e.code==='KeyM'&&!e.repeat&&!(e.target instanceof HTMLInputElement)){toggleSound();return;}
  const k=KEYMAP[e.code];if(!k)return;
- if(mode==='play'){e.preventDefault();keys.add(k);pushInput();}
+ if(mode==='play'){e.preventDefault();keys.add(e.code);pushInput();}
 });
-addEventListener('keyup',e=>{const k=KEYMAP[e.code];if(!k)return;if(mode==='play')e.preventDefault();keys.delete(k);pushInput();});
+addEventListener('keyup',e=>{const k=KEYMAP[e.code];if(!k)return;if(mode==='play')e.preventDefault();keys.delete(e.code);pushInput();});
 function showTouch(){if(!touchMode){touchMode=true;document.documentElement.classList.add('is-touch');}if(mode==='play'||mode==='paused')$('touch').hidden=false;}
 addEventListener('touchstart',showTouch,{passive:true});
 const zone=$('stickZone'),stickEl=$('stick'),knob=$('knob'),boostBtn=$('boostBtn');

@@ -194,4 +194,24 @@ function throughRing(s,index,dx,dy){
  const again=R.createFlight();assert.equal(again.score,0);assert.equal(again.next,0);assert.equal(again.phase,'intro');
  console.log('ok 13 best score saves only improvements; retry starts clean');
 }
+// 14. A miss advances the route but does not move the respawn checkpoint.
+{
+ const s=R.createFlight();run(s,C.INTRO+.1);
+ const start={...s.checkpoint};
+ let ev=throughRing(s,0,12,0);
+ assert.ok(ev.some(e=>e.type==='miss'&&e.index===0));
+ assert.equal(s.next,1);
+ assert.deepEqual(s.checkpoint,start,'first miss keeps the starting checkpoint');
+ throughRing(s,1,0,0);
+ const cp={...s.checkpoint}, earned=s.score;
+ assert.equal(cp.x,COURSE.rings[1].x);
+ ev=throughRing(s,2,12,0);
+ assert.ok(ev.some(e=>e.type==='miss'&&e.index===2));
+ assert.deepEqual(s.checkpoint,cp,'later miss keeps the last cleared ring');
+ place(s,-140,4,40,0);s.safe=0;ev=run(s,.05);
+ assert.ok(ev.some(e=>e.type==='respawn'&&e.reason==='low'));
+ assert.ok(Math.hypot(s.pos.x-cp.x,s.pos.z-cp.z)<3,'returned to the cleared ring');
+ assert.equal(s.next,3);assert.equal(s.passed,1);assert.equal(s.score,earned);
+ console.log('ok 14 missed rings do not change the checkpoint or duplicate score');
+}
 console.log('skyrun rules: all passed');
