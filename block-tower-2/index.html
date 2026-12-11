@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<!-- BT2_BUILD_MARKER: bt2-review-20261211-2209 -->
+<!-- BT2_BUILD_MARKER: bt2-studio-20261211 -->
 <meta name="description" content="목숨 3개로 60초를 끝까지! 황금 블록·바람·학교 건물 스킨, 친구와 번갈아 쌓는 2인 모드까지.">
 <!-- The shared audio module resolves voice clips against the document base. -->
 <base href="../arcade/">
@@ -22,8 +22,6 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--mint);outline-offse
 h1,p{margin:0}
 .bt2-wrap{width:min(540px,100%);margin:auto;padding:18px clamp(12px,4vw,24px) 40px}
 .bt2-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
-.bt2-renew{flex:0 0 auto;min-height:44px;min-width:64px;padding:8px 12px;border-radius:10px;background:var(--red);color:#fff;font-weight:900;letter-spacing:.02em;box-shadow:0 3px 0 #a92c30;touch-action:none}
-.bt2-renew:active{transform:translateY(2px);box-shadow:0 1px 0 #a92c30}
 .bt2-title{flex:1;min-width:0;text-align:center;font-size:clamp(20px,5.5vw,30px);line-height:1.15;color:var(--gold);text-shadow:2px 2px 0 #a52773;letter-spacing:-.02em}
 .bt2-back{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 10px;border-radius:8px;background:#33253d;color:var(--ink);border:1px solid var(--line);text-decoration:none;font-weight:700;font-size:13px;white-space:nowrap}
 .bt2-cab{max-width:490px;margin:0 auto;border:1px solid var(--line);border-radius:18px;background:#211930;padding:clamp(10px,3vw,17px)}
@@ -89,16 +87,16 @@ h1,p{margin:0}
 .bt2-footer{margin-top:19px;text-align:center;color:var(--muted);font-size:12px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
+<link rel="stylesheet" href="../block-tower-2/studio.css?v=1">
 </head>
 <body>
 <main class="bt2-wrap">
-<div class="bt2-head">
-<button type="button" class="bt2-renew" id="bt2Renew">renew</button>
-<h1 class="bt2-title" id="bt2Title" tabindex="-1">60초 블록 탑 2</h1>
+<header class="bt2-mast"><div class="bt2-head">
+<div class="bt2-brand"><p class="bt2-kicker">SEOGWANG · CAMPUS TOWER 02</p><h1 class="bt2-title" id="bt2Title" tabindex="-1">60초 블록 탑 <em>2</em></h1></div>
 <a class="bt2-back" href="../arcade/">‹ 오락실</a>
-</div>
+</div></header>
 <div class="bt2-cab">
-<p class="bt2-mode" id="bt2Mode">1인 모드 · 기기 기록만 저장</p>
+<p class="bt2-mode" id="bt2Mode">1인 모드 · 주간 순위 도전</p>
 <p class="bt2-turn" id="bt2Turn" hidden></p>
 <div class="bt2-stats">
 <div>목숨<strong class="bt2-lives" id="bt2Lives">♥♥♥</strong></div>
@@ -116,7 +114,8 @@ h1,p{margin:0}
 <div class="bt2-screen">
 <canvas id="bt2Canvas" width="320" height="300"></canvas>
 <div class="bt2-overlay" id="bt2Overlay" aria-live="polite"><div>
-<strong id="bt2Result">준비되면 시작!</strong>
+<span class="bt2-ready-chip">서광고 캠퍼스 · 노을 타임</span>
+<strong id="bt2Result">서광고, 한 층 더!</strong>
 <p id="bt2Detail">움직이는 블록을 탑 위에 맞춰요. 빗나가도 목숨이 3개 있어요. 딱 맞으면 +150점!</p>
 <div class="bt2-modepick" id="bt2ModePick" role="group" aria-label="플레이 인원">
 <button type="button" class="bt2-modebtn bt2-modebtn-on" id="bt2Mode1" aria-pressed="true">혼자 하기 · 1인</button>
@@ -135,7 +134,17 @@ h1,p{margin:0}
 <button type="button" class="bt2-toggle" data-audio="sfx" aria-pressed="true">효과음</button>
 <button type="button" class="bt2-toggle" data-audio="voice" aria-pressed="true">게임 음성</button>
 </div>
-<p class="bt2-save" id="bt2Save">최고 기록은 이 브라우저에만 저장돼요.</p>
+<p class="bt2-save" id="bt2Save" aria-live="polite">누적 기록은 이 기기에 저장되고, 주간 랭킹은 별명으로 공개 등록할 수 있어요.</p>
+<details class="bt2-history" id="bt2History">
+  <summary>내 누적 기록 · 1인 / 2인</summary>
+  <div class="bt2-history-stats">
+    <p>전체 플레이<strong><span id="bt2HistoryCount">0</span>판</strong></p>
+    <p>누적 점수<strong><span id="bt2HistoryTotal">0</span>점</strong></p>
+  </div>
+  <p class="bt2-history-note" id="bt2HistoryModes"></p>
+  <ol id="bt2HistoryList" aria-label="최근 경기 기록"></ol>
+  <p class="bt2-history-note">최근 24판을 표시해요. 누적 횟수와 점수는 계속 쌓여요.</p>
+</details>
 <button type="button" class="bt2-ghost bt2-rankbtn" id="bt2RankBtn" aria-expanded="false">주간 랭킹 보기</button>
 <section class="bt2-rank" id="bt2Rank" hidden aria-labelledby="bt2RankTitle">
 <div class="bt2-rankhead"><h2 id="bt2RankTitle">60초 블록 탑 2 · 주간 랭킹</h2><button type="button" class="bt2-ghost" id="bt2RankRefresh">새로고침</button></div>
@@ -156,12 +165,15 @@ h1,p{margin:0}
 </main>
 <script src="../arcade/audio.js"></script>
 <script src="../block-tower-2/weekly-rank.js"></script>
+<script src="../block-tower-2/studio-art.js?v=1"></script>
+<script src="../block-tower-2/studio-music.js?v=1"></script>
+<script src="../block-tower-2/studio-records.js?v=1"></script>
 <script>
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
 const fmt=n=>Number(n).toLocaleString('ko-KR');
-const E={title:$('bt2Title'),renew:$('bt2Renew'),mode:$('bt2Mode'),turn:$('bt2Turn'),
+const E={title:$('bt2Title'),mode:$('bt2Mode'),turn:$('bt2Turn'),
 lives:$('bt2Lives'),time:$('bt2Time'),score:$('bt2Score'),best:$('bt2Best'),
 combo:$('bt2Combo'),speed:$('bt2Speed'),goal:$('bt2Goal'),wind:$('bt2Wind'),special:$('bt2Special'),
 canvas:$('bt2Canvas'),overlay:$('bt2Overlay'),result:$('bt2Result'),detail:$('bt2Detail'),
@@ -173,7 +185,6 @@ const storeKey='seogwang.arcade.blockTower2.best.v1';
 const AUDIO=window.ArcadeAudio;
 const NAMES=['실습관','구암관','벧엘관','소망관','후생관','사랑관','믿음관'];
 const LANDMARKS=['체육관','사랑관','믿음관','실습관','구암관','벧엘관','소망관','후생관'];
-const COLORS=['#ffe28c','#f39fca','#a2f5d3','#b0a4ef','#8cc9fc'];
 const SPECIALS=['gold','heal','slow','danger'];
 function buildingName(n){return n%10===0?LANDMARKS[(n/10-1)%LANDMARKS.length]:NAMES[(n-1)%NAMES.length];}
 const CORE=(()=>{
@@ -262,21 +273,52 @@ const CORE=(()=>{
   }
   return {W,ROUND,initial,remaining,movingX,speedFor,nextBlock,drop};
 })();
-const c=E.canvas.getContext('2d');
-const stage=document.createElement('canvas'); stage.width=320; stage.height=300;
-const bg=stage.getContext('2d');
-const sky=bg.createLinearGradient(0,0,0,300); sky.addColorStop(0,'#202953'); sky.addColorStop(.58,'#4d356b'); sky.addColorStop(1,'#d17a85'); bg.fillStyle=sky; bg.fillRect(0,0,320,300);
-for(let i=0;i<22;i++){ const x=(19+i*73)%320,y=(11+i*43)%164; bg.fillStyle=i%3?'#ffdfad64':'#ffe8c9b5'; bg.fillRect(x,y,i%3?1:2,i%3?1:2); }
-bg.fillStyle='#ffce9e'; bg.beginPath(); bg.arc(265,56,19,0,Math.PI*2); bg.fill(); bg.fillStyle='#252c57'; bg.beginPath(); bg.arc(273,50,16,0,Math.PI*2); bg.fill();
-for(let layer=0;layer<2;layer++){ const bottom=275+layer*2; for(let i=0;i<15;i++){ const x=i*24-layer*10,y=bottom-28-(i*23+layer*19)%58; bg.fillStyle=layer?'#342745':'#554067'; bg.fillRect(x,y,20+layer*4,bottom-y); bg.fillRect(x+3,y-3,7,3); for(let j=0;j<3;j++){ if((i+j+layer)%3!==0){ bg.fillStyle=layer?'#f9af7966':'#eaa18555'; bg.fillRect(x+4+(j%2)*8,y+9+j*8,3,4); } } } }
-bg.fillStyle='#272033'; bg.fillRect(0,275,320,25); bg.fillStyle='#d58b99'; bg.fillRect(0,275,320,2); for(let i=0;i<320;i+=17){ bg.fillStyle=i%2?'#463450':'#3e2b46'; bg.fillRect(i,284,10,2); }
+const SCALE=2;
+E.canvas.width=320*SCALE; E.canvas.height=300*SCALE;
+const c=E.canvas.getContext('2d',{alpha:false});
+c.scale(SCALE,SCALE);
+const stage=window.BT2Art.background(SCALE);
+const BGM=window.BT2Music;
+BGM.set(!!AUDIO?.get('music'));
 const fancy=!matchMedia('(prefers-reduced-motion: reduce)').matches;
 let players=1, best=0, s=null, raf=0, storage=true, collapseId=0, roundId=0, missAudio=null;
-let sparkle=null, debris=[], pops=[], dropMessage='', messageUntil=0, lastDrop=-1000;
+let sparkle=null, debris=[], pops=[], dropMessage='', messageUntil=0, lastDrop=-1000, lastHud=-Infinity;
 let rankedRound=null,rankTrace=[];
 try{ const probe=storeKey+'.probe'; localStorage.setItem(probe,'1'); localStorage.removeItem(probe); const b=Number(localStorage.getItem(storeKey)); if(Number.isSafeInteger(b)&&b>=0) best=b; }catch{ storage=false; }
 if(!storage) E.save.textContent='이 브라우저는 기록을 저장할 수 없어요. 현재 창에서만 기록이 유지됩니다.';
+const RECORDS=window.BT2Records;
+let history=RECORDS.blank();
+try{history=RECORDS.read(localStorage);}catch{}
 function record(){ E.best.textContent=fmt(best); }
+function showHistory(){
+  $('bt2HistoryCount').textContent=fmt(history.solo.count+history.duo.count);
+  $('bt2HistoryTotal').textContent=fmt(history.solo.total+history.duo.total);
+  $('bt2HistoryModes').textContent='1인 '+fmt(history.solo.count)+'판 · 최고 '+fmt(history.solo.best)+'점  /  2인 '+fmt(history.duo.count)+'판 · 최고 '+fmt(history.duo.best)+'점';
+  const ul=$('bt2HistoryList');
+  ul.replaceChildren();
+  if(!history.recent.length){
+    const li=document.createElement('li');li.textContent='경기를 마치면 여기에 기록돼요.';ul.append(li);
+  }
+  for(const r of history.recent){
+    const li=document.createElement('li'), label=document.createElement('span'), score=document.createElement('strong');
+    const when=new Date(r.at).toLocaleDateString('ko-KR',{month:'short',day:'numeric',timeZone:'Asia/Seoul'});
+    label.textContent=when+' · '+r.players+'인 · '+r.floors+'층 · 콤보 '+r.combo;
+    score.textContent=fmt(r.score)+'점';li.append(label,score);ul.append(li);
+  }
+}
+function addHistory(){
+  try{
+    if(storage&&localStorage.getItem(RECORDS.KEY))history=RECORDS.read(localStorage);
+  }catch{}
+  history=RECORDS.add(history,{players:s.players,score:s.score,floors:s.maxFloor,combo:s.bestStreak,at:Date.now()});
+  try{if(storage)localStorage.setItem(RECORDS.KEY,JSON.stringify(history));}
+  catch{storage=false; E.save.textContent='저장 공간을 사용할 수 없어요. 이 창에서만 기록이 유지돼요.';}
+  showHistory();
+}
+window.addEventListener('storage',e=>{
+  if(e.key!==RECORDS.KEY||!storage)return;
+  try{history=RECORDS.read(localStorage);showHistory();}catch{}
+});
 function playMiss(){
   if(!AUDIO?.get('sfx')) return;
   try{
@@ -290,49 +332,11 @@ function playMiss(){
     osc.connect(gain); gain.connect(missAudio.destination); osc.start(t); osc.stop(t+.21);
   }catch{}
 }
-function colorFor(blk,n){
-  if(blk.kind==='gold') return '#ffd94d';
-  if(blk.kind==='heal') return '#7be3a8';
-  if(blk.kind==='slow') return '#8cc9fc';
-  if(blk.kind==='danger') return '#ff8a80';
-  if(blk.land==='체육관') return '#f4b23c';
-  if(blk.land==='사랑관') return '#f8a9ca';
-  if(blk.land==='믿음관') return '#c96f4a';
-  if(blk.land) return '#e8b4d8';
-  return COLORS[n%COLORS.length];
-}
 function drawBuilding(x,y,w,n,active,blk){
-  const r=Math.min(5,w/3);
-  c.fillStyle='#161027aa'; c.beginPath(); c.roundRect(x+2,y+4,w,19,r); c.fill();
-  const base=colorFor(blk,n);
-  const g=c.createLinearGradient(0,y,0,y+18);
-  g.addColorStop(0,'#fff8'); g.addColorStop(.24,base); g.addColorStop(.77,base); g.addColorStop(1,'#3b295b');
-  c.fillStyle=base; c.beginPath(); c.roundRect(x,y,w,18,r); c.fill(); c.fillStyle=g; c.fill();
-  c.strokeStyle=active?'#fff2cb':(blk.kind==='gold'?'#fff0a8':'#fff7'); c.lineWidth=active?1.6:1; c.stroke(); c.lineWidth=1;
-  if(blk.land==='체육관'){
-    c.fillStyle='#fff3'; c.beginPath(); c.arc(x+w/2,y+1,Math.min(w/2,9),Math.PI,0); c.fill();
-  } else if(w>13){
-    c.fillStyle='#fff9'; c.beginPath(); c.roundRect(x+4,y+3,Math.min(w-8,w*.45),2,1); c.fill();
-  }
-  const special=blk.kind==='gold'||blk.kind==='heal'||blk.kind==='slow'||blk.kind==='danger';
-  if(!special&&w>=34){
-    c.fillStyle='#fff2ccee';
-    const nw=Math.min(3,Math.floor((w-8)/9));
-    for(let i=0;i<nw;i++){ c.fillRect(x+6+i*9,y+8,4,5); }
-  }
-  if(special&&w>=26){
-    c.fillStyle='#221329'; c.font='900 11px system-ui,sans-serif'; c.textAlign='left'; c.textBaseline='middle';
-    c.fillText({gold:'★',heal:'✚',slow:'½',danger:'!'}[blk.kind],x+6,y+9.5);
-    c.textAlign='left'; c.textBaseline='alphabetic';
-  }
-  if(blk.name&&w>=(special?64:46)){
-    c.fillStyle='#fff'; c.font='700 9px system-ui,sans-serif'; c.textAlign='center'; c.textBaseline='middle';
-    c.fillText(blk.name,x+w/2,y+9.5);
-    c.textAlign='left'; c.textBaseline='alphabetic';
-  }
+  window.BT2Art.platform(c,x,y,w,n,active,blk);
 }
 function render(now,collapse){
-  c.drawImage(stage,0,0);
+  c.drawImage(stage,0,0,320,300);
   const bs=s?s.blocks:CORE.initial(0,players).blocks;
   const first=Math.max(0,bs.length-10);
   if(collapse){
@@ -350,7 +354,8 @@ function render(now,collapse){
     if(s&&!s.ended){
       const upper=bs.at(-1), y=259-(bs.length-first)*22;
       const nb=CORE.nextBlock(s), x=position(now);
-      c.strokeStyle='#ffdda9a0'; c.setLineDash([2,3]); c.beginPath();
+      c.fillStyle='#c0ffff22'; c.fillRect(upper.x,y+2,upper.width,16);
+      c.strokeStyle='#cdfcffd0'; c.setLineDash([2,3]); c.beginPath();
       for(const edge of [upper.x,upper.x+upper.width]){ c.moveTo(edge,y-6); c.lineTo(edge,y+19); }
       c.stroke(); c.setLineDash([]);
       const fname=buildingName(bs.length);
@@ -368,7 +373,7 @@ function render(now,collapse){
     const elapsed=now-sparkle.at, t=elapsed/500;
     if(t<1){
       c.save(); c.globalAlpha=1-t;
-      for(let i=0;i<14;i++){ const angle=i*Math.PI*2/14; const x=sparkle.x+Math.cos(angle)*t*38, y=sparkle.y+Math.sin(angle)*t*22+t*t*12; c.fillStyle=i%2?'#fff0b1':'#ffc084'; c.fillRect(x,y,i%3===0?3:2,2); }
+      for(let i=0;i<14;i++){ const angle=i*Math.PI*2/14; const x=sparkle.x+Math.cos(angle)*t*38, y=sparkle.y+Math.sin(angle)*t*22+t*t*12; c.fillStyle=i%2?'#fff2c5':'#a7ffed'; c.beginPath(); c.arc(x,y,i%3===0?1.35:.72,0,Math.PI*2); c.fill(); }
       c.restore();
     }
   }
@@ -420,12 +425,12 @@ function outputs(now){
 }
 function frame(now){
   if(!s||s.ended) return;
-  outputs(now);
+  if(now-lastHud>=90){ outputs(now); lastHud=now; }
   if(!CORE.remaining(s,now)){ s={...s,ended:'time'}; render(now); finish('time',Math.floor(now-s.start)); return; }
   debris=debris.filter(d=>now-d.at<750);
   pops=pops.filter(p=>now-p.at<850);
   render(now);
-  E.feedback.textContent=now<=messageUntil?dropMessage:'';
+  if(now>messageUntil&&E.feedback.textContent) E.feedback.textContent='';
   raf=requestAnimationFrame(frame);
 }
 function collapseAnim(done){
@@ -454,7 +459,8 @@ function finish(type,endMs){
     best=total;
     try{ if(storage) localStorage.setItem(storeKey,String(best)); }catch{ storage=false; E.save.textContent='저장되지 않았어요. 현재 창에서만 기록이 유지됩니다.'; }
   }
-  AUDIO?.stopMusic();
+  BGM.stop();
+  addHistory();
   AUDIO?.play(total>prev?'record':type==='time'?'time':'fail');
   record();
   const show=()=>{
@@ -481,6 +487,8 @@ function randomSeed(){
 }
 async function beginRound(){
   collapseId++;
+  BGM.stop();
+  BGM.unlock();
   const id=++roundId;
   cancelAnimationFrame(raf); raf=0;
   E.start.disabled=true; E.start.textContent='준비 중…';
@@ -491,13 +499,14 @@ async function beginRound(){
   const now=performance.now();
   rankedRound=round; rankTrace=[];
   s=CORE.initial(now,players,round?.seed??randomSeed());
-  sparkle=null; debris=[]; pops=[]; dropMessage=''; messageUntil=0; lastDrop=-1000;
+  sparkle=null; debris=[]; pops=[]; dropMessage=''; messageUntil=0; lastDrop=-1000; lastHud=-Infinity;
   E.overlay.hidden=true; E.start.textContent='시작'; E.drop.disabled=false;
   E.start.disabled=false;
   E.mode.textContent=players===2?'2인 모드 · 번갈아 쌓기 · 목숨 3개 공유 · 순위 제외':round?'1인 모드 · 이번 판 주간 순위 도전':'1인 모드 · 연결 없이 플레이';
+  BGM.start();
   if(unlocked&&typeof unlocked.then==='function'){
-    void unlocked.then(()=>{ if(id===roundId&&s&&!s.ended){ AUDIO.play('start'); AUDIO.startMusic(); } });
-  } else if(AUDIO){ AUDIO.play('start'); AUDIO.startMusic(); }
+    void unlocked.then(()=>{ if(id===roundId&&s&&!s.ended) AUDIO.play('start'); }).catch(()=>{});
+  } else AUDIO?.play('start');
   outputs(now); render(now);
   frame(now);
   E.drop.focus({preventScroll:true});
@@ -555,7 +564,7 @@ function setPlayers(n){
   E.mode2.classList.toggle('bt2-modebtn-on',n===2);
   E.mode1.setAttribute('aria-pressed',String(n===1));
   E.mode2.setAttribute('aria-pressed',String(n===2));
-  if(!s||s.ended) E.mode.textContent=n===2?'2인 모드 · 번갈아 쌓기 · 목숨 3개 공유':'1인 모드 · 기기 기록만 저장';
+  if(!s||s.ended) E.mode.textContent=n===2?'2인 모드 · 번갈아 쌓기 · 목숨 3개 공유':'1인 모드 · 주간 순위 도전';
 }
 function press(el,fn,guardMs){
   const guard=guardMs||400;
@@ -572,14 +581,10 @@ function press(el,fn,guardMs){
   el.addEventListener('lostpointercapture',()=>{ down=false; });
   el.addEventListener('click',e=>{ run(e); });
 }
-press(E.renew,()=>{ beginRound(); });
 press(E.start,beginRound);
 press(E.drop,drop,150);
 press(E.mode1,()=>setPlayers(1));
 press(E.mode2,()=>setPlayers(2));
-press(E.rankBtn,()=>{
-  window.BT2WeeklyRank?.toggle?.();
-});
 for(const el of document.querySelectorAll('[data-audio]')){
   const key=el.dataset.audio;
   el.setAttribute('aria-pressed',String(!!AUDIO?.get(key)));
@@ -589,19 +594,20 @@ for(const el of document.querySelectorAll('[data-audio]')){
     const on=!AUDIO.get(key);
     AUDIO.set(key,on);
     el.setAttribute('aria-pressed',String(on));
-    if(key==='music'&&on&&s&&!s.ended) AUDIO.startMusic();
+    if(key==='music'){ BGM.set(on); if(on)BGM.unlock(); }
   });
 }
 E.canvas.addEventListener('pointerdown',e=>{ e.preventDefault(); drop(); });
 document.addEventListener('keydown',e=>{
   if(e.code!=='Space'||!s||s.ended||e.ctrlKey||e.altKey||e.metaKey) return;
-  if(e.target===E.drop||e.target===E.start||e.target===E.renew) return;
+  if(e.target===E.drop||e.target===E.start) return;
   e.preventDefault();
   if(!e.repeat) drop();
 });
-document.addEventListener('selectstart',e=>{ if(!e.target.closest('input,textarea')) e.preventDefault(); });
-document.addEventListener('contextmenu',e=>{ if(!e.target.closest('input,textarea')) e.preventDefault(); });
+document.addEventListener('selectstart',e=>{ if(!e.target.closest?.('input,textarea')) e.preventDefault(); });
+document.addEventListener('contextmenu',e=>{ if(!e.target.closest?.('input,textarea')) e.preventDefault(); });
 record();
+showHistory();
 setPlayers(1);
 render(0);
 })();
