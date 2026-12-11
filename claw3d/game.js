@@ -30,15 +30,16 @@
     attempts: 5,
     aimSeconds: 30,
     floorY: 0.98,
-    playX: 0.95,
-    playZ: 0.62,
+    playX: 0.98,
+    playZ: 0.60,
     chute: { x: -0.74, z: 0.44, r: 0.23 },
     clawHome: 2.04,
-    clawLow: 1.58,
+    clawLow: 1.46,          // 빈 집게가 내려가는 한계(발톱 끝이 바닥에 닿기 직전)
+    clawReach: 0.46,        // 허브 중심에서 닫힌 발톱 끝까지의 아래 방향 길이
     wheelSpeed: 0.8,
-    firmDist: 0.125,
-    edgeDist: 0.195,
-    easySpot: { x: -0.38, z: 0.52 },
+    dollScale: 0.82,
+    dollCount: 9,
+    gap: 0.05,              // 인형끼리 최소 간격 — 서로 닿지 않고 또렷하게 보이도록
     store: {
       collection: 'sgclaw3d.v1.collection',
       sound: 'sgclaw3d.v1.sound',
@@ -79,21 +80,21 @@
       hat: 'toque', hatColor: '#f7adc0', prop: 'cake',
     },
     {
-      id: 'hotelier', name: '호텔리어', species: 'penguin', pose: 'flopLeft',
+      id: 'hotelier', name: '호텔리어', species: 'penguin', pose: 'sit',
       job: '호텔 로비에서 손님을 맞고 머무는 동안 필요한 일을 챙기는 사람이에요.',
       fur: '#536c83', belly: '#fff2d9', earInner: '#a9c5cf', nose: '#e8aa55',
       outfit: '#2f4468', apron: '#3a5484', trim: '#e6c06a',
       hat: 'cap', hatColor: '#2b3f61', prop: 'bell',
     },
     {
-      id: 'crewMint', name: '승무원 · 민트', species: 'puppy', pose: 'cuddle',
+      id: 'crewMint', name: '승무원 · 민트', species: 'puppy', pose: 'sit',
       job: '비행기 안에서 손님의 안전과 편안한 여행을 책임지는 사람이에요.',
       fur: '#9acdbb', belly: '#fff4e3', earInner: '#6f9f8d', nose: '#654a45',
       outfit: '#f4fbf8', apron: '#7fd8c2', trim: '#4fbfa6',
       hat: 'pillbox', hatColor: '#7fd8c2', prop: 'wings',
     },
     {
-      id: 'crewWine', name: '승무원 · 버건디', species: 'fox', pose: 'tummy',
+      id: 'crewWine', name: '승무원 · 버건디', species: 'fox', pose: 'sit',
       job: '장거리 노선에서 손님의 식사와 휴식을 세심하게 챙기는 사람이에요.',
       fur: '#db896f', belly: '#fff0dc', earInner: '#b75f55', nose: '#74443e',
       outfit: '#fbf5f1', apron: '#8e3b4c', trim: '#7a3040',
@@ -107,7 +108,7 @@
       hat: 'none', hatColor: '#241d1a', prop: 'shaker',
     },
     {
-      id: 'dealer', name: '카지노 딜러', species: 'raccoon', pose: 'loaf',
+      id: 'dealer', name: '카지노 딜러', species: 'raccoon', pose: 'sit',
       job: '게임 규칙을 정확히 진행하며 손님이 즐겁게 머물도록 돕는 사람이에요.',
       fur: '#858995', belly: '#f5eadd', earInner: '#666a73', nose: '#49464b',
       outfit: '#f1e9da', apron: '#232a29', trim: '#c9a24a',
@@ -236,6 +237,42 @@
     },
     click() { this.tone(660, 0.05, { type: 'square', gain: 0.045 }); },
     tick() { this.tone(880, 0.05, { type: 'sine', gain: 0.04 }); },
+  };
+
+  /* 오락실 배경음악 — assets/bgm.mp3 (68초 인스트루멘탈, 반복 재생) */
+  const BGM = {
+    el: null,
+    VOLUME: 0.28,
+    ensure() {
+      if (this.el) return this.el;
+      try {
+        this.el = new Audio('assets/bgm.mp3');
+        this.el.loop = true;
+        this.el.volume = this.VOLUME;
+        this.el.preload = 'auto';
+        this.el.muted = !soundOn;
+      } catch (e) { this.el = null; }
+      return this.el;
+    },
+    play() {
+      const el = this.ensure();
+      if (!el) return;
+      el.volume = this.VOLUME;
+      el.muted = !soundOn;
+      if (!soundOn) return;
+      const p = el.play();
+      if (p && p.catch) p.catch(() => {});
+    },
+    apply() {
+      const el = this.ensure();
+      if (!el) return;
+      el.volume = this.VOLUME;
+      el.muted = !soundOn;
+      if (!soundOn) { el.pause(); return; }
+      if (state.roundActive) { const p = el.play(); if (p && p.catch) p.catch(() => {}); }
+    },
+    pause() { if (this.el && !this.el.paused) this.el.pause(); },
+    resume() { if (this.el && soundOn && state.roundActive) { const p = this.el.play(); if (p && p.catch) p.catch(() => {}); } },
   };
 
   /* ════════════════════════════════════════════
@@ -784,10 +821,13 @@
       grad.addColorStop(0.55, '#e4bd85');
       grad.addColorStop(1, '#c2925a');
       g.fillStyle = grad; g.fillRect(0, 0, w, h);
-      g.globalAlpha = 0.13; g.fillStyle = '#f4b23c';
-      g.beginPath(); g.arc(w / 2, h * 0.58, 120, 0, Math.PI * 2); g.fill();
-      g.globalAlpha = 0.33; g.strokeStyle = '#c23a2b'; g.lineWidth = 4;
-      g.beginPath(); g.arc(w / 2, h * 0.58, 120, 0, Math.PI * 2); g.stroke();
+      // 위에서 내려오는 조명 느낌의 부드러운 세로 그라데이션
+      // (인형 뒤에 둥둥 떠 보이던 반투명 원형 하이라이트/링은 제거)
+      const lamp = g.createLinearGradient(0, 0, 0, h);
+      lamp.addColorStop(0, 'rgba(255,243,214,0.60)');
+      lamp.addColorStop(0.40, 'rgba(255,231,188,0.10)');
+      lamp.addColorStop(1, 'rgba(120,80,40,0.18)');
+      g.fillStyle = lamp; g.fillRect(0, 0, w, h);
       g.globalAlpha = 0.72; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillStyle = '#b9382b'; g.font = '900 38px ' + KFONT;
       g.fillText('왔다가게', w / 2, 40);
@@ -820,14 +860,16 @@
     machine.add(tunnel);
 
     // 유리
+    // 유리 — 한 겹으로만 그리고(양면 렌더 제거) 깊이 쓰기를 꺼서
+    // 인형과 겹칠 때 면끼리 깜빡이거나 깨져 보이지 않게 한다.
     const glassMat = new THREE.MeshStandardMaterial({
-      color: 0xd2e4f0, roughness: 0.06, metalness: 0.05, transparent: true, opacity: 0.2,
-      side: THREE.DoubleSide, depthWrite: false,
+      color: 0xd8e8f2, roughness: 0.05, metalness: 0.05, transparent: true, opacity: 0.14,
+      side: THREE.FrontSide, depthWrite: false, depthTest: true,
     });
     const pane = (w, h, d, x, y, z) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), glassMat);
       m.position.set(x, y, z);
-      m.renderOrder = 8;
+      m.renderOrder = 20;
       machine.add(m);
     };
     const glassH = 1.48;
@@ -854,7 +896,7 @@
       new THREE.MeshBasicMaterial({ map: sheenTex, transparent: true, opacity: 0.7, depthWrite: false })
     );
     sheen.position.set(0, glassY, 0.742);
-    sheen.renderOrder = 9;
+    sheen.renderOrder = 21;
     machine.add(sheen);
 
     // 기둥
@@ -907,13 +949,23 @@
       [mat(gold, { roughness: 0.5, metalness: 0.25 }), mat(gold), mat(gold), mat(gold),
        new THREE.MeshStandardMaterial({ map: coinTexture(), roughness: 0.8 }), mat(gold)]
     );
-    coinPanel.position.set(0.62, 0.53, 0.765);
+    coinPanel.position.set(0.62, 0.55, 0.765);
     machine.add(coinPanel);
+    // 코인 투입구·반환 버튼은 아래 앞면 패널로 분리 — 명판 글자를 가리지 않게
+    const slotFrame = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.11, 0.025), mat(gold, { roughness: 0.4, metalness: 0.5 }));
+    slotFrame.position.set(0.30, 0.295, 0.772);
+    machine.add(slotFrame);
+    const slotHole = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.062, 0.012), mat('#241610', { roughness: 1 }));
+    slotHole.position.set(0.30, 0.295, 0.787);
+    machine.add(slotHole);
     const coinBtn = new THREE.Mesh(GEO.cyl, mat('#c23a2b', { roughness: 0.4 }));
-    coinBtn.scale.set(0.045, 0.02, 0.045);
+    coinBtn.scale.set(0.038, 0.016, 0.038);
     coinBtn.rotation.x = Math.PI / 2;
-    coinBtn.position.set(0.62, 0.43, 0.795);
+    coinBtn.position.set(0.50, 0.295, 0.779);
     machine.add(coinBtn);
+    const coinBtnRing = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.008, 6, 18), mat(gold, { roughness: 0.35, metalness: 0.5 }));
+    coinBtnRing.position.set(0.50, 0.295, 0.779);
+    machine.add(coinBtnRing);
 
     // 앞면 하단 패널
     const frontPanel = new THREE.Mesh(new THREE.BoxGeometry(2.42, 0.24, 0.03), mat('#6b452c', { roughness: 0.82 }));
@@ -958,14 +1010,14 @@
       machine.add(deco);
     });
 
-    // 측면 8번 배지
+    // 측면 8번 배지 — 유리 옆 허공에 떠 보이지 않도록 베이스 측면 앞쪽에 붙인다
     const badge = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.03, 20), mat(brown, { roughness: 0.6 }));
     badge.rotation.z = Math.PI / 2;
-    badge.position.set(-1.27, 1.65, 0.42);
+    badge.position.set(-1.258, 0.50, -0.62);
     machine.add(badge);
     const badgeRing = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.02, 6, 20), mat(gold, { roughness: 0.35, metalness: 0.5 }));
     badgeRing.rotation.y = Math.PI / 2;
-    badgeRing.position.set(-1.285, 1.65, 0.42);
+    badgeRing.position.set(-1.272, 0.50, -0.62);
     machine.add(badgeRing);
 
     // 기계 내부 조명
@@ -989,6 +1041,7 @@
   function buildCrane() {
     crane = {
       x: 0, z: 0, hubY: CFG.clawHome, open: 0, openTarget: 0,
+      px: 0, pz: 0, vx: 0, vz: 0, pvx: 0, pvz: 0,
       beam: null, carriage: null, cable: null, hub: null, fingers: [],
     };
     const brown = '#5b3825';
@@ -1043,19 +1096,24 @@
     const hubCore = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.05, 14), mat('#8a6f7d', { roughness: 0.4, metalness: 0.5 }));
     hubCore.position.y = -0.05;
     hub.add(hubCore);
-    hub.scale.setScalar(1.55);
+    hub.scale.setScalar(1.72);
     hub.position.set(0, CFG.clawHome, 0);
     machine.add(hub);
     crane.hub = hub;
 
     const guide = new THREE.Group();
-    const ring = new THREE.Mesh(new THREE.RingGeometry(.115,.14,36),
-      new THREE.MeshBasicMaterial({color:0xffc93c,side:THREE.DoubleSide,depthWrite:false}));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(.185,.212,36),
+      new THREE.MeshBasicMaterial({color:0xffc93c,side:THREE.DoubleSide,depthWrite:false,transparent:true,opacity:.95}));
     ring.rotation.x = -Math.PI/2;
-    const backing = new THREE.Mesh(new THREE.RingGeometry(.1,.155,36),
-      new THREE.MeshBasicMaterial({color:0x523915,side:THREE.DoubleSide,depthWrite:false}));
+    const backing = new THREE.Mesh(new THREE.RingGeometry(.17,.227,36),
+      new THREE.MeshBasicMaterial({color:0x523915,side:THREE.DoubleSide,depthWrite:false,transparent:true,opacity:.55}));
     backing.rotation.x=-Math.PI/2;backing.position.y=-.003;
-    guide.add(backing,ring);
+    // 가장 잘 잡히는 자리(중심) 표시 — 작은 점
+    const sweet = new THREE.Mesh(new THREE.CircleGeometry(0.042, 20),
+      new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.55, depthWrite: false }));
+    sweet.rotation.x = -Math.PI / 2;
+    sweet.position.y = 0.001;
+    guide.add(backing, ring, sweet);
     const dots=[];
     const dotMat=new THREE.MeshBasicMaterial({color:0xffc93c,transparent:true,opacity:.9,depthWrite:false});
     const dotGeo=new THREE.SphereGeometry(.02,8,6);
@@ -1278,6 +1336,7 @@
       glow.position.set(0, 0.225, 0);
       glow.scale.setScalar(0.36);
       glow.renderOrder = 5;
+      glow.userData.noBounds = true;
       g.add(glow);
       goldenGlows.push(glow);
     }
@@ -1290,8 +1349,8 @@
   function buildProp(parent, def) {
     const P = (geo, color, pos, scale, rot, o) => addPart(parent, geo, color, pos, scale, rot || [0, 0, 0], o || {});
     if (def.prop === 'pan') {
-      P(GEO.cyl, '#3b3a3d', [0.115, 0.02, 0.055], [0.062, 0.01, 0.062], [0, 0, 0.1], { mat: { roughness: 0.35, metalness: 0.7 } });
-      P(GEO.box, '#3b3a3d', [0.2, 0.028, 0.055], [0.11, 0.014, 0.026], [0, 0, -0.15], { mat: { roughness: 0.4, metalness: 0.6 } });
+      P(GEO.cyl, '#3b3a3d', [0.105, 0.02, 0.055], [0.055, 0.01, 0.055], [0, 0, 0.1], { mat: { roughness: 0.35, metalness: 0.7 } });
+      P(GEO.box, '#3b3a3d', [0.155, 0.026, 0.055], [0.07, 0.012, 0.024], [0, 0, -0.15], { mat: { roughness: 0.4, metalness: 0.6 } });
     } else if (def.prop === 'baguette') {
       P(GEO.sphere, '#d9a25b', [0.125, 0.035, 0.045], [0.036, 0.105, 0.036], [0, 0, 0.7], { mat: { roughness: 0.95 } });
       [0.0, 0.045, 0.09].forEach((y, i) => P(GEO.box, '#b7803d', [0.145 - i * 0.032, 0.05 + y, 0.078], [0.05, 0.008, 0.006], [0, 0, 0.7], { shadow: false }));
@@ -1309,10 +1368,10 @@
       });
       P(GEO.small, '#f4b23c', [-0.052, 0.206, 0.121], [0.009, 0.009, 0.006], [0, 0, 0], { shadow: false, mat: { roughness: 0.35, metalness: 0.6 } });
     } else if (def.prop === 'shaker') {
-      P(GEO.cyl, '#c9d0d8', [0.125, 0.04, 0.05], [0.038, 0.085, 0.038], [0, 0, 0.08], { mat: { roughness: 0.25, metalness: 0.85 } });
-      P(GEO.cyl, '#aab2bb', [0.121, 0.09, 0.05], [0.03, 0.028, 0.03], [0, 0, 0.08], { mat: { roughness: 0.25, metalness: 0.85 } });
-      P(GEO.cyl, '#ffe0b0', [0.175, 0.03, 0.06], [0.034, 0.06, 0.034], [0, 0, 0], { mat: { roughness: 0.2, metalness: 0.1, opacity: 0.9 } });
-      P(GEO.cyl, '#ff9d4d', [0.175, 0.014, 0.06], [0.03, 0.03, 0.03], [0, 0, 0], { shadow: false });
+      P(GEO.cyl, '#c9d0d8', [0.12, 0.04, 0.05], [0.036, 0.08, 0.036], [0, 0, 0.08], { mat: { roughness: 0.25, metalness: 0.85 } });
+      P(GEO.cyl, '#aab2bb', [0.116, 0.088, 0.05], [0.028, 0.026, 0.028], [0, 0, 0.08], { mat: { roughness: 0.25, metalness: 0.85 } });
+      P(GEO.cyl, '#ffe0b0', [0.158, 0.03, 0.06], [0.03, 0.055, 0.03], [0, 0, 0], { mat: { roughness: 0.2, metalness: 0.1, opacity: 0.9 } });
+      P(GEO.cyl, '#ff9d4d', [0.158, 0.014, 0.06], [0.028, 0.028, 0.028], [0, 0, 0], { shadow: false });
     } else if (def.prop === 'cards') {
       [-0.05, 0, 0.05].forEach((r, i) => {
         P(GEO.box, i === 1 ? '#f4b23c' : '#fffdf5', [0.13, 0.035, 0.045], [0.052, 0.072, 0.004], [0.15, r, 0.05], { shadow: false, mat: { roughness: 0.7 } });
@@ -1339,81 +1398,361 @@
     goldenGlows = [];
     dolls.forEach((d) => {
       dollRoot.remove(d.group);
-      if(d.shadow){dollRoot.remove(d.shadow);d.shadow.geometry.dispose();d.shadow.material.dispose();}
+      if (d.shadow) { dollRoot.remove(d.shadow); d.shadow.geometry.dispose(); d.shadow.material.dispose(); }
     });
     dolls = [];
   }
 
-  function layoutDolls() {
+  // 반투명 후광 같은 장식 메시는 크기 계산에서 뺀다
+  function solidBox(group) {
+    const box = new THREE.Box3(), tmp = new THREE.Box3();
+    group.updateMatrixWorld(true);
+    group.traverse((o) => {
+      if (!o.isMesh || !o.geometry) return;
+      for (let p = o; p && p !== group.parent; p = p.parent) if (p.userData && p.userData.noBounds) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      tmp.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+      box.union(tmp);
+    });
+    return box;
+  }
+
+  // 인형의 실제 메쉬 상자(소품·귀 포함)를 인형 자신의 축 기준으로 잰다
+  function measureDoll(d) {
+    const ry = d.group.rotation.y;
+    d.group.rotation.y = 0;
+    const box = solidBox(d.group);
+    d.group.rotation.y = ry;
+    d.group.updateMatrixWorld(true);
+    const p = d.group.position;
+    d.hx = Math.max(0.02, (box.max.x - box.min.x) / 2);
+    d.hz = Math.max(0.02, (box.max.z - box.min.z) / 2);
+    d.cx0 = (box.min.x + box.max.x) / 2 - p.x;
+    d.cz0 = (box.min.z + box.max.z) / 2 - p.z;
+    d.r = Math.max(d.hx, d.hz);
+    d.topLocal = box.max.y - p.y;
+    d.topY = box.max.y;
+    d.bottomLocal = box.min.y - p.y;
+    d.centerY = (box.min.y + box.max.y) / 2;
+    const lean = (Math.abs(d.group.rotation.x) + Math.abs(d.group.rotation.z)) / 1.35;
+    d.tilt01 = clamp(lean, 0, 1);
+    d.tilt = d.tilt01 * 0.3;
+    return box;
+  }
+
+  // 바닥에서 인형이 차지하는 사각형(중심 + 두 축)
+  function footprint(d) {
+    const th = d.group.rotation.y;
+    const c = Math.cos(th), s = Math.sin(th);
+    return {
+      cx: d.group.position.x + d.cx0 * c + d.cz0 * s,
+      cz: d.group.position.z - d.cx0 * s + d.cz0 * c,
+      ux: c, uz: -s,
+      vx: s, vz: c,
+      hx: d.hx, hz: d.hz,
+    };
+  }
+
+  // 두 인형의 바닥 사각형이 겹치는지 (SAT). 겹치면 가장 작게 밀어낼 축과 깊이
+  function obbHit(a, b, gap) {
+    const A = footprint(a), B = footprint(b);
+    const dX = B.cx - A.cx, dZ = B.cz - A.cz;
+    let best = null;
+    for (let i = 0; i < 4; i++) {
+      const ux = i === 0 ? A.ux : i === 1 ? A.vx : i === 2 ? B.ux : B.vx;
+      const uz = i === 0 ? A.uz : i === 1 ? A.vz : i === 2 ? B.uz : B.vz;
+      const ra = A.hx * Math.abs(ux * A.ux + uz * A.uz) + A.hz * Math.abs(ux * A.vx + uz * A.vz);
+      const rb = B.hx * Math.abs(ux * B.ux + uz * B.uz) + B.hz * Math.abs(ux * B.vx + uz * B.vz);
+      const dist = Math.abs(dX * ux + dZ * uz);
+      const overlap = ra + rb + gap - dist;
+      if (overlap <= 0) return null;
+      if (!best || overlap < best.overlap) {
+        const sgn = (dX * ux + dZ * uz) >= 0 ? 1 : -1;
+        best = { overlap, ax: ux * sgn, az: uz * sgn };
+      }
+    }
+    return best;
+  }
+
+  function footprintHalf(d) {
+    const th = d.group.rotation.y;
+    const c = Math.abs(Math.cos(th)), s = Math.abs(Math.sin(th));
+    return { x: d.hx * c + d.hz * s, z: d.hx * s + d.hz * c };
+  }
+
+  function boxGapNow() {
+    let worst = -Infinity, pair = null, clear = Infinity, tightA = null, tightB = null;
+    for (let i = 0; i < dolls.length; i++) for (let j = i + 1; j < dolls.length; j++) {
+      if (dolls[i].caught || dolls[j].caught) continue;
+      const h = obbHit(dolls[i], dolls[j], 0);
+      if (h && h.overlap > worst) { worst = h.overlap; pair = [dolls[i].def.id, dolls[j].def.id, +h.overlap.toFixed(3)]; }
+      // 두 인형 발자국 사이의 가장 가까운 여유 (음수면 겹침)
+      const A = footprint(dolls[i]), B = footprint(dolls[j]);
+      const dX = B.cx - A.cx, dZ = B.cz - A.cz;
+      let pairClear = -Infinity;
+      for (let k = 0; k < 4; k++) {
+        const ux = k === 0 ? A.ux : k === 1 ? A.vx : k === 2 ? B.ux : B.vx;
+        const uz = k === 0 ? A.uz : k === 1 ? A.vz : k === 2 ? B.uz : B.vz;
+        const ra = A.hx * Math.abs(ux * A.ux + uz * A.uz) + A.hz * Math.abs(ux * A.vx + uz * A.vz);
+        const rb = B.hx * Math.abs(ux * B.ux + uz * B.uz) + B.hz * Math.abs(ux * B.vx + uz * B.vz);
+        const gap = Math.abs(dX * ux + dZ * uz) - ra - rb;
+        if (gap > pairClear) pairClear = gap;
+      }
+      if (pairClear < clear) { clear = pairClear; tightA = dolls[i]; tightB = dolls[j]; }
+    }
+    return {
+      penetration: worst === -Infinity ? 0 : +worst.toFixed(4),
+      minClearance: clear === Infinity ? null : +clear.toFixed(4),
+      pair,
+      tightPair: tightA && tightB ? [tightA.def.id, tightB.def.id] : null,
+    };
+  }
+
+  function clearOfOthers(d, gap) {
+    let worst = -Infinity;
+    for (let i = 0; i < dolls.length; i++) {
+      const o = dolls[i];
+      if (o === d || o.caught) continue;
+      const h = obbHit(d, o, gap);
+      if (h && h.overlap > worst) worst = h.overlap;
+    }
+    return worst;
+  }
+
+  function separateDolls(mover) {
+    for (let iter = 0; iter < 160; iter++) {
+      let moved = false;
+      for (let i = 0; i < dolls.length; i++) {
+        for (let j = i + 1; j < dolls.length; j++) {
+          const a = dolls[i], b = dolls[j];
+          if (a.caught || b.caught) continue;
+          if (mover && a !== mover && b !== mover) continue;
+          const h = obbHit(a, b, CFG.gap);
+          if (!h) continue;
+          const wa = mover === a ? 1 : (mover === b ? 0 : 0.5);
+          const wb = 1 - wa;
+          a.group.position.x -= h.ax * h.overlap * wa;
+          a.group.position.z -= h.az * h.overlap * wa;
+          b.group.position.x += h.ax * h.overlap * wb;
+          b.group.position.z += h.az * h.overlap * wb;
+          moved = true;
+        }
+      }
+      dolls.forEach((d) => { if (!d.caught && (!mover || d === mover)) keepInPlay(d); });
+      if (!moved) break;
+    }
+    dolls.forEach((d) => { if (!d.caught) moveShadow(d); });
+  }
+
+  // 겹침이 남으면 가장 깊게 겹친 인형 하나를 빈 자리로 옮겨 완전히 떼어 놓는다
+  function repairLayout(rnd) {
+    for (let t = 0; t < 60; t++) {
+      let worst = null;
+      const g = boxGapNow();
+      if (g.penetration <= 0 && (g.minClearance === null || g.minClearance >= 0.022)) return true;
+      if (g.penetration > 0) {
+        for (let i = 0; i < dolls.length; i++) for (let j = i + 1; j < dolls.length; j++) {
+          if (dolls[i].caught || dolls[j].caught) continue;
+          const h = obbHit(dolls[i], dolls[j], 0);
+          if (h && (!worst || h.overlap > worst.overlap)) worst = { a: dolls[i], b: dolls[j] };
+        }
+      } else if (g.tightPair) {
+        const a = dolls.find((x) => x.def.id === g.tightPair[0]);
+        const b2 = dolls.find((x) => x.def.id === g.tightPair[1]);
+        if (a && b2) worst = { a, b: b2 };
+      }
+      if (!worst) return true;
+      const d = (worst.a.hx * worst.a.hz <= worst.b.hx * worst.b.hz) ? worst.a : worst.b;
+      let bestSpot = null, bestScore = Infinity;
+      const hw = footprintHalf(d);
+      for (let k = 0; k < 1200; k++) {
+        const x = -maxX + hw.x + rnd() * Math.max(0.01, (maxX - hw.x) * 2);
+        const z = -maxZ + hw.z + rnd() * Math.max(0.01, (maxZ - hw.z) * 2);
+        d.group.position.set(x, 0, z);
+        if (Math.hypot(x + d.cx0 - CFG.chute.x, z + d.cz0 - CFG.chute.z) < CFG.chute.r + 0.09) continue;
+        let score = -Infinity;
+        for (const o of dolls) {
+          if (o === d || o.caught) continue;
+          const h = obbHit(d, o, CFG.gap);
+          if (h && h.overlap > score) score = h.overlap;
+        }
+        if (score < bestScore) { bestScore = score; bestSpot = { x, z }; }
+        if (bestScore < 0) break;
+      }
+      if (bestSpot) d.group.position.set(bestSpot.x, 0, bestSpot.z);
+      measureDoll(d);
+      keepInPlay(d);
+    }
+    return boxGapNow().penetration === 0;
+  }
+
+  function resolveOverlaps(mover) {
+    for (let k = 0; k < 8; k++) {
+      separateDolls(mover);
+      dolls.forEach((d) => { if (!d.caught) { measureDoll(d); keepInPlay(d); } });
+      if (boxGapNow().penetration <= 0) break;
+      mover = null;
+    }
+    dolls.forEach((d) => { if (!d.caught) moveShadow(d); });
+  }
+
+  function moveShadow(d) {
+    if (!d.shadow) return;
+    const f = footprint(d);
+    d.shadow.position.set(f.cx, CFG.floorY + 0.004, f.cz);
+  }
+
+  const maxX = 1.045, maxZ = 0.655;
+
+  function keepInPlay(d) {
+    const f = footprint(d);
+    const h = footprintHalf(d);
+    const nx = clamp(f.cx, -maxX + h.x, maxX - h.x);
+    const nz = clamp(f.cz, -maxZ + h.z, maxZ - h.z);
+    d.group.position.x += nx - f.cx;
+    d.group.position.z += nz - f.cz;
+    // 배출구 구멍 위에는 앉지 않는다
+    const g = footprint(d);
+    const dx = g.cx - CFG.chute.x, dz = g.cz - CFG.chute.z;
+    const cd = Math.hypot(dx, dz), need = CFG.chute.r + 0.09;
+    if (cd < need) {
+      if (cd < 1e-4) d.group.position.x += need;
+      else { d.group.position.x += (dx / cd) * (need - cd); d.group.position.z += (dz / cd) * (need - cd); }
+    }
+  }
+
+  function placeShadow(d) {
+    if (!d.shadow) {
+      const size = Math.max(0.3, Math.max(d.hx, d.hz) * 2.4);
+      d.shadow = new THREE.Mesh(
+        new THREE.PlaneGeometry(size, size),
+        new THREE.MeshBasicMaterial({ map: contactTexture(), transparent: true, depthWrite: false, opacity: 0.8 })
+      );
+      d.shadow.rotation.x = -Math.PI / 2;
+      d.shadow.renderOrder = 3;
+      dollRoot.add(d.shadow);
+    }
+    moveShadow(d);
+    d.shadow.visible = !d.caught;
+    d.shadow.material.opacity = 0.8;
+  }
+
+  function settle(d) {
+    // 바닥 높이에 맞춰 내려앉히고 그림자·크기를 다시 잰다
+    measureDoll(d);
+    d.group.position.y = CFG.floorY + 0.002 - d.bottomLocal;
+    measureDoll(d);
+    placeShadow(d);
+  }
+
+  let LAYOUT_LOG = null;
+
+  const poseAngles = {
+    sit: [0.12, 0, 0.04], flopLeft: [0.08, 0, 0.98], flopRight: [0.06, 0, -0.92],
+    tummy: [0.78, 0, 0.08], cuddle: [0.22, 0, 0.55], snooze: [0.22, 0, -1.12],
+    loaf: [0.38, 0, 0.16],
+  };
+
+  function layoutDolls(rebuild = 0) {
     clearDolls();
     const rnd = mulberry32((Date.now() ^ 0x5f3759df) >>> 0);
-    const goldenIn = rnd() < 0.35;
-    const order = [
-      'chef', 'baker', 'pastry', 'hotelier', 'crewMint', 'crewWine', 'bartender', 'dealer',
-      'barista', goldenIn ? 'golden' : 'chef',
-      'baker', 'crewMint', 'hotelier', 'pastry', 'dealer', 'chef',
-    ];
-    const spots = [
-      { x: CFG.easySpot.x, z: CFG.easySpot.z, easy: true },
-      ...[-0.74, -0.37, 0, 0.37, 0.74].map((x) => ({ x, z: -0.40 })),
-      ...[-0.58, -0.18, 0.22, 0.62].map((x) => ({ x, z: 0.11 })),
-      ...[-0.55, -0.18, 0.18, 0.55].map((x, i) => ({ x, z: -0.15 + (i % 2 ? 0.025 : -0.025), lift: 0.14 + (i % 2) * 0.025 })),
-      ...[-0.2, 0.3].map((x) => ({ x, z: 0.38 })),
-    ];
-    const poseAngles = {
-      sit: [0.12, 0, 0.04], flopLeft: [0.08, 0, 0.98], flopRight: [0.06, 0, -0.92],
-      tummy: [0.78, 0, 0.08], cuddle: [0.22, 0, 0.55], snooze: [0.22, 0, -1.12],
-      loaf: [0.38, 0, 0.16],
-    };
+    const goldenIn = rnd() < 0.4;
+    const pool = ['chef', 'baker', 'pastry', 'hotelier', 'crewMint', 'crewWine', 'bartender', 'dealer', 'barista', goldenIn ? 'golden' : 'chef'];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      const t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+    }
 
-    order.forEach((id, i) => {
+    // 1) 인형을 만들고 실제 크기를 잰다 (소품·귀까지 포함한 Box3)
+    pool.slice(0, CFG.dollCount).forEach((id) => {
       const def = DOLL_BY_ID[id];
-      const base = spots[i] || { x: 0, z: 0 };
-      const spot = {
-        ...base,
-        x: base.x + (base.easy ? 0 : (rnd() - 0.5) * 0.035),
-        z: base.z + (base.easy ? 0 : (rnd() - 0.5) * 0.035),
-      };
       const group = buildDoll(def);
-      group.scale.setScalar(1.16);
+      group.scale.setScalar(CFG.dollScale);
       const pose = poseAngles[def.pose] || poseAngles.sit;
-      group.rotation.set(pose[0] + (rnd() - 0.5) * 0.08, (rnd() - 0.5) * 0.82, pose[2] + (rnd() - 0.5) * 0.1);
-      group.position.set(spot.x, 0, spot.z);
-      group.userData.baseRot = group.rotation.y;
+      group.rotation.set(pose[0] + (rnd() - 0.5) * 0.1, (rnd() - 0.5) * TAU, pose[2] + (rnd() - 0.5) * 0.12);
+      group.position.set(0, 0, 0);
       dollRoot.add(group);
-
-      machine.updateMatrixWorld(true);
-      let box = new THREE.Box3().setFromObject(group);
-      group.position.y += CFG.floorY + (spot.lift || 0) - box.min.y;
-      machine.updateMatrixWorld(true);
-      box = new THREE.Box3().setFromObject(group);
-      const center = box.getCenter(new THREE.Vector3());
-      const shadowY = CFG.floorY + (spot.lift || 0) + 0.006;
-      const shadow = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.56, 0.56),
-        new THREE.MeshBasicMaterial({ map: contactTexture(), transparent: true, depthWrite: false, opacity: spot.lift ? 0.52 : 0.82 })
-      );
-      shadow.rotation.x = -Math.PI / 2;
-      shadow.position.set(spot.x, shadowY, spot.z);
-      shadow.renderOrder = 3;
-      dollRoot.add(shadow);
-
       const d = {
         def, group,
-        centerLocal: new THREE.Vector3(center.x - group.position.x, center.y - group.position.y, center.z - group.position.z),
-        centerY: center.y,
-        tilt: Math.min(0.32, Math.max(Math.abs(group.rotation.x), Math.abs(group.rotation.z)) * 0.24),
-        exposure: 1,
-        caught: false,
-        grabbed: false,
-        falling: false,
-        vy: 0,
-        spin: 0,
-        easy: !!spot.easy,
-        shadow,
+        hx: 0.16, hz: 0.15,
+        topLocal: 0.5, topY: 1.5, bottomLocal: 0, centerY: 0.25, tilt: 0, tilt01: 0,
+        exposure: 1, caught: false, grabbed: false, falling: false,
+        vy: 0, vx: 0, vz: 0, spin: 0, bounce: 0, shadow: null,
       };
+      measureDoll(d);
       dolls.push(d);
     });
+
+    // 2) 이미 앉은 인형과 겹치지 않는 자리를 골라 하나씩 앉힌다
+    const order = dolls.slice().sort((a, b) => (b.hx * b.hz) - (a.hx * a.hz));
+    const scatter = () => {
+      const placed = [];
+      order.forEach((d) => {
+        let bestSpot = null, bestScore = Infinity;
+        const hw = footprintHalf(d);
+        for (let k = 0; k < 1400; k++) {
+          const x = -maxX + hw.x + rnd() * Math.max(0.01, (maxX - hw.x) * 2);
+          const z = -maxZ + hw.z + rnd() * Math.max(0.01, (maxZ - hw.z) * 2);
+          d.group.position.set(x, 0, z);
+          if (Math.hypot(x + d.cx0 - CFG.chute.x, z + d.cz0 - CFG.chute.z) < CFG.chute.r + Math.min(d.hx, d.hz) * 0.9 + 0.05) continue;
+          let score = -Infinity;
+          for (const o of placed) {
+            const h = obbHit(d, o, CFG.gap + 0.07);
+            if (h && h.overlap > score) score = h.overlap;
+          }
+          if (score < bestScore) { bestScore = score; bestSpot = { x, z }; }
+          if (bestScore < 0) break;  // 여유 있게 들어가는 자리를 찾으면 바로 확정
+        }
+        if (!bestSpot) {
+          const i = placed.length;
+          bestSpot = { x: -0.72 + (i % 4) * 0.48, z: -0.4 + Math.floor(i / 4) * 0.4 };
+        }
+        d.group.position.set(bestSpot.x, 0, bestSpot.z);
+        measureDoll(d);
+        keepInPlay(d);
+        placed.push(d);
+      });
+    };
+
+    // 몇 번 흩뿌려 보고 가장 여유 있는 배치를 고른다
+    let bestLayout = null, bestPen = Infinity;
+    for (let attempt = 0; attempt < 20; attempt++) {
+      if (attempt > 0 && attempt % 3 === 0) {
+        // 자리가 계속 안 나오면 인형이 보는 방향을 조금씩 흔들어 본다
+        dolls.forEach((d) => { d.group.rotation.y += (rnd() - 0.5) * 0.34; measureDoll(d); });
+      }
+      scatter();
+      const pen = boxGapNow().penetration;
+      if (pen < bestPen) {
+        bestPen = pen;
+        bestLayout = dolls.map((d) => [d.group.position.x, d.group.position.z]);
+      }
+      if (bestPen <= 0) break;
+    }
+    if (bestLayout) dolls.forEach((d, i) => d.group.position.set(bestLayout[i][0], 0, bestLayout[i][1]));
+    dolls.forEach((d) => { measureDoll(d); keepInPlay(d); });
+
+    scatter();
+    dolls.forEach((d) => {
+      const p = d.group.position;
+      const face = Math.atan2(-p.x * 0.6, 1.8 - p.z * 0.45);
+      d.group.rotation.y = face + (rnd() - 0.5) * 0.7;
+      measureDoll(d);
+    });
+    scatter();
+
+    dolls.forEach((d) => { settle(d); });
+    separateDolls(null);
+    dolls.forEach((d) => { settle(d); });
+    separateDolls(null);
+    dolls.forEach((d) => { settle(d); });
+    repairLayout(rnd);
+    dolls.forEach((d) => { settle(d); });
+    const afterPlace = boxGapNow().penetration;
+    LAYOUT_LOG = { afterPlace, afterRelax: boxGapNow().penetration, pairs: boxGapNow().pair, rebuild };
+
+    // 그래도 자리가 안 나오면 처음부터 다시 배치한다 (최대 3번)
+    if (boxGapNow().penetration > 0 && rebuild < 3) return layoutDolls(rebuild + 1);
 
     updateExposure();
   }
@@ -1424,19 +1763,18 @@
       let n = 0;
       dolls.forEach((o) => {
         if (o === d || o.caught) return;
-        const dx = o.group.position.x - d.group.position.x;
-        const dz = o.group.position.z - d.group.position.z;
-        if (Math.hypot(dx, dz) < 0.27) n++;
+        const fd = footprint(d), fo = footprint(o);
+        const dx = Math.abs(fd.cx - fo.cx);
+        const dz = Math.abs(fd.cz - fo.cz);
+        if (dx < d.hx + o.hx + 0.06 && dz < d.hz + o.hz + 0.06) n++;
       });
-      d.exposure = clamp(1 - n * 0.12, 0.55, 1);
+      d.exposure = clamp(1 - n * 0.14, 0.55, 1);
     });
   }
 
   function dollCenter(d) {
-    return {
-      x: d.group.position.x + d.centerLocal.x,
-      z: d.group.position.z + d.centerLocal.z,
-    };
+    const f = footprint(d);
+    return { x: f.cx, z: f.cz };
   }
 
   /* ════════════════════════════════════════════
@@ -1495,6 +1833,28 @@
     }
   }
 
+  // 집게 축이 인형 몸통 상자 안에서 얼마나 벗어났는지 (0 = 정중앙, 1 = 몸통 가장자리)
+  function clawOffset(d) {
+    const c = dollCenter(d);
+    const nx = (crane.x - c.x) / Math.max(0.06, d.hx + 0.015);
+    const nz = (crane.z - c.z) / Math.max(0.06, d.hz + 0.015);
+    return { c, dist: Math.hypot(crane.x - c.x, crane.z - c.z), off: Math.hypot(nx, nz) };
+  }
+
+  // 집게를 어디까지 내릴지 — 집게 아래 인형의 실제 상단 높이(Box3)로 계산한다
+  function planDescent() {
+    const emptyY = CFG.floorY + CFG.clawReach + 0.02;
+    let target = emptyY;
+    dolls.forEach((d) => {
+      if (d.caught || d.grabbed) return;
+      if (clawOffset(d).off > 1.02) return;
+      const h = Math.max(0.08, d.topY - CFG.floorY);
+      // 발톱이 인형 몸통을 감쌀 높이: 상단에서 약 0.58h 아래까지
+      target = Math.max(target, CFG.floorY + h * 0.42 + CFG.clawReach);
+    });
+    return clamp(target, emptyY, CFG.clawHome - 0.10);
+  }
+
   function drop(auto) {
     if (!state.roundActive || state.paused || state.hidden || anyScreenOpen()) return false;
     if (state.phase !== 'idle' || state.attempts <= 0) return false;
@@ -1508,6 +1868,7 @@
     state.edgeRolled = false;
     state.grab = null;
     state.lastResult = null;
+    state.descentTarget = planDescent();
     updateHUD();
     Sound.resume();
     Sound.init();
@@ -1522,57 +1883,120 @@
   }
 
   function beginClose() {
-    // 손가락이 다 내려온 순간의 위치로 후보를 고른다
+    // 발톱이 다 내려온 순간의 위치로 후보를 고른다
     state.grab = evaluateGrab();
     crane.openTarget = 0;
     Sound.close();
+    const g = state.grab;
+    if (g.type === 'touch') {
+      // 발톱이 스치기만 해도 인형은 살짝 밀리고 돌아간다
+      const d = g.doll;
+      const c = dollCenter(d);
+      let dx = c.x - crane.x, dz = c.z - crane.z;
+      const len = Math.hypot(dx, dz) || 1;
+      d.group.position.x += (dx / len) * 0.035;
+      d.group.position.z += (dz / len) * 0.035;
+      d.group.rotation.y += (Math.random() - 0.5) * 0.5;
+      measureDoll(d);
+      keepInPlay(d);
+      settle(d);
+      separateDolls(d);
+      resolveOverlaps(d);
+      dolls.forEach((x) => { if (!x.caught) settle(x); });
+      updateExposure();
+    }
   }
 
   function evaluateGrab() {
-    const cx = crane.x, cz = crane.z;
     let best = null;
     dolls.forEach((d) => {
-      if (d.caught) return;
-      const c = dollCenter(d);
-      const dist = Math.hypot(c.x - cx, c.z - cz);
-      if (dist > CFG.edgeDist) return;
-      const score = dist + d.tilt * 0.045 + (1 - d.exposure) * 0.01;
-      if (!best || score < best.score) best = { doll: d, dist, score };
+      if (d.caught || d.grabbed) return;
+      const o = clawOffset(d);
+      if (o.off > 1.12) return;
+      const score = o.off + d.tilt01 * 0.02;
+      if (!best || score < best.score) best = { doll: d, off: o.off, dist: o.dist, score };
     });
     if (!best) return { type: 'empty' };
 
-    const firm = CFG.firmDist + (1 - best.doll.exposure) * 0.012 - best.doll.tilt * 0.008 + (best.doll.easy ? 0.035 : 0);
-    if (best.dist <= firm) return { type: 'grab', doll: best.doll, dist: best.dist };
-    const hold = clamp(0.9 - ((best.dist - firm) / Math.max(0.01, CFG.edgeDist - firm)) * 0.6, 0.3, 0.9);
-    return { type: 'edge', doll: best.doll, dist: best.dist, hold };
+    const d = best.doll;
+    // 발톱 축이 인형 중심에 가까울수록 단단히 물린다.
+    // 기울어진 인형, 이웃에 끼인 인형은 발톱이 헛돌아 약해진다.
+    let grip = Math.exp(-Math.pow(best.off / 0.40, 2));
+    grip *= 1 - 0.38 * d.tilt01;
+    grip *= 1 - 0.30 * (1 - d.exposure);
+    grip = clamp(grip, 0, 1);
+
+    if (grip >= 0.72) return { type: 'solid', doll: d, dist: best.dist, grip, off: best.off };
+    if (grip >= 0.24) return { type: 'loose', doll: d, dist: best.dist, grip, off: best.off };
+    if (best.off <= 1.0) return { type: 'touch', doll: d, dist: best.dist, grip, off: best.off };
+    return { type: 'empty' };
   }
 
-  function attachDoll(d) {
+  // 물린 뒤 어느 순간 발톱 사이로 빠질지 — 잡힘 강도에서 미리 정해 둔다
+  function slipPlan(grip) {
+    if (grip >= 0.72) return null;
+    if (grip > 0.5) {
+      const k = (0.72 - grip) / 0.22;
+      return { phase: 'toChute', at: clamp(lerp(0.82, 0.46, k) + (Math.random() - 0.5) * 0.08, 0.2, 0.95), k };
+    }
+    const k = clamp((0.72 - grip) / 0.48, 0, 1);
+    return { phase: 'lift', at: clamp(lerp(0.92, 0.16, k) + (Math.random() - 0.5) * 0.08, 0.08, 0.95), k };
+  }
+
+  function attachDoll(d, grip) {
+    // 발톱이 닫히며 인형이 축 쪽으로 살짝 끌려온다 (순간이동이 아니라 밀리는 정도)
+    const c0 = dollCenter(d);
+    const pull = 0.16 * (1 - grip);
+    d.group.position.x -= (c0.x - crane.x) * pull;
+    d.group.position.z -= (c0.z - crane.z) * pull;
+    measureDoll(d);
+
     state.carrying = d;
     d.grabbed = true;
     d.falling = false;
+    d.vy = 0; d.vx = 0; d.vz = 0;
     if (d.shadow) d.shadow.visible = false;
-    d.group.position.set(
-      crane.x - d.centerLocal.x,
-      crane.hubY - 0.26 - d.centerLocal.y,
-      crane.z - d.centerLocal.z
-    );
-    d.group.rotation.z *= 0.4;
-    d.group.rotation.x *= 0.4;
+
+    const c = dollCenter(d);
+    // 잡힌 순간의 높이 차이를 그대로 쓴다 — 붙잡자마자 위로 튀어오르지 않게
+    const topGap = clamp(crane.hubY - (d.group.position.y + d.topLocal), 0.05, 0.32);
+    const hangLen = d.topLocal + topGap;
+    state.carry = {
+      dx: c.x - crane.x,
+      dz: c.z - crane.z,
+      grip,
+      hangLen,
+      baseRotX: d.group.rotation.x,
+      baseRotZ: d.group.rotation.z,
+      swingX: 0, swingZ: 0, swingVX: 0, swingVZ: 0,
+      slip: slipPlan(grip),
+    };
   }
 
   function slipDoll() {
     const d = state.carrying;
     if (!d) return;
+    const c = state.carry;
     state.carrying = null;
+    state.carry = null;
     state.slipped = true;
     d.grabbed = false;
     d.falling = true;
-    d.vy = 0.2;
-    d.spin = (Math.random() > 0.5 ? 1 : -1) * (1.4 + Math.random());
+    d.vy = -0.05;
+    d.bounce = 0;
+    // 발톱에서 빠져나온 쪽으로 굴러떨어진다
+    let ox = c ? c.dx : 0, oz = c ? c.dz : 0;
+    const ol = Math.hypot(ox, oz);
+    if (ol > 0.005) { ox /= ol; oz /= ol; }
+    else { const a = Math.random() * TAU; ox = Math.cos(a); oz = Math.sin(a); }
+    const push = 0.24 + Math.random() * 0.18;
+    d.vx = ox * push + (crane.vx || 0) * 0.18;
+    d.vz = oz * push + (crane.vz || 0) * 0.18;
+    if (c) { d.group.rotation.z += (Math.random() - 0.5) * 0.25; }
+    d.spin = (Math.random() > 0.5 ? 1 : -1) * (1.6 + Math.random() * 1.2);
     state.lastResult = { ok: false, reason: 'slip', id: d.def.id, name: d.def.name };
     Sound.slip();
-    toast('가장자리만 걸려 상승 중 미끄러졌어요 — 조금 더 가운데를 노려 보세요');
+    toast('발톱 사이로 스르르 미끄러졌어요 — 조금 더 가운데를 노려 보세요');
     updateExposure();
   }
 
@@ -1618,24 +2042,53 @@
     crane.cable.scale.y = len;
     crane.cable.position.set(crane.x, topY - len / 2, crane.z);
 
-    // 매달린 인형 따라가기
+    // 집게의 속도·가속도 (진자 흔들림과 미끄러지는 방향에 쓰인다)
+    const safeDt = Math.max(dt, 1e-4);
+    const vx = (crane.x - crane.px) / safeDt;
+    const vz = (crane.z - crane.pz) / safeDt;
+    const axx = clamp((vx - (crane.pvx || 0)) / safeDt, -16, 16);
+    const axz = clamp((vz - (crane.pvz || 0)) / safeDt, -16, 16);
+    crane.vx = vx; crane.vz = vz;
+    crane.px = crane.x; crane.pz = crane.z;
+    crane.pvx = vx; crane.pvz = vz;
+
+    // 매달린 인형 — 줄에 매달린 진자처럼 무게중심이 흔들리고,
+    // 약하게 물리면 발톱 사이에서 중심 쪽으로 서서히 흘러내린다.
     if (state.carrying && state.phase !== 'release') {
       const d = state.carrying;
-      const sway = Math.sin(state.phaseT * 5.2) * 0.012 * (state.phase === 'toChute' ? 1 : 0.3);
-      d.group.position.set(
-        crane.x - d.centerLocal.x + sway,
-        crane.hubY - 0.26 - d.centerLocal.y,
-        crane.z - d.centerLocal.z
-      );
-      d.group.rotation.y += dt * 0.4;
-      d.group.rotation.z = sway * 2.4;
+      const c = state.carry;
+      if (c) {
+        const L = Math.max(0.3, c.hangLen);
+        const g = 9.8;
+        // 프레임이 느려도 진자가 터지지 않게 잘게 나눠 적분한다
+        let rem = Math.min(dt, 0.2);
+        while (rem > 1e-4) {
+          const h = Math.min(1 / 120, rem);
+          c.swingVX += (-(g / L) * c.swingX - 1.7 * c.swingVX - (axx * 0.9) / L) * h;
+          c.swingVZ += (-(g / L) * c.swingZ - 1.7 * c.swingVZ - (axz * 0.9) / L) * h;
+          c.swingX = clamp(c.swingX + c.swingVX * h, -0.13, 0.13);
+          c.swingZ = clamp(c.swingZ + c.swingVZ * h, -0.13, 0.13);
+          rem -= h;
+        }
+        const drift = (1 - c.grip) * 1.3;
+        c.dx *= Math.max(0, 1 - drift * dt);
+        c.dz *= Math.max(0, 1 - drift * dt);
+        const sx = Math.sin(c.swingX) * L;
+        const sz = Math.sin(c.swingZ) * L;
+        d.group.position.x = crane.x + c.dx + sx;
+        d.group.position.z = crane.z + c.dz + sz;
+        d.group.position.y = crane.hubY - c.hangLen;
+        d.group.rotation.z = c.baseRotZ - c.swingZ * 0.85;
+        d.group.rotation.x = c.baseRotX + c.swingX * 0.7;
+        d.group.rotation.y += dt * 0.22;
+      }
     }
 
     switch (state.phase) {
       case 'descend': {
         state.phaseT += dt;
         const t = clamp(state.phaseT / TIMING.descend, 0, 1);
-        crane.hubY = lerp(CFG.clawHome, CFG.clawLow, easeInOut(t));
+        crane.hubY = lerp(CFG.clawHome, state.descentTarget ?? CFG.clawLow, easeInOut(t));
         if (t >= 1) { beginClose(); setPhase('close'); }
         break;
       }
@@ -1643,12 +2096,16 @@
         state.phaseT += dt;
         if (state.phaseT >= TIMING.close) {
           const g = state.grab;
-          if (g && (g.type === 'grab' || g.type === 'edge')) {
-            attachDoll(g.doll);
+          if (g && (g.type === 'solid' || g.type === 'loose')) {
+            attachDoll(g.doll, g.grip);
             Sound.grab();
-            if (g.type === 'edge') toast('가장자리에 걸렸어요 — 조심조심 올라갑니다');
+            if (g.type === 'loose') toast('발톱에 살짝 걸렸어요 — 조심조심', 1500);
+          } else if (g && g.type === 'touch') {
+            Sound.thud();
+            toast('인형을 스치기만 했어요 — 가운데를 노려 보세요', 1700);
           } else {
             Sound.thud();
+            toast('빈 집게가 내려갔어요 — 인형 위로 조준해 보세요', 1600);
           }
           setPhase('lift');
         }
@@ -1657,16 +2114,10 @@
       case 'lift': {
         state.phaseT += dt;
         const t = clamp(state.phaseT / TIMING.lift, 0, 1);
-        crane.hubY = lerp(CFG.clawLow, CFG.clawHome, easeInOut(t));
-        if (state.carrying && state.grab && state.grab.type === 'edge' && t > 0.42 && !state.slipped && !state.edgeRolled) {
-          state.edgeRolled = true;
-          if (Math.random() < (state.grab.hold ?? 0.5)) {
-            state.grab.type = 'grab';
-            toast('흔들렸지만 꽉 잡았어요!');
-          } else {
-            slipDoll();
-          }
-        }
+        const from = state.descentTarget ?? CFG.clawLow;
+        crane.hubY = lerp(from, CFG.clawHome, easeInOut(t));
+        const c = state.carry;
+        if (c && c.slip && c.slip.phase === 'lift' && t >= c.slip.at) slipDoll();
         if (t >= 1) {
           if (state.carrying) {
             startMove(CFG.chute.x, CFG.chute.z, 1.15);
@@ -1674,10 +2125,6 @@
             Sound.motorLevel(0.7);
           } else {
             state.lastResult = state.lastResult || { ok: false, reason: 'empty' };
-            if (state.lastResult.reason === 'empty') {
-              Sound.thud();
-              toast('빈 집게가 돌아왔어요 — 인형 위로 조준해 보세요');
-            }
             startMove(0, 0, 0.8);
             setPhase('home');
           }
@@ -1686,31 +2133,42 @@
       }
       case 'toChute': {
         state.phaseT += dt;
+        const c = state.carry;
+        if (c && c.slip && c.slip.phase === 'toChute' && moveTween && moveTween.t / moveTween.dur >= c.slip.at) {
+          slipDoll();
+        }
         if (!moveTween) {
           state.phaseT = 0;
-          if(state.carrying){
-            const d=state.carrying;
-            d.group.position.x=CFG.chute.x-d.centerLocal.x;
-            d.group.position.z=CFG.chute.z-d.centerLocal.z;
-            d.vy=0;
+          if (state.carrying) {
+            const d = state.carrying;
+            const f = footprint(d);
+            d.group.position.x += CFG.chute.x - f.cx;
+            d.group.position.z += CFG.chute.z - f.cz;
+            d.vy = -0.15;
+            setPhase('release');
+            crane.openTarget = 1;
+            Sound.close();
+          } else {
+            // 이동 중에 미끄러져 내려놓을 것이 없으면 복귀
+            startMove(0, 0, 0.8);
+            setPhase('home');
           }
-          setPhase('release');
-          crane.openTarget = 1;
-          Sound.close();
         }
         break;
       }
       case 'release': {
         state.phaseT += dt;
         const d=state.carrying;
+        if (!d && state.phaseT > 0.25) { startMove(0, 0, 0.8); setPhase('home'); break; }
         if(d && state.phaseT>.10) {
           d.vy-=9.8*dt;
           d.group.position.y+=d.vy*dt;
           d.group.rotation.y+=dt*1.7;
           const c=dollCenter(d);
-          const cleared=d.group.position.y+d.centerLocal.y<=CFG.floorY-.04;
+          const cleared = d.group.position.y + d.bottomLocal <= CFG.floorY - 0.04;
           if(cleared && Math.hypot(c.x-CFG.chute.x,c.z-CFG.chute.z)<=CFG.chute.r){
             state.carrying=null;
+            state.carry=null;
             d.caught=true;d.grabbed=false;d.group.visible=false;
             if(d.shadow)d.shadow.visible=false;
             Sound.success();registerCatch(d);setPhase('celebrate');showWin(d);
@@ -1801,22 +2259,42 @@
   function updateFalling(dt) {
     dolls.forEach((d) => {
       if (!d.falling) return;
-      d.vy -= 7.5 * dt;
+      d.vy -= 9.8 * dt;
       d.group.position.y += d.vy * dt;
+      d.group.position.x += (d.vx || 0) * dt;
+      d.group.position.z += (d.vz || 0) * dt;
       d.group.rotation.z += d.spin * dt;
       d.group.rotation.x += d.spin * 0.4 * dt;
-      const restY = CFG.floorY + 0.02;
-      if (d.group.position.y <= restY) {
-        d.group.position.y = restY;
-        d.group.rotation.z = clamp(d.group.rotation.z, -1.3, 1.3);
-        d.group.rotation.x = clamp(d.group.rotation.x, -1.3, 1.3);
-        d.falling = false;
-        d.vy = 0;
-        if (d.shadow) {
-          d.shadow.visible = true;
-          d.shadow.position.x = d.group.position.x;
-          d.shadow.position.z = d.group.position.z;
+      d.vx *= Math.max(0, 1 - 0.8 * dt);
+      d.vz *= Math.max(0, 1 - 0.8 * dt);
+      const bottom = d.group.position.y + d.bottomLocal;
+      if (bottom <= CFG.floorY) {
+        const speed = Math.hypot(d.vx || 0, d.vz || 0);
+        // 한두 번 튕기며 굴러간 뒤에 멈춘다
+        if ((d.bounce || 0) < 2 && (d.vy < -0.7 || speed > 0.3)) {
+          d.bounce = (d.bounce || 0) + 1;
+          d.vy = Math.abs(d.vy) * 0.24;
+          d.vx *= 0.82; d.vz *= 0.82;
+          d.spin *= 0.55;
+          d.group.position.y = CFG.floorY - d.bottomLocal + 0.002;
+          measureDoll(d);
+          Sound.thud();
+          return;
         }
+        d.falling = false;
+        d.bounce = 0;
+        d.vy = 0;
+        d.vx = 0; d.vz = 0;
+        d.group.rotation.z = clamp(d.group.rotation.z, -1.45, 1.45);
+        d.group.rotation.x = clamp(d.group.rotation.x, -1.45, 1.45);
+        // 바닥에 닿은 뒤 다른 인형을 피해 굴러 자리를 잡는다
+        measureDoll(d);
+        keepInPlay(d);
+        settle(d);
+        separateDolls(d);
+        settle(d);
+        resolveOverlaps(d);
+        dolls.forEach((x) => { if (!x.caught) settle(x); });
         Sound.thud();
         updateExposure();
       }
@@ -2018,6 +2496,7 @@
     state.timeLeft = CFG.aimSeconds;
     updateTimerUI();
     setTimeout(() => toast('조이스틱으로 집게를 옮겨 보세요. 첫 조작부터 30초!', 2600), 350);
+    BGM.play();
   }
 
   function retryRound() {
@@ -2231,8 +2710,10 @@
       if (document.hidden) {
         state.hidden = true;
         clearInputs();
+        BGM.pause();
       } else {
         state.hidden = false;
+        BGM.resume();
       }
     });
     // Safari 제스처 등
@@ -2260,6 +2741,7 @@
     Sound.setOn(!soundOn);
     dom.soundBtn.setAttribute('aria-pressed', String(soundOn));
     dom.soundBtn.setAttribute('aria-label', soundOn ? '소리 끄기' : '소리 켜기');
+    BGM.apply();
     if (soundOn) Sound.click();
   }
 
@@ -2451,6 +2933,29 @@
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => { /* 한글 폰트 로드 후 캔버스 텍스처는 이미 그려짐 */ });
     }
+  }
+
+  // 개발·검수용 핸들 (주소에 ?debug=1을 붙였을 때만) — 학생 화면에서는 동작에 영향이 없다
+  if (/[?&]debug=1/.test(location.search)) {
+    window.__claw = {
+      CFG, state, cam, BGM, Sound,
+      get crane() { return crane; },
+      get dolls() { return dolls; },
+      get layoutLog() { return LAYOUT_LOG; },
+      dollCenter, clawOffset, evaluateGrab, planDescent, drop, applyView,
+      startRound, endRound, setPhase, settle, separateDolls, layoutDolls, updateExposure,
+      setSpeed(v) { timeScale = clamp(v, 0.1, 6); },
+      boxGap: boxGapNow,
+      snapshot() {
+        return dolls.map((d) => ({
+          id: d.def.id,
+          x: +d.group.position.x.toFixed(4), y: +d.group.position.y.toFixed(4), z: +d.group.position.z.toFixed(4),
+          hx: +d.hx.toFixed(4), hz: +d.hz.toFixed(4), topY: +d.topY.toFixed(4),
+          tilt: +d.tilt01.toFixed(3), exposure: +d.exposure.toFixed(3),
+          caught: d.caught, falling: d.falling, grabbed: d.grabbed,
+        }));
+      },
+    };
   }
 
   if (document.readyState === 'loading') {
