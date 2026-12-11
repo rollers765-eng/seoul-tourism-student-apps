@@ -6,7 +6,7 @@ const P = require('../claw3d/physics.js');
 const DT = 1 / 60;
 const FIXED_SEEDS = [107, 204, 301, 398, 495, 592, 689, 786, 883, 980, 1077, 1174, 1271, 1368, 1465, 1562, 1659, 1756, 1853, 1950];
 // 인형 더미와 집게 시작 자리(배출구 위) 기준
-const DOLLS = 13;
+const DOLLS = 20;
 const EMPTY_SEEDS = [107, 301, 495, 689, 883, 1077, 1271, 1465, 1659, 1853];
 
 function ids(n) {
@@ -51,8 +51,8 @@ function isolated(st) {
 
 function emptySpot(p, st) {
   let best = null, bestD = -1;
-  for (let gi = -4; gi <= 4; gi++) for (let gj = -4; gj <= 4; gj++) {
-    const x = gi * 0.24, z = gj * 0.16;
+  for (let gi = -7; gi <= 7; gi++) for (let gj = -9; gj <= 9; gj++) {
+    const x = gi * 0.14, z = gj * 0.07;
     if (Math.abs(x) > 0.95 || Math.abs(z) > 0.55) continue;
     if (Math.abs(x - p.machine.chute.x) < 0.5 && Math.abs(z - p.machine.chute.z) < 0.4) continue;
     let m = 9;
@@ -74,9 +74,14 @@ function runAttempt(p, aim) {
   for (let i = 0; i < 300; i++) { p.step(DT); if (!p.readState().moving) break; }
   stepFor(p, 0.55);                       // 흔들림이 가라앉기를 기다린다
   p.setWinchTarget(M.lowY);
+  // 게임과 같게: 바닥 한계에 닿거나, 인형에 막혀 더 내려가지 못하면 멈춘다
+  let lastHubY = p.readState().hub.y;
   for (let i = 0; i < 300; i++) {
     p.step(DT);
-    if (p.readState().hub.y <= M.lowY + 0.01) break;
+    const s2 = p.readState();
+    const blocked = Math.abs(s2.hub.y - lastHubY) < 0.0015 && i > 21;
+    lastHubY = s2.hub.y;
+    if (s2.hub.y <= M.lowY + 0.01 || blocked) break;
   }
   stepFor(p, 0.2);
   p.setClawTarget(C.closeAngle);
@@ -113,6 +118,9 @@ function pct(list) {
       assert.equal(st.dolls.length, DOLLS, 'doll count');
       assert.ok(p.allAsleep(), 'seed ' + seed + ': 3.5초 안에 모두 잠들어야 한다');
       const M = p.machine;
+      // 인형이 세 개 높이로 쌓였는가 — 2층 인형의 원점은 0.23~0.32, 3층은 0.5 이상이다
+      const maxY = Math.max(...st.dolls.map((d) => d.y)) - M.floorY;
+      assert.ok(maxY > 0.45, 'seed ' + seed + ': 3층 더미가 있어야 한다 (maxY=' + maxY.toFixed(2) + ')');
       assert.equal(st.dolls.filter((d) => d.caught).length, 0, 'seed ' + seed + ': 정착 중 배출구로 떨어진 인형이 없어야 한다');
       for (const d of st.dolls) {
         if (d.caught) continue;
@@ -136,7 +144,7 @@ function pct(list) {
     // 인형 하나를 배출구 바로 위로 옮겨 떨어뜨린다 (집게와 무관하게)
     const ch = p.machine.chute;
     const body = p.world.getRigidBody ? null : null;
-    p.teleportDoll(target.id, ch.x, p.machine.floorY + 0.10, ch.z);
+    p.teleportDoll(target.id, ch.x, p.machine.floorY + 0.42, ch.z);
     stepFor(p, 1.6);
     const st = p.readState();
     assert.ok(st.events.caught.includes(target.id), '배출구로 떨어진 인형은 획득으로 기록되어야 한다');
@@ -174,7 +182,7 @@ function pct(list) {
         p.resetDolls(ids(DOLLS));
         st = p.readState();
         const es = emptySpot(p, st);
-        if (es.near >= 0.42) {
+        if (es.near >= 0.40) {
           const re = runAttempt(p, es.spot);
           empty.push(re.caught.length > 0);
         }

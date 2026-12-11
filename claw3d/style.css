@@ -97,20 +97,23 @@ body.prestart #controls,body.prestart #timer{opacity:0;pointer-events:none;trans
   padding:0 max(20px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 18px) max(20px,env(safe-area-inset-left));
   pointer-events:none;gap:16px}
 #controls > *{pointer-events:auto}
-.stick{position:relative;flex:none;width:clamp(112px,16.5vmin,148px);aspect-ratio:1;border-radius:50%;touch-action:none;cursor:grab;
-  border:2px solid #c9a167;background:radial-gradient(circle at 50% 34%,#fffdf6,#f5e3c3 62%,#e2c596);
-  box-shadow:0 6px 0 #b9894a33,inset 0 2px 8px #fff,0 14px 28px #4a2d1a26}
-.stick::after{content:"";position:absolute;inset:11%;border-radius:50%;border:1.5px dashed #d3b587;opacity:.75;pointer-events:none}
-.stick-cross{position:absolute;inset:20%;border-radius:50%;opacity:.45;pointer-events:none;background:
+.stick{position:relative;flex:none;width:clamp(126px,18.5vmin,166px);aspect-ratio:1;border-radius:50%;touch-action:none;cursor:grab;
+  border:2px solid rgba(201,161,103,.62);
+  background:radial-gradient(circle at 50% 34%,rgba(255,253,246,.42),rgba(245,227,195,.30) 62%,rgba(226,197,150,.24));
+  box-shadow:0 6px 0 rgba(185,137,74,.14),inset 0 2px 8px rgba(255,255,255,.38),0 14px 28px rgba(74,45,26,.16);
+  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.stick::after{content:"";position:absolute;inset:11%;border-radius:50%;border:1.5px dashed rgba(211,181,135,.55);pointer-events:none}
+.stick-cross{position:absolute;inset:20%;border-radius:50%;opacity:.32;pointer-events:none;background:
   linear-gradient(#bf9a63,#bf9a63) center/2px 26% no-repeat,
   linear-gradient(#bf9a63,#bf9a63) center/26% 2px no-repeat}
 .stick-knob{position:absolute;left:50%;top:50%;width:46%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
-  border:2px solid #b17a1c;background:radial-gradient(circle at 50% 30%,#ffe6ae,var(--gold) 58%,#d0901f);
-  box-shadow:0 4px 9px #6b441a44,inset 0 2px 4px #fff9,inset 0 -3px 6px #a76d1455;transition:transform .07s ease;pointer-events:none}
+  border:2px solid rgba(177,122,28,.66);
+  background:radial-gradient(circle at 50% 30%,rgba(255,235,190,.92),rgba(244,178,60,.78) 58%,rgba(208,144,31,.72));
+  box-shadow:0 4px 9px rgba(107,68,26,.24),inset 0 2px 4px rgba(255,255,255,.5),inset 0 -3px 6px rgba(167,109,20,.3);transition:transform .07s ease;pointer-events:none}
 .stick.active{cursor:grabbing}
 .stick.active .stick-knob{transition:none}
-.stick-label{position:absolute;left:50%;bottom:11%;transform:translateX(-50%);font-size:10.5px;font-weight:800;color:#a3835b;
-  letter-spacing:.06em;white-space:nowrap;pointer-events:none}
+.stick-label{position:absolute;left:50%;bottom:10%;transform:translateX(-50%);font-size:11px;font-weight:800;color:rgba(122,92,54,.92);
+  letter-spacing:.06em;white-space:nowrap;pointer-events:none;text-shadow:0 1px 2px rgba(255,255,255,.8)}
 .drop-btn{position:relative;flex:none;width:clamp(150px,25vmin,206px);height:clamp(76px,13.6vmin,94px);border-radius:26px;
   border:2.5px solid #a76d14;cursor:pointer;touch-action:manipulation;
   background:linear-gradient(180deg,#ffdd94,var(--gold) 52%,#e29a21);color:#43290f;
@@ -223,7 +226,7 @@ body.prestart #controls,body.prestart #timer{opacity:0;pointer-events:none;trans
   .timer-copy small{display:none}
   #toast{top:calc(max(12px,env(safe-area-inset-top)) + 122px)}
   #controls{padding-bottom:calc(env(safe-area-inset-bottom) + 14px)}
-  .stick{width:clamp(104px,29vw,124px)}
+  .stick{width:clamp(118px,32vw,142px)}
   .drop-btn{width:clamp(142px,40vw,172px);height:clamp(74px,19vw,86px)}
   .start-panel{display:block;width:min(430px,96vw);max-width:none;margin:0;padding:14px 16px 12px}
   .start-panel h1{font-size:clamp(24px,7.2vw,30px)}
@@ -251,7 +254,7 @@ body.prestart #controls,body.prestart #timer{opacity:0;pointer-events:none;trans
   .timer-copy span{font-size:9px}
   .timer-copy small{display:none}
   #controls{padding-bottom:calc(env(safe-area-inset-bottom) + 12px)}
-  .stick{width:clamp(96px,20vmin,126px)}
+  .stick{width:clamp(108px,22vmin,140px)}
   .drop-btn{width:clamp(140px,28vmin,186px);height:clamp(66px,15vmin,82px);border-radius:22px}
   .drop-main{font-size:16px}
   #toast{top:calc(max(8px,env(safe-area-inset-top)) + 78px)}
