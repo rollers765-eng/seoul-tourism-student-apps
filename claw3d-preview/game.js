@@ -1,4 +1,4 @@
-/* 왔다가게 인형뽑기 3D · 학생용 v1
+/* 왔다가게 인형뽑기 3D · 학생용 v8 (2026-12-11: 슬림 집게·2층 더미·천천히 이동·기계음)
    Three.js(r160, 저장소 로컬 vendor) + 순수 JS. 외부 이미지·음원·CDN 없음. */
 (function () {
   'use strict';
@@ -36,9 +36,9 @@
     clawHome: 2.04,
     clawLow: 1.46,          // 빈 집게가 내려가는 한계(physics MACHINE.claw.lowY 와 같은 값)
     clawReach: 0.47,        // 허브 중심에서 닫힌 발톱 끝까지의 아래 방향 길이 (physics MACHINE.claw 와 같은 값)
-    wheelSpeed: 0.8,
+    wheelSpeed: 0.42,        // 조이스틱 최고 이동 속도 (0.8 → 0.42: 천천히 부드럽게)
     dollScale: 0.82,
-    dollCount: 20,
+    dollCount: 24,
     gap: 0.05,              // 인형끼리 최소 간격 — 서로 닿지 않고 또렷하게 보이도록
     store: {
       collection: 'sgclaw3d.v1.collection',
@@ -49,28 +49,30 @@
       gravity: -9.82,
       timeStep: 1 / 60,
       maxStepsPerFrame: 3,
-      dollCount: 20,          // 인형 수 (18~24, 3층 더미가 되도록 넉넉히)
+      dollCount: 24,          // 인형 수 (22~24, 바닥 전체 2층·뒤 3층 더미)
       dollDensity: 28,       // 인형 밀도 (가벼울수록 잘 밀림)
       dollFriction: 1.2,     // 인형 마찰
       dollRestitution: 0.02, // 인형 튕김 (거의 0)
       dollLinearDamping: 0.05,
       dollAngularDamping: 0.32,
       floorFriction: 0.85,
-      fingerFriction: 1.4,   // 발톱 마찰
-      clawForce: 1.6,        // 집게 힘 — 발톱 모터 최대 토크(N·m)
+      fingerFriction: 1.9,   // 발톱 마찰
+      fingerDensity: 360,    // 발톱 밀도 — 반지름 50% 축소로 줄어든 질량을 4배 밀도로 보충
+      clawForce: 2.6,        // 집게 힘 — 발톱 모터 최대 토크(N·m)
       clawForceLeft: 0.95,   // 다 올라간 뒤 남는 힘 비율
-      motorStiffness: 80,
-      motorDamping: 2.2,
-      clawCloseSpeed: 2.4,   // 닫는 속도(rad/s)
-      clawOpenSpeed: 3.6,
-      closeAngle: 0.09,      // 다 닫힌 발톱 각(고리가 안쪽까지 말림)
+      motorStiffness: 130,   // 발톱 모터 스프링 강성
+      motorDamping: 3.6,     // 발톱 모터 감쇠 — 찰랑거림 억제
+      clawCloseSpeed: 2.2,   // 닫는 속도(rad/s)
+      clawOpenSpeed: 3.2,
+      closeAngle: 0.10,      // 다 닫힌 발톱 각(고리가 안쪽까지 말림)
       openAngle: 0.46,       // 최대 열린 발톱 각
-      cableDamping: 2.2,     // 케이블 흔들림 감쇠
-      carriageAccel: 3.4,    // 캐리지 가속
-      carriageSpeed: 0.80,
-      descendSpeed: 0.55,
-      liftSpeed: 0.62,       // 올리는 속도
-      topJerk: 0.35,         // 맨 위 정지 충격
+      cableDamping: 4.2,     // 케이블 흔들림 감쇠 (출발·정지 때 찰랑거림 억제)
+      hubUpright: 0,         // 허브 수평 복원 토크(끔 — 켜면 발톱이 인형을 밀어낸다)
+      carriageAccel: 1.9,    // 캐리지 가속 (천천히 출발·정지)
+      carriageSpeed: 0.45,   // 최고 이동 속도 (0.80 → 0.45)
+      descendSpeed: 0.5,
+      liftSpeed: 0.55,       // 올리는 속도
+      topJerk: 0.18,         // 맨 위 정지 충격
       guardHeight: 0.20,     // 배출구 아크릴 가림막 높이 (인형 한 층은 넘어오지 못한다)
       settleSeconds: 3.0,    // 정착 시간
     },
@@ -91,65 +93,65 @@
     {
       id: 'chef', name: '요리사', species: 'bunny', pose: 'sit', // flopRight면 팬이 바닥 쪽으로 돌아가 납작하게 떨어진 것처럼 보인다
       job: '재료를 다듬고 불을 다뤄 손님에게 맛있는 한 접시를 내는 사람이에요.',
-      fur: '#f2dfc6', belly: '#fff4e4', earInner: '#e6a6a1', nose: '#c9787a',
-      outfit: '#fffaf0', apron: '#f6e8d2', trim: '#c23a2b',
-      hat: 'toque', hatColor: '#fffdf7', prop: 'pan',
+      fur: '#ffd3e4', belly: '#fff3f8', earInner: '#f7a8c6', nose: '#d2688f',
+      outfit: '#fff6fb', apron: '#ffc2da', trim: '#e8639a',
+      hat: 'toque', hatColor: '#fff7fc', prop: 'pan',
     },
     {
       id: 'baker', name: '제빵사', species: 'bear', pose: 'sit',
       job: '반죽을 치대고 구워 매일 아침 갓 나온 빵을 만드는 사람이에요.',
-      fur: '#d89b69', belly: '#fff0d5', earInner: '#a96c4d', nose: '#69463b',
-      outfit: '#f8eed7', apron: '#d9a95c', trim: '#a9743c',
-      hat: 'baker', hatColor: '#f4e4c4', prop: 'baguette',
+      fur: '#ffe9a3', belly: '#fffae6', earInner: '#f2c96a', nose: '#9a7136',
+      outfit: '#fffdf2', apron: '#ffd76e', trim: '#e0a93a',
+      hat: 'baker', hatColor: '#fff3cf', prop: 'baguette',
     },
     {
       id: 'pastry', name: '파티시에', species: 'cat', pose: 'tummy',
       job: '케이크와 디저트를 만들어 기념일을 달콤하게 만드는 사람이에요.',
-      fur: '#f2a392', belly: '#fff0e8', earInner: '#f0b5c1', nose: '#c8787d',
-      outfit: '#fdeef3', apron: '#ef93ab', trim: '#d9738f',
-      hat: 'toque', hatColor: '#f7adc0', prop: 'cake',
+      fur: '#ffc9b0', belly: '#fff4ee', earInner: '#ffb59b', nose: '#c97a63',
+      outfit: '#fff6f1', apron: '#ffab8e', trim: '#e8805f',
+      hat: 'toque', hatColor: '#ffb59b', prop: 'cake',
     },
     {
       id: 'hotelier', name: '호텔리어', species: 'penguin', pose: 'sit',
       job: '호텔 로비에서 손님을 맞고 머무는 동안 필요한 일을 챙기는 사람이에요.',
-      fur: '#536c83', belly: '#fff2d9', earInner: '#a9c5cf', nose: '#e8aa55',
-      outfit: '#2f4468', apron: '#3a5484', trim: '#e6c06a',
-      hat: 'cap', hatColor: '#2b3f61', prop: 'bell',
+      fur: '#b3dcff', belly: '#f7fcff', earInner: '#8fc6f0', nose: '#f0a94f',
+      outfit: '#f2f9ff', apron: '#8dc4ef', trim: '#4a8ed0',
+      hat: 'cap', hatColor: '#74b2e6', prop: 'bell',
     },
     {
       id: 'crewMint', name: '승무원 · 민트', species: 'puppy', pose: 'sit',
       job: '비행기 안에서 손님의 안전과 편안한 여행을 책임지는 사람이에요.',
-      fur: '#9acdbb', belly: '#fff4e3', earInner: '#6f9f8d', nose: '#654a45',
-      outfit: '#f4fbf8', apron: '#7fd8c2', trim: '#4fbfa6',
-      hat: 'pillbox', hatColor: '#7fd8c2', prop: 'wings',
+      fur: '#b0f0da', belly: '#f5fffb', earInner: '#7fd6ba', nose: '#5c7f74',
+      outfit: '#f5fffb', apron: '#8fe6c9', trim: '#3fbf9e',
+      hat: 'pillbox', hatColor: '#8fe6c9', prop: 'wings',
     },
     {
-      id: 'crewWine', name: '승무원 · 버건디', species: 'fox', pose: 'sit',
+      id: 'crewWine', name: '승무원 · 라벤더', species: 'fox', pose: 'sit',
       job: '장거리 노선에서 손님의 식사와 휴식을 세심하게 챙기는 사람이에요.',
-      fur: '#db896f', belly: '#fff0dc', earInner: '#b75f55', nose: '#74443e',
-      outfit: '#fbf5f1', apron: '#8e3b4c', trim: '#7a3040',
-      hat: 'pillbox', hatColor: '#8e3b4c', prop: 'wings',
+      fur: '#dcc9ff', belly: '#f8f4ff', earInner: '#c0a6f5', nose: '#7d6aa8',
+      outfit: '#faf7ff', apron: '#b9a3f2', trim: '#8b74d6',
+      hat: 'pillbox', hatColor: '#b9a3f2', prop: 'wings',
     },
     {
       id: 'bartender', name: '바텐더', species: 'bear', pose: 'snooze',
       job: '무알코올 칵테일을 섞으며 손님의 이야기를 들어 주는 사람이에요.',
-      fur: '#927463', belly: '#f6e4cf', earInner: '#6e5145', nose: '#513b34',
-      outfit: '#f2ece0', apron: '#2c2a30', trim: '#c9a24a',
-      hat: 'none', hatColor: '#241d1a', prop: 'shaker',
+      fur: '#fff0d2', belly: '#fffbf0', earInner: '#f0d6a8', nose: '#a98f6a',
+      outfit: '#fffdf6', apron: '#c9ecd4', trim: '#6fbf8f',
+      hat: 'none', hatColor: '#f6ead2', prop: 'shaker',
     },
     {
       id: 'dealer', name: '카지노 딜러', species: 'raccoon', pose: 'sit',
       job: '게임 규칙을 정확히 진행하며 손님이 즐겁게 머물도록 돕는 사람이에요.',
-      fur: '#858995', belly: '#f5eadd', earInner: '#666a73', nose: '#49464b',
-      outfit: '#f1e9da', apron: '#232a29', trim: '#c9a24a',
-      hat: 'visor', hatColor: '#1f2a27', prop: 'cards',
+      fur: '#cdf0bf', belly: '#f6fff1', earInner: '#a8d99a', nose: '#5f7a55',
+      outfit: '#f8fff4', apron: '#a2e08e', trim: '#5fb64a',
+      hat: 'visor', hatColor: '#8fd47c', prop: 'cards',
     },
     {
       id: 'barista', name: '바리스타', species: 'cat', pose: 'sit',
       job: '커피를 내리고 손님에게 따뜻한 한 잔을 건네는 사람이에요.',
-      fur: '#a9805a', belly: '#f6e4cf', earInner: '#7d5a3c', nose: '#5b3d2c',
-      outfit: '#f2e8d8', apron: '#2f7d6c', trim: '#f4b23c',
-      hat: 'cap', hatColor: '#3a2e24', prop: 'cup',
+      fur: '#ffc6d9', belly: '#fff4f8', earInner: '#f59fbd', nose: '#b3657f',
+      outfit: '#fff8fb', apron: '#ffd0a8', trim: '#e79a5c',
+      hat: 'cap', hatColor: '#ffd0a8', prop: 'cup',
     },
     {
       id: 'golden', name: '황금 교표', species: 'bear', pose: 'sit',
@@ -187,8 +189,11 @@
      4. 사운드 — Web Audio 합성
      ════════════════════════════════════════════ */
   const Sound = {
-    ctx: null, master: null, motor: null, motorGain: null, motorFilter: null,
-    ready: false,
+    ctx: null, master: null, ready: false,
+    // 이동 모터(서보) — 조이스틱/키보드로 집게가 움직일 때
+    moveGain: null, moveFilter: null, moveOsc: [],
+    // 케이블(윈치) — 집게가 내려가고 올라갈 때
+    cableGain: null, cableFilter: null, cableOsc: [], cableNoise: null,
     init() {
       if (this.ready) return;
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -196,21 +201,51 @@
       try {
         this.ctx = new AC();
         this.master = this.ctx.createGain();
-        // 효과음·모터음을 배경음악보다 앞에 두기 위해 마스터를 올린다 (BGM은 0.15)
-        this.master.gain.value = soundOn ? 0.85 : 0;
+        // 효과음·모터음을 배경음악(0.15)보다 앞에 두기 위해 마스터를 올린다
+        this.master.gain.value = soundOn ? 0.9 : 0;
         this.master.connect(this.ctx.destination);
-        // 모터 소리
-        const osc = this.ctx.createOscillator();
-        osc.type = 'sawtooth';
-        osc.frequency.value = 62;
-        const filt = this.ctx.createBiquadFilter();
-        filt.type = 'lowpass';
-        filt.frequency.value = 240;
-        const gain = this.ctx.createGain();
-        gain.gain.value = 0;
-        osc.connect(filt).connect(gain).connect(this.master);
-        osc.start();
-        this.motor = osc; this.motorFilter = filt; this.motorGain = gain;
+
+        // ── 이동 모터: 톱니 두 개를 살짝 어긋나게 겹친 서보 울림 ──
+        const mf = this.ctx.createBiquadFilter();
+        mf.type = 'bandpass'; mf.frequency.value = 340; mf.Q.value = 0.9;
+        const mg = this.ctx.createGain(); mg.gain.value = 0;
+        mf.connect(mg).connect(this.master);
+        [106, 159].forEach((f, i) => {
+          const o = this.ctx.createOscillator();
+          o.type = 'sawtooth';
+          o.frequency.value = f;
+          o.detune.value = i ? 9 : -7;
+          o.connect(mf);
+          o.start();
+          this.moveOsc.push(o);
+        });
+        this.moveFilter = mf; this.moveGain = mg;
+
+        // ── 케이블(윈치): 낮게 우는 모터 + 와이어가 쓸리는 소리 ──
+        const cf = this.ctx.createBiquadFilter();
+        cf.type = 'lowpass'; cf.frequency.value = 700; cf.Q.value = 1.4;
+        const cg = this.ctx.createGain(); cg.gain.value = 0;
+        cf.connect(cg).connect(this.master);
+        [58, 92].forEach((f) => {
+          const o = this.ctx.createOscillator();
+          o.type = 'sawtooth';
+          o.frequency.value = f;
+          o.connect(cf); o.start();
+          this.cableOsc.push(o);
+        });
+        // 와이어 쓸림 — 짧은 잡음을 반복 재생
+        const len = Math.floor(this.ctx.sampleRate * 0.5);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * 0.5;
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf; src.loop = true;
+        const nf = this.ctx.createBiquadFilter();
+        nf.type = 'bandpass'; nf.frequency.value = 1500; nf.Q.value = 1.8;
+        const ng = this.ctx.createGain(); ng.gain.value = 0.25;
+        src.connect(nf).connect(ng).connect(cf);
+        src.start();
+        this.cableNoise = ng; this.cableFilter = cf; this.cableGain = cg;
         this.ready = true;
       } catch (e) { /* 소리 없이 계속 */ }
     },
@@ -220,7 +255,7 @@
     setOn(v) {
       soundOn = v;
       writeStore(CFG.store.sound, v ? 'on' : 'off');
-      if (this.master) this.master.gain.setTargetAtTime(v ? 0.85 : 0, this.ctx.currentTime, 0.02);
+      if (this.master) this.master.gain.setTargetAtTime(v ? 0.9 : 0, this.ctx.currentTime, 0.02);
     },
     tone(freq, dur, { type = 'sine', gain = 0.16, slide = null, delay = 0 } = {}) {
       if (!this.ready || !soundOn) return;
@@ -252,11 +287,32 @@
       src.connect(filt).connect(g).connect(this.master);
       src.start(t0);
     },
+    // 집게가 옆으로 움직일 때 — v: 0~1 (속도)
     motorLevel(v) {
       if (!this.ready) return;
       const t = this.ctx.currentTime;
-      this.motorGain.gain.setTargetAtTime(soundOn ? v * 0.05 : 0, t, 0.06);
-      this.motorFilter.frequency.setTargetAtTime(180 + v * 260, t, 0.1);
+      const lv = soundOn ? Math.max(0, Math.min(1, v)) : 0;
+      this.moveGain.gain.setTargetAtTime(lv * 0.13, t, 0.05);
+      this.moveFilter.frequency.setTargetAtTime(240 + lv * 340, t, 0.08);
+      this.moveOsc[0].frequency.setTargetAtTime(96 + lv * 30, t, 0.08);
+      this.moveOsc[1].frequency.setTargetAtTime(150 + lv * 46, t, 0.08);
+    },
+    // 케이블을 감거나 풀 때 — dir: -1 내려감, +1 올라감, 0 정지
+    cable(dir, v) {
+      if (!this.ready) return;
+      const t = this.ctx.currentTime;
+      const d = Math.sign(dir || 0);
+      const lv = soundOn ? Math.max(0, Math.min(1, v == null ? 1 : v)) : 0;
+      this.cableGain.gain.setTargetAtTime(d ? lv * 0.16 : 0, t, 0.06);
+      this.cableNoise.gain.setTargetAtTime(d ? lv * 0.35 : 0, t, 0.08);
+      this.cableFilter.frequency.setTargetAtTime(d < 0 ? 620 : 900, t, 0.12);
+      this.cableOsc[0].frequency.setTargetAtTime(d < 0 ? 50 : 64, t, 0.12);
+      this.cableOsc[1].frequency.setTargetAtTime(d < 0 ? 78 : 101, t, 0.12);
+    },
+    // 내려가기 시작할 때 '위이잉' 하고 감기는 소리
+    reel() {
+      this.tone(320, 0.55, { type: 'triangle', gain: 0.05, slide: 120 });
+      this.noise(0.4, { gain: 0.04, freq: 700 });
     },
     close() { this.noise(0.09, { gain: 0.1, freq: 1300 }); this.tone(210, 0.14, { type: 'square', gain: 0.045, slide: 120 }); },
     grab() { this.tone(420, 0.1, { gain: 0.07, slide: 620 }); this.noise(0.06, { gain: 0.05, freq: 700 }); },
@@ -323,6 +379,7 @@
     timeLeft: CFG.aimSeconds,
     timerOn: false,
     grab: null,
+    pendingWin: null,
     carrying: null,
     releasedDoll: null,
     holdT: 0,
@@ -1117,14 +1174,14 @@
   // 집게 발톱 형상 — claw3d/physics.js 의 MACHINE.claw 와 같은 값을 쓴다.
   // (물리가 없을 때만 쓰는 대비값. 보이는 메쉬와 콤라이더가 1:1 로 겹친다)
   const CLAW_RIG_FALLBACK = {
-    pivot: { r: 0.105, y: -0.030 },
+    pivot: { r: 0.085, y: -0.030 },
     arm: [
-      { a: [0.000, 0.000], b: [0.017, -0.065], r: 0.0228 },
-      { a: [0.017, -0.065], b: [0.023, -0.135], r: 0.0219 },
-      { a: [0.023, -0.135], b: [0.007, -0.190], r: 0.0209 },
-      { a: [0.007, -0.190], b: [-0.015, -0.228], r: 0.0200 },
-      { a: [-0.015, -0.228], b: [-0.030, -0.242], r: 0.0181 },
-      { a: [-0.030, -0.242], b: [-0.043, -0.228], r: 0.0162 },
+      { a: [0.000, 0.000], b: [0.017, -0.065], r: 0.0114 },
+      { a: [0.017, -0.065], b: [0.023, -0.135], r: 0.01095 },
+      { a: [0.023, -0.135], b: [0.007, -0.190], r: 0.01045 },
+      { a: [0.007, -0.190], b: [-0.015, -0.228], r: 0.0100 },
+      { a: [-0.015, -0.228], b: [-0.030, -0.242], r: 0.00905 },
+      { a: [-0.030, -0.242], b: [-0.043, -0.228], r: 0.0081 },
     ],
   };
   function clawRig() {
@@ -1176,24 +1233,25 @@
     // 집게 몸통 — 은색(크롬) 돔 캡 + 스틸 마운트 링
     const hub = new THREE.Group();
     // 몸통은 작은 모터 하우징, 아래는 발톱이 달리는 넓은 스틸 마운트 링
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.084, 22, 12, 0, TAU, 0, Math.PI / 2), mat('#e4e9ef', { roughness: 0.16, metalness: 0.95 }));
+    // 2026-12-11 v4: 슬림해진 발톱에 맞춰 돔·하우징을 25~30% 줄였다
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.060, 22, 12, 0, TAU, 0, Math.PI / 2), mat('#e4e9ef', { roughness: 0.16, metalness: 0.95 }));
     dome.position.y = 0.028;
     dome.castShadow = true;
     hub.add(dome);
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.092, 0.05, 20), mat('#c2c9d2', { roughness: 0.24, metalness: 0.9 }));
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.068, 0.044, 20), mat('#c2c9d2', { roughness: 0.24, metalness: 0.9 }));
     collar.position.y = 0.004;
     collar.castShadow = true;
     hub.add(collar);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.094, 0.118, 0.036, 22), mat('#b4bcc6', { roughness: 0.3, metalness: 0.92 }));
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.086, 0.032, 22), mat('#b4bcc6', { roughness: 0.3, metalness: 0.92 }));
     band.position.y = -0.026;
     band.castShadow = true;
     hub.add(band);
-    const bandRim = new THREE.Mesh(new THREE.TorusGeometry(0.116, 0.009, 8, 24), mat('#cfd6de', { roughness: 0.22, metalness: 0.95 }));
+    const bandRim = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.007, 8, 24), mat('#cfd6de', { roughness: 0.22, metalness: 0.95 }));
     bandRim.rotation.x = Math.PI / 2;
     bandRim.position.y = -0.043;
     hub.add(bandRim);
     // 마운트 링 아래에서 발톱 관절이 나온다
-    const hubCore = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.062, 0.03, 16), mat('#6e757d', { roughness: 0.42, metalness: 0.75 }));
+    const hubCore = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 0.028, 16), mat('#6e757d', { roughness: 0.42, metalness: 0.75 }));
     hubCore.position.y = -0.048;
     hub.add(hubCore);
     hub.scale.setScalar(1.72);
@@ -1265,8 +1323,9 @@
     const rig = clawRig();
     const pv = rig.pivot || { r: 0.078, y: -0.038 };
     // 발톱은 은색(크롬). 마디(관절)와 끝 고무 팁만 조금 진한 톤으로 나눈다
-    const silverMatBody = mat('#e6ebf1', { roughness: 0.18, metalness: 0.95 });
-    const steelMatJoint = mat('#98a1ab', { roughness: 0.3, metalness: 0.9 });
+    const silverMatBody = mat('#eef2f7', { roughness: 0.16, metalness: 0.95 });
+    // 관절 마디는 광택을 죽인 진회색 — 가는 발톱에서도 어깨·팔꿈치·손목 마디가 눈에 띈다
+    const steelMatJoint = mat('#6b7683', { roughness: 0.5, metalness: 0.55 });
     const rubberMat = mat('#3a3038', { roughness: 0.85, metalness: 0.05 });
     const upVec = new THREE.Vector3(0, 1, 0);
     const steelJoints = new Set([1, 3]);         // 팔꿈치·손목 관절만 진한 스틸
@@ -1651,10 +1710,17 @@
     state.prevPhase = state.phase;
     state.phase = p;
     state.phaseT = 0;
-    if (p === 'descend' || p === 'lift' || p === 'toChute' || p === 'home') {
-      Sound.motorLevel(0.5);
-    } else if (p === 'idle' || p === 'roundOver') {
-      Sound.motorLevel(0);
+    // 단계마다 다른 기계 소리 — 옆 이동(서보) / 케이블 감기·풀기(윈치)
+    if (p === 'descend') {
+      Sound.motorLevel(0.22); Sound.cable(-1, 0.9); Sound.reel();
+    } else if (p === 'lift') {
+      Sound.motorLevel(0.20); Sound.cable(1, 0.8);
+    } else if (p === 'toChute' || p === 'home') {
+      Sound.motorLevel(0.5); Sound.cable(0);
+    } else if (p === 'close' || p === 'release') {
+      Sound.motorLevel(0); Sound.cable(0);
+    } else if (p === 'idle' || p === 'roundOver' || p === 'celebrate') {
+      Sound.motorLevel(0); Sound.cable(0);
     }
     const dropLabel = dom.dropBtn.querySelector('.drop-main');
     dropLabel.textContent = ({
@@ -1713,6 +1779,14 @@
   }
 
   function afterAttempt() {
+    // 사출구 위에서 집게를 벌리고 복귀까지 마친 뒤에 결과 화면을 띄운다
+    if (state.pendingWin) {
+      const d = state.pendingWin;
+      state.pendingWin = null;
+      setPhase('celebrate');
+      showWin(d);
+      return;
+    }
     if (state.attempts <= 0) {
       setPhase('roundOver');
       endRound();
@@ -1766,7 +1840,7 @@
       clawState.tx = clamp(clawState.tx + dx * sp, -CFG.playX, CFG.playX);
       clawState.tz = clamp(clawState.tz + dz * sp, -CFG.playZ, CFG.playZ);
       phys.setCarriageTarget(clawState.tx, clawState.tz);
-      Sound.motorLevel(mag * 0.9);
+      Sound.motorLevel(Math.min(1, mag * 0.95));
       startAimTimer();
     } else {
       Sound.motorLevel(0);
@@ -1897,7 +1971,10 @@
       if (d.shadow) d.shadow.visible = false;
       registerCatch(d);
       Sound.success();
-      if (state.phase !== 'celebrate') { setPhase('celebrate'); showWin(d); }
+      // 잡았다고 해서 시도를 끊지 않는다 — 집게는 늘 사출구로 가서 벌린 뒤에
+      // 축하 화면을 띄운다 (사출구 복귀·집게 벌리기 루틴이 예외 없이 실행되도록)
+      state.pendingWin = d;
+      if (state.phase === 'release' || state.phase === 'home') toast(d.def.name + ' 인형을 뽑았어요!', 1500);
     });
     const now = performance.now();
     st.events.slipped.forEach((id) => {
@@ -2122,6 +2199,7 @@
     state.autoDropPending = false;
     state.caught = 0;
     state.slipped = false;
+    state.pendingWin = null;
     state.lastResult = null;
     state.holdT = 0;
     state.stallT = 0;
