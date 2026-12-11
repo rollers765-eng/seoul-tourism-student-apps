@@ -288,3 +288,17 @@ body.prestart #controls,body.prestart #timer{opacity:0;pointer-events:none;trans
 @media (pointer:coarse){
   .seg button,#soundBtn,#helpBtn{min-height:42px}
 }
+
+/* 검수판 v3: 세로 폰 — 타이머와 힌트가 조이스틱·버튼 위로 겹겹이 쌓여
+   기계 하단을 가리지 않도록, 타이머는 두 조작부 사이 하단 중앙에,
+   힌트는 HUD 바로 아래 배경 쪽에 둔다. */
+@media (orientation:portrait) and (max-width:640px){
+  .timer{bottom:calc(env(safe-area-inset-bottom) + 24px);padding:2px;gap:0}
+  .timer-ring,.timer-ring svg{width:38px;height:38px}
+  .timer-ring b{font-size:14px}
+  .timer-copy{display:none}
+  .claw-hint{top:calc(max(10px,env(safe-area-inset-top)) + 98px);bottom:auto;
+    font-size:10.5px;line-height:1.32;padding:5px 10px;white-space:normal;
+    max-width:calc(100% - 28px)}
+  #toast{top:calc(max(12px,env(safe-area-inset-top)) + 154px)}
+}

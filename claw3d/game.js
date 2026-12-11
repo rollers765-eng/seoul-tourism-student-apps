@@ -166,7 +166,8 @@
       try {
         this.ctx = new AC();
         this.master = this.ctx.createGain();
-        this.master.gain.value = soundOn ? 0.55 : 0;
+        // 효과음·모터음을 배경음악보다 앞에 두기 위해 마스터를 올린다 (BGM은 0.15)
+        this.master.gain.value = soundOn ? 0.85 : 0;
         this.master.connect(this.ctx.destination);
         // 모터 소리
         const osc = this.ctx.createOscillator();
@@ -189,7 +190,7 @@
     setOn(v) {
       soundOn = v;
       writeStore(CFG.store.sound, v ? 'on' : 'off');
-      if (this.master) this.master.gain.setTargetAtTime(v ? 0.55 : 0, this.ctx.currentTime, 0.02);
+      if (this.master) this.master.gain.setTargetAtTime(v ? 0.85 : 0, this.ctx.currentTime, 0.02);
     },
     tone(freq, dur, { type = 'sine', gain = 0.16, slide = null, delay = 0 } = {}) {
       if (!this.ready || !soundOn) return;
@@ -242,7 +243,7 @@
   /* 오락실 배경음악 — assets/bgm.mp3 (68초 인스트루멘탈, 반복 재생) */
   const BGM = {
     el: null,
-    VOLUME: 0.28,
+    VOLUME: 0.15,
     ensure() {
       if (this.el) return this.el;
       try {
@@ -293,6 +294,8 @@
     timerOn: false,
     grab: null,
     carrying: null,
+    releasedDoll: null,
+    holdT: 0,
     slipped: false,
     edgeRolled: false,
     lastResult: null,
@@ -866,18 +869,20 @@
       color: 0xd8e8f2, roughness: 0.05, metalness: 0.05, transparent: true, opacity: 0.14,
       side: THREE.FrontSide, depthWrite: false, depthTest: true,
     });
-    const pane = (w, h, d, x, y, z) => {
+    // 유리 면마다 renderOrder를 달리해 투명 정렬이 흔들리지 않게 한다.
+    // 뒷유리(z=-0.725)는 불투명 backPanel(z=-0.702) 바로 뒤라 화면에 보이지 않고
+    // 오버드로우만 늘리므로 그리지 않는다.
+    const pane = (w, h, d, x, y, z, order) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), glassMat);
       m.position.set(x, y, z);
-      m.renderOrder = 20;
+      m.renderOrder = order;
       machine.add(m);
     };
     const glassH = 1.48;
     const glassY = 0.98 + glassH / 2;
-    pane(2.24, glassH, 0.025, 0, glassY, 0.725);
-    pane(2.24, glassH, 0.025, 0, glassY, -0.725);
-    pane(0.025, glassH, 1.45, 1.115, glassY, 0);
-    pane(0.025, glassH, 1.45, -1.115, glassY, 0);
+    pane(2.24, glassH, 0.025, 0, glassY, 0.725, 20);   // 앞유리
+    pane(0.025, glassH, 1.45, 1.115, glassY, 0, 18);    // 오른쪽 유리
+    pane(0.025, glassH, 1.45, -1.115, glassY, 0, 19);   // 왼쪽 유리
 
     // 유리 반사 시인성
     const sheenTex = makeTexture(256, 256, (g, w, h) => {
@@ -1123,6 +1128,7 @@
     }
     guide.visible=false;machine.add(guide);
     crane.guide=guide;crane.guideDots=dots;crane.guideRing=ring;
+    crane.guideBacking=backing;crane.guideSweet=sweet;crane.guideDotMat=dotMat;
     // 집게 바로 아래 바닥에 떨어지는 그림자 원 — 앞 시점에서도 깊이를 가늠하게 한다
     const shadowDisc = new THREE.Mesh(
       new THREE.CircleGeometry(0.19, 28),
@@ -1539,7 +1545,19 @@
         }
       }
       dolls.forEach((d) => { if (!d.caught && (!mover || d === mover)) keepInPlay(d); });
-      if (!moved) break;
+      if (!moved) {
+        // 벽·배출구 쪽으로 밀어낸 뒤 새로 생긴 겹침이 있으면 한 번 더 풀어 본다
+        let again = false;
+        for (let i = 0; i < dolls.length && !again; i++) {
+          for (let j = i + 1; j < dolls.length; j++) {
+            const a = dolls[i], b2 = dolls[j];
+            if (a.caught || b2.caught) continue;
+            if (mover && a !== mover && b2 !== mover) continue;
+            if (obbHit(a, b2, CFG.gap)) { again = true; break; }
+          }
+        }
+        if (!again) break;
+      }
     }
     dolls.forEach((d) => { if (!d.caught) moveShadow(d); });
   }
@@ -1549,7 +1567,7 @@
     for (let t = 0; t < 60; t++) {
       let worst = null;
       const g = boxGapNow();
-      if (g.penetration <= 0 && (g.minClearance === null || g.minClearance >= 0.022)) return true;
+      if (g.penetration <= 0 && (g.minClearance === null || g.minClearance >= CFG.gap)) return true;
       if (g.penetration > 0) {
         for (let i = 0; i < dolls.length; i++) for (let j = i + 1; j < dolls.length; j++) {
           if (dolls[i].caught || dolls[j].caught) continue;
@@ -1621,6 +1639,38 @@
     }
   }
 
+  // 착지한 인형이 다른 인형과 겹쳤을 때, 지금 자리에서 가장 가까운 빈 자리를 찾는다.
+  // 반복 분리(separateDolls)로 목표를 잡으면 깊게 겹친 경우 몇 미터씩 밀리는 수가 있어
+  // 반지름을 정해 두고 가장 가까운 곳을 고른다.
+  function nearestFreeSpot(d, maxR = 0.36) {
+    const x0 = d.group.position.x, z0 = d.group.position.z;
+    let best = null, bestPen = Infinity;
+    const test = (x, z) => {
+      d.group.position.x = x;
+      d.group.position.z = z;
+      const f = footprint(d), hw = footprintHalf(d);
+      if (Math.abs(f.cx) > maxX - hw.x + 1e-4 || Math.abs(f.cz) > maxZ - hw.z + 1e-4) return false;
+      if (Math.hypot(f.cx - CFG.chute.x, f.cz - CFG.chute.z) < CFG.chute.r + 0.09) return false;
+      const worst = clearOfOthers(d, CFG.gap);
+      if (worst < bestPen) { bestPen = worst; best = { x, z }; }
+      return worst <= 0;
+    };
+    d.group.position.set(x0, d.group.position.y, z0);
+    if (test(x0, z0)) { d.group.position.set(x0, d.group.position.y, z0); return { x: x0, z: z0, pen: clearOfOthers(d, CFG.gap) }; }
+    for (let r = 0.05; r <= maxR + 1e-6; r += 0.05) {
+      const n = 18;
+      for (let i = 0; i < n; i++) {
+        const th = (i / n) * TAU;
+        if (test(x0 + Math.cos(th) * r, z0 + Math.sin(th) * r)) {
+          d.group.position.set(best.x, d.group.position.y, best.z);
+          return { x: best.x, z: best.z, pen: bestPen };
+        }
+      }
+    }
+    d.group.position.set(x0, d.group.position.y, z0);
+    return best ? { x: best.x, z: best.z, pen: bestPen } : { x: x0, z: z0, pen: bestPen };
+  }
+
   function placeShadow(d) {
     if (!d.shadow) {
       const size = Math.max(0.3, Math.max(d.hx, d.hz) * 2.4);
@@ -1685,6 +1735,14 @@
 
     // 2) 이미 앉은 인형과 겹치지 않는 자리를 골라 하나씩 앉힌다
     const order = dolls.slice().sort((a, b) => (b.hx * b.hz) - (a.hx * a.hz));
+
+    // 보는 방향은 배치를 고르기 전에 한 번만 정한다.
+    // (예전에는 자리를 고른 뒤 방향을 다시 흔들면서 scatter()를 두 번 더 불러,
+    //  애써 고른 bestLayout을 덮어쓰고 겹침을 만들었다.)
+    dolls.forEach((d) => {
+      d.group.rotation.y = (rnd() - 0.5) * 0.7;
+      measureDoll(d);
+    });
     const scatter = () => {
       const placed = [];
       order.forEach((d) => {
@@ -1714,32 +1772,35 @@
       });
     };
 
-    // 몇 번 흩뿌려 보고 가장 여유 있는 배치를 고른다
-    let bestLayout = null, bestPen = Infinity;
+    // 몇 번 흩뿌려 보고 가장 여유 있는 배치를 고른다.
+    // 겹침(penetration)이 0이면서 서로 가장 멀리 떨어진 배치를 best로 삼는다.
+    let bestLayout = null, bestPen = Infinity, bestClear = -Infinity;
     for (let attempt = 0; attempt < 20; attempt++) {
       if (attempt > 0 && attempt % 3 === 0) {
         // 자리가 계속 안 나오면 인형이 보는 방향을 조금씩 흔들어 본다
         dolls.forEach((d) => { d.group.rotation.y += (rnd() - 0.5) * 0.34; measureDoll(d); });
       }
       scatter();
-      const pen = boxGapNow().penetration;
-      if (pen < bestPen) {
+      const g = boxGapNow();
+      const pen = g.penetration;
+      const clear = g.minClearance === null ? 9 : g.minClearance;
+      if (pen < bestPen - 1e-6 || (Math.abs(pen - bestPen) <= 1e-6 && clear > bestClear)) {
         bestPen = pen;
-        bestLayout = dolls.map((d) => [d.group.position.x, d.group.position.z]);
+        bestClear = clear;
+        // 자리와 그때의 방향을 함께 기억한다 (방향이 바뀌면 발자국도 바뀐다)
+        bestLayout = dolls.map((d) => [d.group.position.x, d.group.position.z, d.group.rotation.y]);
       }
-      if (bestPen <= 0) break;
+      if (bestPen <= 0 && bestClear >= CFG.gap) break;
     }
-    if (bestLayout) dolls.forEach((d, i) => d.group.position.set(bestLayout[i][0], 0, bestLayout[i][1]));
+    if (bestLayout) {
+      dolls.forEach((d, i) => {
+        d.group.position.set(bestLayout[i][0], 0, bestLayout[i][1]);
+        d.group.rotation.y = bestLayout[i][2];
+        measureDoll(d);
+        keepInPlay(d);
+      });
+    }
     dolls.forEach((d) => { measureDoll(d); keepInPlay(d); });
-
-    scatter();
-    dolls.forEach((d) => {
-      const p = d.group.position;
-      const face = Math.atan2(-p.x * 0.6, 1.8 - p.z * 0.45);
-      d.group.rotation.y = face + (rnd() - 0.5) * 0.7;
-      measureDoll(d);
-    });
-    scatter();
 
     dolls.forEach((d) => { settle(d); });
     separateDolls(null);
@@ -1748,8 +1809,11 @@
     dolls.forEach((d) => { settle(d); });
     repairLayout(rnd);
     dolls.forEach((d) => { settle(d); });
-    const afterPlace = boxGapNow().penetration;
-    LAYOUT_LOG = { afterPlace, afterRelax: boxGapNow().penetration, pairs: boxGapNow().pair, rebuild };
+    const gaps = boxGapNow();
+    LAYOUT_LOG = {
+      afterPlace: gaps.penetration, afterRelax: gaps.penetration,
+      minClearance: gaps.minClearance, pairs: gaps.pair, rebuild,
+    };
 
     // 그래도 자리가 안 나오면 처음부터 다시 배치한다 (최대 3번)
     if (boxGapNow().penetration > 0 && rebuild < 3) return layoutDolls(rebuild + 1);
@@ -1789,6 +1853,14 @@
     crane.dropLine.visible=aim;
     crane.depthLine.visible=aim;
     if(!aim)return;
+    // 탑뷰는 위내려봄이 강해 금색 링·가운데 점이 있으면 2D 점 맞추기처럼 느껴진다.
+    // 위에서 볼 때는 둘을 숨기고 점선만 흐리게 남긴다.
+    const topView = cam.view === 'top';
+    crane.guideRing.visible = !topView;
+    crane.guideBacking.visible = !topView;
+    crane.guideSweet.visible = !topView;
+    if (crane.guideDotMat) crane.guideDotMat.opacity = topView ? 0.32 : 0.9;
+    crane.shadowDisc.material.opacity = topView ? 0.28 : 0.45;
     crane.guide.position.set(crane.x,CFG.floorY+.018,crane.z);
     crane.guideDots.forEach((dot,i)=>{
       dot.position.y=(crane.hubY-CFG.floorY-.28)*(i+1)/(crane.guideDots.length+1);
@@ -1800,6 +1872,19 @@
     crane.dropLine.scale.y = Math.max(0.05, crane.hubY - CFG.floorY - 0.02);
     crane.depthLine.position.set(crane.x, CFG.floorY + 0.015, 0.70);
     crane.depthLine.scale.z = Math.max(0.02, 0.70 - crane.z);
+  }
+
+  // 시점별 안내 문구 — 보고 있는 방향에 맞는 조작법을 알려 준다
+  const HINTS = {
+    front: '앞에서 좌우로 옮기고, 바닥 금선 길이로 깊이를 맞춰요',
+    left: '옆에서 보면 앞뒤 깊이가 보여요 · 좌우는 조이스틱으로',
+    right: '옆에서 보면 앞뒤 깊이가 보여요 · 좌우는 조이스틱으로',
+    top: '위에서는 인형 사이 빈자리를 보고, 앞·옆 시점에서 깊이를 확인해요',
+    free: '돌려 본 시점에서 좌우·앞뒤를 맞춰 보세요',
+  };
+  function updateHintText() {
+    const t = HINTS[cam.view] || HINTS.front;
+    if (dom.hint.textContent !== t) dom.hint.textContent = t;
   }
 
   function setPhase(p) {
@@ -1889,14 +1974,17 @@
     Sound.close();
     const g = state.grab;
     if (g.type === 'touch') {
-      // 발톱이 스치기만 해도 인형은 살짝 밀리고 돌아간다
+      // 발톱이 스치기만 해도 인형은 살짝 밀리고 돌아간다 (닿을 때마다 조금씩 누적된다)
       const d = g.doll;
       const c = dollCenter(d);
       let dx = c.x - crane.x, dz = c.z - crane.z;
       const len = Math.hypot(dx, dz) || 1;
-      d.group.position.x += (dx / len) * 0.035;
-      d.group.position.z += (dz / len) * 0.035;
+      const push = 0.045 + Math.random() * 0.03;
+      d.group.position.x += (dx / len) * push;
+      d.group.position.z += (dz / len) * push;
       d.group.rotation.y += (Math.random() - 0.5) * 0.5;
+      d.group.rotation.z = clamp(d.group.rotation.z + (Math.random() - 0.5) * 0.2, -1.45, 1.45);
+      d.group.rotation.x = clamp(d.group.rotation.x + (Math.random() - 0.5) * 0.14, -1.45, 1.45);
       measureDoll(d);
       keepInPlay(d);
       settle(d);
@@ -1926,7 +2014,7 @@
     grip *= 1 - 0.30 * (1 - d.exposure);
     grip = clamp(grip, 0, 1);
 
-    if (grip >= 0.72) return { type: 'solid', doll: d, dist: best.dist, grip, off: best.off };
+    if (grip >= 0.78) return { type: 'solid', doll: d, dist: best.dist, grip, off: best.off };
     if (grip >= 0.24) return { type: 'loose', doll: d, dist: best.dist, grip, off: best.off };
     if (best.off <= 1.0) return { type: 'touch', doll: d, dist: best.dist, grip, off: best.off };
     return { type: 'empty' };
@@ -1934,13 +2022,20 @@
 
   // 물린 뒤 어느 순간 발톱 사이로 빠질지 — 잡힘 강도에서 미리 정해 둔다
   function slipPlan(grip) {
-    if (grip >= 0.72) return null;
-    if (grip > 0.5) {
-      const k = (0.72 - grip) / 0.22;
-      return { phase: 'toChute', at: clamp(lerp(0.82, 0.46, k) + (Math.random() - 0.5) * 0.08, 0.2, 0.95), k };
+    if (grip >= 0.78) return null;
+    // 아슬아슬 구간(0.55~0.78): 잡힘 강도에 비례해 25~50% 확률로 끝까지 버틴다.
+    // 미끄러질 때도 배출구에 가까워질수록 늦게 빠져 "아깝다"는 느낌이 나게 한다.
+    if (grip >= 0.55) {
+      const k = clamp((grip - 0.55) / (0.78 - 0.55), 0, 1);
+      if (Math.random() < 0.25 + 0.25 * k) return null;
+      return { phase: 'toChute', at: clamp(lerp(0.50, 0.86, k) + (Math.random() - 0.5) * 0.08, 0.2, 0.96), k };
     }
-    const k = clamp((0.72 - grip) / 0.48, 0, 1);
-    return { phase: 'lift', at: clamp(lerp(0.92, 0.16, k) + (Math.random() - 0.5) * 0.08, 0.08, 0.95), k };
+    if (grip >= 0.34) {
+      const k = clamp((0.55 - grip) / (0.55 - 0.34), 0, 1);
+      return { phase: 'toChute', at: clamp(lerp(0.76, 0.40, k) + (Math.random() - 0.5) * 0.08, 0.15, 0.95), k };
+    }
+    const k = clamp((0.34 - grip) / 0.34, 0, 1);
+    return { phase: 'lift', at: clamp(lerp(0.16, 0.92, k) + (Math.random() - 0.5) * 0.08, 0.08, 0.95), k };
   }
 
   function attachDoll(d, grip) {
@@ -1992,12 +2087,49 @@
     const push = 0.24 + Math.random() * 0.18;
     d.vx = ox * push + (crane.vx || 0) * 0.18;
     d.vz = oz * push + (crane.vz || 0) * 0.18;
-    if (c) { d.group.rotation.z += (Math.random() - 0.5) * 0.25; }
+    if (c) {
+      d.group.rotation.z = clamp(d.group.rotation.z + (Math.random() - 0.5) * 0.3, -1.45, 1.45);
+      d.group.rotation.x = clamp(d.group.rotation.x + (Math.random() - 0.5) * 0.18, -1.45, 1.45);
+    }
     d.spin = (Math.random() > 0.5 ? 1 : -1) * (1.6 + Math.random() * 1.2);
     state.lastResult = { ok: false, reason: 'slip', id: d.def.id, name: d.def.name };
     Sound.slip();
     toast('발톱 사이로 스르르 미끄러졌어요 — 조금 더 가운데를 노려 보세요');
     updateExposure();
+  }
+
+  // 배출구 위에서 발톱을 열어 인형을 놓는다.
+  // 배출구 중심으로 위치를 강제로 맞추지 않고, 그 순간 진자가 흔들리는 속도를
+  // 초기 수평 속도로 이어받아 자연스럽게 떨어진다.
+  function releaseDoll() {
+    const d = state.carrying;
+    if (!d) return;
+    const c = state.carry;
+    const L = c ? Math.max(0.3, c.hangLen) : 0.4;
+    const svx = c ? Math.cos(c.swingX) * c.swingVX * L : 0;
+    const svz = c ? Math.cos(c.swingZ) * c.swingVZ * L : 0;
+    state.carrying = null;
+    state.carry = null;
+    state.holdT = 0;
+    state.releasedDoll = d;
+    d.grabbed = false;
+    d.falling = true;
+    d.bounce = 0;
+    d.vy = -0.05;
+    d.vx = clamp(svx * 0.55 + (crane.vx || 0) * 0.12, -0.4, 0.4);
+    d.vz = clamp(svz * 0.55 + (crane.vz || 0) * 0.12, -0.4, 0.4);
+    // 검수용: 놓는 순간의 흔들림과 초기 속도 기록
+    state.relInfo = {
+      svx: +svx.toFixed(3), svz: +svz.toFixed(3),
+      cvx: +(crane.vx || 0).toFixed(3), cvz: +(crane.vz || 0).toFixed(3),
+      vx: +d.vx.toFixed(3), vz: +d.vz.toFixed(3), hold: +(state.holdT || 0).toFixed(2),
+      sx: +c.swingX.toFixed(3), sz: +c.swingZ.toFixed(3),
+    };
+    d.spin = (Math.random() > 0.5 ? 1 : -1) * (0.6 + Math.random() * 0.8);
+    if (d.shadow) d.shadow.visible = false;
+    crane.openTarget = 1;
+    Sound.close();
+    setPhase('release');
   }
 
   /* ════════════════════════════════════════════
@@ -2053,7 +2185,7 @@
     crane.pvx = vx; crane.pvz = vz;
 
     // 매달린 인형 — 줄에 매달린 진자처럼 무게중심이 흔들리고,
-    // 약하게 물리면 발톱 사이에서 중심 쪽으로 서서히 흘러내린다.
+    // 약하게 물리면 발톱 사이에서 바깥쪽으로 서서히 흘러내린다.
     if (state.carrying && state.phase !== 'release') {
       const d = state.carrying;
       const c = state.carry;
@@ -2066,20 +2198,41 @@
           const h = Math.min(1 / 120, rem);
           c.swingVX += (-(g / L) * c.swingX - 1.7 * c.swingVX - (axx * 0.9) / L) * h;
           c.swingVZ += (-(g / L) * c.swingZ - 1.7 * c.swingVZ - (axz * 0.9) / L) * h;
-          c.swingX = clamp(c.swingX + c.swingVX * h, -0.13, 0.13);
-          c.swingZ = clamp(c.swingZ + c.swingVZ * h, -0.13, 0.13);
+          c.swingX = clamp(c.swingX + c.swingVX * h, -0.26, 0.26);
+          c.swingZ = clamp(c.swingZ + c.swingVZ * h, -0.26, 0.26);
           rem -= h;
         }
-        const drift = (1 - c.grip) * 1.3;
-        c.dx *= Math.max(0, 1 - drift * dt);
-        c.dz *= Math.max(0, 1 - drift * dt);
+        // 중심으로 빨려 들던 감쇠를 없애고, 약하게 물릴수록 바깥쪽으로 서서히 흘러내린다.
+        const weak = clamp(1 - c.grip, 0, 1);
+        if (weak > 0.03) {
+          let dl = Math.hypot(c.dx, c.dz);
+          if (dl < 0.004) {
+            if (c.driftA == null) c.driftA = Math.random() * TAU;
+            c.dx = Math.cos(c.driftA) * 0.004;
+            c.dz = Math.sin(c.driftA) * 0.004;
+            dl = 0.004;
+          }
+          if (dl < 0.16) {
+            const grow = (0.05 + 0.11 * dl) * weak;
+            c.dx += (c.dx / dl) * grow * dt;
+            c.dz += (c.dz / dl) * grow * dt;
+          }
+        }
+        // 배출구 위에 도착하면 발톱이 멈추면서 인형도 무게가 가라앉듯 빠르게 잦아든다.
+        if (state.phase === 'toChute' && !moveTween) {
+          const k = 1 - Math.exp(-dt * 8);
+          c.swingX *= 1 - k; c.swingZ *= 1 - k;
+          c.swingVX *= 1 - k; c.swingVZ *= 1 - k;
+        }
         const sx = Math.sin(c.swingX) * L;
         const sz = Math.sin(c.swingZ) * L;
         d.group.position.x = crane.x + c.dx + sx;
         d.group.position.z = crane.z + c.dz + sz;
         d.group.position.y = crane.hubY - c.hangLen;
-        d.group.rotation.z = c.baseRotZ - c.swingZ * 0.85;
-        d.group.rotation.x = c.baseRotX + c.swingX * 0.7;
+        // X로 흔들리면 Z축 회전, Z로 흔들리면 X축 회전 — 축을 바로잡는다.
+        // 인형은 발밑이 원점이라, 매달린 줄 쪽으로 머리가 기울도록 부호를 잡는다.
+        d.group.rotation.z = c.baseRotZ - c.swingX * 0.92;
+        d.group.rotation.x = c.baseRotX - c.swingZ * 0.80;
         d.group.rotation.y += dt * 0.22;
       }
     }
@@ -2121,6 +2274,7 @@
         if (t >= 1) {
           if (state.carrying) {
             startMove(CFG.chute.x, CFG.chute.z, 1.15);
+            state.holdT = 0;
             setPhase('toChute');
             Sound.motorLevel(0.7);
           } else {
@@ -2138,16 +2292,14 @@
           slipDoll();
         }
         if (!moveTween) {
-          state.phaseT = 0;
           if (state.carrying) {
-            const d = state.carrying;
-            const f = footprint(d);
-            d.group.position.x += CFG.chute.x - f.cx;
-            d.group.position.z += CFG.chute.z - f.cz;
-            d.vy = -0.15;
-            setPhase('release');
-            crane.openTarget = 1;
-            Sound.close();
+            // 배출구 위에서 진자가 잦아들기를 잠깐 기다린 뒤, 그 순간의 흔들림 그대로 놓는다.
+            // (예전처럼 인형을 배출구 중심으로 순간이동시키지 않는다)
+            state.holdT = (state.holdT || 0) + dt;
+            const disp = c ? Math.hypot(Math.sin(c.swingX) * c.hangLen, Math.sin(c.swingZ) * c.hangLen) : 1;
+            const sspd = c ? Math.hypot(Math.cos(c.swingX) * c.swingVX, Math.cos(c.swingZ) * c.swingVZ) * c.hangLen : 1;
+            const still = disp < 0.035 && sspd < 0.1 && Math.hypot(crane.vx || 0, crane.vz || 0) < 0.12;
+            if ((state.holdT > 0.18 && still) || state.holdT > 0.7) releaseDoll();
           } else {
             // 이동 중에 미끄러져 내려놓을 것이 없으면 복귀
             startMove(0, 0, 0.8);
@@ -2158,21 +2310,10 @@
       }
       case 'release': {
         state.phaseT += dt;
-        const d=state.carrying;
-        if (!d && state.phaseT > 0.25) { startMove(0, 0, 0.8); setPhase('home'); break; }
-        if(d && state.phaseT>.10) {
-          d.vy-=9.8*dt;
-          d.group.position.y+=d.vy*dt;
-          d.group.rotation.y+=dt*1.7;
-          const c=dollCenter(d);
-          const cleared = d.group.position.y + d.bottomLocal <= CFG.floorY - 0.04;
-          if(cleared && Math.hypot(c.x-CFG.chute.x,c.z-CFG.chute.z)<=CFG.chute.r){
-            state.carrying=null;
-            state.carry=null;
-            d.caught=true;d.grabbed=false;d.group.visible=false;
-            if(d.shadow)d.shadow.visible=false;
-            Sound.success();registerCatch(d);setPhase('celebrate');showWin(d);
-          }
+        const rd = state.releasedDoll;
+        if (!state.carrying && state.phaseT > 0.3 && (!rd || (!rd.falling && !rd.landing))) {
+          startMove(0, 0, 0.8);
+          setPhase('home');
         }
         break;
       }
@@ -2258,6 +2399,7 @@
      ════════════════════════════════════════════ */
   function updateFalling(dt) {
     dolls.forEach((d) => {
+      if (d.landing) { advanceLanding(d, dt); return; }
       if (!d.falling) return;
       d.vy -= 9.8 * dt;
       d.group.position.y += d.vy * dt;
@@ -2267,7 +2409,46 @@
       d.group.rotation.x += d.spin * 0.4 * dt;
       d.vx *= Math.max(0, 1 - 0.8 * dt);
       d.vz *= Math.max(0, 1 - 0.8 * dt);
+
+      // 낙하 중 다른 인형과 부딪히면 겹친 채 통과하지 않고 옆으로 튕겨 나간다.
+      // (높이가 겹칠 때만 — 머리 위를 지나가는 동안은 스치지 않는다.
+      //  배출구 구멍 위로 떨어지는 중이면 옆 인형과 부딪히지 않고 구멍으로 들어간다)
+      const cc = dollCenter(d);
+      const overChute = Math.hypot(cc.x - CFG.chute.x, cc.z - CFG.chute.z) <= CFG.chute.r + 0.015;
+      const yLo = d.group.position.y + d.bottomLocal;
+      const yHi = d.group.position.y + d.topLocal;
+      for (let i = 0; i < dolls.length && !(d === state.releasedDoll && overChute); i++) {
+        const o = dolls[i];
+        if (o === d || o.caught || o.grabbed) continue;
+        const oLo = o.group.position.y + o.bottomLocal;
+        const oHi = o.group.position.y + o.topLocal;
+        if (yLo > oHi || yHi < oLo) continue;
+        const h = obbHit(d, o, 0.01);
+        if (!h) continue;
+        // 한 프레임에 MTV를 통째로 밀면 팍 튀어 보인다 — 조금씩 밀고 속도로 내보낸다
+        const push = Math.min(h.overlap * 0.5 + 0.002, 0.022);
+        d.group.position.x += h.ax * push;
+        d.group.position.z += h.az * push;
+        const kick = Math.max(0.35, Math.hypot(d.vx || 0, d.vz || 0) * 0.7 + 0.3);
+        d.vx = h.ax * kick;
+        d.vz = h.az * kick;
+        d.spin = (Math.random() > 0.5 ? 1 : -1) * (0.8 + Math.random());
+        Sound.thud();
+        break;
+      }
+
+      const c = dollCenter(d);
       const bottom = d.group.position.y + d.bottomLocal;
+      const inChute = Math.hypot(c.x - CFG.chute.x, c.z - CFG.chute.z) <= CFG.chute.r + 0.015;
+      // 배출구로 떨어뜨린 인형 — 바닥에 닿기 전에 구멍으로 들어가 획득된다
+      if (d === state.releasedDoll && inChute && d.vy < 0 && bottom <= CFG.floorY + 0.04) {
+        d.caught = true; d.falling = false; d.grabbed = false;
+        d.group.visible = false;
+        if (d.shadow) d.shadow.visible = false;
+        state.carrying = null; state.carry = null; state.releasedDoll = null;
+        Sound.success(); registerCatch(d); setPhase('celebrate'); showWin(d);
+        return;
+      }
       if (bottom <= CFG.floorY) {
         const speed = Math.hypot(d.vx || 0, d.vz || 0);
         // 한두 번 튕기며 굴러간 뒤에 멈춘다
@@ -2281,24 +2462,97 @@
           Sound.thud();
           return;
         }
-        d.falling = false;
-        d.bounce = 0;
-        d.vy = 0;
-        d.vx = 0; d.vz = 0;
-        d.group.rotation.z = clamp(d.group.rotation.z, -1.45, 1.45);
-        d.group.rotation.x = clamp(d.group.rotation.x, -1.45, 1.45);
-        // 바닥에 닿은 뒤 다른 인형을 피해 굴러 자리를 잡는다
-        measureDoll(d);
-        keepInPlay(d);
-        settle(d);
-        separateDolls(d);
-        settle(d);
-        resolveOverlaps(d);
-        dolls.forEach((x) => { if (!x.caught) settle(x); });
-        Sound.thud();
-        updateExposure();
+        beginLanding(d);
       }
     });
+  }
+
+  // 착지 처리 — 겹침 분리 결과를 한 프레임에 튕겨 적용하지 않고,
+  // 0.18초 동안 부드럽게 밀려나 안착시킨다.
+  function beginLanding(d) {
+    d.falling = false;
+    d.bounce = 0;
+    d.vy = 0;
+    const from = {
+      x: d.group.position.x, z: d.group.position.z,
+      rz: d.group.rotation.z, rx: d.group.rotation.x,
+    };
+    // 한 바퀴 넘게 돈 자세는 ±1.45로 천천히 되돌린다 (구르다 뚝 멈추지 않게)
+    const toRz = clamp(from.rz, -1.45, 1.45);
+    const toRx = clamp(from.rx, -1.45, 1.45);
+    d.vx = 0; d.vz = 0;
+    d.group.rotation.z = toRz;
+    d.group.rotation.x = toRx;
+    measureDoll(d);
+    d.group.position.y = CFG.floorY + 0.002 - d.bottomLocal;
+    measureDoll(d);
+    keepInPlay(d);
+    // 다른 인형과 겹친다면 가장 가까운 빈 자리를 목표로 잡고, 지금 자리에서 그 자리로 보간한다
+    const bx = d.group.position.x, bz = d.group.position.z;
+    const spot = nearestFreeSpot(d);
+    d.group.position.x = spot.x;
+    d.group.position.z = spot.z;
+    measureDoll(d);
+    d.group.position.y = CFG.floorY + 0.002 - d.bottomLocal;
+    keepInPlay(d);
+    measureDoll(d);
+    const toX = d.group.position.x, toZ = d.group.position.z;
+    d.group.position.x = bx; d.group.position.z = bz;
+    d.group.rotation.z = from.rz; d.group.rotation.x = from.rx;
+    const shifted = Math.hypot(toX - bx, toZ - bz) > 0.002;
+    const turning = Math.abs(toRz - from.rz) > 0.02 || Math.abs(toRx - from.rx) > 0.02;
+    if (!shifted && !turning) {
+      d.group.rotation.z = toRz; d.group.rotation.x = toRx;
+      measureDoll(d); keepInPlay(d); settle(d);
+    } else {
+      const dist = Math.hypot(toX - bx, toZ - bz);
+      d.landing = { t: 0, dur: clamp(0.14 + dist * 0.5, 0.16, 0.3), from, toX, toZ, rz: toRz, rx: toRx };
+    }
+    // 놓아준 인형이 배출구를 벗어나 바닥에 내려앉은 경우
+    if (d === state.releasedDoll) {
+      state.releasedDoll = null;
+      if (!state.lastResult || !state.lastResult.ok) {
+        state.lastResult = { ok: false, reason: 'missed', id: d.def.id, name: d.def.name };
+        toast('아깝다! 배출구를 살짝 벗어났어요', 1700);
+      }
+    }
+    dolls.forEach((x) => { if (!x.caught && !x.falling && !x.landing) settle(x); });
+    Sound.thud();
+    updateExposure();
+  }
+
+  function advanceLanding(d, dt) {
+    const l = d.landing;
+    l.t += dt;
+    const k = clamp(l.t / l.dur, 0, 1);
+    const e = easeInOut(k);
+    d.group.position.x = lerp(l.from.x, l.toX, e);
+    d.group.position.z = lerp(l.from.z, l.toZ, e);
+    d.group.rotation.z = lerp(l.from.rz, l.rz, e);
+    d.group.rotation.x = lerp(l.from.rx, l.rx, e);
+    measureDoll(d);
+    d.group.position.y = CFG.floorY + 0.002 - d.bottomLocal;
+    if (k >= 1) {
+      d.landing = null;
+      d.group.position.x = l.toX; d.group.position.z = l.toZ;
+      d.group.rotation.z = l.rz; d.group.rotation.x = l.rx;
+      measureDoll(d);
+      keepInPlay(d);
+      settle(d);
+      if (d === state.releasedDoll) state.releasedDoll = null;
+      // 아직 겹침이 남았으면 한 번 더 짧게 밀어낸다 (한 프레임에 팍 튕기지 않게)
+      if (boxGapNow().penetration > 0) {
+        const x0 = d.group.position.x, z0 = d.group.position.z;
+        const rz0 = d.group.rotation.z, rx0 = d.group.rotation.x;
+        const y0 = d.group.position.y;
+        const spot = nearestFreeSpot(d, 0.16);
+        d.group.position.set(x0, y0, z0);
+        if (Math.hypot(spot.x - x0, spot.z - z0) > 0.004) {
+          d.landing = { t: 0, dur: 0.12, from: { x: x0, z: z0, rz: rz0, rx: rx0 }, toX: spot.x, toZ: spot.z, rz: rz0, rx: rx0 };
+        }
+      }
+      updateExposure();
+    }
   }
 
   /* ════════════════════════════════════════════
@@ -2481,6 +2735,9 @@
     state.autoDropPending = false;
     state.caught = 0;
     state.carrying = null;
+    state.carry = null;
+    state.releasedDoll = null;
+    state.holdT = 0;
     state.grab = null;
     state.slipped = false;
     state.lastResult = null;
@@ -2549,6 +2806,7 @@
 
   function applyView(name, instant) {
     cam.view = name;
+    updateHintText();
     setRoofVisible(name !== 'top');
     const presets = {
       front: { az: 0, zoom: 1, elMul: 1 },
@@ -2650,6 +2908,7 @@
     dom.canvas.addEventListener('pointermove', (e) => {
       if (!cam.dragging || cam.pointerId!==e.pointerId) return;
       cam.view='free';
+      updateHintText();
       setRoofVisible(true);
       const dx = e.clientX - cam.lastX;
       const dy = e.clientY - cam.lastY;
@@ -2836,7 +3095,11 @@
       return;
     }
     if (state.roundActive && state.phase === 'idle' && state.timerOn && !state.hidden) {
+      const before = Math.ceil(state.timeLeft);
       state.timeLeft -= dt;
+      const after = Math.ceil(state.timeLeft);
+      // 8초 이하로 남으면 매 초 째깍 소리로 알린다
+      if (after < before && after > 0 && after <= 8) Sound.tick();
       if (state.timeLeft <= 0) {
         state.timeLeft = 0;
         state.timerOn = false;
@@ -2871,7 +3134,7 @@
       }
     }
     updateGuide();
-    const hintHidden=!state.roundActive||state.phase!=='idle'||anyScreenOpen()||state.timerOn||state.attempts<CFG.attempts;
+    const hintHidden=!state.roundActive||state.phase!=='idle'||anyScreenOpen()||state.timerOn||state.attempts<CFG.attempts||dom.toast.classList.contains('show');
     if(dom.hint.hidden!==hintHidden)dom.hint.hidden=hintHidden;
     renderer.render(scene,camera);
     requestAnimationFrame(loop);
@@ -2944,6 +3207,7 @@
       get layoutLog() { return LAYOUT_LOG; },
       dollCenter, clawOffset, evaluateGrab, planDescent, drop, applyView,
       startRound, endRound, setPhase, settle, separateDolls, layoutDolls, updateExposure,
+      slipPlan, slipDoll, releaseDoll, beginLanding,
       setSpeed(v) { timeScale = clamp(v, 0.1, 6); },
       boxGap: boxGapNow,
       snapshot() {
