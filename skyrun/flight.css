@@ -35,3 +35,10 @@ button{font:750 13px/1.2 system-ui;color:var(--text);background:#20333c;padding:
 @media(max-width:470px){.race-hud{top:57px;font-size:10px;gap:5px;padding:5px 6px}.ring-direction{top:94px}.actions button{padding-inline:6px}.intro{padding:11px}.intro .note{display:block}}
 @media(max-height:490px) and (orientation:landscape){.start-grid{grid-template-columns:repeat(4,1fr);gap:4px}.start-grid button{font-size:10px}.race-hud{top:62px}.ring-direction{top:99px}}
 footer a,.classic-link{color:var(--mint);text-underline-offset:3px}.classic-link{font-size:13px}footer a:focus-visible,.classic-link:focus-visible{outline:2px solid var(--gold)}
+
+/* iOS/WKWebView: stop callouts and adjacent footer selection during flight only. */
+.flight-playing .app,.flight-playing .app *{
+ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none
+}
+.flight-playing #stage,.flight-playing #stick-zone,.flight-playing #boost-button{touch-action:none;overscroll-behavior:none}
+.flight-playing #stick-zone,.flight-playing #boost-button{-webkit-tap-highlight-color:transparent}

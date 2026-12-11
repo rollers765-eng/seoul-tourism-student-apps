@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101b1c">
-<title>운동장 점령전 · 서광 오락실</title><link rel="stylesheet" href="style.css?v=20261211-yard3">
+<title>운동장 점령전 · 서광 오락실</title><link rel="stylesheet" href="style.css?v=campus5">
 </head>
 <body>
 <main class="shell">
@@ -15,39 +15,32 @@
 <div class="risk"><label for="risk">배짱 <b id="riskNumber">0%</b></label><progress id="risk" max="100" value="0">0%</progress></div>
 <div><span>콤보</span><strong id="combo">×1</strong></div>
 </section>
-<div class="round-summary"><span id="roundBadge">1 / 3 라운드 · ☀ 맑음</span><span id="seriesScore"></span><button type="button" id="zoom" aria-pressed="false">확대 보기</button></div>
-<div class="arena-zone"><div class="arena" id="arena">
-<canvas id="field" width="744" height="744" aria-label="서광고 흙바닥 운동장 점령 경기장" aria-describedby="campusDescription"></canvas>
-<div id="greeting" class="layer greeting" role="status" hidden><div class="panel"><span class="eyebrow" id="greetRound"></span><h2 id="greetTitle">사랑합니다!</h2><p id="greetSub">서로 인사하고 시작!</p><span id="greetCount"></span></div></div>
+<div class="arena" id="arena">
+<canvas id="field" width="1008" height="676" aria-label="서광고 운동장 점령 경기장"></canvas>
+<div id="pad" class="pad" hidden aria-label="이동 방향패드" role="group">
+<button type="button" data-dir="up" aria-label="위">▲</button><button type="button" data-dir="left" aria-label="왼쪽">◀</button><button type="button" data-dir="right" aria-label="오른쪽">▶</button><button type="button" data-dir="down" aria-label="아래">▼</button>
+</div>
 <div id="countdown" class="countdown" hidden></div>
-<div id="event" class="event" role="status" aria-live="polite" hidden></div>
+<span id="weatherChip" aria-hidden="true">맑음</span><div id="event" class="event" role="status" aria-live="polite" hidden></div>
 <section id="entry" class="layer"><div class="panel">
-<span class="eyebrow">90초씩 3라운드 · 4팀 · 맑음·비·눈</span><h2>선을 그어.<br>땅을 가져.</h2>
+<span class="eyebrow">90초 · 4팀 · 첫 50% 즉시 승리</span><h2>선을 그어.<br>땅을 가져.</h2>
 <p>내 구역 밖으로 나갔다 돌아오면 점령.<br>멀리 나갈수록 보너스는 커지지만, 꼬리가 끊기면 목숨을 잃어요.</p>
-<div class="actions"><button class="primary" id="start" type="button">경기 시작</button><button id="practice" type="button">12초 조작 연습</button></div>
+<label class="weather-select" for="weather">날씨 <select id="weather"><option value="clear">맑음</option><option value="rain">가랑비</option><option value="snow">눈</option></select></label><div class="actions"><button class="primary" id="start" type="button">경기 시작</button><button id="practice" type="button">12초 조작 연습</button></div>
 </div></section>
 <section id="pauseLayer" class="layer" hidden><div class="panel small"><span class="eyebrow">PAUSED</span><h2>잠깐 멈춤</h2><div class="actions"><button class="primary" id="resume" type="button">계속하기</button><button id="exit" type="button">처음으로</button></div></div></section>
 <section id="result" class="layer" hidden aria-labelledby="resultTitle"><div class="panel results">
-<button type="button" id="resultClose" class="result-close" aria-label="결과 닫기">✕</button>
 <span class="eyebrow" id="resultLabel">FINAL STANDINGS</span><h2 id="resultTitle"></h2>
-<div id="resultStats"></div><div id="seriesResult"></div><ol id="standing" class="standing"></ol>
+<div id="resultStats"></div><ol id="standing" class="standing"></ol>
 <form id="recordForm"><label for="nick">이 기기 기록 별명</label><div><input id="nick" maxlength="12" autocomplete="off" placeholder="실명·학번 제외"><button id="save" type="submit">저장</button></div></form>
 <p id="saveStatus" class="save-status" aria-live="polite"></p>
-<div class="actions"><button class="primary" id="retry" type="button">다음 라운드</button><button id="menu" type="button">처음으로</button></div>
-<p class="result-hint">✕ 또는 Esc, 바깥쪽을 눌러 결과 창을 닫으면 경기장을 볼 수 있어요.</p>
+<div class="actions"><button class="primary" id="retry" type="button">다시하기</button><button id="menu" type="button">처음으로</button></div>
 </div></section>
-</div>
-<div id="pad" class="pad" aria-label="이동 방향패드" role="group" hidden>
-<button type="button" data-dir="up" aria-label="위">▲</button><button type="button" data-dir="left" aria-label="왼쪽">◀</button><span aria-hidden="true">MOVE</span><button type="button" data-dir="right" aria-label="오른쪽">▶</button><button type="button" data-dir="down" aria-label="아래">▼</button>
-</div>
-<span id="campusDescription" class="sr-only">운동장 위쪽 믿음관과 그 앞 화단, 왼쪽 위 후문, 아래 소망관.</span>
 </div>
 <div class="under">
 <div class="game-note"><div id="rivals" class="rivals" aria-label="팀별 점령률"></div><p id="instruction">방향키·WASD 또는 방향패드로 이동. 선을 그려 내 땅으로 돌아오세요.</p><button id="skip" type="button" hidden>연습 끝내고 경기 시작</button><p id="record" class="record"></p></div>
 
 </div>
-<footer><a class="arcade-back" href="../arcade/#playground-territory">서광 오락실로 돌아가기</a><span>기기 내 기록 · 온라인 대전 없음</span><span>BGM “Five Armies” Kevin MacLeod (<a href="https://incompetech.com/">incompetech.com</a>) · CC BY 4.0</span></footer>
+<footer><a class="arcade-back" href="https://rollers765-eng.github.io/seoul-tourism-student-apps/arcade/#playground-territory">서광 오락실로 돌아가기</a><span>기기 내 기록 · 온라인 대전 없음</span><a class="music-credit" href="https://incompetech.com/">BGM: Five Armies · Kevin MacLeod · CC BY 4.0</a></footer>
 </main>
-<script src="rules.js?v=20261211-yard3"></script><script src="game.js?v=20261211-yard3"></script>
+<script src="rules.js?v=classic4"></script><script src="weather.js?v=classic4"></script><script src="campus.js?v=campus5"></script><script src="game.js?v=campus5"></script>
 </body></html>
-

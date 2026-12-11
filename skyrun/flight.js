@@ -18,10 +18,20 @@ const runwayBtn=$('runway-action'),viewBtn=$('view-toggle');
 const result={minFrame:Infinity,totalFrames:0};const STEP=1/90;let lag=0;
 const routespec=[{u:.018,pace:10.1,shape:0,lane:-1.40},{u:.056,pace:10.65,shape:1,lane:1.15},{u:.09,pace:10.35,shape:4,lane:-.52},{u:.123,pace:10.8,shape:2,lane:1.56}];
 let groundCars=[],landmarks=[];
+function setMode(next){
+ mode=next;document.documentElement.classList.toggle('flight-playing',next==='play');
+}
+const controlTarget=t=>t instanceof Element&&(zone.contains(t)||boostButton.contains(t));
+const gameTarget=t=>t instanceof Node&&($('stage').parentElement.contains(t));
+function removeGameSelection(){
+ const selection=getSelection();
+ if(!selection?.isCollapsed&&(gameTarget(selection?.anchorNode)||gameTarget(selection?.focusNode)))selection.removeAllRanges();
+}
+function pointerCapture(el,id){try{el.setPointerCapture(id);}catch{}}
+function pointerRelease(el,id){try{if(id!==null&&el.hasPointerCapture(id))el.releasePointerCapture(id);}catch{}}
 function clearInput(){
  keys.clear();stuntTaps.clear();flick=null;const a=stickID,b=boostID;stickID=boostID=null;sx=sy=0;knob.style.transform='';boostButton.classList.remove('on');
- if(a!==null&&zone.hasPointerCapture(a))zone.releasePointerCapture(a);
- if(b!==null&&boostButton.hasPointerCapture(b))boostButton.releasePointerCapture(b);
+ pointerRelease(zone,a);pointerRelease(boostButton,b);
 }
 function readInput(){return {x:clamp(+held('right')-+held('left')+sx,-1,1),y:clamp(+held('up')-+held('down')+sy,-1,1),boost:held('boost')||boostID!==null};}
 function useTouchControls(){if(!useTouch){useTouch=true;document.documentElement.classList.add('is-touch');}if(mode==='play')$('touch').hidden=false;}
@@ -34,21 +44,46 @@ function updateStick(e){
  if(dir&&!flick){flick=dir;considerStunt(dir,e.timeStamp,410);}
 
 }
-zone.addEventListener('pointerdown',e=>{if(mode!=='play'||stickID!==null)return;e.preventDefault();stickID=e.pointerId;zone.setPointerCapture(e.pointerId);updateStick(e);});
-zone.addEventListener('pointermove',e=>{if(e.pointerId===stickID)updateStick(e);});
-boostButton.addEventListener('pointerdown',e=>{if(mode!=='play'||boostID!==null)return;e.preventDefault();boostID=e.pointerId;boostButton.setPointerCapture(e.pointerId);boostButton.classList.add('on');});
-for(const event of ['pointerup','pointercancel','lostpointercapture']){
- zone.addEventListener(event,e=>{if(e.pointerId!==stickID)return;stickID=null;sx=sy=0;flick=null;knob.style.transform='';});
- boostButton.addEventListener(event,e=>{if(e.pointerId!==boostID)return;boostID=null;boostButton.classList.remove('on');});
+zone.addEventListener('pointerdown',e=>{
+ if(mode!=='play'||stickID!==null)return;
+ e.preventDefault();removeGameSelection();stickID=e.pointerId;pointerCapture(zone,e.pointerId);updateStick(e);
+});
+window.addEventListener('pointermove',e=>{
+ if(e.pointerId!==stickID)return;
+ if(e.cancelable)e.preventDefault();updateStick(e);
+},{passive:false,capture:true});
+boostButton.addEventListener('pointerdown',e=>{
+ if(mode!=='play'||boostID!==null)return;
+ e.preventDefault();removeGameSelection();boostID=e.pointerId;pointerCapture(boostButton,e.pointerId);boostButton.classList.add('on');
+});
+function endControl(e){
+ if(e.pointerId===stickID){stickID=null;sx=sy=0;flick=null;knob.style.transform='';}
+ if(e.pointerId===boostID){boostID=null;boostButton.classList.remove('on');}
 }
-stage.addEventListener('contextmenu',e=>{if(mode==='play')e.preventDefault();});stage.addEventListener('touchstart',useTouchControls,{passive:true});
+for(const type of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(type,endControl,true);
+// WebKit can start text selection/scroll from a TouchEvent even when pointer capture succeeds.
+for(const type of ['touchstart','touchmove'])document.addEventListener(type,e=>{
+ if(mode!=='play')return;
+ const touches=Array.from(e.changedTouches||[]);
+ if(!controlTarget(e.target)&&!touches.some(t=>controlTarget(t.target))&&!(type==='touchmove'&&(stickID!==null||boostID!==null)))return;
+ if(e.cancelable)e.preventDefault();removeGameSelection();
+},{capture:true,passive:false});
+for(const type of ['gesturestart','gesturechange','gestureend'])document.addEventListener(type,e=>{
+ if(mode==='play'&&(stage.contains(e.target)||stickID!==null||boostID!==null)&&e.cancelable)e.preventDefault();
+},{capture:true,passive:false});
+for(const type of ['selectstart','contextmenu','dragstart'])document.addEventListener(type,e=>{
+ if(mode==='play'&&gameTarget(e.target)&&e.cancelable)e.preventDefault();
+},true);
+document.addEventListener('selectionchange',()=>{if(mode==='play')removeGameSelection();});
+stage.addEventListener('touchstart',useTouchControls,{passive:true});
 addEventListener('keydown',e=>{
  if(e.code==='KeyP'||e.code==='Escape'){if(mode==='play'||mode==='pause'){e.preventDefault();if(!e.repeat)togglePause();}return;}
  if(mode==='play'&&(e.code==='KeyE'||e.code==='KeyC'||e.code==='KeyM')){e.preventDefault();if(!e.repeat)(e.code==='KeyE'?flightAction:e.code==='KeyM'?toggleSound:toggleView)();return;}
  if(mode==='play'&&keyGroup[e.code]){e.preventDefault();const d=keyGroup[e.code];if(!e.repeat&&!held(d)&&d!=='boost')considerStunt(d);keys.add(e.code);}
 });
 addEventListener('keyup',e=>{if(keyGroup[e.code]){keys.delete(e.code);if(mode==='play')e.preventDefault();}});
-addEventListener('blur',clearInput);addEventListener('resize',()=>{clearInput();lastW=0;});
+addEventListener('blur',clearInput);let viewportWidth=innerWidth;
+addEventListener('resize',()=>{if(innerWidth!==viewportWidth){viewportWidth=innerWidth;clearInput();}lastW=0;});
 addEventListener('orientationchange',clearInput);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInput();if(mode==='play')togglePause();}});
 function toast(message,ms=2200){$('toast').textContent=message;$('toast').hidden=false;toastUntil=performance.now()+ms;}
@@ -65,18 +100,18 @@ function toggleSound(){Sound.init();Sound.resume();Sound.setMuted(!Sound.muted);
 function playEngine(music=false){Sound.init();Sound.resume();Sound.startEngine();if(music)Sound.startMusic();}
 function togglePause(){
  if(mode!=='play'&&mode!=='pause')return;
- clearInput();lag=0;mode=mode==='play'?'pause':'play';$('paused').hidden=mode!=='pause';$('touch').hidden=mode!=='play'||!useTouch;
+ clearInput();lag=0;setMode(mode==='play'?'pause':'play');$('paused').hidden=mode!=='pause';$('touch').hidden=mode!=='play'||!useTouch;
  pauseButton.textContent=mode==='pause'?'계속하기':'일시정지';last=performance.now();
  if(mode==='pause')Sound.stopAll();else playEngine(!!race&&introRemaining<=0);
 }
 function toMenu(){
- clearInput();Sound.stopAll();smoke?.reset();race=null;mode='title';lag=0;introRemaining=0;planeState=M.create();cameraReady=false;lastPhase='air';
+ clearInput();Sound.stopAll();smoke?.reset();race=null;setMode('title');lag=0;introRemaining=0;planeState=M.create();cameraReady=false;lastPhase='air';
  for(const id of ['hud','paused','race-hud','ring-direction','race-result','touch','flight-tools','toast','runway-marker'])$(id).hidden=true;
  $('intro').hidden=false;pauseButton.disabled=resetButton.disabled=true;pauseButton.textContent='일시정지';viewBtn.hidden=false;
 }
 function begin(which){
  if(mode!=='title'&&mode!=='result')return;
- lastChoice=which;mode='play';clearInput();smoke?.reset();lastBoost=false;soundAt=0;cameraReady=false;planeState=M.create();lastPhase='air';lag=0;
+ lastChoice=which;setMode('play');clearInput();smoke?.reset();lastBoost=false;soundAt=0;cameraReady=false;planeState=M.create();lastPhase='air';lag=0;
  race=which==='start'?null:R.create(which==='duel'?1:which==='squad'?5:0);
  if(race)Object.assign(planeState,R.START);
  introRemaining=race?1.2:0;
@@ -86,7 +121,7 @@ function begin(which){
  hudAt=0;updateHUD(performance.now());toast('서광 타워, 사랑합니다!',1400);
 }
 function launchResult(){
- mode='result';clearInput();Sound.stopAll();$('touch').hidden=true;pauseButton.disabled=true;
+ setMode('result');clearInput();Sound.stopAll();$('touch').hidden=true;pauseButton.disabled=true;
  $('race-result').hidden=false;$('race-hud').hidden=true;$('ring-direction').hidden=true;$('toast').hidden=true;
  let record=0,newRecord=false;
  if(!race.rivals.length){try{record=Number(localStorage.getItem(bestKey))||0;if(race.score>record){record=race.score;newRecord=true;localStorage.setItem(bestKey,String(record));}}catch{}}
@@ -112,7 +147,7 @@ function flightAction(){
 }
 function toggleView(){if(mode!=='play')return;wide=!wide;viewBtn.setAttribute('aria-pressed',String(wide));viewBtn.textContent=wide?'기본 시점':'넓게 보기';}
 runwayBtn.addEventListener('click',flightAction);viewBtn.addEventListener('click',toggleView);
-function fallback(){Sound.stopAll();mode='error';clearInput();cancelAnimationFrame(frameID);$('intro').hidden=true;$('touch').hidden=true;$('paused').hidden=true;$('hud').hidden=true;$('fallback').hidden=false;$('flight-tools').hidden=true;pauseButton.disabled=resetButton.disabled=true;}
+function fallback(){Sound.stopAll();setMode('error');clearInput();cancelAnimationFrame(frameID);$('intro').hidden=true;$('touch').hidden=true;$('paused').hidden=true;$('hud').hidden=true;$('fallback').hidden=false;$('flight-tools').hidden=true;pauseButton.disabled=resetButton.disabled=true;}
 function mkPlane(tint){return SkyAircraft.model(T,tint);}
 function makeRingViews(){
  const thin=new T.TorusGeometry(R.RADIUS,.18,6,48),solid=new T.TorusGeometry(R.RADIUS,.31,8,48),center=new T.TorusGeometry(R.CENTER,.061,5,28);
@@ -234,7 +269,7 @@ function setup(){
  landmarks=track.frontages.map(f=>({x:f.cx,z:f.cz,label:f.name==='체육관'?'이루어짐 체육관':f.name}));
  landmarks.push(...track.gates.map(g=>({x:g.x,z:g.z,label:g.name==='후문'?'후문 붉은 벽돌길':g.name})));
  landmarks.push({x:runway.x,z:runway.z,label:'다운힐 착륙장'});
- $('rank-count').textContent=groundCars.length;mode='title';
+ $('rank-count').textContent=groundCars.length;setMode('title');
  size(true);render(0);world.renderer.compile(world.scene,world.camera);
  for(const choice of choices)$(choice).disabled=false;
  window.__flightReview={snapshot:()=>({mode,plane:{...planeState,plan:undefined},smoke:smoke.snapshot(),region:{roadCount:C.ROADS.length,blocks:landscape.city.buildings.length,trees:landscape.city.trees.length,locals:landscape.locals.count},positionChecked:planeState.y>=solidFloor(planeState.x,planeState.z),view:wide?'wide':'follow',match:race?{clock:race.clock,passed:race.passed,next:race.next,count:race.rivals.length,rivals:race.rivals.map(r=>r.d),done:race.done}:null,engine:!!Sound.engine,calls:world.renderer.info.render.calls,input:readInput(),pixelRatio,frames:result.totalFrames,scene:world.scene.children.length,cars:groundCars.map(o=>({d:o.distance,x:o.car.root.position.x,z:o.car.root.position.z,gap:Math.hypot(o.car.root.position.x-track.at(o.distance).x,o.car.root.position.z-track.at(o.distance).z)})),landmarks:landmarks.map(({label})=>label),webgl:!world.renderer.getContext().isContextLost()})};
