@@ -1,6 +1,6 @@
 (function(){
  'use strict';
- const {Match,DIR,STEP}=FieldRules;
+ const {Match,Series,DIR,STEP,clamp}=FieldRules;
  const $=id=>document.getElementById(id);
  const canvas=$('field'),ctx=canvas.getContext('2d');
  const bw=canvas.width,bh=canvas.height,tile=24,GW=38,GH=24;
@@ -94,8 +94,50 @@
  function savedBest(){$('record').textContent=store.best?'기기 최고 · '+store.best.nick+' · '+store.best.area.toFixed(1)+'%':'';}
  savedBest();
  let g=new Match({seed:9}),mode='entry',pending=null,queue=[],paused=false,acc=0,then=0,eventUntil=0,pulse=[],lastSecond=null,pointGuide=true,resultSaved=false;
+ let series=new Series(),roundNo=1,weather=series.weather,zoomed=true,viewX=bw/2,viewY=bh/2,greetUntil=0,greetReply=0,musicAt=0,musicStep=0;
+ const synth=window.speechSynthesis;
+ const greetingVoice=new Audio('greeting.mp3');greetingVoice.preload='auto';greetingVoice.volume=.74;
+ const fallbackSpeech=(pitch)=>{
+  if(!sound||!synth||!window.SpeechSynthesisUtterance)return;
+  try{const u=new SpeechSynthesisUtterance('사랑합니다!');u.lang='ko-KR';u.rate=1.14;u.pitch=pitch;u.volume=.77;
+   const voice=synth.getVoices().find(v=>/^ko(?:[-_]|$)/i.test(v.lang));if(voice)u.voice=voice;else if(synth.getVoices().length)return;
+   synth.speak(u);
+  }catch(_){}
+ };
+ const speak=(pitch)=>{
+  if(!sound)return;
+  try{greetingVoice.currentTime=0;greetingVoice.playbackRate=pitch<1?.94:1.10;greetingVoice.play().catch(()=>{if(mode==='greeting'&&!document.hidden)fallbackSpeech(pitch);});}
+  catch(_){fallbackSpeech(pitch);}
+ };
+ const stopSpeech=()=>{greetingVoice.pause();try{synth?.cancel();}catch(_){}};
+ const midi=n=>440*2**((n-69)/12), melody=[[76,79,81,79,76,72,74,76],[74,77,81,77,74,72,69,72],[76,79,84,83,79,76,74,72]];
+ const chords=[[48,60,64,67],[45,57,60,64],[41,53,57,60],[43,55,59,62]];
+ function music(){
+  if(!sound||!audio||audio.state!=='running'||mode!=='play'||paused||document.hidden)return;
+  if(audio.currentTime<musicAt)return;
+  const t=musicStep++, a=(t>>3)%4, beat=t%8, chord=chords[a], lead=melody[roundNo-1][beat]-(a===1?3:a===2?2:0);
+  const duration=[.215,.234,.203][roundNo-1];
+  beep([[midi(lead),.036,0,.17],[midi(chord[1+(beat%3)]),.015,0,.20]],'triangle');
+  if(beat%2===0)beep([[midi(chord[0]),.033,0,.22],[midi(chord[2]),.011,0,.24],[midi(chord[3]),.010,.025,.22]]);
+  musicAt=audio.currentTime+duration;
+ }
+ function paintWeather(time){
+  if(weather.id==='clear')return;
+  const rain=weather.id==='rain',ms=reduced?0:time;
+  ctx.save();
+  ctx.fillStyle=rain?'#4a86a126':'#d4ecfe25';ctx.fillRect(0,0,bw,bh);
+  ctx.globalAlpha=rain?.27:.63;ctx.strokeStyle='#cbeeff';ctx.fillStyle='#f6fcff';ctx.lineWidth=1.5;
+  if(rain)ctx.beginPath();
+  for(let i=0;i<(rain?47:56);i++){
+   const x=(i*167+ms*(rain?.11:.016))%bw,y=(i*97+ms*(rain?.41:.043))%bh;
+   if(rain){ctx.moveTo(x,y);ctx.lineTo(x-5,y+11);}
+   else {ctx.moveTo(x+2,y);ctx.arc(x,y,1.1+i%3*.50,0,Math.PI*2);}
+  }
+  if(rain)ctx.stroke();else ctx.fill();
+  ctx.restore();
+ }
  let first=!seen, autoPractice=false, lastDir=null;
- const modeLayer=()=>{['entry','result'].forEach(i=>$(i).hidden=mode!==i);$('pauseLayer').hidden=!paused;$('pause').disabled=!['play','practice'].includes(mode);$('skip').hidden=mode!=='practice';};
+ const modeLayer=()=>{['entry','result'].forEach(i=>$(i).hidden=mode!==i);$('pauseLayer').hidden=!paused;$('pause').disabled=!['play','practice'].includes(mode);$('skip').hidden=mode!=='practice';$('pad').hidden=paused||!['play','practice'].includes(mode);$('greeting').hidden=mode!=='greeting';};
  const timer=()=>Math.min(g.practice?12:90,Math.ceil((g.limit-g.frame)*STEP/1000));
  const setText=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t;};
  const rivals=teams.map((name,i)=>{
@@ -125,7 +167,7 @@
   c.save();c.translate(x,y);
   c.fillStyle='#0c2224a0';c.beginPath();c.ellipse(0,2,10.5,4.4,0,0,Math.PI*2);c.fill();
   if(t.id===0){c.strokeStyle='#efffb9';c.lineWidth=1.7;c.beginPath();c.ellipse(0,2,12,5.5,0,0,Math.PI*2);c.stroke();}
-  c.translate(0,bob);c.scale(side,1);
+  c.translate(0,bob);c.scale(side*1.23,1.23);
   c.lineCap='round';c.lineJoin='round';
   for(const s of [-1,1]){
    const k=stride*s;
@@ -149,7 +191,14 @@
   c.restore();
  }
  function draw(time){
-  ctx.drawImage(base,0,0);ctx.drawImage(overlay,0,0);
+  ctx.clearRect(0,0,bw,bh);ctx.save();
+  const scale=zoomed&&mode==='play'?1.14:1;
+  const p=g.teams[0],focus=p.lives?p.pos:p.start,marginX=bw/(scale*2),marginY=bh/(scale*2);
+  const tx=clamp(px(focus),marginX,bw-marginX),ty=clamp(py(focus),marginY,bh-marginY);
+  viewX=clamp(reduced?tx:viewX+(tx-viewX)*.18,marginX,bw-marginX);
+  viewY=clamp(reduced?ty:viewY+(ty-viewY)*.18,marginY,bh-marginY);
+  ctx.translate(bw/2-viewX*scale,bh/2-viewY*scale);ctx.scale(scale,scale);
+  ctx.drawImage(base,0,0);ctx.drawImage(overlay,0,0);paintWeather(time);
   if(mode==='practice'&&pointGuide){
    const route=[194,195,196,197,198,236,274,273,272];
    ctx.save();ctx.globalAlpha=.73;ctx.setLineDash([5,8]);seg(ctx,route.map(i=>[px(i),py(i)]),'#fff8dc',3.5);ctx.restore();
@@ -182,6 +231,7 @@
    if(t.shield>0&&g.owner[t.pos]===t.id){ctx.strokeStyle='#fcffe9b8';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y+2,15,7,0,0,Math.PI*2);ctx.stroke();}
    drawRunner(t,x,y,paused||!['play','practice'].includes(mode),f);
   }
+  ctx.restore();
  }
  function hud(){
   const t=timer(),p=g.teams[0],risk=Math.min(100,p.trail.length*5);
@@ -209,7 +259,13 @@
   unlock();if(queue.length<2&&queue[queue.length-1]!==d)queue.push(d);
  }
  function start(practice=false,automatic=false){
-  unlock();mode=practice?'practice':'play';g=new Match({practice,seed:Date.now()});pointGuide=practice;autoPractice=automatic;
+  unlock();stopSpeech();roundNo=practice?1:series.round;weather=practice?{id:'clear',label:'맑음',icon:'☀'}:series.weather;
+  mode=practice?'practice':'greeting';musicAt=0;musicStep=0;greetUntil=0;greetReply=0;
+  setText('roundBadge',(practice?'연습':roundNo+' / 3 라운드')+' · '+weather.icon+' '+weather.label);
+  setText('seriesScore',series.results.length?'누적 '+series.standings().find(r=>r.id===0).points+'점':'');
+  if(!practice){greetUntil=performance.now()+2780;greetReply=greetUntil-1380;
+   setText('greetRound',roundNo+' / 3 라운드 · '+weather.label);setText('greetCount','3');speak(.96);
+  }g=new Match({practice,seed:Date.now()});pointGuide=practice;autoPractice=automatic;
   pending=null;queue=[];acc=0;pulse=[];lastSecond=null;lastDir=null;paused=false;resultSaved=false;
   $('event').hidden=true;$('instruction').textContent=practice?'오른쪽으로 나가 아래로 한 칸 이상, 왼쪽으로 돌아와 선을 닫아 보세요.':'내 색 밖에서는 꼬리가 노출돼요. 오래 나갔다 돌아올수록 배짱 보너스가 커져요.';
   modeLayer();paintOwners();hud();
@@ -219,9 +275,11 @@
  function donePractice(){
   store.seen=true;put(key,store);first=false;
   if(autoPractice)start(false);
-  else{home();$('instruction').textContent='연습 완료. 경기 시작을 누르면 90초 승부가 열려요.';}
+  else{home();$('instruction').textContent='연습 완료. 경기 시작을 누르면 3라운드 승부가 열려요.';}
  }
  function home(){
+  stopSpeech();series=new Series();roundNo=1;weather=series.weather;greetUntil=0;greetReply=0;
+  setText('roundBadge','1 / 3 라운드 · ☀ 맑음');setText('seriesScore','');
   g=new Match({seed:9});mode='entry';paused=false;queue=[];pending=null;acc=0;lastSecond=null;
   $('event').hidden=true;$('instruction').textContent='방향키·WASD 또는 방향패드로 이동. 선을 그려 내 땅으로 돌아오세요.';
   modeLayer();paintOwners();hud();$('start').focus({preventScroll:true});
@@ -229,13 +287,18 @@
  function finish(){
   if(mode==='practice'){donePractice();return;}
   mode='result';paused=false;modeLayer();hud();$('event').hidden=true;
+  series.add(g.result,g.size);
+  const totals=series.standings(), best=totals.find(row=>row.id===0);
+  setText('seriesScore','누적 '+best.points+'점');
+  setText('seriesResult',series.done?'최종 '+best.rank+'위 · 총 '+best.points+'점 · 평균 점령 '+best.percent.toFixed(1)+'%':'현재 종합 '+best.rank+'위 · 누적 '+best.points+'점');
+  setText('retry',series.done?'새 3라운드 도전':'다음 라운드');
   const rows=g.result.rank, p=rows.find(r=>r.id===0), draw=rows.filter(r=>r.rank===1).length>1;
   setText('resultTitle',p.rank===1?(draw?'공동 1위':'운동장 점령 성공!'):p.rank+'위로 경기 종료');
-  setText('resultLabel',g.result.reason==='majority'?'50% 이상 점령':'90초 종료');
+  setText('resultLabel',roundNo+' / 3 라운드 · '+weather.label+' · '+(g.result.reason==='majority'?'50% 이상 점령':'90초 종료'));
   setText('resultStats','점령 '+(p.area/g.size*100).toFixed(1)+'% · 끊은 선 '+p.cuts+'회 · 최고 콤보 '+(p.combo?'×'+p.combo:'—')+' · '+p.score.toLocaleString()+'점');
-  $('standing').replaceChildren(...rows.map(r=>{
+  $('standing').replaceChildren(...(series.done?totals:rows).map(r=>{
    const li=document.createElement('li'), n=document.createElement('span'), v=document.createElement('b');
-   n.textContent=r.rank+'위 '+teams[r.id];v.textContent=(r.area/g.size*100).toFixed(1)+'%';li.classList.toggle('mine',r.id===0);li.append(n,v);return li;
+   n.textContent=r.rank+'위 '+teams[r.id];v.textContent=series.done?r.points+'점 · '+r.percent.toFixed(1)+'%':(r.area/g.size*100).toFixed(1)+'% · '+(5-r.rank)+'점';li.classList.toggle('mine',r.id===0);li.append(n,v);return li;
   }));
   const nick=[store.nick,...common.map(k=>get(k,{}).nick)].find(validName)||'';
   $('nick').value=nick;$('save').disabled=false;setText('saveStatus','이 기록은 공유 순위에 올라가지 않아요.');
@@ -268,12 +331,18 @@
  }
  function setPause(v){
   if(!['play','practice'].includes(mode))return;
-  paused=v;queue=[];acc=0;then=performance.now();modeLayer();
+  paused=v;if(v)stopSpeech();queue=[];acc=0;then=performance.now();modeLayer();
   if(v)$('resume').focus({preventScroll:true});
   else if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
  }
  function frame(now){
   const dt=then?Math.max(0,now-then):0;then=now;
+  if(mode==='greeting'&&!document.hidden){
+   if(greetReply&&now>=greetReply){greetReply=0;speak(1.17);}
+   setText('greetCount',String(Math.max(1,Math.ceil((greetUntil-now)/1000))));
+   if(now>=greetUntil){mode='play';stopSpeech();modeLayer();acc=0;beep([[590,.05,0,.18],[880,.05,.12,.24]],'triangle');}
+  }
+  music();
   if(!paused&&!document.hidden&&['play','practice'].includes(mode)){
    acc+=Math.min(dt,400);
    while(acc>=STEP&&!paused&&['play','practice'].includes(mode)){acc-=STEP;advance(now);}
@@ -292,11 +361,12 @@
   button.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();drive(DIR[button.dataset.dir]);});
   button.addEventListener('click',e=>{if(e.detail===0)drive(DIR[button.dataset.dir]);});
  }
- $('sound').addEventListener('click',()=>{sound=!sound;store.sound=sound;put(key,store);fixSound();unlock();});
+ $('sound').addEventListener('click',()=>{sound=!sound;store.sound=sound;put(key,store);fixSound();if(!sound)stopSpeech();unlock();});
  $('start').addEventListener('click',()=>start(first,first));
  $('practice').addEventListener('click',()=>start(true,true));
  $('skip').addEventListener('click',donePractice);
- $('retry').addEventListener('click',()=>start(false));$('menu').addEventListener('click',home);
+ $('retry').addEventListener('click',()=>{if(series.done)series=new Series();start(false);});
+ $('zoom').addEventListener('click',()=>{zoomed=!zoomed;$('zoom').setAttribute('aria-pressed',String(zoomed));setText('zoom',zoomed?'전체 보기':'확대 보기');});$('menu').addEventListener('click',home);
  $('pause').addEventListener('click',()=>setPause(true));$('resume').addEventListener('click',()=>{unlock();setPause(false);});$('exit').addEventListener('click',home);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true);then=performance.now();});
  $('recordForm').addEventListener('submit',e=>{

@@ -8,6 +8,30 @@
  const names=['나','돌파형','견제형','수비형'];
  const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
  const random=seed=>()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296};
+ const SERIES_WEATHER=[
+  {id:'clear',label:'맑음',icon:'☀'},
+  {id:'rain',label:'가랑비',icon:'☂'},
+  {id:'snow',label:'눈',icon:'❄'}
+ ];
+ class Series{
+  constructor(){this.results=[];}
+  get done(){return this.results.length>=SERIES_WEATHER.length;}
+  get round(){return Math.min(this.results.length+1,SERIES_WEATHER.length);}
+  get weather(){return SERIES_WEATHER[this.round-1];}
+  add(result,size){
+   if(this.done||!result?.rank||result.rank.length!==4||!(size>0))return false;
+   this.results.push(result.rank.map(row=>({...row,percent:100*row.area/size,points:5-row.rank})));
+   return true;
+  }
+  standings(){
+   const rows=names.map((_,id)=>({id,points:0,percent:0}));
+   for(const result of this.results)for(const row of result){
+    rows[row.id].points+=row.points;rows[row.id].percent+=row.percent/this.results.length;
+   }
+   rows.sort((a,b)=>b.points-a.points||b.percent-a.percent||a.id-b.id);
+   return rows.map((r,i)=>({...r,rank:i&&r.points===rows[i-1].points&&Math.abs(r.percent-rows[i-1].percent)<1e-8?rows[i-1].rank:i+1}));
+  }
+ }
  class Match{
   constructor({practice=false,seed=Date.now(),limit=practice?90:Math.ceil(90000/STEP)}={}){
    this.w=38;this.h=24;this.size=this.w*this.h;this.practice=practice;this.limit=limit;this.frame=0;this.result=null;this.events=[];
@@ -184,5 +208,5 @@
    this.step(commands,true);
   }
  }
- return {Match,DIR,STEP,clamp};
+ return {Match,Series,SERIES_WEATHER,DIR,STEP,clamp};
 });

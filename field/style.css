@@ -25,3 +25,20 @@ footer{margin-top:5px;display:flex;justify-content:space-between;font-size:9px;c
 }
 
 .arcade-back{color:#e8cd87;text-underline-offset:3px}.arcade-back:focus-visible{outline:2px solid #e8cd87;outline-offset:4px}
+
+.round-summary{width:min(100%,912px);margin:0 auto 5px;display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:clamp(10px,2.8vw,13px);font-weight:800;color:#eaf2d6}
+.round-summary #seriesScore{font-weight:650;color:#a9bcb3}.round-summary button{font-size:11px;padding:4px 9px;white-space:nowrap}
+.arena{width:min(100%,max(370px,calc((100dvh - 166px)*1.583)),912px)}
+.arena .pad{position:absolute;z-index:4;bottom:4%;left:2.5%;grid-template-columns:repeat(3,clamp(40px,11vw,53px));grid-template-rows:repeat(3,clamp(39px,10vw,49px));gap:2px;pointer-events:none}
+.arena .pad button{pointer-events:auto;opacity:.5;background:#11292a;color:#fff;border:1px solid #e2ffef;font-size:20px;text-shadow:0 1px 3px #000}
+.arena .pad button:active,.arena .pad button:focus-visible{opacity:.94;background:#d7ff79;color:#152518;text-shadow:none}
+.arena .pad span{display:none}.under{display:block;margin-top:6px}
+.greeting{pointer-events:none;text-align:center;background:#10201ac9}.greeting .panel{width:min(78%,360px);padding:10px}
+.greeting h2{color:#e7ffab;margin:.15em 0}.greeting p{margin:0 auto 3px}.greeting #greetCount{font-size:18px;font-weight:900;color:#ffc985}
+#seriesResult{color:#d7ff79;font-size:clamp(10px,2.5vw,13px);font-weight:800;margin:3px 0}
+@media (orientation:portrait){.shell{padding-left:max(5px,env(safe-area-inset-left));padding-right:max(5px,env(safe-area-inset-right))}}
+@media (orientation:landscape) and (max-height:540px){
+.shell{display:block;max-width:1000px}.mast{margin-bottom:3px}.hud{margin-bottom:3px}.round-summary{margin-bottom:3px}
+.arena{width:min(100%,calc((100dvh - 109px)*1.583))}.under{width:min(100%,calc((100dvh - 109px)*1.583));display:block;margin:2px auto}.under p{display:none}
+.arena .pad{grid-template-columns:repeat(3,36px);grid-template-rows:repeat(3,34px)}
+}
