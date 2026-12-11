@@ -501,6 +501,9 @@
      queue=[];lastDir=null;message(e.lives?'꼬리가 끊겼어요 · 내 땅에서 다시 시작':'목숨 소진 · 최종 점령률 관전',true);
      beep([[210,.1,0,.18],[142,.07,.085,.24]],'triangle');
     }else if(e.by===0){message('상대 꼬리 차단!');beep([[570,.06,0,.21],[740,.055,.1,.18]]);}
+   } else if(e.type==='stuck'){
+    // 자기 선 포켓에 갇혀 선이 풀린 경우: 점령 없이 궤적만 접히고 다시 움직일 수 있다.
+    if(e.id===0)message('선에 갇혀 꼬리가 풀렸어요 · 다시 그려 보세요');
    }
   }
   if(changed)paintOwners();

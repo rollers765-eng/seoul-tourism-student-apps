@@ -54,6 +54,12 @@
    return x<0||x>=this.w||y<0||y>=this.h?-1:y*this.w+x;
   }
   distance(a,b){return Math.abs(a%this.w-b%this.w)+Math.abs(Math.floor(a/this.w)-Math.floor(b/this.w));}
+  // 네 방향 중 이동 가능한 칸이 하나라도 있는가. 보드 안 + 자기 선 위가 아닌 칸이면
+  // 이동 가능하고, 자기 땅으로 돌아가는 칸도 이동 가능하므로 따로 제외하지 않는다.
+  hasExit(t){
+   for(let d=0;d<4;d++){const j=this.next(t.pos,d);if(j>=0&&!t.line.has(j))return true;}
+   return false;
+  }
   count(id){let n=0;for(const t of this.owner)if(t===id)n++;return n;}
   percent(id){return 100*this.count(id)/this.size;}
   // Find only components newly separated by this run. The largest remaining
@@ -132,6 +138,13 @@
    const moves=this.teams.map(t=>{
     t.prev=t.pos;if(t.shield)t.shield--;
     if(!t.lives)return -1;
+    // 소프트락 방지: 자기 선으로 둘러싸인 포켓 안에 갇히면 선을 푼다.
+    // 선 위의 칸으로는 이동할 수 없어 네 방향이 모두 막히면 점령도 죽음도 없이
+    // 라운드 끝까지 멈춰 있게 된다. 입력이 없어도 검사해야 한다.
+    if(t.trail.length&&!this.hasExit(t)){
+     t.line.clear();t.trail=[];t.trailOrigin=null;t.combo=0;
+     this.events.push({type:'stuck',id:t.id});
+    }
     let d=commands[t.id];if(d==null&&coast)d=t.dir;
     if(d==null)return -1;
     if(t.trail.length&&t.dir!==null&&((d+2)%4)===t.dir)d=t.dir;
