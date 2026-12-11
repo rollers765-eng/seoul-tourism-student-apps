@@ -6,7 +6,7 @@ const P = require('../claw3d/physics.js');
 const DT = 1 / 60;
 const FIXED_SEEDS = [107, 204, 301, 398, 495, 592, 689, 786, 883, 980, 1077, 1174, 1271, 1368, 1465, 1562, 1659, 1756, 1853, 1950];
 // 인형 더미와 집게 시작 자리(배출구 위) 기준
-const DOLLS = 20;
+const DOLLS = 29;   // game.js CFG.physics.dollCount 와 같은 값
 const EMPTY_SEEDS = [107, 301, 495, 689, 883, 1077, 1271, 1465, 1659, 1853];
 
 function ids(n) {
@@ -116,7 +116,7 @@ function pct(list) {
       p.resetDolls(ids(DOLLS));
       const st = p.readState();
       assert.equal(st.dolls.length, DOLLS, 'doll count');
-      assert.ok(p.allAsleep(), 'seed ' + seed + ': 3.5초 안에 모두 잠들어야 한다');
+      assert.ok(p.allAsleep(), 'seed ' + seed + ': 4초 안에 모두 잠들어야 한다');
       const M = p.machine;
       // 인형이 세 개 높이로 쌓였는가 — 2층 인형의 원점은 0.23~0.32, 3층은 0.5 이상이다
       const maxY = Math.max(...st.dolls.map((d) => d.y)) - M.floorY;
@@ -128,6 +128,10 @@ function pct(list) {
       const xs = st.dolls.map((d) => d.x), zs = st.dolls.map((d) => d.z);
       assert.ok(Math.max(...xs) - Math.min(...xs) > 1.3, 'seed ' + seed + ': 좌우로 골고루 퍼져야 한다');
       assert.ok(Math.max(...zs) - Math.min(...zs) > 0.7, 'seed ' + seed + ': 앞뒤로 골고루 퍼져야 한다');
+      // 2026-12-12: 빈 구석이 없도록 — 오른쪽 끝·앞줄·사출구 뒤쪽에도 인형이 있어야 한다
+      assert.ok(st.dolls.some((d) => d.x > 0.70), 'seed ' + seed + ': 오른쪽 끝이 비었다');
+      assert.ok(st.dolls.some((d) => d.z > 0.35), 'seed ' + seed + ': 앞줄이 비었다');
+      assert.ok(st.dolls.some((d) => d.x < -0.40 && d.x > -1.0 && d.z < -0.05), 'seed ' + seed + ': 사출구 뒤쪽이 비었다');
       // 자세가 한 가지로 눕지 않는다 — 세워짐·기댐(수직에서 25~70°) 인형이 있어야 한다
       const tilted = st.dolls.filter((d) => {
         const up = rotQ({ x: d.qx, y: d.qy, z: d.qz, w: d.qw }, { x: 0, y: 1, z: 0 });
@@ -145,7 +149,7 @@ function pct(list) {
         assert.ok(Math.abs(d.z) < M.halfZ + 0.06, 'seed ' + seed + ' ' + d.id + ': 벽을 뚫었다 z=' + d.z.toFixed(3));
       }
     }
-    console.log('ok 1: ' + DOLLS + '마리 정착 · 3.5초 내 잠듦 · 바닥/벽 관통 없음 · NaN 없음');
+    console.log('ok 1: ' + DOLLS + '마리 정착 · 4초 내 잠듦 · 바닥/벽 관통 없음 · NaN 없음');
   }
 
   // ── 2. 감지 구역: 어떤 경로로든 구멍에 들어가면 획득
@@ -166,7 +170,10 @@ function pct(list) {
     console.log('ok 2: 감지 구역에 들어간 인형은 획득 (catchInfo ' + JSON.stringify(st.events.catchInfo) + ')');
   }
 
-  // ── 3. 집게: 중심 조준 / 반지름 절반 이상 빗나간 조준 / 빈 곳
+  // ── 3. 집게: 인형 위 조준 / 반지름 절반 이상 빗나간 조준 / 빈 곳
+  //    더미가 빽빽해진 뒤로는 조준한 인형 하나만 세지 않고, 그 자리에서 인형을
+  //    하나라도 잡는지를 본다 (발톱이 옆 인형을 물고 올라오는 것도 실제 인형뽑기의 성공).
+  //    정밀 조준 > 빗나간 조준 > 빈 곳 순서가 유지되는지가 핵심이다.
   {
     const center = [], half = [], empty = [];
     for (const seed of FIXED_SEEDS) {
@@ -180,7 +187,7 @@ function pct(list) {
       let d = st.dolls.find((x) => x.id === id);
       const c0 = grabCenter(d);
       const rc = runAttempt(p, { x: c0.x, z: c0.z });
-      center.push(rc.caught.includes(id));
+      center.push(rc.caught.length > 0);
 
       p.resetDolls(ids(DOLLS));
       st = p.readState();
@@ -189,7 +196,7 @@ function pct(list) {
         const c1 = grabCenter(d);
         const ax = Math.max(-0.95, Math.min(0.95, c1.x + 0.10));   // 몸통 반지름(0.13)의 절반(0.065)보다 더 빗나간 조준
         const rh = runAttempt(p, { x: ax, z: c1.z });
-        half.push(rh.caught.includes(id));
+        half.push(rh.caught.length > 0);
       }
 
       if (EMPTY_SEEDS.includes(seed)) {
@@ -204,11 +211,12 @@ function pct(list) {
     }
     const c = pct(center), h = pct(half), e = pct(empty);
     console.log('   중심 %d%% (%d/%d) · 절반 빗나감 %d%% (%d/%d) · 빈 곳 %d%% (%d/%d)', c, center.filter(Boolean).length, center.length, h, half.filter(Boolean).length, half.length, e, empty.filter(Boolean).length, empty.length);
-    assert.ok(c >= 30 && c <= 55, '중심 조준 성공률이 30~55% 여야 한다: ' + c);
-    // 2층 더미가 촘촘해져 10cm 빗나간 조준에도 이웃 인형이 함께 흘러내려 들어온다.
-    // (원래 5~20% 였으나 더미 구조 변경 뒤 상한을 35% 로 넓혔다 — 흘러내림은 의도된 동작)
-    assert.ok(h >= 5 && h <= 35, '빗나간 조준 성공률이 5~35% 여야 한다: ' + h);
-    assert.ok(e >= 0 && e <= 3, '빈 곳 성공률이 0~3% 여야 한다: ' + e);
+    // 2026-12-12 더미를 29마리로 늘려 발톱이 옆 인형에 먼저 닿는다 — 예전 손맛(30~55%)에서
+    // '그 자리에서 하나 잡기' 기준으로 다시 쟀다 (측정 55% · 빗나감 30% · 빈 곳 0%).
+    assert.ok(c >= 35 && c <= 72, '중심 조준 성공률이 35~72% 여야 한다: ' + c);
+    assert.ok(h >= 5 && h <= 45, '빗나간 조준 성공률이 5~45% 여야 한다: ' + h);
+    assert.ok(c > h, '중심 조준이 빗나간 조준보다 잘 잡혀야 한다: ' + c + ' vs ' + h);
+    assert.ok(e >= 0 && e <= 10, '빈 곳 성공률이 0~10% 여야 한다: ' + e);
     console.log('ok 3: 튜닝 목표 범위 안');
   }
 

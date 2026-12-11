@@ -7,18 +7,18 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#fff8e8">
 <meta name="game-release" content="claw3d-v8-20261211">
-<title>왔다가게 인형뽑기 3D · 서광 오락실</title>
+<title>왔다가게 인형뽑기 · 서광 오락실</title>
 <link rel="stylesheet" href="style.css?v=claw3d-v8-20261211">
 </head>
 <body class="prestart">
 
-<canvas id="stage" aria-label="왔다가게 매점 앞 인형뽑기 기계 3D 화면"></canvas>
+<canvas id="stage" aria-label="왔다가게 매점 앞 인형뽑기 기계 화면"></canvas>
 <div id="vignette" aria-hidden="true"></div>
 
 <header id="hud">
   <div class="brand">
     <span class="brand-sign">왔다가게</span>
-    <span class="brand-title">인형뽑기 3D<em>08</em></span>
+    <span class="brand-title">인형뽑기<em>08</em></span>
   </div>
   <div class="hud-right">
     <div class="stats">
@@ -82,7 +82,7 @@
   <div class="panel start-panel">
     <div class="start-head">
       <p class="eyebrow">서광 오락실 · 8번 오락기</p>
-      <h1 id="startTitle"><span class="red">왔다가게</span> 인형뽑기 3D</h1>
+      <h1 id="startTitle"><span class="red">왔다가게</span> 인형뽑기</h1>
       <p class="lead">서울관광고 매점 앞 인형뽑기. 집게를 옮겨 직업 동물 인형 10종을 모아 보세요.</p>
     </div>
     <ul class="howto">
@@ -139,7 +139,7 @@
       <button type="button" class="icon-btn close" data-close="helpScreen" aria-label="도움말 닫기">×</button>
     </div>
     <dl class="help-list">
-      <dt>집게 이동</dt><dd>왼쪽 아래 조이스틱, 또는 방향키 · WASD</dd>
+      <dt>집게 이동</dt><dd>왼쪽 아래 조이스틱, 또는 방향키 · WASD. 시점을 돌려도 조이스틱 방향은 기계 기준 그대로예요 (오른쪽=오른쪽, 위=안쪽).</dd>
       <dt>집게 내리기</dt><dd>오른쪽 아래 큰 버튼, 또는 스페이스바</dd>
       <dt>시점 돌리기</dt><dd>기계 화면을 좌우로 드래그 (조작 판정은 그대로)</dd>
       <dt>시점 버튼</dt><dd>앞 · 왼쪽 · 오른쪽 · 위로 바꿔 보고, 확대는 현재 각도를 유지해요. 위에서는 지붕이 열려 인형 더미가 보이고, 점 맞추기용 금색 원·중심점은 숨겨져요.</dd>
@@ -153,7 +153,7 @@
 
 <section id="graphicsScreen" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="graphicsTitle">
   <div class="panel graphics-panel">
-    <h2 id="graphicsTitle">3D 화면을 열지 못했어요</h2>
+    <h2 id="graphicsTitle">화면을 열지 못했어요</h2>
     <p class="lead" id="graphicsNote">Safari나 Chrome에서 다시 열어 보세요. PC에서는 브라우저 설정에서 그래픽 가속을 켜면 도움이 될 수 있어요.</p>
     <button type="button" class="cta" id="graphicsRetry">다시 시도</button>
     <a class="ghost" id="graphicsHome" href="../arcade/">서광 오락실로 돌아가기</a>
