@@ -1,0 +1,17 @@
+.field-ceremony{position:absolute;inset:0;z-index:15;isolation:isolate;overflow:hidden;display:grid;place-items:center;min-width:0;background:radial-gradient(ellipse at 50% 58%,#020d0b06 5%,#0a1b1a4d 60%,#0a191bd1 100%);color:#fff7d2;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.field-ceremony .fc-effects{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+.field-ceremony .fc-presentation{width:min(83%,490px);margin-top:-12px;display:grid;justify-items:center;min-width:0;text-align:center;pointer-events:none}
+.field-ceremony .fc-banner{position:relative;isolation:isolate;display:grid;gap:3px;justify-items:center;align-content:center;width:min(100%,410px);min-height:62px;box-sizing:border-box;padding:8px 20px 10px;color:#fff4be;background:linear-gradient(172deg,#8e382f,#521f23 76%);border:2px solid #ffd880;border-radius:8px;box-shadow:0 6px 14px #16151889;transform-origin:50% 0;animation:fc-open 560ms cubic-bezier(.24,.85,.25,1) both}
+.field-ceremony .fc-banner:before,.field-ceremony .fc-banner:after{content:"";position:absolute;z-index:-1;top:9px;bottom:6px;width:19px;background:#79302d;border:1px solid #c48d48;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,23% 50%)}
+.field-ceremony .fc-banner:before{left:-15px}.field-ceremony .fc-banner:after{right:-15px;transform:scaleX(-1)}
+.field-ceremony .fc-event{font-weight:750;letter-spacing:.09em;font-size:clamp(10px,2.9vw,15px);line-height:1.2}
+.field-ceremony .fc-winner{font-weight:950;font-size:clamp(16px,4.7vw,34px);line-height:1.14;letter-spacing:-.045em;color:#fff9db;overflow-wrap:anywhere;text-shadow:0 2px 2px #341712}
+.field-ceremony .fc-banner small{font-size:9px;font-weight:850;letter-spacing:.27em;color:#ffe086}
+.field-ceremony .fc-podium{display:block;width:min(100%,344px);height:clamp(84px,31vw,135px);overflow:visible;filter:drop-shadow(0 6px 8px #17252244)}
+.field-ceremony .fc-cheer-arms{opacity:0}.field-ceremony[data-phase="cheer"] .fc-cheer-arms{opacity:1}.field-ceremony[data-phase="cheer"] .fc-rest-arms{opacity:0}
+.field-ceremony .fc-stage{display:inline-block;max-width:100%;margin:0;padding:4px 9px;background:#162e29e8;border:1px solid #e5bc74;border-radius:999px;font-size:clamp(10px,2.8vw,15px);font-weight:720;line-height:1.15}
+.field-ceremony .fc-exit{position:absolute;right:10px;bottom:10px;min-height:42px;z-index:3;font-size:clamp(11px,3vw,14px);font-weight:850;padding:5px 11px;background:#fff0c1;color:#392b1d;border:1px solid #fffdf4;box-shadow:0 2px 9px #2d14148c}
+.field-ceremony .fc-exit:hover,.field-ceremony .fc-exit:focus-visible{background:#fff9dc}
+@keyframes fc-open{from{transform:translateY(-11px) scaleY(.08);opacity:.45}to{transform:none;opacity:1}}
+@media(max-height:430px) and (orientation:landscape){.field-ceremony .fc-presentation{margin-top:-7px}.field-ceremony .fc-podium{height:clamp(58px,26dvh,114px)}.field-ceremony .fc-banner{min-height:48px;padding:5px 14px}.field-ceremony .fc-winner{font-size:clamp(16px,6dvh,25px)}.field-ceremony .fc-exit{min-height:34px}}
+@media(prefers-reduced-motion:reduce){.field-ceremony .fc-banner{animation:none}.field-ceremony .fc-effects{display:none}}

@@ -3,7 +3,25 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101b1c">
-<title>운동장 점령전 · 서광 오락실</title><link rel="stylesheet" href="style.css?v=hold8">
+<title>운동장 점령전 · 서광 오락실</title><link rel="stylesheet" href="style.css?v=fourfinal12"><link rel="stylesheet" href="field-story.css?v=fourfinal12"><link rel="stylesheet" href="field-ceremony.css?v=1">
+<meta name="description" content="90초 동안 서울관광고 운동장을 달리며 땅을 차지하세요. 싱글, 팀플, 스토리 4팀 결승에 도전해 보세요!">
+<link rel="canonical" href="https://rollers765-eng.github.io/seoul-tourism-student-apps/field/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="서광 오락실">
+<meta property="og:title" content="운동장 점령전 · 서광 오락실">
+<meta property="og:description" content="90초 동안 서울관광고 운동장을 달리며 땅을 차지하세요. 싱글, 팀플, 스토리 4팀 결승에 도전해 보세요!">
+<meta property="og:url" content="https://rollers765-eng.github.io/seoul-tourism-student-apps/field/">
+<meta property="og:image" content="https://rollers765-eng.github.io/seoul-tourism-student-apps/field/field-share-v1.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="760">
+<meta property="og:image:height" content="760">
+<meta property="og:image:alt" content="서울관광고 운동장에서 알록달록한 구역 사이로 뛰는 학생들">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="운동장 점령전 · 서광 오락실">
+<meta name="twitter:description" content="90초 동안 서울관광고 운동장을 달리며 땅을 차지하세요. 싱글, 팀플, 스토리 4팀 결승에 도전해 보세요!">
+<meta name="twitter:image" content="https://rollers765-eng.github.io/seoul-tourism-student-apps/field/field-share-v1.jpg">
+<meta name="twitter:image:alt" content="서울관광고 운동장에서 알록달록한 구역 사이로 뛰는 학생들">
 <link rel="stylesheet" href="../arcade/arcade-touch.css?v=1">
 <script defer src="../arcade/arcade-touch.js?v=1" data-drag='#joystick' data-strong='#joystick'></script>
 </head>
@@ -26,26 +44,44 @@
 <div id="countdown" class="countdown" hidden></div>
 <span id="weatherChip" aria-hidden="true">맑음</span><div id="event" class="event" role="status" aria-live="polite" hidden></div>
 <section id="entry" class="layer"><div class="panel">
-<span class="eyebrow">90초 · 4팀 · 첫 50% 즉시 승리</span><h2>선을 그어.<br>땅을 가져.</h2>
-<p>내 구역 밖으로 나갔다 돌아오면 점령.<br>멀리 나갈수록 보너스는 커지지만, 꼬리가 끊기면 목숨을 잃어요.</p>
-<label class="weather-select" for="weather">날씨 <select id="weather"><option value="clear">맑음</option><option value="rain">가랑비</option><option value="snow">눈</option></select></label><div class="actions"><button class="primary" id="start" type="button">경기 시작</button><button id="practice" type="button">12초 조작 연습</button></div>
+<span class="eyebrow">90초 · 50% 즉시 승리</span><h2>선을 그어. 땅을 가져.</h2>
+<p>내 구역으로 돌아와 선을 닫으면 점령해요. 상대 땅도 한 번에 빼앗을 수 있어요.</p>
+<div class="mode-picker" role="group" aria-label="경기 모드">
+<button id="chooseSingle" type="button" data-kind="single" aria-pressed="true">싱글<span>1 대 3 · 3단계</span></button>
+<button id="chooseTeam" type="button" data-kind="team" aria-pressed="false">팀플<span>2명씩 4팀 · 3단계</span></button>
+<button id="chooseStory" type="button" data-kind="story" aria-pressed="false">스토리<span>9개 팀 · 단판 토너먼트</span></button>
+</div>
+<p id="modeDesc" class="mode-desc">작게 점령하는 데서 시작해 3단계까지 도전하세요. 1·2단계는 2위 안에 들면 진출해요.</p>
+<label id="storyTeamPicker" class="weather-select" for="storyTeam" hidden>소속 팀 <select id="storyTeam"></select></label>
+<label id="weatherPicker" class="weather-select" for="weather">날씨 <select id="weather"><option value="clear">맑음</option><option value="rain">가랑비</option><option value="snow">눈</option></select></label><p id="randomWeather" class="weather-note" hidden>경기마다 맑음 · 가랑비 · 눈 중 하나가 정해져요.</p><div class="actions"><button class="primary" id="start" type="button">경기 시작</button><button id="practice" type="button">12초 조작 연습</button></div>
+</div></section>
+<section id="storyIntro" class="layer" role="dialog" aria-modal="true" hidden aria-labelledby="storyTitle"><div class="panel mode-match">
+<span class="eyebrow" id="storyRound"></span><h2 id="storyTitle">운동장 토너먼트</h2>
+<div class="field-versus"><strong id="storyOurs"></strong><span>VS</span><strong id="storyTheirs"></strong></div>
+<p id="storyLine"></p><p id="storyFormat" class="mode-desc">2 대 2 · 90초 단판</p>
+<div class="actions"><button id="storyPlay" class="primary" type="button">대결 시작</button><button id="storyBack" type="button">처음으로</button></div>
 </div></section>
 <section id="pauseLayer" class="layer" hidden><div class="panel small"><span class="eyebrow">PAUSED</span><h2>잠깐 멈춤</h2><div class="actions"><button class="primary" id="resume" type="button">계속하기</button><button id="exit" type="button">처음으로</button></div></div></section>
 <section id="result" class="layer" role="dialog" aria-modal="true" hidden aria-labelledby="resultTitle"><div class="panel results">
 <button id="dismissResult" type="button" aria-label="결과 닫기">×</button>
-<span class="eyebrow" id="resultLabel">FINAL STANDINGS</span><h2 id="resultTitle"></h2>
+<span class="eyebrow" id="resultLabel">FINAL STANDINGS</span><h2 id="resultTitle"></h2><p id="roundNote" class="round-note" hidden></p>
 <div id="resultStats"></div><ol id="standing" class="standing"></ol>
 <form id="recordForm"><label for="nick">이 기기 기록 별명</label><div><input id="nick" maxlength="12" autocomplete="off" placeholder="실명·학번 제외"><button id="save" type="submit">저장</button></div></form>
 <p id="saveStatus" class="save-status" aria-live="polite"></p>
 <div class="actions"><button class="primary" id="retry" type="button">다시하기</button><button id="menu" type="button">처음으로</button></div>
 </div></section>
 </div>
+<div class="stick-layout">
+<button id="stickDockToggle" aria-pressed="false" aria-controls="joystick" type="button">조이스틱을 화면 아래로 내리기</button>
+<div id="joystickDock" hidden></div>
+</div>
 <div class="under">
 <div class="game-note"><div id="rivals" class="rivals" aria-label="팀별 점령률"></div><p id="instruction">왼쪽 조이스틱이나 방향키·WASD를 누르는 동안 이동해요.</p><p id="cutStats" class="cut-stats" hidden>상대 꼬리 차단 <b id="cutFor">0</b> · 내 꼬리 끊김 <b id="cutAgainst">0</b></p><button id="showResult" type="button" hidden>결과 다시 보기</button><button id="skip" type="button" hidden>연습 끝내고 경기 시작</button><p id="record" class="record"></p></div>
 
 
 </div>
-<footer><a class="arcade-back" href="https://rollers765-eng.github.io/seoul-tourism-student-apps/arcade/#playground-territory">서광 오락실로 돌아가기</a><span>기기 내 기록 · 온라인 대전 없음</span><a class="music-credit" href="https://incompetech.com/">BGM: Five Armies · Kevin MacLeod · CC BY 4.0</a></footer>
+<details id="storyBoardBox" class="field-story-board" hidden open><summary>학교 토너먼트 대진표</summary><div id="storyBoard"></div></details>
+<footer><a class="arcade-back" href="https://rollers765-eng.github.io/seoul-tourism-student-apps/arcade/#playground-territory">서광 오락실로 돌아가기</a><span>기기 내 기록 · 온라인 대전 없음</span><a class="music-credit" href="https://incompetech.com/">BGM: Five Armies · Kevin MacLeod · CC BY 4.0</a><span>비 · 눈 BGM: 운동장 점령전 오리지널</span></footer>
 </main>
-<script src="rules.js?v=hold8"></script><script src="weather.js?v=joystick7"></script><script src="campus.js?v=campus5"></script><script src="game.js?v=hold8"></script>
+<script src="rules.js?v=fourfinal12"></script><script src="weather.js?v=fourfinal12"></script><script src="campus.js?v=campus5"></script><script src="field-story.js?v=fourfinal12"></script><script src="field-ceremony.js?v=1"></script><script src="game.js?v=fourfinal12"></script>
 </body></html>
