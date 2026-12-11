@@ -1461,7 +1461,9 @@
       const t = pool[i]; pool[i] = pool[j]; pool[j] = t;
     }
     const n = clamp(Math.round(CFG.physics.dollCount), 1, 14);
-    return pool.slice(0, n);
+    const out = [];
+    for (let i = 0; i < n; i++) out.push(pool[i % pool.length]);   // 12~14마리는 중복 허용
+    return out;
   }
 
   // 판 시작: 물리가 인형을 공중에서 떨어뜨려 더미를 만들고, 그 자리에 겉모양을 세운다
