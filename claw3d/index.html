@@ -6,9 +6,9 @@
 <meta name="description" content="서울관광고 매점 앞 인형뽑기에서 직업 동물 인형 10종을 모아 보세요.">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#fff8e8">
-<meta name="game-release" content="claw3d-v8-20261211">
+<meta name="game-release" content="claw3d-v9-20261212">
 <title>왔다가게 인형뽑기 · 서광 오락실</title>
-<link rel="stylesheet" href="style.css?v=claw3d-v8-20261211">
+<link rel="stylesheet" href="style.css?v=claw3d-v9-20261212">
 </head>
 <body class="prestart">
 
@@ -160,14 +160,14 @@
   </div>
 </section>
 <script src="vendor/three.min.js"></script>
-<script src="physics.js?v=claw3d-v8-20261211"></script>
+<script src="physics.js?v=claw3d-v9-20261212"></script>
 <script type="module">
   // Rapier(웹어셈블리) 초기화가 끝난 뒤에 게임을 시작한다
   import * as RAPIER from './vendor/rapier3d-compat.mjs';
   window.RAPIER = RAPIER;
   RAPIER.init().then(function () {
     const s = document.createElement('script');
-    s.src = 'game.js?v=claw3d-v8-20261211';
+    s.src = 'game.js?v=claw3d-v9-20261212';
     document.body.appendChild(s);
   }).catch(function (err) {
     window.__rapierError = String(err);
