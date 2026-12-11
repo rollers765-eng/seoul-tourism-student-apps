@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="서울관광고 매점 앞 인형뽑기에서 폭신한 동물 인형 8종을 모아 보세요.">
+<meta name="description" content="서울관광고 매점 앞 인형뽑기에서 직업 동물 인형 10종을 모아 보세요.">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#fff8e8">
-<meta name="game-release" content="claw3d-plush-pile-20261211">
+<meta name="game-release" content="claw3d-fix1-20261211">
 <title>왔다가게 인형뽑기 3D · 서광 오락실</title>
-<link rel="stylesheet" href="style.css?v=plush-pile-20261211">
+<link rel="stylesheet" href="style.css?v=claw3d-fix1-20261211">
 </head>
 <body class="prestart">
 
@@ -32,7 +32,7 @@
       </div>
       <button type="button" class="chip chip-btn" id="bookBtn">
         <span class="chip-label">도감</span>
-        <span class="chip-value"><b id="bookCount">0/8</b></span>
+        <span class="chip-value"><b id="bookCount">0/10</b></span>
       </button>
     </div>
     <div class="tools">
@@ -40,6 +40,7 @@
         <button type="button" data-view="front" aria-pressed="true">앞</button>
         <button type="button" data-view="left" aria-pressed="false">왼쪽</button>
         <button type="button" data-view="right" aria-pressed="false">오른쪽</button>
+        <button type="button" data-view="top" aria-pressed="false">위</button>
         <button type="button" id="viewZoom" aria-label="화면 확대" aria-pressed="false">확대</button>
       </div>
       <button type="button" class="icon-btn" id="soundBtn" aria-label="소리 끄기" aria-pressed="true">
@@ -82,12 +83,12 @@
     <div class="start-head">
       <p class="eyebrow">서광 오락실 · 8번 오락기</p>
       <h1 id="startTitle"><span class="red">왔다가게</span> 인형뽑기 3D</h1>
-      <p class="lead">서울관광고 매점 앞 인형뽑기. 집게를 옮겨 폭신한 동물 인형 8종을 모아 보세요.</p>
+      <p class="lead">서울관광고 매점 앞 인형뽑기. 집게를 옮겨 직업 동물 인형 10종을 모아 보세요.</p>
     </div>
     <ul class="howto">
       <li><b>조이스틱</b>으로 집게를 옮기고 <b>집게 내리기</b>로 내려요.</li>
       <li><b>앞</b>에서 좌우, <b>옆</b>에서 깊이를 확인하세요. 점선 아래가 집게가 내려갈 자리예요.</li>
-      <li>한 번에 <b>30초</b>, 무료 <b>5회</b>. 인형을 배출구까지 옮겨야 성공!</li>
+      <li>한 번에 <b>30초</b>, 무료 <b>5회</b>. 잡은 인형은 배출구까지 자동으로 옮겨져요.</li>
     </ul>
     <div class="start-cta">
       <button type="button" class="cta" id="startBtn">시작하기</button>
@@ -99,10 +100,10 @@
 <section id="bookScreen" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="bookTitle">
   <div class="panel book-panel">
     <div class="panel-head">
-      <h2 id="bookTitle">인형 도감 <small>진로 인형 8종</small></h2>
+      <h2 id="bookTitle">인형 도감 <small>진로 인형 10종</small></h2>
       <button type="button" class="icon-btn close" data-close="bookScreen" aria-label="도감 닫기">×</button>
     </div>
-    <p class="book-sum">모은 인형 <b id="bookSum">0</b> / 8종</p>
+    <p class="book-sum">모은 인형 <b id="bookSum">0</b> / 10종</p>
     <div class="book-grid" id="bookGrid"></div>
     <p class="fine">못 뽑은 인형은 실루엣으로 보여요. 도감은 이 기기에만 저장됩니다.</p>
   </div>
@@ -140,9 +141,9 @@
       <dt>집게 이동</dt><dd>왼쪽 아래 조이스틱, 또는 방향키 · WASD</dd>
       <dt>집게 내리기</dt><dd>오른쪽 아래 큰 버튼, 또는 스페이스바</dd>
       <dt>시점 돌리기</dt><dd>기계 화면을 좌우로 드래그 (조작 판정은 그대로)</dd>
-      <dt>시점 버튼</dt><dd>앞 · 왼쪽 · 오른쪽으로 바꿔 보고, 확대는 현재 각도를 유지해요.</dd>
+      <dt>시점 버튼</dt><dd>앞 · 왼쪽 · 오른쪽 · 위로 바꿔 보고, 확대는 현재 각도를 유지해요.</dd>
       <dt>시간</dt><dd>첫 조작부터 30초, 끝나면 그 자리에서 한 번 내려가요</dd>
-      <dt>성공 조건</dt><dd>집게가 인형을 잡아 배출구 위에서 놓아야 성공</dd>
+      <dt>성공 조건</dt><dd>집게가 인형을 잡으면 배출구까지 자동으로 옮겨 놓아요</dd>
     </dl>
     <p class="fine">인형은 집게 중심과의 거리·노출도·기울기에 따라 잡히거나 미끄러져요. 성공 확률을 몰래 낮추지 않습니다.</p>
     <button type="button" class="cta" data-close="helpScreen">알겠어요</button>
@@ -158,6 +159,6 @@
   </div>
 </section>
 <script src="vendor/three.min.js"></script>
-<script src="game.js?v=plush-pile-20261211"></script>
+<script src="game.js?v=claw3d-fix1-20261211"></script>
 </body>
 </html>
