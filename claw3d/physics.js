@@ -25,23 +25,25 @@
       homeY: 2.04,         // 허브 중심의 최고 높이
       lowY: 1.50,          // 허브 중심의 최저 높이(고리가 인형 몸통 아래를 감싸는 높이)
       cable: 0.20,         // 윈치 앵커 ~ 허브 고리
-      hubR: 0.085,
+      hubR: 0.072,
       yaw: [0, (2 * Math.PI) / 3, (4 * Math.PI) / 3],
       scale: 1.72,         // buildCrane 의 hub.scale
       // 관절 피벗 — 허브 아래 둘레 세 곳(허브 중심 기준 로컬, scale 을 곱해 쓴다)
-      pivot: { r: 0.105, y: -0.030 },
+      pivot: { r: 0.085, y: -0.030 },
       // 발톱 하나의 중심선 — 피벗 기준 로컬 좌표. 한 구간 = 캡슐(원기둥+양끝 반구) 하나.
       // 위에서 아래로: 어깨 → 위팔(바깥으로 둥글게) → 팔꿈치 → 아래팔(안으로) → 고리 바닥 → 끝(위로 말림)
-      // 2026-12-11: 발 굵기를 5% 줄였다 (r × 0.95). 메쉬는 이 값을 그대로 읽어 콜라이더와 1:1.
+      // 2026-12-11 v4: 발톱 반지름을 직전(은색 v3)의 정확히 50% 로 줄였다 (슬림 금속 발톱).
+      //   메쉬는 이 값을 그대로 읽어 콜라이더와 1:1 이다. 가늘어진 만큼 fingerDensity 를 올려
+      //   질량·관성은 v3 과 비슷하게 유지했다(가벼우면 모터 스프링에서 잘게 떨린다).
       arm: [
-        { a: [0.000, 0.000], b: [0.017, -0.065], r: 0.0228 },   // 어깨 관절
-        { a: [0.017, -0.065], b: [0.023, -0.135], r: 0.0219 },  // 위팔(바깥 아치)
-        { a: [0.023, -0.135], b: [0.007, -0.190], r: 0.0209 },  // 팔꿈치 ~ 아래팔(안쪽으로)
-        { a: [0.007, -0.190], b: [-0.015, -0.228], r: 0.0200 }, // 아래팔 ~ 손목
-        { a: [-0.015, -0.228], b: [-0.030, -0.242], r: 0.0181 },// 손목 ~ 고리 바닥(가장 낮음)
-        { a: [-0.030, -0.242], b: [-0.043, -0.228], r: 0.0162 },// 고리 끝(안쪽·위로 말림)
+        { a: [0.000, 0.000], b: [0.017, -0.065], r: 0.0114 },   // 어깨 관절
+        { a: [0.017, -0.065], b: [0.023, -0.135], r: 0.01095 }, // 위팔(바깥 아치)
+        { a: [0.023, -0.135], b: [0.007, -0.190], r: 0.01045 }, // 팔꿈치 ~ 아래팔(안쪽으로)
+        { a: [0.007, -0.190], b: [-0.015, -0.228], r: 0.0100 },  // 아래팔 ~ 손목
+        { a: [-0.015, -0.228], b: [-0.030, -0.242], r: 0.00905 },// 손목 ~ 고리 바닥(가장 낮음)
+        { a: [-0.030, -0.242], b: [-0.043, -0.228], r: 0.0081 }, // 고리 끝(안쪽·위로 말림)
       ],
-      tip: { x: -0.043, y: -0.228, r: 0.0162 },
+      tip: { x: -0.043, y: -0.228, r: 0.0081 },
       home: null,          // 시작·복귀 자리 — 아래에서 MACHINE.chute 로 채운다
     },
   };
@@ -60,23 +62,23 @@
     dollLinearDamping: 0.05,
     dollAngularDamping: 0.32,
     floorFriction: 0.85,
-    fingerFriction: 1.4,
-    fingerDensity: 90,      // 발톱 밀도(가벼운 알루미늄 느낌) — 무거우면 모터가 각도를 못 버틴다
-    clawForce: 1.6,         // 발톱 모터 최대 토크(N·m) = 집게 힘
+    fingerFriction: 1.9,
+    fingerDensity: 360,     // 발톱 밀도 — 반지름 50% 로 줄어 부피가 1/4 이라 4배로 올려 질량을 유지
+    clawForce: 2.6,         // 발톱 모터 최대 토크(N·m) = 집게 힘 (가늘어진 발톱이 인형을 놓치지 않게)
     clawForceLeft: 0.95,    // 다 올라간 뒤 남는 힘 비율
-    motorStiffness: 80,     // 발톱 모터 스프링 강성
-    motorDamping: 2.2,      // 발톱 모터 감쇠
-    clawCloseSpeed: 2.4,    // 목표 각이 움직이는 속도(rad/s)
-    clawOpenSpeed: 3.6,
-    closeAngle: 0.09,
+    motorStiffness: 130,    // 발톱 모터 스프링 강성 (가벼운 관절이 목표 각을 단단히 물게)
+    motorDamping: 3.6,      // 발톱 모터 감쇠 (찰랑거리며 떨지 않게)
+    clawCloseSpeed: 2.2,    // 목표 각이 움직이는 속도(rad/s)
+    clawOpenSpeed: 3.2,
+    closeAngle: 0.10,
     openAngle: 0.46,
-    cableDamping: 2.2,      // 허브 흔들림 감쇠
-    hubUpright: 0,          // 허브 수평 복원 토크(0 = 끔, 케이블에 매달린 그대로 기운다)
-    carriageAccel: 3.4,
-    carriageSpeed: 0.80,
-    descendSpeed: 0.55,
-    liftSpeed: 0.62,
-    topJerk: 0.35,          // 맨 위 정지 충격(멈출 때 흔들림 세기)
+    cableDamping: 4.2,      // 허브 흔들림 감쇠 (출발·정지 때 찰랑거림 억제)
+    hubUpright: 0,          // 허브 수평 복원 토크 — 켜면 발톱이 인형을 밀어내 잡기 힘이 약해진다(끔)
+    carriageAccel: 1.9,     // 천천히 부드럽게 출발·정지
+    carriageSpeed: 0.45,
+    descendSpeed: 0.5,
+    liftSpeed: 0.55,
+    topJerk: 0.18,          // 맨 위 정지 충격(멈출 때 흔들림 세기)
     guardHeight: 0.20,      // 배출구 아크릴 가림막 높이 (인형 한 층은 넘어오지 못한다)
     settleSeconds: 3.5,
     seed: 1,
@@ -357,85 +359,114 @@
     }
 
     // ── 인형 더미 배치 ──
-    // 뒤 벽에 기대어 세 층으로 포개는 기둥을 세운다. 바닥에 깔린 인형 위로 두 층이
-    // 벽을 받침으로 버티기 때문에, 물리 정착 뒤에도 "인형 세 개 높이"가 유지된다.
-    // 기둥은 뒤쪽(-z) 벽 앞에 나란히 세워 뒤가 수북하고, 앞쪽은 인형을 뽑을 자리로 비워 둔다.
-    // 사출구 가림막 바로 옆에는 두 층으로 받친 '유혹 인형'을 걸쳐 놓는다.
-    const DOLL_LIE_Y = 0.200;     // 누운 인형을 이 높이에서 놓으면 바닥에 살짝 닿는다
-    const DOLL_LIE_TOP = 0.315;   // 층 사이 간격 (누운 인형 두께 ~0.33 에서 살짝 겹치게)
-    const DOLL_LIE_HALF = 0.195;  // 몸통 중심까지의 거리(원점 → 몸통 중심)
+    // 기계 바닥 전체를 두 층으로 덮고, 뒤쪽은 세 층으로 수북하게 쌓는다.
+    // 눕힌 인형을 층마다 90° 엇갈려(cross-stack) 얹어 서로를 받쳐 주게 하고,
+    // 세워짐·기댐·옆으로 누움·엎드림·바로 누움 자세를 골고루 섞는다.
+    // 위층일수록 조금씩 앞(+z)으로 밀어 얹어, 집게가 건드리면 위 인형이
+    // 차근차근 미끄러져 내려와 사출구 쪽으로 끌어올 수 있게 한다.
+    const DOLL_MID = 0.195;       // 발끝(원점) → 몸통 중심 거리
+    const LIE_HALF = 0.128;       // 눕힌 인형 중심 ~ 바닥(두께의 절반)
+    const LAYER_STEP = 0.25;      // 눕힌 인형 한 층 두께
+    const SIT_MID = 0.200;        // 선 자세의 중심 높이(원점 위)
 
-    function jitter(v, amt) { return v + (rand() - 0.5) * amt; }
+    const qX = (a) => ({ x: Math.sin(a / 2), y: 0, z: 0, w: Math.cos(a / 2) });
+    const qZ = (a) => ({ x: 0, y: 0, z: Math.sin(a / 2), w: Math.cos(a / 2) });
 
-    function placeLying(d, center, heading, layerY, roll) {
-      // 발끝 원점을 몸통 중심에서 heading 반대쪽으로 DOLL_LIE_HALF 만큼 옮긴다
-      const x = center.x - Math.sin(heading) * DOLL_LIE_HALF;
-      const z = center.z - Math.cos(heading) * DOLL_LIE_HALF;
-      const q = quatMul(quatMul(quatY(heading), quatZ(roll)),
-        { x: Math.sin(Math.PI / 2 / 2), y: 0, z: 0, w: Math.cos(Math.PI / 2 / 2) });
-      d.body.setTranslation({ x, y: layerY, z }, true);
+    // pose: flat(바로 누움) · prone(엎드림) · side(옆으로 누움) · lean(기댐) · sit(세워짐)
+    // a: flat/prone 은 비틀림(rad), side 는 좌우(±1), lean/sit 은 기울기(rad)
+    function poseQuat(pose, heading, a) {
+      const base = quatY(heading);
+      const v = a || 0;
+      if (pose === 'flat') return quatMul(base, quatMul(qZ(v * 0.5), qX(Math.PI / 2)));
+      if (pose === 'prone') return quatMul(base, quatMul(qZ(v * 0.5), qX(-Math.PI / 2)));
+      if (pose === 'side') return quatMul(base, quatMul(qZ((v < 0 ? -1 : 1) * Math.PI / 2), qX(0)));
+      if (pose === 'lean') return quatMul(base, quatMul(qZ(v), qX(-0.10)));
+      return quatMul(base, qZ(v));   // sit
+    }
+
+    // 몸통 중심을 (c) 에 두고 자세(q)로 놓는다 — 원점(발끝)은 자동으로 따라간다
+    function placeAt(d, c, q, mid) {
+      const off = quatRotate(q, { x: 0, y: mid == null ? DOLL_MID : mid, z: 0 });
+      d.body.setTranslation({ x: c.x - off.x, y: c.y - off.y, z: c.z - off.z }, true);
       d.body.setRotation(q, true);
       d.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
       d.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
       d.body.wakeUp();
     }
 
-    function spawnDolls() {
-      const fy = M.floorY;
+    function jitter(v, amt) { return v + (rand() - 0.5) * amt; }
+
+    // 자리 계획 — 위로 쌓을수록 뒤(-z)에서 앞(+z)으로 2~3cm 씩 밀어 얹는다
+    const PILE = Object.assign({
+      backX: [-0.60, -0.20, 0.20, 0.60], backZ: -0.44,
+      midX: null, midZ: -0.03,
+    }, (opts.config && opts.config.pile) || {});
+
+    function pilePlan(n) {
       const cx = M.chute.x, cz = M.chute.z;
-      const n = dolls.length;
-      // 1) 뒤 벽 앞에 3층 기둥을 나란히 세운 "벽돌담". 기둥끼리 옆을 막아 주고
-      //    뒤 유리가 받쳐 주어, 정착 뒤에도 세 층이 그대로 남는다.
-      const cols = [-0.80, -0.40, 0.0, 0.40, 0.80];
-      const WALL_Z = -0.44;
-      // 2) 사출구 가림막 바로 옆 유혹 기둥 (두 층, 위 인형이 가림막 쪽으로 걸침)
-      const tempts = [
-        { x: cx + 0.41, z: cz - 0.02 },   // 가림막 오른쪽 벽 바깥
-        { x: cx - 0.02, z: cz - 0.40 },   // 가림막 뒤쪽 벽 바깥
-      ];
-      // 3) 남는 인형은 앞쪽 바닥에
-      const singles = [
-        { x: 0.08, z: 0.38 }, { x: 0.56, z: 0.32 }, { x: 0.88, z: 0.12 },
-        { x: -0.08, z: 0.10 }, { x: 0.40, z: 0.02 }, { x: -0.30, z: 0.30 },
-        { x: 0.74, z: 0.44 }, { x: 0.24, z: 0.20 },
-      ];
       const plan = [];
-      // 인형이 22마리 이상이면 기둥 5개, 그보다 적으면 4개 (앞쪽에 설 자리를 남긴다)
-      const wallCols = Math.max(1, Math.min(cols.length, n >= 22 ? 5 : 4));
-      const c0 = Math.floor((cols.length - wallCols) / 2);
-      for (let i = 0; i < wallCols; i++) {
-        const x = cols[c0 + i];
-        for (let k = 0; k < 3; k++) plan.push({ x, z: WALL_Z, layer: k, kind: 'wall' });
-      }
-      tempts.forEach((t) => {
-        for (let k = 0; k < 2; k++) plan.push({ x: t.x, z: t.z, layer: k, kind: 'tempt' });
-      });
-      for (let i = 0; plan.length < n; i++) {
-        const s2 = singles[i % singles.length];
-        plan.push({ x: s2.x, z: s2.z, layer: 0, kind: 'single', lap: Math.floor(i / singles.length) });
+      const SLAB = Math.PI / 2;      // 통나무 긴 축을 x 로
+      // 한 기둥 = 눕힌 인형을 90° 엇갈려 쌓는다: 1층은 x 축, 2·3층은 z 축으로 얹어
+      // 위층이 아래층의 홈에 누워 서로를 붙잡는다 (통나무 더미의 결).
+      const stack = (x, z, layers, tag) => {
+        for (let k = 0; k < layers; k++) {
+          plan.push({
+            x, z, layer: k, kind: tag || 'stack',
+            pose: k === 0 ? (tag === 'back' && k % 2 ? 'prone' : 'flat') : (k === 2 ? 'prone' : 'flat'),
+            heading: k === 0 ? SLAB : 0.05,
+            a: k === 0 ? 0.07 : -0.06,
+            drop: 0.20 + k * 0.315,
+          });
+        }
+      };
+      // 1) 뒤 — 세 층 기둥 (인형이 많으면 네 기둥)
+      PILE.backX.forEach((x) => stack(x, PILE.backZ, 3, 'back'));
+      // 2) 가운데 — 두 층 기둥으로 바닥 앞쪽까지 덮는다 (뒤보다 한 층 낮아 계단이 된다)
+      const midX = PILE.midX || (n >= 22 ? [-0.45, 0, 0.45] : [-0.35, 0.35]);
+      midX.forEach((x) => stack(x, PILE.midZ, 2, 'mid'));
+      // 3) 사출구 가림막 옆 유혹 인형 — 두 층, 위 인형이 가림막 위로 걸침
+      plan.push({ x: cx + 0.41, z: cz - 0.02, layer: 0, pose: 'flat', heading: SLAB - 0.05, a: 0.08, drop: 0.20, kind: 'tempt' });
+      plan.push({ x: cx + 0.40, z: cz + 0.07, layer: 1, pose: 'lean', heading: Math.atan2(-0.40, -0.07), a: 0.34, drop: 0.37, kind: 'tempt' });
+      // 4) 남는 자리는 앞쪽에 세워짐·기댐·옆으로 누움 자세로 채운다 (사출구 자리는 비운다)
+      const FRONT = [
+        { x: -0.30, z: 0.34, pose: 'sit', heading: 0.18, a: 0.05, drop: 0.20 },
+        { x: 0.18, z: 0.46, pose: 'lean', heading: -0.22, a: -0.28, drop: 0.21 },
+        { x: 0.72, z: 0.36, pose: 'sit', heading: 0.32, a: 0.07, drop: 0.20 },
+        { x: 0.92, z: 0.08, pose: 'side', heading: 0.5, a: 1, drop: 0.13 },
+        { x: 0.44, z: 0.58, pose: 'prone', heading: 0.3, a: 0.12, drop: 0.14 },
+        { x: 0.30, z: 0.06, pose: 'flat', heading: SLAB + 0.2, a: 0.08, drop: 0.14 },
+      ];
+      for (let i = 0; plan.length < n && i < FRONT.length; i++) {
+        plan.push(Object.assign({ layer: 0, kind: 'front' }, FRONT[i]));
       }
       plan.length = Math.min(plan.length, n);
+      return plan;
+    }
 
+    // 층별 몸통 중심 높이 — 눕힌 인형을 한 층씩 쌓는다
+    function layerCenterY(layer) {
+      return M.floorY + LIE_HALF + layer * LAYER_STEP;
+    }
+
+    function spawnDolls() {
+      const plan = pilePlan(dolls.length);
+      const cx = M.chute.x, cz = M.chute.z;
       dolls.forEach((d, i) => {
         const p = plan[i];
         if (!p) return;
-        const c = { x: jitter(p.x, 0.03), z: jitter(p.z, 0.03) };
-        let heading = rand() * 0.14 - 0.07;
-        if (p.layer === 0 || p.kind === 'single') heading += Math.PI / 2;   // 1층은 가로로 눕힌다
-        if (p.kind === 'tempt') heading += p.layer === 0 ? Math.PI / 2 : Math.atan2(cx - c.x, cz - c.z);
-        let y = fy + DOLL_LIE_Y + p.layer * DOLL_LIE_TOP;
-        let roll = (rand() - 0.5) * 0.10;
+        const q = poseQuat(p.pose, p.heading + (rand() - 0.5) * 0.10, p.a);
+        const c = { x: jitter(p.x, 0.03), z: jitter(p.z, 0.03), y: 0 };
+        if (p.drop != null) c.y = M.floorY + p.drop;
+        else if (p.pose === 'sit' || p.pose === 'lean') c.y = M.floorY + SIT_MID + (p.layer || 0) * LAYER_STEP;
+        else c.y = layerCenterY(p.layer || 0);
         if (p.kind === 'tempt' && p.layer === 1) {
-          // 유혹 인형: 받침 인형 위에서 가림막 쪽으로 6cm 밀어 걸치게 한다.
-          // 낮은 받침 위에 높이 얹혀 있어 '툭 밀면 넘어올 것 같은' 자세가 된다.
+          // 가림막 위로 6cm 걸치게 — '툭 밀면 넘어올 것 같은' 자세
           const dx = cx - c.x, dz = cz - c.z;
           const len = Math.hypot(dx, dz) || 1;
           c.x += (dx / len) * 0.06; c.z += (dz / len) * 0.06;
-          y = fy + DOLL_LIE_Y + 0.24;
-          roll += 0.14;
+          c.y = M.floorY + LIE_HALF + 0.17;
         }
-        if (p.kind === 'single') y += 0.02 + (p.lap || 0) * 0.04;
-        placeLying(d, c, heading, y, roll);
+        placeAt(d, c, q, DOLL_MID);
       });
       STAT.spawned = dolls.length;
     }
@@ -722,6 +753,9 @@
         const d = dolls.find((v) => v.id === id);
         if (!d) return false;
         d.body.setTranslation({ x, y, z }, true);
+        // 세워 둔 자세로 옮긴다 — 눕힌 자세로 옮기면 사출구 구명 위에 걸칠 수 있어
+        // 시험이 인형의 원래 자세에 따라 달라진다
+        d.body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
         d.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
         d.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
         d.body.wakeUp();
