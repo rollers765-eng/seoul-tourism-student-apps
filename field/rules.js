@@ -76,9 +76,9 @@
     for(const j of before)if(!line.has(j)&&!afterSeen[j])parts.push(expand(j,afterSeen,true));
     parts.sort((a,b)=>b.length-a.length);
     if(parts.length)parts.shift();
-    // AI는 한 번에 큰 빈 공간을 통째로 삼키지 못한다: 25칸을 넘는 빈틈은 남겨둔다.
-    // (플레이어의 큰 고리는 그대로 인정한다.)
-    if(t.id!==0)for(let pi=parts.length-1;pi>=0;pi--)if(parts[pi].length>25)parts.splice(pi,1);
+    // AI는 한 번에 큰 빈 공간을 통째로 삼키지 못한다: 상한을 넘는 빈틈은 남겨둔다.
+    // 돌파형은 15칸, 다른 AI는 25칸. (플레이어의 큰 고리는 그대로 인정한다.)
+    if(t.id!==0){const cap=t.id===1?15:25;for(let pi=parts.length-1;pi>=0;pi--)if(parts[pi].length>cap)parts.splice(pi,1);}
     parts.forEach(a=>a.forEach(i=>enclosed.push(i)));
    }
    // 남의 땅은 한 번 덮으면 흔들리기만 하고(armor=1), 두 번째 덮어야 빼앗긴다.
@@ -102,8 +102,14 @@
    const points=touched.size*10*t.combo+Math.round(touched.size*risk/10);
    t.score+=points;
    // 역할별 점령 후 대기: 돌파형 짧게, 견제형 중간, 수비형 길게.
-   // 1차보다 대폭 늘려 AI의 라운드당 점령 횟수를 줄인다.
-   if(t.id!==0){t.route=[];t.dir=null;t.cooldown=(t.id===1?24:t.id===2?30:38)+Math.floor(this.rnd()*(t.id===1?9:12));}
+   // 돌파형 소프트 상한: 점령률이 12%를 넘으면 대기가 길어져 20% 언저리에서 속도가 꺾인다.
+   // (고리 크기만 줄여서는 라운드당 반복 횟수를 막지 못해 평균 29.5%까지 갔다.)
+   if(t.id!==0){
+    t.route=[];t.dir=null;
+    let cd=(t.id===1?28:t.id===2?30:38)+Math.floor(this.rnd()*(t.id===1?11:12));
+    if(t.id===1){const p=this.percent(1);if(p>12)cd=Math.round(cd*Math.min(2,1+(p-12)/8));}
+    t.cooldown=cd;
+   }
    this.events.push({type:'claim',id:t.id,cells:[...touched],risk,combo:t.combo,points});
   }
   cut(t,by){
@@ -191,9 +197,9 @@
     const [start,out]=border[Math.floor(this.rnd()*border.length)];
     const side=(out+(this.rnd()<.5?1:3))%4,back=(out+2)%4;
     // 역할별 고리 크기 상한: 한 번의 점령이 필드의 1/4을 넘지 않게 한다.
-    // 돌파형 3-4 × 3-4칸, 견제형 3 × 3칸, 수비형 2-3 × 2칸.
-    const reach=t.id===1?3+Math.floor(this.rnd()*2):t.id===2?3:2+Math.floor(this.rnd()*2);
-    const width=t.id===1?3+Math.floor(this.rnd()*2):t.id===2?3:2+Math.floor(this.rnd()*1);
+    // 돌파형 3 × 3칸, 견제형 3 × 3칸, 수비형 2-3 × 2칸.
+    const reach=t.id===1?3:t.id===2?3:2+Math.floor(this.rnd()*2);
+    const width=t.id===1?3:t.id===2?3:2+Math.floor(this.rnd()*1);
     const route=[];let i=start,valid=true,exit=0,gain=0;
     for(const [d,len] of [[out,reach],[side,width],[back,reach+3]]){
      if(!valid||exit)break;

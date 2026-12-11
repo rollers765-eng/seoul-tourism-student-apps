@@ -270,7 +270,7 @@
    }
    // 한 번 흔들린 땅(두 번 덮어야 빼앗김)은 작은 금 표시로 알린다.
    // AI에게 두 번 흔들린 플레이어 땅(armor=2)은 더 큰 표시로 알린다.
-   if(g.armor&&g.armor[i]>=1){oc.fillStyle='#101b1c';oc.beginPath();oc.arc(x+cellW/2,y+cellH/2,g.armor[i]===2?3.4:2.6,0,Math.PI*2);oc.fill();if(g.armor[i]===2){oc.strokeStyle='#ffd76a';oc.lineWidth=1;oc.beginPath();oc.arc(x+cellW/2,y+cellH/2,4.6,0,Math.PI*2);oc.stroke();}}
+   if(g.armor&&g.armor[i]>=1){const cx=x+cellW/2,cy=y+cellH/2,big=g.armor[i]===2;oc.fillStyle='#ffd76a';oc.beginPath();oc.arc(cx,cy,big?5:3.8,0,Math.PI*2);oc.fill();oc.strokeStyle='#7a4d00';oc.lineWidth=1.4;oc.stroke();if(big){oc.strokeStyle='#ffd76a';oc.lineWidth=2;oc.beginPath();oc.arc(cx,cy,7.4,0,Math.PI*2);oc.stroke();}}
   }
   oc.globalAlpha=1;
  }
@@ -438,12 +438,14 @@
  function finish(){
   if(mode==='practice'){donePractice();return;}
   mode='result';paused=false;resultDismissed=false;modeLayer();hud();$('event').hidden=true;syncBgm();
+  series.add(g.result,g.size);
   if(series.done){
    // 3라운드 종료: 캐릭터들이 사라지지 않고 필드 하단 사이드에 앉아 쉰다.
+   // add() 뒤에 검사해야 한다: 3라운드 종료 직전에는 기록이 2개라 done이 false여서,
+   // 검사를 먼저 하면 seated가 단 한 번도 설정되지 않는다(이전 버그).
    const seats=[[5,22],[14,22],[23,22],[32,22]];
    g.teams.forEach((t,i)=>{t.seated=true;t.seat=seats[i][1]*g.w+seats[i][0];});
   }
-  series.add(g.result,g.size);
   const totals=series.standings(), best=totals.find(row=>row.id===0);
   const rankLabel=(row,list)=>(list.filter(r=>r.rank===row.rank).length>1?'공동 ':'')+row.rank+'위';
   const avgLabel=row=>{
@@ -491,6 +493,7 @@
      if(mode==='practice')$('instruction').textContent='점령 성공! 더 크게 돌아와 배짱 게이지를 채워 보세요.';
     }
    } else if(e.type==='armor'){
+    changed=true; // 아머 표시만 바뀐 캡처에서도 오버레이를 다시 그린다.
     if(e.id===0)message('상대 땅이 흔들렸어요 · 한 번 더 덮으면 빼앗아요');
     else if(e.shookPlayer)message('내 땅이 흔들리고 있어요 · 지켜야 해요!',true);
    } else if(e.type==='cut'){
