@@ -301,7 +301,28 @@ const AudioFX={muted:false,open(){if(this.muted)return;try{if(!this.ctx){this.ct
  const pitch=base+speed*slope+(on&&game.player?.boost?8:0);
  this.osc.frequency.setTargetAtTime(pitch,t,.08);this.engineMid.frequency.setTargetAtTime(pitch*2.92,t,.084);this.sub.frequency.setTargetAtTime(Math.max(28,pitch*.55),t,.10);
  this.engineFilter.frequency.setTargetAtTime(cut+speed*4,t,.10);this.subGain.gain.setTargetAtTime(bass,t,.10);
- this.g.gain.setTargetAtTime(on&&!this.muted?1.10*(PitAudio.speechActive()?.42*level:1.4*level):0,t,.065);},
+ this.g.gain.setTargetAtTime(on&&!this.muted?1.50*(PitAudio.speechActive()?.42*level:1.4*level):0,t,.065);},
+ // 출발선 중립 리브: 엑셀을 두 번 밟는 '부릉 부르릉'. 선택한 차의
+ // 엔진 기본 피치(STR_ENGINE)를 써서 차마다 리브 음색이 다르다.
+ // 카운트다운 중에는 엔진 본음(g)이 꺼져 있어 리브만 들린다.
+ rev(){
+  if(!this.ctx||this.muted)return;
+  const a=this.ctx,t=a.currentTime;
+  const [base]=STR_ENGINE[game.player?.model?.shape]||STR_ENGINE[0];
+  for(let k=0;k<2;k++){
+   const o=a.createOscillator(),g=a.createGain(),f=a.createBiquadFilter();
+   o.type='sawtooth';f.type='lowpass';f.frequency.value=900;f.Q.value=.8;
+   const s0=t+k*.45;
+   o.frequency.setValueAtTime(base*.85,s0);
+   o.frequency.exponentialRampToValueAtTime(base*2.7,s0+.17);
+   o.frequency.exponentialRampToValueAtTime(base*1.05,s0+.42);
+   g.gain.setValueAtTime(.0001,s0);
+   g.gain.exponentialRampToValueAtTime(.17,s0+.05);
+   g.gain.exponentialRampToValueAtTime(.0001,s0+.44);
+   o.connect(f);f.connect(g);g.connect(PitAudio.bus(a));
+   o.start(s0);o.stop(s0+.46);
+  }
+ },
  stopBoost(){
   if(!this.jetSources)return;
   for(const source of this.jetSources){try{source.stop();}catch{}}
@@ -336,13 +357,14 @@ const AudioFX={muted:false,open(){if(this.muted)return;try{if(!this.ctx){this.ct
 // rotate three Kevin MacLeod CC BY 4.0 carols (uploaded separately as
 // bgm-carol-*.mp3). Until those files exist, fall back to the original
 // bgm-carol.mp3; if that is missing too, the race runs silently.
-// Follows the sound on/off setting. Level is 0.60 x the volume slider
-// (was 0.35): teacher voice lines run at ~0.5-0.64 through the master
-// bus, and the calm carol recordings were masked at 0.28 absolute.
+// Follows the sound on/off setting. Level is 0.40 x the volume slider
+// (was 0.60): the BGM was burying the per-car engine sounds, so the
+// music is turned down and the engine gain is raised instead. Teacher
+// voice lines run at ~0.5-0.64 through the master bus.
 const CAROL_TRACKS=['bgm-carol-jingle-calm.mp3','bgm-carol-deck-halls.mp3','bgm-carol-sugar-plum.mp3'];
 const RaceBgm={el:null,carolIndex:-1,missing:new Set(),
  isCarol(){const t=game.track;return !!(t&&(t.weather==='\uB208'||t.night));},
- level(){if(this.el)this.el.volume=.60*volume;},
+ level(){if(this.el)this.el.volume=.40*volume;},
  start(){this.stop();if(AudioFX.muted)return;this.missing=new Set();
   if(!this.isCarol()){this.play('bgm-f1-style.mp3');return;}
   this.carolIndex=this.carolIndex<0?Math.floor(Math.random()*CAROL_TRACKS.length):(this.carolIndex+1)%CAROL_TRACKS.length;
@@ -534,14 +556,14 @@ class Game{
   };
   canvas.addEventListener('webglcontextlost',this.lostListener);
  }catch(e){this.leave();this.startHelp('3D 화면을 열지 못했어요. 브라우저 하드웨어 가속을 확인하고 다시 시도해 주세요.');console.warn(e);return;}try{this.world.warmup();}catch(e){console.warn(e);}this.id=globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random();this.phase='count';this.count=3;this.seenLaps=0;this.sectorCue={candidate:'',since:0,next:0,until:0,title:'',shown:new Set()};this.oldPB=ui.save.bests[this.track.recordKey]||0;this.lapNotice='';$('retry').hidden=true;PublicRace.start(this);this.effects=[];this.shake=0;this.contactTimes={};this.contactLatch=new Set();this.nextClack=0;this.elapsed=0;this.camera=null;this.fixed=0;this.last=performance.now();this.controls.reset();
- $('garage').hidden=true;$('race').hidden=false;$('pause').hidden=false;ui.overlay('3',this.track.name+' · '+this.track.weather,false,false);AudioFX.open();PitAudio.play('count');AudioFX.cue(300,240,.11);RaceBgm.start();this.render(0);this.raf=requestAnimationFrame(this.frame);}
+ $('garage').hidden=true;$('race').hidden=false;$('pause').hidden=false;ui.overlay('3',this.track.name+' · '+this.track.weather,false,false);AudioFX.open();PitAudio.play('count');AudioFX.cue(300,240,.11);AudioFX.rev();RaceBgm.start();this.render(0);this.raf=requestAnimationFrame(this.frame);}
  cancel(){PitAudio.stop();AudioFX.stopBoost();PublicRace.silence();cancelAnimationFrame(this.raf);AudioFX.engine(0,false);}
  pause(){if(!['race','count'].includes(this.phase))return;$('sectorBanner').hidden=true;this.previous=this.phase;this.phase='pause';this.controls.reset();this.cancel();RaceBgm.pause();ui.overlay('일시정지','',true,true);}
  resume(){if(this.phase!=='pause')return;this.phase=this.previous;this.last=performance.now();$('overlay').hidden=this.phase==='race';if(this.phase==='count')ui.overlay(String(Math.ceil(this.count)),this.track.name,false,false);AudioFX.open();PitAudio.play(this.phase==='count'?'count':'race',this.track);RaceBgm.resume();this.raf=requestAnimationFrame(this.frame);}
  leave(){this.cancel();RaceBgm.stop();this.controls.reset();this.releaseWorld();this.phase='garage';PitAudio.play('pit');$('race').hidden=true;$('garage').hidden=false;PublicRace.bindProfile();ui.refresh();}
  rank(){const p=this.player;return 1+this.racers.slice(1).filter(a=>a.laps.length===3?(p.laps.length<3||a.laps[2]<p.laps[2]):a.d>p.d).length;}
  tick(dt){
- if(this.phase==='count'){const n=Math.ceil(this.count);this.count-=dt;if(this.count<=0){this.phase='race';PitAudio.play('race',this.track);$('overlay').hidden=true;AudioFX.cue(500,800,.18);}else if(n!==Math.ceil(this.count)){ui.overlay(String(Math.ceil(this.count)),this.track.name,false,false);AudioFX.cue(310,250,.10);}return;}
+ if(this.phase==='count'){const n=Math.ceil(this.count);this.count-=dt;if(this.count<=0){this.phase='race';PitAudio.play('race',this.track);$('overlay').hidden=true;AudioFX.cue(500,800,.18);AudioFX.rev();}else if(n!==Math.ceil(this.count)){ui.overlay(String(Math.ceil(this.count)),this.track.name,false,false);AudioFX.cue(310,250,.10);}return;}
  if(this.phase!=='race')return;this.elapsed+=dt;const p=this.player,was=p.boost,hit=p.hit;
  // STR3 rubber band (live races only): a rival more than 6 m ahead eases off
  // toward -6%, one more than 6 m behind gains toward +4%, ramping smoothly.
