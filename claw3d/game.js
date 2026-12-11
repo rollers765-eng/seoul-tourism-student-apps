@@ -249,6 +249,8 @@
     paused: false,
     hidden: false,
     attempts: CFG.attempts,
+    dropsUsed: 0,
+    autoDropPending: false,
     caught: 0,
     timeLeft: CFG.aimSeconds,
     timerOn: false,
@@ -884,6 +886,9 @@
     marquee.position.set(0, 2.67, 0.79);
     machine.add(marquee);
 
+    // 탑뷰에서 지붕을 열어 내부를 보여 주기 위한 목록
+    machine.userData.roofParts = [roof, roofGold, frame, marquee];
+
     // 마퀴 전구 — 오락기 느낌
     const bulbMat = mat('#fff2c8', { emissive: '#ffcf78', emissiveIntensity: 1.7, roughness: 0.45 });
     for (let i = -3; i <= 3; i++) {
@@ -1058,8 +1063,8 @@
     crane.guide=guide;crane.guideDots=dots;crane.guideRing=ring;
     // 집게 바로 아래 바닥에 떨어지는 그림자 원 — 앞 시점에서도 깊이를 가늠하게 한다
     const shadowDisc = new THREE.Mesh(
-      new THREE.CircleGeometry(0.16, 28),
-      new THREE.MeshBasicMaterial({ color: 0x3a2212, transparent: true, opacity: 0.3, depthWrite: false })
+      new THREE.CircleGeometry(0.19, 28),
+      new THREE.MeshBasicMaterial({ color: 0x3a2212, transparent: true, opacity: 0.45, depthWrite: false })
     );
     shadowDisc.rotation.x = -Math.PI / 2;
     shadowDisc.renderOrder = 2;
@@ -1078,6 +1083,18 @@
     dropLine.renderOrder = 4;
     machine.add(dropLine);
     crane.dropLine = dropLine;
+    // 바닥 깊이선 — 앞 시점에서도 앞뒤 깊이를 가늠하게 한다 (앞쪽 유리에서 집게 아래까지)
+    const depthLineGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1),
+    ]);
+    const depthLine = new THREE.Line(depthLineGeo, new THREE.LineDashedMaterial({
+      color: 0xffc93c, dashSize: 0.07, gapSize: 0.05, transparent: true, opacity: 0.7, depthWrite: false,
+    }));
+    depthLine.computeLineDistances();
+    depthLine.visible = false;
+    depthLine.renderOrder = 4;
+    machine.add(depthLine);
+    crane.depthLine = depthLine;
 
     // 손가락 3개
     const fingerGeo = new THREE.BoxGeometry(0.03, 0.19, 0.038);
@@ -1137,6 +1154,8 @@
     const trim = def.trim;
     const fur = def.fur;
     const cream = def.belly;
+    // 황금 교표는 금빛 몸에 금빛 모자가 묻혀 곰인지 장식인지 구분이 안 돼, 모자는 빨강으로 바꾼다
+    const hatColor = def.id === 'golden' ? '#c23a2b' : def.hatColor;
 
     // A low, bean-shaped body, oversized soft head and four stubby paws.
     soft(fur, [0, 0.155, -0.005], [0.158, 0.128, 0.142]);
@@ -1209,25 +1228,41 @@
 
     // Plush-sized versions of each tiny job accessory.
     if (def.hat === 'toque') {
-      soft(def.hatColor, [0, 0.438, 0.025], [0.095, 0.05, 0.086]);
-      soft(def.hatColor, [0, 0.452, 0.025], [0.061, 0.044, 0.061]);
+      soft(hatColor, [0, 0.438, 0.025], [0.095, 0.05, 0.086]);
+      soft(hatColor, [0, 0.452, 0.025], [0.061, 0.044, 0.061]);
       soft(trim, [0, 0.413, 0.03], [0.1, 0.015, 0.09], [0, 0, 0], false);
     } else if (def.hat === 'baker') {
-      [-1, 0, 1].forEach((s) => soft(def.hatColor, [s * 0.039, 0.439 + (s === 0 ? 0.012 : 0), 0.022], [0.058, 0.05, 0.065]));
+      [-1, 0, 1].forEach((s) => soft(hatColor, [s * 0.039, 0.439 + (s === 0 ? 0.012 : 0), 0.022], [0.058, 0.05, 0.065]));
     } else if (def.hat === 'cap' || def.hat === 'visor') {
-      soft(def.hatColor, [0, 0.432, 0.019], [0.11, 0.04, 0.095]);
-      soft(def.hatColor, [0, 0.422, 0.071], [0.115, 0.015, 0.052], [0.08, 0, 0], false);
+      soft(hatColor, [0, 0.432, 0.019], [0.11, 0.04, 0.095]);
+      soft(hatColor, [0, 0.422, 0.071], [0.115, 0.015, 0.052], [0.08, 0, 0], false);
       soft(trim, [0, 0.417, 0.021], [0.104, 0.01, 0.082], [0, 0, 0], false);
     } else if (def.hat === 'pillbox') {
-      soft(def.hatColor, [0, 0.437, 0.025], [0.098, 0.038, 0.086]);
+      soft(hatColor, [0, 0.437, 0.025], [0.098, 0.038, 0.086]);
       soft('#f4b23c', [0, 0.418, 0.045], [0.09, 0.01, 0.012], [0, 0, 0], false);
     }
 
     const prop = new THREE.Group();
     prop.position.set(0.13, 0.15, 0.11);
     prop.scale.setScalar(0.92);
+    if (def.id === 'golden') prop.scale.setScalar(1.35);
     g.add(prop);
     buildProp(prop, def);
+
+    if (def.id === 'golden') {
+      // 가슴 교표 배지 — 멀리서도 곰 인형임을 알 수 있게
+      addPart(g, GEO.torus, '#c23a2b', [0, 0.20, 0.148], [0.042, 0.042, 0.042], [0, 0, 0], { shadow: false, mat: { roughness: 0.35, metalness: 0.5 } });
+      addPart(g, GEO.cyl, '#f4b23c', [0, 0.20, 0.152], [0.028, 0.005, 0.028], [Math.PI / 2, 0, 0], { shadow: false, mat: { roughness: 0.3, metalness: 0.7 } });
+      addPart(g, GEO.small, '#c23a2b', [0, 0.20, 0.158], [0.008, 0.008, 0.005], [0, 0, 0], { shadow: false, mat: { roughness: 0.5 } });
+      // 금빛 후광 — 다른 인형과 확실히 구분되게 (반짝임은 loop에서 조절)
+      const glowMat = new THREE.MeshBasicMaterial({ color: 0xffd76a, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false });
+      const glow = new THREE.Mesh(GEO.sphere, glowMat);
+      glow.position.set(0, 0.22, 0);
+      glow.scale.setScalar(0.34);
+      glow.renderOrder = 5;
+      g.add(glow);
+      goldenGlows.push(glow);
+    }
 
     g.userData.def = def;
     g.userData.species = def.species;
@@ -1280,8 +1315,10 @@
      11. 인형 배치
      ════════════════════════════════════════════ */
   let dolls = [];
+  let goldenGlows = [];
 
   function clearDolls() {
+    goldenGlows = [];
     dolls.forEach((d) => {
       dollRoot.remove(d.group);
       if(d.shadow){dollRoot.remove(d.shadow);d.shadow.geometry.dispose();d.shadow.material.dispose();}
@@ -1394,6 +1431,7 @@
     crane.guide.visible=aim;
     crane.shadowDisc.visible=aim;
     crane.dropLine.visible=aim;
+    crane.depthLine.visible=aim;
     if(!aim)return;
     crane.guide.position.set(crane.x,CFG.floorY+.018,crane.z);
     crane.guideDots.forEach((dot,i)=>{
@@ -1404,6 +1442,8 @@
     crane.shadowDisc.position.set(crane.x, CFG.floorY + 0.012, crane.z);
     crane.dropLine.position.set(crane.x, CFG.floorY + 0.02, crane.z);
     crane.dropLine.scale.y = Math.max(0.05, crane.hubY - CFG.floorY - 0.02);
+    crane.depthLine.position.set(crane.x, CFG.floorY + 0.015, 0.70);
+    crane.depthLine.scale.z = Math.max(0.02, 0.70 - crane.z);
   }
 
   function setPhase(p) {
@@ -1442,6 +1482,8 @@
     if (state.phase !== 'idle' || state.attempts <= 0) return false;
 
     clearInputs();
+    state.dropsUsed += 1;
+    state.autoDropPending = false;
     state.attempts -= 1;
     state.timerOn = false;
     state.slipped = false;
@@ -1925,7 +1967,7 @@
     state.roundActive = false;
     setPhase('roundOver');
     dom.overCaught.textContent = state.caught;
-    dom.overEyebrow.textContent = '시도 ' + CFG.attempts + '회를 모두 썼어요';
+    dom.overEyebrow.textContent = '시도 ' + state.dropsUsed + '회를 모두 썼어요';
     dom.overMsg.textContent = state.caught === 0
       ? '이번엔 인형이 도망갔어요. 집게 중심을 인형 가운데에 맞춰 다시 도전해 보세요.'
       : '뽑은 인형은 도감에 그대로 남아요. 새 판에서는 시도 횟수와 기계 안 인형만 새로 채워요.';
@@ -1939,6 +1981,8 @@
     Sound.resume();
     state.roundActive = true;
     state.attempts = CFG.attempts;
+    state.dropsUsed = 0;
+    state.autoDropPending = false;
     state.caught = 0;
     state.carrying = null;
     state.grab = null;
@@ -2000,13 +2044,20 @@
     }else applyView(cam.view,true);
   }
 
+  // 탑뷰에서는 지붕을 열어 인형 더미가 위에서 보이게 한다
+  function setRoofVisible(v) {
+    if (!machine) return;
+    (machine.userData.roofParts || []).forEach((m) => { m.visible = v; });
+  }
+
   function applyView(name, instant) {
     cam.view = name;
+    setRoofVisible(name !== 'top');
     const presets = {
       front: { az: 0, zoom: 1, elMul: 1 },
       left: { az: -0.88, zoom: 1, elMul: 1.05 },
       right: { az: 0.88, zoom: 1, elMul: 1.05 },
-      top: { az: 0, zoom: 1, el: 1.12, distMul: 1.35 },
+      top: { az: 0, zoom: 1, el: 1.22, distMul: 1.12 },
     };
     const p = presets[name] || presets.front;
     cam.tAz = p.az;
@@ -2102,6 +2153,7 @@
     dom.canvas.addEventListener('pointermove', (e) => {
       if (!cam.dragging || cam.pointerId!==e.pointerId) return;
       cam.view='free';
+      setRoofVisible(true);
       const dx = e.clientX - cam.lastX;
       const dy = e.clientY - cam.lastY;
       cam.lastX = e.clientX; cam.lastY = e.clientY;
@@ -2276,12 +2328,20 @@
 
   function updateTimer(dt) {
     if (anyScreenOpen()) return;
+    // 타이머 만료 낙하가 한 번 막혔다면(화면 전환 등) 조준 상태로 돌아오는 대로 다시 내려간다.
+    // 막힌 채로 두면 타이머가 0초에서 멈춰 무료로 조준만 계속할 수 있게 된다.
+    if (state.autoDropPending && state.roundActive && state.phase === 'idle' && !state.hidden) {
+      if (state.attempts <= 0) { state.autoDropPending = false; return; }
+      drop(true);
+      return;
+    }
     if (state.roundActive && state.phase === 'idle' && state.timerOn && !state.hidden) {
       state.timeLeft -= dt;
       if (state.timeLeft <= 0) {
         state.timeLeft = 0;
         state.timerOn = false;
         updateTimerUI();
+        state.autoDropPending = true;
         drop(true);
         return;
       }
@@ -2304,6 +2364,10 @@
       if (spotLight) {
         const flicker = 1 + Math.sin(now * 0.0013) * 0.02;
         spotLight.intensity = 0.85 * flicker;
+      }
+      if (goldenGlows.length) {
+        const go = 0.20 + 0.09 * Math.sin(now * 0.004);
+        goldenGlows.forEach((m) => { if (m.parent) m.material.opacity = go; });
       }
     }
     updateGuide();

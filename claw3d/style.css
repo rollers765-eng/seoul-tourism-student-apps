@@ -203,6 +203,12 @@ body.prestart #controls,body.prestart #timer{opacity:0;pointer-events:none;trans
   .icon-btn{width:34px;height:34px}
   #controls{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
 }
+@media (orientation:landscape) and (max-width:760px){
+  /* 좁은 가로 화면(작은 태블릿·분할 화면): 브랜드를 숨겨 HUD가 넘치지 않게 하고 시작 패널을 2열로 */
+  .brand{display:none}
+  .start-panel{grid-template-columns:1fr 1fr}
+  .start-cta{grid-column:1/-1;min-width:0}
+}
 @media (orientation:portrait){
   #hud{align-items:flex-start}
   .brand{display:none}
