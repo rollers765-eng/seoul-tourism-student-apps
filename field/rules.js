@@ -35,11 +35,12 @@
  class Match{
   constructor({practice=false,seed=Date.now(),limit=practice?90:Math.ceil(90000/STEP)}={}){
    this.w=38;this.h=24;this.size=this.w*this.h;this.practice=practice;this.limit=limit;this.frame=0;this.result=null;this.events=[];
-   this.owner=new Int8Array(this.size).fill(-1);this.core=new Int8Array(this.size).fill(-1);this.rnd=random(seed>>>0);
+   this.owner=new Int8Array(this.size).fill(-1);this.core=new Int8Array(this.size).fill(-1);this.armor=new Int8Array(this.size);this.rnd=random(seed>>>0);
    this.teams=[[4,5],[33,18],[5,18],[33,5]].map(([x,y],id)=>{
     const start=y*this.w+x;
     for(let j=y-2;j<=y+2;j++)for(let i=x-2;i<=x+2;i++)this.owner[j*this.w+i]=id;
-    for(let j=y-1;j<=y+1;j++)for(let i=x-1;i<=x+1;i++)this.core[j*this.w+i]=id;
+    // 시작 사각형 5×5 전체가 보호 구역(core): 누구도 덮어씌울 수 없다.
+    for(let j=y-2;j<=y+2;j++)for(let i=x-2;i<=x+2;i++)this.core[j*this.w+i]=id;
     return {id,name:names[id],start,pos:start,prev:start,dir:null,lives:3,shield:0,combo:0,bestCombo:0,score:0,cuts:0,claims:0,trail:[],trailOrigin:null,line:new Set(),route:[],cooldown:id?5+id*3:0};
    });
    if(practice){
@@ -76,15 +77,26 @@
     if(parts.length)parts.shift();
     parts.forEach(a=>a.forEach(i=>enclosed.push(i)));
    }
-   for(const i of [...line,...enclosed])if(this.core[i]<0&&this.owner[i]!==t.id){this.owner[i]=t.id;touched.add(i);}
+   // 남의 땅은 한 번 덮으면 흔들리기만 하고(armor=1), 두 번째 덮어야 빼앗긴다.
+   let armored=false;
+   for(const i of [...line,...enclosed]){
+    if(this.core[i]<0&&this.owner[i]!==t.id){
+     if(this.owner[i]>=0){
+      if(!this.armor[i]){this.armor[i]=1;armored=true;continue;}
+      this.armor[i]=0;
+     }
+     this.owner[i]=t.id;this.armor[i]=0;touched.add(i);
+    }
+   }
+   if(armored)this.events.push({type:'armor',id:t.id});
    const risk=Math.min(100,line.size*5);t.trail=[];t.trailOrigin=null;line.clear();
    if(!touched.size){t.combo=0;return;}
    t.combo=Math.min(3,t.combo+1);
    t.bestCombo=Math.max(t.bestCombo,t.combo);t.claims++;
    const points=touched.size*10*t.combo+Math.round(touched.size*risk/10);
    t.score+=points;
-   // Leave a short, visible planning beat inside safe territory.
-   if(t.id!==0){t.route=[];t.dir=null;t.cooldown=8+Math.floor(this.rnd()*7);}
+   // 역할별 점령 후 대기: 돌파형 짧게, 견제형 중간, 수비형 길게.
+   if(t.id!==0){t.route=[];t.dir=null;t.cooldown=(t.id===1?10:t.id===2?14:18)+Math.floor(this.rnd()*(t.id===1?6:8));}
    this.events.push({type:'claim',id:t.id,cells:[...touched],risk,combo:t.combo,points});
   }
   cut(t,by){
@@ -118,7 +130,9 @@
    this.teams.forEach(t=>{
     const i=moves[t.id];if(i<0)return;
     for(const rival of this.teams){
-     if(rival!==t&&rival.lives&&rival.line.has(i)&&!broken.has(rival.id))broken.set(rival.id,t);
+     // 꼬리 절단은 주인의 현재 위치에서 3칸 이상 떨어진 선에서만 일어난다.
+     // 자기 땅 근처를 스치는 것만으로는 끊기지 않아 느린 방향 전환으로도 버틸 수 있다.
+     if(rival!==t&&rival.lives&&rival.line.has(i)&&!broken.has(rival.id)&&this.distance(i,rival.pos)>=3)broken.set(rival.id,t);
     }
    });
    broken.forEach((by,id)=>this.cut(this.teams[id],by));
@@ -128,7 +142,7 @@
     if(this.owner[i]===t.id){if(t.trail.length)this.capture(t);}
     else {if(!t.trail.length)t.trailOrigin=t.prev;t.trail.push(i);t.line.add(i);}
    });
-   if(!this.practice&&this.teams.some(t=>this.count(t.id)*2>=this.size))this.finish('majority');
+   if(!this.practice&&this.teams.some(t=>this.count(t.id)*5>=this.size*3))this.finish('majority');
    else if(this.frame>=this.limit)this.finish(this.practice?'practice':'time');
   }
   shortest(t,predicate,maxDepth=45){
@@ -151,10 +165,11 @@
   plan(t){
    if(t.trail.length){return this.shortest(t,i=>this.owner[i]===t.id);}
    // Hunter considers any nearby exposed trail, not specifically the human.
-   if(t.id===2&&this.rnd()<.55){
+   // 견제형만 사냥하고, 확률·범위를 낮춰 플레이어가 숨 돌릴 틈을 준다.
+   if(t.id===2&&this.rnd()<.35){
     const seen=new Set();
-    for(const r of this.teams)if(r.id!==t.id&&r.lives)for(const i of r.trail)if(this.distance(i,t.pos)<=7)seen.add(i);
-    if(seen.size){const hunt=this.shortest(t,i=>seen.has(i),6);if(hunt.length)return hunt;}
+    for(const r of this.teams)if(r.id!==t.id&&r.lives)for(const i of r.trail)if(this.distance(i,t.pos)<=5)seen.add(i);
+    if(seen.size){const hunt=this.shortest(t,i=>seen.has(i),5);if(hunt.length)return hunt;}
    }
    let best=[],score=-Infinity;
    // Compose a closed rectangular excursion from the owned edge.
@@ -168,8 +183,10 @@
    for(let k=0;k<Math.min(95,border.length*3);k++){
     const [start,out]=border[Math.floor(this.rnd()*border.length)];
     const side=(out+(this.rnd()<.5?1:3))%4,back=(out+2)%4;
-    const reach=(t.id===1?4:t.id===2?3:2)+Math.floor(this.rnd()*(t.id===1?6:4));
-    const width=3+Math.floor(this.rnd()*(t.id===3?5:8));
+    // 역할별 고리 크기 상한: 한 번의 점령이 필드의 1/4을 넘지 않게 한다.
+    // 돌파형 4-5 × 4-5칸, 견제형 3-4 × 3-4칸, 수비형 2-3 × 3칸.
+    const reach=(t.id===1?4:t.id===2?3:2)+Math.floor(this.rnd()*2);
+    const width=(t.id===1?4:3)+Math.floor(this.rnd()*(t.id===3?1:2));
     const route=[];let i=start,valid=true,exit=0,gain=0;
     for(const [d,len] of [[out,reach],[side,width],[back,reach+3]]){
      if(!valid||exit)break;

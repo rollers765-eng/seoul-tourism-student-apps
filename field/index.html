@@ -7,7 +7,7 @@
 </head>
 <body>
 <main class="shell">
-<header class="mast"><div><span class="eyebrow">SEO GWANG ARCADE / 09</span><h1>운동장 <em>점령전</em></h1></div><div class="top-actions"><button id="sound" aria-pressed="true" type="button">소리 켜짐</button><button id="pause" type="button" disabled>일시정지</button></div></header>
+<header class="mast"><div><span class="eyebrow">SEO GWANG ARCADE / 09</span><h1>운동장 <em>점령전</em></h1></div><div class="top-actions"><button id="sound" aria-pressed="true" type="button">소리 켜짐</button><button id="bgm" aria-pressed="true" type="button">BGM 켜짐</button><button id="pause" type="button" disabled>일시정지</button></div></header>
 <section class="hud" aria-label="현재 경기">
 <div class="clock" id="clockCard"><span>남은 시간</span><strong id="time">1:30</strong></div>
 <div><span>점령률</span><strong id="area">2.7%</strong></div>
@@ -21,7 +21,7 @@
 <div id="pad" class="pad" aria-label="이동 방향패드" role="group" hidden>
 <button type="button" data-dir="up" aria-label="위">▲</button><button type="button" data-dir="left" aria-label="왼쪽">◀</button><span aria-hidden="true">MOVE</span><button type="button" data-dir="right" aria-label="오른쪽">▶</button><button type="button" data-dir="down" aria-label="아래">▼</button>
 </div>
-<div id="greeting" class="layer greeting" role="status" hidden><div class="panel"><span class="eyebrow" id="greetRound"></span><h2>사랑합니다!</h2><p>서로 인사하고 시작!</p><span id="greetCount"></span></div></div>
+<div id="greeting" class="layer greeting" role="status" hidden><div class="panel"><span class="eyebrow" id="greetRound"></span><h2 id="greetTitle">사랑합니다!</h2><p id="greetSub">서로 인사하고 시작!</p><span id="greetCount"></span></div></div>
 <div id="countdown" class="countdown" hidden></div>
 <div id="event" class="event" role="status" aria-live="polite" hidden></div>
 <section id="entry" class="layer"><div class="panel">
@@ -42,7 +42,7 @@
 <div class="game-note"><div id="rivals" class="rivals" aria-label="팀별 점령률"></div><p id="instruction">방향키·WASD 또는 방향패드로 이동. 선을 그려 내 땅으로 돌아오세요.</p><button id="skip" type="button" hidden>연습 끝내고 경기 시작</button><p id="record" class="record"></p></div>
 
 </div>
-<footer><a class="arcade-back" href="../arcade/#playground-territory">서광 오락실로 돌아가기</a><span>기기 내 기록 · 온라인 대전 없음</span></footer>
+<footer><a class="arcade-back" href="../arcade/#playground-territory">서광 오락실로 돌아가기</a><span>기기 내 기록 · 온라인 대전 없음</span><span>BGM “Five Armies” Kevin MacLeod (<a href="https://incompetech.com/">incompetech.com</a>) · CC BY 4.0</span></footer>
 </main>
-<script src="rules.js?v=20261211-weather1"></script><script src="game.js?v=20261211-weather1"></script>
+<script src="rules.js?v=20261211-field2"></script><script src="game.js?v=20261211-field2"></script>
 </body></html>

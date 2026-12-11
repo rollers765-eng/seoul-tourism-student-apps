@@ -97,6 +97,17 @@
  let series=new Series(),roundNo=1,weather=series.weather,zoomed=true,viewX=bw/2,viewY=bh/2,greetUntil=0,greetReply=0,musicAt=0,musicStep=0;
  const synth=window.speechSynthesis;
  const greetingVoice=new Audio('greeting.mp3');greetingVoice.preload='auto';greetingVoice.volume=.74;
+ // BGM: Kevin MacLeod "Five Armies" (incompetech.com, CC BY 4.0).
+ // 파일이 아직 없어도 게임은 그대로 동작하고, 기존 신스 멜로디가 대신 흐른다.
+ const bgm=new Audio('bgm-five-armies.mp3');bgm.loop=true;bgm.volume=.35;bgm.preload='auto';
+ let bgmOn=store.bgm!==false,bgmMissing=false;
+ bgm.addEventListener('error',()=>{bgmMissing=true;$('bgm').disabled=true;$('bgm').textContent='BGM 없음';});
+ const syncBgm=()=>{
+  if(!sound||!bgmOn||bgmMissing||paused||document.hidden||!['play','practice','greeting'].includes(mode)){bgm.pause();return;}
+  bgm.play().catch(()=>{});
+ };
+ const fixBgm=()=>{if(!bgmMissing){$('bgm').setAttribute('aria-pressed',String(bgmOn));$('bgm').textContent=bgmOn?'BGM 켜짐':'BGM 꺼짐';}};
+ fixBgm();
  const fallbackSpeech=(pitch)=>{
   if(!sound||!synth||!window.SpeechSynthesisUtterance)return;
   try{const u=new SpeechSynthesisUtterance('사랑합니다!');u.lang='ko-KR';u.rate=1.14;u.pitch=pitch;u.volume=.77;
@@ -113,6 +124,8 @@
  const midi=n=>440*2**((n-69)/12), melody=[[76,79,81,79,76,72,74,76],[74,77,81,77,74,72,69,72],[76,79,84,83,79,76,74,72]];
  const chords=[[48,60,64,67],[45,57,60,64],[41,53,57,60],[43,55,59,62]];
  function music(){
+  // 실제 BGM 파일이 있으면 신스 멜로디는 쉬고, 파일이 없을 때만 대신 흐른다.
+  if(!bgmMissing)return;
   if(!sound||!audio||audio.state!=='running'||mode!=='play'||paused||document.hidden)return;
   if(audio.currentTime<musicAt)return;
   const t=musicStep++, a=(t>>3)%4, beat=t%8, chord=chords[a], lead=melody[roundNo-1][beat]-(a===1?3:a===2?2:0);
@@ -156,6 +169,8 @@
     if(d===0)oc.fillRect(x,y,tile,2);if(d===1)oc.fillRect(x+tile-2,y,2,tile);
     if(d===2)oc.fillRect(x,y+tile-2,tile,2);if(d===3)oc.fillRect(x,y,2,tile);
    }
+   // 한 번 흔들린 땅(두 번 덮어야 빼앗김)은 작은 금 표시로 알린다.
+   if(g.armor&&g.armor[i]===1){oc.fillStyle='#101b1c';oc.beginPath();oc.arc(x+tile/2,y+tile/2,3,0,Math.PI*2);oc.fill();}
   }
   oc.globalAlpha=1;
  }
@@ -193,7 +208,9 @@
  function draw(time){
   ctx.clearRect(0,0,bw,bh);ctx.save();
   const scale=zoomed&&mode==='play'?1.14:1;
-  const p=g.teams[0],focus=p.lives?p.pos:p.start,marginX=bw/(scale*2),marginY=bh/(scale*2);
+  // 3라운드 종료 연출: 카메라를 필드 하단 사이드에 앉은 캐릭터들에게 맞춘다.
+  const seatedScene=mode==='result'&&series.done;
+  const p=g.teams[0],focus=seatedScene?22*g.w+19:(p.lives?p.pos:p.start),marginX=bw/(scale*2),marginY=bh/(scale*2);
   const tx=clamp(px(focus),marginX,bw-marginX),ty=clamp(py(focus),marginY,bh-marginY);
   viewX=clamp(reduced?tx:viewX+(tx-viewX)*.18,marginX,bw-marginX);
   viewY=clamp(reduced?ty:viewY+(ty-viewY)*.18,marginY,bh-marginY);
@@ -214,10 +231,10 @@
   }
   ctx.globalAlpha=1;pulse=pulse.filter(f=>time-f.at<570);
   const f=reduced||paused||mode==='result'?1:Math.min(1,acc/STEP);
-  const runners=g.teams.filter(t=>t.lives).map(t=>({
-   t,x:px(t.prev)+(px(t.pos)-px(t.prev))*f,y:py(t.prev)+(py(t.pos)-py(t.prev))*f
-  }));
-  for(const {t,x,y} of runners){
+  const runners=(seatedScene?g.teams:g.teams.filter(t=>t.lives)).map(t=>(
+   t.seated?{t,x:px(t.seat),y:py(t.seat)}:{t,x:px(t.prev)+(px(t.pos)-px(t.prev))*f,y:py(t.prev)+(py(t.pos)-py(t.prev))*f}
+  ));
+  if(!seatedScene)for(const {t,x,y} of runners){
    if(!t.trail.length)continue;
    const points=[t.trailOrigin,...t.trail.slice(0,-1)].filter(i=>i!=null).map(i=>[px(i),py(i)]);
    points.push([x,y]);if(points.length<2)continue;
@@ -228,10 +245,32 @@
   }
   runners.sort((a,b)=>a.y-b.y);
   for(const {t,x,y} of runners){
+   if(t.seated){drawSeated(t,x,y);continue;}
    if(t.shield>0&&g.owner[t.pos]===t.id){ctx.strokeStyle='#fcffe9b8';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y+2,15,7,0,0,Math.PI*2);ctx.stroke();}
    drawRunner(t,x,y,paused||!['play','practice'].includes(mode),f);
   }
   ctx.restore();
+ }
+ // 3라운드 종료 후 사이드에 앉아 쉬는 자세: 다리를 앞으로 뻗고 앉는다.
+ function drawSeated(t,x,y){
+  const c=ctx;
+  c.save();c.translate(x,y);
+  c.fillStyle='#0c2224a0';c.beginPath();c.ellipse(0,3,13,5,0,0,Math.PI*2);c.fill();
+  c.lineCap='round';c.lineJoin='round';
+  for(const s of [-1,1]){
+   seg(c,[[s*3,0],[s*7,3]],'#1b2027',5.2);
+   seg(c,[[s*3,0],[s*7,3]],suits[t.id],3.5);
+   seg(c,[[s*7,3],[s*10,3]],'#fff3db',3.1);
+  }
+  fillRound(c,-7,-13,14,13,5,'#1a2129');
+  fillRound(c,-5.8,-11.8,11.6,10.6,4,suits[t.id]);
+  seg(c,[[1.5,-11],[1.5,-2]],cols[t.id],1.9);
+  if(t.id===0||t.id===3)fillRound(c,-8.7,-24,6.8,8.5,3,'#2b2423');
+  fillRound(c,-5.5,-24,12.8,12,5.6,'#2b2423');
+  fillRound(c,-3.2,-21.7,10.1,9.1,4.3,'#f1c39a');
+  fillRound(c,-4.8,-23.7,11.2,4.6,2.4,t.id===1?'#58302b':'#362928');
+  fillRound(c,3.2,-19.3,1.8,2.2,.8,'#2c2725');
+  c.restore();
  }
  function hud(){
   const t=timer(),p=g.teams[0],risk=Math.min(100,p.trail.length*5);
@@ -263,12 +302,16 @@
   mode=practice?'practice':'greeting';musicAt=0;musicStep=0;greetUntil=0;greetReply=0;
   setText('roundBadge',(practice?'연습':roundNo+' / 3 라운드')+' · '+weather.icon+' '+weather.label);
   setText('seriesScore',series.results.length?'누적 '+series.standings().find(r=>r.id===0).points+'점':'');
-  if(!practice){greetUntil=performance.now()+2780;greetReply=greetUntil-1380;
-   setText('greetRound',roundNo+' / 3 라운드 · '+weather.label);setText('greetCount','3');speak(.96);
+  if(!practice){greetUntil=performance.now()+2780;greetReply=0;
+   setText('greetRound',roundNo+' / 3 라운드 · '+weather.label);setText('greetCount','3');
+   // "사랑합니다" 인사말과 음성은 게임 시작(1라운드) 때 딱 한 번만.
+   $('greetTitle').textContent=roundNo===1?'사랑합니다!':roundNo+'라운드';
+   $('greetSub').textContent=roundNo===1?'서로 인사하고 시작!':'준비됐나요?';
+   if(roundNo===1)speak(.96);
   }g=new Match({practice,seed:Date.now()});pointGuide=practice;autoPractice=automatic;
   pending=null;queue=[];acc=0;pulse=[];lastSecond=null;lastDir=null;paused=false;resultSaved=false;
   $('event').hidden=true;$('instruction').textContent=practice?'오른쪽으로 나가 아래로 한 칸 이상, 왼쪽으로 돌아와 선을 닫아 보세요.':'내 색 밖에서는 꼬리가 노출돼요. 오래 나갔다 돌아올수록 배짱 보너스가 커져요.';
-  modeLayer();paintOwners();hud();
+  modeLayer();paintOwners();hud();syncBgm();
   if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
   if(practice)message('연습 · 오른쪽 → 아래 → 왼쪽');
  }
@@ -282,11 +325,16 @@
   setText('roundBadge','1 / 3 라운드 · ☀ 맑음');setText('seriesScore','');
   g=new Match({seed:9});mode='entry';paused=false;queue=[];pending=null;acc=0;lastSecond=null;
   $('event').hidden=true;$('instruction').textContent='방향키·WASD 또는 방향패드로 이동. 선을 그려 내 땅으로 돌아오세요.';
-  modeLayer();paintOwners();hud();$('start').focus({preventScroll:true});
+  modeLayer();paintOwners();hud();syncBgm();$('start').focus({preventScroll:true});
  }
  function finish(){
   if(mode==='practice'){donePractice();return;}
-  mode='result';paused=false;modeLayer();hud();$('event').hidden=true;
+  mode='result';paused=false;modeLayer();hud();$('event').hidden=true;syncBgm();
+  if(series.done){
+   // 3라운드 종료: 캐릭터들이 사라지지 않고 필드 하단 사이드에 앉아 쉰다.
+   const seats=[[5,22],[14,22],[23,22],[32,22]];
+   g.teams.forEach((t,i)=>{t.seated=true;t.seat=seats[i][1]*g.w+seats[i][0];});
+  }
   series.add(g.result,g.size);
   const totals=series.standings(), best=totals.find(row=>row.id===0);
   setText('seriesScore','누적 '+best.points+'점');
@@ -294,7 +342,7 @@
   setText('retry',series.done?'새 3라운드 도전':'다음 라운드');
   const rows=g.result.rank, p=rows.find(r=>r.id===0), draw=rows.filter(r=>r.rank===1).length>1;
   setText('resultTitle',p.rank===1?(draw?'공동 1위':'운동장 점령 성공!'):p.rank+'위로 경기 종료');
-  setText('resultLabel',roundNo+' / 3 라운드 · '+weather.label+' · '+(g.result.reason==='majority'?'50% 이상 점령':'90초 종료'));
+  setText('resultLabel',roundNo+' / 3 라운드 · '+weather.label+' · '+(g.result.reason==='majority'?'60% 이상 점령':'90초 종료'));
   setText('resultStats','점령 '+(p.area/g.size*100).toFixed(1)+'% · 끊은 선 '+p.cuts+'회 · 최고 콤보 '+(p.combo?'×'+p.combo:'—')+' · '+p.score.toLocaleString()+'점');
   $('standing').replaceChildren(...(series.done?totals:rows).map(r=>{
    const li=document.createElement('li'), n=document.createElement('span'), v=document.createElement('b');
@@ -303,6 +351,8 @@
   const nick=[store.nick,...common.map(k=>get(k,{}).nick)].find(validName)||'';
   $('nick').value=nick;$('save').disabled=false;setText('saveStatus','이 기록은 공유 순위에 올라가지 않아요.');
   beep(p.rank===1?[[440,.11,0,.26],[554,.10,.15,.29],[660,.11,.3,.43]]:[[330,.07,0,.24],[277,.05,.15,.28]],'triangle');
+  // 최종 우승 팡파레: 3라운드 종합 1위일 때만 한 번 더.
+  if(series.done&&best.rank===1)beep([[523,.09,.55,.2],[659,.09,.7,.2],[784,.11,.85,.3],[1047,.12,1,.45]],'triangle');
   $('retry').focus({preventScroll:true});
  }
  function advance(now){
@@ -319,6 +369,8 @@
      beep([[525,.08,0,.19],[660,.077,.076,.20],[e.combo===3?960:784,.07,.15,.24]],'triangle');
      if(mode==='practice')$('instruction').textContent='점령 성공! 더 크게 돌아와 배짱 게이지를 채워 보세요.';
     }
+   } else if(e.type==='armor'){
+    if(e.id===0)message('상대 땅이 흔들렸어요 · 한 번 더 덮으면 빼앗아요');
    } else if(e.type==='cut'){
     if(e.id===0){
      queue=[];lastDir=null;message(e.lives?'꼬리가 끊겼어요 · 내 땅에서 다시 시작':'목숨 소진 · 최종 점령률 관전',true);
@@ -331,16 +383,15 @@
  }
  function setPause(v){
   if(!['play','practice'].includes(mode))return;
-  paused=v;if(v)stopSpeech();queue=[];acc=0;then=performance.now();modeLayer();
+  paused=v;if(v)stopSpeech();queue=[];acc=0;then=performance.now();modeLayer();syncBgm();
   if(v)$('resume').focus({preventScroll:true});
   else if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
  }
  function frame(now){
   const dt=then?Math.max(0,now-then):0;then=now;
   if(mode==='greeting'&&!document.hidden){
-   if(greetReply&&now>=greetReply){greetReply=0;speak(1.17);}
    setText('greetCount',String(Math.max(1,Math.ceil((greetUntil-now)/1000))));
-   if(now>=greetUntil){mode='play';stopSpeech();modeLayer();acc=0;beep([[590,.05,0,.18],[880,.05,.12,.24]],'triangle');}
+   if(now>=greetUntil){mode='play';stopSpeech();modeLayer();acc=0;syncBgm();beep([[590,.05,0,.18],[880,.05,.12,.24]],'triangle');}
   }
   music();
   if(!paused&&!document.hidden&&['play','practice'].includes(mode)){
@@ -361,7 +412,8 @@
   button.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();drive(DIR[button.dataset.dir]);});
   button.addEventListener('click',e=>{if(e.detail===0)drive(DIR[button.dataset.dir]);});
  }
- $('sound').addEventListener('click',()=>{sound=!sound;store.sound=sound;put(key,store);fixSound();if(!sound)stopSpeech();unlock();});
+ $('sound').addEventListener('click',()=>{sound=!sound;store.sound=sound;put(key,store);fixSound();if(!sound)stopSpeech();unlock();syncBgm();});
+ $('bgm').addEventListener('click',()=>{bgmOn=!bgmOn;store.bgm=bgmOn;put(key,store);fixBgm();syncBgm();});
  $('start').addEventListener('click',()=>start(first,first));
  $('practice').addEventListener('click',()=>start(true,true));
  $('skip').addEventListener('click',donePractice);
