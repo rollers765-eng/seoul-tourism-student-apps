@@ -992,7 +992,6 @@
       beam: null, carriage: null, cable: null, hub: null, fingers: [],
     };
     const brown = '#5b3825';
-    const chrome = '#f2f5f8';
     const gold = '#f4b23c';
 
     // 레일
@@ -1027,17 +1026,22 @@
     machine.add(cable);
     crane.cable = cable;
 
-    // 집게 몸통
+    // 집게 몸통 — 참고 이미지 스타일: 분홍·마젠타 돔 캡 + 금색 밴드
     const hub = new THREE.Group();
-    const hubTop = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.118, 0.09, 18), mat(chrome, { roughness: 0.38, metalness: 0.18 }));
-    hubTop.castShadow = true;
-    hub.add(hubTop);
-    const hubRing = new THREE.Mesh(new THREE.TorusGeometry(0.116, 0.019, 8, 22), mat(gold, { roughness: 0.3, metalness: 0.7 }));
-    hubRing.rotation.x = Math.PI / 2;
-    hubRing.position.y = -0.03;
-    hub.add(hubRing);
-    const hubCore = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.075, 14), mat('#b9c0c8', { roughness: 0.3, metalness: 0.8 }));
-    hubCore.position.y = -0.065;
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.108, 22, 12, 0, TAU, 0, Math.PI / 2), mat('#e83e8c', { roughness: 0.32, metalness: 0.1 }));
+    dome.position.y = 0.028;
+    dome.castShadow = true;
+    hub.add(dome);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.108, 0.116, 0.055, 20), mat(gold, { roughness: 0.3, metalness: 0.7 }));
+    band.position.y = 0.0;
+    band.castShadow = true;
+    hub.add(band);
+    const bandRim = new THREE.Mesh(new THREE.TorusGeometry(0.114, 0.011, 8, 22), mat(gold, { roughness: 0.3, metalness: 0.7 }));
+    bandRim.rotation.x = Math.PI / 2;
+    bandRim.position.y = -0.027;
+    hub.add(bandRim);
+    const hubCore = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.05, 14), mat('#8a6f7d', { roughness: 0.4, metalness: 0.5 }));
+    hubCore.position.y = -0.05;
     hub.add(hubCore);
     hub.scale.setScalar(1.55);
     hub.position.set(0, CFG.clawHome, 0);
@@ -1096,25 +1100,37 @@
     machine.add(depthLine);
     crane.depthLine = depthLine;
 
-    // 손가락 3개
-    const fingerGeo = new THREE.BoxGeometry(0.03, 0.19, 0.038);
-    const tipGeo = new THREE.BoxGeometry(0.027, 0.12, 0.032);
+    // 손가락 3개 — 참고 이미지 스타일: 가늘고 마디 있는 핑크빛 다리, 끝이 살짝 안쪽으로 굽음
+    // (닿는 길이·개폐 회전 구조는 기존과 동일해 잡기 판정은 그대로)
+    const pink = '#f27fb8';
+    const pinkDeep = '#e85d9e';
+    const segGeo = new THREE.CylinderGeometry(0.011, 0.009, 0.15, 8);
+    const seg2Geo = new THREE.CylinderGeometry(0.009, 0.007, 0.13, 8);
     for (let i = 0; i < 3; i++) {
       const pivot = new THREE.Group();
       pivot.rotation.y = (i / 3) * TAU;
       const arm = new THREE.Group();
-      const upper = new THREE.Mesh(fingerGeo, mat(chrome, { roughness: 0.4, metalness: 0.18 }));
-      upper.position.set(0.022, -0.1, 0);
+      const upper = new THREE.Mesh(segGeo, mat(pink, { roughness: 0.35, metalness: 0.15 }));
+      upper.position.set(0.028, -0.085, 0);
+      upper.rotation.z = 0.1;
       upper.castShadow = true;
       arm.add(upper);
-      const tip = new THREE.Mesh(tipGeo, mat(chrome, { roughness: 0.4, metalness: 0.18 }));
-      tip.position.set(0.002, -0.215, 0);
-      tip.rotation.z = 0.55;
-      tip.castShadow = true;
+      const knee = new THREE.Mesh(GEO.sphere, mat(pinkDeep, { roughness: 0.35, metalness: 0.2 }));
+      knee.scale.setScalar(0.017);
+      knee.position.set(0.036, -0.158, 0);
+      arm.add(knee);
+      const lower = new THREE.Mesh(seg2Geo, mat(pink, { roughness: 0.35, metalness: 0.15 }));
+      lower.position.set(0.016, -0.215, 0);
+      lower.rotation.z = 0.48;
+      lower.castShadow = true;
+      arm.add(lower);
+      const tip = new THREE.Mesh(GEO.sphere, mat(pinkDeep, { roughness: 0.35, metalness: 0.2 }));
+      tip.scale.setScalar(0.013);
+      tip.position.set(-0.004, -0.272, 0);
       arm.add(tip);
       const joint = new THREE.Mesh(GEO.sphere, mat(gold, { roughness: 0.35, metalness: 0.6 }));
-      joint.scale.setScalar(0.024);
-      joint.position.set(0.03, -0.02, 0);
+      joint.scale.setScalar(0.02);
+      joint.position.set(0.028, -0.015, 0);
       arm.add(joint);
       pivot.add(arm);
       pivot.userData.arm = arm;
@@ -1157,15 +1173,15 @@
     // 황금 교표는 금빛 몸에 금빛 모자가 묻혀 곰인지 장식인지 구분이 안 돼, 모자는 빨강으로 바꾼다
     const hatColor = def.id === 'golden' ? '#c23a2b' : def.hatColor;
 
-    // A low, bean-shaped body, oversized soft head and four stubby paws.
-    soft(fur, [0, 0.155, -0.005], [0.158, 0.128, 0.142]);
-    soft(cream, [0, 0.151, 0.119], [0.101, 0.078, 0.035], [0, 0, 0], false);
+    // 치비 비율 — 참고 이미지처럼 몸보다 큰 둥근 머리, 작고 동글한 몸, 짧은 팔다리.
+    soft(fur, [0, 0.148, -0.005], [0.142, 0.115, 0.13]);
+    soft(cream, [0, 0.145, 0.112], [0.088, 0.068, 0.032], [0, 0, 0], false);
     [-1, 1].forEach((s) => {
-      soft(fur, [s * 0.13, 0.17, 0.036], [0.059, 0.075, 0.062], [0, 0, -s * 0.34]);
-      soft(fur, [s * 0.145, 0.103, 0.09], [0.045, 0.041, 0.043]);
-      soft('#f3b6ab', [s * 0.145, 0.101, 0.129], [0.019, 0.014, 0.008], [0, 0, 0], false);
-      soft(fur, [s * 0.071, 0.055, 0.045], [0.066, 0.048, 0.067]);
-      soft('#f4b8aa', [s * 0.071, 0.05, 0.099], [0.024, 0.014, 0.008], [0, 0, 0], false);
+      soft(fur, [s * 0.118, 0.16, 0.034], [0.052, 0.058, 0.055], [0, 0, -s * 0.34]);
+      soft(fur, [s * 0.132, 0.098, 0.086], [0.04, 0.036, 0.038]);
+      soft('#f3b6ab', [s * 0.132, 0.096, 0.122], [0.019, 0.014, 0.008], [0, 0, 0], false);
+      soft(fur, [s * 0.064, 0.052, 0.042], [0.06, 0.042, 0.06]);
+      soft('#f4b8aa', [s * 0.064, 0.047, 0.092], [0.024, 0.014, 0.008], [0, 0, 0], false);
     });
 
     // Little tails make the silhouettes read as stuffed animals from the side.
@@ -1179,37 +1195,37 @@
     }
 
     // Head and a pale muzzle: no skin, hair, sharp human nose or realistic face.
-    soft(fur, [0, 0.315, 0.036], [0.148, 0.132, 0.132]);
+    soft(fur, [0, 0.325, 0.036], [0.168, 0.15, 0.15]);
     if (def.species === 'penguin') {
-      soft('#fff3d9', [0, 0.311, 0.151], [0.092, 0.078, 0.027], [0, 0, 0], false);
+      soft('#fff3d9', [0, 0.319, 0.158], [0.104, 0.088, 0.028], [0, 0, 0], false);
     } else if (def.species === 'raccoon') {
-      [-1, 1].forEach((s) => soft('#5b5d66', [s * 0.049, 0.336, 0.164], [0.041, 0.029, 0.016], [0, 0, s * 0.16], false));
+      [-1, 1].forEach((s) => soft('#5b5d66', [s * 0.056, 0.344, 0.172], [0.046, 0.032, 0.016], [0, 0, s * 0.16], false));
     }
     if (def.species !== 'penguin') {
-      [-1, 1].forEach((s) => soft(cream, [s * 0.027, 0.286, 0.169], [0.036, 0.028, 0.022], [0, 0, s * 0.1], false));
+      [-1, 1].forEach((s) => soft(cream, [s * 0.031, 0.292, 0.178], [0.04, 0.03, 0.022], [0, 0, s * 0.1], false));
     }
     [-1, 1].forEach((s) => {
-      const eyeZ = def.species === 'penguin' ? 0.183 : 0.18;
-      soft('#efa4a0', [s * 0.084, 0.292, 0.164], [0.021, 0.013, 0.008], [0, 0, s * 0.12], false);
-      addPart(g, GEO.small, '#332b2a', [s * 0.048, 0.337, eyeZ], [0.0135, 0.017, 0.010], [0, 0, 0], { shadow: false, mat: { roughness: 0.24 } });
-      addPart(g, GEO.small, '#fffaf0', [s * 0.052, 0.344, eyeZ + 0.008], [0.0045, 0.005, 0.003], [0, 0, 0], { shadow: false, mat: { roughness: 0.2 } });
+      const eyeZ = 0.19;
+      soft('#efa4a0', [s * 0.094, 0.30, 0.172], [0.024, 0.015, 0.008], [0, 0, s * 0.12], false);
+      addPart(g, GEO.small, '#332b2a', [s * 0.055, 0.345, eyeZ], [0.017, 0.021, 0.011], [0, 0, 0], { shadow: false, mat: { roughness: 0.24 } });
+      addPart(g, GEO.small, '#fffaf0', [s * 0.059, 0.352, eyeZ + 0.008], [0.006, 0.0065, 0.003], [0, 0, 0], { shadow: false, mat: { roughness: 0.2 } });
     });
     if (def.species === 'penguin') {
-      addPart(g, GEO.cone, def.nose, [0, 0.292, 0.191], [0.018, 0.022, 0.016], [Math.PI / 2, 0, 0], { shadow: false });
+      addPart(g, GEO.cone, def.nose, [0, 0.30, 0.199], [0.018, 0.022, 0.016], [Math.PI / 2, 0, 0], { shadow: false });
     } else {
-      addPart(g, GEO.small, def.nose, [0, 0.298, 0.194], [0.012, 0.009, 0.008], [0, 0, 0], { shadow: false, mat: { roughness: 0.65 } });
+      addPart(g, GEO.small, def.nose, [0, 0.306, 0.202], [0.012, 0.009, 0.008], [0, 0, 0], { shadow: false, mat: { roughness: 0.65 } });
     }
-    addPart(g, GEO.torusArc, '#8b5b56', [0, 0.274, 0.191], [0.013, 0.012, 0.006], [0, 0, Math.PI], { shadow: false });
+    addPart(g, GEO.torusArc, '#8b5b56', [0, 0.282, 0.199], [0.013, 0.012, 0.006], [0, 0, Math.PI], { shadow: false });
 
     // Rounded ears with a soft inset; species-specific shapes stay easy to read.
     const ears = {
-      bunny: { y: 0.423, outer: [0.043, 0.096, 0.034], inner: [0.021, 0.068, 0.009], x: 0.096, tilt: 0.12 },
-      bear: { y: 0.416, outer: [0.052, 0.054, 0.038], inner: [0.026, 0.029, 0.009], x: 0.105, tilt: 0.02 },
-      cat: { y: 0.419, outer: [0.045, 0.072, 0.034], inner: [0.023, 0.043, 0.009], x: 0.098, tilt: 0.2 },
-      fox: { y: 0.423, outer: [0.043, 0.077, 0.034], inner: [0.021, 0.046, 0.009], x: 0.098, tilt: 0.16 },
-      puppy: { y: 0.342, outer: [0.045, 0.078, 0.038], inner: [0.022, 0.047, 0.009], x: 0.124, tilt: 0.62 },
-      raccoon: { y: 0.416, outer: [0.046, 0.05, 0.036], inner: [0.021, 0.025, 0.009], x: 0.105, tilt: 0.03 },
-      penguin: { y: 0.382, outer: [0.035, 0.046, 0.035], inner: [0.018, 0.026, 0.008], x: 0.137, tilt: 0.05 },
+      bunny: { y: 0.443, outer: [0.043, 0.096, 0.034], inner: [0.021, 0.068, 0.009], x: 0.108, tilt: 0.12 },
+      bear: { y: 0.436, outer: [0.052, 0.054, 0.038], inner: [0.026, 0.029, 0.009], x: 0.118, tilt: 0.02 },
+      cat: { y: 0.439, outer: [0.045, 0.072, 0.034], inner: [0.023, 0.043, 0.009], x: 0.11, tilt: 0.2 },
+      fox: { y: 0.443, outer: [0.043, 0.077, 0.034], inner: [0.021, 0.046, 0.009], x: 0.11, tilt: 0.16 },
+      puppy: { y: 0.362, outer: [0.045, 0.078, 0.038], inner: [0.022, 0.047, 0.009], x: 0.136, tilt: 0.62 },
+      raccoon: { y: 0.436, outer: [0.046, 0.05, 0.036], inner: [0.021, 0.025, 0.009], x: 0.118, tilt: 0.03 },
+      penguin: { y: 0.402, outer: [0.035, 0.046, 0.035], inner: [0.018, 0.026, 0.008], x: 0.148, tilt: 0.05 },
     }[def.species];
     [-1, 1].forEach((s) => {
       soft(fur, [s * ears.x, ears.y, 0.006], ears.outer, [0, 0, -s * ears.tilt]);
@@ -1219,31 +1235,31 @@
     });
 
     // Soft career bib and bow, then a tiny prop rather than a rigid full-size outfit.
-    soft(def.apron, [0, 0.125, 0.153], [0.092, 0.066, 0.02], [0, 0, 0], false);
+    soft(def.apron, [0, 0.12, 0.148], [0.084, 0.06, 0.02], [0, 0, 0], false);
     [-1, 1].forEach((s) => {
-      soft(trim, [s * 0.021, 0.218, 0.148], [0.033, 0.022, 0.019], [0, 0, s * 0.35], false);
+      soft(trim, [s * 0.019, 0.208, 0.142], [0.033, 0.022, 0.019], [0, 0, s * 0.35], false);
     });
-    soft(trim, [0, 0.218, 0.16], [0.014, 0.014, 0.013], [0, 0, 0], false);
-    addPart(g, GEO.small, trim, [0, 0.133, 0.174], [0.007, 0.007, 0.004], [0, 0, 0], { shadow: false });
+    soft(trim, [0, 0.208, 0.154], [0.014, 0.014, 0.013], [0, 0, 0], false);
+    addPart(g, GEO.small, trim, [0, 0.128, 0.168], [0.007, 0.007, 0.004], [0, 0, 0], { shadow: false });
 
     // Plush-sized versions of each tiny job accessory.
     if (def.hat === 'toque') {
-      soft(hatColor, [0, 0.438, 0.025], [0.095, 0.05, 0.086]);
-      soft(hatColor, [0, 0.452, 0.025], [0.061, 0.044, 0.061]);
-      soft(trim, [0, 0.413, 0.03], [0.1, 0.015, 0.09], [0, 0, 0], false);
+      soft(hatColor, [0, 0.458, 0.025], [0.095, 0.05, 0.086]);
+      soft(hatColor, [0, 0.472, 0.025], [0.061, 0.044, 0.061]);
+      soft(trim, [0, 0.433, 0.03], [0.1, 0.015, 0.09], [0, 0, 0], false);
     } else if (def.hat === 'baker') {
-      [-1, 0, 1].forEach((s) => soft(hatColor, [s * 0.039, 0.439 + (s === 0 ? 0.012 : 0), 0.022], [0.058, 0.05, 0.065]));
+      [-1, 0, 1].forEach((s) => soft(hatColor, [s * 0.039, 0.459 + (s === 0 ? 0.012 : 0), 0.022], [0.058, 0.05, 0.065]));
     } else if (def.hat === 'cap' || def.hat === 'visor') {
-      soft(hatColor, [0, 0.432, 0.019], [0.11, 0.04, 0.095]);
-      soft(hatColor, [0, 0.422, 0.071], [0.115, 0.015, 0.052], [0.08, 0, 0], false);
-      soft(trim, [0, 0.417, 0.021], [0.104, 0.01, 0.082], [0, 0, 0], false);
+      soft(hatColor, [0, 0.452, 0.019], [0.11, 0.04, 0.095]);
+      soft(hatColor, [0, 0.442, 0.071], [0.115, 0.015, 0.052], [0.08, 0, 0], false);
+      soft(trim, [0, 0.437, 0.021], [0.104, 0.01, 0.082], [0, 0, 0], false);
     } else if (def.hat === 'pillbox') {
-      soft(hatColor, [0, 0.437, 0.025], [0.098, 0.038, 0.086]);
-      soft('#f4b23c', [0, 0.418, 0.045], [0.09, 0.01, 0.012], [0, 0, 0], false);
+      soft(hatColor, [0, 0.457, 0.025], [0.098, 0.038, 0.086]);
+      soft('#f4b23c', [0, 0.438, 0.045], [0.09, 0.01, 0.012], [0, 0, 0], false);
     }
 
     const prop = new THREE.Group();
-    prop.position.set(0.13, 0.15, 0.11);
+    prop.position.set(0.125, 0.145, 0.105);
     prop.scale.setScalar(0.92);
     if (def.id === 'golden') prop.scale.setScalar(1.35);
     g.add(prop);
@@ -1251,14 +1267,14 @@
 
     if (def.id === 'golden') {
       // 가슴 교표 배지 — 멀리서도 곰 인형임을 알 수 있게
-      addPart(g, GEO.torus, '#c23a2b', [0, 0.20, 0.148], [0.042, 0.042, 0.042], [0, 0, 0], { shadow: false, mat: { roughness: 0.35, metalness: 0.5 } });
-      addPart(g, GEO.cyl, '#f4b23c', [0, 0.20, 0.152], [0.028, 0.005, 0.028], [Math.PI / 2, 0, 0], { shadow: false, mat: { roughness: 0.3, metalness: 0.7 } });
-      addPart(g, GEO.small, '#c23a2b', [0, 0.20, 0.158], [0.008, 0.008, 0.005], [0, 0, 0], { shadow: false, mat: { roughness: 0.5 } });
+      addPart(g, GEO.torus, '#c23a2b', [0, 0.195, 0.142], [0.042, 0.042, 0.042], [0, 0, 0], { shadow: false, mat: { roughness: 0.35, metalness: 0.5 } });
+      addPart(g, GEO.cyl, '#f4b23c', [0, 0.195, 0.146], [0.028, 0.005, 0.028], [Math.PI / 2, 0, 0], { shadow: false, mat: { roughness: 0.3, metalness: 0.7 } });
+      addPart(g, GEO.small, '#c23a2b', [0, 0.195, 0.152], [0.008, 0.008, 0.005], [0, 0, 0], { shadow: false, mat: { roughness: 0.5 } });
       // 금빛 후광 — 다른 인형과 확실히 구분되게 (반짝임은 loop에서 조절)
       const glowMat = new THREE.MeshBasicMaterial({ color: 0xffd76a, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false });
       const glow = new THREE.Mesh(GEO.sphere, glowMat);
-      glow.position.set(0, 0.22, 0);
-      glow.scale.setScalar(0.34);
+      glow.position.set(0, 0.225, 0);
+      glow.scale.setScalar(0.36);
       glow.renderOrder = 5;
       g.add(glow);
       goldenGlows.push(glow);
