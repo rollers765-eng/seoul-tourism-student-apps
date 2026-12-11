@@ -102,7 +102,7 @@ function togglePause(){
  if(mode!=='play'&&mode!=='pause')return;
  clearInput();lag=0;setMode(mode==='play'?'pause':'play');$('paused').hidden=mode!=='pause';$('touch').hidden=mode!=='play'||!useTouch;
  pauseButton.textContent=mode==='pause'?'계속하기':'일시정지';last=performance.now();
- if(mode==='pause')Sound.stopAll();else playEngine(!!race&&introRemaining<=0);
+ if(mode==='pause')Sound.stopAll();else playEngine(true);
 }
 function toMenu(){
  clearInput();Sound.stopAll();smoke?.reset();race=null;setMode('title');lag=0;introRemaining=0;planeState=M.create();cameraReady=false;lastPhase='air';
@@ -117,7 +117,7 @@ function begin(which){
  introRemaining=race?1.2:0;
  $('intro').hidden=true;$('race-result').hidden=true;$('hud').hidden=false;$('touch').hidden=!useTouch;
  $('flight-tools').hidden=!!race;$('race-hud').hidden=!race;pauseButton.disabled=resetButton.disabled=false;document.activeElement?.blur();
- playEngine(false);if(!race)Sound.clip('start',.4);
+ playEngine(true);if(!race)Sound.clip('start',.4);
  hudAt=0;updateHUD(performance.now());toast('서광 타워, 사랑합니다!',1400);
 }
 function launchResult(){
