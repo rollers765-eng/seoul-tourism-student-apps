@@ -26,12 +26,14 @@ const lesson = {
   },
 };
 lesson.version = 1;
-lesson.charts.hard = lesson.charts.easy;
+lesson.charts.normal = lesson.charts.easy;
 let page = "home",
   mode = "easy",
   song = songs[0],
   ctx,
   gain,
+  musicBus,
+  fxBus,
   source,
   origin,
   run,
@@ -76,7 +78,7 @@ function recordKey(s, d) {
   let hash = 0;
   for (const ch of JSON.stringify(s.charts[d]))
     hash = (Math.imul(31, hash) + ch.charCodeAt(0)) | 0;
-  return s.id + "." + d + "." + hash;
+  return "v2." + s.id + "." + d + "." + hash;
 }
 function best(s, d) {
   return +read(recordKey(s, d)) || 0;
@@ -87,7 +89,7 @@ function clearControls() {
   pressed.clear();
   for (const id of captured)
     if ($("board").hasPointerCapture(id)) $("board").releasePointerCapture(id);
-  for (const p of pads) p.classList.remove("lit");
+  for (const p of pads) p.classList.remove("beat-lit");
 }
 function silence() {
   active = false;
@@ -110,7 +112,7 @@ function show(id) {
   clearControls();
   $("preview").pause();
   $("message").hidden = true;
-  $("rotate").hidden = true;
+
   page = id;
   for (const el of sections) el.hidden = el.id !== id;
   $(id).scrollTop = 0;
@@ -122,6 +124,11 @@ async function unlock() {
     gain = ctx.createGain();
     gain.gain.value = +$("volume").value / 100;
     gain.connect(ctx.destination);
+    musicBus = ctx.createGain();
+    fxBus = ctx.createGain();
+    musicBus.connect(gain);
+    fxBus.connect(gain);
+    syncToggles();
     ctx.onstatechange = () => {
       if (active && ctx.state !== "running") pauseGame();
     };
@@ -142,7 +149,7 @@ function ping(at, freq = 870, vol = 0.17, scratch = false) {
   if (scratch) osc.frequency.exponentialRampToValueAtTime(125, at + 0.115);
   env.gain.setValueAtTime(vol, at);
   env.gain.exponentialRampToValueAtTime(0.0001, at + (scratch ? 0.16 : 0.095));
-  osc.connect(env).connect(gain);
+  osc.connect(env).connect(freq === 1000 ? gain : fxBus);
   effects.add(osc);
   osc.onended = () => effects.delete(osc);
   osc.start(at);
@@ -157,7 +164,20 @@ async function buffer(s) {
   if (!buffers.has(s)) {
     if (s.audio) buffers.set(s, await decode(s.audio));
     else {
-      const { rate, mix } = compose(s.id === "bell");
+      if (!document.body.dataset.offline && location.protocol !== "file:") {
+        try {
+          const response = await fetch(s.file);
+          if (!response.ok) throw Error("audio");
+          const track = await ctx.decodeAudioData(await response.arrayBuffer());
+          if (Math.abs(track.duration - s.seconds) > 0.7)
+            throw Error("duration");
+          buffers.set(s, track);
+          return track;
+        } catch {
+          warn("MP3를 읽지 못해 같은 악보를 직접 합성합니다.");
+        }
+      }
+      const { rate, mix } = compose(s.id);
       const buf = ctx.createBuffer(1, mix.length, rate);
       buf.getChannelData(0).set(mix);
       buffers.set(s, buf);
@@ -168,7 +188,7 @@ async function buffer(s) {
 function play(buf, at, offset, length) {
   source = ctx.createBufferSource();
   source.buffer = buf;
-  source.connect(gain);
+  source.connect(musicBus);
   source.start(at, offset, length);
 }
 function addSong(s) {
@@ -187,30 +207,94 @@ function refresh() {
   const s = selected();
   $("arrange").textContent = s.audio
     ? "추가한 곡"
-    : "검수용 연주곡 · 직접 합성한 음원";
-  $("cover").src = s.cover || (s.id === "gate" ? "growing.svg" : "sunset.svg");
+    : s.id === "bell"
+      ? "자체 대체 연주곡 · Suno 원본 미탑재"
+      : "직접 제작한 연주곡 · 화면 가사";
+  $("words").hidden = !s.lyrics?.length;
+  $("detail").textContent = [s.genre, s.theme].filter(Boolean).join(" · ");
+  renderCards();
+  $("cover").src =
+    s.cover ||
+    (s.id === "gate"
+      ? "growing.svg"
+      : s.id === "step"
+        ? "step.svg"
+        : "sunset.svg");
   $("cover").style.filter = s.id === "bell" ? "hue-rotate(56deg)" : "";
   $("print").textContent = s.cover ? "" : s.title;
-  $("info").textContent =
-    s.bpm +
-    " BPM · " +
-    (s.id === "gate" ? 61 : s.id === "bell" ? 18 : Math.round(s.seconds)) +
-    "초";
-  for (const d of ["easy", "hard"]) {
+  $("info").textContent = s.bpm + " BPM · " + Math.round(s.seconds) + "초";
+  for (const d of ["easy", "normal"]) {
     $(d).textContent =
-      (d === "easy" ? "쉬움" : "도전") + " · " + s.charts[d].length + "개";
+      (d === "easy" ? "쉬움" : "보통") + " · " + s.charts[d].length + "개";
     $(d).setAttribute("aria-pressed", d === mode);
   }
   $("record").textContent =
     "개인 최고　" + best(s, mode).toLocaleString() + " 점";
 }
+function renderCards() {
+  $("cards").replaceChildren(
+    ...songs.map((track, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = i + 1 + "　" + track.title;
+      b.setAttribute("aria-pressed", track === selected());
+      b.onclick = () => {
+        $("tracks").value = String(i);
+        $("tracks").onchange();
+      };
+      return b;
+    }),
+  );
+}
+$("words").onclick = () => {
+  const s = selected();
+  show("lyrics");
+  $("songTitle").textContent = s.title;
+  $("lines").replaceChildren();
+  for (const line of s.lyrics) {
+    if (line.section) {
+      const h = document.createElement("h3");
+      h.textContent = line.section;
+      $("lines").append(h);
+    }
+    const l = document.createElement("p");
+    l.textContent = line.t.toFixed(1) + "s　" + line.text;
+    $("lines").append(l);
+  }
+};
+const toggles = {
+  music: read("music") !== "0",
+  sfx: read("sfx") !== "0",
+  shake: read("shake") === "1",
+};
+function syncToggles() {
+  if (musicBus) {
+    musicBus.gain.value = +toggles.music;
+    fxBus.gain.value = +toggles.sfx;
+  }
+  for (const b of document.querySelectorAll("[data-option]")) {
+    const key = b.dataset.option;
+    b.textContent =
+      { music: "음악", sfx: "효과음", shake: "흔들림" }[key] +
+      (toggles[key] ? " 켬" : " 끔");
+    b.setAttribute("aria-pressed", toggles[key]);
+  }
+}
+for (const b of document.querySelectorAll("[data-option]"))
+  b.onclick = () => {
+    const key = b.dataset.option;
+    toggles[key] = !toggles[key];
+    save(key, toggles[key] ? "1" : "0");
+    syncToggles();
+  };
+syncToggles();
 populate();
 $("tracks").onchange = () => {
   token++;
   silence();
   refresh();
 };
-for (const d of ["easy", "hard"])
+for (const d of ["easy", "normal"])
   $(d).onclick = () => {
     mode = d;
     refresh();
@@ -232,11 +316,13 @@ for (const id of ["speed", "volume", "sync"]) {
 }
 $("choose").onclick = () => show("select");
 $("tools").onclick = () => show("editor");
-for (const el of document.querySelectorAll(".pick"))
+for (const el of document.querySelectorAll(".beat-pick"))
   el.onclick = () => show("select");
-for (const el of document.querySelectorAll(".back"))
+for (const el of document.querySelectorAll(".beat-back"))
   el.onclick = () => show("home");
 $("listen").onclick = async () => {
+  if (!toggles.music || !$("volume").valueAsNumber)
+    return warn("음악을 켜고 음량을 확인하세요.");
   const mine = ++token;
   if (source) {
     silence();
@@ -313,12 +399,28 @@ $("apply").onclick = () => {
 };
 const raw = () => ctx.currentTime - origin;
 const clock = () => Beat.time(raw(), +$("sync").value);
-const portrait = () => matchMedia("(orientation: portrait)").matches;
+const orientation = matchMedia("(orientation: portrait)");
+orientation.addEventListener?.("change", interrupt);
 const difficulty = () => (song === lesson ? "easy" : mode);
 const lengthSec = () => (song === lesson ? 9.25 : buffers.get(song).duration);
+const korean = { PERFECT: "완벽", GREAT: "좋아", GOOD: "아쉬워", MISS: "MISS" };
 function feedback(grade, n) {
   lastGrade = clock();
-  $("judge").textContent = grade;
+  $("judge").textContent = korean[grade];
+  if (
+    toggles.shake &&
+    grade === "MISS" &&
+    !matchMedia("(prefers-reduced-motion: reduce)").matches
+  )
+    $("board").animate?.(
+      [
+        { transform: "translateX(0)" },
+        { transform: "translateX(3px)" },
+        { transform: "translateX(-3px)" },
+        { transform: "translateX(0)" },
+      ],
+      135,
+    );
   $("judge").style.color =
     grade === "MISS" ? "#ff948d" : grade === "PERFECT" ? "#ffeb87" : "#74ffef";
   if (grade !== "MISS")
@@ -329,7 +431,7 @@ async function start(s, resuming = false) {
   song = s;
   $("paused").hidden = true;
   $("now").textContent =
-    s.title + " · " + (difficulty() === "easy" ? "쉬움" : "도전");
+    s.title + " · " + (difficulty() === "easy" ? "쉬움" : "보통");
   $("count").textContent = "♪";
   $("hint").textContent = "소리 준비 중";
   $("judge").textContent = "";
@@ -343,12 +445,7 @@ async function start(s, resuming = false) {
     $("elapsed").value = 0;
     $("lane").width = 1;
   }
-  if (portrait()) {
-    $("rotate").hidden = false;
-    $("paused").hidden = false;
-    $("resumeHelp").textContent = "가로 화면에서 계속하기를 눌러요.";
-    return;
-  }
+
   const mine = token;
   try {
     await unlock();
@@ -356,7 +453,7 @@ async function start(s, resuming = false) {
     const buf = await buffer(s);
     if (mine !== token) return;
     Beat.validate(s, buf.duration);
-    if (document.hidden || portrait() || ctx.state !== "running")
+    if (document.hidden || ctx.state !== "running")
       throw Error("화면과 오디오를 확인하세요.");
     const startAt = ctx.currentTime + (s === lesson ? 1.5 : 2.1);
     origin = startAt - frozen;
@@ -413,18 +510,18 @@ document.addEventListener("visibilitychange", () => {
 addEventListener("orientationchange", interrupt);
 addEventListener("resize", () => {
   if (page !== "stage") return;
-  if (portrait()) pauseGame();
-  $("rotate").hidden = !portrait();
+
   resizeCanvas();
 });
 function results() {
-  const { score, accuracy, counts, peak } = run.stats(),
+  const { score, accuracy, counts, peak, rank, bonus } = run.stats(),
     d = difficulty(),
     old = best(song, d);
   show("result");
   $("summary").textContent =
-    song.title + "　/　" + (d === "easy" ? "쉬움" : "도전");
-  $("points").textContent = score.toLocaleString() + " 점";
+    song.title + "　/　" + (d === "easy" ? "쉬움" : "보통");
+  $("points").textContent = rank + "　" + score.toLocaleString() + " 점";
+  $("holdBonus").textContent = "롱노트 보너스 +" + bonus + "점 포함";
   $("grades").replaceChildren(
     ...Object.entries({
       ...counts,
@@ -432,7 +529,7 @@ function results() {
       "최대 콤보": peak,
     }).map(([name, n]) => {
       const line = document.createElement("div");
-      line.textContent = name + "　" + n;
+      line.textContent = (korean[name] || name) + "　" + n;
       return line;
     }),
   );
@@ -443,7 +540,7 @@ function results() {
     Math.max(score, old).toLocaleString() +
     " 점" +
     (stored ? "" : " · 이번 창에서만 유지");
-  document.querySelector("#result .pick").textContent =
+  document.querySelector("#result .beat-pick").textContent =
     song === lesson ? "곡 선택으로" : "다른 곡";
 }
 const canvas = $("lane"),
@@ -460,7 +557,7 @@ function resizeCanvas() {
 }
 function paint(t) {
   g.clearRect(0, 0, w, h);
-  const travel = 1.65 / +$("speed").value,
+  const travel = 3.3 / +$("speed").value,
     rate = h / travel;
   const pulse = 1 - ((((((t - song.offset) * song.bpm) / 60) % 1) + 1) % 1);
   for (let l = 0; l < 6; l++) {
@@ -527,9 +624,12 @@ function frame() {
     wait = frozen - r;
   run.tick(t);
   if (r > lengthSec() + 0.42) return results();
-  const { score, combo } = run.stats();
-  $("lyric").textContent =
-    song.lyrics?.[Math.floor(((t - song.offset) * song.bpm) / 480)] || "";
+  const { score, combo, gauge } = run.stats();
+  $("meter").value = gauge;
+  $("energy").textContent = gauge + "%";
+  const idx = song.lyrics?.findIndex((line) => line.t > t);
+  const line = song.lyrics?.[idx === -1 ? song.lyrics.length - 1 : idx - 1];
+  $("lyric").textContent = line?.text || "";
   $("elapsed").value = Math.max(0, r / lengthSec());
   $("score").textContent = String(score).padStart(7, "0");
   $("combo").textContent = combo + " COMBO";
@@ -551,8 +651,10 @@ function frame() {
               ? "D와 K를 동시에"
               : "F를 누르며 판을 밀어요"
       : wait > 0
-        ? "왼쪽 판은 밀기 · 긴 막대는 꾹"
+        ? "왼쪽 판은 탭·밀기 · 긴 막대는 꾹"
         : "";
+  if (run.notes.some((n) => n.state === "held"))
+    $("hint").textContent = "꾹!　끝까지 누르세요";
   $("judge").style.opacity = Math.max(
     0,
     Math.min(1, (lastGrade + 0.42 - t) * 7),
@@ -563,14 +665,14 @@ function frame() {
 function input(id, l) {
   if (!active || pressed.has(l)) return;
   pressed.set(l, id);
-  pads[l].classList.add("lit");
+  pads[l].classList.add("beat-lit");
   if (l || typeof id === "string") run.press(l, clock());
 }
 function lift(id) {
   for (const [l, owner] of pressed)
     if (id === owner) {
       pressed.delete(l);
-      pads[l].classList.remove("lit");
+      pads[l].classList.remove("beat-lit");
       if (active && l) run.release(l, clock());
     }
 }
@@ -589,6 +691,8 @@ board.onpointerdown = (e) => {
     x: e.clientX,
     y: e.clientY,
     last: -Infinity,
+    started: clock(),
+    moved: false,
   });
   input(e.pointerId, l);
 };
@@ -599,6 +703,7 @@ board.onpointermove = (e) => {
     p?.lane === 0 &&
     Beat.stroke(p, e.clientX, e.clientY, clock())
   ) {
+    p.moved = true;
     run.press(0, clock());
     $("vinyl").firstElementChild.style.transform =
       "rotate(" + (e.clientY + e.clientX) * 2 + "deg)";
@@ -608,6 +713,18 @@ board.onpointerup =
   board.onpointercancel =
   board.onlostpointercapture =
     (e) => {
+      const p = pointers.get(e.pointerId);
+      // Tap is resolved on lift only if this gesture never crossed the drag threshold.
+      if (
+        active &&
+        e.type === "pointerup" &&
+        e.pointerType === "touch" &&
+        p?.lane === 0 &&
+        !p.moved &&
+        clock() - p.started <= 0.19
+      ) {
+        run.press(0, clock());
+      }
       if (pointers.delete(e.pointerId)) lift(e.pointerId);
     };
 addEventListener("keydown", (e) => {

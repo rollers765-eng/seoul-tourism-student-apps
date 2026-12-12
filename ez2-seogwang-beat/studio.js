@@ -1,5 +1,5 @@
 "use strict";
-let editing = { easy: [], hard: [] },
+let editing = { easy: [], normal: [] },
   audioData = "",
   imageData = "",
   editId = "",
@@ -32,7 +32,7 @@ function drawList(index = -1) {
   $("notes").selectedIndex = index;
   $("edit").disabled = $("remove").disabled = index < 0;
   report(
-    "쉬움 " + editing.easy.length + "개 · 도전 " + editing.hard.length + "개",
+    "쉬움 " + editing.easy.length + "개 · 보통 " + editing.normal.length + "개",
   );
 }
 function loadData(file, limit) {
@@ -226,6 +226,17 @@ async function build() {
     version: 1,
     id: editId,
     title: $("title").value.trim(),
+    genre: $("genre").value,
+    theme: $("theme").value,
+    lyrics: $("lyricEdit")
+      .value.split("\n")
+      .filter((x) => x.trim())
+      .map((line, i) => {
+        const [sec, section, ...words] = line.split("|").map((x) => x.trim());
+        if (!sec || !words.join("").trim())
+          throw Error(i + 1 + "번째 가사에 초 | 구간 | 가사를 입력하세요.");
+        return { t: Number(sec), section, text: words.join("|") };
+      }),
     bpm: $("bpm").valueAsNumber,
     offset: $("offset").valueAsNumber,
     charts: JSON.parse(JSON.stringify(editing)),
@@ -241,7 +252,7 @@ $("export").onclick = guarded(async () => {
   const { pack } = await build();
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
-    new Blob([JSON.stringify(pack)], { type: "application/json" }),
+    new Blob([JSON.stringify(Beat.pack(pack))], { type: "application/json" }),
   );
   a.download = pack.id + ".json";
   document.body.append(a);
@@ -261,10 +272,15 @@ $("packfile").onchange = guarded(async (e) => {
   if (!file) return;
   if (file.size > 34000000) throw Error("곡 팩이 너무 커요.");
   await unlock();
-  const pack = JSON.parse(await file.text());
+  const pack = Beat.unpack(JSON.parse(await file.text()));
   await check(pack);
   preview.pause();
   stopRecord();
+  $("lyricEdit").value = (pack.lyrics || [])
+    .map((x) => x.t + " | " + (x.section || "") + " | " + x.text)
+    .join("\n");
+  $("genre").value = pack.genre || "";
+  $("theme").value = pack.theme || "";
   editId = pack.id;
   editing = pack.charts;
   setMusic(pack.audio);
@@ -292,7 +308,7 @@ async function catalog() {
           throw Error();
         const response = await fetch(path);
         if (!response.ok) throw Error();
-        const pack = await response.json();
+        const pack = Beat.unpack(await response.json());
         const buf = await check(pack);
         if (songs.some((s) => s.id === pack.id)) throw Error();
         pack.seconds = buf.duration;
@@ -303,6 +319,7 @@ async function catalog() {
           ),
         );
         songs.push(pack);
+        renderCards();
       } catch {
         warn("추가 곡을 건너뛰었어요. 곡 팩을 확인하세요.");
       }
@@ -313,3 +330,10 @@ async function catalog() {
   }
 }
 $("choose").addEventListener("click", catalog);
+
+$("lineStamp").onclick = () => {
+  const el = $("lyricEdit");
+  el.value += (el.value ? "\n" : "") + preview.currentTime.toFixed(3) + " | | ";
+  el.focus();
+  el.setSelectionRange(el.value.length, el.value.length);
+};

@@ -38,7 +38,15 @@ def test_device(b,name,width,height,path):
   if os.environ.get('SNAPS'):p.screenshot(path=os.environ['SNAPS']+'/'+name+str(width)+tag+'.png')
  snap('home')
  p.tap('#choose')
- p.tap('#hard')
+ p.tap('#words')
+ p.wait_for_selector('#lines h3')
+ p.tap('#lyrics .beat-pick')
+ p.tap('#normal')
+ assert p.input_value('#speed')=='2'
+ p.tap('#select [data-option=shake]')
+ p.tap('#select [data-option=sfx]')
+ p.tap('#select [data-option=music]')
+ p.tap('#select [data-option=music]')
  p.fill('#speed','1.25')
  p.fill('#volume','65')
  p.tap('#cal')
@@ -56,8 +64,11 @@ def test_device(b,name,width,height,path):
  snap('select')
  p.tap('#start')
  if width==390:
-  p.wait_for_selector('#rotate')
+  p.wait_for_function('active')
+  assert p.evaluate("document.getElementById('keys').getBoundingClientRect().bottom<=innerHeight+1 && document.getElementById('lane').clientHeight>200")
+  snap('portrait')
   p.set_viewport_size({'width':844,'height':390})
+  p.wait_for_selector('#paused')
   p.tap('#resume')
  p.wait_for_function('active && raw()<0')
  p.wait_for_function('clock()>.08')
@@ -77,8 +88,8 @@ def test_device(b,name,width,height,path):
  p.wait_for_function('active && raw()<0')
  assert p.evaluate('!run.stats().score && !frozen')
  p.evaluate("window.dispatchEvent(new Event('blur'))")
- p.tap('#paused .pick')
- p.tap('#select .back')
+ p.tap('#paused .beat-pick')
+ p.tap('#select .beat-back')
  p.tap('#learn')
  p.wait_for_function('active')
  # Follow the audio clock, without changing the clock, chart, or score.
@@ -108,8 +119,8 @@ def test_device(b,name,width,height,path):
  p.tap('#retry')
  p.wait_for_function('active && raw()<0')
  p.tap('#pause')
- p.tap('#paused .pick')
- p.tap('#select .back')
+ p.tap('#paused .beat-pick')
+ p.tap('#select .beat-back')
  p.tap('#tools')
  # A synthetic four-second sample for the registration round trip.
  wav=path/'sample.wav'
@@ -124,6 +135,7 @@ def test_device(b,name,width,height,path):
  p.wait_for_selector('#thumb')
  p.fill('#title','테스트 리듬')
  p.fill('#offset','0.5')
+ p.fill('#lyricEdit','0.2 | 도입 | 하나 둘')
  p.tap('#rec')
  p.wait_for_function('recording && preview.currentTime>0.3')
  p.keyboard.press('s')
@@ -134,7 +146,7 @@ def test_device(b,name,width,height,path):
  p.fill('#time','0.5')
  p.select_option('#type','hold')
  p.tap('#edit')
- p.select_option('#mode','hard')
+ p.select_option('#mode','normal')
  p.tap('#draft')
  log("file import, playback, recording and draft OK")
  p.tap('#verify')
@@ -143,7 +155,7 @@ def test_device(b,name,width,height,path):
  file=path/'roundtrip.json'
  item.value.save_as(file)
  data=json.loads(file.read_text())
- assert data['charts']['easy'][0]['type']=='hold' and len(data['charts']['hard'])==7
+ assert data['lyrics'][0]['t']==.2 and data['charts']['easy'][0]=={'t':.5,'hold':.5,'lane':0} and len(data['charts']['normal'])==7
  p.fill('#title','수정')
  p.set_input_files('#packfile',file)
  p.wait_for_function("document.querySelector('#title').value==='테스트 리듬'")
@@ -159,6 +171,9 @@ def test_device(b,name,width,height,path):
  p.wait_for_selector('#result')
  log('local song',p.inner_text('#points'),errors)
  assert p.evaluate('run.stats().score>0')
+ p.reload()
+ p.wait_for_selector('#choose')
+ assert p.evaluate('toggles.shake && !toggles.sfx && $("speed").value==="1.25" && $("sync").value==="25"')
  assert not errors,errors
  p.close()
  log('PASS')

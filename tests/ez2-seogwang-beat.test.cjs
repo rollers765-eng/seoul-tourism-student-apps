@@ -10,6 +10,7 @@ const songs = vm.runInNewContext(
     path.join(__dirname, "../ez2-seogwang-beat/songs.js"),
     "utf8",
   ) + ";songs",
+  { Beat },
 );
 const tap = { time: 1, lane: 1, type: "tap" },
   hold = { ...tap, type: "hold", duration: 1 },
@@ -20,18 +21,18 @@ const pack = {
   title: "sample",
   bpm: 120,
   offset: 0,
-  charts: { easy: [tap], hard: [hold, scratch] },
+  charts: { easy: [tap], normal: [hold, scratch] },
 };
 test("Audio offset and judgement boundaries", () => {
   assert.equal(Beat.time(1.1, 100), 1);
   for (const [dt, grade] of [
     [0, "PERFECT"],
-    [-0.055, "PERFECT"],
+    [-0.045, "PERFECT"],
     [0.08, "GREAT"],
-    [-0.105, "GREAT"],
+    [-0.09, "GREAT"],
     [0.125, "GOOD"],
-    [0.16, "GOOD"],
-    [0.161, "MISS"],
+    [0.135, "GOOD"],
+    [0.136, "MISS"],
   ]) {
     const r = Beat.create([tap]);
     r.press(1, 1 + dt);
@@ -50,7 +51,7 @@ test("Input resolves overdue notes even between render frames", () => {
     GOOD: 0,
     MISS: 1,
   });
-  assert.equal(r.stats().score, 500000);
+  assert.equal(r.stats().score, 100);
 });
 test("Held key, scratch motion and simultaneous tap are independent", () => {
   const p = { x: 0, y: 0, last: -Infinity };
@@ -74,7 +75,10 @@ test("Early release and pause with or without re-grip", () => {
       if (action === "pause") r.press(1, 1.4);
     }
     r.tick(3);
-    assert.equal(r.stats().score, action === "pause" ? 1000000 : 0);
+    assert.equal(
+      r.stats().score,
+      action === "pause" ? 140 : action === "early" ? 20 : 10,
+    );
   }
 });
 test("Reject invalid times, overlap, absent charts and mismatched lanes", () => {
@@ -96,7 +100,7 @@ test("Reject invalid times, overlap, absent charts and mismatched lanes", () => 
     [{ ...tap, type: "other" }],
   ]) {
     assert.throws(() =>
-      Beat.validate({ ...pack, charts: { easy: notes, hard: [tap] } }, 3),
+      Beat.validate({ ...pack, charts: { easy: notes, normal: [tap] } }, 3),
     );
   }
   for (const key of [
@@ -123,9 +127,9 @@ test("Reject invalid times, overlap, absent charts and mismatched lanes", () => 
     }),
   );
 });
-test("Both scores render real, bounded PCM and all charts can reach 100%", () => {
+test("All scores render real, bounded PCM and all charts can reach 100%", () => {
   for (const s of songs) {
-    const { rate, mix } = compose(s.id === "bell");
+    const { rate, mix } = compose(s.id);
     const duration = mix.length / rate;
     Beat.validate(s, duration);
     assert.ok(mix.every((x) => Number.isFinite(x) && Math.abs(x) < 1));
@@ -144,7 +148,48 @@ test("Both scores render real, bounded PCM and all charts can reach 100%", () =>
         (press ? r.press : r.release)(lane, time);
       r.tick(duration + 1);
       assert.equal(r.stats().peak, notes.length);
-      assert.equal(r.stats().score, 1000000);
+      assert.equal(
+        r.stats().score,
+        100 * notes.length +
+          notes.reduce(
+            (a, n) => a + 10 * Math.floor((n.duration || 0) / 0.25),
+            0,
+          ),
+      );
     }
   }
+});
+
+test("Wire format, lyrics, judgement weights, hold ticks, floor and recovery", () => {
+  const data = Beat.pack({ ...pack, lyrics: [{ t: 0.1, text: "첫 줄" }] });
+  assert.deepEqual(data.charts.normal, [
+    { t: 1, lane: 0, hold: 1 },
+    { t: 1, lane: 5 },
+  ]);
+  assert.deepEqual(Beat.unpack(data).charts, pack.charts);
+  assert.throws(() =>
+    Beat.unpack({
+      ...data,
+      charts: { ...data.charts, easy: [{ lane: 5, t: 1, hold: 0.5 }] },
+    }),
+  );
+  assert.throws(() =>
+    Beat.validate({ ...pack, lyrics: [{ t: 5, text: "bad" }] }, 3),
+  );
+  const r = Beat.create([hold]);
+  r.press(1, 1);
+  r.tick(1.52);
+  r.tick(1.52);
+  assert.equal(r.stats().bonus, 20);
+  assert.equal(r.stats().gauge, 42);
+  r.release(1, 1.52);
+  assert.equal(r.stats().counts.MISS, 1);
+  const s = Beat.create(
+    Array.from({ length: 10 }, (_, i) => ({ ...tap, time: i })),
+  );
+  s.tick(8.5);
+  assert.equal(s.stats().gauge, 0);
+  s.press(1, 9.07);
+  assert.equal(s.stats().score, 70);
+  assert.equal(s.stats().gauge, 3);
 });

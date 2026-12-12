@@ -1,6 +1,55 @@
 "use strict";
 // Song time is always in seconds. Beat zero affects only the grid and draft.
 const Beat = (() => {
+  // V2 public lanes 0..4 are keys, 5 is the disc. V1 screen order is private.
+  function mapCharts(charts, fn) {
+    return Object.fromEntries(
+      ["easy", "normal"].map((mode) => {
+        if (!Array.isArray(charts?.[mode]) || charts[mode].length > 5000)
+          throw Error("두 난이도의 채보를 확인하세요.");
+        return [mode, charts[mode].map(fn)];
+      }),
+    );
+  }
+  function unpack(data) {
+    if (data?.version === 1)
+      return {
+        ...data,
+        charts: {
+          easy: data.charts?.easy,
+          normal: data.charts?.normal ?? data.charts?.hard,
+        },
+      };
+    if (data?.version !== 2) throw Error("지원하지 않는 곡 팩입니다.");
+    const charts = mapCharts(data.charts, (n) => {
+      if (
+        !Number.isInteger(n?.lane) ||
+        n.lane < 0 ||
+        n.lane > 5 ||
+        ("hold" in n &&
+          (!Number.isFinite(n.hold) || n.hold < 0.2 || n.lane === 5))
+      )
+        throw Error("레인 또는 롱 길이를 확인하세요.");
+      return {
+        time: n.t,
+        lane: (n.lane + 1) % 6,
+        type: n.lane === 5 ? "scratch" : n.hold ? "hold" : "tap",
+        ...(n.hold ? { duration: n.hold } : {}),
+      };
+    });
+    return { ...data, version: 1, charts };
+  }
+  function pack(data) {
+    return {
+      ...data,
+      version: 2,
+      charts: mapCharts(data.charts, (n) => ({
+        t: n.time,
+        lane: (n.lane + 5) % 6,
+        ...(n.duration ? { hold: n.duration } : {}),
+      })),
+    };
+  }
   function validate(pack, duration) {
     const fail = (message) => {
       throw Error(message);
@@ -26,9 +75,26 @@ const Beat = (() => {
       pack.offset >= duration
     )
       fail("길이 1~420초, BPM 40~300, 첫 박은 곡 안의 초 단위로 입력하세요.");
-    for (const mode of ["easy", "hard"]) {
+    if (pack.lyrics !== undefined) {
+      if (
+        !Array.isArray(pack.lyrics) ||
+        pack.lyrics.length > 2000 ||
+        pack.lyrics.some(
+          (line, i) =>
+            !Number.isFinite(line?.t) ||
+            line.t < 0 ||
+            line.t >= duration ||
+            (i > 0 && line.t <= pack.lyrics[i - 1].t) ||
+            typeof line.text !== "string" ||
+            line.text.length > 180 ||
+            (line.section !== undefined && typeof line.section !== "string"),
+        )
+      )
+        fail("가사의 시각 순서와 내용을 확인하세요.");
+    }
+    for (const mode of ["easy", "normal"]) {
       const notes = pack.charts?.[mode],
-        label = mode === "easy" ? "쉬움" : "도전";
+        label = mode === "easy" ? "쉬움" : "보통";
       if (!Array.isArray(notes) || !notes.length || notes.length > 5000)
         fail(label + " 채보에 1~5000개 노트가 필요해요.");
       const last = Array(6).fill(-1);
@@ -80,6 +146,17 @@ const Beat = (() => {
     const notes = chart.map((n) => ({ ...n, state: "new" }));
     const counts = { PERFECT: 0, GREAT: 0, GOOD: 0, MISS: 0 };
     const down = new Set();
+    let gauge = 40,
+      bonus = 0;
+    function award(n, t) {
+      const ticks = Math.floor(
+        Math.min(n.duration, Math.max(0, t - n.time)) / 0.25 + 1e-6,
+      );
+      const earned = Math.max(0, ticks - n.ticks);
+      bonus += earned * 10;
+      gauge = Math.min(100, gauge + earned);
+      n.ticks += earned;
+    }
     let combo = 0,
       peak = 0,
       points = 0,
@@ -87,7 +164,8 @@ const Beat = (() => {
     function finish(n, grade) {
       n.state = "done";
       counts[grade]++;
-      points += { PERFECT: 100, GREAT: 75, GOOD: 40, MISS: 0 }[grade];
+      gauge = Math.max(0, Math.min(100, gauge + (grade === "MISS" ? -6 : 3)));
+      points += { PERFECT: 100, GREAT: 70, GOOD: 40, MISS: 0 }[grade];
       combo = grade === "MISS" ? 0 : combo + 1;
       peak = Math.max(peak, combo);
       feedback(grade, n);
@@ -95,8 +173,9 @@ const Beat = (() => {
     function tick(t) {
       for (let i = first; i < notes.length && notes[i].time <= t; i++) {
         const n = notes[i];
-        if (n.state === "new" && t > n.time + 0.16) finish(n, "MISS");
+        if (n.state === "new" && t > n.time + 0.135001) finish(n, "MISS");
         if (n.state === "held") {
+          if (down.has(n.lane)) award(n, t);
           if (!down.has(n.lane) && t > n.grace) finish(n, "MISS");
           else if (t >= n.time + n.duration && down.has(n.lane))
             finish(n, n.grade);
@@ -112,7 +191,7 @@ const Beat = (() => {
         delta = Infinity;
       for (
         let i = first;
-        i < notes.length && notes[i].time <= t + 0.160001;
+        i < notes.length && notes[i].time <= t + 0.135001;
         i++
       ) {
         const n = notes[i],
@@ -122,16 +201,16 @@ const Beat = (() => {
           tick(t);
           return;
         }
-        if (n.state === "new" && d <= 0.160001 && d < delta) {
+        if (n.state === "new" && d <= 0.135001 && d < delta) {
           hit = n;
           delta = d;
         }
       }
       if (!hit) return;
       const grade =
-        delta <= 0.055001 ? "PERFECT" : delta <= 0.105001 ? "GREAT" : "GOOD";
+        delta <= 0.045001 ? "PERFECT" : delta <= 0.090001 ? "GREAT" : "GOOD";
       if (hit.type === "hold")
-        Object.assign(hit, { state: "held", grade, grace: -1 });
+        Object.assign(hit, { state: "held", grade, grace: -1, ticks: 0 });
       else finish(hit, grade);
     }
     function release(lane, t) {
@@ -159,7 +238,17 @@ const Beat = (() => {
         counts,
         combo,
         peak,
-        score: Math.round((10000 * points) / notes.length),
+        score: points + bonus,
+        gauge,
+        bonus,
+        rank:
+          points / notes.length >= 95
+            ? "S"
+            : points / notes.length >= 85
+              ? "A"
+              : points / notes.length >= 70
+                ? "B"
+                : "C",
         accuracy: points / notes.length,
       }),
     };
@@ -171,6 +260,8 @@ const Beat = (() => {
   }
   return {
     create,
+    pack,
+    unpack,
     validate,
     media,
     stroke,
