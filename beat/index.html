@@ -1,0 +1,2025 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>서광 비트 — 서울관광고 리듬게임</title>
+<meta name="description" content="혼자서도, 친구와 함께 지금 플레이! 서울관광고 서광오락실 리듬게임 서광 비트">
+<style>
+/* ===== 서광 비트 (Seogwang Beat) 1단계 =====
+   구조·레이아웃은 학생 리듬게임 레퍼런스를 따르되 곡·가사·그림·이름은 전부 오리지널.
+   아이패드 드래그 글자 선택 방지 규칙 적용: user-select none, touch-action none,
+   selectstart/contextmenu 차단, pointerdown preventDefault + setPointerCapture 패턴. */
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#0b0620}
+body{font-family:system-ui,-apple-system,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#fff}
+button{font-family:inherit;touch-action:none;cursor:pointer}
+.beat-app{position:fixed;inset:0;overflow:hidden;background:#0b0620}
+.beat-screen{position:absolute;inset:0;display:none}
+.beat-screen.beat-on{display:block}
+.beat-kbd{display:inline-block;min-width:1.7em;padding:.12em .35em;border-radius:.45em;background:#241a4d;border:1px solid #6b5bb5;border-bottom-width:3px;font:800 .82em/1.5 ui-monospace,monospace;color:#e9e2ff;text-align:center;vertical-align:middle}
+
+/* ---------- 마퀴 티커 ---------- */
+.beat-ticker{position:absolute;left:0;right:0;height:34px;overflow:hidden;background:linear-gradient(180deg,#ffe14d,#ffc61a);color:#231400;font-weight:900;font-size:15px;letter-spacing:.04em;display:flex;align-items:center;z-index:30;box-shadow:0 2px 10px #0008}
+.beat-ticker-top{top:0;border-bottom:3px solid #231400}
+.beat-ticker-bottom{bottom:0;border-top:3px solid #231400}
+.beat-ticker-track{display:flex;white-space:nowrap;animation:beat-marquee 28s linear infinite;will-change:transform}
+.beat-ticker-track span{padding-right:.5em}
+@keyframes beat-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ---------- 메인 화면 ---------- */
+#beat-main{background:radial-gradient(120% 90% at 78% 8%,#4b1d8f 0%,#1c0b45 46%,#0b0620 100%)}
+.beat-main-bg{position:absolute;inset:0;background:url(art/main-visual.webp) center 22%/cover no-repeat;opacity:.92}
+.beat-main-shade{position:absolute;inset:0;background:linear-gradient(100deg,#0b0620e6 0%,#0b062099 42%,#0b062033 68%,#0b062066 100%),linear-gradient(0deg,#0b0620cc,transparent 34%)}
+.beat-main-vinyl{position:absolute;right:6%;top:9%;width:min(34vmin,340px);aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(circle,#17102e 0 3px,#241a4d 3px 6px);border:3px solid #39d5f088;box-shadow:0 0 60px #7b2ff766,inset 0 0 40px #000;opacity:.85;animation:beat-spin 14s linear infinite}
+.beat-main-vinyl::after{content:"";position:absolute;inset:37%;border-radius:50%;background:radial-gradient(circle at 38% 35%,#ffd94d,#ff8a3d 70%);box-shadow:inset 0 0 0 6px #0b0620}
+@keyframes beat-spin{to{transform:rotate(360deg)}}
+.beat-main-inner{position:relative;z-index:5;height:100%;display:flex;flex-direction:column;justify-content:center;padding:52px clamp(18px,5vw,72px) 120px;max-width:1180px}
+.beat-badge{align-self:flex-start;display:inline-flex;align-items:center;gap:.45em;padding:.42em 1em;border-radius:999px;background:linear-gradient(90deg,#19c2e6,#2f7bff);font-weight:900;font-size:clamp(12px,1.6vw,16px);box-shadow:0 4px 16px #19c2e655;transform:rotate(-1.5deg)}
+.beat-title{margin:.08em 0 0;line-height:.98;font-weight:1000;letter-spacing:-.03em;transform:rotate(-2deg);transform-origin:left center}
+.beat-title .beat-t1{display:block;font-size:clamp(64px,13vw,168px);background:linear-gradient(180deg,#fff 18%,#ffd3ec 52%,#ff7ac0 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #7b2ff7) drop-shadow(0 6px 0 #3b1470) drop-shadow(0 10px 14px #000a)}
+.beat-title .beat-t2{display:block;font-size:clamp(64px,13vw,168px);background:linear-gradient(180deg,#fff6c9 8%,#ffd94d 45%,#ff8a3d 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #c2438f) drop-shadow(0 6px 0 #5e1a63) drop-shadow(0 10px 14px #000a)}
+.beat-subtitle{margin:.55em 0 0;font-size:clamp(15px,2.4vw,24px);font-weight:800;text-shadow:0 2px 8px #000}
+.beat-subtitle b{color:#ffd94d}
+.beat-main-btns{display:flex;flex-wrap:wrap;gap:14px;margin-top:clamp(16px,3.4vh,34px)}
+.beat-btn{border:0;border-radius:999px;padding:.72em 1.7em;font-size:clamp(17px,2.4vw,24px);font-weight:1000;letter-spacing:-.01em;color:#fff;box-shadow:0 6px 0 #00000055,0 12px 24px #0007;transition:transform .08s,filter .15s;position:relative}
+.beat-btn:active{transform:translateY(4px);box-shadow:0 2px 0 #00000055}
+.beat-btn-solo{background:linear-gradient(180deg,#ff7ac0,#f43f8e)}
+.beat-btn-solo:hover{filter:brightness(1.1)}
+.beat-btn-vs{background:linear-gradient(180deg,#3fd9f2,#1593d6)}
+.beat-btn-vs:disabled{filter:saturate(.35) brightness(.75);cursor:not-allowed}
+.beat-btn-vs .beat-soon{position:absolute;top:-11px;right:10px;background:#ffd94d;color:#4a2c00;font-size:12px;font-weight:1000;padding:.18em .7em;border-radius:999px;box-shadow:0 3px 8px #0008;transform:rotate(3deg)}
+.beat-btn-rank{background:#1c0b45;border:3px solid #ffd94d;color:#ffd94d}
+.beat-btn-rank:hover{background:#2a1260}
+.beat-controls-hint{margin-top:16px;font-size:clamp(12px,1.6vw,15px);color:#cfc4ff;font-weight:700;text-shadow:0 1px 6px #000}
+.beat-cover-strip{position:absolute;left:0;right:0;bottom:46px;z-index:6;display:flex;gap:12px;padding:0 clamp(18px,5vw,72px);overflow-x:auto;scrollbar-width:none}
+.beat-cover-strip::-webkit-scrollbar{display:none}
+.beat-strip-card{flex:0 0 auto;width:clamp(74px,11vw,118px);border:2px solid #ffffff33;border-radius:14px;overflow:hidden;background:#1c0b45;padding:0;text-align:center;box-shadow:0 8px 20px #0009;transition:transform .15s,border-color .15s}
+.beat-strip-card:hover{transform:translateY(-4px) rotate(-1deg);border-color:#ffd94d}
+.beat-strip-card .beat-cover-art{aspect-ratio:1;display:grid;place-items:center;font-size:30px;font-weight:1000;color:#fff;text-shadow:0 2px 8px #0009;background-size:cover;background-position:center}
+.beat-strip-card small{display:block;padding:5px 4px 7px;font-size:11px;font-weight:900;color:#ffe9a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.beat-full-btn{position:absolute;right:16px;bottom:118px;z-index:7;border:1px solid #ffffff44;background:#140a33cc;color:#e9e2ff;border-radius:999px;padding:.5em 1.1em;font-weight:800;font-size:13px}
+
+/* ---------- 곡 선택 화면 ---------- */
+#beat-select{background:
+  radial-gradient(60% 42% at 18% 0%,#39d5f033,transparent 70%),
+  radial-gradient(60% 42% at 82% 0%,#ff5da233,transparent 70%),
+  linear-gradient(180deg,#160a38 0%,#0d0526 55%,#1d0a3d 100%)}
+.beat-stage-deco{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.beat-stage-deco::before{content:"";position:absolute;left:0;right:0;top:0;height:74px;background:
+  repeating-linear-gradient(90deg,transparent 0 46px,#3a2a6b 46px 50px),
+  repeating-linear-gradient(0deg,transparent 0 22px,#3a2a6b88 22px 25px);
+  border-bottom:3px solid #4a3790;opacity:.8}
+.beat-bunting{position:absolute;top:74px;left:0;right:0;height:34px;background:
+  conic-gradient(from 135deg at 50% 0,#ff5da2 0 25%,transparent 0) 0 0/56px 34px repeat-x,
+  conic-gradient(from 135deg at 50% 0,#39d5f0 0 25%,transparent 0) 28px 0/56px 34px repeat-x;
+  opacity:.75}
+.beat-select-head{position:absolute;top:0;left:0;right:0;z-index:8;display:flex;align-items:flex-start;justify-content:space-between;padding:14px 18px;pointer-events:none}
+.beat-select-head>*{pointer-events:auto}
+.beat-back-btn{width:46px;height:46px;border-radius:14px;border:1px solid #ffffff33;background:#140a33cc;color:#fff;font-size:20px;font-weight:900}
+.beat-select-title{font-size:clamp(26px,4vw,42px);font-weight:1000;letter-spacing:-.03em;text-shadow:0 3px 0 #3b1470,0 6px 14px #000a;margin-left:8px}
+.beat-nick-pill{display:inline-flex;align-items:center;gap:.5em;background:#140a33cc;border:1px solid #6b5bb5;border-radius:999px;padding:.45em 1em;font-weight:800;font-size:14px}
+.beat-nick-pill b{color:#ffd94d}
+.beat-select-body{position:relative;z-index:5;height:100%;display:grid;grid-template-columns:minmax(300px,1.05fr) minmax(360px,1fr);gap:clamp(10px,2.5vw,34px);padding:104px clamp(14px,3vw,44px) 30px;align-items:center}
+.beat-carousel-wrap{position:relative;height:min(62vh,560px);min-height:340px}
+.beat-carousel{position:absolute;inset:0;touch-action:none}
+.beat-cover-card{position:absolute;left:50%;top:46%;width:min(46%,300px);aspect-ratio:1;border-radius:20px;overflow:hidden;border:3px solid #ffffff2e;box-shadow:0 24px 50px #000c;transform:translate(-50%,-50%);transition:transform .38s cubic-bezier(.2,.8,.25,1),opacity .38s,filter .38s;background:#1c0b45;padding:0}
+.beat-cover-card .beat-cover-art{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:14px;font-weight:1000;font-size:clamp(19px,2.6vw,28px);line-height:1.25;color:#fff;text-shadow:0 3px 12px #000c;background-size:cover;background-position:center}
+.beat-cover-card .beat-cover-art small{display:block;font-size:.52em;font-weight:900;color:#ffe9a8;margin-top:.4em;letter-spacing:.06em}
+.beat-carousel-btn{position:absolute;bottom:6px;width:52px;height:52px;border-radius:50%;border:2px solid #6b5bb5;background:#1c0b45e6;color:#fff;font-size:24px;font-weight:1000;z-index:9;box-shadow:0 8px 20px #0009}
+.beat-carousel-btn:active{transform:scale(.93)}
+#beat-car-prev{left:calc(50% - 118px)}
+#beat-car-next{right:calc(50% - 118px)}
+.beat-car-count{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);font-weight:1000;font-size:17px;color:#cfc4ff}
+.beat-car-count b{color:#ffd94d;font-size:1.25em}
+.beat-info-panel{background:linear-gradient(180deg,#1d1148f2,#120830f5);border:1px solid #4a3790;border-radius:22px;padding:clamp(16px,2.6vh,28px) clamp(16px,2.4vw,30px);box-shadow:0 24px 60px #000b;max-height:100%;overflow-y:auto;touch-action:pan-y;scrollbar-width:thin}
+.beat-song-meta{font:900 clamp(11px,1.4vw,13px)/1.4 ui-monospace,monospace;letter-spacing:.14em;color:#ffd94d}
+.beat-song-title{margin:.12em 0 .1em;font-size:clamp(30px,4.4vw,52px);font-weight:1000;letter-spacing:-.03em;line-height:1.08}
+.beat-song-intro{margin:0 0 16px;color:#cfc4ff;font-weight:700;font-size:clamp(13px,1.7vw,16px)}
+.beat-diff-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.beat-diff-card{border:2px solid #3a2a6b;background:#170d3d;border-radius:16px;padding:13px 8px 11px;color:#fff;text-align:center;transition:border-color .15s,background .15s,transform .1s}
+.beat-diff-card:active{transform:scale(.97)}
+.beat-diff-card.beat-sel{border-color:#ffd94d;background:#2a1a5e;box-shadow:0 0 0 2px #ffd94d55,0 10px 24px #0008}
+.beat-diff-card .beat-diff-name{font-size:clamp(17px,2.2vw,23px);font-weight:1000}
+.beat-diff-card .beat-diff-sub{font-size:12px;color:#b7a8ef;font-weight:800;margin-top:2px}
+.beat-diff-card .beat-diff-best{font-size:12px;color:#ffd94d;font-weight:900;margin-top:5px;min-height:1.2em}
+.beat-set-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:12px}
+.beat-set-box{background:#170d3d;border:1px solid #3a2a6b;border-radius:14px;padding:9px 10px;text-align:center}
+.beat-set-box label{display:block;font-size:12px;font-weight:900;color:#b7a8ef;margin-bottom:6px}
+.beat-stepper{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.beat-stepper button{width:38px;height:38px;border-radius:11px;border:1px solid #6b5bb5;background:#241a4d;color:#fff;font-size:19px;font-weight:1000}
+.beat-stepper button:active{background:#3b2a7d}
+.beat-stepper output{font-weight:1000;font-size:17px;min-width:3.2em}
+.beat-sfx-toggle{width:100%;height:38px;border-radius:11px;border:0;background:linear-gradient(180deg,#3fd9f2,#1593d6);color:#04263b;font-weight:1000;font-size:15px}
+.beat-sfx-toggle.beat-off{background:#3a2a6b;color:#b7a8ef}
+.beat-set-help{font-size:12px;line-height:1.65;color:#9d8fd6;font-weight:700;margin:12px 2px 0}
+.beat-demo-note{font-size:12px;color:#ffd94d;font-weight:800;margin:8px 2px 0}
+.beat-start-row{display:flex;gap:12px;margin-top:16px;align-items:stretch}
+.beat-start-btn{flex:1;border:0;border-radius:999px;padding:.62em 1em;background:linear-gradient(180deg,#ff7ac0,#f43f8e);color:#fff;font-size:clamp(20px,2.8vw,28px);font-weight:1000;box-shadow:0 6px 0 #8f1c52,0 14px 28px #0009}
+.beat-start-btn:active{transform:translateY(4px);box-shadow:0 2px 0 #8f1c52}
+.beat-rank-btn{border:3px solid #ffd94d;background:#1c0b45;color:#ffd94d;border-radius:999px;padding:.62em 1.3em;font-size:clamp(15px,2vw,19px);font-weight:1000}
+.beat-lyrics-box{margin-top:16px;border-top:1px solid #3a2a6b;padding-top:10px}
+.beat-lyrics-toggle{background:none;border:0;color:#39d5f0;font-weight:1000;font-size:15px;padding:6px 2px}
+.beat-lyrics-body{display:none;padding:6px 4px 4px;line-height:1.75;font-size:15px;font-weight:600;color:#e9e2ff}
+.beat-lyrics-body.beat-open{display:block}
+.beat-lyrics-body h4{margin:14px 0 4px;font-size:13px;color:#ff7ac0;letter-spacing:.08em}
+.beat-lyrics-body p{margin:0}
+
+/* ---------- 플레이 화면 ---------- */
+#beat-play{background:#0b0620}
+.beat-play-bg{position:absolute;inset:0;background-size:cover;background-position:center;filter:blur(6px) brightness(.42) saturate(1.15);transform:scale(1.08)}
+.beat-play-shade{position:absolute;inset:0;background:radial-gradient(90% 80% at 50% 30%,transparent,#0b0620b8 90%)}
+.beat-play-top{position:relative;z-index:6;text-align:center;padding:10px 64px 2px;min-height:96px}
+.beat-lyric-section{font-size:13px;font-weight:1000;color:#ff7ac0;letter-spacing:.14em}
+.beat-lyric-now{font-size:clamp(24px,4.6vw,46px);font-weight:1000;letter-spacing:-.02em;line-height:1.22;text-shadow:0 3px 14px #000;
+  background:linear-gradient(90deg,#ffd94d var(--fill,0%),#fff var(--fill,0%));
+  -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 6px #000c)}
+.beat-lyric-next{font-size:clamp(12px,1.8vw,16px);font-weight:800;color:#cfc4ff;text-shadow:0 2px 8px #000;margin-top:2px}
+.beat-icon-btn{position:absolute;top:14px;width:46px;height:46px;border-radius:50%;border:1px solid #ffffff3d;background:#140a33b8;color:#fff;font-size:18px;font-weight:900;z-index:9}
+#beat-play-close{left:16px}
+#beat-play-pause{right:16px}
+.beat-play-body{position:relative;z-index:5;display:grid;grid-template-columns:minmax(0,1fr) 308px;gap:16px;padding:4px clamp(10px,2vw,28px) 12px;height:calc(100% - 104px)}
+.beat-highway-col{display:flex;flex-direction:column;min-width:0}
+.beat-highway-panel{position:relative;flex:1;min-height:0;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#150b38,#0a0524 70%);border:1px solid #4a3790aa;box-shadow:0 24px 60px #000b}
+#beat-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.beat-combo-tag{position:absolute;top:10px;left:14px;z-index:4;font-weight:1000;font-size:clamp(15px,2.2vw,22px);color:#ff9ecb;text-shadow:0 2px 10px #000;pointer-events:none}
+.beat-miss-tag{position:absolute;top:10px;right:14px;z-index:4;font-weight:1000;font-size:clamp(15px,2.2vw,22px);color:#ff5d6e;text-shadow:0 2px 10px #000;pointer-events:none}
+.beat-pads{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr 1fr 1fr;gap:8px;margin-top:10px;height:clamp(74px,13vh,118px)}
+.beat-pad{border-radius:16px;border:2px solid #4a3790;background:linear-gradient(180deg,#2c1a63,#1a0f42);position:relative;overflow:hidden;touch-action:none;padding:0;transition:filter .05s}
+.beat-pad.beat-down{filter:brightness(2.1)}
+.beat-pad .beat-pad-key{position:absolute;left:0;right:0;bottom:6px;text-align:center;font:900 12px ui-monospace,monospace;color:#b7a8ef}
+.beat-pad-turn{background:linear-gradient(180deg,#241243,#120830)}
+.beat-vinyl{position:absolute;left:50%;top:44%;width:min(72%,86px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+  background:repeating-radial-gradient(circle,#14102c 0 3px,#241a4d 3px 6px);border:2px solid #39d5f0;box-shadow:0 0 18px #39d5f066}
+.beat-vinyl::after{content:"";position:absolute;inset:36%;border-radius:50%;background:radial-gradient(circle at 38% 35%,#ffd94d,#ff5da2 75%)}
+.beat-vinyl .beat-vinyl-dot{position:absolute;left:50%;top:7%;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:#fff;box-shadow:0 0 8px #fff}
+.beat-pad-turn.beat-down .beat-vinyl{box-shadow:0 0 30px #ffd94dcc}
+.beat-side-panel{background:linear-gradient(180deg,#1d1148e8,#120830ee);border:1px solid #4a3790;border-radius:20px;padding:16px;box-shadow:0 24px 60px #000b;overflow-y:auto;touch-action:pan-y;scrollbar-width:thin}
+.beat-side-cover{aspect-ratio:1;border-radius:14px;display:grid;place-items:center;text-align:center;padding:12px;font-weight:1000;font-size:23px;line-height:1.3;color:#fff;text-shadow:0 3px 12px #000c;background-size:cover;background-position:center;border:2px solid #ffffff2e}
+.beat-side-title{font-size:24px;font-weight:1000;margin:12px 0 2px;letter-spacing:-.02em}
+.beat-side-meta{color:#b7a8ef;font-weight:800;font-size:13px}
+.beat-side-label{margin-top:16px;font-size:12px;font-weight:1000;color:#b7a8ef;letter-spacing:.1em}
+.beat-side-score{font-size:40px;font-weight:1000;line-height:1.1;font-variant-numeric:tabular-nums}
+.beat-gauge-head{display:flex;justify-content:space-between;align-items:baseline}
+.beat-gauge-pct{font-weight:1000;color:#ffd94d}
+.beat-gauge{height:16px;border-radius:6px;background:#241a4d;border:1px solid #4a3790;overflow:hidden;margin-top:5px}
+.beat-gauge-fill{height:100%;width:50%;background:repeating-linear-gradient(90deg,#39d5f0 0 7px,#1593d6 7px 9px);transition:width .18s}
+.beat-gauge-fill.beat-hot{background:repeating-linear-gradient(90deg,#ffd94d 0 7px,#ff8a3d 7px 9px)}
+.beat-counts{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;margin-top:14px;gap:4px}
+.beat-counts small{display:block;font-size:11px;font-weight:1000;color:#b7a8ef}
+.beat-counts b{font-size:21px;font-variant-numeric:tabular-nums}
+.beat-c-perfect{color:#ffd94d}.beat-c-good{color:#39d5f0}.beat-c-ok{color:#c3a6ff}.beat-c-miss{color:#ff5d6e}
+.beat-side-help{margin-top:16px;font-size:12.5px;line-height:2;color:#cfc4ff;font-weight:700}
+
+/* ---------- 결과 / 일시정지 / 랭킹 ---------- */
+.beat-overlay{position:absolute;inset:0;z-index:40;display:none;place-items:center;background:#07031acc;padding:18px}
+.beat-overlay.beat-on{display:grid}
+.beat-modal{width:min(560px,96vw);max-height:92vh;overflow-y:auto;touch-action:pan-y;background:linear-gradient(180deg,#1d1148,#120830);border:2px solid #ffd94d;border-radius:24px;padding:26px clamp(18px,4vw,36px);box-shadow:0 30px 80px #000;scrollbar-width:thin}
+.beat-modal h2{margin:0 0 4px;font-size:clamp(26px,4.4vw,38px);font-weight:1000;letter-spacing:-.02em;text-align:center}
+.beat-result-grade{font-size:clamp(74px,14vw,118px);font-weight:1000;line-height:1;text-align:center;margin:6px 0 0;
+  background:linear-gradient(180deg,#fff6c9,#ffd94d 55%,#ff8a3d);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 5px 0 #5e1a63) drop-shadow(0 10px 18px #000a)}
+.beat-result-score{text-align:center;font-size:clamp(34px,6vw,52px);font-weight:1000;font-variant-numeric:tabular-nums}
+.beat-result-sub{text-align:center;color:#cfc4ff;font-weight:800;margin-top:2px}
+.beat-new-record{display:none;margin:12px auto 0;width:fit-content;background:linear-gradient(90deg,#ff7ac0,#f43f8e);border-radius:999px;padding:.35em 1.2em;font-weight:1000;box-shadow:0 8px 22px #f43f8e66}
+.beat-new-record.beat-on{display:block}
+.beat-result-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:20px 0 6px;text-align:center}
+.beat-result-grid div{background:#170d3d;border:1px solid #3a2a6b;border-radius:14px;padding:10px 4px}
+.beat-result-grid small{display:block;font-size:11px;font-weight:1000;color:#b7a8ef}
+.beat-result-grid b{font-size:22px;font-variant-numeric:tabular-nums}
+.beat-modal-btns{display:flex;gap:12px;margin-top:20px}
+.beat-modal-btns button{flex:1;border-radius:999px;padding:.68em 1em;font-size:18px;font-weight:1000;border:0;color:#fff}
+.beat-btn-retry{background:linear-gradient(180deg,#ff7ac0,#f43f8e);box-shadow:0 5px 0 #8f1c52}
+.beat-btn-ghost{background:#241a4d;border:2px solid #6b5bb5!important;color:#e9e2ff}
+.beat-pause-btns{display:grid;gap:11px;margin-top:18px}
+.beat-pause-btns button{border-radius:16px;padding:.72em 1em;font-size:18px;font-weight:1000;border:2px solid #4a3790;background:#241a4d;color:#fff}
+.beat-pause-btns button.beat-primary{background:linear-gradient(180deg,#ff7ac0,#f43f8e);border:0;box-shadow:0 5px 0 #8f1c52}
+.beat-rank-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 6px}
+.beat-rank-tabs button{border-radius:13px;padding:.62em 1em;font-size:16px;font-weight:1000;border:2px solid #3a2a6b;background:#170d3d;color:#b7a8ef}
+.beat-rank-tabs button.beat-sel{background:linear-gradient(90deg,#ff7ac0,#ff8a3d);color:#fff;border-color:transparent}
+.beat-rank-note{font-size:12.5px;color:#9d8fd6;font-weight:700;line-height:1.6;margin:8px 2px}
+.beat-rank-me{display:flex;align-items:center;gap:12px;background:linear-gradient(90deg,#3b2a7d,#241a4d);border:2px solid #ffd94d;border-radius:16px;padding:13px 16px;margin:12px 0}
+.beat-rank-me .beat-rank-medal{font-size:26px}
+.beat-rank-me .beat-rank-name{font-weight:1000;font-size:18px}
+.beat-rank-me .beat-rank-sub{font-size:12px;color:#b7a8ef;font-weight:800}
+.beat-rank-me .beat-rank-total{margin-left:auto;font-size:26px;font-weight:1000;font-variant-numeric:tabular-nums}
+.beat-rank-table{width:100%;border-collapse:collapse;font-size:14px}
+.beat-rank-table th,.beat-rank-table td{padding:8px 6px;border-bottom:1px solid #2c1a63;text-align:left;font-weight:700}
+.beat-rank-table th{color:#b7a8ef;font-size:12px;letter-spacing:.06em}
+.beat-rank-table td.beat-num{text-align:right;font-variant-numeric:tabular-nums;font-weight:1000}
+.beat-rank-table tr.beat-dim td{color:#6f5fa8}
+.beat-rank-chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.beat-rank-chips button{border-radius:999px;border:2px solid #3a2a6b;background:#170d3d;color:#cfc4ff;padding:.42em 1em;font-weight:900;font-size:13.5px}
+.beat-rank-chips button.beat-sel{border-color:#ffd94d;color:#ffd94d;background:#2a1a5e}
+.beat-modal-close{position:absolute;top:14px;right:16px;width:42px;height:42px;border-radius:50%;border:1px solid #ffffff33;background:#140a33;color:#fff;font-size:17px;font-weight:900}
+.beat-modal-wrap{position:relative}
+
+/* ---------- 반응형 ---------- */
+@media (max-width:900px){
+  .beat-select-body{grid-template-columns:1fr;padding-top:92px;align-items:start;overflow-y:auto;touch-action:pan-y}
+  .beat-carousel-wrap{height:300px;min-height:260px}
+  .beat-info-panel{max-height:none;overflow:visible}
+}
+@media (orientation:portrait){
+  .beat-play-body{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);height:calc(100% - 92px)}
+  .beat-play-top{min-height:84px;padding:8px 58px 0}
+  .beat-side-panel{order:-1;display:grid;grid-template-columns:64px 1fr auto;gap:4px 14px;align-items:center;padding:10px 14px;overflow:visible}
+  .beat-side-cover{width:64px;font-size:13px;padding:6px;border-radius:10px}
+  .beat-side-title{font-size:17px;margin:0}
+  .beat-side-meta{font-size:11.5px}
+  .beat-side-label{margin-top:6px}
+  .beat-side-score{font-size:26px}
+  .beat-side-help{display:none}
+  .beat-counts{margin-top:6px}
+  .beat-counts b{font-size:16px}
+  .beat-main-inner{padding-bottom:150px}
+  .beat-main-vinyl{right:-8%;top:6%;opacity:.5}
+}
+@media (max-height:520px){
+  .beat-play-top{min-height:64px}
+  .beat-lyric-now{font-size:clamp(19px,4vw,30px)}
+  .beat-play-body{height:calc(100% - 70px)}
+  .beat-pads{height:64px}
+  .beat-side-cover{display:none}
+}
+</style>
+</head>
+<body>
+<div class="beat-app" id="beat-app">
+
+  <!-- ===== 메인 화면 ===== -->
+  <section class="beat-screen beat-on" id="beat-main" aria-label="서광 비트 메인 화면">
+    <div class="beat-main-bg" id="beat-main-bg"></div>
+    <div class="beat-main-shade"></div>
+    <div class="beat-main-vinyl" aria-hidden="true"></div>
+    <div class="beat-ticker beat-ticker-top" aria-hidden="true"><div class="beat-ticker-track" id="beat-ticker-top"></div></div>
+    <div class="beat-main-inner">
+      <span class="beat-badge">🎧 서울관광고 서광오락실 리듬게임</span>
+      <h1 class="beat-title"><span class="beat-t1">서광</span><span class="beat-t2">비트</span></h1>
+      <p class="beat-subtitle">노래로 배우는 우리들의 비트, <b>지금 플레이!</b></p>
+      <div class="beat-main-btns">
+        <button type="button" class="beat-btn beat-btn-solo" id="beat-btn-solo">▶ 혼자 하기</button>
+        <button type="button" class="beat-btn beat-btn-vs" id="beat-btn-vs" disabled>⚔ 1:1 매치<span class="beat-soon">준비 중</span></button>
+        <button type="button" class="beat-btn beat-btn-rank" id="beat-btn-rank">🏆 랭킹</button>
+      </div>
+      <p class="beat-controls-hint">버튼을 눌러 시작! &nbsp;<span class="beat-kbd">SPACE</span> 턴테이블 · <span class="beat-kbd">S</span><span class="beat-kbd">D</span><span class="beat-kbd">F</span><span class="beat-kbd">J</span><span class="beat-kbd">K</span> 건반 · 📱 터치 OK</p>
+    </div>
+    <div class="beat-cover-strip" id="beat-cover-strip" aria-label="곡 바로 가기"></div>
+    <button type="button" class="beat-full-btn" id="beat-full-btn">⛶ 전체화면</button>
+    <div class="beat-ticker beat-ticker-bottom" aria-hidden="true"><div class="beat-ticker-track" id="beat-ticker-bottom"></div></div>
+  </section>
+
+  <!-- ===== 곡 선택 화면 ===== -->
+  <section class="beat-screen" id="beat-select" aria-label="곡 선택">
+    <div class="beat-stage-deco" aria-hidden="true"><div class="beat-bunting"></div></div>
+    <div class="beat-select-head">
+      <div style="display:flex;align-items:center">
+        <button type="button" class="beat-back-btn" id="beat-select-back" aria-label="메인으로">✕</button>
+        <span class="beat-select-title">곡 선택</span>
+      </div>
+      <span class="beat-nick-pill">닉네임 <b id="beat-nick-name">-</b></span>
+    </div>
+    <div class="beat-select-body">
+      <div class="beat-carousel-wrap">
+        <div class="beat-carousel" id="beat-carousel" aria-label="곡 커버 캐러셀"></div>
+        <button type="button" class="beat-carousel-btn" id="beat-car-prev" aria-label="이전 곡">‹</button>
+        <div class="beat-car-count"><b id="beat-car-idx">1</b> / <span id="beat-car-total">4</span></div>
+        <button type="button" class="beat-carousel-btn" id="beat-car-next" aria-label="다음 곡">›</button>
+      </div>
+      <div class="beat-info-panel">
+        <div class="beat-song-meta" id="beat-song-meta">K-POP · 청량 팝 · 진로 응원 · BPM 132</div>
+        <h2 class="beat-song-title" id="beat-song-title">내 꿈은 내가 정해</h2>
+        <p class="beat-song-intro" id="beat-song-intro"></p>
+        <div class="beat-diff-row" id="beat-diff-row" role="group" aria-label="난이도 선택"></div>
+        <div class="beat-set-row">
+          <div class="beat-set-box">
+            <label>노트 속도</label>
+            <div class="beat-stepper">
+              <button type="button" id="beat-speed-minus" aria-label="노트 속도 낮추기">−</button>
+              <output id="beat-speed-out">x2.0</output>
+              <button type="button" id="beat-speed-plus" aria-label="노트 속도 높이기">+</button>
+            </div>
+          </div>
+          <div class="beat-set-box">
+            <label>싱크 조절</label>
+            <div class="beat-stepper">
+              <button type="button" id="beat-sync-minus" aria-label="싱크 낮추기">−</button>
+              <output id="beat-sync-out">0ms</output>
+              <button type="button" id="beat-sync-plus" aria-label="싱크 높이기">+</button>
+            </div>
+          </div>
+          <div class="beat-set-box">
+            <label>효과음</label>
+            <button type="button" class="beat-sfx-toggle" id="beat-sfx-toggle">켜짐</button>
+          </div>
+        </div>
+        <p class="beat-set-help">싱크 조절: 소리가 노트보다 늦게 들리면 +, 먼저 들리면 − (블루투스 이어폰은 보통 +100~200) · 곡은 무대를 옆으로 밀어서 돌리기 · 키보드: ↑↓ 곡, ←→ 난이도, ENTER 시작 · 긴 노트는 끝까지 꾹 누르기</p>
+        <p class="beat-demo-note">🎹 지금은 데모 반주로 플레이해요. 정식 음원은 준비 중이에요.</p>
+        <div class="beat-start-row">
+          <button type="button" class="beat-start-btn" id="beat-start-btn">연주 시작</button>
+          <button type="button" class="beat-rank-btn" id="beat-song-rank-btn">🏆 순위표</button>
+        </div>
+        <div class="beat-lyrics-box">
+          <button type="button" class="beat-lyrics-toggle" id="beat-lyrics-toggle" aria-expanded="false">▼ 가사 보기</button>
+          <div class="beat-lyrics-body" id="beat-lyrics-body"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 플레이 화면 ===== -->
+  <section class="beat-screen" id="beat-play" aria-label="연주 화면">
+    <div class="beat-play-bg" id="beat-play-bg"></div>
+    <div class="beat-play-shade"></div>
+    <button type="button" class="beat-icon-btn" id="beat-play-close" aria-label="곡 선택으로 나가기">✕</button>
+    <button type="button" class="beat-icon-btn" id="beat-play-pause" aria-label="일시정지">⏸</button>
+    <div class="beat-play-top">
+      <div class="beat-lyric-section" id="beat-lyric-section">♪ 인트로</div>
+      <div class="beat-lyric-now" id="beat-lyric-now">준비하세요</div>
+      <div class="beat-lyric-next" id="beat-lyric-next"></div>
+    </div>
+    <div class="beat-play-body">
+      <div class="beat-highway-col">
+        <div class="beat-highway-panel" id="beat-highway-panel">
+          <canvas id="beat-canvas"></canvas>
+          <div class="beat-combo-tag" id="beat-combo-tag">COMBO 0 (최대 0)</div>
+          <div class="beat-miss-tag" id="beat-miss-tag">MISS 0</div>
+        </div>
+        <div class="beat-pads" id="beat-pads">
+          <button type="button" class="beat-pad beat-pad-turn" id="beat-pad-turn" data-lane="5" aria-label="턴테이블">
+            <span class="beat-vinyl" id="beat-vinyl"><span class="beat-vinyl-dot"></span></span>
+            <span class="beat-pad-key">SPACE</span>
+          </button>
+          <button type="button" class="beat-pad" data-lane="0" aria-label="S 레인"><span class="beat-pad-key">S</span></button>
+          <button type="button" class="beat-pad" data-lane="1" aria-label="D 레인"><span class="beat-pad-key">D</span></button>
+          <button type="button" class="beat-pad" data-lane="2" aria-label="F 레인"><span class="beat-pad-key">F</span></button>
+          <button type="button" class="beat-pad" data-lane="3" aria-label="J 레인"><span class="beat-pad-key">J</span></button>
+          <button type="button" class="beat-pad" data-lane="4" aria-label="K 레인"><span class="beat-pad-key">K</span></button>
+        </div>
+      </div>
+      <aside class="beat-side-panel" aria-label="연주 정보">
+        <div class="beat-side-cover" id="beat-side-cover"></div>
+        <div>
+          <div class="beat-side-title" id="beat-side-title">내 꿈은 내가 정해</div>
+          <div class="beat-side-meta" id="beat-side-meta">쉬움 · Lv.3 · BPM 132</div>
+          <div class="beat-side-label">점수</div>
+          <div class="beat-side-score" id="beat-side-score">0</div>
+        </div>
+        <div>
+          <div class="beat-gauge-head"><span class="beat-side-label" style="margin-top:0">열정 게이지</span><span class="beat-gauge-pct" id="beat-gauge-pct">50%</span></div>
+          <div class="beat-gauge"><div class="beat-gauge-fill" id="beat-gauge-fill"></div></div>
+          <div class="beat-counts">
+            <div><small>완벽</small><b class="beat-c-perfect" id="beat-cnt-perfect">0</b></div>
+            <div><small>좋아</small><b class="beat-c-good" id="beat-cnt-good">0</b></div>
+            <div><small>아쉬워</small><b class="beat-c-ok" id="beat-cnt-ok">0</b></div>
+            <div><small>MISS</small><b class="beat-c-miss" id="beat-cnt-miss">0</b></div>
+          </div>
+          <p class="beat-side-help">
+            <span class="beat-kbd">SPACE</span> 턴테이블(연타·드래그로 돌리기)<br>
+            <span class="beat-kbd">S</span><span class="beat-kbd">D</span><span class="beat-kbd">F</span><span class="beat-kbd">J</span><span class="beat-kbd">K</span> 건반 · <span class="beat-kbd">↑</span><span class="beat-kbd">↓</span> 속도 · <span class="beat-kbd">ESC</span> 일시정지<br>
+            긴 노트는 끝까지 꾹!
+          </p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===== 결과 모달 ===== -->
+  <div class="beat-overlay" id="beat-result" role="dialog" aria-modal="true" aria-labelledby="beat-result-title">
+    <div class="beat-modal">
+      <h2 id="beat-result-title">연주 완료!</h2>
+      <div class="beat-result-grade" id="beat-result-grade">S</div>
+      <div class="beat-result-score" id="beat-result-score">0</div>
+      <div class="beat-result-sub" id="beat-result-sub"></div>
+      <div class="beat-new-record" id="beat-new-record">🎉 최고 기록 갱신!</div>
+      <div class="beat-result-grid">
+        <div><small>완벽</small><b class="beat-c-perfect" id="beat-res-perfect">0</b></div>
+        <div><small>좋아</small><b class="beat-c-good" id="beat-res-good">0</b></div>
+        <div><small>아쉬워</small><b class="beat-c-ok" id="beat-res-ok">0</b></div>
+        <div><small>MISS</small><b class="beat-c-miss" id="beat-res-miss">0</b></div>
+      </div>
+      <div class="beat-result-grid" style="grid-template-columns:1fr 1fr">
+        <div><small>최대 콤보</small><b id="beat-res-combo">0</b></div>
+        <div><small>정확도</small><b id="beat-res-acc">0%</b></div>
+      </div>
+      <div class="beat-modal-btns">
+        <button type="button" class="beat-btn-retry" id="beat-res-retry">다시 하기</button>
+        <button type="button" class="beat-btn-ghost" id="beat-res-select">곡 선택</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 일시정지 모달 ===== -->
+  <div class="beat-overlay" id="beat-pause" role="dialog" aria-modal="true" aria-labelledby="beat-pause-title">
+    <div class="beat-modal" style="width:min(440px,96vw)">
+      <h2 id="beat-pause-title">일시정지</h2>
+      <div class="beat-pause-btns">
+        <button type="button" class="beat-primary" id="beat-pause-resume">계속하기</button>
+        <button type="button" id="beat-pause-restart">처음부터 다시</button>
+        <button type="button" id="beat-pause-select">곡 선택</button>
+        <button type="button" id="beat-pause-sfx">효과음 켜짐</button>
+        <button type="button" id="beat-pause-music">음악 켜짐</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 랭킹 모달 ===== -->
+  <div class="beat-overlay" id="beat-ranking" role="dialog" aria-modal="true" aria-labelledby="beat-rank-title">
+    <div class="beat-modal-wrap">
+      <div class="beat-modal" style="width:min(620px,96vw)">
+        <button type="button" class="beat-modal-close" id="beat-rank-close" aria-label="랭킹 닫기">✕</button>
+        <h2 id="beat-rank-title">🏆 명예의 전당</h2>
+        <div class="beat-rank-tabs" role="tablist">
+          <button type="button" id="beat-rank-tab-total" class="beat-sel">⭐ 종합 랭킹</button>
+          <button type="button" id="beat-rank-tab-song">🎵 곡별 랭킹</button>
+        </div>
+        <p class="beat-rank-note">곡·난이도마다 내 최고 점수 하나씩만 더해요. 같은 판을 여러 번 해도 판 수는 늘지 않고 최고 점수만 바뀌어요. (최대 12판 · 만점 1,200,000점)<br>지금은 이 기기에 저장된 기록만 보여줘요. 서버 랭킹은 준비 중이에요.</p>
+        <div id="beat-rank-body"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script>
+'use strict';
+/* ============================================================
+   서광 비트 1단계
+   - 구조·레이아웃은 학생 리듬게임 레퍼런스를 따르되 곡·가사·그림은 오리지널
+   - 음원은 WebAudio 합성 데모 반주 (Suno MP3 교체 예정: song.audio 필드 분리)
+   - 차트는 박자 격자에서 결정적 시드로 자동 생성 (손채보 교체 예정)
+   ============================================================ */
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function mulberry32(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* ---------- 저장소 ---------- */
+const store={
+  get(key,fallback){try{const v=localStorage.getItem(key);return v?JSON.parse(v):fallback}catch(e){return fallback}},
+  set(key,val){try{localStorage.setItem(key,JSON.stringify(val))}catch(e){}}
+};
+const settings=Object.assign({speed:2.0,sync:0,sfx:true,music:true},store.get('beat-settings-v1',{}));
+function saveSettings(){store.set('beat-settings-v1',settings)}
+let records=store.get('beat-records-v1',{}); // {songId:{easy:{score,grade,combo},...}}
+function saveRecords(){store.set('beat-records-v1',records)}
+let nickname=store.get('beat-nickname-v1','');
+if(!nickname){
+  const adj=['두근','빛나는','춤추는','달리는','웃는','용감한','반짝','신나는','설레는','씩씩한'];
+  const noun=['박자','비트','디제이','드럼','마이크','리듬','멜로디','하모니'];
+  nickname=adj[Math.floor(Math.random()*adj.length)]+noun[Math.floor(Math.random()*noun.length)]+(1000+Math.floor(Math.random()*9000));
+  store.set('beat-nickname-v1',nickname);
+}
+
+/* ---------- 곡 데이터 ----------
+   sections: 구간별 마디 수와 가사 줄. 가사 한 줄 = 2마디.
+   music.prog: 구간 종류별 코드 진행 [루트 오프셋(반음), 장/단]을 마디마다 순환.
+   audio: 나중에 Suno MP3 경로로 교체할 필드. 지금은 데모 반주 합성으로 재생. */
+const LEAD_BEATS=4; // 카운트인 1마디
+const SONG_DEFS=[
+{
+  id:'dream',title:'내 꿈은 내가 정해',genre:'K-POP',sub:'청량 팝',theme:'진로 응원',bpm:132,
+  cover:'art/cover-dream.webp',audio:'songs/dream.mp3',
+  intro:'카페경영과·관광서비스과, 내 꿈은 내가 정해요!',
+  grad:['#1d4e89','#3f9be0','#f6c453'],
+  music:{root:48,mode:'major',style:'pop',seed:11,
+    prog:{verse:[[9,'min'],[5,'maj'],[0,'maj'],[7,'maj']],
+          pre:[[5,'maj'],[7,'maj']],
+          chorus:[[0,'maj'],[7,'maj'],[9,'min'],[5,'maj']]}},
+  sections:[
+    {name:'인트로',kind:'intro',bars:4,lines:['내 꿈은 내가 정해','오늘부터 시작해']},
+    {name:'1절',kind:'verse',bars:12,lines:['남들 가는 길만 보며','괜히 마음 졸였어','좋아하는 일 앞에서','자꾸만 작아졌어','커피 향에 설레고','낯선 도시 꿈꿨어']},
+    {name:'프리코러스',kind:'pre',bars:4,lines:['한 걸음씩 가 보자','내 속도로 가 보자']},
+    {name:'후렴',kind:'chorus',bars:8,lines:['내 꿈은 내가 정해','흔들려도 괜찮아','내 꿈은 내가 정해','빛나는 내일 향해']},
+    {name:'간주',kind:'inter',bars:6,lines:[]},
+    {name:'2절',kind:'verse',bars:12,lines:['실습실에서 익히고','현장처럼 연습해','실수해도 다시 서서','내 이야기를 써 가','친구들과 응원하며','함께 멀리 날아가']},
+    {name:'후렴',kind:'chorus',bars:8,lines:['내 꿈은 내가 정해','흔들려도 괜찮아','내 꿈은 내가 정해','빛나는 내일 향해']},
+    {name:'아웃트로',kind:'outro',bars:4,lines:['내 꿈은 내가 정해','우린 해낼 수 있어']}
+  ]
+},
+{
+  id:'smile',title:'하나 둘 셋 미소',genre:'BAND',sub:'밝은 밴드 팝',theme:'면접 응원',bpm:112,
+  cover:'art/cover-smile.webp',audio:'songs/smile.mp3',
+  intro:'면접 전날의 긴장, 하나 둘 셋 미소로 풀어 봐요!',
+  grad:['#7a2d6d','#e5639e','#ffd166'],
+  music:{root:43,mode:'major',style:'band',seed:23,
+    prog:{verse:[[9,'min'],[5,'maj'],[0,'maj'],[7,'maj']],
+          pre:[[5,'maj'],[7,'maj']],
+          chorus:[[0,'maj'],[7,'maj'],[9,'min'],[5,'maj']]}},
+  sections:[
+    {name:'인트로',kind:'intro',bars:4,lines:['하나 둘 셋 미소','준비됐어 가자']},
+    {name:'1절',kind:'verse',bars:12,lines:['면접 전날 밤이면','심장이 쿵쿵 뛰어','뭐라고 말해야 할지','머릿속이 하얘져','거울 앞에 서 보니','표정마저 굳었어']},
+    {name:'프리코러스',kind:'pre',bars:4,lines:['숨을 크게 쉬어 봐','연습한 대로 해 봐']},
+    {name:'후렴',kind:'chorus',bars:8,lines:['하나 둘 셋 미소','먼저 인사 건네자','하나 둘 셋 미소','또렷하게 말하자']},
+    {name:'간주',kind:'inter',bars:4,lines:[]},
+    {name:'2절',kind:'verse',bars:12,lines:['지원한 이유 하나','잘하는 일 둘 셋','모르면 솔직하게','배우겠다고 말해','떨리는 건 당연해','준비한 만큼 보여줘']},
+    {name:'후렴',kind:'chorus',bars:8,lines:['하나 둘 셋 미소','먼저 인사 건네자','하나 둘 셋 미소','또렷하게 말하자']},
+    {name:'아웃트로',kind:'outro',bars:4,lines:['하나 둘 셋 미소','문을 열고 들어가']}
+  ]
+},
+{
+  id:'way',title:'This Is The Way',genre:'BALLAD',sub:'어쿠스틱 팝 발라드',theme:'진학·취업 위로',bpm:96,
+  cover:'art/cover-way.webp',audio:'songs/way.mp3',
+  intro:'어느 길이든 진지하게 마음먹으면, 그게 바로 내 길이에요.',
+  grad:['#274156','#5b8e7d','#f2cc8f'],
+  music:{root:41,mode:'major',style:'ballad',seed:37,
+    prog:{verse:[[0,'maj'],[4,'min'],[5,'maj'],[7,'maj']],
+          pre:[[5,'maj'],[7,'maj']],
+          chorus:[[0,'maj'],[9,'min'],[5,'maj'],[7,'maj']]}},
+  sections:[
+    {name:'인트로',kind:'intro',bars:4,lines:['This is the way','이게 바로 내 길']},
+    {name:'1절',kind:'verse',bars:12,lines:['대학 문을 두드릴까','일터로 먼저 나갈까','어느 길이 내 길인지','밤새도록 고민했어','남들과 자꾸 비교하며','내 마음이 흔들렸어']},
+    {name:'프리코러스',kind:'pre',bars:4,lines:['진지하게 생각하고','마음을 먹은 그 순간']},
+    {name:'후렴',kind:'chorus',bars:8,lines:['This is the way','이게 바로 내 길이야','This is the way','내가 고른 내 길이야']},
+    {name:'2절',kind:'verse',bars:12,lines:['대학도 멋진 길이고','취업도 빛나는 길이야','어느 길을 골랐든 간에','진심으로 정했으면 돼','흔들리는 날이 와도','이 길의 끝을 믿어 봐']},
+    {name:'후렴',kind:'chorus',bars:8,lines:['This is the way','이게 바로 내 길이야','This is the way','내가 고른 내 길이야']},
+    {name:'아웃트로',kind:'outro',bars:4,lines:['This is the way','이게 바로 내 길']}
+  ]
+},
+{
+  id:'stand',title:'옆에 설게',genre:'POP·RAP',sub:'랩 벌스 팝',theme:'학교폭력 예방',bpm:100,
+  cover:'art/cover-stand.webp',audio:'songs/stand.mp3',
+  intro:'따라 웃지 않는 것부터, 옆에 서 주는 용기. 도움은 117.',
+  grad:['#3d348b','#7678ed','#f7b801'],
+  music:{root:45,mode:'minor',style:'rap',seed:53,
+    prog:{verse:[[0,'min'],[8,'maj'],[3,'maj'],[10,'maj']],
+          pre:[[8,'maj'],[10,'maj']],
+          chorus:[[0,'min'],[8,'maj'],[3,'maj'],[10,'maj']]}},
+  sections:[
+    {name:'인트로',kind:'intro',bars:4,lines:['옆에 설게, 옆에 설게','혼자 두지 않을게']},
+    {name:'1절',kind:'verse',bars:12,lines:['복도에서 웃음소리','누군가는 고개 숙여','장난이라 말하지만','그 눈빛은 웃지 않아','나도 따라 웃었다가','집에 와서 후회했어']},
+    {name:'프리코러스',kind:'pre',bars:4,lines:['오늘은 용기를 내서','먼저 다가가 말할래']},
+    {name:'후렴',kind:'chorus',bars:8,lines:['옆에 설게, 옆에 설게','절대 혼자 두지 않을게','옆에 설게, 옆에 설게','우리가 함께 막을게']},
+    {name:'간주',kind:'inter',bars:2,lines:[]},
+    {name:'2절',kind:'verse',bars:12,lines:['따라 웃지 않는 것부터','말리는 한마디부터','선생님께 알리는 건','친구를 지키는 용기야','일일칠에 전화해 봐','너의 편이 여기 있어']},
+    {name:'후렴',kind:'chorus',bars:8,lines:['옆에 설게, 옆에 설게','절대 혼자 두지 않을게','옆에 설게, 옆에 설게','우리가 함께 막을게']},
+    {name:'아웃트로',kind:'outro',bars:4,lines:['옆에 설게, 옆에 설게','혼자 두지 않을게']}
+  ]
+}
+];
+
+const DIFFS={
+  easy:  {key:'easy',  name:'쉬움',  lv:3,  grid:0.5,  rate:1.28, min:120, max:160, chordRate:0,    holdBeats:2,   minLaneGap:1,    maxSimul:1},
+  normal:{key:'normal',name:'보통',  lv:5,  grid:0.5,  rate:2.45, min:240, max:300, chordRate:0.08, holdBeats:1.5, minLaneGap:0.5,  maxSimul:2},
+  hard:  {key:'hard',  name:'어려움',lv:10, grid:0.25, rate:4.55, min:440, max:540, chordRate:0.12, holdBeats:1,   minLaneGap:0.5, maxSimul:2}
+};
+const DIFF_KEYS=['easy','normal','hard'];
+const SECTION_INTENSITY={intro:0.35,verse:0.8,pre:0.9,chorus:1.15,inter:1.0,outro:0.4};
+
+/* 곡 구조 계산: 구간 시작 박자, 가사 타이밍, 전체 길이 */
+function buildSong(def){
+  const spb=60/def.bpm;
+  let beat=0;
+  const sections=def.sections.map(s=>{
+    const sec={name:s.name,kind:s.kind,bars:s.bars,lines:s.lines,startBeat:beat};
+    beat+=s.bars*4;
+    return sec;
+  });
+  const totalBeats=beat;
+  const lyrics=[];
+  sections.forEach(sec=>{
+    if(!sec.lines.length)return;
+    const beatsPerLine=(sec.bars*4)/sec.lines.length;
+    sec.lines.forEach((text,i)=>{
+      const startBeat=sec.startBeat+i*beatsPerLine;
+      lyrics.push({
+        t:(LEAD_BEATS+startBeat)*spb,
+        end:(LEAD_BEATS+startBeat+beatsPerLine)*spb,
+        text,section:sec.name
+      });
+    });
+  });
+  return Object.assign({},def,{
+    spb,sections,totalBeats,lyrics,
+    duration:totalBeats*spb,
+    endTime:(LEAD_BEATS+totalBeats+4)*spb
+  });
+}
+function intensityAt(song,beat){
+  for(const sec of song.sections){
+    if(beat>=sec.startBeat&&beat<sec.startBeat+sec.bars*4){
+      let v=SECTION_INTENSITY[sec.kind]||0.8;
+      if(sec.kind==='verse'&&sec.startBeat>song.totalBeats/2)v=0.85;
+      return v;
+    }
+  }
+  return 0.5;
+}
+function sectionKindAt(song,beat){
+  for(const sec of song.sections){
+    if(beat>=sec.startBeat&&beat<sec.startBeat+sec.bars*4)return sec.kind;
+  }
+  return 'outro';
+}
+
+/* ---------- 차트 자동 생성 (결정적 시드) ---------- */
+function beatWeight(beatInBar){
+  if(beatInBar===0)return 3.0;
+  if(beatInBar===2)return 2.3;
+  if(Number.isInteger(beatInBar))return 1.7;
+  if(Number.isInteger(beatInBar*2))return 1.05;
+  return 0.55;
+}
+function weightedPick(rng,items,count){
+  // Efraimidis–Spirakis 가중 비복원 추출
+  const keyed=items.map(it=>({it,k:Math.pow(rng(),1/Math.max(it.w,0.0001))}));
+  keyed.sort((a,b)=>b.k-a.k);
+  return keyed.slice(0,count).map(x=>x.it);
+}
+function genChart(song,diff){
+  const rng=mulberry32(hashStr(song.id+':'+diff.key));
+  const target=clamp(Math.round(diff.rate*song.duration),diff.min,diff.max);
+  const startBeat=4,endBeat=song.totalBeats-2;
+  const slots=[];
+  for(let b=startBeat;b<endBeat;b+=diff.grid){
+    slots.push({beat:b,w:intensityAt(song,b)*beatWeight(b%4)});
+  }
+  // 턴테이블 노트: 강박 위주 10~16개, 최소 8박 간격
+  const ttTarget=clamp(Math.round(song.duration/9),10,16);
+  const ttCand=slots.filter(s=>(s.beat%4===0||s.beat%4===2)&&intensityAt(song,s.beat)>=0.9);
+  const ttPicked=[];
+  for(const c of weightedPick(rng,ttCand,ttCand.length)){
+    if(ttPicked.length>=ttTarget)break;
+    if(ttPicked.every(t=>Math.abs(t.beat-c.beat)>=8))ttPicked.push(c);
+  }
+  const ttBeats=new Set(ttPicked.map(s=>s.beat));
+  // 레인 노트 슬롯 추출
+  const laneTarget=target-ttPicked.length;
+  const chordCount=Math.round(laneTarget*diff.chordRate);
+  const slotCount=laneTarget-chordCount;
+  let pool=slots;
+  if(diff.maxSimul===1)pool=slots.filter(s=>!ttBeats.has(s.beat));
+  const picked=weightedPick(rng,pool,slotCount).sort((a,b)=>a.beat-b.beat);
+
+  const notes=[];               // {beat,lane,hold}
+  const byLane=[[],[],[],[],[],[]]; // 레인별 정렬된 박자 배열
+  const atBeat=new Map();       // 박자 -> 동시 노트 수
+  const holds=[];               // {lane,start,end}
+  function laneNeighbors(lane,beat){
+    const arr=byLane[lane];let prev=null,next=null;
+    for(const b of arr){if(b<beat)prev=b;else if(b>beat){next=b;break}}
+    return{prev,next};
+  }
+  function canPlace(beat,lane){
+    if((atBeat.get(beat)||0)>=diff.maxSimul)return false;
+    if(byLane[lane].includes(beat))return false;
+    const{prev,next}=laneNeighbors(lane,beat);
+    if(prev!==null&&beat-prev<diff.minLaneGap)return false;
+    if(next!==null&&next-beat<diff.minLaneGap)return false;
+    // 같은 레인 과속 연속 금지: 0.75박 안에 4개째 금지
+    const near=byLane[lane].filter(b=>Math.abs(b-beat)<=0.75).length;
+    if(near>=3)return false;
+    for(const h of holds){
+      if(h.lane===lane&&beat>h.start&&beat<h.end+0.25)return false;
+      if(diff.maxSimul===1&&h.lane!==lane&&beat>h.start&&beat<h.end)return false;
+    }
+    return true;
+  }
+  function place(beat,lane,hold){
+    notes.push({beat,lane,hold:hold||0});
+    const arr=byLane[lane];let i=0;while(i<arr.length&&arr[i]<beat)i++;arr.splice(i,0,beat);
+    atBeat.set(beat,(atBeat.get(beat)||0)+1);
+    if(hold)holds.push({lane,start:beat,end:beat+hold});
+  }
+  function removeNote(note){
+    const idx=notes.indexOf(note);if(idx<0)return;
+    notes.splice(idx,1);
+    const arr=byLane[note.lane];const j=arr.indexOf(note.beat);if(j>=0)arr.splice(j,1);
+    atBeat.set(note.beat,(atBeat.get(note.beat)||1)-1);
+    if(note.hold){
+      const hi=holds.findIndex(h=>h.lane===note.lane&&h.start===note.beat);
+      if(hi>=0)holds.splice(hi,1);
+    }
+  }
+  // 레인 배정: 이전 레인에서 걷는 방식
+  let prevLane=2;
+  for(const s of picked){
+    const order=[0,1,2,3,4].sort((a,b)=>(Math.abs(a-prevLane)+rng()*1.6)-(Math.abs(b-prevLane)+rng()*1.6));
+    for(const lane of order){
+      if(canPlace(s.beat,lane)){place(s.beat,lane,0);prevLane=lane;break}
+    }
+  }
+  // 동시 입력(코드) 추가
+  if(chordCount>0){
+    const bases=notes.filter(n=>n.lane<5&&Number.isInteger(n.beat%1)).sort(()=>rng()-0.5);
+    let added=0;
+    for(const base of bases){
+      if(added>=chordCount)break;
+      const lanes=[0,1,2,3,4].filter(l=>Math.abs(l-base.lane)>=2).sort(()=>rng()-0.5);
+      for(const lane of lanes){
+        if(canPlace(base.beat,lane)){place(base.beat,lane,0);added++;break}
+      }
+    }
+  }
+  // 롱노트 변환 (약 8%)
+  const longTarget=Math.round(laneTarget*0.08);
+  const longCand=notes.filter(n=>n.lane<5&&n.beat%1===0&&n.beat>8&&n.beat<endBeat-4)
+    .sort(()=>rng()-0.5);
+  let longs=0;
+  for(const cand of longCand){
+    if(longs>=longTarget)break;
+    if(!notes.includes(cand))continue;
+    const hold=diff.holdBeats;
+    // 같은 레인 구간 내 노트 제거, 쉬움은 다른 레인도 제거
+    const victims=notes.filter(n=>n!==cand&&n.beat>cand.beat&&(
+      (n.lane===cand.lane&&n.beat<cand.beat+hold+0.25)||
+      (diff.maxSimul===1&&n.lane!==cand.lane&&n.beat<cand.beat+hold)
+    ));
+    victims.forEach(removeNote);
+    cand.hold=hold;
+    holds.push({lane:cand.lane,start:cand.beat,end:cand.beat+hold});
+    longs++;
+  }
+  // 턴테이블 배치
+  for(const s of ttPicked)place(s.beat,5,0);
+  // 개수 맞추기
+  let guard=0;
+  while(notes.length<target&&guard++<6000){
+    const s=slots[Math.floor(rng()*slots.length)];
+    const lane=Math.floor(rng()*5);
+    if(diff.maxSimul===1&&ttBeats.has(s.beat))continue;
+    if(canPlace(s.beat,lane))place(s.beat,lane,0);
+  }
+  guard=0;
+  while(notes.length>target&&guard++<2000){
+    const removable=notes.filter(n=>n.lane<5&&!n.hold);
+    if(!removable.length)break;
+    removeNote(removable[Math.floor(rng()*removable.length)]);
+  }
+  notes.sort((a,b)=>a.beat-b.beat||a.lane-b.lane);
+  const chart=notes.map(n=>({
+    t:(LEAD_BEATS+n.beat)*song.spb,
+    lane:n.lane,
+    hold:n.hold?n.hold*song.spb:0
+  }));
+  let maxUnits=0;
+  for(const n of chart){
+    maxUnits+=1000;
+    if(n.hold)maxUnits+=(Math.round(n.hold/song.spb/0.5)-1)*200;
+  }
+  return{notes:chart,count:chart.length,maxUnits};
+}
+const SONGS=SONG_DEFS.map(def=>{
+  const song=buildSong(def);
+  song.charts={};
+  for(const k of DIFF_KEYS)song.charts[k]=genChart(song,DIFFS[k]);
+  return song;
+});
+
+
+/* ---------- 데모 반주 멜로디 생성 (결정적) ---------- */
+function chordAt(song,beat){
+  const sec=song.sections.find(s=>beat>=s.startBeat&&beat<s.startBeat+s.bars*4)||song.sections[song.sections.length-1];
+  const kindKey=(sec.kind==='verse')?'verse':(sec.kind==='pre')?'pre':'chorus';
+  const prog=song.music.prog[kindKey];
+  const barInSec=Math.floor((beat-sec.startBeat)/4);
+  const c=prog[barInSec%prog.length];
+  return{root:song.music.root+c[0],quality:c[1],kind:sec.kind};
+}
+const MELODY_TEMPLATES={
+  0:[[[0,2],[2,2]],[[0,3]],[[0,1],[2,2]]],
+  1:[[[0,1],[1,1],[2,2]],[[0,1.5],[1.5,0.5],[2,1],[3,1]],[[0,2],[2,1],[3,1]]],
+  2:[[[0,1],[1,0.5],[1.5,0.5],[2,1],[3,1]],[[0,0.5],[0.5,0.5],[1,1],[2,1],[3,1]],[[0,1],[1,1],[2,0.5],[2.5,0.5],[3,1]]]
+};
+function genMelody(song){
+  const rng=mulberry32(hashStr(song.id+':melody')+song.music.seed);
+  const notes=[];
+  let prev=song.music.root+24+7;
+  const totalBars=song.totalBeats/4;
+  for(let bar=0;bar<totalBars;bar++){
+    const beat=bar*4;
+    const kind=sectionKindAt(song,beat);
+    let level=(kind==='chorus'||kind==='inter')?2:(kind==='verse'||kind==='pre')?1:0;
+    if(song.music.style==='ballad')level=Math.min(level,1);
+    if(song.music.style==='rap'&&kind==='verse')level=0;
+    if(kind==='intro'&&bar===0)continue; // 첫 마디는 반주만
+    const templates=MELODY_TEMPLATES[level];
+    const tpl=templates[Math.floor(rng()*templates.length)];
+    for(const[off,dur]of tpl){
+      const ch=chordAt(song,beat+off);
+      const third=ch.quality==='maj'?4:3;
+      const tones=[0,third,7,12,12+third].map(iv=>ch.root+24+iv);
+      // 이전 음과 가까운 코드톤 선호
+      let best=tones[0],bestScore=1e9;
+      for(const t of tones){
+        const score=Math.abs(t-prev)+rng()*5-(off===0?1.5:0);
+        if(score<bestScore){bestScore=score;best=t}
+      }
+      prev=best;
+      notes.push({beat:beat+off,midi:best,dur:dur*0.92,vel:level===2?0.30:level===1?0.24:0.18});
+    }
+  }
+  return notes;
+}
+SONGS.forEach(s=>{s.melody=genMelody(s)});
+
+/* ---------- 오디오 엔진 ---------- */
+const AudioEngine={
+  ctx:null,master:null,musicBus:null,sfxBus:null,noiseBuf:null,
+  timer:null,song:null,startAt:0,nextBar:0,playing:false,session:0,
+  ensure(){
+    if(!this.ctx){
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC)return false;
+      this.ctx=new AC();
+      const comp=this.ctx.createDynamicsCompressor();
+      comp.threshold.value=-14;comp.ratio.value=6;
+      comp.connect(this.ctx.destination);
+      this.master=this.ctx.createGain();this.master.gain.value=0.92;
+      this.master.connect(comp);
+      this.sfxBus=this.ctx.createGain();this.sfxBus.gain.value=settings.sfx?0.9:0;
+      this.sfxBus.connect(this.master);
+      const len=this.ctx.sampleRate;
+      this.noiseBuf=this.ctx.createBuffer(1,len,this.ctx.sampleRate);
+      const d=this.noiseBuf.getChannelData(0);
+      for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+    }
+    if(this.ctx.state==='suspended')this.ctx.resume();
+    return true;
+  },
+  position(){return this.ctx?this.ctx.currentTime-this.startAt:0},
+  setSfx(on){if(this.sfxBus)this.sfxBus.gain.value=on?0.9:0},
+  setMusic(on){if(this.musicBus)this.musicBus.gain.value=on?0.9:0},
+  startSong(song){
+    if(!this.ensure())return false;
+    this.stopSong();
+    this.session++;
+    const sess=this.session;
+    this.song=song;
+    this.musicBus=this.ctx.createGain();
+    this.musicBus.gain.value=settings.music?0.9:0;
+    this.musicBus.connect(this.master);
+    this.startAt=this.ctx.currentTime+0.09;
+    this.nextBar=-1; // -1 = 카운트인
+    this.playing=true;
+    const tick=()=>{
+      if(sess!==this.session||!this.playing)return;
+      const ahead=this.ctx.currentTime+0.18;
+      while(true){
+        const bar=this.nextBar;
+        const barPos=(LEAD_BEATS+bar*4)*song.spb;
+        const barTime=this.startAt+barPos;
+        if(barTime>ahead)break;
+        if(bar<0)this.scheduleCountIn();
+        else if(bar<song.totalBeats/4)this.scheduleBar(bar,barTime);
+        else{this.playing=false;break}
+        this.nextBar++;
+      }
+    };
+    tick();
+    this.timer=setInterval(tick,30);
+    return true;
+  },
+  stopSong(){
+    this.session++;
+    this.playing=false;
+    if(this.timer){clearInterval(this.timer);this.timer=null}
+    if(this.musicBus){try{this.musicBus.disconnect()}catch(e){}this.musicBus=null}
+  },
+  pause(){if(this.ctx&&this.ctx.state==='running')this.ctx.suspend()},
+  resume(){if(this.ctx&&this.ctx.state==='suspended')this.ctx.resume()},
+  scheduleCountIn(){
+    const song=this.song;
+    for(let i=0;i<LEAD_BEATS;i++){
+      this.click(this.startAt+i*song.spb,i===LEAD_BEATS-1?1500:1000,0.16);
+    }
+  },
+  click(t,freq,vel){
+    const ctx=this.ctx,o=ctx.createOscillator(),g=ctx.createGain();
+    o.type='sine';o.frequency.value=freq;
+    g.gain.setValueAtTime(vel,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.09);
+    o.connect(g);g.connect(this.musicBus);o.start(t);o.stop(t+0.1);
+  },
+  noise(t,dur,filterType,freq,q,vel,dest){
+    const ctx=this.ctx,src=ctx.createBufferSource();src.buffer=this.noiseBuf;
+    src.loop=true;
+    const f=ctx.createBiquadFilter();f.type=filterType;f.frequency.value=freq;f.Q.value=q;
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(vel,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    src.connect(f);f.connect(g);g.connect(dest||this.musicBus);
+    src.start(t,Math.random());src.stop(t+dur+0.02);
+  },
+  kick(t,vel){
+    const ctx=this.ctx,o=ctx.createOscillator(),g=ctx.createGain();
+    o.type='sine';
+    o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(47,t+0.11);
+    g.gain.setValueAtTime(vel,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.24);
+    o.connect(g);g.connect(this.musicBus);o.start(t);o.stop(t+0.26);
+  },
+  snare(t,vel,soft){
+    this.noise(t,soft?0.07:0.14,'bandpass',soft?2600:1800,0.8,vel);
+    if(!soft){
+      const ctx=this.ctx,o=ctx.createOscillator(),g=ctx.createGain();
+      o.type='triangle';o.frequency.value=192;
+      g.gain.setValueAtTime(vel*0.5,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.08);
+      o.connect(g);g.connect(this.musicBus);o.start(t);o.stop(t+0.09);
+    }
+  },
+  hat(t,vel,open){this.noise(t,open?0.2:0.045,'highpass',7600,0.7,vel)},
+  tone(t,midi,dur,vel,type,cutoff,attack){
+    const ctx=this.ctx,o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();
+    o.type=type||'triangle';
+    o.frequency.value=440*Math.pow(2,(midi-69)/12);
+    f.type='lowpass';f.frequency.value=cutoff||2600;
+    const a=attack||0.008;
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(Math.max(vel,0.0002),t+a);
+    g.gain.setValueAtTime(Math.max(vel,0.0002),t+Math.max(a,dur-0.06));
+    g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.connect(f);f.connect(g);g.connect(this.musicBus);
+    o.start(t);o.stop(t+dur+0.03);
+  },
+  bass(t,midi,dur,vel){this.tone(t,midi,dur,vel,'sawtooth',520,0.006)},
+  chordStab(t,rootMidi,quality,dur,vel,type){
+    const third=quality==='maj'?4:3;
+    [12,12+third,19].forEach(iv=>this.tone(t,rootMidi+iv,dur,vel,type||'triangle',2400,0.006));
+  },
+  pad(t,rootMidi,quality,dur,vel){
+    const third=quality==='maj'?4:3;
+    [12,12+third,19,24].forEach(iv=>{
+      const ctx=this.ctx,o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();
+      o.type='sawtooth';o.detune.value=(iv%2?6:-6);
+      o.frequency.value=440*Math.pow(2,(rootMidi+iv-69)/12);
+      f.type='lowpass';f.frequency.value=1100;
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(vel,t+dur*0.3);
+      g.gain.setValueAtTime(vel,t+dur*0.75);
+      g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+      o.connect(f);f.connect(g);g.connect(this.musicBus);
+      o.start(t);o.stop(t+dur+0.03);
+    });
+  },
+  lead(t,midi,dur,vel){
+    this.tone(t,midi,dur,vel,'triangle',3400,0.012);
+    this.tone(t,midi,dur,vel*0.35,'sawtooth',1800,0.012);
+  },
+  scheduleBar(bar,barTime){
+    const song=this.song,spb=song.spb,step=spb/4;
+    const beat=bar*4;
+    const kind=sectionKindAt(song,beat);
+    const ch=chordAt(song,beat);
+    let level=(kind==='chorus'||kind==='inter')?2:(kind==='verse'||kind==='pre')?1:0;
+    const style=song.music.style;
+    const T=s=>barTime+s*step;
+    const swing=(style==='rap')?spb*0.05:0;
+    const TS=s=>T(s)+(s%2===1?swing:0);
+    if(style==='pop'){
+      const kicks=level===2?[0,4,8,12]:level===1?[0,8,10]:[0,8];
+      kicks.forEach(s=>this.kick(T(s),level===0?0.55:0.85));
+      if(level>=1)[4,12].forEach(s=>this.snare(T(s),0.5));
+      else this.snare(T(12),0.28,true);
+      const hatStep=level===2?2:2;
+      for(let s=0;s<16;s+=hatStep)this.hat(T(s),s%4===2?0.20:0.13,level===2&&s===14);
+      if(level===2){for(let s=0;s<16;s+=2)this.bass(T(s),ch.root+(s===6||s===14?12:0),step*1.8,0.34)}
+      else if(level===1){[0,4,8,12].forEach(s=>this.bass(T(s),ch.root,step*3.4,0.36));this.bass(T(14),ch.root+7,step*1.8,0.3)}
+      else{[0,8].forEach(s=>this.bass(T(s),ch.root,step*7.4,0.34))}
+      const stabs=level===2?[0,2,6,8,10,14]:[2,6,10,14];
+      stabs.forEach(s=>this.chordStab(T(s),ch.root,ch.quality,step*1.7,0.11));
+    }else if(style==='band'){
+      const kicks=level===2?[0,8,10]:level===1?[0,8]:[0];
+      kicks.forEach(s=>this.kick(T(s),0.8));
+      if(level>=1)[4,12].forEach(s=>this.snare(T(s),0.48));
+      for(let s=0;s<16;s+=2)this.hat(T(s),s%4===2?0.18:0.11,level===2&&s===14);
+      if(level>=1){for(let s=0;s<16;s+=2)this.bass(T(s),ch.root+(s%8===6?7:0),step*1.8,0.33)}
+      else{[0,8].forEach(s=>this.bass(T(s),ch.root,step*7.4,0.32))}
+      const strums=level===2?[0,2,4,6,8,10,12,14]:[0,4,8,12];
+      strums.forEach(s=>this.chordStab(T(s),ch.root,ch.quality,step*1.6,0.085,'sawtooth'));
+      const third=ch.quality==='maj'?4:3;
+      [0,4,7,12,7,4,7,12].forEach((iv,i)=>this.tone(T(i*2),ch.root+24+iv,step*1.9,0.10,'triangle',3000));
+    }else if(style==='ballad'){
+      [0,8].forEach(s=>this.kick(T(s),0.42));
+      [4,12].forEach(s=>this.snare(T(s),0.20,true));
+      const hatStep=level===2?2:4;
+      for(let s=0;s<16;s+=hatStep)this.hat(T(s),0.09,false);
+      this.bass(T(0),ch.root,spb*3.8,0.30);
+      this.bass(T(8),ch.root+7,spb*1.8,0.20);
+      this.pad(T(0),ch.root,ch.quality,spb*4,0.055);
+      const third=ch.quality==='maj'?4:3;
+      const arp=[0,third,7,12,7,third,7,12];
+      arp.forEach((iv,i)=>this.tone(T(i*2),ch.root+24+iv,step*2.6,0.13,'triangle',3200,0.004));
+    }else{ // rap
+      const kicks=level===2?[0,6,10]:level===1?[0,10]:[0,8];
+      kicks.forEach(s=>this.kick(TS(s),0.88));
+      [4,12].forEach(s=>this.snare(TS(s),0.55));
+      for(let s=0;s<16;s++)this.hat(TS(s),s%4===2?0.20:0.11,level===2&&s===15);
+      this.bass(T(0),ch.root,step*5.5,0.40);
+      this.bass(TS(7),ch.root,step*2.6,0.34);
+      this.bass(TS(10),ch.root,step*3.4,0.36);
+      [0,7,10].forEach(s=>this.chordStab(TS(s),ch.root,ch.quality,step*2.2,0.10));
+    }
+    // 리드 멜로디
+    for(const n of song.melody){
+      if(n.beat>=beat&&n.beat<beat+4){
+        this.lead(barTime+(n.beat-beat)*spb,n.midi,n.dur*spb,n.vel);
+      }
+    }
+  },
+  sfx(name){
+    if(!this.ctx||!settings.sfx)return;
+    const t=this.ctx.currentTime;
+    if(name==='hit'||name==='perfect'){
+      this.noise(t,0.05,'highpass',5200,0.7,name==='perfect'?0.20:0.13,this.sfxBus);
+      const o=this.ctx.createOscillator(),g=this.ctx.createGain();
+      o.type='sine';o.frequency.value=name==='perfect'?1560:1180;
+      g.gain.setValueAtTime(0.10,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.07);
+      o.connect(g);g.connect(this.sfxBus);o.start(t);o.stop(t+0.08);
+    }else if(name==='miss'){
+      const o=this.ctx.createOscillator(),g=this.ctx.createGain();
+      o.type='sine';o.frequency.setValueAtTime(150,t);
+      o.frequency.exponentialRampToValueAtTime(70,t+0.16);
+      g.gain.setValueAtTime(0.16,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.18);
+      o.connect(g);g.connect(this.sfxBus);o.start(t);o.stop(t+0.2);
+    }else if(name==='scratch'){
+      const src=this.ctx.createBufferSource();src.buffer=this.noiseBuf;src.loop=true;
+      const f=this.ctx.createBiquadFilter();f.type='bandpass';f.Q.value=2.2;
+      f.frequency.setValueAtTime(500,t);
+      f.frequency.exponentialRampToValueAtTime(2600,t+0.07);
+      f.frequency.exponentialRampToValueAtTime(700,t+0.15);
+      const g=this.ctx.createGain();
+      g.gain.setValueAtTime(0.20,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.16);
+      src.connect(f);f.connect(g);g.connect(this.sfxBus);
+      src.start(t,Math.random());src.stop(t+0.18);
+    }else if(name==='ui'){
+      const o=this.ctx.createOscillator(),g=this.ctx.createGain();
+      o.type='triangle';o.frequency.value=880;
+      g.gain.setValueAtTime(0.07,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.06);
+      o.connect(g);g.connect(this.sfxBus);o.start(t);o.stop(t+0.07);
+    }
+  }
+};
+
+/* ---------- UI 상태 ---------- */
+const ui={screen:'main',songIdx:0,diff:'easy',rankTab:'total',rankSongIdx:0};
+function showScreen(name){
+  ui.screen=name;
+  for(const s of['main','select','play']){
+    $('beat-'+s).classList.toggle('beat-on',s===name);
+  }
+}
+function coverArt(el,song,withText){
+  el.style.background='linear-gradient(150deg,'+song.grad[0]+','+song.grad[1]+' 58%,'+song.grad[2]+')';
+  if(withText)el.innerHTML='<span>'+song.title+'<small>'+song.genre+' · '+song.theme+'</small></span>';
+  const img=new Image();
+  img.onload=()=>{
+    el.style.backgroundImage='url('+song.cover+')';
+    el.style.backgroundSize='cover';
+    el.style.backgroundPosition='center';
+    if(withText)el.innerHTML='';
+  };
+  img.src=song.cover;
+}
+function bestOf(songId,diffKey){
+  const r=records[songId]&&records[songId][diffKey];
+  return r||null;
+}
+function fmtScore(n){return Math.round(n).toLocaleString('ko-KR')}
+
+/* ---------- 메인 화면 ---------- */
+function initMain(){
+  const top='★ 서광 비트 ★ SEOGWANG BEAT ★ K-POP ★ 밴드 팝 ★ 발라드 ★ 랩 ★ 진로 응원 ★ 면접 응원 ★ 진학·취업 위로 ★ 학교폭력 예방 ★ 친구와 한 판! ';
+  const bottom='★ 노래로 배우는 우리들의 약속 ★ 힘들 땐 109·1388, 학교폭력은 117 ★ 턴테이블을 돌려라 ★ 데모 반주로 먼저 만나요 ★ 서광오락실 12번 ';
+  $('beat-ticker-top').innerHTML='<span>'+top+'</span><span>'+top+'</span>';
+  $('beat-ticker-bottom').innerHTML='<span>'+bottom+'</span><span>'+bottom+'</span>';
+  const strip=$('beat-cover-strip');
+  SONGS.forEach((song,i)=>{
+    const card=document.createElement('button');
+    card.type='button';card.className='beat-strip-card';
+    card.setAttribute('aria-label',song.title+' 선택');
+    const art=document.createElement('div');art.className='beat-cover-art';
+    coverArt(art,song,false);
+    art.textContent='🎵';
+    const label=document.createElement('small');label.textContent=song.title;
+    card.appendChild(art);card.appendChild(label);
+    card.addEventListener('click',()=>{AudioEngine.ensure();AudioEngine.sfx('ui');selectSong(i);showScreen('select')});
+    strip.appendChild(card);
+  });
+  $('beat-btn-solo').addEventListener('click',()=>{AudioEngine.ensure();AudioEngine.sfx('ui');showScreen('select');renderSelect()});
+  $('beat-btn-rank').addEventListener('click',()=>{AudioEngine.ensure();AudioEngine.sfx('ui');openRanking('total')});
+  $('beat-full-btn').addEventListener('click',()=>{
+    if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+    else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});
+  });
+}
+
+/* ---------- 곡 선택 ---------- */
+let carouselCards=[];
+function initSelect(){
+  $('beat-nick-name').textContent=nickname;
+  const car=$('beat-carousel');
+  SONGS.forEach((song,i)=>{
+    const card=document.createElement('button');
+    card.type='button';card.className='beat-cover-card';
+    card.setAttribute('aria-label',song.title);
+    const art=document.createElement('div');art.className='beat-cover-art';
+    coverArt(art,song,true);
+    card.appendChild(art);
+    card.addEventListener('click',()=>{if(i!==ui.songIdx){AudioEngine.sfx('ui');selectSong(i)}});
+    car.appendChild(card);
+    carouselCards.push(card);
+  });
+  $('beat-car-total').textContent=SONGS.length;
+  $('beat-car-prev').addEventListener('click',()=>{AudioEngine.sfx('ui');selectSong(ui.songIdx-1)});
+  $('beat-car-next').addEventListener('click',()=>{AudioEngine.sfx('ui');selectSong(ui.songIdx+1)});
+  // 캐러셀 드래그 (아이패드 규칙: pointerdown preventDefault + 캡처)
+  let dragId=null,dragX=0;
+  car.addEventListener('pointerdown',e=>{
+    e.preventDefault();
+    dragId=e.pointerId;dragX=e.clientX;
+    try{car.setPointerCapture(e.pointerId)}catch(err){}
+  });
+  const endDrag=e=>{
+    if(dragId!==e.pointerId)return;
+    const dx=e.clientX-dragX;dragId=null;
+    if(Math.abs(dx)>42){AudioEngine.sfx('ui');selectSong(ui.songIdx+(dx<0?1:-1))}
+  };
+  car.addEventListener('pointerup',endDrag);
+  car.addEventListener('pointercancel',endDrag);
+  car.addEventListener('lostpointercapture',endDrag);
+  // 난이도 카드
+  const row=$('beat-diff-row');
+  DIFF_KEYS.forEach(k=>{
+    const d=DIFFS[k];
+    const card=document.createElement('button');
+    card.type='button';card.className='beat-diff-card';card.dataset.diff=k;
+    card.innerHTML='<div class="beat-diff-name">'+d.name+'</div>'+
+      '<div class="beat-diff-sub">Lv.'+d.lv+' · 노트 <span data-count>0</span>개</div>'+
+      '<div class="beat-diff-best" data-best></div>';
+    card.addEventListener('click',()=>{AudioEngine.sfx('ui');ui.diff=k;renderSelect()});
+    row.appendChild(card);
+  });
+  // 설정
+  $('beat-speed-minus').addEventListener('click',()=>changeSpeed(-0.5));
+  $('beat-speed-plus').addEventListener('click',()=>changeSpeed(0.5));
+  $('beat-sync-minus').addEventListener('click',()=>changeSync(-10));
+  $('beat-sync-plus').addEventListener('click',()=>changeSync(10));
+  $('beat-sfx-toggle').addEventListener('click',()=>{
+    settings.sfx=!settings.sfx;saveSettings();
+    AudioEngine.ensure();AudioEngine.setSfx(settings.sfx);AudioEngine.sfx('ui');
+    renderSettings();
+  });
+  $('beat-select-back').addEventListener('click',()=>{AudioEngine.sfx('ui');showScreen('main')});
+  $('beat-song-rank-btn').addEventListener('click',()=>{AudioEngine.sfx('ui');ui.rankSongIdx=ui.songIdx;openRanking('song')});
+  $('beat-lyrics-toggle').addEventListener('click',()=>{
+    const body=$('beat-lyrics-body');
+    const open=body.classList.toggle('beat-open');
+    $('beat-lyrics-toggle').textContent=(open?'▲':'▼')+' 가사 보기';
+    $('beat-lyrics-toggle').setAttribute('aria-expanded',String(open));
+  });
+  $('beat-start-btn').addEventListener('click',()=>startPlay());
+}
+function selectSong(i){
+  ui.songIdx=((i%SONGS.length)+SONGS.length)%SONGS.length;
+  renderSelect();
+}
+function changeSpeed(d){
+  settings.speed=clamp(Math.round((settings.speed+d)*2)/2,1,4);
+  saveSettings();renderSettings();AudioEngine.sfx('ui');
+}
+function changeSync(d){
+  settings.sync=clamp(settings.sync+d,-200,200);
+  saveSettings();renderSettings();AudioEngine.sfx('ui');
+}
+function renderSettings(){
+  $('beat-speed-out').textContent='x'+settings.speed.toFixed(1);
+  $('beat-sync-out').textContent=settings.sync+'ms';
+  const t=$('beat-sfx-toggle');
+  t.textContent=settings.sfx?'켜짐':'꺼짐';
+  t.classList.toggle('beat-off',!settings.sfx);
+}
+function layoutCarousel(){
+  carouselCards.forEach((card,i)=>{
+    let raw=i-ui.songIdx;
+    if(raw>2)raw-=SONGS.length;
+    if(raw<-2)raw+=SONGS.length;
+    const abs=Math.abs(raw);
+    const scale=abs===0?1:abs===1?0.76:0.58;
+    card.style.transform='translate(-50%,-50%) translateX('+(raw*64)+'%) scale('+scale+')';
+    card.style.opacity=abs===0?1:abs===1?0.78:0.42;
+    card.style.filter=abs===0?'none':'brightness('+(abs===1?0.68:0.5)+')';
+    card.style.zIndex=String(10-abs);
+    card.style.pointerEvents=abs>2?'none':'auto';
+  });
+  $('beat-car-idx').textContent=ui.songIdx+1;
+}
+function renderSelect(){
+  const song=SONGS[ui.songIdx];
+  layoutCarousel();
+  $('beat-song-meta').textContent=song.genre+' · '+song.sub+' · '+song.theme+' · BPM '+song.bpm;
+  $('beat-song-title').textContent=song.title;
+  $('beat-song-intro').textContent=song.intro;
+  document.querySelectorAll('#beat-diff-row .beat-diff-card').forEach(card=>{
+    const k=card.dataset.diff;
+    card.classList.toggle('beat-sel',k===ui.diff);
+    card.querySelector('[data-count]').textContent=song.charts[k].count;
+    const best=bestOf(song.id,k);
+    card.querySelector('[data-best]').textContent=best?('🏅 '+fmtScore(best.score)+' · '+best.grade):'';
+  });
+  renderSettings();
+  const body=$('beat-lyrics-body');
+  body.innerHTML=song.sections.filter(s=>s.lines.length).map(sec=>
+    '<h4>'+sec.name+'</h4><p>'+sec.lines.join('<br>')+'</p>'
+  ).join('');
+}
+
+/* ---------- 랭킹 ---------- */
+function openRanking(tab){
+  ui.rankTab=tab;
+  renderRanking();
+  $('beat-ranking').classList.add('beat-on');
+}
+function closeRanking(){$('beat-ranking').classList.remove('beat-on')}
+function totalScore(){
+  let total=0,cleared=0;
+  for(const song of SONGS)for(const k of DIFF_KEYS){
+    const r=bestOf(song.id,k);
+    if(r){total+=r.score;cleared++}
+  }
+  return{total,cleared};
+}
+function renderRanking(){
+  $('beat-rank-tab-total').classList.toggle('beat-sel',ui.rankTab==='total');
+  $('beat-rank-tab-song').classList.toggle('beat-sel',ui.rankTab==='song');
+  const body=$('beat-rank-body');
+  if(ui.rankTab==='total'){
+    const{total,cleared}=totalScore();
+    let rows='';
+    for(const song of SONGS){
+      for(const k of DIFF_KEYS){
+        const r=bestOf(song.id,k);
+        rows+='<tr'+(r?'':' class="beat-dim"')+'><td>'+song.title+'</td><td>'+DIFFS[k].name+' Lv.'+DIFFS[k].lv+'</td>'+
+          '<td class="beat-num">'+(r?fmtScore(r.score):'기록 없음')+'</td><td>'+(r?r.grade:'-')+'</td></tr>';
+      }
+    }
+    body.innerHTML=
+      '<div class="beat-rank-me"><span class="beat-rank-medal">🏅</span>'+
+      '<div><div class="beat-rank-name">'+nickname+'</div>'+
+      '<div class="beat-rank-sub">'+cleared+'/12 스테이지 · 이 기기 기록</div></div>'+
+      '<div class="beat-rank-total">'+fmtScore(total)+'</div></div>'+
+      '<table class="beat-rank-table"><thead><tr><th>곡</th><th>난이도</th><th style="text-align:right">최고 점수</th><th>등급</th></tr></thead><tbody>'+rows+'</tbody></table>';
+  }else{
+    const chips=SONGS.map((s,i)=>'<button type="button" data-song="'+i+'" class="'+(i===ui.rankSongIdx?'beat-sel':'')+'">'+s.title+'</button>').join('');
+    const song=SONGS[ui.rankSongIdx];
+    let rows='';
+    for(const k of DIFF_KEYS){
+      const r=bestOf(song.id,k);
+      rows+='<tr'+(r?'':' class="beat-dim"')+'><td>'+DIFFS[k].name+' Lv.'+DIFFS[k].lv+'</td><td>노트 '+song.charts[k].count+'개</td>'+
+        '<td class="beat-num">'+(r?fmtScore(r.score):'기록 없음')+'</td><td>'+(r?r.grade+' · 최대 콤보 '+r.combo:'-')+'</td></tr>';
+    }
+    body.innerHTML='<div class="beat-rank-chips">'+chips+'</div>'+
+      '<table class="beat-rank-table"><thead><tr><th>난이도</th><th>차트</th><th style="text-align:right">최고 점수</th><th>등급</th></tr></thead><tbody>'+rows+'</tbody></table>';
+    body.querySelectorAll('[data-song]').forEach(btn=>{
+      btn.addEventListener('click',()=>{ui.rankSongIdx=Number(btn.dataset.song);AudioEngine.sfx('ui');renderRanking()});
+    });
+  }
+}
+function initRanking(){
+  $('beat-rank-close').addEventListener('click',()=>{AudioEngine.sfx('ui');closeRanking()});
+  $('beat-rank-tab-total').addEventListener('click',()=>{ui.rankTab='total';AudioEngine.sfx('ui');renderRanking()});
+  $('beat-rank-tab-song').addEventListener('click',()=>{ui.rankTab='song';AudioEngine.sfx('ui');renderRanking()});
+  $('beat-ranking').addEventListener('pointerdown',e=>{if(e.target.id==='beat-ranking')closeRanking()});
+}
+
+/* ---------- 아이패드 드래그 글자 선택 방지 ---------- */
+document.addEventListener('selectstart',e=>{
+  if(!e.target.closest('input,textarea'))e.preventDefault();
+});
+document.addEventListener('contextmenu',e=>{
+  if(!e.target.closest('input,textarea'))e.preventDefault();
+});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+
+/* ---------- 게임플레이 ---------- */
+const LANE_COLORS=['#ff5da2','#39d5f0','#ffd94d','#39d5f0','#ff5da2'];
+const JUDGE_WINDOWS={perfect:0.045,good:0.09,ok:0.135};
+const game={
+  active:false,paused:false,finished:false,
+  song:null,diffKey:'easy',chart:null,notes:[],
+  combo:0,maxCombo:0,counts:{perfect:0,good:0,ok:0,miss:0},
+  earned:0,gauge:50,raf:0,startPerf:0,
+  judgeText:'',judgeColor:'#fff',judgeAt:0,subText:'',subAt:0,
+  held:[false,false,false,false,false,false],
+  keyHeld:[false,false,false,false,false,false],
+  padPointers:[new Set(),new Set(),new Set(),new Set(),new Set(),new Set()],
+  laneFlash:[0,0,0,0,0,0],particles:[],
+  vinylAngle:0,vinylVel:0,lastLyricIdx:-2,hudCache:{}
+};
+function judgePos(){
+  const pos=AudioEngine.ctx?AudioEngine.position():(performance.now()-game.startPerf)/1000;
+  return pos-settings.sync/1000;
+}
+function rawPos(){
+  return AudioEngine.ctx?AudioEngine.position():(performance.now()-game.startPerf)/1000;
+}
+function startPlay(){
+  AudioEngine.ensure();
+  const song=SONGS[ui.songIdx];
+  game.song=song;game.diffKey=ui.diff;game.chart=song.charts[ui.diff];
+  game.notes=game.chart.notes.map(n=>({
+    t:n.t,lane:n.lane,hold:n.hold,state:'pending',
+    tickIdx:0,releaseAt:null,
+    tickCount:n.hold?Math.round(n.hold/song.spb/0.5)-1:0
+  }));
+  game.combo=0;game.maxCombo=0;
+  game.counts={perfect:0,good:0,ok:0,miss:0};
+  game.earned=0;game.gauge=50;game.particles=[];
+  game.judgeText='';game.subText='';game.lastLyricIdx=-2;game.hudCache={};
+  game.held=[false,false,false,false,false,false];
+  game.keyHeld=[false,false,false,false,false,false];
+  game.padPointers.forEach(s=>s.clear());
+  document.querySelectorAll('.beat-pad').forEach(p=>p.classList.remove('beat-down'));
+  // 사이드 패널
+  coverArt($('beat-side-cover'),song,true);
+  $('beat-side-title').textContent=song.title;
+  $('beat-side-meta').textContent=DIFFS[ui.diff].name+' · Lv.'+DIFFS[ui.diff].lv+' · BPM '+song.bpm;
+  const bg=$('beat-play-bg');
+  bg.style.background='linear-gradient(150deg,'+song.grad[0]+','+song.grad[1]+' 58%,'+song.grad[2]+')';
+  const img=new Image();
+  img.onload=()=>{bg.style.backgroundImage='url('+song.cover+')'};
+  img.src=song.cover;
+  $('beat-result').classList.remove('beat-on');
+  $('beat-pause').classList.remove('beat-on');
+  showScreen('play');
+  resizeCanvas();
+  game.active=true;game.paused=false;game.finished=false;
+  game.startPerf=performance.now()+90;
+  AudioEngine.startSong(song);
+  cancelAnimationFrame(game.raf);
+  game.raf=requestAnimationFrame(gameLoop);
+  updateHud(true);
+}
+function stopToSelect(){
+  game.active=false;game.paused=false;
+  cancelAnimationFrame(game.raf);
+  AudioEngine.stopSong();
+  if(AudioEngine.ctx&&AudioEngine.ctx.state==='suspended')AudioEngine.resume();
+  $('beat-pause').classList.remove('beat-on');
+  $('beat-result').classList.remove('beat-on');
+  showScreen('select');
+  renderSelect();
+}
+function setJudge(text,color,sub){
+  game.judgeText=text;game.judgeColor=color;game.judgeAt=performance.now();
+  if(sub!==undefined){game.subText=sub;game.subAt=performance.now()}
+}
+function applyJudge(kind,note){
+  const units={perfect:1000,good:700,ok:400}[kind];
+  game.earned+=units;
+  game.counts[kind]++;
+  game.combo++;game.maxCombo=Math.max(game.maxCombo,game.combo);
+  game.gauge=clamp(game.gauge+(kind==='perfect'?1.2:kind==='good'?0.8:0.3),0,100);
+  const label={perfect:'완벽!',good:'좋아',ok:'아쉬워'}[kind];
+  const color={perfect:'#ffd94d',good:'#39d5f0',ok:'#c3a6ff'}[kind];
+  setJudge(label,color,'');
+  AudioEngine.sfx(note.lane===5?'scratch':kind==='perfect'?'perfect':'hit');
+  spawnParticles(note.lane,kind==='perfect'?16:10);
+}
+function applyMiss(note){
+  note.state='missed';
+  game.counts.miss++;
+  game.combo=0;
+  game.gauge=clamp(game.gauge-4,0,100);
+  setJudge('MISS','#ff5d6e','');
+  AudioEngine.sfx('miss');
+}
+function pressLane(lane){
+  if(!game.active||game.paused||game.finished)return;
+  game.laneFlash[lane]=1;
+  const jp=judgePos();
+  let best=null,bestDiff=1e9;
+  for(const n of game.notes){
+    if(n.lane!==lane||n.state!=='pending')continue;
+    const d=Math.abs(jp-n.t);
+    if(d<bestDiff){bestDiff=d;best=n}
+    if(n.t>jp+JUDGE_WINDOWS.ok)break;
+  }
+  if(!best||bestDiff>JUDGE_WINDOWS.ok)return;
+  const kind=bestDiff<=JUDGE_WINDOWS.perfect?'perfect':bestDiff<=JUDGE_WINDOWS.good?'good':'ok';
+  if(best.hold>0){best.state='holding';best.tickIdx=0;best.releaseAt=null}
+  else best.state='done';
+  applyJudge(kind,best);
+  updateHud();
+}
+function updateNotes(jp){
+  const spb=game.song.spb;
+  for(const n of game.notes){
+    if(n.state==='pending'){
+      if(jp>n.t+JUDGE_WINDOWS.ok)applyMiss(n);
+    }else if(n.state==='holding'){
+      const endT=n.t+n.hold;
+      // 틱 판정
+      while(n.tickIdx<n.tickCount){
+        const tickT=n.t+(n.tickIdx+1)*0.5*spb;
+        if(jp<tickT)break;
+        if(game.held[n.lane]){
+          game.earned+=200;
+          game.gauge=clamp(game.gauge+0.2,0,100);
+          game.laneFlash[n.lane]=Math.max(game.laneFlash[n.lane],0.7);
+          n.tickIdx++;
+        }else if(jp-tickT>0.15){
+          breakHold(n);break;
+        }else break;
+      }
+      if(n.state!=='holding')continue;
+      if(!game.held[n.lane]){
+        if(n.releaseAt===null)n.releaseAt=jp;
+        else if(jp-n.releaseAt>0.15&&jp<endT-0.05){breakHold(n);continue}
+      }else n.releaseAt=null;
+      if(jp>=endT){
+        n.state='done';
+        setJudge(game.judgeText,game.judgeColor,'롱노트 성공!');
+        game.gauge=clamp(game.gauge+1,0,100);
+        spawnParticles(n.lane,14);
+      }
+    }
+  }
+}
+function breakHold(n){
+  n.state='done';
+  game.combo=0;
+  game.gauge=clamp(game.gauge-3,0,100);
+  setJudge('끊겼어요','#c3a6ff','');
+  AudioEngine.sfx('miss');
+}
+function allResolved(){
+  return game.notes.every(n=>n.state==='done'||n.state==='missed');
+}
+function finishPlay(){
+  if(game.finished)return;
+  game.finished=true;game.active=false;
+  cancelAnimationFrame(game.raf);
+  AudioEngine.stopSong();
+  const maxUnits=game.chart.maxUnits;
+  const acc=maxUnits?game.earned/maxUnits:0;
+  const score=Math.round(100000*acc);
+  const grade=acc>=0.95?'S':acc>=0.88?'A':acc>=0.78?'B':'C';
+  const prev=bestOf(game.song.id,game.diffKey);
+  const isNew=!prev||score>prev.score;
+  if(isNew){
+    if(!records[game.song.id])records[game.song.id]={};
+    records[game.song.id][game.diffKey]={score,grade,combo:game.maxCombo};
+    saveRecords();
+  }
+  $('beat-result-grade').textContent=grade;
+  $('beat-result-score').textContent=fmtScore(score);
+  $('beat-result-sub').textContent=game.song.title+' · '+DIFFS[game.diffKey].name+' Lv.'+DIFFS[game.diffKey].lv+' · '+nickname;
+  $('beat-new-record').classList.toggle('beat-on',isNew);
+  $('beat-res-perfect').textContent=game.counts.perfect;
+  $('beat-res-good').textContent=game.counts.good;
+  $('beat-res-ok').textContent=game.counts.ok;
+  $('beat-res-miss').textContent=game.counts.miss;
+  $('beat-res-combo').textContent=game.maxCombo;
+  $('beat-res-acc').textContent=(acc*100).toFixed(1)+'%';
+  $('beat-result').classList.add('beat-on');
+  AudioEngine.sfx('perfect');
+  setTimeout(()=>AudioEngine.sfx('perfect'),180);
+}
+function updateLyrics(pos){
+  const lyrics=game.song.lyrics;
+  let idx=-1;
+  for(let i=0;i<lyrics.length;i++){
+    if(pos>=lyrics[i].t&&pos<lyrics[i].end){idx=i;break}
+    if(pos<lyrics[i].t)break;
+  }
+  const nowEl=$('beat-lyric-now');
+  if(idx>=0){
+    const line=lyrics[idx];
+    const fill=clamp((pos-line.t)/(line.end-line.t)*100,0,100);
+    if(idx!==game.lastLyricIdx){
+      game.lastLyricIdx=idx;
+      nowEl.textContent=line.text;
+      $('beat-lyric-section').textContent='♪ '+line.section;
+      $('beat-lyric-next').textContent=lyrics[idx+1]?('다음 ▸ '+lyrics[idx+1].text):'';
+    }
+    nowEl.style.setProperty('--fill',fill.toFixed(1)+'%');
+  }else if(game.lastLyricIdx!==-1){
+    game.lastLyricIdx=-1;
+    const next=lyrics.find(l=>pos<l.t);
+    nowEl.textContent=pos<lyrics[0].t?'준비하세요':'♪ ♪ ♪';
+    nowEl.style.setProperty('--fill','0%');
+    $('beat-lyric-section').textContent='♪ '+(next?next.section:'아웃트로');
+    $('beat-lyric-next').textContent=next?('다음 ▸ '+next.text):'';
+  }
+}
+function updateHud(force){
+  const c=game.hudCache;
+  const score=Math.round(100000*(game.chart.maxUnits?game.earned/game.chart.maxUnits:0));
+  if(force||c.score!==score){c.score=score;$('beat-side-score').textContent=fmtScore(score)}
+  const pct=Math.round(game.gauge);
+  if(force||c.pct!==pct){
+    c.pct=pct;
+    $('beat-gauge-pct').textContent=pct+'%';
+    const fill=$('beat-gauge-fill');
+    fill.style.width=pct+'%';
+    fill.classList.toggle('beat-hot',pct>=80);
+  }
+  const comboTag='COMBO '+game.combo+' (최대 '+game.maxCombo+')';
+  if(force||c.comboTag!==comboTag){c.comboTag=comboTag;$('beat-combo-tag').textContent=comboTag}
+  const missTag='MISS '+game.counts.miss;
+  if(force||c.missTag!==missTag){c.missTag=missTag;$('beat-miss-tag').textContent=missTag}
+  for(const k of['perfect','good','ok','miss']){
+    if(force||c[k]!==game.counts[k]){c[k]=game.counts[k];$('beat-cnt-'+k).textContent=game.counts[k]}
+  }
+}
+function gameLoop(){
+  if(!game.active)return;
+  game.raf=requestAnimationFrame(gameLoop);
+  if(game.paused)return;
+  const pos=Math.max(0,rawPos());
+  const jp=pos-settings.sync/1000;
+  updateNotes(jp);
+  updateLyrics(pos);
+  updateHud();
+  renderHighway(pos);
+  const lastEnd=game.notes.length?Math.max(...game.notes.map(n=>n.t+n.hold)):0;
+  if(pos>game.song.endTime||(allResolved()&&pos>lastEnd+1.2)){
+    finishPlay();
+  }
+}
+
+/* ---------- 하이웨이 렌더링 (원근 투영) ---------- */
+const canvas=$('beat-canvas');
+const ctx2d=canvas.getContext('2d');
+let viewW=600,viewH=600;
+function resizeCanvas(){
+  const panel=$('beat-highway-panel');
+  const w=panel.clientWidth||600,h=panel.clientHeight||600;
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+  viewW=w;viewH=h;
+  ctx2d.setTransform(dpr,0,0,dpr,0,0);
+}
+function spawnParticles(lane,count){
+  const geo=highwayGeo();
+  const s=1,cx=laneCenterX(geo,lane===5?2:lane,s);
+  const color=lane===5?'#ffd94d':LANE_COLORS[lane];
+  for(let i=0;i<count;i++){
+    const a=Math.random()*Math.PI*2,v=60+Math.random()*220;
+    game.particles.push({
+      x:lane===5?geo.cx+(Math.random()-0.5)*geo.bottomHW*1.6:cx,
+      y:geo.judgeY-6,
+      vx:Math.cos(a)*v,vy:Math.sin(a)*v-120,
+      life:0.45,max:0.45,color,r:2+Math.random()*3.5
+    });
+  }
+}
+function highwayGeo(){
+  const W=viewW,H=viewH;
+  return{
+    W,H,cx:W/2,
+    vpY:H*0.30,
+    judgeY:H*0.93,
+    topHW:W*0.155,
+    bottomHW:W*0.465
+  };
+}
+function projY(geo,p){return geo.vpY+(geo.judgeY-geo.vpY)*Math.pow(p,2.2)}
+function projHW(geo,p){return lerp(geo.topHW,geo.bottomHW,Math.pow(p,2.2))}
+function laneCenterX(geo,lane,p){
+  const hw=projHW(geo,p),laneW=2*hw/5;
+  return geo.cx+(lane-2)*laneW;
+}
+function roundRectPath(x,y,w,h,r){
+  r=Math.min(r,w/2,h/2);
+  ctx2d.beginPath();
+  ctx2d.moveTo(x+r,y);
+  ctx2d.arcTo(x+w,y,x+w,y+h,r);
+  ctx2d.arcTo(x+w,y+h,x,y+h,r);
+  ctx2d.arcTo(x,y+h,x,y,r);
+  ctx2d.arcTo(x,y,x+w,y,r);
+  ctx2d.closePath();
+}
+function renderHighway(pos){
+  const geo=highwayGeo();
+  const{W,H,cx,vpY,judgeY}=geo;
+  const song=game.song;
+  const approach=3.4/settings.speed;
+  const now=performance.now();
+  // 배경
+  const bgGrad=ctx2d.createLinearGradient(0,0,0,H);
+  bgGrad.addColorStop(0,'rgba(10,6,32,0.25)');
+  bgGrad.addColorStop(0.3,'rgba(16,8,44,0.55)');
+  bgGrad.addColorStop(1,'rgba(8,4,24,0.88)');
+  ctx2d.fillStyle=bgGrad;ctx2d.fillRect(0,0,W,H);
+  // 이퀄라이저 바
+  const beatPhase=((pos/song.spb)%1+1)%1;
+  const pulse=Math.max(0,1-beatPhase*2.2);
+  const bars=28,barAreaW=W*0.92,barW=barAreaW/bars;
+  for(let i=0;i<bars;i++){
+    const wave=0.35+0.3*Math.sin(now*0.004+i*0.9)+0.25*Math.sin(now*0.0073+i*2.1);
+    const hgt=(0.25+wave*0.55+pulse*0.35)*H*0.11;
+    const hue=290+Math.sin(i*0.4)*50;
+    ctx2d.fillStyle='hsla('+hue+',95%,68%,0.85)';
+    const x=cx-barAreaW/2+i*barW;
+    roundRectPath(x+1,H*0.035+ (H*0.11-hgt),barW-2,hgt,2);
+    ctx2d.fill();
+  }
+  // 소실점 빛줄기
+  ctx2d.save();
+  ctx2d.globalCompositeOperation='lighter';
+  for(let i=0;i<7;i++){
+    const a=(now*0.00006+i/7)*Math.PI*2;
+    const spread=0.055;
+    ctx2d.beginPath();
+    ctx2d.moveTo(cx,vpY);
+    ctx2d.lineTo(cx+Math.cos(a-spread)*W,judgeY+Math.sin(a-spread)*H*0.4);
+    ctx2d.lineTo(cx+Math.cos(a+spread)*W,judgeY+Math.sin(a+spread)*H*0.4);
+    ctx2d.closePath();
+    ctx2d.fillStyle='hsla('+(300+i*14)+',95%,70%,0.05)';
+    ctx2d.fill();
+  }
+  // 소실점 글로우
+  const glow=ctx2d.createRadialGradient(cx,vpY,0,cx,vpY,W*0.34);
+  glow.addColorStop(0,'rgba(255,93,162,0.5)');
+  glow.addColorStop(0.4,'rgba(150,80,255,0.22)');
+  glow.addColorStop(1,'rgba(150,80,255,0)');
+  ctx2d.fillStyle=glow;
+  ctx2d.fillRect(0,0,W,H);
+  ctx2d.restore();
+  // 하이웨이 바닥
+  const hwTop=geo.topHW,hwBot=geo.bottomHW;
+  ctx2d.beginPath();
+  ctx2d.moveTo(cx-hwTop,vpY);ctx2d.lineTo(cx+hwTop,vpY);
+  ctx2d.lineTo(cx+hwBot,judgeY+H*0.045);ctx2d.lineTo(cx-hwBot,judgeY+H*0.045);
+  ctx2d.closePath();
+  const floorGrad=ctx2d.createLinearGradient(0,vpY,0,judgeY);
+  floorGrad.addColorStop(0,'rgba(38,20,84,0.92)');
+  floorGrad.addColorStop(1,'rgba(14,8,40,0.96)');
+  ctx2d.fillStyle=floorGrad;ctx2d.fill();
+  // 레인 눌림 플래시
+  for(let lane=0;lane<5;lane++){
+    game.laneFlash[lane]=Math.max(0,game.laneFlash[lane]-0.045);
+    const f=Math.max(game.laneFlash[lane],game.held[lane]?0.55:0);
+    if(f<=0.01)continue;
+    const laneWTop=2*hwTop/5,laneWBot=2*hwBot/5;
+    const xTop=cx+(lane-2.5)*laneWTop,xBot=cx+(lane-2.5)*laneWBot;
+    ctx2d.beginPath();
+    ctx2d.moveTo(xTop,vpY);ctx2d.lineTo(xTop+laneWTop,vpY);
+    ctx2d.lineTo(xBot+laneWBot,judgeY);ctx2d.lineTo(xBot,judgeY);
+    ctx2d.closePath();
+    ctx2d.fillStyle=hexA(LANE_COLORS[lane],0.16*f);
+    ctx2d.fill();
+  }
+  // 박자선
+  const curBeat=pos/song.spb-LEAD_BEATS;
+  const firstBeat=Math.ceil(curBeat);
+  for(let b=firstBeat;b<curBeat+approach/song.spb+1;b++){
+    if(b<0)continue;
+    const t=(LEAD_BEATS+b)*song.spb;
+    const p=1-(t-pos)/approach;
+    if(p<0||p>1)continue;
+    const y=projY(geo,p),hw=projHW(geo,p);
+    const isBar=b%4===0;
+    ctx2d.strokeStyle=isBar?'rgba(255,255,255,0.5)':'rgba(180,170,255,0.20)';
+    ctx2d.lineWidth=isBar?2:1;
+    ctx2d.beginPath();ctx2d.moveTo(cx-hw,y);ctx2d.lineTo(cx+hw,y);ctx2d.stroke();
+  }
+  // 레인 구분선 + 외곽 네온
+  for(let i=0;i<=5;i++){
+    const xTop=cx+(i-2.5)*(2*hwTop/5);
+    const xBot=cx+(i-2.5)*(2*hwBot/5);
+    const edge=i===0||i===5;
+    ctx2d.strokeStyle=edge?'rgba(57,213,240,0.95)':'rgba(190,180,255,0.35)';
+    ctx2d.lineWidth=edge?3:1.4;
+    ctx2d.beginPath();ctx2d.moveTo(xTop,vpY);ctx2d.lineTo(xBot,judgeY+H*0.045);ctx2d.stroke();
+  }
+  // 노트 (먼 것부터)
+  const drawList=[];
+  for(const n of game.notes){
+    const headP=1-(n.t-pos)/approach;
+    const tailP=n.hold?1-(n.t+n.hold-pos)/approach:headP;
+    if(tailP<0)continue;
+    if(headP>1.22)continue;
+    if(n.state==='done')continue;
+    drawList.push({n,headP,tailP});
+  }
+  drawList.sort((a,b)=>a.headP-b.headP);
+  for(const{n,headP,tailP}of drawList){
+    if(n.lane===5)drawTurntableNote(geo,n,headP);
+    else if(n.hold>0)drawLongNote(geo,n,headP,tailP,pos);
+    else drawTapNote(geo,n,headP);
+  }
+  // 판정선 + 리셉터
+  ctx2d.strokeStyle='rgba(255,255,255,0.95)';
+  ctx2d.lineWidth=3;
+  ctx2d.shadowColor='#39d5f0';ctx2d.shadowBlur=14;
+  ctx2d.beginPath();ctx2d.moveTo(cx-hwBot,judgeY);ctx2d.lineTo(cx+hwBot,judgeY);ctx2d.stroke();
+  ctx2d.shadowBlur=0;
+  const laneWBot=2*hwBot/5;
+  for(let lane=0;lane<5;lane++){
+    const x=cx+(lane-2)*laneWBot;
+    const w=laneWBot*0.86,h=clamp(H*0.038,14,30);
+    ctx2d.strokeStyle=hexA(LANE_COLORS[lane],game.held[lane]?1:0.75);
+    ctx2d.lineWidth=game.held[lane]?4:2.5;
+    roundRectPath(x-w/2,judgeY-h/2,w,h,8);
+    ctx2d.stroke();
+    if(game.held[lane]){
+      ctx2d.fillStyle=hexA(LANE_COLORS[lane],0.35);
+      ctx2d.fill();
+    }
+  }
+  // 파티클
+  game.particles=game.particles.filter(pt=>pt.life>0);
+  for(const pt of game.particles){
+    pt.life-=1/60;pt.x+=pt.vx/60;pt.y+=pt.vy/60;pt.vy+=520/60;
+    ctx2d.globalAlpha=clamp(pt.life/pt.max,0,1);
+    ctx2d.fillStyle=pt.color;
+    ctx2d.beginPath();ctx2d.arc(pt.x,pt.y,pt.r,0,Math.PI*2);ctx2d.fill();
+  }
+  ctx2d.globalAlpha=1;
+  drawJudgment(geo,now);
+  // 바이닐 회전
+  game.vinylVel*=0.94;
+  game.vinylAngle+=0.25+game.vinylVel;
+  $('beat-vinyl').style.transform='translate(-50%,-50%) rotate('+game.vinylAngle+'deg)';
+}
+function hexA(hex,a){
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return 'rgba('+r+','+g+','+b+','+a+')';
+}
+function drawTapNote(geo,n,p){
+  const s=Math.pow(clamp(p,0,1.15),2.2);
+  const y=projY(geo,clamp(p,0,1.15));
+  const hw=projHW(geo,clamp(p,0,1.15));
+  const laneW=2*hw/5;
+  const x=geo.cx+(n.lane-2)*laneW;
+  const w=laneW*0.88,h=clamp(36*s,4,36);
+  const missed=n.state==='missed';
+  const alpha=missed?clamp(1-(p-1)*4,0,0.55):clamp(p*6,0,1);
+  ctx2d.globalAlpha=alpha;
+  const grad=ctx2d.createLinearGradient(0,y-h/2,0,y+h/2);
+  if(missed){grad.addColorStop(0,'#8b8fa8');grad.addColorStop(1,'#4a4e66')}
+  else{grad.addColorStop(0,'#ffffff');grad.addColorStop(0.35,LANE_COLORS[n.lane]);grad.addColorStop(1,LANE_COLORS[n.lane])}
+  ctx2d.fillStyle=grad;
+  if(!missed&&p>0.55){ctx2d.shadowColor=LANE_COLORS[n.lane];ctx2d.shadowBlur=16*s}
+  roundRectPath(x-w/2,y-h/2,w,h,Math.min(10,h/2));
+  ctx2d.fill();
+  ctx2d.shadowBlur=0;
+  ctx2d.globalAlpha=1;
+}
+function drawLongNote(geo,n,headP,tailP,pos){
+  const holding=n.state==='holding';
+  const missed=n.state==='missed';
+  const pHead=holding?1:clamp(headP,0,1.15);
+  const pTail=clamp(tailP,0,1.15);
+  const yHead=projY(geo,pHead),yTail=projY(geo,pTail);
+  const hwHead=projHW(geo,pHead),hwTail=projHW(geo,pTail);
+  const wHead=(2*hwHead/5)*0.62,wTail=(2*hwTail/5)*0.62;
+  const xHead=geo.cx+(n.lane-2)*(2*hwHead/5);
+  const xTail=geo.cx+(n.lane-2)*(2*hwTail/5);
+  const alpha=missed?0.4:clamp(Math.max(headP,tailP)*6,0,1);
+  ctx2d.globalAlpha=alpha;
+  ctx2d.beginPath();
+  ctx2d.moveTo(xTail-wTail/2,yTail);
+  ctx2d.lineTo(xTail+wTail/2,yTail);
+  ctx2d.lineTo(xHead+wHead/2,yHead);
+  ctx2d.lineTo(xHead-wHead/2,yHead);
+  ctx2d.closePath();
+  const grad=ctx2d.createLinearGradient(0,yTail,0,yHead);
+  if(missed){grad.addColorStop(0,'rgba(120,124,150,0.5)');grad.addColorStop(1,'rgba(90,94,120,0.6)')}
+  else if(holding){grad.addColorStop(0,'rgba(255,255,255,0.95)');grad.addColorStop(1,hexA(LANE_COLORS[n.lane],0.95))}
+  else{grad.addColorStop(0,hexA(LANE_COLORS[n.lane],0.45));grad.addColorStop(1,hexA(LANE_COLORS[n.lane],0.85))}
+  ctx2d.fillStyle=grad;
+  if(holding){ctx2d.shadowColor=LANE_COLORS[n.lane];ctx2d.shadowBlur=20}
+  ctx2d.fill();
+  ctx2d.shadowBlur=0;
+  // 꼬리 캡 + 머리 캡
+  if(!holding)drawTapNote(geo,n,headP);
+  ctx2d.globalAlpha=alpha;
+  const hTail=clamp(30*Math.pow(pTail,2.2),4,30);
+  ctx2d.fillStyle=missed?'#6a6e88':'#ffffff';
+  roundRectPath(xTail-wTail*0.72,yTail-hTail/2,wTail*1.44,hTail,Math.min(9,hTail/2));
+  ctx2d.fill();
+  ctx2d.globalAlpha=1;
+  // 꾹 표시
+  if(holding){
+    ctx2d.fillStyle='#ffffff';
+    ctx2d.font='900 '+clamp(viewH*0.035,14,26)+'px system-ui,sans-serif';
+    ctx2d.textAlign='center';
+    ctx2d.fillText('꾹!',xHead,yHead-clamp(viewH*0.045,18,34));
+  }
+}
+function drawTurntableNote(geo,n,p){
+  const pc=clamp(p,0,1.15);
+  const y=projY(geo,pc),hw=projHW(geo,pc);
+  const h=clamp(40*Math.pow(pc,2.2),5,40);
+  const missed=n.state==='missed';
+  const alpha=missed?clamp(1-(p-1)*4,0,0.55):clamp(p*6,0,1);
+  ctx2d.globalAlpha=alpha;
+  const grad=ctx2d.createLinearGradient(geo.cx-hw,0,geo.cx+hw,0);
+  if(missed){grad.addColorStop(0,'#555a72');grad.addColorStop(0.5,'#8b8fa8');grad.addColorStop(1,'#555a72')}
+  else{grad.addColorStop(0,'#ff9d2e');grad.addColorStop(0.5,'#ffe27a');grad.addColorStop(1,'#ff9d2e')}
+  ctx2d.fillStyle=grad;
+  if(!missed&&p>0.5){ctx2d.shadowColor='#ffd94d';ctx2d.shadowBlur=22}
+  roundRectPath(geo.cx-hw*0.99,y-h/2,hw*1.98,h,Math.min(12,h/2));
+  ctx2d.fill();
+  ctx2d.shadowBlur=0;
+  if(p>0.45&&!missed){
+    ctx2d.fillStyle='rgba(90,50,0,0.9)';
+    ctx2d.font='900 '+clamp(h*0.62,8,24)+'px system-ui,sans-serif';
+    ctx2d.textAlign='center';ctx2d.textBaseline='middle';
+    ctx2d.fillText('↻ 턴테이블 ↺',geo.cx,y+1);
+    ctx2d.textBaseline='alphabetic';
+  }
+  ctx2d.globalAlpha=1;
+}
+function drawJudgment(geo,now){
+  const age=(now-game.judgeAt)/1000;
+  const subAge=(now-game.subAt)/1000;
+  ctx2d.textAlign='center';
+  if(game.subText&&subAge<0.8){
+    ctx2d.globalAlpha=clamp(1-Math.max(0,subAge-0.5)/0.3,0,1);
+    ctx2d.font='900 '+clamp(viewH*0.04,16,30)+'px system-ui,sans-serif';
+    ctx2d.fillStyle='#7dffb0';
+    ctx2d.shadowColor='rgba(0,0,0,0.6)';ctx2d.shadowBlur=8;
+    ctx2d.fillText(game.subText,geo.cx,viewH*0.335);
+    ctx2d.shadowBlur=0;ctx2d.globalAlpha=1;
+  }
+  if(game.judgeText&&age<0.7){
+    const pop=age<0.12?1.3-age*2.5:1;
+    const size=clamp(viewH*0.085,34,72)*pop;
+    ctx2d.globalAlpha=clamp(1-Math.max(0,age-0.45)/0.25,0,1);
+    ctx2d.font='900 '+size+'px system-ui,sans-serif';
+    ctx2d.lineWidth=size*0.14;ctx2d.strokeStyle='rgba(20,8,48,0.9)';
+    ctx2d.strokeText(game.judgeText,geo.cx,viewH*0.44);
+    ctx2d.fillStyle=game.judgeColor;
+    ctx2d.shadowColor=game.judgeColor;ctx2d.shadowBlur=22;
+    ctx2d.fillText(game.judgeText,geo.cx,viewH*0.44);
+    ctx2d.shadowBlur=0;ctx2d.globalAlpha=1;
+  }
+  if(game.combo>=2){
+    const size=clamp(viewH*0.075,30,64);
+    ctx2d.font='900 '+size+'px system-ui,sans-serif';
+    ctx2d.lineWidth=size*0.13;ctx2d.strokeStyle='rgba(20,8,48,0.85)';
+    ctx2d.strokeText(String(game.combo),geo.cx,viewH*0.44+size*1.05);
+    ctx2d.fillStyle='#ffffff';
+    ctx2d.fillText(String(game.combo),geo.cx,viewH*0.44+size*1.05);
+    ctx2d.font='900 '+clamp(viewH*0.026,12,20)+'px system-ui,sans-serif';
+    ctx2d.fillStyle='#ff8fc0';
+    ctx2d.fillText('C O M B O',geo.cx,viewH*0.44+size*1.05+clamp(viewH*0.035,16,26));
+  }
+}
+
+/* ---------- 입력 ---------- */
+function refreshHeld(lane){
+  game.held[lane]=game.keyHeld[lane]||game.padPointers[lane].size>0;
+  const pad=document.querySelector('.beat-pad[data-lane="'+lane+'"]');
+  if(pad)pad.classList.toggle('beat-down',game.held[lane]);
+}
+function pressTurntable(){
+  game.vinylVel+=7;
+  pressLane(5);
+}
+function initPads(){
+  document.querySelectorAll('.beat-pad').forEach(pad=>{
+    const lane=Number(pad.dataset.lane);
+    let lastAngle=null,accum=0;
+    const angleOf=e=>{
+      const r=pad.getBoundingClientRect();
+      return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2));
+    };
+    pad.addEventListener('pointerdown',e=>{
+      e.preventDefault();
+      AudioEngine.ensure();
+      try{pad.setPointerCapture(e.pointerId)}catch(err){}
+      game.padPointers[lane].add(e.pointerId);
+      refreshHeld(lane);
+      if(lane===5){lastAngle=angleOf(e);accum=0;pressTurntable()}
+      else pressLane(lane);
+    });
+    pad.addEventListener('pointermove',e=>{
+      if(lane!==5||!game.padPointers[5].has(e.pointerId)||lastAngle===null)return;
+      const a=angleOf(e);
+      let d=a-lastAngle;
+      if(d>Math.PI)d-=Math.PI*2;
+      if(d<-Math.PI)d+=Math.PI*2;
+      lastAngle=a;accum+=Math.abs(d);
+      game.vinylAngle+=d*57.3;
+      if(accum>0.85){accum=0;pressTurntable()}
+    });
+    const release=e=>{
+      if(!game.padPointers[lane].has(e.pointerId))return;
+      game.padPointers[lane].delete(e.pointerId);
+      refreshHeld(lane);
+    };
+    pad.addEventListener('pointerup',release);
+    pad.addEventListener('pointercancel',release);
+    pad.addEventListener('lostpointercapture',release);
+  });
+}
+const KEY_LANES={s:0,d:1,f:2,j:3,k:4};
+document.addEventListener('keydown',e=>{
+  const rankingOpen=$('beat-ranking').classList.contains('beat-on');
+  if(rankingOpen){
+    if(e.key==='Escape')closeRanking();
+    return;
+  }
+  if(ui.screen==='play'){
+    const resultOpen=$('beat-result').classList.contains('beat-on');
+    if(resultOpen){
+      if(e.key==='Enter')startPlay();
+      else if(e.key==='Escape')stopToSelect();
+      return;
+    }
+    if(e.key==='Escape'){
+      e.preventDefault();
+      if(game.paused)resumePlay();else openPause();
+      return;
+    }
+    if(game.paused)return;
+    const k=e.key.toLowerCase();
+    if(k in KEY_LANES){
+      if(e.repeat)return;
+      const lane=KEY_LANES[k];
+      game.keyHeld[lane]=true;refreshHeld(lane);
+      pressLane(lane);
+    }else if(e.key===' '){
+      e.preventDefault();
+      if(e.repeat)return;
+      game.keyHeld[5]=true;refreshHeld(5);
+      pressTurntable();
+    }else if(e.key==='ArrowUp'){
+      e.preventDefault();changeSpeed(0.5);
+    }else if(e.key==='ArrowDown'){
+      e.preventDefault();changeSpeed(-0.5);
+    }
+  }else if(ui.screen==='select'){
+    if(e.key==='ArrowUp'){e.preventDefault();selectSong(ui.songIdx-1)}
+    else if(e.key==='ArrowDown'){e.preventDefault();selectSong(ui.songIdx+1)}
+    else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+      e.preventDefault();
+      const i=DIFF_KEYS.indexOf(ui.diff);
+      ui.diff=DIFF_KEYS[clamp(i+(e.key==='ArrowRight'?1:-1),0,2)];
+      renderSelect();
+    }
+    else if(e.key==='Enter'){startPlay()}
+    else if(e.key==='Escape'){showScreen('main')}
+  }else if(ui.screen==='main'){
+    if(e.key==='Enter'){AudioEngine.ensure();showScreen('select');renderSelect()}
+  }
+});
+document.addEventListener('keyup',e=>{
+  const k=e.key.toLowerCase();
+  if(k in KEY_LANES){
+    const lane=KEY_LANES[k];
+    game.keyHeld[lane]=false;refreshHeld(lane);
+  }else if(e.key===' '){
+    game.keyHeld[5]=false;refreshHeld(5);
+  }
+});
+
+/* ---------- 일시정지 / 결과 ---------- */
+function renderPauseToggles(){
+  const sfx=$('beat-pause-sfx'),music=$('beat-pause-music');
+  sfx.textContent=settings.sfx?'켜짐':'꺼짐';
+  sfx.classList.toggle('beat-off',!settings.sfx);
+  music.textContent=settings.music?'켜짐':'꺼짐';
+  music.classList.toggle('beat-off',!settings.music);
+}
+function openPause(){
+  if(!game.active||game.finished)return;
+  game.paused=true;
+  AudioEngine.pause();
+  renderPauseToggles();
+  $('beat-pause').classList.add('beat-on');
+}
+function resumePlay(){
+  $('beat-pause').classList.remove('beat-on');
+  game.paused=false;
+  AudioEngine.ensure();
+  AudioEngine.resume();
+}
+function initPlayButtons(){
+  $('beat-play-pause').addEventListener('click',openPause);
+  $('beat-play-close').addEventListener('click',()=>{AudioEngine.sfx('ui');stopToSelect()});
+  $('beat-pause-resume').addEventListener('click',()=>{AudioEngine.sfx('ui');resumePlay()});
+  $('beat-pause-restart').addEventListener('click',()=>{AudioEngine.sfx('ui');startPlay()});
+  $('beat-pause-select').addEventListener('click',()=>{AudioEngine.sfx('ui');stopToSelect()});
+  $('beat-pause-sfx').addEventListener('click',()=>{
+    settings.sfx=!settings.sfx;saveSettings();
+    AudioEngine.setSfx(settings.sfx);renderPauseToggles();renderSettings();
+  });
+  $('beat-pause-music').addEventListener('click',()=>{
+    settings.music=!settings.music;saveSettings();
+    AudioEngine.setMusic(settings.music);renderPauseToggles();
+  });
+  $('beat-res-retry').addEventListener('click',()=>{AudioEngine.sfx('ui');startPlay()});
+  $('beat-res-select').addEventListener('click',()=>{AudioEngine.sfx('ui');stopToSelect()});
+}
+window.addEventListener('resize',()=>{
+  if(ui.screen==='play')resizeCanvas();
+});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&game.active&&!game.paused&&!game.finished)openPause();
+});
+
+/* ---------- 초기화 ---------- */
+initMain();
+initSelect();
+initRanking();
+initPads();
+initPlayButtons();
+renderSelect();
+showScreen('main');
+</script>
+</body>
+</html>
