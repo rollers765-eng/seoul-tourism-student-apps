@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640">
+<defs>
+<linearGradient id="bg" x2=".25" y2="1"><stop stop-color="#284096"/><stop offset=".56" stop-color="#d16d9d"/><stop offset="1" stop-color="#ffbc69"/></linearGradient>
+<pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M0 40V0H40" stroke="#fff" opacity=".33" fill="none"/></pattern>
+<path id="star" d="M0-35Q2-4 30 0Q2 3 0 35Q-3 4-30 0Q-3-3 0-35Z" fill="#fff4b8"/>
+</defs>
+<rect width="640" height="640" fill="url(#bg)"/><rect width="640" height="640" fill="url(#grid)"/>
+<circle cx="340" cy="315" r="183" fill="#ffde80"/>
+<g fill="none" stroke="#fff5c7" stroke-width="4"><ellipse cx="320" cy="300" rx="324" ry="68" transform="rotate(-28 320 300)"/><path d="M8 480Q178 420 205 330T68 346Q89 437 408 195" stroke-dasharray="12 12"/></g>
+<path d="M200 199L534 135 341 392 309 278Z" fill="#fffcdf"/><path d="M534 135L309 278 287 359Z" fill="#825992"/><path d="M534 135L287 359 298 265Z" fill="#fd8f75"/>
+<use href="#star" x="134" y="163"/><use href="#star" x="503" y="322"/><use href="#star" x="244" y="407"/>
+<g fill="#fff8e0" font-family="monospace" font-weight="bold" font-size="24" letter-spacing="4"><text x="30" y="53">01 / STILL GROWING</text><text x="472" y="53">128 BPM</text></g>
+</svg>
