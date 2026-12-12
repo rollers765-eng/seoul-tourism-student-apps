@@ -499,8 +499,8 @@ html,body{height:100%}
           <div class="beat-combo-tag" id="beat-combo-tag">COMBO 0 (최대 0)</div>
           <div class="beat-miss-tag" id="beat-miss-tag">MISS 0</div>
           <div class="beat-spin-zone" id="beat-spin-zone" aria-hidden="true">
-            <div class="beat-spin-title">🌀 하이라이트 스핀!</div>
-            <div class="beat-spin-sub">휠을 돌려라 · SPACE 연타/꾹 누르기도 OK</div>
+            <div class="beat-spin-title" id="beat-spin-title">🌀 하이라이트 스핀!</div>
+            <div class="beat-spin-sub" id="beat-spin-sub">휠을 돌려라 · SPACE 연타/꾹 누르기도 OK</div>
             <div class="beat-spin-bar"><div class="beat-spin-fill" id="beat-spin-fill"></div></div>
             <div class="beat-spin-pct" id="beat-spin-pct">0%</div>
           </div>
@@ -1689,6 +1689,10 @@ async function startPlay(){
   game.counts={perfect:0,good:0,ok:0,miss:0};
   game.earned=0;game.gauge=50;game.particles=[];
   game.judgeText='';game.subText='';game.lastLyricIdx=-2;game.hudCache={};
+  $('beat-lyric-now').textContent='준비하세요';
+  $('beat-lyric-now').style.setProperty('--fill','0%');
+  $('beat-lyric-section').textContent='♪ 인트로';
+  $('beat-lyric-next').textContent='';
   game.held=[false,false,false,false,false,false];
   game.keyHeld=[false,false,false,false,false,false];
   game.padPointers.forEach(s=>s.clear());
@@ -1767,7 +1771,7 @@ function pressLane(lane,eventTs){
   applyJudge(kind,best);
   updateHud();
 }
-const SPIN_TARGET_ROT=2.2,SPIN_BONUS=3000;
+const SPIN_TARGET_ROT=1.2,SPIN_BONUS=3000; // 연타·홀드만으로도 채울 수 있는 목표
 function activeSpinZone(jp){
   return game.spinZones.find(z=>jp>=z.start&&jp<z.end)||null;
 }
@@ -1803,12 +1807,25 @@ function updateSpin(jp,dt){
     }
   }
   if(!zone){
-    box.classList.remove('beat-on');
-    $('beat-pad-turn').classList.remove('beat-spin-hot');
+    // 구간 시작 1초 전 예고: 첫 후렴에서도 배너 진입을 놓치지 않게 한다
+    const upcoming=game.spinZones.find(z=>!z.done&&jp>=z.start-1.0&&jp<z.start);
+    if(upcoming){
+      box.classList.add('beat-on');
+      $('beat-pad-turn').classList.add('beat-spin-hot');
+      $('beat-spin-title').textContent='🌀 곧 하이라이트 스핀!';
+      $('beat-spin-sub').textContent='휠을 돌릴 준비 · SPACE 연타/꾹 누르기도 OK';
+      $('beat-spin-fill').style.width='0%';
+      $('beat-spin-pct').textContent='준비…';
+    }else{
+      box.classList.remove('beat-on');
+      $('beat-pad-turn').classList.remove('beat-spin-hot');
+    }
     return;
   }
+  $('beat-spin-title').textContent='🌀 하이라이트 스핀!';
+  $('beat-spin-sub').textContent='휠을 돌려라 · SPACE 연타/꾹 누르기도 OK';
   // Space/턴테이블 패드를 꾹 누르고 있어도 채워진다
-  if(game.held[5]&&dt>0)addSpin(dt*0.45);
+  if(game.held[5]&&dt>0)addSpin(dt*0.60);
   box.classList.add('beat-on');
   $('beat-pad-turn').classList.toggle('beat-spin-hot',!zone.done);
   const pct=Math.round(zone.progress*100);
@@ -1915,10 +1932,12 @@ function updateLyrics(pos){
   }else if(game.lastLyricIdx!==-1){
     game.lastLyricIdx=-1;
     const next=lyrics.find(l=>pos<l.t);
-    nowEl.textContent=pos<lyrics[0].t?'준비하세요':'♪ ♪ ♪';
+    const beforeFirst=pos<lyrics[0].t;
+    nowEl.textContent=beforeFirst?'준비하세요':'♪ ♪ ♪';
     nowEl.style.setProperty('--fill','0%');
-    $('beat-lyric-section').textContent='♪ '+(next?next.section:'아웃트로');
-    $('beat-lyric-next').textContent=next?('다음 ▸ '+next.text):'';
+    $('beat-lyric-section').textContent='♪ '+(beforeFirst?'인트로':(next?next.section:'아웃트로'));
+    // 인트로 구간에는 가사를 표시하지 않는다. 첫 줄 직전(3초)에만 미리보기.
+    $('beat-lyric-next').textContent=(next&&(!beforeFirst||next.t-pos<=3))?('다음 ▸ '+next.text):'';
   }
 }
 function updateHud(force){
@@ -2490,7 +2509,7 @@ function refreshHeld(lane){
 }
 function pressTurntable(eventTs){
   game.vinylVel+=7;
-  if(addSpin(0.16))return; // 스핀 구간에서는 턴테이블 노트 판정 대신 게이지 충전
+  if(addSpin(0.20))return; // 스핀 구간에서는 턴테이블 노트 판정 대신 게이지 충전
   pressLane(5,eventTs);
 }
 function initPads(){
@@ -2559,7 +2578,7 @@ document.addEventListener('keydown',e=>{
       pressLane(lane,e.timeStamp);
     }else if(e.key===' '){
       e.preventDefault();
-      if(e.repeat){addSpin(0.02);return} // 연타도 스핀 충전에 반영(홀드와 합산)
+      if(e.repeat){addSpin(0.05);return} // 연타도 스핀 충전에 반영(홀드와 합산)
       game.keyHeld[5]=true;refreshHeld(5);
       pressTurntable(e.timeStamp);
     }else if(e.key==='ArrowUp'){
