@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#17132c" />
+    <title>ez2서광비트 · 서광오락실 11</title>
+    <link rel="stylesheet" href="../arcade/arcade-touch.css?v=1" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <section id="home">
+      <header>
+        <b><span class="mark">11</span> 서광오락실</b
+        ><button id="tools">교사용 곡 도구 ↗</button>
+      </header>
+      <div class="hero">
+        <div class="tag">SEOGWANG 　/　 RHYTHM CLUB</div>
+        <h1><em>ez2</em>서광비트</h1>
+        <p>종이 울리면, 운동장이 무대가 돼!</p>
+        <div class="row">
+          <button class="hot" id="choose">곡 선택　▶</button
+          ><button id="learn">첫 실습 · 10초</button>
+        </div>
+      </div>
+      <footer>
+        <b>SPACE</b> 스크래치　<b>S D F J K</b> 5건반　 ·　터치로도 연주해요
+      </footer>
+    </section>
+    <section id="select" hidden>
+      <header>
+        <button class="back">‹ 처음</button><b>ez2서광비트　/　곡 선택</b>
+      </header>
+      <div class="picker">
+        <div class="album">
+          <div class="sleeve">
+            <div class="disc"></div>
+            <img id="cover" alt="선택한 곡 표지" /><span id="print"></span>
+          </div>
+          <select aria-label="곡 선택" id="tracks"></select>
+          <div class="row">
+            <small id="info"></small><button id="listen">▷ 미리 듣기</button>
+          </div>
+        </div>
+        <div class="settings panel">
+          <div class="row">
+            <button id="easy"></button><button id="hard"></button>
+          </div>
+          <small id="arrange"></small>
+          <div id="record"></div>
+          <label
+            >노트 속도
+            <input
+              type="range"
+              id="speed"
+              min="0.65"
+              max="2"
+              step=".05"
+              value="1" /><output></output
+          ></label>
+          <label
+            >음량
+            <input
+              type="range"
+              id="volume"
+              min="0"
+              max="100"
+              value="75" /><output></output
+          ></label>
+          <label
+            >싱크
+            <input
+              type="range"
+              id="sync"
+              min="-200"
+              max="200"
+              step="5"
+              value="0" /><output></output
+          ></label>
+          <small
+            >소리가 늦게 들리면 ＋로 판정과 노트를 늦춰요. 속도는 보이는 노트만
+            바꿔요.</small
+          >
+          <div class="row">
+            <button id="cal">박자 맞추기</button
+            ><button id="start" class="hot">연주 시작 ▶</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="calibration" hidden>
+      <div class="panel modal">
+        <h2>귀로 싱크 맞추기</h2>
+        <p>
+          일정한 소리에 맞춰 아래 판을 5번 이상 눌러요. 터치 또는 스페이스 키를
+          써요.
+        </p>
+        <button id="pad">TAP</button>
+        <p id="suggest"></p>
+        <div class="row">
+          <button class="pick">취소</button
+          ><button id="apply" class="hot" disabled>적용</button>
+        </div>
+      </div>
+    </section>
+    <section id="stage" hidden>
+      <header>
+        <div id="songline">
+          <strong id="now"></strong><span id="lyric"></span>
+        </div>
+        <b id="score"></b><span id="combo"></span
+        ><button id="pause" aria-label="일시정지">Ⅱ</button>
+      </header>
+      <progress id="elapsed" value="0" max="1"></progress>
+      <div id="board" data-arcade-drag>
+        <canvas id="lane"></canvas>
+        <div id="keys">
+          <div id="vinyl">
+            <div class="disc"></div>
+            <b>↔ SPACE</b>
+          </div>
+          <div>S</div>
+          <div>D</div>
+          <div>F</div>
+          <div>J</div>
+          <div>K</div>
+        </div>
+        <div id="count"></div>
+        <div id="hint"></div>
+        <div id="judge"></div>
+      </div>
+      <div id="cheer"></div>
+      <div id="paused" class="modal panel" hidden>
+        <h2>잠깐 쉬어요</h2>
+        <p id="resumeHelp"></p>
+        <div class="row">
+          <button class="pick">곡 선택</button
+          ><button id="restart">처음부터</button
+          ><button class="hot" id="resume">계속하기</button>
+        </div>
+      </div>
+    </section>
+    <section id="result" hidden>
+      <div class="modal panel">
+        <div class="tag" id="summary"></div>
+        <h2 id="points"></h2>
+        <div id="grades"></div>
+        <p id="best"></p>
+        <div class="row">
+          <button class="pick">다른 곡</button
+          ><button id="retry" class="hot">다시 도전 ↻</button>
+        </div>
+      </div>
+    </section>
+    <section id="editor" hidden>
+      <header><button class="back">‹ 처음</button><b>교사용 곡 도구</b></header>
+      <div class="panel studio">
+        <strong>01　곡 자료</strong>
+        <p>
+          사용·배포 권리를 확인한 파일만 사용하세요. 파일은 기기 안에서
+          처리됩니다. 새로고침 전에 팩을 저장하세요.
+        </p>
+        <div class="fields">
+          <label
+            >음원 · MP3 / WAV ≤ 20 MB<input
+              id="soundfile"
+              type="file"
+              accept=".mp3,.wav,audio/mpeg,audio/wav,audio/vnd.wave,audio/ogg,audio/mp4"
+          /></label>
+          <label
+            >커버 · PNG / JPG / WebP ≤ 3 MB<input
+              id="artfile"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+          /></label>
+          <label
+            >저장한 팩 열기<input id="packfile" type="file" accept=".json"
+          /></label>
+        </div>
+        <div class="row">
+          <img id="thumb" alt="커버" hidden /><audio
+            id="preview"
+            controls
+            preload="auto"
+          ></audio>
+        </div>
+        <div class="fields">
+          <label>곡명<input id="title" maxlength="60" /></label
+          ><label>BPM<input type="number" id="bpm" value="120" /></label
+          ><label
+            >첫 박 · 초<input type="number" id="offset" value="0" step=".001"
+          /></label>
+        </div>
+        <hr />
+        <strong>02　채보 편집</strong>
+        <p>
+          재생 중 S D F J K 또는 Space를 누르면 현재 시각에 찍혀요. 입력
+          칸에서는 녹음하지 않아요. 초안은 일정한 박자로만 배치되므로 꼭 들어
+          보고 수정하세요.
+        </p>
+        <div class="row">
+          <select id="mode" aria-label="편집 난이도">
+            <option value="easy">쉬움</option>
+            <option value="hard">도전</option></select
+          ><button id="draft">빈 난이도에 초안 만들기</button
+          ><button id="rec">녹음 시작</button>
+        </div>
+        <div class="fields">
+          <label
+            >시각 · 초<input type="number" step=".001" id="time" value="1"
+          /></label>
+          <label
+            >레인<select id="track">
+              <option value="1">1 · S</option>
+              <option value="2">2 · D</option>
+              <option value="3">3 · F</option>
+              <option value="4">4 · J</option>
+              <option value="5">5 · K</option>
+              <option value="0">0 · 턴테이블</option>
+            </select></label
+          >
+          <label
+            >종류<select id="type">
+              <option value="tap">탭</option>
+              <option value="hold">롱</option>
+              <option value="scratch">스크래치</option>
+            </select></label
+          >
+          <label
+            >롱 길이 · 초<input
+              type="number"
+              id="length"
+              step=".001"
+              value=".5"
+          /></label>
+        </div>
+        <div class="row">
+          <button id="stamp">현재 시각</button><button id="add">＋ 추가</button
+          ><button id="edit" disabled>수정</button
+          ><button id="remove" disabled>삭제</button>
+        </div>
+        <select id="notes" size="5" aria-label="채보 목록"></select>
+        <p id="report" role="status"></p>
+        <div class="row">
+          <button id="verify">두 채보 검사</button
+          ><button id="export">곡 팩 저장 ↓</button
+          ><button id="register" class="hot">임시로 연주</button>
+        </div>
+      </div>
+    </section>
+    <div id="rotate" hidden>
+      기기를 가로로 돌려 주세요<button class="pick">곡 선택</button>
+    </div>
+    <div id="message" role="alert" hidden></div>
+    <script
+      src="../arcade/arcade-touch.js?v=1"
+      data-strong="#board,#pad"
+    ></script>
+    <script src="engine.js"></script>
+    <script src="music.js"></script>
+    <script src="songs.js"></script>
+    <script src="app.js"></script>
+    <script src="studio.js"></script>
+  </body>
+</html>
