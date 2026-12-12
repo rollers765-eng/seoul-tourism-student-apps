@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1d1108">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="서광 비트">
+<link rel="manifest" href="manifest.webmanifest">
 <title>서광 비트 — 서울관광고 리듬게임</title>
 <meta name="description" content="가로보기에 최적화된 서울관광고 서광오락실 리듬게임 서광 비트">
 <style>
@@ -286,6 +292,94 @@ button{font-family:inherit;touch-action:none;cursor:pointer}
   background:#1d1108cc;border:1px solid #8a5a2b;border-radius:2px;padding:.18em .6em}
 .beat-ticker{font-family:ui-monospace,SFMono-Regular,Menlo,"Malgun Gothic",monospace}
 .beat-select-title{text-shadow:3px 3px 0 #5b3825,6px 6px 14px #000a}
+
+/* ---------- 뷰포트 맞춤: 안드로이드 크롬 주소창·노치 대응 ----------
+   100vh는 주소창 뒤 영역까지 포함해 화면이 잘린다. JS가 visualViewport
+   실측 높이를 --beat-app-h(px)로 넣고, dvh 미지원 기기는 vh로 폴백한다. */
+:root{--beat-vh:1vh;--beat-app-h:100vh;--beat-app-top:0px}
+@supports (height:100dvh){:root{--beat-vh:1dvh;--beat-app-h:100dvh}}
+html,body{height:100%}
+.beat-app{top:var(--beat-app-top);height:var(--beat-app-h);bottom:auto}
+.beat-main-btns{margin-top:clamp(14px,calc(var(--beat-vh)*3.4),34px)}
+.beat-stage-deco::before{height:min(calc(var(--beat-vh)*36),310px)}
+.beat-carousel-wrap{height:min(calc(var(--beat-vh)*62),560px)}
+.beat-info-panel{padding:clamp(14px,calc(var(--beat-vh)*2.6),28px) clamp(16px,2.4vw,30px)}
+.beat-pads{height:clamp(70px,calc(var(--beat-vh)*13),118px)}
+.beat-modal{max-height:calc(var(--beat-vh)*92)}
+.beat-main-inner{padding-top:calc(20px + env(safe-area-inset-top,0px));
+  padding-left:max(clamp(18px,5vw,72px),env(safe-area-inset-left,0px));
+  padding-right:max(clamp(18px,5vw,72px),env(safe-area-inset-right,0px))}
+.beat-cover-strip{bottom:calc(74px + env(safe-area-inset-bottom,0px));
+  padding-left:max(clamp(18px,5vw,72px),env(safe-area-inset-left,0px));
+  padding-right:max(clamp(18px,5vw,72px),env(safe-area-inset-right,0px))}
+.beat-ticker-bottom{padding-bottom:env(safe-area-inset-bottom,0px);height:calc(64px + env(safe-area-inset-bottom,0px))}
+.beat-select-head{padding-top:calc(12px + env(safe-area-inset-top,0px));
+  padding-left:max(18px,env(safe-area-inset-left,0px));
+  padding-right:max(18px,env(safe-area-inset-right,0px))}
+.beat-select-body{padding-left:max(clamp(14px,3vw,44px),env(safe-area-inset-left,0px));
+  padding-right:max(clamp(14px,3vw,44px),env(safe-area-inset-right,0px));
+  padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+.beat-play-top{padding-top:calc(8px + env(safe-area-inset-top,0px))}
+.beat-icon-btn{top:calc(12px + env(safe-area-inset-top,0px))}
+#beat-play-close{left:max(14px,env(safe-area-inset-left,0px))}
+#beat-play-pause{right:max(14px,env(safe-area-inset-right,0px))}
+.beat-play-body{padding-left:max(clamp(10px,2vw,28px),env(safe-area-inset-left,0px));
+  padding-right:max(clamp(10px,2vw,28px),env(safe-area-inset-right,0px));
+  padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+/* 짧은 가로 화면(주소창 있는 폰 가로): 상단·패드를 줄여 판정선 확보 */
+@media (orientation:landscape) and (max-height:520px){
+  .beat-play-top{min-height:58px;padding-top:calc(4px + env(safe-area-inset-top,0px))}
+  .beat-lyric-section{font-size:11px}
+  .beat-lyric-now{font-size:clamp(18px,4vw,28px)}
+  .beat-lyric-next{display:none}
+  .beat-play-body{height:calc(100% - 62px)}
+  .beat-pads{height:clamp(56px,calc(var(--beat-vh)*15),72px);margin-top:6px}
+  .beat-side-cover{display:none}
+  .beat-main-inner{padding-bottom:150px}
+  .beat-title .beat-t1,.beat-title .beat-t2{font-size:clamp(44px,11vh,84px)}
+  .beat-cover-strip{bottom:calc(70px + env(safe-area-inset-bottom,0px))}
+  .beat-strip-card{width:clamp(60px,10vw,92px)}
+  .beat-select-body{padding-top:76px}
+  .beat-carousel-wrap{height:min(calc(var(--beat-vh)*66),420px);min-height:230px}
+}
+/* ---------- 세로 전용 배치: 하이웨이 길게, 정보는 상단 압축 바 ---------- */
+@media (orientation:portrait){
+  .beat-play-top{min-height:0;padding:calc(6px + env(safe-area-inset-top,0px)) 58px 0}
+  .beat-lyric-section{font-size:11px}
+  .beat-lyric-now{font-size:clamp(17px,5.4vw,25px);line-height:1.18}
+  .beat-lyric-next{font-size:12px}
+  .beat-play-body{display:flex;flex-direction:column;gap:8px;height:calc(100% - 76px);padding-top:2px}
+  .beat-side-panel{order:-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;
+    align-items:center;padding:8px 14px;overflow:visible;border-radius:6px}
+  .beat-side-cover,.beat-side-help,.beat-counts,.beat-side-label{display:none}
+  .beat-side-title{font-size:16px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .beat-side-meta{font-size:11px}
+  .beat-side-score{font-size:24px;text-align:right}
+  .beat-side-panel>div:last-child{grid-column:1/-1}
+  .beat-gauge{height:10px;margin-top:2px}
+  .beat-gauge-head .beat-side-label{display:inline}
+  .beat-highway-col{flex:1;min-height:0}
+  .beat-pads{height:clamp(86px,calc(var(--beat-vh)*12.5),124px);gap:6px;padding:0 1.5%;margin-top:8px}
+  .beat-pad .beat-pad-key{font-size:11px}
+  .beat-main-inner{justify-content:flex-start;padding-top:calc(34px + env(safe-area-inset-top,0px));padding-bottom:212px}
+  .beat-title .beat-t1,.beat-title .beat-t2{font-size:clamp(58px,17vw,104px)}
+  .beat-main-btns{gap:10px}
+  .beat-btn{font-size:clamp(16px,4.6vw,21px);padding:.66em 1.25em}
+  .beat-select-body{padding-top:calc(84px + env(safe-area-inset-top,0px))}
+  .beat-carousel-wrap{height:min(calc(var(--beat-vh)*38),340px);min-height:240px}
+  .beat-select-title{font-size:clamp(22px,6vw,32px)}
+}
+
+/* 플레이 화면은 flex 열 구조로 고정: 상단 가사 높이가 변해도
+   하이웨이·패드가 보이는 뷰포트 밖으로 밀려나지 않는다(레터박스). */
+#beat-play.beat-on{display:flex;flex-direction:column}
+.beat-play-top{flex:0 0 auto}
+.beat-play-body{flex:1 1 auto;min-height:0;height:auto}
+@media (orientation:portrait){
+  .beat-play-body{height:auto}
+  .beat-main-inner{overflow-y:auto;touch-action:pan-y;scrollbar-width:none}
+  .beat-main-inner::-webkit-scrollbar{display:none}
+}
 </style>
 </head>
 <body>
@@ -1135,6 +1229,61 @@ const AudioEngine={
   }
 };
 
+
+/* ---------- 뷰포트 맞춤 + 전체화면 ----------
+   안드로이드 크롬은 주소창이 보이는 동안 100vh/fixed 높이가 주소창 뒤까지
+   잡혀 화면 위쪽이 잘린다. visualViewport 실측값을 CSS 변수로 넣어
+   앱 전체를 보이는 영역 안에 맞춘다. */
+let beatFsUserOff=false, beatFsTried=false;
+function fitViewport(){
+  const vv=window.visualViewport;
+  const h=vv?vv.height:window.innerHeight;
+  const top=vv?vv.offsetTop:0;
+  const root=document.documentElement.style;
+  root.setProperty('--beat-app-h',h+'px');
+  root.setProperty('--beat-app-top',top+'px');
+  root.setProperty('--beat-vh',(h/100)+'px');
+  if(typeof ui!=='undefined'&&ui.screen==='play'&&typeof resizeCanvas==='function')resizeCanvas();
+}
+async function enterFullscreenLandscape(){
+  if(document.fullscreenElement||document.webkitFullscreenElement)return true;
+  const el=document.documentElement;
+  try{
+    if(el.requestFullscreen){
+      try{await el.requestFullscreen({navigationUI:'hide'})}
+      catch(e){await el.requestFullscreen()}
+    }else if(el.webkitRequestFullscreen){
+      el.webkitRequestFullscreen();
+    }else return false;
+  }catch(e){return false}
+  try{
+    if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');
+  }catch(e){/* 가로 잠금 미지원 기기는 전체화면만 유지 */}
+  fitViewport();
+  return !!(document.fullscreenElement||document.webkitFullscreenElement);
+}
+function autoFullscreen(){
+  if(beatFsUserOff||beatFsTried)return;
+  beatFsTried=true;
+  enterFullscreenLandscape().then(ok=>{if(!ok)beatFsTried=false});
+}
+document.addEventListener('pointerdown',autoFullscreen,{capture:true});
+document.addEventListener('fullscreenchange',()=>{
+  requestAnimationFrame(fitViewport);
+  setTimeout(fitViewport,120);
+});
+document.addEventListener('webkitfullscreenchange',()=>{
+  requestAnimationFrame(fitViewport);
+  setTimeout(fitViewport,120);
+});
+window.addEventListener('orientationchange',()=>{
+  setTimeout(fitViewport,60);setTimeout(fitViewport,300);
+});
+if(window.visualViewport){
+  window.visualViewport.addEventListener('resize',fitViewport);
+  window.visualViewport.addEventListener('scroll',fitViewport);
+}
+
 /* ---------- UI 상태 ---------- */
 const ui={screen:'main',songIdx:0,diff:'easy',rankTab:'total',rankSongIdx:0};
 function showScreen(name){
@@ -1178,18 +1327,25 @@ function initMain(){
     card.addEventListener('click',()=>{AudioEngine.ensure();AudioEngine.sfx('ui');selectSong(i);showScreen('select')});
     strip.appendChild(card);
   });
-  $('beat-btn-solo').addEventListener('click',()=>{AudioEngine.ensure();AudioEngine.sfx('ui');showScreen('select');renderSelect()});
+  $('beat-btn-solo').addEventListener('click',()=>{autoFullscreen();AudioEngine.ensure();AudioEngine.sfx('ui');showScreen('select');renderSelect()});
   $('beat-btn-rank').addEventListener('click',()=>{AudioEngine.ensure();AudioEngine.sfx('ui');openRanking('total')});
   $('beat-full-btn').addEventListener('click',async()=>{
     const note=$('beat-landscape-note');
-    if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return}
-    try{
-      if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();
-      if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');
-      if(note)note.textContent='📱 가로보기로 전환했어요. 기기를 가로로 들고 플레이해 주세요.';
-    }catch(e){
-      if(note)note.textContent='📱 이 기기에서는 자동 가로 전환이 안 돼요. 기기를 직접 가로로 돌려 주세요.';
+    if(document.fullscreenElement||document.webkitFullscreenElement){
+      beatFsUserOff=true;
+      try{
+        if(document.exitFullscreen)await document.exitFullscreen();
+        else if(document.webkitExitFullscreen)document.webkitExitFullscreen();
+      }catch(e){}
+      fitViewport();
+      if(note)note.textContent='📱 전체화면을 껐어요. 가로보기 버튼을 누르면 다시 전체화면이 돼요.';
+      return;
     }
+    beatFsUserOff=false;beatFsTried=true;
+    const ok=await enterFullscreenLandscape();
+    if(note)note.textContent=ok
+      ?'📱 전체화면 가로보기로 전환했어요. 기기를 가로로 들고 플레이해 주세요.'
+      :'📱 이 기기에서는 자동 전체화면이 안 돼요. 기기를 직접 가로로 돌려 주세요. 세로로도 플레이할 수 있어요.';
   });
 }
 
@@ -1264,7 +1420,7 @@ function initSelect(){
     $('beat-lyrics-toggle').textContent=(open?'▲':'▼')+' 가사 보기';
     $('beat-lyrics-toggle').setAttribute('aria-expanded',String(open));
   });
-  $('beat-start-btn').addEventListener('click',()=>startPlay());
+  $('beat-start-btn').addEventListener('click',()=>{autoFullscreen();startPlay()});
 }
 function selectSong(i){
   ui.songIdx=((i%SONGS.length)+SONGS.length)%SONGS.length;
@@ -2282,14 +2438,13 @@ function initPlayButtons(){
   $('beat-res-retry').addEventListener('click',()=>{AudioEngine.sfx('ui');startPlay()});
   $('beat-res-select').addEventListener('click',()=>{AudioEngine.sfx('ui');stopToSelect()});
 }
-window.addEventListener('resize',()=>{
-  if(ui.screen==='play')resizeCanvas();
-});
+window.addEventListener('resize',fitViewport);
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&game.active&&!game.paused&&!game.finished)openPause();
 });
 
 /* ---------- 초기화 ---------- */
+fitViewport();
 initMain();
 initSelect();
 initRanking();
