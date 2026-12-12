@@ -147,6 +147,13 @@ button{font-family:inherit;touch-action:none;cursor:pointer}
 #beat-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .beat-combo-tag{position:absolute;top:10px;left:14px;z-index:4;font-weight:1000;font-size:clamp(15px,2.2vw,22px);color:#f4b23c;text-shadow:0 2px 10px #000;pointer-events:none}
 .beat-miss-tag{position:absolute;top:10px;right:14px;z-index:4;font-weight:1000;font-size:clamp(15px,2.2vw,22px);color:#e5484d;text-shadow:0 2px 10px #000;pointer-events:none}
+.beat-fever-tag{position:absolute;top:10px;left:50%;z-index:5;transform:translateX(-50%) scale(.82);opacity:0;pointer-events:none;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:1000;letter-spacing:.16em;font-size:clamp(14px,2.1vw,22px);
+  color:#fff3dd;background:linear-gradient(90deg,#c96a12,#f4b23c 48%,#ff8a3d);border:1px solid #ffe9b8;border-radius:2px;
+  padding:.18em .72em;text-shadow:0 2px 8px #7a3f08;box-shadow:0 0 24px #f4b23caa,inset 0 0 12px #fff3dd66;
+  transition:opacity .18s,transform .18s}
+.beat-fever-tag.beat-on{opacity:1;transform:translateX(-50%) scale(1);animation:beat-fever-pulse .46s ease-in-out infinite alternate}
+@keyframes beat-fever-pulse{from{filter:brightness(1)}to{filter:brightness(1.28)}}
 .beat-spin-meter{position:absolute;left:8px;right:8px;top:6px;z-index:3;height:9px;border:1px solid #f4b23caa;border-radius:999px;background:#1d1108aa;overflow:visible;opacity:0;pointer-events:none;transition:opacity .18s}
 .beat-spin-meter.beat-on{opacity:1}
 .beat-spin-fill{position:absolute;left:0;top:0;bottom:0;width:0%;border-radius:999px;background:repeating-linear-gradient(90deg,#ffe9b8 0 10px,#f4b23c 10px 20px,#ff8a3d 20px 30px);transition:width .08s linear}
@@ -497,6 +504,7 @@ html,body{height:100%}
           <canvas id="beat-canvas"></canvas>
           <div class="beat-combo-tag" id="beat-combo-tag">COMBO 0 (최대 0)</div>
           <div class="beat-miss-tag" id="beat-miss-tag">MISS 0</div>
+          <div class="beat-fever-tag" id="beat-fever-tag" aria-hidden="true">★ FEVER ★</div>
         </div>
         <div class="beat-pads" id="beat-pads">
           <button type="button" class="beat-pad beat-pad-turn" id="beat-pad-turn" data-lane="5" aria-label="턴테이블">
@@ -1643,7 +1651,8 @@ const game={
   held:[false,false,false,false,false,false],
   keyHeld:[false,false,false,false,false,false],
   padPointers:[new Set(),new Set(),new Set(),new Set(),new Set(),new Set()],
-  laneFlash:[0,0,0,0,0,0],particles:[],bursts:[],judgeLane:2,judgeTiming:'',milestoneAt:0,milestoneCombo:0,lastFxBeat:-1,
+  laneFlash:[0,0,0,0,0,0],particles:[],bursts:[],confetti:[],judgeLane:2,judgeTiming:'',milestoneAt:0,milestoneCombo:0,lastFxBeat:-1,
+  fever:false,lastSectionKind:'',fxQuality:1,fxRenderEma:0,fxSlowFrames:0,fxFastFrames:0,fxLastNow:0,
   vinylAngle:0,vinylVel:0,lastLyricIdx:-2,hudCache:{},
   spinZones:[],spinIdx:-1,endTime:0,lastFramePerf:0,lastJp:null
 };
@@ -1692,7 +1701,11 @@ async function startPlay(){
   $('beat-pad-turn').classList.remove('beat-spin-hot');
   game.combo=0;game.maxCombo=0;
   game.counts={perfect:0,good:0,ok:0,miss:0};
-  game.earned=0;game.gauge=50;game.particles=[];game.bursts=[];game.judgeTiming='';game.milestoneAt=0;game.milestoneCombo=0;game.lastFxBeat=-1;
+  game.earned=0;game.gauge=50;game.particles=[];game.bursts=[];game.confetti=[];game.judgeTiming='';game.milestoneAt=0;game.milestoneCombo=0;game.lastFxBeat=-1;
+  game.fever=false;game.lastSectionKind='';game.fxRenderEma=0;game.fxSlowFrames=0;game.fxFastFrames=0;game.fxLastNow=0;
+  game.fxQuality=Math.min(viewW,viewH)<560?0.78:1;
+  if(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)game.fxQuality=Math.min(game.fxQuality,0.65);
+  $('beat-fever-tag').classList.remove('beat-on');
   game.judgeText='';game.subText='';game.lastLyricIdx=-2;game.hudCache={};
   $('beat-lyric-now').textContent='준비하세요';
   $('beat-lyric-now').style.setProperty('--fill','0%');
@@ -1723,7 +1736,8 @@ async function startPlay(){
   updateHud(true);
 }
 function stopToSelect(){
-  game.active=false;game.paused=false;game.spinIdx=-1;
+  game.active=false;game.paused=false;game.spinIdx=-1;game.fever=false;game.confetti=[];
+  $('beat-fever-tag').classList.remove('beat-on');
   $('beat-spin-meter').classList.remove('beat-on');
   $('beat-pad-turn').classList.remove('beat-spin-hot');
   cancelAnimationFrame(game.raf);
@@ -1763,6 +1777,7 @@ function applyJudge(kind,note,diffSec){
       spawnParticles(lane,10+level*7,0.95+level*0.14);
     }
     AudioEngine.sfx('perfect');
+    spawnConfetti(20+level*9,0.9+level*0.08);
   }
 }
 function applyMiss(note){
@@ -1810,7 +1825,7 @@ function addSpin(rotations){
       zone.done=true;
       setJudge('스핀 성공!','#f4b23c','하이라이트 보너스 +'+SPIN_BONUS.toLocaleString('ko-KR'));
       AudioEngine.sfx('scratch');setTimeout(()=>AudioEngine.sfx('perfect'),90);
-      spawnBurst(5,'perfect');spawnParticles(5,42,1.4);
+      spawnBurst(5,'perfect');spawnParticles(5,42,1.4);spawnConfetti(72,1.15);
     }
     updateHud();
   }
@@ -1890,7 +1905,8 @@ function allResolved(){
 }
 function finishPlay(){
   if(game.finished)return;
-  game.finished=true;game.active=false;game.spinIdx=-1;
+  game.finished=true;game.active=false;game.spinIdx=-1;game.fever=false;
+  $('beat-fever-tag').classList.remove('beat-on');
   $('beat-spin-meter').classList.remove('beat-on');
   $('beat-pad-turn').classList.remove('beat-spin-hot');
   cancelAnimationFrame(game.raf);
@@ -1952,7 +1968,17 @@ function updateLyrics(pos){
     $('beat-lyric-next').textContent=(next&&(!beforeFirst||next.t-pos<=3))?('다음 ▸ '+next.text):'';
   }
 }
+function updateFever(){
+  // 진입: 열정 게이지 80 이상 또는 30콤보 이상.
+  // 이탈에는 여유 구간을 둬 경계에서 표시가 깜빡이지 않게 한다.
+  const shouldFever=game.fever?(game.gauge>=65||game.combo>=15):(game.gauge>=80||game.combo>=30);
+  if(shouldFever===game.fever)return;
+  game.fever=shouldFever;
+  $('beat-fever-tag').classList.toggle('beat-on',game.fever);
+  if(game.fever)spawnConfetti(58,1.05);
+}
 function updateHud(force){
+  updateFever();
   const c=game.hudCache;
   const score=Math.round(100000*(game.chart.maxUnits?game.earned/game.chart.maxUnits:0));
   if(force||c.score!==score){c.score=score;$('beat-side-score').textContent=fmtScore(score)}
@@ -1962,7 +1988,7 @@ function updateHud(force){
     $('beat-gauge-pct').textContent=pct+'%';
     const fill=$('beat-gauge-fill');
     fill.style.width=pct+'%';
-    fill.classList.toggle('beat-hot',pct>=80);
+    fill.classList.toggle('beat-hot',pct>=80||game.fever);
   }
   const comboTag='COMBO '+game.combo+' (최대 '+game.maxCombo+')';
   if(force||c.comboTag!==comboTag){c.comboTag=comboTag;$('beat-combo-tag').textContent=comboTag}
@@ -1992,7 +2018,9 @@ function gameLoop(){
   updateSpin(jp,dt);
   updateLyrics(pos);
   updateHud();
+  const renderStart=performance.now();
   renderHighway(pos);
+  adaptFxQuality(performance.now()-renderStart);
   const lastEnd=game.notes.length?Math.max(...game.notes.map(n=>n.t+n.hold)):0;
   if(pos>(game.endTime||game.song.endTime)||(allResolved()&&pos>lastEnd+1.2)){
     finishPlay();
@@ -2012,6 +2040,7 @@ function resizeCanvas(){
   ctx2d.setTransform(dpr,0,0,dpr,0,0);
 }
 function spawnParticles(lane,count,intensity){
+  count=Math.max(1,Math.round(count*game.fxQuality));
   const geo=highwayGeo();
   const s=1,cx=laneCenterX(geo,lane,s);
   const color=lane===5?TT_COLOR:LANE_COLORS[lane];
@@ -2027,10 +2056,13 @@ function spawnParticles(lane,count,intensity){
       r:(2+Math.random()*4.2)*power,streak:Math.random()<0.45
     });
   }
+  const cap=Math.round(260*game.fxQuality);
+  if(game.particles.length>cap)game.particles.splice(0,game.particles.length-cap);
 }
 function spawnBurst(lane,kind){
   game.bursts.push({lane,kind,at:performance.now(),combo:game.combo});
-  if(game.bursts.length>14)game.bursts.shift();
+  const cap=game.fxQuality<0.65?8:14;
+  while(game.bursts.length>cap)game.bursts.shift();
 }
 function highwayGeo(){
   const W=viewW,H=viewH;
@@ -2068,6 +2100,219 @@ function roundRectPath(x,y,w,h,r){
   ctx2d.arcTo(x,y+h,x,y,r);
   ctx2d.arcTo(x,y,x+w,y,r);
   ctx2d.closePath();
+}
+
+
+/* ---------- 무대 조명·레이저·축제 효과 ----------
+   참고 화면의 분위기만 가져오고, 색은 학교 금색·갈색·크림과 곡 테마로 구성한다.
+   모든 빔/조명은 노트보다 먼저 그려 가독성을 유지한다. */
+const STAGE_SPARKLES=Array.from({length:44},(_,i)=>({
+  x:Math.abs((Math.sin(i*91.7)*24634.63)%1),
+  y:Math.abs((Math.sin(i*173.3)*9871.41)%1),
+  r:0.9+((i*29)%10)/5,
+  sp:0.012+((i*17)%10)*0.0022,
+  ph:i*1.91
+}));
+function stagePalette(){
+  const theme=(game.song&&game.song.themeBg)||'sunrise';
+  if(theme==='morning')return{
+    laser:['#f4b23c','#a8d08d','#ffe9b8','#ff9d76'],
+    eq:['#f4b23c','#a8d08d','#ffe9b8'],
+    confetti:['#f4b23c','#ffe9b8','#a8d08d','#ff9d76','#fff8e8'],
+    glow:'#ffd98a'
+  };
+  if(theme==='sunsetroad')return{
+    laser:['#ff8a3d','#f4b23c','#e88ca0','#ffe9b8'],
+    eq:['#ff8a3d','#f4b23c','#e8c98f'],
+    confetti:['#ff8a3d','#f4b23c','#e88ca0','#ffe9b8','#fff8e8'],
+    glow:'#ff9d5c'
+  };
+  if(theme==='emerald')return{
+    laser:['#2dd4bf','#f4b23c','#99f6e4','#ffe9b8'],
+    eq:['#2dd4bf','#f4b23c','#99f6e4'],
+    confetti:['#2dd4bf','#f4b23c','#99f6e4','#ffe9b8','#fff8e8'],
+    glow:'#5eead4'
+  };
+  if(theme==='dusk')return{
+    laser:['#f4b23c','#d9a05b','#c4a7e7','#ffe9b8'],
+    eq:['#f4b23c','#d9a05b','#e8c98f'],
+    confetti:['#f4b23c','#ffe9b8','#c4a7e7','#ff9d76','#fff8e8'],
+    glow:'#ffd98a'
+  };
+  return{
+    laser:['#f4b23c','#ff8a3d','#ffe9b8','#ffd166'],
+    eq:['#f4b23c','#ff8a3d','#ffe9b8'],
+    confetti:['#f4b23c','#ff8a3d','#ffe9b8','#ffd166','#fff8e8'],
+    glow:'#ffd98a'
+  };
+}
+function spawnConfetti(count,power){
+  const palette=stagePalette().confetti;
+  const n=Math.max(1,Math.round(count*game.fxQuality));
+  const strength=power||1;
+  for(let i=0;i<n;i++){
+    game.confetti.push({
+      x:Math.random()*viewW,
+      y:-24-Math.random()*viewH*0.28,
+      vx:(Math.random()-0.5)*150*strength,
+      vy:(70+Math.random()*150)*strength,
+      w:5+Math.random()*7,
+      h:3+Math.random()*6,
+      rot:Math.random()*Math.PI*2,
+      vr:(Math.random()-0.5)*11,
+      sway:Math.random()*Math.PI*2,
+      life:2.4+Math.random()*1.5,
+      color:palette[i%palette.length]
+    });
+  }
+  const cap=Math.round(190*game.fxQuality);
+  if(game.confetti.length>cap)game.confetti.splice(0,game.confetti.length-cap);
+}
+function adaptFxQuality(renderMs){
+  if(!game.fxRenderEma)game.fxRenderEma=renderMs;
+  else game.fxRenderEma=game.fxRenderEma*0.94+renderMs*0.06;
+  if(game.fxRenderEma>12){
+    game.fxSlowFrames++;game.fxFastFrames=0;
+    if(game.fxSlowFrames>75&&game.fxQuality>0.45){
+      game.fxQuality=Math.max(0.45,game.fxQuality-0.18);
+      game.fxSlowFrames=0;
+      const pCap=Math.round(260*game.fxQuality),cCap=Math.round(190*game.fxQuality);
+      if(game.particles.length>pCap)game.particles.splice(0,game.particles.length-pCap);
+      if(game.confetti.length>cCap)game.confetti.splice(0,game.confetti.length-cCap);
+    }
+  }else if(game.fxRenderEma<6.5){
+    game.fxFastFrames++;game.fxSlowFrames=0;
+    const ceiling=Math.min(viewW,viewH)<560?0.9:1;
+    if(game.fxFastFrames>540&&game.fxQuality<ceiling){
+      game.fxQuality=Math.min(ceiling,game.fxQuality+0.12);
+      game.fxFastFrames=0;
+    }
+  }else{
+    game.fxSlowFrames=0;game.fxFastFrames=0;
+  }
+}
+function drawStageBeam(x0,y0,x1,y1,width,color,alpha){
+  const dx=x1-x0,dy=y1-y0,len=Math.hypot(dx,dy)||1;
+  const nx=-dy/len,ny=dx/len;
+  ctx2d.beginPath();
+  ctx2d.moveTo(x0,y0);
+  ctx2d.lineTo(x1+nx*width,y1+ny*width);
+  ctx2d.lineTo(x1-nx*width,y1-ny*width);
+  ctx2d.closePath();
+  ctx2d.fillStyle=hexA(color,alpha);
+  ctx2d.fill();
+  ctx2d.strokeStyle=hexA(color,Math.min(0.82,alpha*2.6));
+  ctx2d.lineWidth=game.fxQuality<0.65?1.2:1.8;
+  ctx2d.beginPath();ctx2d.moveTo(x0,y0);ctx2d.lineTo(x1,y1);ctx2d.stroke();
+}
+function drawStageFx(geo,pos,now,pulse,sectionKind,beatPhase){
+  const{W,H,cx,vpY,judgeY}=geo;
+  const palette=stagePalette();
+  const fever=game.fever?1:0;
+  const chorus=sectionKind==='chorus'?1:sectionKind==='pre'||sectionKind==='inter'?0.45:0;
+  const energy=clamp(0.42+chorus*0.34+fever*0.42+pulse*0.22,0,1.35);
+  const t=now*0.001;
+  const sweepSpeed=0.72+chorus*0.55+fever*0.85;
+  ctx2d.save();
+  ctx2d.globalCompositeOperation='lighter';
+
+  // 소실점 뒤 스포트라이트 부채꼴
+  const fanCount=game.fxQuality<0.65?5:7;
+  for(let i=0;i<fanCount;i++){
+    const base=-Math.PI/2+(i/(fanCount-1)-0.5)*1.72;
+    const a=base+Math.sin(t*(0.55+sweepSpeed*0.35)+i*0.8)*(0.045+energy*0.045);
+    const spread=0.035+energy*0.018;
+    const len=W*0.78;
+    ctx2d.beginPath();
+    ctx2d.moveTo(cx,vpY);
+    ctx2d.lineTo(cx+Math.cos(a-spread)*len,vpY+Math.sin(a-spread)*len);
+    ctx2d.lineTo(cx+Math.cos(a+spread)*len,vpY+Math.sin(a+spread)*len);
+    ctx2d.closePath();
+    ctx2d.fillStyle=hexA(palette.laser[i%palette.laser.length],0.028+energy*0.045+pulse*0.018);
+    ctx2d.fill();
+  }
+
+  // 양쪽 위에서 내려쏘는 레이저. 박자 위상에 맞춰 목표점이 좌우로 스윕한다.
+  const beamsPerSide=game.fxQuality<0.65?2:3;
+  for(const side of[-1,1]){
+    for(let i=0;i<beamsPerSide;i++){
+      const ox=side<0?-W*0.015+i*W*0.055:W*1.015-i*W*0.055;
+      const oy=-H*0.025+i*H*0.018;
+      const phase=beatPhase*Math.PI*2*sweepSpeed+side*(0.7+i*0.55)+i*1.37;
+      const targetX=cx+side*geo.bottomHW*(0.18+0.62*(0.5+0.5*Math.sin(phase)))+(i-1)*W*0.035;
+      const targetY=vpY+(judgeY-vpY)*(0.34+0.42*(0.5+0.5*Math.cos(phase*0.83+i)));
+      const color=palette.laser[(i+(side>0?1:0))%palette.laser.length];
+      drawStageBeam(ox,oy,targetX,targetY,(5+energy*8)*(i===0?1.25:0.82),color,0.055+energy*0.105+pulse*0.035);
+      ctx2d.beginPath();ctx2d.arc(ox,oy,3+energy*3,0,Math.PI*2);
+      ctx2d.fillStyle=hexA(color,0.72);ctx2d.fill();
+    }
+  }
+
+  // 양옆 이퀄라이저: 위쪽 무대 영역에서 박자와 섹션 에너지에 반응한다.
+  const eqRows=game.fxQuality<0.65?12:16;
+  const eqTop=H*0.055,eqBottom=vpY+H*0.055,eqH=eqBottom-eqTop;
+  const maxBarW=Math.min(W*0.105,92);
+  for(const side of[-1,1]){
+    for(let i=0;i<eqRows;i++){
+      const wave=0.34+0.30*Math.sin(now*0.005+i*0.92+side)+0.24*Math.sin(now*0.0087+i*2.03);
+      const level=clamp(wave*(0.58+energy*0.62)+pulse*0.22,0.08,1);
+      const bw=maxBarW*level;
+      const bh=Math.max(3,eqH/eqRows*0.52);
+      const y=eqTop+(i+0.5)*(eqH/eqRows)-bh/2;
+      const x=side<0?W*0.012:W*0.988-bw;
+      ctx2d.fillStyle=hexA(palette.eq[i%palette.eq.length],0.34+energy*0.34);
+      roundRectPath(x,y,bw,bh,2);ctx2d.fill();
+    }
+  }
+
+  // 평소 떠다니는 작은 반짝이
+  const sparkleCount=Math.round(STAGE_SPARKLES.length*game.fxQuality);
+  for(let i=0;i<sparkleCount;i++){
+    const p=STAGE_SPARKLES[i];
+    const y=((p.y-t*p.sp*(0.7+energy*0.5))%1+1)%1;
+    const x=p.x*W+Math.sin(t*0.8+p.ph)*9;
+    const tw=0.25+0.75*Math.abs(Math.sin(t*1.7+p.ph));
+    ctx2d.fillStyle=hexA(palette.glow,(0.10+energy*0.16)*tw);
+    ctx2d.beginPath();ctx2d.arc(x,y*H*0.82,p.r*(0.8+pulse*0.25),0,Math.PI*2);ctx2d.fill();
+  }
+
+  // FEVER에서는 화면 전체가 따뜻하게 달아오르고 가장자리가 빛난다.
+  if(fever){
+    const warm=ctx2d.createRadialGradient(cx,vpY,0,cx,H*0.52,Math.max(W,H)*0.76);
+    warm.addColorStop(0,'rgba(255,190,80,'+(0.10+pulse*0.055)+')');
+    warm.addColorStop(0.58,'rgba(255,122,45,'+(0.055+pulse*0.035)+')');
+    warm.addColorStop(1,'rgba(201,64,18,'+(0.13+pulse*0.05)+')');
+    ctx2d.fillStyle=warm;ctx2d.fillRect(0,0,W,H);
+    ctx2d.strokeStyle='rgba(255,176,66,'+(0.42+pulse*0.34)+')';
+    ctx2d.lineWidth=3+pulse*3;
+    ctx2d.strokeRect(ctx2d.lineWidth/2,ctx2d.lineWidth/2,W-ctx2d.lineWidth,H-ctx2d.lineWidth);
+  }
+  ctx2d.restore();
+}
+function drawConfetti(now){
+  const dt=game.fxLastNow?clamp((now-game.fxLastNow)/1000,0,0.034):1/60;
+  game.fxLastNow=now;
+  if(!game.confetti.length)return;
+  ctx2d.save();
+  game.confetti=game.confetti.filter(c=>c.life>0&&c.y<viewH+36);
+  for(const c of game.confetti){
+    c.life-=dt;
+    c.sway+=dt*4.2;
+    c.x+=(c.vx+Math.sin(c.sway)*34)*dt;
+    c.y+=c.vy*dt;
+    c.vy=Math.min(245,c.vy+118*dt);
+    c.rot+=c.vr*dt;
+    ctx2d.save();
+    ctx2d.translate(c.x,c.y);
+    ctx2d.rotate(c.rot);
+    ctx2d.globalAlpha=clamp(c.life/0.55,0,0.94);
+    ctx2d.fillStyle=c.color;
+    const flutter=0.35+0.65*Math.abs(Math.sin(c.sway*1.35));
+    ctx2d.fillRect(-c.w/2,-c.h*flutter/2,c.w,c.h*flutter);
+    ctx2d.restore();
+  }
+  ctx2d.restore();
+  ctx2d.globalAlpha=1;
 }
 
 /* ---------- 곡별 테마 배경 (상단 영역, 은은한 캔버스 애니메이션) ---------- */
@@ -2243,30 +2488,10 @@ function renderHighway(pos){
       spawnParticles([0,1,2,3,4][fxBeat%5],7+Math.min(10,Math.floor(game.combo/12)),0.72);
     }
   }
-  // 이퀄라이저 바
-  const bars=28,barAreaW=W*0.92,barW=barAreaW/bars;
-  for(let i=0;i<bars;i++){
-    const wave=0.35+0.3*Math.sin(now*0.004+i*0.9)+0.25*Math.sin(now*0.0073+i*2.1);
-    const hgt=(0.25+wave*0.55+pulse*0.42)*H*0.11;
-    const hue=38+Math.sin(i*0.4)*14;
-    ctx2d.fillStyle='hsla('+hue+',95%,68%,0.85)';
-    const x=cx-barAreaW/2+i*barW;
-    roundRectPath(x+1,H*0.035+ (H*0.11-hgt),barW-2,hgt,2);
-    ctx2d.fill();
-  }
-  // 소실점 빛줄기
-  ctx2d.save();
-  ctx2d.globalCompositeOperation='lighter';
-  for(let i=0;i<7;i++){
-    const a=(now*0.00006+i/7)*Math.PI*2;
-    const spread=0.055;
-    ctx2d.beginPath();
-    ctx2d.moveTo(cx,vpY);
-    ctx2d.lineTo(cx+Math.cos(a-spread)*W,judgeY+Math.sin(a-spread)*H*0.4);
-    ctx2d.lineTo(cx+Math.cos(a+spread)*W,judgeY+Math.sin(a+spread)*H*0.4);
-    ctx2d.closePath();
-    ctx2d.fillStyle='hsla('+(30+i*5)+',92%,66%,'+(0.035+0.045*pulse)+')';
-    ctx2d.fill();
+  if(sectionKind!==game.lastSectionKind){
+    const enteredChorus=sectionKind==='chorus'&&game.lastSectionKind!==''&&pos>LEAD_BEATS*song.spb;
+    game.lastSectionKind=sectionKind;
+    if(enteredChorus)spawnConfetti(game.fever?86:56,1.08);
   }
   // 소실점 글로우
   const glow=ctx2d.createRadialGradient(cx,vpY,0,cx,vpY,W*0.34);
@@ -2286,6 +2511,8 @@ function renderHighway(pos){
   floorGrad.addColorStop(0,'rgba(74,44,22,0.92)');
   floorGrad.addColorStop(1,'rgba(36,22,12,0.96)');
   ctx2d.fillStyle=floorGrad;ctx2d.fill();
+  // 레이저·스포트라이트·양옆 이퀄라이저·반짝이·FEVER 열기 (노트 뒤 레이어)
+  drawStageFx(geo,pos,now,Math.min(1.35,pulse),sectionKind,beatPhase);
   // 턴테이블 노트 접근 글로우 강도
   let ttGlow=0;
   for(const n of game.notes){
@@ -2461,6 +2688,7 @@ function renderHighway(pos){
     }
   }
   ctx2d.globalAlpha=1;
+  drawConfetti(now);
   drawJudgment(geo,now);
   // 바이닐 회전
   game.vinylVel*=0.94;
@@ -2660,23 +2888,27 @@ function drawJudgment(geo,now){
     ctx2d.fillText(game.subText,geo.cx,judgeY+clamp(viewH*0.045,20,36));
     ctx2d.shadowBlur=0;ctx2d.globalAlpha=1;
   }
-  if(game.combo>=2){
+  if(game.combo>=5){
     const level=Math.min(6,Math.floor(game.combo/10));
     const mAge=game.milestoneAt?(now-game.milestoneAt)/650:1;
     const pop=mAge<1?1+Math.sin(Math.min(1,mAge)*Math.PI)*(0.22+level*0.055):1;
-    const size=clamp(viewH*0.07,30,60)*(1+level*0.045)*pop;
-    const comboY=viewH*0.40;
+    const size=clamp(viewH*0.115,46,96)*(1+level*0.04)*pop;
+    const comboY=viewH*0.425;
     const hue=42+level*20;
+    ctx2d.save();
+    ctx2d.globalAlpha=game.fever?0.86:game.combo>=20?0.78:0.64;
     ctx2d.font='1000 '+size+'px system-ui,sans-serif';
-    ctx2d.lineWidth=size*0.13;ctx2d.strokeStyle='rgba(36,20,8,0.88)';
+    ctx2d.lineWidth=size*0.12;ctx2d.strokeStyle='rgba(36,20,8,0.72)';
     ctx2d.strokeText(String(game.combo),geo.cx,comboY);
-    ctx2d.fillStyle=level>=2?'hsl('+hue+',96%,72%)':'#ffffff';
-    ctx2d.shadowColor='hsl('+hue+',96%,62%)';ctx2d.shadowBlur=level?12+level*5:0;
+    ctx2d.fillStyle=game.fever?'#ffd166':level>=2?'hsl('+hue+',96%,74%)':'#fff8e8';
+    ctx2d.shadowColor=game.fever?'#ff8a3d':'hsl('+hue+',96%,62%)';
+    ctx2d.shadowBlur=game.fever?30:level?14+level*5:8;
     ctx2d.fillText(String(game.combo),geo.cx,comboY);
     ctx2d.shadowBlur=0;
-    ctx2d.font='1000 '+clamp(viewH*0.024,12,19)+'px system-ui,sans-serif';
-    ctx2d.fillStyle='#f4b23c';
-    ctx2d.fillText('C O M B O',geo.cx,comboY+clamp(viewH*0.034,16,25));
+    ctx2d.font='1000 '+clamp(viewH*0.026,13,21)+'px system-ui,sans-serif';
+    ctx2d.fillStyle=game.fever?'#ffe9b8':'#f4b23c';
+    ctx2d.fillText('C O M B O',geo.cx,comboY+clamp(viewH*0.038,18,29));
+    ctx2d.restore();
     if(game.milestoneCombo&&mAge<1){
       const mSize=clamp(viewH*0.052,24,46)*(1+level*0.05);
       ctx2d.globalAlpha=clamp(1-mAge,0,1);
