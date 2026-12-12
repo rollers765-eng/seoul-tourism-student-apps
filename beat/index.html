@@ -12,16 +12,16 @@
    selectstart/contextmenu 차단, pointerdown preventDefault + setPointerCapture 패턴. */
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
-html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#0b0620}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#1d1108}
 body{font-family:system-ui,-apple-system,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#fff}
 button{font-family:inherit;touch-action:none;cursor:pointer}
-.beat-app{position:fixed;inset:0;overflow:hidden;background:#0b0620}
+.beat-app{position:fixed;inset:0;overflow:hidden;background:#1d1108}
 .beat-screen{position:absolute;inset:0;display:none}
 .beat-screen.beat-on{display:block}
-.beat-kbd{display:inline-block;min-width:1.7em;padding:.12em .35em;border-radius:.45em;background:#241a4d;border:1px solid #6b5bb5;border-bottom-width:3px;font:800 .82em/1.5 ui-monospace,monospace;color:#e9e2ff;text-align:center;vertical-align:middle}
+.beat-kbd{display:inline-block;min-width:1.7em;padding:.12em .35em;border-radius:.45em;background:#4a2f1a;border:1px solid #a8743a;border-bottom-width:3px;font:800 .82em/1.5 ui-monospace,monospace;color:#fff3dd;text-align:center;vertical-align:middle}
 
 /* ---------- 마퀴 티커 ---------- */
-.beat-ticker{position:absolute;left:0;right:0;height:34px;overflow:hidden;background:linear-gradient(180deg,#ffe14d,#ffc61a);color:#231400;font-weight:900;font-size:15px;letter-spacing:.04em;display:flex;align-items:center;z-index:30;box-shadow:0 2px 10px #0008}
+.beat-ticker{position:absolute;left:0;right:0;height:34px;overflow:hidden;background:linear-gradient(180deg,#f4b23c,#e09a24);color:#231400;font-weight:900;font-size:15px;letter-spacing:.04em;display:flex;align-items:center;z-index:30;box-shadow:0 2px 10px #0008}
 .beat-ticker-top{top:0;border-bottom:3px solid #231400}
 .beat-ticker-bottom{bottom:0;border-top:3px solid #231400}
 .beat-ticker-track{display:flex;white-space:nowrap;animation:beat-marquee 28s linear infinite;will-change:transform}
@@ -29,189 +29,185 @@ button{font-family:inherit;touch-action:none;cursor:pointer}
 @keyframes beat-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 
 /* ---------- 메인 화면 ---------- */
-#beat-main{background:radial-gradient(120% 90% at 78% 8%,#4b1d8f 0%,#1c0b45 46%,#0b0620 100%)}
+#beat-main{background:radial-gradient(120% 90% at 78% 8%,#6b3d16 0%,#3a2415 46%,#1d1108 100%)}
 .beat-main-bg{position:absolute;inset:0;background:url(art/main-visual.webp) center 22%/cover no-repeat;opacity:.92}
-.beat-main-shade{position:absolute;inset:0;background:linear-gradient(100deg,#0b0620e6 0%,#0b062099 42%,#0b062033 68%,#0b062066 100%),linear-gradient(0deg,#0b0620cc,transparent 34%)}
-.beat-main-vinyl{position:absolute;right:6%;top:9%;width:min(34vmin,340px);aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(circle,#17102e 0 3px,#241a4d 3px 6px);border:3px solid #39d5f088;box-shadow:0 0 60px #7b2ff766,inset 0 0 40px #000;opacity:.85;animation:beat-spin 14s linear infinite}
-.beat-main-vinyl::after{content:"";position:absolute;inset:37%;border-radius:50%;background:radial-gradient(circle at 38% 35%,#ffd94d,#ff8a3d 70%);box-shadow:inset 0 0 0 6px #0b0620}
+.beat-main-shade{position:absolute;inset:0;background:linear-gradient(100deg,#1d1108e6 0%,#1d110899 42%,#1d110833 68%,#1d110866 100%),linear-gradient(0deg,#1d1108cc,transparent 34%)}
+.beat-main-vinyl{position:absolute;right:6%;top:9%;width:min(34vmin,340px);aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(circle,#2a1a0e 0 3px,#4a2f1a 3px 6px);border:3px solid #ffd98a88;box-shadow:0 0 60px #8a4b1666,inset 0 0 40px #000;opacity:.85;animation:beat-spin 14s linear infinite}
+.beat-main-vinyl::after{content:"";position:absolute;inset:37%;border-radius:50%;background:radial-gradient(circle at 38% 35%,#f4b23c,#ff8a3d 70%);box-shadow:inset 0 0 0 6px #1d1108}
 @keyframes beat-spin{to{transform:rotate(360deg)}}
 .beat-main-inner{position:relative;z-index:5;height:100%;display:flex;flex-direction:column;justify-content:center;padding:52px clamp(18px,5vw,72px) 120px;max-width:1180px}
-.beat-badge{align-self:flex-start;display:inline-flex;align-items:center;gap:.45em;padding:.42em 1em;border-radius:999px;background:linear-gradient(90deg,#19c2e6,#2f7bff);font-weight:900;font-size:clamp(12px,1.6vw,16px);box-shadow:0 4px 16px #19c2e655;transform:rotate(-1.5deg)}
+.beat-badge{color:#3a2205;align-self:flex-start;display:inline-flex;align-items:center;gap:.45em;padding:.42em 1em;border-radius:999px;background:linear-gradient(90deg,#f4b23c,#c96a12);font-weight:900;font-size:clamp(12px,1.6vw,16px);box-shadow:0 4px 16px #f4b23c55;transform:rotate(-1.5deg)}
 .beat-title{margin:.08em 0 0;line-height:.98;font-weight:1000;letter-spacing:-.03em;transform:rotate(-2deg);transform-origin:left center}
-.beat-title .beat-t1{display:block;font-size:clamp(64px,13vw,168px);background:linear-gradient(180deg,#fff 18%,#ffd3ec 52%,#ff7ac0 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #7b2ff7) drop-shadow(0 6px 0 #3b1470) drop-shadow(0 10px 14px #000a)}
-.beat-title .beat-t2{display:block;font-size:clamp(64px,13vw,168px);background:linear-gradient(180deg,#fff6c9 8%,#ffd94d 45%,#ff8a3d 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #c2438f) drop-shadow(0 6px 0 #5e1a63) drop-shadow(0 10px 14px #000a)}
+.beat-title .beat-t1{display:block;font-size:clamp(64px,13vw,168px);background:linear-gradient(180deg,#fff 18%,#ffe9b8 52%,#f4b23c 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #8a4b16) drop-shadow(0 6px 0 #5b3825) drop-shadow(0 10px 14px #000a)}
+.beat-title .beat-t2{display:block;font-size:clamp(64px,13vw,168px);background:linear-gradient(180deg,#fff6c9 8%,#f4b23c 45%,#ff8a3d 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #a85a14) drop-shadow(0 6px 0 #4a2a10) drop-shadow(0 10px 14px #000a)}
 .beat-subtitle{margin:.55em 0 0;font-size:clamp(15px,2.4vw,24px);font-weight:800;text-shadow:0 2px 8px #000}
-.beat-subtitle b{color:#ffd94d}
+.beat-subtitle b{color:#f4b23c}
 .beat-main-btns{display:flex;flex-wrap:wrap;gap:14px;margin-top:clamp(16px,3.4vh,34px)}
 .beat-btn{border:0;border-radius:999px;padding:.72em 1.7em;font-size:clamp(17px,2.4vw,24px);font-weight:1000;letter-spacing:-.01em;color:#fff;box-shadow:0 6px 0 #00000055,0 12px 24px #0007;transition:transform .08s,filter .15s;position:relative}
 .beat-btn:active{transform:translateY(4px);box-shadow:0 2px 0 #00000055}
-.beat-btn-solo{background:linear-gradient(180deg,#ff7ac0,#f43f8e)}
+.beat-btn-solo{background:linear-gradient(180deg,#e8930c,#b85c0e)}
 .beat-btn-solo:hover{filter:brightness(1.1)}
-.beat-btn-vs{background:linear-gradient(180deg,#3fd9f2,#1593d6)}
+.beat-btn-vs{background:linear-gradient(180deg,#f4b23c,#d98a1f)}
 .beat-btn-vs:disabled{filter:saturate(.35) brightness(.75);cursor:not-allowed}
-.beat-btn-vs .beat-soon{position:absolute;top:-11px;right:10px;background:#ffd94d;color:#4a2c00;font-size:12px;font-weight:1000;padding:.18em .7em;border-radius:999px;box-shadow:0 3px 8px #0008;transform:rotate(3deg)}
-.beat-btn-rank{background:#1c0b45;border:3px solid #ffd94d;color:#ffd94d}
-.beat-btn-rank:hover{background:#2a1260}
-.beat-controls-hint{margin-top:16px;font-size:clamp(12px,1.6vw,15px);color:#cfc4ff;font-weight:700;text-shadow:0 1px 6px #000}
+.beat-btn-vs .beat-soon{position:absolute;top:-11px;right:10px;background:#f4b23c;color:#4a2c00;font-size:12px;font-weight:1000;padding:.18em .7em;border-radius:999px;box-shadow:0 3px 8px #0008;transform:rotate(3deg)}
+.beat-btn-rank{background:#3a2415;border:3px solid #f4b23c;color:#f4b23c}
+.beat-btn-rank:hover{background:#4a2c16}
+.beat-controls-hint{margin-top:16px;font-size:clamp(12px,1.6vw,15px);color:#ecd9b8;font-weight:700;text-shadow:0 1px 6px #000}
 .beat-cover-strip{position:absolute;left:0;right:0;bottom:46px;z-index:6;display:flex;gap:12px;padding:0 clamp(18px,5vw,72px);overflow-x:auto;scrollbar-width:none}
 .beat-cover-strip::-webkit-scrollbar{display:none}
-.beat-strip-card{flex:0 0 auto;width:clamp(74px,11vw,118px);border:2px solid #ffffff33;border-radius:14px;overflow:hidden;background:#1c0b45;padding:0;text-align:center;box-shadow:0 8px 20px #0009;transition:transform .15s,border-color .15s}
-.beat-strip-card:hover{transform:translateY(-4px) rotate(-1deg);border-color:#ffd94d}
+.beat-strip-card{flex:0 0 auto;width:clamp(74px,11vw,118px);border:2px solid #ffffff33;border-radius:14px;overflow:hidden;background:#3a2415;padding:0;text-align:center;box-shadow:0 8px 20px #0009;transition:transform .15s,border-color .15s}
+.beat-strip-card:hover{transform:translateY(-4px) rotate(-1deg);border-color:#f4b23c}
 .beat-strip-card .beat-cover-art{aspect-ratio:1;display:grid;place-items:center;font-size:30px;font-weight:1000;color:#fff;text-shadow:0 2px 8px #0009;background-size:cover;background-position:center}
-.beat-strip-card small{display:block;padding:5px 4px 7px;font-size:11px;font-weight:900;color:#ffe9a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.beat-full-btn{position:absolute;right:16px;bottom:118px;z-index:7;border:1px solid #ffffff44;background:#140a33cc;color:#e9e2ff;border-radius:999px;padding:.5em 1.1em;font-weight:800;font-size:13px}
+.beat-strip-card small{display:block;padding:5px 4px 7px;font-size:11px;font-weight:900;color:#ffe9b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.beat-full-btn{position:absolute;right:16px;bottom:118px;z-index:7;border:1px solid #ffffff44;background:#2a1a0ecc;color:#fff3dd;border-radius:999px;padding:.5em 1.1em;font-weight:800;font-size:13px}
 
 /* ---------- 곡 선택 화면 ---------- */
 #beat-select{background:
-  radial-gradient(60% 42% at 18% 0%,#39d5f033,transparent 70%),
-  radial-gradient(60% 42% at 82% 0%,#ff5da233,transparent 70%),
-  linear-gradient(180deg,#160a38 0%,#0d0526 55%,#1d0a3d 100%)}
+  radial-gradient(70% 46% at 50% 0%,#f4b23c38,transparent 70%),
+  linear-gradient(180deg,#4a2a12 0%,#6b3a16 34%,#3a2110 62%,#241608 100%)}
 .beat-stage-deco{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.beat-stage-deco::before{content:"";position:absolute;left:0;right:0;top:0;height:74px;background:
-  repeating-linear-gradient(90deg,transparent 0 46px,#3a2a6b 46px 50px),
-  repeating-linear-gradient(0deg,transparent 0 22px,#3a2a6b88 22px 25px);
-  border-bottom:3px solid #4a3790;opacity:.8}
-.beat-bunting{position:absolute;top:74px;left:0;right:0;height:34px;background:
-  conic-gradient(from 135deg at 50% 0,#ff5da2 0 25%,transparent 0) 0 0/56px 34px repeat-x,
-  conic-gradient(from 135deg at 50% 0,#39d5f0 0 25%,transparent 0) 28px 0/56px 34px repeat-x;
+.beat-stage-deco::before{content:"";position:absolute;left:0;right:0;bottom:0;height:min(36vh,310px);background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 300' preserveAspectRatio='xMidYMax slice'><g fill='%23241408'><rect x='40' y='140' width='280' height='160'/><polygon points='28,142 180,92 332,142'/><rect x='880' y='130' width='280' height='170'/><polygon points='868,132 1020,82 1172,132'/><rect x='310' y='185' width='190' height='115'/><polygon points='300,187 405,148 510,187'/><rect x='700' y='185' width='190' height='115'/><polygon points='690,187 795,148 900,187'/><rect x='545' y='70' width='110' height='230'/><polygon points='532,72 600,8 668,72'/><polygon points='352,300 382,205 412,300'/><polygon points='788,300 818,205 848,300'/><polygon points='120,300 145,228 170,300'/><polygon points='1030,300 1055,228 1080,300'/></g><rect x='92' y='174' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='150' y='174' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='209' y='174' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='268' y='174' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='92' y='216' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='150' y='216' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='209' y='216' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='268' y='216' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='92' y='258' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='150' y='258' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='209' y='258' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='268' y='258' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='932' y='164' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='990' y='164' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='1049' y='164' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='1108' y='164' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='932' y='206' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='990' y='206' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='1049' y='206' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='1108' y='206' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='932' y='248' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='990' y='248' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='1049' y='248' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='1108' y='248' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='352' y='214' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='387' y='214' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='422' y='214' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='458' y='214' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='352' y='256' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='387' y='256' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='422' y='256' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='458' y='256' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='352' y='298' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='387' y='298' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='422' y='298' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='458' y='298' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='742' y='214' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='777' y='214' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='812' y='214' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='848' y='214' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='742' y='256' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='777' y='256' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='812' y='256' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='848' y='256' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='742' y='298' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='777' y='298' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='812' y='298' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><rect x='848' y='298' width='20' height='26' rx='3' fill='%23f4b23c' opacity='.75'/><circle cx='600' cy='128' r='33' fill='%23fff8e8'/><circle cx='600' cy='128' r='33' fill='none' stroke='%23f4b23c' stroke-width='5'/><line x1='600' y1='128' x2='600' y2='106' stroke='%235b3825' stroke-width='5' stroke-linecap='round'/><line x1='600' y1='128' x2='616' y2='136' stroke='%235b3825' stroke-width='5' stroke-linecap='round'/><rect x='0' y='292' width='1200' height='8' fill='%231d1108'/></svg>") bottom center/cover no-repeat;opacity:.6}
+.beat-bunting{position:absolute;top:0;left:0;right:0;height:34px;background:
+  conic-gradient(from 135deg at 50% 0,#f4b23c 0 25%,transparent 0) 0 0/56px 34px repeat-x,
+  conic-gradient(from 135deg at 50% 0,#fff8e8 0 25%,transparent 0) 28px 0/56px 34px repeat-x;
   opacity:.75}
 .beat-select-head{position:absolute;top:0;left:0;right:0;z-index:8;display:flex;align-items:flex-start;justify-content:space-between;padding:14px 18px;pointer-events:none}
 .beat-select-head>*{pointer-events:auto}
-.beat-back-btn{width:46px;height:46px;border-radius:14px;border:1px solid #ffffff33;background:#140a33cc;color:#fff;font-size:20px;font-weight:900}
-.beat-select-title{font-size:clamp(26px,4vw,42px);font-weight:1000;letter-spacing:-.03em;text-shadow:0 3px 0 #3b1470,0 6px 14px #000a;margin-left:8px}
-.beat-nick-pill{display:inline-flex;align-items:center;gap:.5em;background:#140a33cc;border:1px solid #6b5bb5;border-radius:999px;padding:.45em 1em;font-weight:800;font-size:14px}
-.beat-nick-pill b{color:#ffd94d}
+.beat-back-btn{width:46px;height:46px;border-radius:14px;border:1px solid #ffffff33;background:#2a1a0ecc;color:#fff;font-size:20px;font-weight:900}
+.beat-select-title{font-size:clamp(26px,4vw,42px);font-weight:1000;letter-spacing:-.03em;text-shadow:0 3px 0 #5b3825,0 6px 14px #000a;margin-left:8px}
+.beat-nick-pill{display:inline-flex;align-items:center;gap:.5em;background:#2a1a0ecc;border:1px solid #a8743a;border-radius:999px;padding:.45em 1em;font-weight:800;font-size:14px}
+.beat-nick-pill b{color:#f4b23c}
 .beat-select-body{position:relative;z-index:5;height:100%;display:grid;grid-template-columns:minmax(300px,1.05fr) minmax(360px,1fr);gap:clamp(10px,2.5vw,34px);padding:104px clamp(14px,3vw,44px) 30px;align-items:center}
 .beat-carousel-wrap{position:relative;height:min(62vh,560px);min-height:340px}
 .beat-carousel{position:absolute;inset:0;touch-action:none}
-.beat-cover-card{position:absolute;left:50%;top:46%;width:min(46%,300px);aspect-ratio:1;border-radius:20px;overflow:hidden;border:3px solid #ffffff2e;box-shadow:0 24px 50px #000c;transform:translate(-50%,-50%);transition:transform .38s cubic-bezier(.2,.8,.25,1),opacity .38s,filter .38s;background:#1c0b45;padding:0}
+.beat-cover-card{position:absolute;left:50%;top:46%;width:min(46%,300px);aspect-ratio:1;border-radius:20px;overflow:hidden;border:3px solid #ffffff2e;box-shadow:0 24px 50px #000c;transform:translate(-50%,-50%);transition:transform .38s cubic-bezier(.2,.8,.25,1),opacity .38s,filter .38s;background:#3a2415;padding:0}
 .beat-cover-card .beat-cover-art{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:14px;font-weight:1000;font-size:clamp(19px,2.6vw,28px);line-height:1.25;color:#fff;text-shadow:0 3px 12px #000c;background-size:cover;background-position:center}
-.beat-cover-card .beat-cover-art small{display:block;font-size:.52em;font-weight:900;color:#ffe9a8;margin-top:.4em;letter-spacing:.06em}
-.beat-carousel-btn{position:absolute;bottom:6px;width:52px;height:52px;border-radius:50%;border:2px solid #6b5bb5;background:#1c0b45e6;color:#fff;font-size:24px;font-weight:1000;z-index:9;box-shadow:0 8px 20px #0009}
+.beat-cover-card .beat-cover-art small{display:block;font-size:.52em;font-weight:900;color:#ffe9b8;margin-top:.4em;letter-spacing:.06em}
+.beat-carousel-btn{position:absolute;bottom:6px;width:52px;height:52px;border-radius:50%;border:2px solid #a8743a;background:#3a2415e6;color:#fff;font-size:24px;font-weight:1000;z-index:9;box-shadow:0 8px 20px #0009}
 .beat-carousel-btn:active{transform:scale(.93)}
 #beat-car-prev{left:calc(50% - 118px)}
 #beat-car-next{right:calc(50% - 118px)}
-.beat-car-count{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);font-weight:1000;font-size:17px;color:#cfc4ff}
-.beat-car-count b{color:#ffd94d;font-size:1.25em}
-.beat-info-panel{background:linear-gradient(180deg,#1d1148f2,#120830f5);border:1px solid #4a3790;border-radius:22px;padding:clamp(16px,2.6vh,28px) clamp(16px,2.4vw,30px);box-shadow:0 24px 60px #000b;max-height:100%;overflow-y:auto;touch-action:pan-y;scrollbar-width:thin}
-.beat-song-meta{font:900 clamp(11px,1.4vw,13px)/1.4 ui-monospace,monospace;letter-spacing:.14em;color:#ffd94d}
+.beat-car-count{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);font-weight:1000;font-size:17px;color:#ecd9b8}
+.beat-car-count b{color:#f4b23c;font-size:1.25em}
+.beat-info-panel{background:linear-gradient(180deg,#3d2716f2,#241608f5);border:1px solid #8a5a2b;border-radius:22px;padding:clamp(16px,2.6vh,28px) clamp(16px,2.4vw,30px);box-shadow:0 24px 60px #000b;max-height:100%;overflow-y:auto;touch-action:pan-y;scrollbar-width:thin}
+.beat-song-meta{font:900 clamp(11px,1.4vw,13px)/1.4 ui-monospace,monospace;letter-spacing:.14em;color:#f4b23c}
 .beat-song-title{margin:.12em 0 .1em;font-size:clamp(30px,4.4vw,52px);font-weight:1000;letter-spacing:-.03em;line-height:1.08}
-.beat-song-intro{margin:0 0 16px;color:#cfc4ff;font-weight:700;font-size:clamp(13px,1.7vw,16px)}
+.beat-song-intro{margin:0 0 16px;color:#ecd9b8;font-weight:700;font-size:clamp(13px,1.7vw,16px)}
 .beat-diff-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
-.beat-diff-card{border:2px solid #3a2a6b;background:#170d3d;border-radius:16px;padding:13px 8px 11px;color:#fff;text-align:center;transition:border-color .15s,background .15s,transform .1s}
+.beat-diff-card{border:2px solid #6b4423;background:#2e1c0f;border-radius:16px;padding:13px 8px 11px;color:#fff;text-align:center;transition:border-color .15s,background .15s,transform .1s}
 .beat-diff-card:active{transform:scale(.97)}
-.beat-diff-card.beat-sel{border-color:#ffd94d;background:#2a1a5e;box-shadow:0 0 0 2px #ffd94d55,0 10px 24px #0008}
+.beat-diff-card.beat-sel{border-color:#f4b23c;background:#54341a;box-shadow:0 0 0 2px #f4b23c55,0 10px 24px #0008}
 .beat-diff-card .beat-diff-name{font-size:clamp(17px,2.2vw,23px);font-weight:1000}
-.beat-diff-card .beat-diff-sub{font-size:12px;color:#b7a8ef;font-weight:800;margin-top:2px}
-.beat-diff-card .beat-diff-best{font-size:12px;color:#ffd94d;font-weight:900;margin-top:5px;min-height:1.2em}
+.beat-diff-card .beat-diff-sub{font-size:12px;color:#d9bd93;font-weight:800;margin-top:2px}
+.beat-diff-card .beat-diff-best{font-size:12px;color:#f4b23c;font-weight:900;margin-top:5px;min-height:1.2em}
 .beat-set-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:12px}
-.beat-set-box{background:#170d3d;border:1px solid #3a2a6b;border-radius:14px;padding:9px 10px;text-align:center}
-.beat-set-box label{display:block;font-size:12px;font-weight:900;color:#b7a8ef;margin-bottom:6px}
+.beat-set-box{background:#2e1c0f;border:1px solid #6b4423;border-radius:14px;padding:9px 10px;text-align:center}
+.beat-set-box label{display:block;font-size:12px;font-weight:900;color:#d9bd93;margin-bottom:6px}
 .beat-stepper{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.beat-stepper button{width:38px;height:38px;border-radius:11px;border:1px solid #6b5bb5;background:#241a4d;color:#fff;font-size:19px;font-weight:1000}
-.beat-stepper button:active{background:#3b2a7d}
+.beat-stepper button{width:38px;height:38px;border-radius:11px;border:1px solid #a8743a;background:#4a2f1a;color:#fff;font-size:19px;font-weight:1000}
+.beat-stepper button:active{background:#6b4423}
 .beat-stepper output{font-weight:1000;font-size:17px;min-width:3.2em}
-.beat-sfx-toggle{width:100%;height:38px;border-radius:11px;border:0;background:linear-gradient(180deg,#3fd9f2,#1593d6);color:#04263b;font-weight:1000;font-size:15px}
-.beat-sfx-toggle.beat-off{background:#3a2a6b;color:#b7a8ef}
-.beat-set-help{font-size:12px;line-height:1.65;color:#9d8fd6;font-weight:700;margin:12px 2px 0}
-.beat-demo-note{font-size:12px;color:#ffd94d;font-weight:800;margin:8px 2px 0}
+.beat-sfx-toggle{width:100%;height:38px;border-radius:11px;border:0;background:linear-gradient(180deg,#f4b23c,#d98a1f);color:#3a2205;font-weight:1000;font-size:15px}
+.beat-sfx-toggle.beat-off{background:#6b4423;color:#d9bd93}
+.beat-set-help{font-size:12px;line-height:1.65;color:#c4a06e;font-weight:700;margin:12px 2px 0}
+.beat-demo-note{font-size:12px;color:#f4b23c;font-weight:800;margin:8px 2px 0}
 .beat-start-row{display:flex;gap:12px;margin-top:16px;align-items:stretch}
-.beat-start-btn{flex:1;border:0;border-radius:999px;padding:.62em 1em;background:linear-gradient(180deg,#ff7ac0,#f43f8e);color:#fff;font-size:clamp(20px,2.8vw,28px);font-weight:1000;box-shadow:0 6px 0 #8f1c52,0 14px 28px #0009}
-.beat-start-btn:active{transform:translateY(4px);box-shadow:0 2px 0 #8f1c52}
-.beat-rank-btn{border:3px solid #ffd94d;background:#1c0b45;color:#ffd94d;border-radius:999px;padding:.62em 1.3em;font-size:clamp(15px,2vw,19px);font-weight:1000}
-.beat-lyrics-box{margin-top:16px;border-top:1px solid #3a2a6b;padding-top:10px}
-.beat-lyrics-toggle{background:none;border:0;color:#39d5f0;font-weight:1000;font-size:15px;padding:6px 2px}
-.beat-lyrics-body{display:none;padding:6px 4px 4px;line-height:1.75;font-size:15px;font-weight:600;color:#e9e2ff}
+.beat-start-btn{flex:1;border:0;border-radius:999px;padding:.62em 1em;background:linear-gradient(180deg,#e8930c,#b85c0e);color:#fff;font-size:clamp(20px,2.8vw,28px);font-weight:1000;box-shadow:0 6px 0 #7a3f08,0 14px 28px #0009}
+.beat-start-btn:active{transform:translateY(4px);box-shadow:0 2px 0 #7a3f08}
+.beat-rank-btn{border:3px solid #f4b23c;background:#3a2415;color:#f4b23c;border-radius:999px;padding:.62em 1.3em;font-size:clamp(15px,2vw,19px);font-weight:1000}
+.beat-lyrics-box{margin-top:16px;border-top:1px solid #6b4423;padding-top:10px}
+.beat-lyrics-toggle{background:none;border:0;color:#ffd98a;font-weight:1000;font-size:15px;padding:6px 2px}
+.beat-lyrics-body{display:none;padding:6px 4px 4px;line-height:1.75;font-size:15px;font-weight:600;color:#fff3dd}
 .beat-lyrics-body.beat-open{display:block}
-.beat-lyrics-body h4{margin:14px 0 4px;font-size:13px;color:#ff7ac0;letter-spacing:.08em}
+.beat-lyrics-body h4{margin:14px 0 4px;font-size:13px;color:#f4b23c;letter-spacing:.08em}
 .beat-lyrics-body p{margin:0}
 
 /* ---------- 플레이 화면 ---------- */
-#beat-play{background:#0b0620}
+#beat-play{background:#1d1108}
 .beat-play-bg{position:absolute;inset:0;background-size:cover;background-position:center;filter:blur(6px) brightness(.42) saturate(1.15);transform:scale(1.08)}
-.beat-play-shade{position:absolute;inset:0;background:radial-gradient(90% 80% at 50% 30%,transparent,#0b0620b8 90%)}
+.beat-play-shade{position:absolute;inset:0;background:radial-gradient(90% 80% at 50% 30%,transparent,#1d1108b8 90%)}
 .beat-play-top{position:relative;z-index:6;text-align:center;padding:10px 64px 2px;min-height:96px}
-.beat-lyric-section{font-size:13px;font-weight:1000;color:#ff7ac0;letter-spacing:.14em}
+.beat-lyric-section{font-size:13px;font-weight:1000;color:#f4b23c;letter-spacing:.14em}
 .beat-lyric-now{font-size:clamp(24px,4.6vw,46px);font-weight:1000;letter-spacing:-.02em;line-height:1.22;text-shadow:0 3px 14px #000;
-  background:linear-gradient(90deg,#ffd94d var(--fill,0%),#fff var(--fill,0%));
+  background:linear-gradient(90deg,#f4b23c var(--fill,0%),#fff var(--fill,0%));
   -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 6px #000c)}
-.beat-lyric-next{font-size:clamp(12px,1.8vw,16px);font-weight:800;color:#cfc4ff;text-shadow:0 2px 8px #000;margin-top:2px}
-.beat-icon-btn{position:absolute;top:14px;width:46px;height:46px;border-radius:50%;border:1px solid #ffffff3d;background:#140a33b8;color:#fff;font-size:18px;font-weight:900;z-index:9}
+.beat-lyric-next{font-size:clamp(12px,1.8vw,16px);font-weight:800;color:#ecd9b8;text-shadow:0 2px 8px #000;margin-top:2px}
+.beat-icon-btn{position:absolute;top:14px;width:46px;height:46px;border-radius:50%;border:1px solid #ffffff3d;background:#2a1a0eb8;color:#fff;font-size:18px;font-weight:900;z-index:9}
 #beat-play-close{left:16px}
 #beat-play-pause{right:16px}
 .beat-play-body{position:relative;z-index:5;display:grid;grid-template-columns:minmax(0,1fr) 308px;gap:16px;padding:4px clamp(10px,2vw,28px) 12px;height:calc(100% - 104px)}
 .beat-highway-col{display:flex;flex-direction:column;min-width:0}
-.beat-highway-panel{position:relative;flex:1;min-height:0;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#150b38,#0a0524 70%);border:1px solid #4a3790aa;box-shadow:0 24px 60px #000b}
+.beat-highway-panel{position:relative;flex:1;min-height:0;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#2e1c0f,#1a0f06 70%);border:1px solid #8a5a2baa;box-shadow:0 24px 60px #000b}
 #beat-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.beat-combo-tag{position:absolute;top:10px;left:14px;z-index:4;font-weight:1000;font-size:clamp(15px,2.2vw,22px);color:#ff9ecb;text-shadow:0 2px 10px #000;pointer-events:none}
-.beat-miss-tag{position:absolute;top:10px;right:14px;z-index:4;font-weight:1000;font-size:clamp(15px,2.2vw,22px);color:#ff5d6e;text-shadow:0 2px 10px #000;pointer-events:none}
-.beat-pads{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr 1fr 1fr;gap:8px;margin-top:10px;height:clamp(74px,13vh,118px)}
-.beat-pad{border-radius:16px;border:2px solid #4a3790;background:linear-gradient(180deg,#2c1a63,#1a0f42);position:relative;overflow:hidden;touch-action:none;padding:0;transition:filter .05s}
+.beat-combo-tag{position:absolute;top:10px;left:14px;z-index:4;font-weight:1000;font-size:clamp(15px,2.2vw,22px);color:#f4b23c;text-shadow:0 2px 10px #000;pointer-events:none}
+.beat-miss-tag{position:absolute;top:10px;right:14px;z-index:4;font-weight:1000;font-size:clamp(15px,2.2vw,22px);color:#e5484d;text-shadow:0 2px 10px #000;pointer-events:none}
+.beat-pads{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr 1fr 1fr;gap:8px;margin-top:10px;padding:0 3.5%;height:clamp(74px,13vh,118px)}
+.beat-pad{border-radius:16px;border:2px solid #8a5a2b;background:linear-gradient(180deg,#5b3825,#33200f);position:relative;overflow:hidden;touch-action:none;padding:0;transition:filter .05s}
 .beat-pad.beat-down{filter:brightness(2.1)}
-.beat-pad .beat-pad-key{position:absolute;left:0;right:0;bottom:6px;text-align:center;font:900 12px ui-monospace,monospace;color:#b7a8ef}
-.beat-pad-turn{background:linear-gradient(180deg,#241243,#120830)}
+.beat-pad .beat-pad-key{position:absolute;left:0;right:0;bottom:6px;text-align:center;font:900 12px ui-monospace,monospace;color:#d9bd93}
+.beat-pad-turn{background:linear-gradient(180deg,#3a2415,#241608)}
 .beat-vinyl{position:absolute;left:50%;top:44%;width:min(72%,86px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
-  background:repeating-radial-gradient(circle,#14102c 0 3px,#241a4d 3px 6px);border:2px solid #39d5f0;box-shadow:0 0 18px #39d5f066}
-.beat-vinyl::after{content:"";position:absolute;inset:36%;border-radius:50%;background:radial-gradient(circle at 38% 35%,#ffd94d,#ff5da2 75%)}
+  background:repeating-radial-gradient(circle,#241608 0 3px,#4a2f1a 3px 6px);border:2px solid #ffd98a;box-shadow:0 0 18px #ffd98a66}
+.beat-vinyl::after{content:"";position:absolute;inset:36%;border-radius:50%;background:radial-gradient(circle at 38% 35%,#f4b23c,#e8930c 75%)}
 .beat-vinyl .beat-vinyl-dot{position:absolute;left:50%;top:7%;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:#fff;box-shadow:0 0 8px #fff}
-.beat-pad-turn.beat-down .beat-vinyl{box-shadow:0 0 30px #ffd94dcc}
-.beat-side-panel{background:linear-gradient(180deg,#1d1148e8,#120830ee);border:1px solid #4a3790;border-radius:20px;padding:16px;box-shadow:0 24px 60px #000b;overflow-y:auto;touch-action:pan-y;scrollbar-width:thin}
+.beat-pad-turn.beat-down .beat-vinyl{box-shadow:0 0 30px #f4b23ccc}
+.beat-side-panel{background:linear-gradient(180deg,#3d2716e8,#241608ee);border:1px solid #8a5a2b;border-radius:20px;padding:16px;box-shadow:0 24px 60px #000b;overflow-y:auto;touch-action:pan-y;scrollbar-width:thin}
 .beat-side-cover{aspect-ratio:1;border-radius:14px;display:grid;place-items:center;text-align:center;padding:12px;font-weight:1000;font-size:23px;line-height:1.3;color:#fff;text-shadow:0 3px 12px #000c;background-size:cover;background-position:center;border:2px solid #ffffff2e}
 .beat-side-title{font-size:24px;font-weight:1000;margin:12px 0 2px;letter-spacing:-.02em}
-.beat-side-meta{color:#b7a8ef;font-weight:800;font-size:13px}
-.beat-side-label{margin-top:16px;font-size:12px;font-weight:1000;color:#b7a8ef;letter-spacing:.1em}
+.beat-side-meta{color:#d9bd93;font-weight:800;font-size:13px}
+.beat-side-label{margin-top:16px;font-size:12px;font-weight:1000;color:#d9bd93;letter-spacing:.1em}
 .beat-side-score{font-size:40px;font-weight:1000;line-height:1.1;font-variant-numeric:tabular-nums}
 .beat-gauge-head{display:flex;justify-content:space-between;align-items:baseline}
-.beat-gauge-pct{font-weight:1000;color:#ffd94d}
-.beat-gauge{height:16px;border-radius:6px;background:#241a4d;border:1px solid #4a3790;overflow:hidden;margin-top:5px}
-.beat-gauge-fill{height:100%;width:50%;background:repeating-linear-gradient(90deg,#39d5f0 0 7px,#1593d6 7px 9px);transition:width .18s}
-.beat-gauge-fill.beat-hot{background:repeating-linear-gradient(90deg,#ffd94d 0 7px,#ff8a3d 7px 9px)}
+.beat-gauge-pct{font-weight:1000;color:#f4b23c}
+.beat-gauge{height:16px;border-radius:6px;background:#4a2f1a;border:1px solid #8a5a2b;overflow:hidden;margin-top:5px}
+.beat-gauge-fill{height:100%;width:50%;background:repeating-linear-gradient(90deg,#ffd98a 0 7px,#d98a1f 7px 9px);transition:width .18s}
+.beat-gauge-fill.beat-hot{background:repeating-linear-gradient(90deg,#f4b23c 0 7px,#ff8a3d 7px 9px)}
 .beat-counts{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;margin-top:14px;gap:4px}
-.beat-counts small{display:block;font-size:11px;font-weight:1000;color:#b7a8ef}
+.beat-counts small{display:block;font-size:11px;font-weight:1000;color:#d9bd93}
 .beat-counts b{font-size:21px;font-variant-numeric:tabular-nums}
-.beat-c-perfect{color:#ffd94d}.beat-c-good{color:#39d5f0}.beat-c-ok{color:#c3a6ff}.beat-c-miss{color:#ff5d6e}
-.beat-side-help{margin-top:16px;font-size:12.5px;line-height:2;color:#cfc4ff;font-weight:700}
+.beat-c-perfect{color:#f4b23c}.beat-c-good{color:#ffd98a}.beat-c-ok{color:#e8c98f}.beat-c-miss{color:#e5484d}
+.beat-side-help{margin-top:16px;font-size:12.5px;line-height:2;color:#ecd9b8;font-weight:700}
 
 /* ---------- 결과 / 일시정지 / 랭킹 ---------- */
-.beat-overlay{position:absolute;inset:0;z-index:40;display:none;place-items:center;background:#07031acc;padding:18px}
+.beat-overlay{position:absolute;inset:0;z-index:40;display:none;place-items:center;background:#140b05cc;padding:18px}
 .beat-overlay.beat-on{display:grid}
-.beat-modal{width:min(560px,96vw);max-height:92vh;overflow-y:auto;touch-action:pan-y;background:linear-gradient(180deg,#1d1148,#120830);border:2px solid #ffd94d;border-radius:24px;padding:26px clamp(18px,4vw,36px);box-shadow:0 30px 80px #000;scrollbar-width:thin}
+.beat-modal{width:min(560px,96vw);max-height:92vh;overflow-y:auto;touch-action:pan-y;background:linear-gradient(180deg,#3d2716,#241608);border:2px solid #f4b23c;border-radius:24px;padding:26px clamp(18px,4vw,36px);box-shadow:0 30px 80px #000;scrollbar-width:thin}
 .beat-modal h2{margin:0 0 4px;font-size:clamp(26px,4.4vw,38px);font-weight:1000;letter-spacing:-.02em;text-align:center}
 .beat-result-grade{font-size:clamp(74px,14vw,118px);font-weight:1000;line-height:1;text-align:center;margin:6px 0 0;
-  background:linear-gradient(180deg,#fff6c9,#ffd94d 55%,#ff8a3d);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 5px 0 #5e1a63) drop-shadow(0 10px 18px #000a)}
+  background:linear-gradient(180deg,#fff6c9,#f4b23c 55%,#ff8a3d);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 5px 0 #4a2a10) drop-shadow(0 10px 18px #000a)}
 .beat-result-score{text-align:center;font-size:clamp(34px,6vw,52px);font-weight:1000;font-variant-numeric:tabular-nums}
-.beat-result-sub{text-align:center;color:#cfc4ff;font-weight:800;margin-top:2px}
-.beat-new-record{display:none;margin:12px auto 0;width:fit-content;background:linear-gradient(90deg,#ff7ac0,#f43f8e);border-radius:999px;padding:.35em 1.2em;font-weight:1000;box-shadow:0 8px 22px #f43f8e66}
+.beat-result-sub{text-align:center;color:#ecd9b8;font-weight:800;margin-top:2px}
+.beat-new-record{display:none;margin:12px auto 0;width:fit-content;background:linear-gradient(90deg,#f4b23c,#c96a12);border-radius:999px;padding:.35em 1.2em;font-weight:1000;box-shadow:0 8px 22px #c96a1266}
 .beat-new-record.beat-on{display:block}
 .beat-result-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:20px 0 6px;text-align:center}
-.beat-result-grid div{background:#170d3d;border:1px solid #3a2a6b;border-radius:14px;padding:10px 4px}
-.beat-result-grid small{display:block;font-size:11px;font-weight:1000;color:#b7a8ef}
+.beat-result-grid div{background:#2e1c0f;border:1px solid #6b4423;border-radius:14px;padding:10px 4px}
+.beat-result-grid small{display:block;font-size:11px;font-weight:1000;color:#d9bd93}
 .beat-result-grid b{font-size:22px;font-variant-numeric:tabular-nums}
 .beat-modal-btns{display:flex;gap:12px;margin-top:20px}
 .beat-modal-btns button{flex:1;border-radius:999px;padding:.68em 1em;font-size:18px;font-weight:1000;border:0;color:#fff}
-.beat-btn-retry{background:linear-gradient(180deg,#ff7ac0,#f43f8e);box-shadow:0 5px 0 #8f1c52}
-.beat-btn-ghost{background:#241a4d;border:2px solid #6b5bb5!important;color:#e9e2ff}
+.beat-btn-retry{background:linear-gradient(180deg,#f4b23c,#c96a12);box-shadow:0 5px 0 #7a3f08}
+.beat-btn-ghost{background:#4a2f1a;border:2px solid #a8743a!important;color:#fff3dd}
 .beat-pause-btns{display:grid;gap:11px;margin-top:18px}
-.beat-pause-btns button{border-radius:16px;padding:.72em 1em;font-size:18px;font-weight:1000;border:2px solid #4a3790;background:#241a4d;color:#fff}
-.beat-pause-btns button.beat-primary{background:linear-gradient(180deg,#ff7ac0,#f43f8e);border:0;box-shadow:0 5px 0 #8f1c52}
+.beat-pause-btns button{border-radius:16px;padding:.72em 1em;font-size:18px;font-weight:1000;border:2px solid #8a5a2b;background:#4a2f1a;color:#fff}
+.beat-pause-btns button.beat-primary{background:linear-gradient(180deg,#f4b23c,#c96a12);border:0;box-shadow:0 5px 0 #7a3f08}
 .beat-rank-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 6px}
-.beat-rank-tabs button{border-radius:13px;padding:.62em 1em;font-size:16px;font-weight:1000;border:2px solid #3a2a6b;background:#170d3d;color:#b7a8ef}
-.beat-rank-tabs button.beat-sel{background:linear-gradient(90deg,#ff7ac0,#ff8a3d);color:#fff;border-color:transparent}
-.beat-rank-note{font-size:12.5px;color:#9d8fd6;font-weight:700;line-height:1.6;margin:8px 2px}
-.beat-rank-me{display:flex;align-items:center;gap:12px;background:linear-gradient(90deg,#3b2a7d,#241a4d);border:2px solid #ffd94d;border-radius:16px;padding:13px 16px;margin:12px 0}
+.beat-rank-tabs button{border-radius:13px;padding:.62em 1em;font-size:16px;font-weight:1000;border:2px solid #6b4423;background:#2e1c0f;color:#d9bd93}
+.beat-rank-tabs button.beat-sel{background:linear-gradient(90deg,#f4b23c,#ff8a3d);color:#fff;border-color:transparent}
+.beat-rank-note{font-size:12.5px;color:#c4a06e;font-weight:700;line-height:1.6;margin:8px 2px}
+.beat-rank-me{display:flex;align-items:center;gap:12px;background:linear-gradient(90deg,#6b4423,#4a2f1a);border:2px solid #f4b23c;border-radius:16px;padding:13px 16px;margin:12px 0}
 .beat-rank-me .beat-rank-medal{font-size:26px}
 .beat-rank-me .beat-rank-name{font-weight:1000;font-size:18px}
-.beat-rank-me .beat-rank-sub{font-size:12px;color:#b7a8ef;font-weight:800}
+.beat-rank-me .beat-rank-sub{font-size:12px;color:#d9bd93;font-weight:800}
 .beat-rank-me .beat-rank-total{margin-left:auto;font-size:26px;font-weight:1000;font-variant-numeric:tabular-nums}
 .beat-rank-table{width:100%;border-collapse:collapse;font-size:14px}
-.beat-rank-table th,.beat-rank-table td{padding:8px 6px;border-bottom:1px solid #2c1a63;text-align:left;font-weight:700}
-.beat-rank-table th{color:#b7a8ef;font-size:12px;letter-spacing:.06em}
+.beat-rank-table th,.beat-rank-table td{padding:8px 6px;border-bottom:1px solid #5b3825;text-align:left;font-weight:700}
+.beat-rank-table th{color:#d9bd93;font-size:12px;letter-spacing:.06em}
 .beat-rank-table td.beat-num{text-align:right;font-variant-numeric:tabular-nums;font-weight:1000}
-.beat-rank-table tr.beat-dim td{color:#6f5fa8}
+.beat-rank-table tr.beat-dim td{color:#8a6f4d}
 .beat-rank-chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
-.beat-rank-chips button{border-radius:999px;border:2px solid #3a2a6b;background:#170d3d;color:#cfc4ff;padding:.42em 1em;font-weight:900;font-size:13.5px}
-.beat-rank-chips button.beat-sel{border-color:#ffd94d;color:#ffd94d;background:#2a1a5e}
-.beat-modal-close{position:absolute;top:14px;right:16px;width:42px;height:42px;border-radius:50%;border:1px solid #ffffff33;background:#140a33;color:#fff;font-size:17px;font-weight:900}
+.beat-rank-chips button{border-radius:999px;border:2px solid #6b4423;background:#2e1c0f;color:#ecd9b8;padding:.42em 1em;font-weight:900;font-size:13.5px}
+.beat-rank-chips button.beat-sel{border-color:#f4b23c;color:#f4b23c;background:#54341a}
+.beat-modal-close{position:absolute;top:14px;right:16px;width:42px;height:42px;border-radius:50%;border:1px solid #ffffff33;background:#2a1a0e;color:#fff;font-size:17px;font-weight:900}
 .beat-modal-wrap{position:relative}
 
 /* ---------- 반응형 ---------- */
@@ -242,6 +238,57 @@ button{font-family:inherit;touch-action:none;cursor:pointer}
   .beat-pads{height:64px}
   .beat-side-cover{display:none}
 }
+
+/* ---------- 서광오락실 캐비닛 정체성: 각진 UI · LCD 라벨 · 카트리지 배지 ----------
+   둥근 토글/버튼/카드를 각지게 바꾸고, 오락실 로비의 LCD 라벨과
+   캐비닛 프레임 테두리를 게임 UI에 가져온다. 색은 학교 금색·갈색·크림. */
+.beat-lcd{display:inline-flex;align-items:center;gap:.5em;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-weight:900;letter-spacing:.18em;color:#f4b23c;background:#1d1108;
+  border:1px solid #8a5a2b;box-shadow:inset 0 0 0 1px #00000088,inset 0 0 12px #f4b23c22;
+  padding:.38em .9em;border-radius:2px;text-transform:uppercase}
+.beat-cart-badge{align-self:flex-start;font-size:clamp(11px,1.4vw,14px);margin-bottom:10px}
+.beat-cart-badge-sm{font-size:11px;margin-left:12px;vertical-align:middle}
+/* 각진 버튼·토글·카드·패널 (둥근 모서리 제거) */
+.beat-btn,.beat-start-btn,.beat-rank-btn,.beat-modal-btns button{border-radius:6px}
+.beat-badge{border-radius:4px;transform:rotate(-1deg)}
+.beat-btn-vs .beat-soon{border-radius:3px}
+.beat-full-btn{border-radius:4px}
+.beat-strip-card{border-radius:4px}
+.beat-strip-card:hover{transform:translateY(-4px)}
+.beat-cover-card{border-radius:6px;border:3px solid #8a5a2b}
+.beat-carousel-btn{border-radius:6px}
+.beat-back-btn{border-radius:4px}
+.beat-nick-pill{border-radius:4px}
+.beat-diff-card{border-radius:4px}
+.beat-set-box{border-radius:4px}
+.beat-stepper button{border-radius:3px}
+.beat-sfx-toggle{border-radius:3px}
+.beat-icon-btn{border-radius:6px}
+.beat-pad{border-radius:6px}
+.beat-gauge{border-radius:2px}
+.beat-side-cover{border-radius:4px}
+.beat-result-grid div{border-radius:4px}
+.beat-new-record{border-radius:4px}
+.beat-pause-btns button{border-radius:6px}
+.beat-rank-tabs button{border-radius:4px}
+.beat-rank-me{border-radius:4px}
+.beat-rank-chips button{border-radius:3px}
+.beat-modal-close{border-radius:6px}
+.beat-kbd{border-radius:3px}
+/* 캐비닛 프레임: 이중 테두리 + 안쪽 그림자 */
+.beat-info-panel,.beat-side-panel,.beat-modal{border-radius:8px;border:2px solid #f4b23c;
+  box-shadow:inset 0 0 0 2px #241608,inset 0 0 0 4px #8a5a2b,0 24px 60px #000b}
+.beat-highway-panel{border-radius:6px;border:2px solid #8a5a2b;
+  box-shadow:inset 0 0 0 2px #241608,inset 0 0 0 3px #f4b23c55,0 24px 60px #000b}
+.beat-diff-card.beat-sel{box-shadow:inset 0 0 0 1px #241608,0 0 0 2px #f4b23c55,0 10px 24px #0008}
+.beat-pad{border-color:#8a5a2b;box-shadow:inset 0 0 0 1px #241608}
+.beat-pad-turn{border-color:#f4b23c}
+/* LCD 라벨 스타일 적용 */
+.beat-song-meta,.beat-car-count{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.16em}
+.beat-combo-tag,.beat-miss-tag{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;
+  background:#1d1108cc;border:1px solid #8a5a2b;border-radius:2px;padding:.18em .6em}
+.beat-ticker{font-family:ui-monospace,SFMono-Regular,Menlo,"Malgun Gothic",monospace}
+.beat-select-title{text-shadow:3px 3px 0 #5b3825,6px 6px 14px #000a}
 </style>
 </head>
 <body>
@@ -254,9 +301,10 @@ button{font-family:inherit;touch-action:none;cursor:pointer}
     <div class="beat-main-vinyl" aria-hidden="true"></div>
     <div class="beat-ticker beat-ticker-top" aria-hidden="true"><div class="beat-ticker-track" id="beat-ticker-top"></div></div>
     <div class="beat-main-inner">
-      <span class="beat-badge">🎧 서울관광고 서광오락실 리듬게임</span>
+      <span class="beat-lcd beat-cart-badge">CARTRIDGE 11 · SEOGWANG ARCADE</span>
+      <span class="beat-badge">🎧 서울관광고등학교 · 서광오락실 11번</span>
       <h1 class="beat-title"><span class="beat-t1">서광</span><span class="beat-t2">비트</span></h1>
-      <p class="beat-subtitle">노래로 배우는 우리들의 비트, <b>지금 플레이!</b></p>
+      <p class="beat-subtitle">서울관광고 오리지널 4곡, <b>지금 플레이!</b></p>
       <div class="beat-main-btns">
         <button type="button" class="beat-btn beat-btn-solo" id="beat-btn-solo">▶ 혼자 하기</button>
         <button type="button" class="beat-btn beat-btn-vs" id="beat-btn-vs" disabled>⚔ 1:1 매치<span class="beat-soon">준비 중</span></button>
@@ -275,7 +323,7 @@ button{font-family:inherit;touch-action:none;cursor:pointer}
     <div class="beat-select-head">
       <div style="display:flex;align-items:center">
         <button type="button" class="beat-back-btn" id="beat-select-back" aria-label="메인으로">✕</button>
-        <span class="beat-select-title">곡 선택</span>
+        <span class="beat-select-title">곡 선택</span><span class="beat-lcd beat-cart-badge-sm">CARTRIDGE 11</span>
       </div>
       <span class="beat-nick-pill">닉네임 <b id="beat-nick-name">-</b></span>
     </div>
@@ -418,7 +466,7 @@ button{font-family:inherit;touch-action:none;cursor:pointer}
         <button type="button" id="beat-pause-restart">처음부터 다시</button>
         <button type="button" id="beat-pause-select">곡 선택</button>
         <button type="button" id="beat-pause-sfx">효과음 켜짐</button>
-        <button type="button" id="beat-pause-music">음악 켜짐</button>
+        <button type="button" id="beat-pause-music">반주 켜짐</button>
       </div>
     </div>
   </div>
@@ -501,7 +549,7 @@ const SONG_DEFS=[
   id:'smile',title:'하나 둘 셋 미소',genre:'BAND',sub:'밝은 밴드 팝',theme:'면접 응원',bpm:112,
   cover:'art/cover-smile.webp',audio:'songs/smile.mp3',
   intro:'면접 전날의 긴장, 하나 둘 셋 미소로 풀어 봐요!',
-  grad:['#7a2d6d','#e5639e','#ffd166'],
+  grad:['#7a3b16','#e08a3c','#ffd166'],
   music:{root:43,mode:'major',style:'band',seed:23,
     prog:{verse:[[9,'min'],[5,'maj'],[0,'maj'],[7,'maj']],
           pre:[[5,'maj'],[7,'maj']],
@@ -540,7 +588,7 @@ const SONG_DEFS=[
   id:'stand',title:'옆에 설게',genre:'POP·RAP',sub:'랩 벌스 팝',theme:'학교폭력 예방',bpm:100,
   cover:'art/cover-stand.webp',audio:'songs/stand.mp3',
   intro:'따라 웃지 않는 것부터, 옆에 서 주는 용기. 도움은 117.',
-  grad:['#3d348b','#7678ed','#f7b801'],
+  grad:['#5b3825','#a85a14','#f4b23c'],
   music:{root:45,mode:'minor',style:'rap',seed:53,
     prog:{verse:[[0,'min'],[8,'maj'],[3,'maj'],[10,'maj']],
           pre:[[8,'maj'],[10,'maj']],
@@ -1076,8 +1124,8 @@ function fmtScore(n){return Math.round(n).toLocaleString('ko-KR')}
 
 /* ---------- 메인 화면 ---------- */
 function initMain(){
-  const top='★ 서광 비트 ★ SEOGWANG BEAT ★ K-POP ★ 밴드 팝 ★ 발라드 ★ 랩 ★ 진로 응원 ★ 면접 응원 ★ 진학·취업 위로 ★ 학교폭력 예방 ★ 친구와 한 판! ';
-  const bottom='★ 노래로 배우는 우리들의 약속 ★ 힘들 땐 109·1388, 학교폭력은 117 ★ 턴테이블을 돌려라 ★ 데모 반주로 먼저 만나요 ★ 서광오락실 12번 ';
+  const top='★ 카페경영과 ★ 관광서비스과 ★ 진로 응원 ★ 면접 응원 ★ 학교폭력 예방 ★ 서광 비트 ★ SEOGWANG BEAT ★ 서울관광고등학교 ★ ';
+  const bottom='★ 힘들 땐 109·1388, 학교폭력은 117 ★ 서광오락실 11번 ★ 내 꿈은 내가 정해 ★ 하나 둘 셋 미소 ★ This Is The Way ★ 옆에 설게 ★ ';
   $('beat-ticker-top').innerHTML='<span>'+top+'</span><span>'+top+'</span>';
   $('beat-ticker-bottom').innerHTML='<span>'+bottom+'</span><span>'+bottom+'</span>';
   const strip=$('beat-cover-strip');
@@ -1108,7 +1156,7 @@ function initSelect(){
   const car=$('beat-carousel');
   SONGS.forEach((song,i)=>{
     const card=document.createElement('button');
-    card.type='button';card.className='beat-cover-card';
+    card.type='button';card.className='beat-cover-card';card.dataset.idx=i;
     card.setAttribute('aria-label',song.title);
     const art=document.createElement('div');art.className='beat-cover-art';
     coverArt(art,song,true);
@@ -1121,16 +1169,23 @@ function initSelect(){
   $('beat-car-prev').addEventListener('click',()=>{AudioEngine.sfx('ui');selectSong(ui.songIdx-1)});
   $('beat-car-next').addEventListener('click',()=>{AudioEngine.sfx('ui');selectSong(ui.songIdx+1)});
   // 캐러셀 드래그 (아이패드 규칙: pointerdown preventDefault + 캡처)
-  let dragId=null,dragX=0;
+  let dragId=null,dragX=0,dragCardIdx=null;
   car.addEventListener('pointerdown',e=>{
     e.preventDefault();
     dragId=e.pointerId;dragX=e.clientX;
+    const cardEl=e.target.closest?e.target.closest('.beat-cover-card'):null;
+    dragCardIdx=cardEl?Number(cardEl.dataset.idx):null;
     try{car.setPointerCapture(e.pointerId)}catch(err){}
   });
   const endDrag=e=>{
     if(dragId!==e.pointerId)return;
     const dx=e.clientX-dragX;dragId=null;
     if(Math.abs(dx)>42){AudioEngine.sfx('ui');selectSong(ui.songIdx+(dx<0?1:-1))}
+    else if(dragCardIdx!==null&&dragCardIdx!==ui.songIdx){
+      // 옆 커버를 탭/클릭하면 그 곡으로 전환
+      AudioEngine.sfx('ui');selectSong(dragCardIdx);
+    }
+    dragCardIdx=null;
   };
   car.addEventListener('pointerup',endDrag);
   car.addEventListener('pointercancel',endDrag);
@@ -1289,7 +1344,8 @@ document.addEventListener('contextmenu',e=>{
 document.addEventListener('gesturestart',e=>e.preventDefault());
 
 /* ---------- 게임플레이 ---------- */
-const LANE_COLORS=['#ff5da2','#39d5f0','#ffd94d','#39d5f0','#ff5da2'];
+const LANE_COLORS=['#d97c1e','#f4b23c','#ffe9b8','#f4b23c','#d97c1e'];
+const TT_COLOR='#f4b23c';
 const JUDGE_WINDOWS={perfect:0.045,good:0.09,ok:0.135};
 const game={
   active:false,paused:false,finished:false,
@@ -1368,7 +1424,7 @@ function applyJudge(kind,note){
   game.combo++;game.maxCombo=Math.max(game.maxCombo,game.combo);
   game.gauge=clamp(game.gauge+(kind==='perfect'?1.2:kind==='good'?0.8:0.3),0,100);
   const label={perfect:'완벽!',good:'좋아',ok:'아쉬워'}[kind];
-  const color={perfect:'#ffd94d',good:'#39d5f0',ok:'#c3a6ff'}[kind];
+  const color={perfect:'#f4b23c',good:'#a8d08d',ok:'#e8c98f'}[kind];
   setJudge(label,color,'');
   AudioEngine.sfx(note.lane===5?'scratch':kind==='perfect'?'perfect':'hit');
   spawnParticles(note.lane,kind==='perfect'?16:10);
@@ -1378,7 +1434,7 @@ function applyMiss(note){
   game.counts.miss++;
   game.combo=0;
   game.gauge=clamp(game.gauge-4,0,100);
-  setJudge('MISS','#ff5d6e','');
+  setJudge('MISS','#e5484d','');
   AudioEngine.sfx('miss');
 }
 function pressLane(lane){
@@ -1437,7 +1493,7 @@ function breakHold(n){
   n.state='done';
   game.combo=0;
   game.gauge=clamp(game.gauge-3,0,100);
-  setJudge('끊겼어요','#c3a6ff','');
+  setJudge('끊겼어요','#e8c98f','');
   AudioEngine.sfx('miss');
 }
 function allResolved(){
@@ -1550,12 +1606,12 @@ function resizeCanvas(){
 }
 function spawnParticles(lane,count){
   const geo=highwayGeo();
-  const s=1,cx=laneCenterX(geo,lane===5?2:lane,s);
-  const color=lane===5?'#ffd94d':LANE_COLORS[lane];
+  const s=1,cx=laneCenterX(geo,lane,s);
+  const color=lane===5?TT_COLOR:LANE_COLORS[lane];
   for(let i=0;i<count;i++){
     const a=Math.random()*Math.PI*2,v=60+Math.random()*220;
     game.particles.push({
-      x:lane===5?geo.cx+(Math.random()-0.5)*geo.bottomHW*1.6:cx,
+      x:cx+(Math.random()-0.5)*lanePixelW(geo,lane,s)*0.7,
       y:geo.judgeY-6,
       vx:Math.cos(a)*v,vy:Math.sin(a)*v-120,
       life:0.45,max:0.45,color,r:2+Math.random()*3.5
@@ -1574,9 +1630,20 @@ function highwayGeo(){
 }
 function projY(geo,p){return geo.vpY+(geo.judgeY-geo.vpY)*Math.pow(p,2.2)}
 function projHW(geo,p){return lerp(geo.topHW,geo.bottomHW,Math.pow(p,2.2))}
+/* 6열 하이웨이: 왼쪽 턴테이블 레인(1.4단위) + 건반 레인 5개(각 1단위), 총 6.4단위.
+   lane 5=턴테이블, lane 0~4=건반 S D F J K */
+const LANE_TOTAL=6.4;
+function laneUnitLeft(lane){return lane===5?0:1.4+lane}
+function laneUnitW(lane){return lane===5?1.4:1}
+function colX(geo,unit,p){
+  const hw=projHW(geo,p);
+  return geo.cx-hw+(unit/LANE_TOTAL)*2*hw;
+}
 function laneCenterX(geo,lane,p){
-  const hw=projHW(geo,p),laneW=2*hw/5;
-  return geo.cx+(lane-2)*laneW;
+  return colX(geo,laneUnitLeft(lane)+laneUnitW(lane)/2,p);
+}
+function lanePixelW(geo,lane,p){
+  return (laneUnitW(lane)/LANE_TOTAL)*2*projHW(geo,p);
 }
 function roundRectPath(x,y,w,h,r){
   r=Math.min(r,w/2,h/2);
@@ -1596,9 +1663,9 @@ function renderHighway(pos){
   const now=performance.now();
   // 배경
   const bgGrad=ctx2d.createLinearGradient(0,0,0,H);
-  bgGrad.addColorStop(0,'rgba(10,6,32,0.25)');
-  bgGrad.addColorStop(0.3,'rgba(16,8,44,0.55)');
-  bgGrad.addColorStop(1,'rgba(8,4,24,0.88)');
+  bgGrad.addColorStop(0,'rgba(36,20,10,0.25)');
+  bgGrad.addColorStop(0.3,'rgba(46,28,14,0.55)');
+  bgGrad.addColorStop(1,'rgba(24,14,7,0.88)');
   ctx2d.fillStyle=bgGrad;ctx2d.fillRect(0,0,W,H);
   // 이퀄라이저 바
   const beatPhase=((pos/song.spb)%1+1)%1;
@@ -1607,7 +1674,7 @@ function renderHighway(pos){
   for(let i=0;i<bars;i++){
     const wave=0.35+0.3*Math.sin(now*0.004+i*0.9)+0.25*Math.sin(now*0.0073+i*2.1);
     const hgt=(0.25+wave*0.55+pulse*0.35)*H*0.11;
-    const hue=290+Math.sin(i*0.4)*50;
+    const hue=38+Math.sin(i*0.4)*14;
     ctx2d.fillStyle='hsla('+hue+',95%,68%,0.85)';
     const x=cx-barAreaW/2+i*barW;
     roundRectPath(x+1,H*0.035+ (H*0.11-hgt),barW-2,hgt,2);
@@ -1624,14 +1691,14 @@ function renderHighway(pos){
     ctx2d.lineTo(cx+Math.cos(a-spread)*W,judgeY+Math.sin(a-spread)*H*0.4);
     ctx2d.lineTo(cx+Math.cos(a+spread)*W,judgeY+Math.sin(a+spread)*H*0.4);
     ctx2d.closePath();
-    ctx2d.fillStyle='hsla('+(300+i*14)+',95%,70%,0.05)';
+    ctx2d.fillStyle='hsla('+(30+i*5)+',92%,66%,0.05)';
     ctx2d.fill();
   }
   // 소실점 글로우
   const glow=ctx2d.createRadialGradient(cx,vpY,0,cx,vpY,W*0.34);
-  glow.addColorStop(0,'rgba(255,93,162,0.5)');
-  glow.addColorStop(0.4,'rgba(150,80,255,0.22)');
-  glow.addColorStop(1,'rgba(150,80,255,0)');
+  glow.addColorStop(0,'rgba(244,178,60,0.5)');
+  glow.addColorStop(0.4,'rgba(201,106,18,0.22)');
+  glow.addColorStop(1,'rgba(201,106,18,0)');
   ctx2d.fillStyle=glow;
   ctx2d.fillRect(0,0,W,H);
   ctx2d.restore();
@@ -1642,22 +1709,33 @@ function renderHighway(pos){
   ctx2d.lineTo(cx+hwBot,judgeY+H*0.045);ctx2d.lineTo(cx-hwBot,judgeY+H*0.045);
   ctx2d.closePath();
   const floorGrad=ctx2d.createLinearGradient(0,vpY,0,judgeY);
-  floorGrad.addColorStop(0,'rgba(38,20,84,0.92)');
-  floorGrad.addColorStop(1,'rgba(14,8,40,0.96)');
+  floorGrad.addColorStop(0,'rgba(74,44,22,0.92)');
+  floorGrad.addColorStop(1,'rgba(36,22,12,0.96)');
   ctx2d.fillStyle=floorGrad;ctx2d.fill();
-  // 레인 눌림 플래시
-  for(let lane=0;lane<5;lane++){
+  // 턴테이블 노트 접근 글로우 강도
+  let ttGlow=0;
+  for(const n of game.notes){
+    if(n.lane!==5||n.state!=='pending')continue;
+    const p=1-(n.t-pos)/approach;
+    if(p>0.45&&p<1.05)ttGlow=Math.max(ttGlow,(p-0.45)/0.6);
+  }
+  // 레인 눌림 플래시 (6열: 턴테이블+건반 5)
+  for(const lane of [5,0,1,2,3,4]){
     game.laneFlash[lane]=Math.max(0,game.laneFlash[lane]-0.045);
     const f=Math.max(game.laneFlash[lane],game.held[lane]?0.55:0);
-    if(f<=0.01)continue;
-    const laneWTop=2*hwTop/5,laneWBot=2*hwBot/5;
-    const xTop=cx+(lane-2.5)*laneWTop,xBot=cx+(lane-2.5)*laneWBot;
+    const u0=laneUnitLeft(lane),u1=u0+laneUnitW(lane);
     ctx2d.beginPath();
-    ctx2d.moveTo(xTop,vpY);ctx2d.lineTo(xTop+laneWTop,vpY);
-    ctx2d.lineTo(xBot+laneWBot,judgeY);ctx2d.lineTo(xBot,judgeY);
+    ctx2d.moveTo(colX(geo,u0,0),vpY);ctx2d.lineTo(colX(geo,u1,0),vpY);
+    ctx2d.lineTo(colX(geo,u1,1),judgeY);ctx2d.lineTo(colX(geo,u0,1),judgeY);
     ctx2d.closePath();
-    ctx2d.fillStyle=hexA(LANE_COLORS[lane],0.16*f);
-    ctx2d.fill();
+    if(lane===5){
+      // 턴테이블 레인: 은은한 금색 틴트 + 입력/접근 글로우
+      ctx2d.fillStyle='rgba(244,178,60,'+(0.10+0.16*f+0.14*ttGlow).toFixed(3)+')';
+      ctx2d.fill();
+    }else if(f>0.01){
+      ctx2d.fillStyle=hexA(LANE_COLORS[lane],0.16*f);
+      ctx2d.fill();
+    }
   }
   // 박자선
   const curBeat=pos/song.spb-LEAD_BEATS;
@@ -1669,18 +1747,20 @@ function renderHighway(pos){
     if(p<0||p>1)continue;
     const y=projY(geo,p),hw=projHW(geo,p);
     const isBar=b%4===0;
-    ctx2d.strokeStyle=isBar?'rgba(255,255,255,0.5)':'rgba(180,170,255,0.20)';
+    ctx2d.strokeStyle=isBar?'rgba(255,248,232,0.5)':'rgba(240,210,160,0.20)';
     ctx2d.lineWidth=isBar?2:1;
     ctx2d.beginPath();ctx2d.moveTo(cx-hw,y);ctx2d.lineTo(cx+hw,y);ctx2d.stroke();
   }
-  // 레인 구분선 + 외곽 네온
-  for(let i=0;i<=5;i++){
-    const xTop=cx+(i-2.5)*(2*hwTop/5);
-    const xBot=cx+(i-2.5)*(2*hwBot/5);
-    const edge=i===0||i===5;
-    ctx2d.strokeStyle=edge?'rgba(57,213,240,0.95)':'rgba(190,180,255,0.35)';
-    ctx2d.lineWidth=edge?3:1.4;
-    ctx2d.beginPath();ctx2d.moveTo(xTop,vpY);ctx2d.lineTo(xBot,judgeY+H*0.045);ctx2d.stroke();
+  // 레인 구분선 + 외곽선 (6열 경계, 턴테이블 경계는 금색 강조)
+  for(const unit of [0,1.4,2.4,3.4,4.4,5.4,6.4]){
+    const edge=unit===0||unit===6.4;
+    const ttEdge=unit===1.4;
+    ctx2d.strokeStyle=edge?'rgba(244,178,60,0.95)':ttEdge?'rgba(244,178,60,0.75)':'rgba(240,214,170,0.35)';
+    ctx2d.lineWidth=edge?3:ttEdge?2.2:1.4;
+    ctx2d.beginPath();
+    ctx2d.moveTo(colX(geo,unit,0),vpY);
+    ctx2d.lineTo(colX(geo,unit,1.05),judgeY+H*0.045);
+    ctx2d.stroke();
   }
   // 노트 (먼 것부터)
   const drawList=[];
@@ -1701,20 +1781,29 @@ function renderHighway(pos){
   // 판정선 + 리셉터
   ctx2d.strokeStyle='rgba(255,255,255,0.95)';
   ctx2d.lineWidth=3;
-  ctx2d.shadowColor='#39d5f0';ctx2d.shadowBlur=14;
+  ctx2d.shadowColor='#f4b23c';ctx2d.shadowBlur=14;
   ctx2d.beginPath();ctx2d.moveTo(cx-hwBot,judgeY);ctx2d.lineTo(cx+hwBot,judgeY);ctx2d.stroke();
   ctx2d.shadowBlur=0;
-  const laneWBot=2*hwBot/5;
-  for(let lane=0;lane<5;lane++){
-    const x=cx+(lane-2)*laneWBot;
-    const w=laneWBot*0.86,h=clamp(H*0.038,14,30);
-    ctx2d.strokeStyle=hexA(LANE_COLORS[lane],game.held[lane]?1:0.75);
-    ctx2d.lineWidth=game.held[lane]?4:2.5;
+  for(const lane of [5,0,1,2,3,4]){
+    const x=laneCenterX(geo,lane,1);
+    const w=lanePixelW(geo,lane,1)*0.86,h=clamp(H*0.038,14,30);
+    const color=lane===5?TT_COLOR:LANE_COLORS[lane];
+    const active=game.held[lane]||(lane===5&&ttGlow>0.55);
+    ctx2d.strokeStyle=hexA(color,active?1:0.75);
+    ctx2d.lineWidth=active?4:2.5;
     roundRectPath(x-w/2,judgeY-h/2,w,h,8);
     ctx2d.stroke();
-    if(game.held[lane]){
-      ctx2d.fillStyle=hexA(LANE_COLORS[lane],0.35);
+    if(game.held[lane]||(lane===5&&ttGlow>0.05)){
+      ctx2d.fillStyle=hexA(color,lane===5?0.18+0.3*ttGlow:0.35);
       ctx2d.fill();
+    }
+    if(lane===5){
+      // 턴테이블 리셉터: 바이닐 원 표시
+      const r=h*0.62;
+      ctx2d.beginPath();ctx2d.arc(x,judgeY,r,0,Math.PI*2);
+      ctx2d.strokeStyle=hexA(TT_COLOR,0.9);ctx2d.lineWidth=2;ctx2d.stroke();
+      ctx2d.beginPath();ctx2d.arc(x,judgeY,r*0.3,0,Math.PI*2);
+      ctx2d.fillStyle=hexA(TT_COLOR,0.9);ctx2d.fill();
     }
   }
   // 파티클
@@ -1739,9 +1828,8 @@ function hexA(hex,a){
 function drawTapNote(geo,n,p){
   const s=Math.pow(clamp(p,0,1.15),2.2);
   const y=projY(geo,clamp(p,0,1.15));
-  const hw=projHW(geo,clamp(p,0,1.15));
-  const laneW=2*hw/5;
-  const x=geo.cx+(n.lane-2)*laneW;
+  const laneW=lanePixelW(geo,n.lane,clamp(p,0,1.15));
+  const x=laneCenterX(geo,n.lane,clamp(p,0,1.15));
   const w=laneW*0.88,h=clamp(36*s,4,36);
   const missed=n.state==='missed';
   const alpha=missed?clamp(1-(p-1)*4,0,0.55):clamp(p*6,0,1);
@@ -1762,10 +1850,9 @@ function drawLongNote(geo,n,headP,tailP,pos){
   const pHead=holding?1:clamp(headP,0,1.15);
   const pTail=clamp(tailP,0,1.15);
   const yHead=projY(geo,pHead),yTail=projY(geo,pTail);
-  const hwHead=projHW(geo,pHead),hwTail=projHW(geo,pTail);
-  const wHead=(2*hwHead/5)*0.62,wTail=(2*hwTail/5)*0.62;
-  const xHead=geo.cx+(n.lane-2)*(2*hwHead/5);
-  const xTail=geo.cx+(n.lane-2)*(2*hwTail/5);
+  const wHead=lanePixelW(geo,n.lane,pHead)*0.62,wTail=lanePixelW(geo,n.lane,pTail)*0.62;
+  const xHead=laneCenterX(geo,n.lane,pHead);
+  const xTail=laneCenterX(geo,n.lane,pTail);
   const alpha=missed?0.4:clamp(Math.max(headP,tailP)*6,0,1);
   ctx2d.globalAlpha=alpha;
   ctx2d.beginPath();
@@ -1800,25 +1887,43 @@ function drawLongNote(geo,n,headP,tailP,pos){
 }
 function drawTurntableNote(geo,n,p){
   const pc=clamp(p,0,1.15);
-  const y=projY(geo,pc),hw=projHW(geo,pc);
-  const h=clamp(40*Math.pow(pc,2.2),5,40);
+  const y=projY(geo,pc);
+  const x=laneCenterX(geo,5,pc);
+  const laneW=lanePixelW(geo,5,pc);
+  const w=laneW*0.92,h=clamp(42*Math.pow(pc,2.2),5,42);
   const missed=n.state==='missed';
   const alpha=missed?clamp(1-(p-1)*4,0,0.55):clamp(p*6,0,1);
   ctx2d.globalAlpha=alpha;
-  const grad=ctx2d.createLinearGradient(geo.cx-hw,0,geo.cx+hw,0);
-  if(missed){grad.addColorStop(0,'#555a72');grad.addColorStop(0.5,'#8b8fa8');grad.addColorStop(1,'#555a72')}
-  else{grad.addColorStop(0,'#ff9d2e');grad.addColorStop(0.5,'#ffe27a');grad.addColorStop(1,'#ff9d2e')}
+  const grad=ctx2d.createLinearGradient(x-w/2,0,x+w/2,0);
+  if(missed){grad.addColorStop(0,'#5c5148');grad.addColorStop(0.5,'#8b7f6e');grad.addColorStop(1,'#5c5148')}
+  else{grad.addColorStop(0,'#c96a12');grad.addColorStop(0.5,'#ffe9b8');grad.addColorStop(1,'#c96a12')}
   ctx2d.fillStyle=grad;
-  if(!missed&&p>0.5){ctx2d.shadowColor='#ffd94d';ctx2d.shadowBlur=22}
-  roundRectPath(geo.cx-hw*0.99,y-h/2,hw*1.98,h,Math.min(12,h/2));
+  if(!missed&&p>0.5){ctx2d.shadowColor=TT_COLOR;ctx2d.shadowBlur=22}
+  roundRectPath(x-w/2,y-h/2,w,h,Math.min(12,h/2));
   ctx2d.fill();
   ctx2d.shadowBlur=0;
-  if(p>0.45&&!missed){
-    ctx2d.fillStyle='rgba(90,50,0,0.9)';
-    ctx2d.font='900 '+clamp(h*0.62,8,24)+'px system-ui,sans-serif';
-    ctx2d.textAlign='center';ctx2d.textBaseline='middle';
-    ctx2d.fillText('↻ 턴테이블 ↺',geo.cx,y+1);
-    ctx2d.textBaseline='alphabetic';
+  if(p>0.35){
+    // 바이닐 원 + 회전 점
+    const r=Math.min(h*0.42,w*0.16);
+    ctx2d.beginPath();ctx2d.arc(x,y,r,0,Math.PI*2);
+    ctx2d.fillStyle=missed?'rgba(60,50,40,0.85)':'rgba(58,34,5,0.92)';
+    ctx2d.fill();
+    ctx2d.beginPath();ctx2d.arc(x,y,r*0.34,0,Math.PI*2);
+    ctx2d.fillStyle=missed?'#8b7f6e':TT_COLOR;
+    ctx2d.fill();
+    const a=game.vinylAngle*Math.PI/180;
+    ctx2d.beginPath();
+    ctx2d.arc(x+Math.cos(a)*r*0.72,y+Math.sin(a)*r*0.72,Math.max(1.6,r*0.14),0,Math.PI*2);
+    ctx2d.fillStyle='#fff8e8';
+    ctx2d.fill();
+    if(p>0.6&&!missed&&w>86){
+      ctx2d.fillStyle='rgba(90,50,0,0.92)';
+      ctx2d.font='900 '+clamp(h*0.5,9,20)+'px system-ui,sans-serif';
+      ctx2d.textAlign='center';ctx2d.textBaseline='middle';
+      ctx2d.fillText('↻',x-w*0.32,y+1);
+      ctx2d.fillText('↺',x+w*0.32,y+1);
+      ctx2d.textBaseline='alphabetic';
+    }
   }
   ctx2d.globalAlpha=1;
 }
@@ -1829,7 +1934,7 @@ function drawJudgment(geo,now){
   if(game.subText&&subAge<0.8){
     ctx2d.globalAlpha=clamp(1-Math.max(0,subAge-0.5)/0.3,0,1);
     ctx2d.font='900 '+clamp(viewH*0.04,16,30)+'px system-ui,sans-serif';
-    ctx2d.fillStyle='#7dffb0';
+    ctx2d.fillStyle='#a8d08d';
     ctx2d.shadowColor='rgba(0,0,0,0.6)';ctx2d.shadowBlur=8;
     ctx2d.fillText(game.subText,geo.cx,viewH*0.335);
     ctx2d.shadowBlur=0;ctx2d.globalAlpha=1;
@@ -1839,7 +1944,7 @@ function drawJudgment(geo,now){
     const size=clamp(viewH*0.085,34,72)*pop;
     ctx2d.globalAlpha=clamp(1-Math.max(0,age-0.45)/0.25,0,1);
     ctx2d.font='900 '+size+'px system-ui,sans-serif';
-    ctx2d.lineWidth=size*0.14;ctx2d.strokeStyle='rgba(20,8,48,0.9)';
+    ctx2d.lineWidth=size*0.14;ctx2d.strokeStyle='rgba(36,20,8,0.9)';
     ctx2d.strokeText(game.judgeText,geo.cx,viewH*0.44);
     ctx2d.fillStyle=game.judgeColor;
     ctx2d.shadowColor=game.judgeColor;ctx2d.shadowBlur=22;
@@ -1849,12 +1954,12 @@ function drawJudgment(geo,now){
   if(game.combo>=2){
     const size=clamp(viewH*0.075,30,64);
     ctx2d.font='900 '+size+'px system-ui,sans-serif';
-    ctx2d.lineWidth=size*0.13;ctx2d.strokeStyle='rgba(20,8,48,0.85)';
+    ctx2d.lineWidth=size*0.13;ctx2d.strokeStyle='rgba(36,20,8,0.85)';
     ctx2d.strokeText(String(game.combo),geo.cx,viewH*0.44+size*1.05);
     ctx2d.fillStyle='#ffffff';
     ctx2d.fillText(String(game.combo),geo.cx,viewH*0.44+size*1.05);
     ctx2d.font='900 '+clamp(viewH*0.026,12,20)+'px system-ui,sans-serif';
-    ctx2d.fillStyle='#ff8fc0';
+    ctx2d.fillStyle='#f4b23c';
     ctx2d.fillText('C O M B O',geo.cx,viewH*0.44+size*1.05+clamp(viewH*0.035,16,26));
   }
 }
@@ -1970,9 +2075,9 @@ document.addEventListener('keyup',e=>{
 /* ---------- 일시정지 / 결과 ---------- */
 function renderPauseToggles(){
   const sfx=$('beat-pause-sfx'),music=$('beat-pause-music');
-  sfx.textContent=settings.sfx?'켜짐':'꺼짐';
+  sfx.textContent='효과음 '+(settings.sfx?'켜짐':'꺼짐');
   sfx.classList.toggle('beat-off',!settings.sfx);
-  music.textContent=settings.music?'켜짐':'꺼짐';
+  music.textContent='반주 '+(settings.music?'켜짐':'꺼짐');
   music.classList.toggle('beat-off',!settings.music);
 }
 function openPause(){
