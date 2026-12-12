@@ -2144,7 +2144,7 @@ const game={
   held:[false,false,false,false,false,false],
   keyHeld:[false,false,false,false,false,false],
   padPointers:[new Set(),new Set(),new Set(),new Set(),new Set(),new Set()],
-  laneFlash:[0,0,0,0,0,0],particles:[],bursts:[],confetti:[],fog:[],pyro:[],pyroFlip:false,judgeLane:2,judgeTiming:'',milestoneAt:0,milestoneCombo:0,lastFxBeat:-1,
+  laneFlash:[0,0,0,0,0,0],particles:[],bursts:[],confetti:[],jets:[],pyro:[],pyroFlip:false,judgeLane:2,judgeTiming:'',milestoneAt:0,milestoneCombo:0,lastFxBeat:-1,
   fever:false,lastSectionKind:'',fxQuality:1,fxRenderEma:0,fxSlowFrames:0,fxFastFrames:0,fxLastNow:0,
   vinylAngle:0,vinylVel:0,lastLyricIdx:-2,hudCache:{},
   spinZones:[],spinIdx:-1,endTime:0,lastFramePerf:0,lastJp:null,pausedJp:null,firstFrame:true
@@ -2201,7 +2201,7 @@ async function startPlay(){
   $('beat-pad-turn').classList.remove('beat-spin-hot');
   game.combo=0;game.maxCombo=0;
   game.counts={perfect:0,good:0,ok:0,miss:0};
-  game.earned=0;game.gauge=50;game.particles=[];game.bursts=[];game.confetti=[];game.fog=[];game.pyro=[];game.pyroFlip=false;game.judgeTiming='';game.milestoneAt=0;game.milestoneCombo=0;game.lastFxBeat=-1;
+  game.earned=0;game.gauge=50;game.particles=[];game.bursts=[];game.confetti=[];game.jets=[];game.pyro=[];game.pyroFlip=false;game.judgeTiming='';game.milestoneAt=0;game.milestoneCombo=0;game.lastFxBeat=-1;
   game.fever=false;game.lastSectionKind='';game.fxRenderEma=0;game.fxSlowFrames=0;game.fxFastFrames=0;game.fxLastNow=0;
   game.fxQuality=Math.min(viewW,viewH)<560?0.78:1;
   if(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)game.fxQuality=Math.min(game.fxQuality,0.65);
@@ -2236,7 +2236,7 @@ async function startPlay(){
   updateHud(true);
 }
 function stopToSelect(){
-  game.active=false;game.paused=false;game.spinIdx=-1;game.fever=false;game.confetti=[];game.fog=[];game.pyro=[];
+  game.active=false;game.paused=false;game.spinIdx=-1;game.fever=false;game.confetti=[];game.jets=[];game.pyro=[];
   $('beat-fever-tag').classList.remove('beat-on');
   $('beat-spin-meter').classList.remove('beat-on');
   $('beat-pad-turn').classList.remove('beat-spin-hot');
@@ -2325,7 +2325,7 @@ function addSpin(rotations){
       zone.done=true;
       setJudge('스핀 성공!','#f4b23c','하이라이트 보너스 +'+SPIN_BONUS.toLocaleString('ko-KR'));
       AudioEngine.sfx('scratch');setTimeout(()=>AudioEngine.sfx('perfect'),90);
-      spawnBurst(5,'perfect');spawnParticles(5,58,1.5);spawnConfetti(110,1.22);
+      spawnBurst(5,'perfect');spawnParticles(5,58,1.5);spawnConfetti(110,1.22);spawnCo2Jet(1.25);
     }
     updateHud();
   }
@@ -2481,7 +2481,7 @@ function updateFever(){
   if(shouldFever===game.fever)return;
   game.fever=shouldFever;
   $('beat-fever-tag').classList.toggle('beat-on',game.fever);
-  if(game.fever){spawnConfetti(92,1.14);spawnFog(14,1.5)}
+  if(game.fever){spawnConfetti(92,1.14);spawnCo2Jet(1.15)}
 }
 function updateHud(force){
   updateFever();
@@ -2852,50 +2852,72 @@ function drawConfetti(now){
   ctx2d.globalAlpha=1;
 }
 
-/* 연무(안개): 레이저 전에 가끔, FEVER에서는 짙게. 노트 뒤 레이어에서만 그린다. */
-function spawnFog(count,power){
-  const n=Math.max(1,Math.round(count*game.fxQuality));
+/* CO2 제트: 하이라이트 순간 하이웨이 양옆 바닥에서 흰색 연무 기둥이
+   짧고 강하게 솟구쳐 위로 퍼지며 사라진다. 상시 안개는 두지 않는다.
+   노트 뒤 레이어에서만 그려 가독성을 유지한다. */
+function spawnCo2Jet(power){
   const strength=power||1;
-  for(let i=0;i<n;i++){
-    const side=i%2?1:-1;
-    const life=5.5+Math.random()*3;
-    game.fog.push({
-      x:viewW*(0.5+side*(0.22+Math.random()*0.30)),
-      y:viewH*(0.58+Math.random()*0.36),
-      vx:-side*(3+Math.random()*8)*strength,
-      vy:-(2+Math.random()*5)*strength,
-      r:viewW*(0.26+Math.random()*0.28)*strength,
-      life:life,max:life,
-      a:(0.020+Math.random()*0.022)*strength,
-      wob:Math.random()*Math.PI*2
-    });
-  }
-  const cap=Math.round(30*game.fxQuality);
-  if(game.fog.length>cap)game.fog.splice(0,game.fog.length-cap);
-}
-function drawFog(dt){
-  if(!game.fog.length)return;
-  ctx2d.save();
-  game.fog=game.fog.filter(f=>f.life>0);
-  for(const f of game.fog){
-    f.life-=dt;f.wob+=dt*0.25;
-    f.x+=(f.vx+Math.sin(f.wob)*4)*dt;f.y+=f.vy*dt;f.r+=viewW*0.018*dt;
-    const age=f.max-f.life;
-    const fade=clamp(Math.min(age/1.8,f.life/2.4),0,1);
-    const alpha=f.a*fade;
-    if(alpha<=0.001)continue;
-    // 경계가 없는 큰 덩어리 두 겹으로 뿌옇게 퍼지는 안개를 만든다.
-    for(const[ox,oy,scale,mult]of[[0,0,1,1],[f.r*0.42,-f.r*0.10,0.68,0.7],[-f.r*0.40,f.r*0.08,0.6,0.6]]){
-      const g=ctx2d.createRadialGradient(f.x+ox,f.y+oy,0,f.x+ox,f.y+oy,f.r*scale);
-      g.addColorStop(0,'rgba(255,246,230,'+(alpha*mult)+')');
-      g.addColorStop(0.45,'rgba(242,234,255,'+(alpha*0.62*mult)+')');
-      g.addColorStop(0.75,'rgba(240,230,255,'+(alpha*0.26*mult)+')');
-      g.addColorStop(1,'rgba(240,230,255,0)');
-      ctx2d.fillStyle=g;
-      ctx2d.beginPath();ctx2d.ellipse(f.x+ox,f.y+oy,f.r*scale*1.55,f.r*scale*0.55,0,0,Math.PI*2);ctx2d.fill();
+  const per=Math.max(6,Math.round(34*game.fxQuality*strength));
+  for(const side of[-1,1]){
+    const ox=viewW*(side<0?0.055:0.945);
+    for(let i=0;i<per;i++){
+      const life=0.65+Math.random()*0.55;
+      game.jets.push({
+        x:ox+(Math.random()-0.5)*viewW*0.018,
+        y:viewH*(0.97+Math.random()*0.03),
+        vx:-side*(viewW*0.010+Math.random()*viewW*0.035),
+        vy:-viewH*(0.85+Math.random()*0.65)*strength,
+        r:viewW*(0.012+Math.random()*0.016),
+        grow:viewW*(0.10+Math.random()*0.10),
+        life:life,max:life,
+        a:0.34+Math.random()*0.30
+      });
     }
   }
+  const cap=Math.round(180*game.fxQuality);
+  if(game.jets.length>cap)game.jets.splice(0,game.jets.length-cap);
+}
+function drawCo2Jets(dt){
+  if(!game.jets.length)return;
+  ctx2d.save();
+  game.jets=game.jets.filter(j=>j.life>0);
+  for(const j of game.jets){
+    j.life-=dt;
+    j.x+=j.vx*dt;j.y+=j.vy*dt;
+    j.vy*=Math.pow(0.32,dt);           // 솟구친 뒤 빠르게 감속하며 퍼진다
+    j.vx*=Math.pow(0.55,dt);
+    j.r+=j.grow*dt;
+    const age=j.max-j.life;
+    const fade=clamp(Math.min(age/0.07,j.life/0.42),0,1);
+    const alpha=j.a*fade;
+    if(alpha<=0.004)continue;
+    const g=ctx2d.createRadialGradient(j.x,j.y,0,j.x,j.y,j.r);
+    g.addColorStop(0,'rgba(255,255,255,'+alpha+')');
+    g.addColorStop(0.45,'rgba(248,250,255,'+(alpha*0.62)+')');
+    g.addColorStop(1,'rgba(240,246,255,0)');
+    ctx2d.fillStyle=g;
+    ctx2d.beginPath();
+    ctx2d.ellipse(j.x,j.y,j.r*0.72,j.r*1.18,0,0,Math.PI*2);
+    ctx2d.fill();
+  }
   ctx2d.restore();
+}
+/* FEVER 바닥 불꽃 분수: 피버 구간 내내 양옆 바닥에서 계속 분출한다. */
+function spawnFeverFountain(){
+  const colors=['#fff3c4','#ffd166','#ff9f1c','#ff6b35','#ff3d2e'];
+  const per=Math.max(1,Math.round(2*game.fxQuality));
+  for(const side of[-1,1]){
+    const ox=viewW*(side<0?0.045:0.955),oy=viewH*0.99;
+    for(let i=0;i<per;i++){
+      const a=-Math.PI/2+side*(0.05+Math.random()*0.30);
+      const v=viewH*(0.55+Math.random()*0.55);
+      game.pyro.push({x:ox+(Math.random()-0.5)*viewW*0.012,y:oy,
+        vx:Math.cos(a)*v*0.42,vy:Math.sin(a)*v,
+        life:0.7+Math.random()*0.65,max:1.35,r:2.0+Math.random()*3.2,
+        color:colors[Math.floor(Math.random()*colors.length)],grav:viewH*0.95});
+    }
+  }
+  trimPyro();
 }
 /* 후렴 불꽃분수(양옆)와 하늘 폭죽을 번갈아 터뜨린다. */
 function spawnFountain(){
@@ -3181,16 +3203,11 @@ function renderHighway(pos){
         if(game.pyroFlip)spawnFountain();else spawnFirework();
       }
     }
-    // FEVER에서는 연무가 계속 깔려 고조감을 유지한다.
-    if(game.fever&&fxBeat%2===0)spawnFog(5,1.25);
   }
   if(sectionKind!==game.lastSectionKind){
     const enteredChorus=sectionKind==='chorus'&&game.lastSectionKind!==''&&pos>LEAD_BEATS*song.spb;
-    const enteredPre=sectionKind==='pre'&&game.lastSectionKind!==''&&pos>LEAD_BEATS*song.spb;
     game.lastSectionKind=sectionKind;
-    if(enteredChorus){spawnConfetti(game.fever?120:82,1.16);spawnFountain()}
-    // 후렴 직전 프리코러스에서는 연무가 먼저 퍼지고 그 위로 레이저가 쏜다.
-    if(enteredPre)spawnFog(10,1.1);
+    if(enteredChorus){spawnConfetti(game.fever?120:82,1.16);spawnFountain();spawnCo2Jet(1.2)}
   }
   // 소실점 글로우
   const glow=ctx2d.createRadialGradient(cx,vpY,0,cx,vpY,W*0.34);
@@ -3213,7 +3230,8 @@ function renderHighway(pos){
   ctx2d.fillStyle=floorGrad;ctx2d.fill();
   // 레이저·스포트라이트·양옆 이퀄라이저·반짝이·FEVER 열기 (노트 뒤 레이어)
   drawStageFx(geo,pos,now,Math.min(1.35,pulse),sectionKind,beatPhase);
-  drawFog(1/60);drawPyro(1/60);
+  if(game.fever)spawnFeverFountain();
+  drawCo2Jets(1/60);drawPyro(1/60);
   // 턴테이블 노트 접근 글로우 강도
   let ttGlow=0;
   for(const n of game.notes){
