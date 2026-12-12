@@ -652,6 +652,56 @@ html,body{height:100%}
   filter:brightness(1.45);box-shadow:inset 0 0 44px #ffffff,inset 0 -3px 0 rgba(143,183,255,.9),0 0 44px rgba(255,255,255,.95),0 0 90px rgba(191,227,255,.55)}
 .beat-pad[data-lane="1"].beat-down,.beat-pad[data-lane="3"].beat-down{
   filter:brightness(2.0);box-shadow:inset 0 0 44px rgba(191,227,255,.98),inset 0 -3px 0 rgba(105,183,255,.9),0 0 46px rgba(47,123,255,.98),0 0 96px rgba(47,123,255,.6)}
+
+/* 세로 풀스크린: 하이웨이가 맨 위부터 버튼 줄까지 차고 정보는 작은 오버레이 */
+@media (orientation:portrait){
+  #beat-app:not(.beat-force-landscape) .beat-play-body{position:absolute;inset:0;padding:0;display:flex;flex-direction:column;gap:0;height:auto}
+  #beat-app:not(.beat-force-landscape) .beat-highway-col{flex:1;min-height:0;display:flex;flex-direction:column}
+  #beat-app:not(.beat-force-landscape) .beat-highway-panel{flex:1;min-height:0;border-radius:0;border-top:0;border-left:0;border-right:0}
+  #beat-app:not(.beat-force-landscape) .beat-pads{margin-top:0;padding:5px .8% calc(5px + env(safe-area-inset-bottom,0px));height:calc(clamp(70px,calc(var(--beat-vh)*10),98px) + env(safe-area-inset-bottom,0px))}
+  #beat-app:not(.beat-force-landscape) .beat-play-top{position:absolute;z-index:7;top:calc(52px + env(safe-area-inset-top,0px));left:10px;right:10px;padding:0;min-height:0;pointer-events:none;text-align:center}
+  #beat-app:not(.beat-force-landscape) .beat-lyric-section,#beat-app:not(.beat-force-landscape) .beat-lyric-next{display:none}
+  #beat-app:not(.beat-force-landscape) .beat-lyric-now{font-size:clamp(15px,4.4vw,20px);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #beat-app:not(.beat-force-landscape) .beat-progress{max-width:none;height:5px;margin-top:4px}
+  #beat-app:not(.beat-force-landscape) .beat-side-panel{position:absolute;z-index:8;top:calc(6px + env(safe-area-inset-top,0px));left:max(6px,env(safe-area-inset-left,0px));right:calc(96px + env(safe-area-inset-right,0px));display:grid;grid-template-columns:38px minmax(0,1fr);gap:1px 8px;align-items:center;padding:4px 8px;border-radius:4px;background:rgba(29,17,8,.52);border:1px solid rgba(244,178,60,.35);overflow:visible;pointer-events:none}
+  #beat-app:not(.beat-force-landscape) .beat-side-cover{display:grid;width:38px;height:38px;border-radius:3px;font-size:9px;padding:2px}
+  #beat-app:not(.beat-force-landscape) .beat-side-panel>div:nth-child(2){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px}
+  #beat-app:not(.beat-force-landscape) .beat-side-title{grid-column:1;font-size:13px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #beat-app:not(.beat-force-landscape) .beat-side-meta{grid-column:1;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #beat-app:not(.beat-force-landscape) .beat-side-label{display:none}
+  #beat-app:not(.beat-force-landscape) .beat-side-score{grid-column:2;grid-row:1/3;font-size:19px;text-align:right}
+  #beat-app:not(.beat-force-landscape) .beat-side-panel>div:last-child{display:none}
+  #beat-app:not(.beat-force-landscape) .beat-combo-tag{top:calc(98px + env(safe-area-inset-top,0px));left:10px;font-size:14px}
+  #beat-app:not(.beat-force-landscape) .beat-miss-tag{top:calc(98px + env(safe-area-inset-top,0px));right:10px;font-size:14px}
+  #beat-app:not(.beat-force-landscape) .beat-fever-tag{top:calc(96px + env(safe-area-inset-top,0px))}
+  #beat-app:not(.beat-force-landscape) #beat-play-rotate,#beat-app:not(.beat-force-landscape) #beat-play-pause{top:calc(6px + env(safe-area-inset-top,0px));width:40px;height:40px;border-radius:4px;z-index:12}
+  #beat-app:not(.beat-force-landscape) #beat-play-pause{right:calc(6px + env(safe-area-inset-right,0px))}
+  #beat-app:not(.beat-force-landscape) #beat-play-rotate{right:calc(52px + env(safe-area-inset-right,0px))}
+  #beat-app:not(.beat-force-landscape) #beat-play-rotate svg{width:22px;height:22px}
+}
+.beat-force-portrait .beat-play-body{position:absolute;inset:0;padding:0;display:flex;flex-direction:column;gap:0;height:auto}
+.beat-force-portrait .beat-highway-col{flex:1;min-height:0;display:flex;flex-direction:column}
+.beat-force-portrait .beat-highway-panel{flex:1;min-height:0;border-radius:0;border-top:0;border-left:0;border-right:0}
+.beat-force-portrait .beat-pads{margin-top:0;padding:5px .8% calc(5px + env(safe-area-inset-bottom,0px));height:calc(clamp(70px,calc(var(--beat-vh)*10),98px) + env(safe-area-inset-bottom,0px))}
+.beat-force-portrait .beat-play-top{position:absolute;z-index:7;top:calc(52px + env(safe-area-inset-top,0px));left:10px;right:10px;padding:0;min-height:0;pointer-events:none;text-align:center}
+.beat-force-portrait .beat-lyric-section,.beat-force-portrait .beat-lyric-next{display:none}
+.beat-force-portrait .beat-lyric-now{font-size:clamp(15px,4.4vw,20px);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.beat-force-portrait .beat-progress{max-width:none;height:5px;margin-top:4px}
+.beat-force-portrait .beat-side-panel{position:absolute;z-index:8;top:calc(6px + env(safe-area-inset-top,0px));left:max(6px,env(safe-area-inset-left,0px));right:calc(96px + env(safe-area-inset-right,0px));display:grid;grid-template-columns:38px minmax(0,1fr);gap:1px 8px;align-items:center;padding:4px 8px;border-radius:4px;background:rgba(29,17,8,.52);border:1px solid rgba(244,178,60,.35);overflow:visible;pointer-events:none}
+.beat-force-portrait .beat-side-cover{display:grid;width:38px;height:38px;border-radius:3px;font-size:9px;padding:2px}
+.beat-force-portrait .beat-side-panel>div:nth-child(2){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px}
+.beat-force-portrait .beat-side-title{grid-column:1;font-size:13px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.beat-force-portrait .beat-side-meta{grid-column:1;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.beat-force-portrait .beat-side-label{display:none}
+.beat-force-portrait .beat-side-score{grid-column:2;grid-row:1/3;font-size:19px;text-align:right}
+.beat-force-portrait .beat-side-panel>div:last-child{display:none}
+.beat-force-portrait .beat-combo-tag{top:calc(98px + env(safe-area-inset-top,0px));left:10px;font-size:14px}
+.beat-force-portrait .beat-miss-tag{top:calc(98px + env(safe-area-inset-top,0px));right:10px;font-size:14px}
+.beat-force-portrait .beat-fever-tag{top:calc(96px + env(safe-area-inset-top,0px))}
+.beat-force-portrait #beat-play-rotate,.beat-force-portrait #beat-play-pause{top:calc(6px + env(safe-area-inset-top,0px));width:40px;height:40px;border-radius:4px;z-index:12}
+.beat-force-portrait #beat-play-pause{right:calc(6px + env(safe-area-inset-right,0px))}
+.beat-force-portrait #beat-play-rotate{right:calc(52px + env(safe-area-inset-right,0px))}
+.beat-force-portrait #beat-play-rotate svg{width:22px;height:22px}
 </style>
 </head>
 <body>
@@ -2690,19 +2740,19 @@ function drawStageFx(geo,pos,now,pulse,sectionKind,beatPhase){
   const chorus=sectionKind==='chorus'?1:sectionKind==='pre'||sectionKind==='inter'?0.45:0;
   const energy=clamp(0.42+chorus*0.34+fever*0.42+pulse*0.22,0,1.35);
   const t=now*0.001;
-  const sweepSpeed=0.72+chorus*0.55+fever*0.85;
+  const sweepSpeed=1.7+chorus*0.8+fever*1.1; // 레이저: 박자 기준 빠른 스윕
   ctx2d.save();
   ctx2d.globalCompositeOperation='lighter';
 
-  // 무대 조명(스포트라이트)은 레이저와 분리해 2~3박자 주기로 은은하게 움직인다.
-  // 섹션 에너지에 따라 밝기만 천천히 달라지고, 박자 펄스는 거의 타지 않는다.
+  // 무대 조명(스포트라이트)은 레이저와 완전히 분리해 시간 기준 약 9초 주기로
+  // 아주 천천히 은은하게 움직인다. 박자·레이저 위상을 따라가지 않는다.
   const beatFloat=game.song?pos/game.song.spb:0;
-  const lightPhase=Math.sin(beatFloat/2.5*Math.PI*2);
+  const lightPhase=Math.sin(t*(Math.PI*2/9)+1.3);
   const lightEnergy=0.30+chorus*0.30+fever*0.25;
   const fanCount=game.fxQuality<0.65?6:9;
   for(let i=0;i<fanCount;i++){
     const base=-Math.PI/2+(i/(fanCount-1)-0.5)*2.05;
-    const a=base+lightPhase*(0.05+lightEnergy*0.05)+Math.sin(i*0.8+beatFloat*0.22)*0.02;
+    const a=base+lightPhase*(0.07+lightEnergy*0.06)+Math.sin(t*0.35+i*0.8)*0.015;
     const spread=0.045+lightEnergy*0.02;
     const len=W*0.78;
     ctx2d.beginPath();
@@ -2710,7 +2760,7 @@ function drawStageFx(geo,pos,now,pulse,sectionKind,beatPhase){
     ctx2d.lineTo(cx+Math.cos(a-spread)*len,vpY+Math.sin(a-spread)*len);
     ctx2d.lineTo(cx+Math.cos(a+spread)*len,vpY+Math.sin(a+spread)*len);
     ctx2d.closePath();
-    ctx2d.fillStyle=hexA(palette.laser[i%palette.laser.length],0.020+lightEnergy*0.038);
+    ctx2d.fillStyle=hexA(palette.laser[i%palette.laser.length],0.014+lightEnergy*0.030);
     ctx2d.fill();
   }
   // 조명 글로우도 같은 느린 주기로 숨 쉰다.
@@ -2725,7 +2775,7 @@ function drawStageFx(geo,pos,now,pulse,sectionKind,beatPhase){
     for(let i=0;i<beamsPerSide;i++){
       const ox=side<0?-W*0.015+i*W*0.055:W*1.015-i*W*0.055;
       const oy=-H*0.025+i*H*0.018;
-      const phase=beatPhase*Math.PI*2*sweepSpeed+side*(0.7+i*0.55)+i*1.37;
+      const phase=beatFloat*Math.PI*sweepSpeed+side*(0.7+i*0.55)+i*1.37; // 연속 박자 위상: 리셋 없이 빠르게 스윕
       const targetX=cx+side*geo.bottomHW*(0.18+0.62*(0.5+0.5*Math.sin(phase)))+(i-1)*W*0.035;
       const targetY=vpY+(judgeY-vpY)*(0.34+0.42*(0.5+0.5*Math.cos(phase*0.83+i)));
       const color=palette.laser[(i+(side>0?1:0))%palette.laser.length];
@@ -2808,17 +2858,19 @@ function spawnFog(count,power){
   const strength=power||1;
   for(let i=0;i<n;i++){
     const side=i%2?1:-1;
+    const life=5.5+Math.random()*3;
     game.fog.push({
-      x:viewW*(0.5+side*(0.18+Math.random()*0.34)),
-      y:viewH*(0.62+Math.random()*0.34),
-      vx:side*(14+Math.random()*30)*strength,
-      vy:-(6+Math.random()*16)*strength,
-      r:(46+Math.random()*90)*strength,
-      life:2.6+Math.random()*1.8,max:4.4,
-      a:0.05+Math.random()*0.07*strength
+      x:viewW*(0.5+side*(0.22+Math.random()*0.30)),
+      y:viewH*(0.58+Math.random()*0.36),
+      vx:-side*(3+Math.random()*8)*strength,
+      vy:-(2+Math.random()*5)*strength,
+      r:viewW*(0.26+Math.random()*0.28)*strength,
+      life:life,max:life,
+      a:(0.020+Math.random()*0.022)*strength,
+      wob:Math.random()*Math.PI*2
     });
   }
-  const cap=Math.round(46*game.fxQuality);
+  const cap=Math.round(30*game.fxQuality);
   if(game.fog.length>cap)game.fog.splice(0,game.fog.length-cap);
 }
 function drawFog(dt){
@@ -2826,14 +2878,22 @@ function drawFog(dt){
   ctx2d.save();
   game.fog=game.fog.filter(f=>f.life>0);
   for(const f of game.fog){
-    f.life-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.r+=14*dt;
-    const fade=clamp(Math.min(f.life/1.1,(f.max-f.life)/0.9),0,1);
-    const g=ctx2d.createRadialGradient(f.x,f.y,0,f.x,f.y,f.r);
-    g.addColorStop(0,'rgba(255,244,224,'+(f.a*fade)+')');
-    g.addColorStop(0.6,'rgba(240,230,255,'+(f.a*0.55*fade)+')');
-    g.addColorStop(1,'rgba(240,230,255,0)');
-    ctx2d.fillStyle=g;
-    ctx2d.beginPath();ctx2d.ellipse(f.x,f.y,f.r*1.5,f.r*0.62,0,0,Math.PI*2);ctx2d.fill();
+    f.life-=dt;f.wob+=dt*0.25;
+    f.x+=(f.vx+Math.sin(f.wob)*4)*dt;f.y+=f.vy*dt;f.r+=viewW*0.018*dt;
+    const age=f.max-f.life;
+    const fade=clamp(Math.min(age/1.8,f.life/2.4),0,1);
+    const alpha=f.a*fade;
+    if(alpha<=0.001)continue;
+    // 경계가 없는 큰 덩어리 두 겹으로 뿌옇게 퍼지는 안개를 만든다.
+    for(const[ox,oy,scale,mult]of[[0,0,1,1],[f.r*0.42,-f.r*0.10,0.68,0.7],[-f.r*0.40,f.r*0.08,0.6,0.6]]){
+      const g=ctx2d.createRadialGradient(f.x+ox,f.y+oy,0,f.x+ox,f.y+oy,f.r*scale);
+      g.addColorStop(0,'rgba(255,246,230,'+(alpha*mult)+')');
+      g.addColorStop(0.45,'rgba(242,234,255,'+(alpha*0.62*mult)+')');
+      g.addColorStop(0.75,'rgba(240,230,255,'+(alpha*0.26*mult)+')');
+      g.addColorStop(1,'rgba(240,230,255,0)');
+      ctx2d.fillStyle=g;
+      ctx2d.beginPath();ctx2d.ellipse(f.x+ox,f.y+oy,f.r*scale*1.55,f.r*scale*0.55,0,0,Math.PI*2);ctx2d.fill();
+    }
   }
   ctx2d.restore();
 }
