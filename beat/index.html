@@ -7,12 +7,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="서광Beat매니아">
+<meta name="apple-mobile-web-app-title" content="서광Beat!매니아">
 <link rel="manifest" href="manifest.webmanifest">
-<title>서광Beat매니아 — 서울관광고 리듬게임</title>
-<meta name="description" content="가로보기에 최적화된 서울관광고 서광오락실 리듬게임 서광Beat매니아 (5KEYS + TURNTABLE)">
+<title>서광Beat!매니아 — 서울관광고 리듬게임</title>
+<meta name="description" content="가로보기에 최적화된 서울관광고 서광오락실 리듬게임 서광Beat!매니아 (5KEYS + TURNTABLE)">
 <style>
-/* ===== 서광Beat매니아 (5KEYS + TURNTABLE) =====
+/* ===== 서광Beat!매니아 (5KEYS + TURNTABLE) =====
    구조·레이아웃은 학생 리듬게임 레퍼런스를 따르되 곡·가사·그림·이름은 전부 오리지널.
    아이패드 드래그 글자 선택 방지 규칙 적용: user-select none, touch-action none,
    selectstart/contextmenu 차단, pointerdown preventDefault + setPointerCapture 패턴. */
@@ -534,7 +534,7 @@ html,body{height:100%}
 <div class="beat-app" id="beat-app">
 
   <!-- ===== 메인 화면 ===== -->
-  <section class="beat-screen beat-on" id="beat-main" aria-label="서광Beat매니아 메인 화면">
+  <section class="beat-screen beat-on" id="beat-main" aria-label="서광Beat!매니아 메인 화면">
     <div class="beat-main-bg" id="beat-main-bg"></div>
     <div class="beat-main-shade"></div>
     <div class="beat-main-vinyl" aria-hidden="true"></div>
@@ -718,7 +718,7 @@ html,body{height:100%}
     <div class="beat-modal-wrap">
       <div class="beat-modal" style="width:min(620px,96vw)">
         <button type="button" class="beat-modal-close" id="beat-rank-close" aria-label="랭킹 닫기">✕</button>
-        <h2 id="beat-rank-title">🏆 서광Beat매니아 명예의 전당</h2>
+        <h2 id="beat-rank-title">🏆 서광Beat!매니아 명예의 전당</h2>
         <div class="beat-rank-tabs" role="tablist">
           <button type="button" id="beat-rank-tab-total" class="beat-sel">⭐ 종합 랭킹</button>
           <button type="button" id="beat-rank-tab-song">🎵 곡별 랭킹</button>
@@ -733,7 +733,7 @@ html,body{height:100%}
 <script>
 'use strict';
 /* ============================================================
-   서광Beat매니아 (5KEYS + TURNTABLE)
+   서광Beat!매니아 (5KEYS + TURNTABLE)
    - 구조·레이아웃은 학생 리듬게임 레퍼런스를 따르되 곡·가사·그림은 오리지널
    - 1·2·3번 곡은 Suno 정식 음원 + 온셋 기반 고정 차트 JSON (곡별 템포 맵·패턴)
    - 4번 곡은 WebAudio 합성 데모 반주 + 박자 격자 결정적 시드 차트
@@ -1559,7 +1559,7 @@ function fmtScore(n){return Math.round(n).toLocaleString('ko-KR')}
 
 /* ---------- 메인 화면 ---------- */
 function initMain(){
-  const bottom='★ 서광Beat매니아 곡 리스트 ★ 1. 내 꿈은 내가 정해 (K-POP · BPM 136.5) ★ 2. 하나 둘 셋 미소 (밝은 밴드 팝 · BPM 112.3) ★ 3. This Is The Way (어쿠스틱 발라드 · BPM 99.1) ★ 4. 옆에 설게 (랩 벌스 팝 · BPM 100) ★ 5. 회계코스 (보너스 트랙 · BPM 92.5) ★ 힘들 땐 109·1388, 학교폭력은 117 ★ 서광오락실 11번 ★ ';
+  const bottom='★ 서광Beat!매니아 곡 리스트 ★ 1. 내 꿈은 내가 정해 (K-POP · BPM 136.5) ★ 2. 하나 둘 셋 미소 (밝은 밴드 팝 · BPM 112.3) ★ 3. This Is The Way (어쿠스틱 발라드 · BPM 99.1) ★ 4. 옆에 설게 (랩 벌스 팝 · BPM 100) ★ 5. 회계코스 (보너스 트랙 · BPM 92.5) ★ 힘들 땐 109·1388, 학교폭력은 117 ★ 서광오락실 11번 ★ ';
   $('beat-ticker-bottom').innerHTML='<span>'+bottom+'</span><span>'+bottom+'</span>';
   const strip=$('beat-cover-strip');
   SONGS.forEach((song,i)=>{
