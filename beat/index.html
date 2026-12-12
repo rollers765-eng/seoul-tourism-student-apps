@@ -7,12 +7,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="서광 비트">
+<meta name="apple-mobile-web-app-title" content="서광Beat매니아">
 <link rel="manifest" href="manifest.webmanifest">
-<title>서광 비트 — 서울관광고 리듬게임</title>
-<meta name="description" content="가로보기에 최적화된 서울관광고 서광오락실 리듬게임 서광 비트">
+<title>서광Beat매니아 — 서울관광고 리듬게임</title>
+<meta name="description" content="가로보기에 최적화된 서울관광고 서광오락실 리듬게임 서광Beat매니아 (5KEYS + TURNTABLE)">
 <style>
-/* ===== 서광 비트 (Seogwang Beat) 1단계 =====
+/* ===== 서광Beat매니아 (5KEYS + TURNTABLE) =====
    구조·레이아웃은 학생 리듬게임 레퍼런스를 따르되 곡·가사·그림·이름은 전부 오리지널.
    아이패드 드래그 글자 선택 방지 규칙 적용: user-select none, touch-action none,
    selectstart/contextmenu 차단, pointerdown preventDefault + setPointerCapture 패턴. */
@@ -44,7 +44,7 @@ button{font-family:inherit;touch-action:none;cursor:pointer}
 .beat-badge{color:#3a2205;align-self:flex-start;display:inline-flex;align-items:center;gap:.45em;padding:.42em 1em;border-radius:999px;background:linear-gradient(90deg,#f4b23c,#c96a12);font-weight:900;font-size:clamp(12px,1.6vw,16px);box-shadow:0 4px 16px #f4b23c55;transform:rotate(-1.5deg)}
 .beat-title{margin:.08em 0 0;line-height:.98;font-weight:1000;letter-spacing:-.03em;transform:rotate(-2deg);transform-origin:left center}
 .beat-title .beat-t1{display:block;font-size:clamp(64px,13vw,168px);background:linear-gradient(180deg,#fff 18%,#ffe9b8 52%,#f4b23c 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #8a4b16) drop-shadow(0 6px 0 #5b3825) drop-shadow(0 10px 14px #000a)}
-.beat-title .beat-t2{display:block;font-size:clamp(64px,13vw,168px);background:linear-gradient(180deg,#fff6c9 8%,#f4b23c 45%,#ff8a3d 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #a85a14) drop-shadow(0 6px 0 #4a2a10) drop-shadow(0 10px 14px #000a)}
+.beat-title .beat-t2{display:block;font-size:clamp(42px,8.6vw,112px);letter-spacing:-.01em;background:linear-gradient(180deg,#fff6c9 8%,#f4b23c 45%,#ff8a3d 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #a85a14) drop-shadow(0 6px 0 #4a2a10) drop-shadow(0 10px 14px #000a)}
 .beat-subtitle{display:inline-block;align-self:flex-start;margin:.55em 0 0;padding:.28em .8em;border-radius:999px;background:#1d110899;backdrop-filter:blur(3px);font-size:clamp(15px,2.4vw,24px);font-weight:800;text-shadow:0 2px 8px #000}
 .beat-subtitle b{color:#f4b23c}
 .beat-main-btns{display:flex;flex-wrap:wrap;gap:14px;margin-top:clamp(16px,3.4vh,34px)}
@@ -348,7 +348,8 @@ html,body{height:100%}
   .beat-pads{height:clamp(56px,calc(var(--beat-vh)*15),72px);margin-top:6px}
   .beat-side-cover{display:none}
   .beat-main-inner{padding-bottom:150px}
-  .beat-title .beat-t1,.beat-title .beat-t2{font-size:clamp(44px,11vh,84px)}
+  .beat-title .beat-t1{font-size:clamp(44px,11vh,84px)}
+  .beat-title .beat-t2{font-size:clamp(30px,7.4vh,56px)}
   .beat-cover-strip{bottom:calc(70px + env(safe-area-inset-bottom,0px))}
   .beat-strip-card{width:clamp(60px,10vw,92px)}
   .beat-select-body{padding-top:76px}
@@ -374,7 +375,8 @@ html,body{height:100%}
   .beat-pads{height:clamp(86px,calc(var(--beat-vh)*12.5),124px);gap:6px;padding:0 1.5%;margin-top:8px}
   .beat-pad .beat-pad-key{font-size:11px}
   .beat-main-inner{justify-content:flex-start;padding-top:calc(34px + env(safe-area-inset-top,0px));padding-bottom:212px}
-  .beat-title .beat-t1,.beat-title .beat-t2{font-size:clamp(58px,17vw,104px)}
+  .beat-title .beat-t1{font-size:clamp(58px,17vw,104px)}
+  .beat-title .beat-t2{font-size:clamp(38px,11.4vw,70px)}
   .beat-main-btns{gap:10px}
   .beat-btn{font-size:clamp(16px,4.6vw,21px);padding:.66em 1.25em}
   .beat-select-body{padding-top:calc(84px + env(safe-area-inset-top,0px))}
@@ -401,14 +403,14 @@ html,body{height:100%}
 <div class="beat-app" id="beat-app">
 
   <!-- ===== 메인 화면 ===== -->
-  <section class="beat-screen beat-on" id="beat-main" aria-label="서광 비트 메인 화면">
+  <section class="beat-screen beat-on" id="beat-main" aria-label="서광Beat매니아 메인 화면">
     <div class="beat-main-bg" id="beat-main-bg"></div>
     <div class="beat-main-shade"></div>
     <div class="beat-main-vinyl" aria-hidden="true"></div>
     <div class="beat-main-inner">
-      <span class="beat-lcd beat-cart-badge">CARTRIDGE 11 · SEOGWANG ARCADE</span>
-      <span class="beat-badge">🎧 서울관광고등학교 · 서광오락실 11번</span>
-      <h1 class="beat-title"><span class="beat-t1">서광</span><span class="beat-t2">비트</span></h1>
+      <span class="beat-lcd beat-cart-badge">CARTRIDGE 11 · SEOGWANG BEAT매니아</span>
+      <span class="beat-badge">🎧 서울관광고등학교 · 서광오락실 11번 · 5KEYS + TURNTABLE</span>
+      <h1 class="beat-title"><span class="beat-t1">서광</span><span class="beat-t2">Beat매니아</span></h1>
       <p class="beat-subtitle">서울관광고 오리지널 5곡, <b>지금 플레이!</b></p>
       <div class="beat-main-btns">
         <button type="button" class="beat-btn beat-btn-solo" id="beat-btn-solo">▶ 혼자 하기</button>
@@ -428,7 +430,7 @@ html,body{height:100%}
     <div class="beat-select-head">
       <div style="display:flex;align-items:center">
         <button type="button" class="beat-back-btn" id="beat-select-back" aria-label="메인으로">✕</button>
-        <span class="beat-select-title">곡 선택</span><span class="beat-lcd beat-cart-badge-sm">CARTRIDGE 11</span>
+        <span class="beat-select-title">곡 선택</span><span class="beat-lcd beat-cart-badge-sm">Beat매니아 · CARTRIDGE 11</span>
       </div>
       <span class="beat-nick-pill">닉네임 <b id="beat-nick-name">-</b></span>
     </div>
@@ -589,7 +591,7 @@ html,body{height:100%}
     <div class="beat-modal-wrap">
       <div class="beat-modal" style="width:min(620px,96vw)">
         <button type="button" class="beat-modal-close" id="beat-rank-close" aria-label="랭킹 닫기">✕</button>
-        <h2 id="beat-rank-title">🏆 명예의 전당</h2>
+        <h2 id="beat-rank-title">🏆 서광Beat매니아 명예의 전당</h2>
         <div class="beat-rank-tabs" role="tablist">
           <button type="button" id="beat-rank-tab-total" class="beat-sel">⭐ 종합 랭킹</button>
           <button type="button" id="beat-rank-tab-song">🎵 곡별 랭킹</button>
@@ -604,7 +606,7 @@ html,body{height:100%}
 <script>
 'use strict';
 /* ============================================================
-   서광 비트 1단계
+   서광Beat매니아 (5KEYS + TURNTABLE)
    - 구조·레이아웃은 학생 리듬게임 레퍼런스를 따르되 곡·가사·그림은 오리지널
    - 1·2·3번 곡은 Suno 정식 음원 + 온셋 기반 고정 차트 JSON (곡별 템포 맵·패턴)
    - 4번 곡은 WebAudio 합성 데모 반주 + 박자 격자 결정적 시드 차트
@@ -1391,7 +1393,7 @@ function fmtScore(n){return Math.round(n).toLocaleString('ko-KR')}
 
 /* ---------- 메인 화면 ---------- */
 function initMain(){
-  const bottom='★ 서광 비트 곡 리스트 ★ 1. 내 꿈은 내가 정해 (K-POP · BPM 136.5) ★ 2. 하나 둘 셋 미소 (밝은 밴드 팝 · BPM 112.3) ★ 3. This Is The Way (어쿠스틱 발라드 · BPM 99.1) ★ 4. 옆에 설게 (랩 벌스 팝 · BPM 100) ★ 5. 회계코스 (보너스 트랙 · BPM 92.5) ★ 힘들 땐 109·1388, 학교폭력은 117 ★ 서광오락실 11번 ★ ';
+  const bottom='★ 서광Beat매니아 곡 리스트 ★ 1. 내 꿈은 내가 정해 (K-POP · BPM 136.5) ★ 2. 하나 둘 셋 미소 (밝은 밴드 팝 · BPM 112.3) ★ 3. This Is The Way (어쿠스틱 발라드 · BPM 99.1) ★ 4. 옆에 설게 (랩 벌스 팝 · BPM 100) ★ 5. 회계코스 (보너스 트랙 · BPM 92.5) ★ 힘들 땐 109·1388, 학교폭력은 117 ★ 서광오락실 11번 ★ ';
   $('beat-ticker-bottom').innerHTML='<span>'+bottom+'</span><span>'+bottom+'</span>';
   const strip=$('beat-cover-strip');
   SONGS.forEach((song,i)=>{
