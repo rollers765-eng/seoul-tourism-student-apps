@@ -1637,20 +1637,19 @@ const AudioEngine={
     if(!this.ctx||!settings.sfx)return;
     const t=this.ctx.currentTime;
     if(name==='hit'||name==='perfect'){
-      // 짧은 클랩+틱: 박자에 붙는 타격감. 완벽은 더 밝고 또렷하게.
+      // 비트매니아식 플라스틱 버튼 타닥: 짧은 플라스틱 충돌 + 하우징 울림.
       const perfect=name==='perfect';
-      this.noise(t,perfect?0.075:0.055,'bandpass',perfect?2400:1900,0.9,perfect?0.34:0.24,this.sfxBus);
-      this.noise(t,0.035,'highpass',6200,0.7,perfect?0.22:0.14,this.sfxBus);
+      this.noise(t,0.028,'bandpass',perfect?3200:2700,1.4,perfect?0.5:0.4,this.sfxBus);
+      this.noise(t+0.012,0.02,'highpass',5200,0.8,perfect?0.3:0.22,this.sfxBus);
       const o=this.ctx.createOscillator(),g=this.ctx.createGain();
-      o.type='triangle';o.frequency.value=perfect?1760:1320;
-      g.gain.setValueAtTime(perfect?0.16:0.10,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.075);
-      o.connect(g);g.connect(this.sfxBus);o.start(t);o.stop(t+0.085);
-      if(perfect){
-        const o2=this.ctx.createOscillator(),g2=this.ctx.createGain();
-        o2.type='sine';o2.frequency.value=2640;
-        g2.gain.setValueAtTime(0.07,t);g2.gain.exponentialRampToValueAtTime(0.001,t+0.09);
-        o2.connect(g2);g2.connect(this.sfxBus);o2.start(t);o2.stop(t+0.1);
-      }
+      o.type='sine';o.frequency.setValueAtTime(perfect?240:205,t);
+      o.frequency.exponentialRampToValueAtTime(110,t+0.045);
+      g.gain.setValueAtTime(perfect?0.34:0.27,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.055);
+      o.connect(g);g.connect(this.sfxBus);o.start(t);o.stop(t+0.065);
+      const o2=this.ctx.createOscillator(),g2=this.ctx.createGain();
+      o2.type='triangle';o2.frequency.value=perfect?980:840;
+      g2.gain.setValueAtTime(perfect?0.12:0.09,t);g2.gain.exponentialRampToValueAtTime(0.001,t+0.03);
+      o2.connect(g2);g2.connect(this.sfxBus);o2.start(t);o2.stop(t+0.04);
     }else if(name==='miss'){
       const o=this.ctx.createOscillator(),g=this.ctx.createGain();
       o.type='sine';o.frequency.setValueAtTime(150,t);
