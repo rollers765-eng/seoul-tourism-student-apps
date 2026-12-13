@@ -16,14 +16,13 @@ if(typeof document!=="undefined") (() => {
  const key="sb_publishable_F3v2CpBvmOtrrHJkWe-fRw_Ia6hc1cN";
  const endpoint="https://tstjreubarmklckjhelv.supabase.co/rest/v1/rpc/arcade_";
  const sourceIds=["featured-block-tower-2","anipangpanggo","seoul-tour-racing","seoul-tour-airport","watdaga-soft-cone","asset-moa-blast-2","snowbattle-seogwang","claw-machine-3d","playground-territory","seogwang-skyrun","seogwang-beat","ez2-seogwang-beat-g"];
- const latestOrder=[12,11,10,9,8,7,6,5,4,3,2,1];
  const cards = new Map(), seen = new Map();
  let loading=false, initial=true;
  for(const [i,id] of sourceIds.entries()){
   const game=i+1, card=document.getElementById(id);
   const target=card?.querySelector(game===1?"a.primary":game===2?"#popEnter":"a.str-release-play[href]");
   const title=card?.querySelector("h2")?.textContent?.trim();
-  const poster=card?.querySelector("img")?.getAttribute("src");
+  const poster=card?.dataset.spotlightPoster || card?.querySelector("img")?.getAttribute("src");
   if(!target || !title || !poster || card.hidden) continue;
   cards.set(game,{title,poster,target});
  }
@@ -65,8 +64,9 @@ if(typeof document!=="undefined") (() => {
    target.addEventListener("click",()=>record(game));
    if(target.tagName==="A") target.addEventListener("auxclick",e=>{if(e.button===1) record(game);});
  }
- const newest=latestOrder.find(game=>cards.has(game));
- if(newest) fill(shelf.querySelector("[data-new]"),newest,"NEW",null);
+ const newSlot=shelf.querySelector("[data-new]");
+ const newest=Number(newSlot?.dataset.new);
+ if(cards.has(newest)) fill(newSlot,newest,"NEW",null);
  const slots=[...shelf.querySelectorAll("[data-top]")];
  const status=shelf.querySelector(".arcspot-status");
  const blank=(slot,i,message)=>{
