@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <base href="../ez2-g/" />
+    <meta name="robots" content="noindex" />
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#17132c" />
+    <title>ez2서광비트G에디션 · 시험운영</title>
+    <link rel="stylesheet" href="./arcade/arcade-touch.css?v=1" />
+    <link rel="stylesheet" href="style.css?v=g12-festival1" />
+    <link rel="stylesheet" href="lobby.css?v=mascot1" />
+    <link rel="stylesheet" href="coverflow.css?v=1" />
+    <link rel="stylesheet" href="../ez2-g-trial/deck.css?v=practice3" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+      <style>.trial-normal{color:#f4dfac;padding:10px 8px;display:inline-block;font-size:.85rem}</style>
+</head>
+  <body>
+    <button id="direction" type="button" aria-label="화면 방향 전환" title="화면 방향 전환">↻</button>
+    <dialog id="displayOptions" aria-labelledby="displayTitle">
+      <form method="dialog"><button aria-label="닫기">닫기</button></form>
+      <h2 id="displayTitle">화면 방향</h2>
+      <div class="beat-row"><button data-dir="auto">자동</button><button data-dir="portrait">세로</button><button data-dir="landscape">가로</button></div>
+      <p id="displayStatus" role="status"></p>
+      <button id="fullMenu">전체화면</button>
+      <small>주소창이 남으면 Safari의 공유 → 홈 화면에 추가 → 웹 앱으로 열기를 이용하세요. 방향 잠금은 브라우저에 따라 지원 여부가 달라요.</small>
+    </dialog>
+    <section id="home">
+      <header>
+        <b><span class="beat-mark">12</span> 서광오락실</b>
+        <button id="fullHome" type="button">전체화면</button><button id="tools" hidden disabled>곡 도구</button>
+      </header>
+      <div class="platter"><div class="disc" aria-hidden="true"><i></i></div><div class="arm" aria-hidden="true"></div><img class="beat-mascot beat-mascot-hero" src="campus.svg" alt="턴테이블을 연주하는 서광비트 DJ 캐릭터" width="600" height="540"></div>
+      <div class="beat-hero">
+        <div class="beat-tag">SEOGWANG　/　RHYTHM CLUB</div>
+        <h1><em>ez2</em><span class="chrome">서광비트</span><span class="beat-g-edition">G 에디션</span></h1>
+        <p>시험운영 · 기록은 이 기기에만 저장됩니다</p>
+        <button class="beat-hot" id="choose"><span>START</span> 곡 선택　▶</button>
+        <div class="beat-row">
+          <button id="learn">DJ 연습</button
+          ><button id="history">내 기록</button><a class="trial-normal" href="./">정식판으로 →</a>
+        </div>
+      </div>
+      <footer>
+        <b>정식 보컬 3곡 · 02/03 준비 중</b>
+        <span class="beat-touch"
+          >판은 탭·밀기　｜　건반은 톡　｜　긴 막대는 꾹</span
+        >
+        <small>개인 비영리 팬 프로젝트 · 음악: <a href="https://suno.com/">Suno</a> · DJ 음성: <a href="https://elevenlabs.io/">ElevenLabs</a></small>
+        <span class="beat-pc">SPACE　+　S D F J K　　　 ENTER 시작</span>
+      </footer>
+    </section>
+    <section id="records" hidden>
+      <div class="beat-modal beat-panel">
+        <div class="beat-row">
+          <h2>내 기록</h2>
+          <button class="beat-back">닫기</button>
+        </div>
+        <p>이 기기에 저장된 시험운영 최고 점수</p>
+        <div class="beat-row">
+          <button id="sumScores">종합</button
+          ><button id="songScores">곡별</button>
+        </div>
+        <div id="myScores"></div>
+      </div>
+    </section>
+    <section id="select" hidden>
+      <header>
+        <button class="beat-back">‹ 처음</button><b>곡 선택</b
+        ><small>ez2서광비트G에디션　/　12</small>
+      </header>
+      <div class="beat-picker">
+        <div class="beat-album">
+          <div class="eyebrow beat-mascot-label"><img class="beat-mascot" src="campus.svg" alt="" width="600" height="540">TRACK LIST</div>
+          <nav id="cards" aria-label="앨범 무대 · 화살표로 곡 선택"></nav>
+          <div class="beat-row">
+            <button id="prev" aria-label="이전 곡">‹</button> <b id="order"></b
+            ><button id="next" aria-label="다음 곡">›</button>
+          </div>
+          <select aria-label="곡 선택" id="tracks" hidden></select>
+          <div class="guide"><span class="beat-pc">↑ ↓ 곡　　← → 난이도　　ENTER 연주</span><span class="beat-touch">곡을 누르거나 좌우로 밀어 선택하세요</span></div>
+        </div>
+        <div class="beat-settings beat-panel">
+          <div class="now">
+            <img id="jacket" alt="">
+            <div><div class="beat-meta"><span id="detail"></span><span id="info"></span></div>
+            <h2 id="titleTrack" aria-live="polite" aria-atomic="true"></h2><small id="arrange"></small></div>
+          </div>
+          <button id="pedalMode" type="button" hidden aria-pressed="false">페달 모드 끔</button>
+          <div class="beat-row levels">
+            <button id="easy"></button><button id="normal"></button><button id="hard"></button><button id="expert"></button>
+          </div>
+          <div class="beat-row">
+            <small id="record"></small><button id="listen">▷ 미리 듣기</button>
+          </div>
+          <div class="beat-row">
+            <button id="cal">박자 맞추기</button
+            ><button id="start" class="beat-hot">연주 시작 ▶</button>
+          </div>
+          <div class="knobs">
+            <div class="beat-adjust">
+              <label for="speed">노트 속도</label>
+              <button data-step="-1" aria-label="속도 낮추기">−</button>
+              <input
+                type="range"
+                id="speed"
+                min="1"
+                max="4"
+                step=".25"
+                value="2"
+              /><output for="speed"></output>
+              <button data-step="1" aria-label="속도 높이기">＋</button>
+            </div>
+            <div class="beat-adjust">
+              <label for="sync">싱크</label>
+              <button data-step="-1" aria-label="싱크 줄이기">−</button>
+              <input
+                type="range"
+                id="sync"
+                min="-200"
+                max="200"
+                step="5"
+                value="0"
+              /><output for="sync"></output>
+              <button data-step="1" aria-label="싱크 늘리기">＋</button>
+            </div>
+          </div>
+          <div class="beat-row more">
+            <button id="words" aria-expanded="false">▸ 가사 보기</button
+            ><button id="soundOptions" aria-expanded="false">
+              ▸ 소리·효과
+            </button>
+          </div>
+          <div id="lines" hidden></div>
+          <div class="beat-sound" hidden id="soundPanel">
+            <small>소리가 늦으면 ＋, 빠르면 −　·　속도는 화면만 바꿔요.</small>
+            <div class="beat-options">
+              <button data-option="music"></button
+              ><button data-option="sfx"></button
+              ><button data-option="shake"></button>
+            </div>
+            <label
+              >전체<input
+                type="range"
+                id="volume"
+                min="0"
+                max="100"
+                value="75" /><output></output
+            ></label>
+            <label>음악<input id="musicLevel" type="range" value="100" /><output></output></label>
+            <label>효과음<input id="fxLevel" type="range" value="75" /><output></output></label>
+            <div class="beat-options">
+              <button type="button" id="keySample">건반음 들어보기</button>
+              <button type="button" id="kickSample">페달 킥 듣기</button><button type="button" id="scratchSample">스크래치 듣기</button>
+              <button type="button" id="djSample">DJ 음성 듣기</button>
+            </div>
+            <small id="keySampleStatus" role="status"></small>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="calibration" hidden>
+      <div class="beat-panel beat-modal">
+        <h2>귀로 싱크 맞추기</h2>
+        <p>
+          일정한 소리에 맞춰 아래 판을 5번 이상 눌러요. 터치 또는 스페이스 키를
+          써요.
+        </p>
+        <button id="pad">TAP</button>
+        <p id="suggest"></p>
+        <div class="beat-row">
+          <button class="beat-pick">취소</button
+          ><button id="apply" class="beat-hot" disabled>적용</button>
+        </div>
+      </div>
+    </section>
+    <section id="stage" hidden>
+      <header>
+        <div id="songline">
+          <small id="verse"></small><strong id="lyric"></strong
+          ><small id="coming"></small>
+        </div>
+        <button id="pause" aria-label="일시정지">Ⅱ</button>
+        <progress id="elapsed" value="0" max="1"></progress>
+      </header>
+      <aside id="hud">
+        <img id="sleeve" alt="" />
+        <b id="now"></b><small id="run-meta"></small><small id="take"></small>
+        <small class="score-label">점수</small><b id="score"></b>
+        <div id="beat-level">
+          <span id="energy"></span
+          ><progress
+            aria-label="리듬 게이지"
+            id="meter"
+            max="100"
+            value="40"
+          ></progress>
+        </div>
+        <div id="counts">
+          <span data-count="PERFECT">Perfect<b>0</b></span>
+          <span data-count="VERY_GOOD">Very Good<b>0</b></span>
+          <span data-count="GOOD">Good<b>0</b></span>
+          <span data-count="COOL">Cool<b>0</b></span>
+          <span data-count="BAD">Bad<b>0</b></span>
+          <span data-count="MISS">Miss<b>0</b></span>
+        </div>
+        <small class="beat-touch"
+          >턴테이블은 탭 또는 밀기<br />긴 노트는 끝까지 꾹</small
+        ><small class="beat-pc"
+          >SPACE　+　S D F J K<br />↑ ↓ 속도　·　ESC 정지</small
+        >
+      </aside>
+      <div id="board" data-pedal="on" data-arcade-drag>
+        <div id="sky">
+          <canvas id="rig" aria-hidden="true"></canvas>
+          <div id="stage-fan" aria-hidden="true"></div>
+          <span id="combo"></span><span id="pk"></span><span id="fever" hidden>✦ FEVER ✦</span><span id="miss-total"></span>
+          <div id="cheer" hidden aria-hidden="true"></div>
+        </div>
+        <canvas id="lane"></canvas>
+        <div id="judge" aria-hidden="true"><small id="judge-hold"></small><strong id="judge-word"></strong><b id="judge-combo"></b></div>
+        <div id="keys">
+          <div id="vinyl">
+            <div class="beat-disc"></div>
+            <b
+              ><span class="beat-touch">탭 / ↔ 밀기</span
+              ><span class="beat-pc">↔ SPACE</span></b
+            >
+          </div>
+          <div class="cab"><span class="cap">S</span></div>
+          <div class="cab"><span class="cap">D</span></div>
+          <div class="cab"><span class="cap">F</span></div>
+          <div class="cab"><span class="cap">J</span></div>
+          <div class="cab"><span class="cap">K</span></div>
+          <div id="pedalPad" aria-label="페달 · 오른쪽 Shift"><svg class="beat-footprint" aria-hidden="true" focusable="false" viewBox="0 0 44 68">
+              <g fill="currentColor" transform="rotate(14 22 34)">
+                <path d="M13 18c6-4 14-2 18 4 4 6 0 11-4 16-5 6-2 11-1 16 2 8-4 12-10 11-8-1-11-7-9-15 1-5 4-9 2-15-2-8 0-14 4-17Z"/>
+                <ellipse cx="27" cy="9" rx="5.5" ry="7"/><ellipse cx="17.5" cy="8.5" rx="3.8" ry="5.4"/><ellipse cx="10.7" cy="11.3" rx="3.1" ry="4.4"/><ellipse cx="5.9" cy="15.7" rx="2.7" ry="3.6"/><ellipse cx="3.2" cy="21" rx="2.3" ry="3"/>
+              </g>
+            </svg><b>페달</b><small class="beat-pc">R SHIFT</small></div>
+        </div>
+        <div id="count"></div>
+        <div id="hint"></div>
+      </div>
+      <div id="paused" class="beat-modal beat-panel" hidden>
+        <h2>잠깐 쉬어요</h2>
+        <p id="resumeHelp"></p>
+        <div class="beat-row">
+          <button data-speed="-1" aria-label="속도 낮추기">−</button
+          ><b id="pausedSpeed"></b>
+          <button data-speed="1" aria-label="속도 높이기">＋</button>
+        </div>
+        <div class="beat-options">
+          <button data-option="music"></button
+          ><button data-option="sfx"></button
+          ><button data-option="shake"></button>
+        </div>
+        <div class="beat-row">
+          <button class="beat-pick">곡 선택</button
+          ><button id="restart">처음부터</button
+          ><button class="beat-hot" id="resume">계속하기</button>
+        </div>
+      </div>
+    </section>
+    <section id="result" hidden>
+      <div class="beat-modal beat-panel">
+        <div class="eyebrow beat-mascot-label"><img class="beat-mascot" src="campus.svg" alt="" width="600" height="540">STAGE RESULT</div><div id="result-sparks" aria-hidden="true"></div><div class="beat-tag" id="finish"></div>
+        <div class="beat-tag" id="summary"></div>
+        <h2 id="points"></h2>
+        <div id="grades"></div>
+        <small id="holdBonus"></small>
+        <p id="best"></p>
+        <small>시험운영에서는 공유 순위에 기록을 올리지 않아요.</small>
+        <div class="beat-row">
+          <button class="beat-pick">다른 곡</button
+          ><button id="retry" class="beat-hot">다시 도전 ↻</button>
+        </div>
+      </div>
+    </section>
+    <section id="editor" hidden>
+      <header>
+        <button class="beat-back">‹ 처음</button><b>교사용 곡 도구</b>
+      </header>
+      <div class="beat-panel beat-studio">
+        <strong>01　곡 자료</strong>
+        <p>
+          사용·배포 권리를 확인한 파일만 사용하세요. 파일은 기기 안에서
+          처리됩니다. 새로고침 전에 팩을 저장하세요.
+        </p>
+        <div class="beat-fields">
+          <label
+            >음원 · MP3 / WAV ≤ 20 MB<input
+              id="soundfile"
+              type="file"
+              accept=".mp3,.wav,audio/mpeg,audio/wav,audio/vnd.wave,audio/ogg,audio/mp4"
+          /></label>
+          <label
+            >커버 · PNG / JPG / WebP ≤ 3 MB<input
+              id="artfile"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+          /></label>
+          <label
+            >저장한 팩 열기<input id="packfile" type="file" accept=".json"
+          /></label>
+        </div>
+        <div class="beat-row">
+          <img id="thumb" alt="커버" hidden /><audio
+            id="preview"
+            controls
+            preload="auto"
+          ></audio>
+        </div>
+        <div class="beat-fields">
+          <label>곡명<input id="title" maxlength="60" /></label
+          ><label>BPM<input type="number" id="bpm" value="120" /></label
+          ><label
+            >첫 박 · 초<input type="number" id="offset" value="0" step=".001"
+          /></label>
+        </div>
+        <div class="beat-fields">
+          <label>장르<input id="genre" maxlength="32" /></label
+          ><label>주제<input id="theme" maxlength="48" /></label>
+        </div>
+        <label
+          >가사 · 초 | 구간 | 가사 (한 줄씩, 구간은 생략 가능)<textarea
+            id="lyricEdit"
+            rows="5"
+            placeholder="0.12 | 1절 | 첫 소절&#10;3.87 | | 다음 소절"
+          ></textarea></label
+        ><button id="lineStamp">현재 시각으로 가사 줄 추가</button>
+        <hr />
+        <strong>02　채보 편집</strong>
+        <p>
+          재생 중 S D F J K 또는 Space를 누르면 현재 시각에 찍혀요. 입력
+          칸에서는 녹음하지 않아요. 초안은 일정한 박자로만 배치되므로 꼭 들어
+          보고 수정하세요.
+        </p>
+        <div class="beat-row">
+          <select id="mode" aria-label="편집 난이도">
+            <option value="easy">쉬움</option>
+            <option value="normal">보통</option></select
+          ><button id="draft">빈 난이도에 초안 만들기</button
+          ><button id="rec">녹음 시작</button>
+        </div>
+        <div class="beat-fields">
+          <label
+            >시각 · 초<input type="number" step=".001" id="time" value="1"
+          /></label>
+          <label
+            >레인<select id="track">
+              <option value="1">0 · S</option>
+              <option value="2">1 · D</option>
+              <option value="3">2 · F</option>
+              <option value="4">3 · J</option>
+              <option value="5">4 · K</option>
+              <option value="0">5 · 턴테이블</option>
+            </select></label
+          >
+          <label
+            >종류<select id="type">
+              <option value="tap">탭</option>
+              <option value="hold">롱</option>
+              <option value="scratch">스크래치</option>
+            </select></label
+          >
+          <label
+            >롱 길이 · 초<input
+              type="number"
+              id="length"
+              step=".001"
+              value=".5"
+          /></label>
+        </div>
+        <div class="beat-row">
+          <button id="stamp">현재 시각</button><button id="add">＋ 추가</button
+          ><button id="edit" disabled>수정</button
+          ><button id="remove" disabled>삭제</button>
+        </div>
+        <select id="notes" size="5" aria-label="채보 목록"></select>
+        <p id="report" role="status"></p>
+        <div class="beat-row">
+          <button id="verify">두 채보 검사</button
+          ><button id="export">곡 팩 저장 ↓</button
+          ><button id="register" class="beat-hot">임시로 연주</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="message" role="alert" hidden></div>
+    <script
+      src="./arcade/arcade-touch.js?v=1"
+      data-strong="#board,#pad"
+    ></script>
+    <script src="../ez2-g-trial/engine.js?v=practice3"></script>
+
+    <script src="song4.js?v=g12-phrase1"></script>
+    <script src="growing-editions.js?v=2"></script>
+    <script src="songs.js?v=g12-live1"></script>
+    <script src="pedal.js?v=1"></script>
+    <script src="pedal-accents.js?v=1"></script>
+    <script src="bass-pedal-modes.js?v=1"></script>
+    <script src="../ez2-g-trial/practice-charts.js"></script>
+    <script src="scenery.js?v=g12-pedal1"></script>
+    <script src="lighting.js?v=4"></script>
+    <script src="impact.js?v=3"></script>
+    <script src="../ez2-g-trial/projection.js?v=practice3"></script>
+    <script src="coverflow.js?v=2"></script>
+    <script src="dj-audio.js?v=2"></script>
+    <script src="../ez2-g-trial/app.js?v=practice3"></script>
+    <script src="studio.js"></script>
+    <script src="deck.js?v=1"></script>
+  </body>
+</html>
