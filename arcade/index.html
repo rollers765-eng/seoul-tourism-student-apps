@@ -175,10 +175,16 @@ body{min-height:100vh;background-repeat:no-repeat}
 .renewal-art{position:relative;overflow:hidden;padding:0;background:#171221}
 .renewal-art>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .renewal-art .badge{z-index:1;background:#171221b8;border:1px solid #e4c78b;border-radius:5px;padding:5px 7px}
+/* Keep both Muse Edition covers fully readable, including the title on the art. */
+#seogwang-beat .str-release-poster{background:#101225}
+#seogwang-beat .str-release-poster>img{object-fit:contain;object-position:center}
+#arcade-spotlight :is([data-new="11"],[data-muse-spotlight]) .arcspot-poster{background:#101225}
+#arcade-spotlight :is([data-new="11"],[data-muse-spotlight]) .arcspot-poster img{object-fit:contain;object-position:center;background:#101225}
+#arcade-spotlight :is([data-new="11"],[data-muse-spotlight]) .arcspot-poster::after{background:linear-gradient(180deg,transparent 66%,#090a11ee 99%)}
 </style><link rel="stylesheet" href="./arcade-touch.css?v=1">
 <script defer src="./arcade-touch.js?v=1" data-drag='#popBoard, #canvas, #drop'></script>
 <link rel="stylesheet" href="./popularity.css?v=1">
-<script defer src="./popularity.js?v=2"></script>
+<script defer src="./popularity.js?v=3"></script>
 </head><body><main class="wrap">
 <div class="top"><a id="portal" href="https://rollers765-eng.github.io/seoul-tourism-student-apps/">‹ 학생용 웹앱</a><span class="chip">1988 EDITION</span></div>
 <section id="lobby">

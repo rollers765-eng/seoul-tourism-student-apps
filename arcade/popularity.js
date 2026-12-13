@@ -45,6 +45,7 @@ if(typeof document!=="undefined") (() => {
    if(inner.tagName==="A"){inner.href=c.target.href; if(c.target.target) inner.target=c.target.target;}
    else inner.type="button";
    inner.className="arcspot-tile";
+   if(game===11) inner.dataset.museSpotlight="";
    inner.setAttribute("aria-label",slotName+" "+c.title+" 플레이");
    const poster=document.createElement("span"); poster.className="arcspot-poster";
    const img=document.createElement("img"); img.src=c.poster; img.alt=""; img.decoding="async"; img.addEventListener("error",()=>img.remove(),{once:true}); poster.append(img);
