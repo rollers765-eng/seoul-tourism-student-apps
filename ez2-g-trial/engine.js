@@ -250,8 +250,12 @@ const Beat = (() => {
       down.clear();
       for (const n of notes) if (n.state === "held") {n.grace=t+.35; n.pausedAt ??= t;}
     }
+    function awardSpin(t){
+      tick(t);bonus+=100;peak=Math.max(peak,++combo);gauge=Math.min(100,gauge+1);
+    }
     return {
       notes,
+      awardSpin,
       tick,
       press,
       release,
