@@ -216,15 +216,14 @@
       font-family:"Gaegu","Nanum Pen Script",sans-serif;font-weight:700;font-size:14px;line-height:1.2;
     }
     .nb-rail{
-      display:grid;grid-auto-flow:column;grid-auto-columns:min(79%,264px);gap:12px;
-      overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;
-      padding:3px 3px 14px;scrollbar-width:thin;
+      display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
+      padding:2px 0 4px;
     }
-    .nb-rail > *{scroll-snap-align:start}
+    .nb-rail > *{min-width:0}
     .nb-card{
-      position:relative;display:flex;flex-direction:column;min-width:0;padding:9px;border-radius:19px;
+      position:relative;display:flex;flex-direction:column;min-width:0;padding:7px;border-radius:16px;
       border:1.5px solid #cfd9e8;background:#fff;
-      box-shadow:0 2px 0 rgba(207,217,232,.85),0 10px 22px rgba(71,94,124,.07);
+      box-shadow:0 2px 0 rgba(207,217,232,.85),0 8px 18px rgba(71,94,124,.07);
       transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;
     }
     .nb-card:hover{
@@ -232,13 +231,13 @@
       box-shadow:0 2px 0 rgba(207,217,232,.85),0 16px 30px rgba(71,94,124,.14);
     }
     .nb-card[hidden]{display:none!important}
-    .nb-shot{position:relative;aspect-ratio:16/10;border-radius:13px;background:#fffdf6}
+    .nb-shot{position:relative;height:82px;border-radius:10px;background:#fffdf6}
     .nb-shot > img:not(.nb-seal){
-      display:block;width:100%;height:100%;object-fit:cover;border-radius:13px;
+      display:block;width:100%;height:100%;object-fit:cover;border-radius:10px;
       box-shadow:inset 0 0 0 1px rgba(90,110,140,.14);
     }
     .nb-tape{
-      position:absolute;top:-7px;left:50%;z-index:2;width:58px;height:17px;
+      position:absolute;top:-6px;left:50%;z-index:2;width:44px;height:13px;
       transform:translateX(-50%) rotate(-2.5deg);border-radius:2px;
       background:linear-gradient(180deg,rgba(255,229,148,.95),rgba(250,213,120,.8));
       box-shadow:0 1px 2px rgba(120,90,40,.18);opacity:.94;pointer-events:none;
@@ -248,28 +247,30 @@
       background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.22) 0 5px,transparent 5px 11px);
     }
     .nb-flag{
-      position:absolute;top:8px;left:8px;z-index:2;padding:4px 9px;border-radius:9px;
+      position:absolute;top:6px;left:6px;z-index:2;padding:3px 7px;border-radius:7px;
       background:#fff;border:1.5px solid #2f4f6f;color:#2f4f6f;
-      font-size:10.5px;font-weight:900;line-height:1.15;letter-spacing:.02em;
-      box-shadow:0 2px 0 rgba(47,79,111,.5);transform:rotate(-3deg);
+      font-size:9px;font-weight:900;line-height:1.15;letter-spacing:.02em;
+      box-shadow:0 1.5px 0 rgba(47,79,111,.5);transform:rotate(-3deg);
     }
     .nb-flag--hot{background:#ffe2e8;border-color:#c8446a;color:#a32b4c;box-shadow:0 2px 0 rgba(168,43,76,.42)}
     .nb-flag--live{background:#ffe4e0;border-color:#c94b3d;color:#a12e22;box-shadow:0 2px 0 rgba(161,46,34,.42)}
     .nb-flag--new{background:#e3f5e8;border-color:#3f7a58;color:#2f6244;box-shadow:0 2px 0 rgba(47,98,68,.42)}
     .nb-flag--rep{background:#fff3c9;border-color:#bd881f;color:#8a5a10;box-shadow:0 2px 0 rgba(138,90,16,.4)}
-    .nb-body{display:flex;flex:1;flex-direction:column;padding:10px 5px 3px}
-    .nb-cat{margin:0 0 4px;color:#5d86ad;font-size:10px;font-weight:900;letter-spacing:.07em;text-transform:uppercase}
+    .nb-body{display:flex;flex:1;flex-direction:column;padding:8px 4px 2px}
+    .nb-cat{margin:0 0 3px;color:#5d86ad;font-size:9px;font-weight:900;letter-spacing:.06em;text-transform:uppercase}
     .nb-card h3{
-      margin:0;color:#2f2417;font-size:16px;line-height:1.32;letter-spacing:-.04em;
+      margin:0;color:#2f2417;font-size:14.5px;line-height:1.3;letter-spacing:-.04em;
       display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
     }
     .nb-card-desc{
-      margin:5px 0 0;color:#64564e;font-size:12.5px;line-height:1.55;word-break:keep-all;
+      margin:4px 0 0;color:#64564e;font-size:11.5px;line-height:1.5;word-break:keep-all;
       display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
     }
     .nb-open{
-      margin-top:auto;padding-top:8px;align-self:flex-end;display:inline-flex;align-items:center;gap:4px;
-      font-family:"Gaegu","Nanum Pen Script",sans-serif;font-weight:700;font-size:15px;line-height:1.1;color:#2f6ca2;
+      margin-top:auto;align-self:flex-end;display:inline-flex;align-items:center;gap:3px;
+      padding:3px 9px;border:1.5px solid #bdd6ea;border-radius:999px;background:#f2f8ff;
+      font-family:"Gaegu","Nanum Pen Script",sans-serif;font-weight:700;font-size:12px;line-height:1.15;color:#2f6ca2;
+      box-shadow:0 1px 0 rgba(157,185,218,.55);
     }
     .nb-open span{display:inline-block;transition:transform .18s ease}
     .nb-card:hover .nb-open span{transform:translate(2px,-2px)}
@@ -278,31 +279,14 @@
       text-indent:-9999px;white-space:nowrap;
     }
     .nb-sub{
-      position:relative;z-index:4;align-self:flex-start;margin-top:8px;display:inline-flex;align-items:center;gap:5px;
-      padding:5px 10px;border:1.5px dashed #7fa6c9;border-radius:999px;background:#f3f9ff;
-      color:#2f5d86;font-size:11.5px;font-weight:900;text-decoration:none;line-height:1.2;
+      position:relative;z-index:4;align-self:flex-start;margin-top:6px;display:inline-flex;align-items:center;gap:4px;
+      padding:4px 9px;border:1.5px dashed #7fa6c9;border-radius:999px;background:#f3f9ff;
+      color:#2f5d86;font-size:10.5px;font-weight:900;text-decoration:none;line-height:1.2;
     }
     .nb-sub:hover{background:#e5f1ff}
-    .nb-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
-    .nb-tags span{padding:3px 8px;border-radius:999px;background:#eef6ff;color:#3d6a94;font-size:10.5px;font-weight:850;line-height:1.25}
-    .nb-card--wide{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:10px}
-    .nb-card--wide .nb-shot{aspect-ratio:16/10}
-    .nb-card--wide .nb-body{padding:6px 5px 2px}
-    .nb-card--wide h3{font-size:20px}
-    .nb-card--wide .nb-card-desc{font-size:13.5px;-webkit-line-clamp:3}
-    .nb-note{
-      position:relative;margin:11px 0 0;max-width:max-content;padding:8px 12px;border-radius:4px;
-      background:linear-gradient(180deg,#fff8cf,#fff2b8);transform:rotate(-1.1deg);
-      box-shadow:0 3px 8px rgba(150,120,50,.16);
-      font-family:"Gaegu","Nanum Pen Script",sans-serif;font-weight:700;font-size:15px;line-height:1.35;color:#7d5a12;
-    }
-    .nb-note::before{
-      content:"";position:absolute;top:-6px;left:50%;width:38px;height:12px;transform:translateX(-50%) rotate(1.5deg);
-      background:rgba(255,255,255,.62);border:1px solid rgba(210,190,150,.5);border-radius:2px;
-    }
     .nb-shot .nb-seal{
-      position:absolute;right:8px;bottom:8px;z-index:2;width:44px;height:44px;border-radius:50%;
-      border:2.5px solid #fff;box-shadow:0 3px 8px rgba(91,56,37,.24);transform:rotate(-7deg);object-fit:cover;
+      position:absolute;right:5px;bottom:5px;z-index:2;width:30px;height:30px;border-radius:50%;
+      border:2px solid #fff;box-shadow:0 2px 6px rgba(91,56,37,.24);transform:rotate(-7deg);object-fit:cover;
     }
     .nb-page{margin:10px 0 2px;text-align:center;font-family:"Gaegu","Nanum Pen Script",sans-serif;font-weight:700;font-size:13px;letter-spacing:.14em;color:#a5b2bf}
     .nb-page[hidden]{display:none}
@@ -339,23 +323,17 @@
       box-shadow:0 16px 36px rgba(46,36,31,.24);opacity:0;pointer-events:none;transition:.22s ease;
     }
     .sths-toast.is-visible{opacity:1;transform:translate(-50%,0)}
-    @media (min-width:760px){
-      .nb-card--wide{grid-template-columns:minmax(0,42%) minmax(0,1fr);gap:18px;align-items:center;padding:12px}
-      .nb-card--wide .nb-shot{aspect-ratio:4/3}
-      .nb-card--wide .nb-body{padding:4px 10px 4px 0}
-      .nb-card--wide h3{font-size:23px}
-    }
     @media (min-width:700px){
-      .nb-rail{
-        grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(2,minmax(0,1fr));
-        gap:14px;overflow:visible;padding:3px 3px 8px;
-      }
+      .nb-rail{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+      .nb-shot{height:96px}
+      .nb-card h3{font-size:15.5px}
+      .nb-card-desc{font-size:12px}
     }
-    @media (min-width:900px){
+    @media (min-width:1024px){
       .nb-book{padding:16px 20px 12px;border-radius:28px}
-      .nb-rail{gap:16px}
-      .nb-card h3{font-size:17px}
-      .nb-shot{aspect-ratio:16/9}
+      .nb-rail{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+      .nb-shot{height:108px}
+      .nb-card h3{font-size:16px}
     }
     @media (max-width:560px){
       .sths-topbar-inner{padding:9px 12px}
@@ -381,10 +359,10 @@
       .nb-section{scroll-margin-top:72px;padding-top:18px}
       .nb-head{align-items:flex-start}
       .nb-count{font-size:13px;padding:3px 7px}
-      .nb-rail{gap:10px}
-      .nb-card{border-radius:17px}
-      .nb-card h3{font-size:15.5px}
-      .nb-card-desc{font-size:12.5px}
+      .nb-rail{gap:9px}
+      .nb-card{border-radius:15px}
+      .nb-card h3{font-size:14px}
+      .nb-card-desc{font-size:11px}
     }
     @media (prefers-reduced-motion:reduce){
       html{scroll-behavior:auto}
@@ -566,9 +544,12 @@
       .nb-section h2{font-size:20px}
       .nb-desc{margin-top:4px;font-size:12.5px;line-height:1.5}
       .nb-book{margin-top:12px;padding:10px 10px 6px;border-radius:22px}
-      .nb-rail{grid-auto-columns:min(84%,250px);padding-bottom:10px}
-      .nb-card--wide{padding:8px}
-      .nb-card--wide h3{font-size:18px}
+      .nb-rail{gap:8px}
+      .nb-shot{height:74px}
+      .nb-card{padding:6px;border-radius:14px}
+      .nb-card h3{font-size:13.5px}
+      .nb-card-desc{font-size:11px}
+      .nb-open{font-size:11px;padding:3px 8px}
     }
   </style>
 </head>
@@ -684,23 +665,23 @@
           </div>
           <span class="nb-count">1개 앱</span>
         </div>
-        <article class="nb-card nb-card--wide" data-card data-search="경영 금융 교과교실 회계원리 수업자료 학습 앱 과목">
-          <a class="nb-hit" href="./business-finance/" aria-label="경영·금융 교과교실 열기"></a>
-          <div class="nb-shot">
-            <span class="nb-tape" aria-hidden="true"></span>
-            <span class="nb-flag nb-flag--rep">대표</span>
-            <img src="./assets/notebook/card-classroom.webp" width="1200" height="675" alt="교복을 입은 학생 두 명이 노트와 연필로 회계 공부를 하는 모습" loading="lazy">
-            <img class="nb-seal" src="./assets/school-emblem.jpg" width="669" height="669" alt="" aria-hidden="true" loading="lazy">
-          </div>
-          <div class="nb-body">
-            <p class="nb-cat">경영·금융</p>
-            <h3>경영·금융 교과교실</h3>
-            <p class="nb-card-desc">회계원리 등 경영·금융 수업자료와 학습 앱을 과목별로 모았어요.</p>
-            <div class="nb-tags" aria-label="주요 기능"><span>회계원리</span><span>수업자료</span><span>학습 앱</span></div>
-            <p class="nb-note">오늘 배울 내용, 여기서 바로 열어요!</p>
-            <span class="nb-open">열기 <span aria-hidden="true">↗</span></span>
-          </div>
-        </article>
+        <div class="nb-rail">
+          <article class="nb-card" data-card data-search="경영 금융 교과교실 회계원리 수업자료 학습 앱 과목">
+            <a class="nb-hit" href="./business-finance/" aria-label="경영·금융 교과교실 열기"></a>
+            <div class="nb-shot">
+              <span class="nb-tape" aria-hidden="true"></span>
+              <span class="nb-flag nb-flag--rep">대표</span>
+              <img src="./assets/notebook/card-classroom.webp" width="1200" height="675" alt="교복을 입은 학생 두 명이 노트와 연필로 회계 공부를 하는 모습" loading="lazy">
+              <img class="nb-seal" src="./assets/school-emblem.jpg" width="669" height="669" alt="" aria-hidden="true" loading="lazy">
+            </div>
+            <div class="nb-body">
+              <p class="nb-cat">경영·금융</p>
+              <h3>경영·금융 교과교실</h3>
+              <p class="nb-card-desc">회계원리 수업자료와 학습 앱을 한곳에 모았어요.</p>
+              <span class="nb-open">열기 <span aria-hidden="true">↗</span></span>
+            </div>
+          </article>
+        </div>
       </section>
 
       <section class="nb-section" id="play" aria-labelledby="play-title" data-section>
@@ -723,7 +704,7 @@
             <div class="nb-body">
               <p class="nb-cat">학생 게임</p>
               <h3>서광 오락실</h3>
-              <p class="nb-card-desc">블록, 퍼즐, 레이싱까지! 친구들과 기록에 도전해 보세요.</p>
+              <p class="nb-card-desc">블록·퍼즐·레이싱, 기록에 도전해요!</p>
               <span class="nb-open">열기 <span aria-hidden="true">↗</span></span>
             </div>
           </article>
@@ -765,7 +746,7 @@
             <div class="nb-body">
               <p class="nb-cat">자기 이해</p>
               <h3>진로 탐색</h3>
-              <p class="nb-card-desc">적성·흥미·가치관으로 직업과 전공 키워드를 정리해요.</p>
+              <p class="nb-card-desc">적성·흥미로 직업과 전공 키워드를 찾아요.</p>
               <span class="nb-open">열기 <span aria-hidden="true">↗</span></span>
             </div>
           </article>
@@ -780,7 +761,7 @@
             <div class="nb-body">
               <p class="nb-cat">학과 비교</p>
               <h3>학과 선택 가이드</h3>
-              <p class="nb-card-desc">카페경영·관광서비스 등 학과 활동을 비교해 나에게 맞는 선택을 찾아봅니다.</p>
+              <p class="nb-card-desc">학과 활동을 비교해 나에게 맞는 곳을 찾아요.</p>
               <span class="nb-open">열기 <span aria-hidden="true">↗</span></span>
             </div>
           </article>
@@ -807,7 +788,7 @@
             <div class="nb-body">
               <p class="nb-cat">3D 면접 체험</p>
               <h3>서울관광고 온라인 면접교실</h3>
-              <p class="nb-card-desc">홍보대사 선배의 안내를 받고 학과별 면접교실에서 면접을 연습해 보세요.</p>
+              <p class="nb-card-desc">선배 안내로 학과별 면접을 연습해요.</p>
               <span class="nb-open">열기 <span aria-hidden="true">↗</span></span>
             </div>
           </article>
@@ -822,7 +803,7 @@
             <div class="nb-body">
               <p class="nb-cat">서광전공체험</p>
               <h3>나도 AI마케터&amp;면접 꿀팁!</h3>
-              <p class="nb-card-desc">과자 광고 포스터를 만들고, 예상 질문 8개로 실전 모의면접을 해 보세요.</p>
+              <p class="nb-card-desc">광고 포스터 만들고 모의면접까지!</p>
               <a class="nb-sub" href="./interview/">면접 꿀팁·연습 <span aria-hidden="true">↗</span></a>
               <span class="nb-open">체험 열기 <span aria-hidden="true">↗</span></span>
             </div>
