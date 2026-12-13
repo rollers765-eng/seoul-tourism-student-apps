@@ -507,17 +507,17 @@ html,body{height:100%}
 
 /* ---------- 실기 피드백: 흰/파 건반 · 검정/골드 휠 · 곡별 색 ---------- */
 .beat-pad[data-lane="0"],.beat-pad[data-lane="2"],.beat-pad[data-lane="4"]{
-  background:linear-gradient(180deg,#ffffff 0%,#eef4ff 58%,#c9d8f2 100%);
+  background:linear-gradient(180deg,#ffffff 0%,#fff1ef 58%,#f3c1ba 100%);
   border-color:#f8fbff;box-shadow:inset 0 -8px 0 #b9c9e4,inset 0 0 0 1px #7d93b8,0 0 14px #ffffff55}
 .beat-pad[data-lane="1"],.beat-pad[data-lane="3"]{
-  background:linear-gradient(180deg,#69b7ff 0%,#2477ff 58%,#0b3f9e 100%);
-  border-color:#bfe3ff;box-shadow:inset 0 -8px 0 #072c72,inset 0 0 0 1px #9fd2ff,0 0 16px #2f7bff77}
-.beat-pad[data-lane="0"] .beat-pad-key,.beat-pad[data-lane="2"] .beat-pad-key,.beat-pad[data-lane="4"] .beat-pad-key{color:#17345f}
-.beat-pad[data-lane="1"] .beat-pad-key,.beat-pad[data-lane="3"] .beat-pad-key{color:#ffffff;text-shadow:0 1px 5px #06265f}
+  background:linear-gradient(180deg,#ff8a7a 0%,#d92b20 58%,#8f1410 100%);
+  border-color:#ffd3cc;box-shadow:inset 0 -8px 0 #5f0d0a,inset 0 0 0 1px #ffb3a8,0 0 16px #e5342b77}
+.beat-pad[data-lane="0"] .beat-pad-key,.beat-pad[data-lane="2"] .beat-pad-key,.beat-pad[data-lane="4"] .beat-pad-key{color:#5f100c}
+.beat-pad[data-lane="1"] .beat-pad-key,.beat-pad[data-lane="3"] .beat-pad-key{color:#ffffff;text-shadow:0 1px 5px #4a0a08}
 .beat-pad[data-lane="0"].beat-down,.beat-pad[data-lane="2"].beat-down,.beat-pad[data-lane="4"].beat-down{
   filter:brightness(1.18);box-shadow:inset 0 0 34px #ffffff,inset 0 -3px 0 #8fb7ff,0 0 30px #ffffffcc}
 .beat-pad[data-lane="1"].beat-down,.beat-pad[data-lane="3"].beat-down{
-  filter:brightness(1.55);box-shadow:inset 0 0 34px #bfe3ff,inset 0 -3px 0 #69b7ff,0 0 32px #2f7bffee}
+  filter:brightness(1.55);box-shadow:inset 0 0 34px #ffd3cc,inset 0 -3px 0 #ff8a7a,0 0 32px #e5342bee}
 .beat-pad-turn{background:radial-gradient(circle at 50% 42%,#2b2b30 0%,#08080a 68%,#000 100%)!important;
   border:3px solid #f4b23c!important;box-shadow:inset 0 0 0 2px #6b4423,inset 0 0 28px #000,0 0 18px #f4b23c66!important}
 .beat-vinyl{background:repeating-radial-gradient(circle,#050506 0 3px,#1c1c20 3px 6px)!important;
@@ -538,11 +538,11 @@ html,body{height:100%}
   border:2px solid rgba(248,251,255,.85);box-shadow:inset 0 -7px 0 rgba(185,201,228,.60),inset 0 0 0 1px rgba(125,147,184,.7),0 0 12px rgba(255,255,255,.30)}
 .beat-pad[data-lane="1"],.beat-pad[data-lane="3"]{
   background:linear-gradient(180deg,rgba(105,183,255,.60) 0%,rgba(36,119,255,.60) 58%,rgba(11,63,158,.60) 100%);
-  border:2px solid rgba(191,227,255,.85);box-shadow:inset 0 -7px 0 rgba(7,44,114,.60),inset 0 0 0 1px rgba(159,210,255,.7),0 0 14px rgba(47,123,255,.45)}
+  border:2px solid rgba(255,211,204,.85);box-shadow:inset 0 -7px 0 rgba(7,44,114,.60),inset 0 0 0 1px rgba(159,210,255,.7),0 0 14px rgba(229,52,43,.45)}
 .beat-pad[data-lane="0"].beat-down,.beat-pad[data-lane="2"].beat-down,.beat-pad[data-lane="4"].beat-down{
   filter:brightness(1.25);box-shadow:inset 0 0 34px rgba(255,255,255,.9),inset 0 -3px 0 rgba(143,183,255,.85),0 0 30px rgba(255,255,255,.8)}
 .beat-pad[data-lane="1"].beat-down,.beat-pad[data-lane="3"].beat-down{
-  filter:brightness(1.6);box-shadow:inset 0 0 34px rgba(191,227,255,.9),inset 0 -3px 0 rgba(105,183,255,.85),0 0 32px rgba(47,123,255,.9)}
+  filter:brightness(1.6);box-shadow:inset 0 0 34px rgba(255,211,204,.9),inset 0 -3px 0 rgba(105,183,255,.85),0 0 32px rgba(229,52,43,.9)}
 .beat-pad-turn{background:linear-gradient(180deg,rgba(20,20,24,.60),rgba(0,0,0,.60))!important;border-radius:2px}
 .beat-vinyl{opacity:.92}
 .beat-progress{height:7px;margin:6px auto 0;max-width:760px;background:rgba(255,255,255,.16);border:1px solid rgba(255,233,184,.35);border-radius:2px;overflow:hidden}
@@ -650,9 +650,9 @@ html,body{height:100%}
 /* 타격 손맛: 패드가 강하게 빛난다 */
 .beat-pad.beat-down{filter:brightness(1.7);transform:translateY(3px) scale(.985)}
 .beat-pad[data-lane="0"].beat-down,.beat-pad[data-lane="2"].beat-down,.beat-pad[data-lane="4"].beat-down{
-  filter:brightness(1.45);box-shadow:inset 0 0 44px #ffffff,inset 0 -3px 0 rgba(143,183,255,.9),0 0 44px rgba(255,255,255,.95),0 0 90px rgba(191,227,255,.55)}
+  filter:brightness(1.45);box-shadow:inset 0 0 44px #ffffff,inset 0 -3px 0 rgba(143,183,255,.9),0 0 44px rgba(255,255,255,.95),0 0 90px rgba(255,211,204,.55)}
 .beat-pad[data-lane="1"].beat-down,.beat-pad[data-lane="3"].beat-down{
-  filter:brightness(2.0);box-shadow:inset 0 0 44px rgba(191,227,255,.98),inset 0 -3px 0 rgba(105,183,255,.9),0 0 46px rgba(47,123,255,.98),0 0 96px rgba(47,123,255,.6)}
+  filter:brightness(2.0);box-shadow:inset 0 0 44px rgba(255,211,204,.98),inset 0 -3px 0 rgba(105,183,255,.9),0 0 46px rgba(229,52,43,.98),0 0 96px rgba(229,52,43,.6)}
 
 /* 세로 풀스크린: 하이웨이가 맨 위부터 버튼 줄까지 차고 정보는 작은 오버레이 */
 @media (orientation:portrait){
@@ -2153,7 +2153,7 @@ document.addEventListener('contextmenu',e=>{
 document.addEventListener('gesturestart',e=>e.preventDefault());
 
 /* ---------- 게임플레이 ---------- */
-const LANE_COLORS=['#ffffff','#2f7bff','#ffffff','#2f7bff','#ffffff']; // 흰·파·흰·파·흰
+const LANE_COLORS=['#ffffff','#e5342b','#ffffff','#e5342b','#ffffff']; // 흰·빨·흰·빨·흰
 const TT_COLOR='#f4b23c';
 const JUDGE_WINDOWS={perfect:0.050,good:0.100,ok:0.150}; // 터치 환경 기준
 const APPROACH_BASE=4.6; // x2.0에서 2.30초, x1.0에서 4.60초, x4.0에서 1.15초
@@ -2282,7 +2282,7 @@ function applyJudge(kind,note,diffSec){
   game.combo++;game.maxCombo=Math.max(game.maxCombo,game.combo);
   game.gauge=clamp(game.gauge+(kind==='perfect'?1.2:kind==='good'?0.8:0.3),0,100);
   const label={perfect:'완벽!',good:'좋아',ok:'아쉬워'}[kind];
-  const color={perfect:'#ffe45c',good:'#7dd3fc',ok:'#dbeafe'}[kind];
+  const color={perfect:'#ffe45c',good:'#7dd3fc',ok:'#ffe1dc'}[kind];
   game.judgeLane=note.lane;
   game.judgeTiming=(diffSec!==undefined&&Math.abs(diffSec)>0.018)?(diffSec<0?'FAST':'SLOW'):'';
   setJudge(label,color,game.judgeTiming);
@@ -2410,7 +2410,7 @@ function updateNotes(jp){
       if(n.state!=='holding')continue;
       if(!game.held[n.lane]){
         if(n.releaseAt===null)n.releaseAt=jp;
-        else if(jp-n.releaseAt>0.15&&jp<endT-0.05){breakHold(n);continue}
+        else if(jp-n.releaseAt>0.25&&jp<endT-0.18){breakHold(n);continue}
       }else n.releaseAt=null;
       if(jp>=endT){
         n.state='done';
@@ -3608,17 +3608,17 @@ function drawTapNote(geo,n,p){
   const grad=ctx2d.createLinearGradient(0,y-h/2,0,y+h/2);
   const blue=n.lane%2===1;
   if(missed){grad.addColorStop(0,'#8b8fa8');grad.addColorStop(1,'#4a4e66')}
-  else if(blue){grad.addColorStop(0,'#bfe3ff');grad.addColorStop(0.34,'#2f7bff');grad.addColorStop(1,'#0b3f9e')}
-  else{grad.addColorStop(0,'#ffffff');grad.addColorStop(0.62,'#f8fbff');grad.addColorStop(1,'#c9d8f2')}
+  else if(blue){grad.addColorStop(0,'#ffd3cc');grad.addColorStop(0.34,'#e5342b');grad.addColorStop(1,'#8f1410')}
+  else{grad.addColorStop(0,'#ffffff');grad.addColorStop(0.62,'#f8fbff');grad.addColorStop(1,'#f3c1ba')}
   ctx2d.fillStyle=grad;
-  if(!missed&&p>0.45){ctx2d.shadowColor=blue?'#2f7bff':'#ffffff';ctx2d.shadowBlur=18*s}
+  if(!missed&&p>0.45){ctx2d.shadowColor=blue?'#e5342b':'#ffffff';ctx2d.shadowBlur=18*s}
   rectPath(x-w/2,y-h/2,w,h);
   ctx2d.fill();
   ctx2d.shadowBlur=0;
-  ctx2d.strokeStyle=missed?'rgba(40,42,58,0.8)':blue?'#dbeafe':'#31527f';
+  ctx2d.strokeStyle=missed?'rgba(40,42,58,0.8)':blue?'#ffe1dc':'#7a1a14';
   ctx2d.lineWidth=clamp(3*s,1,3);ctx2d.stroke();
   if(!missed&&h>9){
-    ctx2d.fillStyle=blue?'rgba(255,255,255,0.72)':'rgba(47,123,255,0.34)';
+    ctx2d.fillStyle=blue?'rgba(255,255,255,0.72)':'rgba(229,52,43,0.34)';
     rectPath(x-w*0.42,y-h*0.34,w*0.84,Math.max(2,h*0.18));ctx2d.fill();
   }
   ctx2d.globalAlpha=1;
@@ -3644,17 +3644,17 @@ function drawLongNote(geo,n,headP,tailP,pos){
   const blue=n.lane%2===1;
   // 시작 캡부터 끝 캡까지 화려한 불투명 그라데이션으로 끌어서 범위를 명확히 보인다.
   if(missed){grad.addColorStop(0,'rgba(120,124,150,0.35)');grad.addColorStop(1,'rgba(90,94,120,0.42)')}
-  else if(holding){grad.addColorStop(0,'#ffffff');grad.addColorStop(0.45,blue?'#69b7ff':'#ffffff');grad.addColorStop(1,blue?'#2477ff':'#bcd6ff')}
-  else if(blue){grad.addColorStop(0,'#bfe3ff');grad.addColorStop(0.4,'#2f7bff');grad.addColorStop(1,'#0b3f9e')}
-  else{grad.addColorStop(0,'#ffffff');grad.addColorStop(0.45,'#eef4ff');grad.addColorStop(1,'#9db9e8')}
+  else if(holding){grad.addColorStop(0,'#ffffff');grad.addColorStop(0.45,blue?'#ff8a7a':'#ffffff');grad.addColorStop(1,blue?'#d92b20':'#ffc9c2')}
+  else if(blue){grad.addColorStop(0,'#ffd3cc');grad.addColorStop(0.4,'#e5342b');grad.addColorStop(1,'#8f1410')}
+  else{grad.addColorStop(0,'#ffffff');grad.addColorStop(0.45,'#fff1ef');grad.addColorStop(1,'#e89a92')}
   ctx2d.fillStyle=grad;
-  ctx2d.shadowColor=holding?LANE_COLORS[n.lane]:(blue?'#2f7bff':'#ffffff');
+  ctx2d.shadowColor=holding?LANE_COLORS[n.lane]:(blue?'#e5342b':'#ffffff');
   ctx2d.shadowBlur=holding?30:14;
   ctx2d.fill();
   ctx2d.shadowBlur=0;
   // 몸통 테두리를 밝게 둘러 시작~끝 범위를 또렷하게 한다.
   if(!missed){
-    ctx2d.strokeStyle=holding?'rgba(255,255,255,0.98)':blue?'rgba(219,234,254,0.95)':'rgba(49,82,127,0.9)';
+    ctx2d.strokeStyle=holding?'rgba(255,255,255,0.98)':blue?'rgba(255,225,220,0.95)':'rgba(122,26,20,0.9)';
     ctx2d.lineWidth=holding?3.5:2.5;ctx2d.stroke();
     // 광택 줄무늬가 몸통을 따라 흘러 살아 있게 보인다.
     ctx2d.save();ctx2d.clip();
@@ -3666,29 +3666,35 @@ function drawLongNote(geo,n,headP,tailP,pos){
     ctx2d.restore();
   }
   // 몸통 중앙선: 시작에서 끝까지 이어지는 방향을 보여준다.
-  ctx2d.strokeStyle=missed?'rgba(148,163,184,0.35)':holding?'rgba(255,255,255,0.95)':blue?'rgba(191,227,255,0.72)':'rgba(47,123,255,0.55)';
+  ctx2d.strokeStyle=missed?'rgba(148,163,184,0.35)':holding?'rgba(255,255,255,0.95)':blue?'rgba(255,211,204,0.72)':'rgba(229,52,43,0.55)';
   ctx2d.lineWidth=holding?4:2.5;ctx2d.setLineDash(missed?[6,7]:[]);
   ctx2d.beginPath();ctx2d.moveTo(xTail,yTail);ctx2d.lineTo(xHead,yHead);ctx2d.stroke();ctx2d.setLineDash([]);
   // 꼬리 캡: 검은 테두리 + END 점. 탭 노트와 혼동되지 않게 한다.
   ctx2d.globalAlpha=alpha;
-  const hTail=clamp(34*Math.pow(clamp(pTail,0,1),2.05),5,34);
-  const tailW=lanePixelW(geo,n.lane,pTail)*0.9;
-  ctx2d.fillStyle=missed?'#565b73':blue?'#0b3f9e':'#17345f';
+  const endPulse=holding&&pTail>0.72?1+0.22*Math.sin(performance.now()*0.02):1;
+  const hTail=clamp(46*Math.pow(clamp(pTail,0,1),2.05),7,46)*endPulse;
+  const tailW=lanePixelW(geo,n.lane,pTail)*1.02*endPulse;
+  ctx2d.fillStyle=missed?'#565b73':blue?'#8f1410':'#5f100c';
   rectPath(xTail-tailW/2,yTail-hTail/2,tailW,hTail);ctx2d.fill();
   ctx2d.strokeStyle=missed?'#9aa0b5':'#ffffff';ctx2d.lineWidth=2.5;ctx2d.stroke();
-  if(tailW>44&&hTail>12){
-    ctx2d.fillStyle='#ffffff';ctx2d.font='1000 '+clamp(hTail*0.44,8,15)+'px system-ui,sans-serif';
+  if(tailW>30&&hTail>10){
+    ctx2d.fillStyle='#ffffff';ctx2d.font='1000 '+clamp(hTail*0.5,9,20)+'px system-ui,sans-serif';
     ctx2d.textAlign='center';ctx2d.textBaseline='middle';ctx2d.fillText('■ END',xTail,yTail+1);ctx2d.textBaseline='alphabetic';
+  }
+  // 끝 접근 표시: 꼬리가 판정선에 가까워지면 남은 구간을 밝게 채운다.
+  if(holding&&pTail>0.55){
+    ctx2d.fillStyle='rgba(255,255,255,'+(0.25+0.45*(pTail-0.55)/0.45)+')';
+    rectPath(xTail-tailW/2,yTail-hTail*0.9,tailW,4);ctx2d.fill();
   }
   // 머리 캡: 풀폭 밝은 시작점. 홀딩 중에는 판정선에 고정되어 빛난다.
   if(!holding)drawTapNote(geo,n,headP);
   else{
     const headW=lanePixelW(geo,n.lane,1)*0.92,headH=clamp(viewH*0.045,20,38);
     const hg=ctx2d.createLinearGradient(0,yHead-headH/2,0,yHead+headH/2);
-    hg.addColorStop(0,'#ffffff');hg.addColorStop(1,blue?'#2f7bff':'#c9d8f2');
-    ctx2d.fillStyle=hg;ctx2d.shadowColor=blue?'#2f7bff':'#ffffff';ctx2d.shadowBlur=24;
+    hg.addColorStop(0,'#ffffff');hg.addColorStop(1,blue?'#e5342b':'#f3c1ba');
+    ctx2d.fillStyle=hg;ctx2d.shadowColor=blue?'#e5342b':'#ffffff';ctx2d.shadowBlur=24;
     rectPath(xHead-headW/2,yHead-headH/2,headW,headH);ctx2d.fill();ctx2d.shadowBlur=0;
-    ctx2d.strokeStyle=blue?'#dbeafe':'#31527f';ctx2d.lineWidth=3;ctx2d.stroke();
+    ctx2d.strokeStyle=blue?'#ffe1dc':'#7a1a14';ctx2d.lineWidth=3;ctx2d.stroke();
   }
   ctx2d.globalAlpha=1;
   // 꾹 표시
