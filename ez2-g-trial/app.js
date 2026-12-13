@@ -306,7 +306,7 @@ function addSong(s) {
 function populate(index = 0) {
   $("tracks").replaceChildren(
     ...songs.map(
-      (s, i) => new Option(String(i + 1).padStart(2, "0") + "　" + s.title, i),
+      (s, i) => new Option(String(i + 1).padStart(2, "0") + "　" + s.title + (s.pending ? " · 미출시 트랙" : ""), i),
     ),
   );
   $("tracks").value = String(index);
@@ -315,7 +315,7 @@ function refresh() {
   const s = selected();
   document.querySelector(".beat-settings").scrollTop = 0;
   if (!s.pending && !s.charts[mode]) mode = "normal";
-  $("arrange").textContent = takeLabel(s) + (s.practice ? " · 연습판 · 기기 기록만 저장" : "");
+  $("arrange").textContent = String(Number($("tracks").value)+1).padStart(2,"0")+" · "+(s.id.startsWith("growing-idol") ? "타이틀곡 · " : s.id.startsWith("growing-band") ? "보너스 트랙 · " : "") + takeLabel(s) + (s.practice ? " · 연습판 · 기기 기록만 저장" : "");
   togglePanel("words", "lines", false);
   togglePanel("soundOptions", "soundPanel", false);
   $("words").hidden = !(s.lyrics?.length || s.lyricDraft?.length);
@@ -326,20 +326,20 @@ function refresh() {
   pedalMode.hidden = !bassPedalSongs.has(s.baseId || s.id);
   pedalMode.textContent = s.pedal ? "페달 채보 · 오른쪽 Shift" : "기본 채보 · 페달 끔";
   pedalMode.setAttribute("aria-pressed", !!s.pedal);
-  $("info").textContent = s.pending ? "음원·채보 준비 중" : s.bpm + " BPM · " + Math.round(s.seconds) + "초";
+  $("info").textContent = s.pending ? "미출시 트랙 · 음원 준비 중" : s.bpm + " BPM · " + Math.round(s.seconds) + "초";
   $("start").disabled = $("listen").disabled = Boolean(s.pending);
-  $("start").textContent = s.pending ? "준비 중" : "연주 시작 ▶";
+  $("start").textContent = s.pending ? "미출시 트랙" : "연주 시작 ▶";
   for (const d of Object.keys(levelNames)) {
     const count = document.createElement("small");
     $(d).hidden = !s.practice && !["easy","normal"].includes(d);
     if ($(d).hidden) continue;
-    count.textContent = s.pending ? "준비 중" : "노트 " + s.charts[d].length + "개";
+    count.textContent = s.pending ? "미출시 트랙" : "노트 " + s.charts[d].length + "개";
     $(d).disabled = Boolean(s.pending);
     $(d).replaceChildren(levelNames[d], count);
     $(d).setAttribute("aria-pressed", d === mode);
   }
   const high = s.pending ? 0 : best(s, mode);
-  $("record").textContent = s.pending ? "보컬 준비 중" :
+  $("record").textContent = s.pending ? "미출시 트랙" :
     high ? "개인 최고　" + high.toLocaleString() + " 점" : "개인 기록 없음";
 }
 $("pedalMode").onclick = () => { usePedal = !usePedal; save("pedal-mode", usePedal?"1":"0"); refresh(); };
@@ -408,7 +408,7 @@ $("words").onclick = () => {
   }
 };
 function takeLabel(s) {
-  if (s.pending) return s.lyricDraft?.length ? "새 가사 공개 · 보컬 준비 중" : "정식 보컬 준비 중";
+  if (s.pending) return "미출시 트랙";
   if (s.sunoVocal) return "Suno 보컬 · " + (s.edition || "B 버전");
   return s.audio && !s.testTake
     ? "불러온 음원"
