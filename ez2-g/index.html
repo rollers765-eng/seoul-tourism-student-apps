@@ -39,7 +39,7 @@
         <button class="beat-hot" id="choose"><span>START</span> 곡 선택　▶</button>
         <div class="beat-row">
           <button id="learn">DJ 연습</button
-          ><button id="history">내 기록</button><button id="openRank" hidden disabled>TOP 20</button>
+          ><button id="history">내 기록</button><button id="openRank">공유 순위 TOP 20</button>
         </div>
       </div>
       <footer>
@@ -68,12 +68,13 @@
     <section id="rankings" hidden>
       <div class="beat-modal beat-panel">
         <div class="beat-row"><h2 class="beat-mascot-label"><img class="beat-mascot" src="campus.svg" alt="" width="600" height="540">TOP 20</h2><button id="rankClose">돌아가기</button></div>
-        <p>별명별 최고 점수순 · 같은 곡과 모드, 난이도의 등록 횟수를 함께 표시해요.</p>
-        <div class="filters">
-          <label>곡 · 모드<select id="rankSong"></select></label>
-          <label>난이도 <select id="rankDifficulty"><option value="easy">쉬움</option><option value="normal">보통</option></select></label>
-          <button id="rankAll" aria-pressed="false">전체 보기</button>
-        </div>
+        <p>종합 점수는 곡마다 최고 점수를 한 번씩 더해요. 완주한 경기는 곡별로 모두 누적돼요.</p>
+        <div class="filters"><label>순위 보기 <select id="rankSong"><option value="">종합</option></select></label></div>
+        <form id="boardNameForm" class="beat-row">
+          <label>내 별명 <input id="boardNickname" type="text" autocomplete="off" maxlength="16" required></label>
+          <button type="submit">별명 변경</button>
+        </form>
+        <p id="boardNameStatus" role="status"></p>
         <p id="rankStatus" role="status"></p>
         <button id="rankRetry" hidden>다시 시도</button>
         <div id="rankList"></div>
@@ -285,11 +286,13 @@
         <div id="grades"></div>
         <small id="holdBonus"></small>
         <p id="best"></p>
+        <p id="sharedSaveStatus" role="status" hidden></p>
+        <button id="sharedRetry" hidden type="button">공유 기록 다시 저장</button>
         <form id="rankForm" hidden>
-          <label for="rankNickname">순위표에 남길 별명</label>
+          <label for="rankNickname">공유 순위 별명</label>
           <div class="beat-row">
             <input id="rankNickname" type="text" autocomplete="off" maxlength="16" minlength="2" required placeholder="별명 2~16자">
-            <button id="rankSave" class="beat-hot" type="submit">기록 등록</button>
+            <button id="rankSave" class="beat-hot" type="submit">별명 변경</button>
           </div>
           <small>실명·학번 대신 별명을 써 주세요.</small>
           <p id="rankSaveStatus" role="status"></p>
@@ -431,6 +434,8 @@
     <script src="coverflow.js?v=2"></script>
     <script src="dj-audio.js?v=2"></script>
     <script src="app.js?v=g12-live1"></script>
+    <script src="shared-rank.js?v=1"></script>
+    <script src="rank-ui.js?v=1"></script>
     <script src="studio.js"></script>
     <script src="deck.js?v=1"></script>
   </body>
