@@ -181,6 +181,9 @@ body{min-height:100vh;background-repeat:no-repeat}
 #arcade-spotlight :is([data-new="11"],[data-muse-spotlight]) .arcspot-poster{background:#101225}
 #arcade-spotlight :is([data-new="11"],[data-muse-spotlight]) .arcspot-poster img{object-fit:contain;object-position:center;background:#101225}
 #arcade-spotlight :is([data-new="11"],[data-muse-spotlight]) .arcspot-poster::after{background:linear-gradient(180deg,transparent 66%,#090a11ee 99%)}
+#arcade-spotlight .arcspot-foot{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px}
+#arcade-spotlight .arcspot-trial{margin-inline-start:auto;color:#d7daea;border:1px solid #a9b1ca56;padding:6px 9px;border-radius:8px;font:650 11px/1.25 system-ui,sans-serif;text-decoration:none;white-space:nowrap}
+#arcade-spotlight .arcspot-trial:hover{color:#fff;border-color:#d7daea}
 </style><link rel="stylesheet" href="./arcade-touch.css?v=1">
 <script defer src="./arcade-touch.js?v=1" data-drag='#popBoard, #canvas, #drop'></script>
 <link rel="stylesheet" href="./popularity.css?v=1">
@@ -197,7 +200,7 @@ body{min-height:100vh;background-repeat:no-repeat}
     <div data-top="3"><div class="arcspot-tile arcspot-wait"><b class="arcspot-rank">3</b><span>집계 확인 중</span></div></div>
     <div data-new="11"><a class="arcspot-tile" href="../beat/"><span class="arcspot-poster"><img src="./art/beat-muse-portrait-v1.webp" alt="" decoding="async"></span><b class="arcspot-rank" aria-hidden="true">NEW</b><strong class="arcspot-name">서광비트 Muse에디션</strong><small>가장 최근 출시작</small></a></div>
   </div>
-  <p class="arcspot-status">최근 7일 · 오락실에서 게임을 실행한 횟수</p>
+  <div class="arcspot-foot"><p class="arcspot-status">최근 7일 · 오락실에서 게임을 실행한 횟수</p><a class="arcspot-trial" href="../ez2-g-trial/" aria-label="12번 ez2서광비트 G에디션 시험운영 접속하기">시험운영 접속하기 →</a></div>
 </section>
 <div class="section" id="arcade-all-games"><h2>1번 오락기</h2><span class="lcd">CARTRIDGE 01</span></div>
 <article class="feature renewal-feature" id="featured-block-tower-2">
