@@ -721,6 +721,19 @@ function feedback(grade, n) {
     );
   if (grade !== "MISS" && n.duration && toggles.sfx) ping(ctx.currentTime,660,.023);
 }
+let wheelZone=null;
+function makeWheelZone(s){
+  if(!s.practice||!s.sunoVocal)return null;
+  const grid=s.beatMarkers||[], index=Math.floor(grid.length*.47);
+  if(!grid[index]||!grid[index+8])return null;
+  return {start:grid[index][0],end:grid[index+8][0],count:0,last:-Infinity};
+}
+function wheelTick(t){
+  const z=wheelZone;
+  if(!z||t<z.start||t>=z.end)return false;
+  if(z.count<4&&t-z.last>=.15){z.last=t;z.count++;run.awardSpin(t);}
+  return true;
+}
 async function start(s, resuming = false) {
   if (s.pending) return;
   show("stage");
@@ -747,7 +760,11 @@ async function start(s, resuming = false) {
   if (resuming) $("board").dataset.comboTier = comboLook(run.stats().combo).tier;
   if (!resuming) {
     djCues.reset();
-    run = Beat.create(s.charts[difficulty()], feedback, s.practice ? 30/s.bpm : Infinity);
+    wheelZone=makeWheelZone(s);
+    const chart=s.charts[difficulty()];
+    const playable=wheelZone?chart.filter(n=>n.lane!==0||n.time<wheelZone.start-.135||n.time>=wheelZone.end+.135):chart;
+    run = Beat.create(playable,feedback,s.practice ? 30/s.bpm : Infinity);
+    run.wheelZone=wheelZone;
     rankingRunId = crypto.randomUUID?.() || null;
     frozen = 0;
     lastGrade = -5;
@@ -839,7 +856,7 @@ function results() {
     $("points").animate([{opacity:0,scale:".8"},{opacity:1,scale:"1.075",offset:.58},{scale:"1"}], {duration:640,easing:"ease-out"});
     $("result-sparks").animate([{opacity:0,scale:".66"},{opacity:.75,offset:.3},{opacity:0,scale:"1.15"}], {duration:1060,easing:"ease-out"});
   }
-  $("holdBonus").textContent = "롱노트 보너스 +" + bonus + "점 포함";
+  $("holdBonus").textContent = "롱노트·스핀 보너스 +" + bonus + "점 포함";
   $("grades").replaceChildren(
     ...Object.entries({
       ...counts,
@@ -957,6 +974,8 @@ function frame() {
         : "";
   if (run.notes.some((n) => n.state === "held"))
     $("hint").textContent = "꾹!　끝까지 누르세요";
+  if(wheelZone&&t>=wheelZone.start&&t<wheelZone.end)
+    $("hint").textContent="스핀~~~ "+wheelZone.count+"/4 · 판을 문지르거나 Space 연타";
   $("judge").style.opacity = Math.max(
     0,
     Math.min(1, (lastGrade + 0.42 - t) * 7),
@@ -976,6 +995,7 @@ function input(id, l) {
     const t = clock();
     if (l === 6) pedalKick();
     else if (l) keyTick(l);
+    if (l===0&&wheelTick(t))return;
     if (l !== 6 || song.pedal) run.press(l, t);
   }
 }
@@ -1016,7 +1036,7 @@ board.onpointermove = (e) => {
     Beat.stroke(p, e.clientX, e.clientY, clock())
   ) {
     p.moved = true;
-    run.press(0, clock());
+    const t=clock();if(!wheelTick(t))run.press(0,t);
     spinWheel(reverse?-55:55);
     scratchWheel(reverse,true);
   }
@@ -1035,7 +1055,7 @@ board.onpointerup =
         !p.moved &&
         clock() - p.started <= 0.19
       ) {
-        run.press(0, clock());
+        const t=clock();if(!wheelZone||t<wheelZone.start||t>=wheelZone.end)run.press(0,t);
       }
       if (pointers.delete(e.pointerId)) lift(e.pointerId);
     };
@@ -1075,7 +1095,10 @@ addEventListener("keydown", (e) => {
     }
   } else if (page === "stage" && active && (l >= 0 || e.code === "Escape")) {
     e.preventDefault();
-    if (e.repeat) return;
+    if (e.repeat) {
+      if(l===0){const count=wheelZone?.count;if(wheelTick(clock())&&wheelZone.count!==count){spinWheel(65);scratchWheel();}}
+      return;
+    }
     if (l < 0) pauseGame();
     else input(e.code, l);
   } else if (page === "calibration" && l === 0) {

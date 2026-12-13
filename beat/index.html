@@ -2474,6 +2474,8 @@ function addSpin(rotations){
   const delta=zone.progress-before;
   if(delta>0){
     game.earned+=delta*SPIN_BONUS;
+    const steps=Math.floor(zone.progress*4+1e-7), gained=steps-(zone.comboSteps||0);
+    if(gained>0){zone.comboSteps=steps;game.combo+=gained;game.maxCombo=Math.max(game.maxCombo,game.combo);}
     game.gauge=clamp(game.gauge+delta*10,0,100);
     game.vinylVel+=rotations*22;
     if(zone.progress>=1){
@@ -2506,12 +2508,12 @@ function updateSpin(jp,dt){
     $('beat-pad-turn').classList.remove('beat-spin-hot');
     return;
   }
-  if(zone&&game.held[5]&&dt>0){addSpin(dt*0.60);game.scratchAt=(game.scratchAt||0)+dt;if(game.scratchAt>0.16){game.scratchAt=0;AudioEngine.sfx('scratch')}}
+  if(zone&&game.keyHeld[5]&&dt>0){addSpin(dt*0.60);game.scratchAt=(game.scratchAt||0)+dt;if(game.scratchAt>0.16){game.scratchAt=0;AudioEngine.sfx('scratch')}}
   meter.classList.add('beat-on');
   $('beat-pad-turn').classList.toggle('beat-spin-hot',!!zone&&!zone.done);
   const pct=Math.round(shown.progress*100);
   $('beat-spin-fill').style.width=pct+'%';
-  $('beat-spin-pct').textContent=shown.done?'SPIN 완료':'SPIN '+pct+'%';
+  $('beat-spin-pct').textContent=shown.done?'삐끼삐끼 완료':'삐끼삐끼 '+Math.floor(shown.progress*4+1e-7)+'/4';
 }
 // Mirror only the chart's interior half-beats. Score ticks retain their own cursor.
 function sustainCombo(n,jp,down){
@@ -3737,6 +3739,10 @@ function drawSpinZones(geo,pos,approach){
       const cx=laneCenterX(geo,5,p),w=lanePixelW(geo,5,p)*0.94;
       ctx2d.beginPath();ctx2d.moveTo(cx-w/2,y);ctx2d.lineTo(cx+w/2,y-10);ctx2d.stroke();
     }
+    if(active&&yHead-yTail>35){
+      ctx2d.fillStyle='#fff5c5';ctx2d.font='900 '+clamp(wHead*.25,10,17)+'px system-ui,sans-serif';
+      ctx2d.textAlign='center';ctx2d.fillText('삐끼삐끼',xHead,Math.max(yTail+18,Math.min(yHead-17,judgeY-24)),wHead*.92);
+    }
     // 진행도만큼 밝게 채운다(판정선 쪽부터)
     if(z.progress>0){
       const fillTop=yHead-(yHead-yTail)*z.progress;
@@ -3769,11 +3775,11 @@ function drawSpinZones(geo,pos,approach){
       ctx2d.fillStyle='#ffe9b8';
       rectPath(xHead-wHead/2,yHead-h/2,wHead,h);ctx2d.fill();
       ctx2d.strokeStyle='#7c2d12';ctx2d.lineWidth=3;ctx2d.stroke();
-      if(wHead>58){
+      if(wHead>26){
         ctx2d.fillStyle='rgba(90,50,0,0.98)';
         ctx2d.font='1000 '+clamp(h*0.5,10,21)+'px system-ui,sans-serif';
         ctx2d.textAlign='center';ctx2d.textBaseline='middle';
-        ctx2d.fillText('▶ ↻ SPIN ↺',xHead,yHead+1);
+        ctx2d.fillText('삐끼삐끼',xHead,yHead+1,Math.max(24,wHead-5));
         ctx2d.textBaseline='alphabetic';
       }
     }
