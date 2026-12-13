@@ -5,7 +5,8 @@ const PitAudio={
  bus(a){if(!this.master){this.master=a.createGain();const limiter=a.createDynamicsCompressor();limiter.threshold.value=-12;limiter.knee.value=4;limiter.ratio.value=12;this.master.connect(limiter).connect(a.destination);this.limiter=limiter;}return this.master;},
  duck(seconds){this.duckUntil=Math.max(this.duckUntil,performance.now()+seconds*1000);},speechActive(){return performance.now()<(this.speechUntil||0);},speech(seconds){this.speechUntil=performance.now()+seconds*1000;this.duck(seconds);},clearSpeech(){this.speechUntil=0;},
  stop(){clearInterval(this.timer);this.timer=null;this.mode='off';for(const node of this.active){try{node.stop();}catch{}}this.active.clear();this.sliding=false;if(this.squealGain){this.squealGain.gain.cancelScheduledValues(0);this.squealGain.gain.value=0;}},
- play(mode,track){this.stop();if(AudioFX.muted||document.hidden||!AudioFX.ctx)return;this.mode=mode;this.beat=0;const race=mode==='race';
+ // RaceBgm owns race music; this sequencer stays on garage and countdown cues.
+ play(mode,track){this.stop();if(mode==='race'||AudioFX.muted||document.hidden||!AudioFX.ctx)return;this.mode=mode;this.beat=0;const race=mode==='race';
   const mixTheme=!race?'pit':track?.weather==='눈'||track?.night||track?.id==='pass'?'carol':track?.id==='hill'?'hill':'yard';
   const step=30000/({pit:76,yard:112,hill:124,carol:118}[mixTheme]);
   // Four original electric-piano voicings. A bar has eight eighth notes.
