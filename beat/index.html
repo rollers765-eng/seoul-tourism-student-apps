@@ -1657,15 +1657,22 @@ const AudioEngine={
       g.gain.setValueAtTime(0.16,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.18);
       o.connect(g);g.connect(this.sfxBus);o.start(t);o.stop(t+0.2);
     }else if(name==='scratch'){
+      // LP판 돌릴 때 나는 삐끼 소리: 짧은 고음 스윕 + 바늘 노이즈.
       const src=this.ctx.createBufferSource();src.buffer=this.noiseBuf;src.loop=true;
-      const f=this.ctx.createBiquadFilter();f.type='bandpass';f.Q.value=2.2;
-      f.frequency.setValueAtTime(500,t);
-      f.frequency.exponentialRampToValueAtTime(2600,t+0.07);
-      f.frequency.exponentialRampToValueAtTime(700,t+0.15);
+      const f=this.ctx.createBiquadFilter();f.type='bandpass';f.Q.value=6;
+      f.frequency.setValueAtTime(2400,t);
+      f.frequency.exponentialRampToValueAtTime(4200,t+0.05);
+      f.frequency.exponentialRampToValueAtTime(2600,t+0.11);
       const g=this.ctx.createGain();
-      g.gain.setValueAtTime(0.20,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.16);
+      g.gain.setValueAtTime(0.22,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.12);
       src.connect(f);f.connect(g);g.connect(this.sfxBus);
-      src.start(t,Math.random());src.stop(t+0.18);
+      src.start(t,Math.random());src.stop(t+0.13);
+      const o=this.ctx.createOscillator(),g2=this.ctx.createGain();
+      o.type='sine';o.frequency.setValueAtTime(3100,t);
+      o.frequency.exponentialRampToValueAtTime(4600,t+0.045);
+      o.frequency.exponentialRampToValueAtTime(2900,t+0.1);
+      g2.gain.setValueAtTime(0.05,t);g2.gain.exponentialRampToValueAtTime(0.001,t+0.11);
+      o.connect(g2);g2.connect(this.sfxBus);o.start(t);o.stop(t+0.12);
     }else if(name==='ui'){
       const o=this.ctx.createOscillator(),g=this.ctx.createGain();
       o.type='triangle';o.frequency.value=880;
@@ -2314,6 +2321,7 @@ function applyMiss(note){
 function pressLane(lane,eventTs){
   if(!game.active||game.paused||game.finished)return;
   game.laneFlash[lane]=1;
+  if(lane===5)AudioEngine.sfx('scratch');
   const jp=judgePos(eventTs);
   let best=null,bestDiff=1e9;
   for(const n of game.notes){
@@ -2373,7 +2381,7 @@ function updateSpin(jp,dt){
     $('beat-pad-turn').classList.remove('beat-spin-hot');
     return;
   }
-  if(zone&&game.held[5]&&dt>0)addSpin(dt*0.60);
+  if(zone&&game.held[5]&&dt>0){addSpin(dt*0.60);game.scratchAt=(game.scratchAt||0)+dt;if(game.scratchAt>0.16){game.scratchAt=0;AudioEngine.sfx('scratch')}}
   meter.classList.add('beat-on');
   $('beat-pad-turn').classList.toggle('beat-spin-hot',!!zone&&!zone.done);
   const pct=Math.round(shown.progress*100);
