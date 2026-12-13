@@ -112,7 +112,7 @@
     .sths-bgm-credit{margin:14px 0 0;font-size:11.5px;line-height:1.7;color:#97826f}
     .sths-bgm-credit a{color:#80501f;text-decoration:underline;text-underline-offset:2px}
     .sths-insta-button:focus-visible,.sths-share-button:focus-visible,.sths-bgm-button:focus-visible,.sths-chip:focus-visible,
-    .sths-card-link:focus-visible,.sths-card-action:focus-visible,.sths-qr summary:focus-visible,
+    .ott-card-hit:focus-visible,.ott-extra:focus-visible,.ott-arrow:focus-visible,.sths-qr summary:focus-visible,
     .sths-search input:focus-visible{outline:3px solid var(--sths-focus);outline-offset:3px}
     .sths-wrap{width:min(1180px,100%);margin:0 auto;padding:22px 18px 64px}
     .sths-hero{
@@ -171,67 +171,163 @@
       background:#fff;color:var(--sths-brown);font-size:13px;font-weight:900;text-decoration:none;
     }
     .sths-chip:hover{background:var(--sths-cream);border-color:#d9bd8d}
-    .sths-section{scroll-margin-top:76px;padding-top:26px}
-    .sths-section-head{
-      display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin:0 2px 14px;
+    /* ===== 하단 OTT 레일 (넷플릭스·디즈니+ 스타일) ===== */
+    #apps.ott{
+      position:relative;isolation:isolate;margin-top:24px;padding:16px 0 8px;
+      border:1px solid rgba(244,178,60,.34);border-radius:34px;
+      background:
+        radial-gradient(70% 34% at 50% -6%,rgba(244,178,60,.24),transparent 72%),
+        radial-gradient(46% 42% at 104% 108%,rgba(196,104,64,.20),transparent 72%),
+        linear-gradient(180deg,#2d1f16 0%,#211711 48%,#261b14 100%);
+      box-shadow:0 28px 60px rgba(46,36,31,.20),inset 0 1px 0 rgba(255,255,255,.08);
+      color:var(--sths-cream);scroll-margin-top:70px;
     }
-    .sths-section-kicker{margin:0 0 5px;color:#a36a32;font-size:12px;font-weight:950;letter-spacing:.08em;text-transform:uppercase}
-    .sths-section h2{margin:0;color:var(--sths-brown);font-size:clamp(23px,3.4vw,32px);line-height:1.15;letter-spacing:-.05em}
-    .sths-section-desc{margin:7px 0 0;color:var(--sths-muted);font-size:14px;line-height:1.6;word-break:keep-all}
-    .sths-section-count{
-      flex:0 0 auto;padding:7px 10px;border-radius:999px;background:#fff;
-      border:1px solid var(--sths-line);color:#80501f;font-size:12px;font-weight:900;
+    #apps.ott::before{
+      content:"";position:absolute;inset:0;z-index:0;border-radius:inherit;pointer-events:none;opacity:.55;
+      background-image:radial-gradient(rgba(255,255,255,.055) 1px,transparent 1.2px);
+      background-size:24px 24px;
     }
-    .sths-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-    .sths-card{
-      position:relative;overflow:hidden;display:flex;flex-direction:column;min-width:0;
-      border:1px solid var(--sths-line);border-radius:22px;background:var(--sths-paper);
-      box-shadow:var(--sths-card-shadow);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;
+    #apps.ott > *{position:relative;z-index:1}
+    .ott-marquee{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 20px 0}
+    .ott-brand{
+      margin:0;display:inline-flex;align-items:center;gap:7px;
+      color:var(--sths-amber);font-size:11.5px;font-weight:1000;letter-spacing:.16em;
     }
-    .sths-card:hover{transform:translateY(-3px);border-color:#d9bd8d;box-shadow:0 16px 34px rgba(91,56,37,.13)}
-    .sths-card-media{
-      position:relative;height:92px;overflow:hidden;flex:0 0 auto;
-      display:grid;place-items:center;background:linear-gradient(135deg,#fff4c9,#ffca55);
+    .ott-brand span{font-size:10px;color:var(--sths-gold)}
+    .ott-marquee-hint{margin:0;color:rgba(255,248,232,.55);font-size:11.5px;font-weight:700}
+    .ott-row{padding-top:20px;scroll-margin-top:84px}
+    .ott-row-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;padding:0 20px 10px}
+    .ott-row-kicker{margin:0 0 4px;color:rgba(244,178,60,.85);font-size:10.5px;font-weight:1000;letter-spacing:.14em;text-transform:uppercase}
+    .ott-row h2,.ott-feature h2{margin:0;color:var(--sths-cream);font-size:clamp(19px,2.6vw,25px);line-height:1.2;letter-spacing:-.05em;word-break:keep-all}
+    .ott-row-desc{margin:5px 0 0;max-width:54ch;color:rgba(255,248,232,.64);font-size:12.5px;line-height:1.5;word-break:keep-all}
+    .ott-row-side{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+    .ott-count{
+      padding:5px 9px;border-radius:999px;border:1px solid rgba(244,178,60,.32);
+      background:rgba(244,178,60,.10);color:#ffd98d;font-size:11px;font-weight:900;white-space:nowrap;
     }
-    .sths-card-media img{width:100%;height:100%;display:block;object-fit:cover}
-    .sths-card-media--icon{font-size:42px}
-    .sths-card-media--green{background:linear-gradient(135deg,#dcefe2,#a9d8ba)}
-    .sths-card-media--blue{background:linear-gradient(135deg,#dcecf7,#a9cde8)}
-    .sths-card-media--rose{background:linear-gradient(135deg,#ffe1df,#ffc2b8)}
-    .sths-card-media--violet{background:linear-gradient(135deg,#eadcf7,#cdb2e8)}
-    .sths-badge{
-      position:absolute;top:10px;left:10px;z-index:2;padding:5px 8px;border-radius:999px;
-      background:var(--sths-brown);color:#fff;font-size:10px;font-weight:950;letter-spacing:.06em;
-      box-shadow:0 6px 16px rgba(46,36,31,.18);
+    .ott-rail-wrap{position:relative}
+    .ott-rail{
+      display:flex;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;
+      scroll-snap-type:x mandatory;scroll-padding-inline:20px;
+      padding:4px 20px 14px;scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;
     }
-    .sths-badge--hot{background:#c2410c}
-    .sths-badge--new{background:var(--sths-green)}
-    .sths-badge--live{background:var(--sths-red)}
-    .sths-card-body{display:flex;flex:1;flex-direction:column;padding:14px}
-    .sths-card-category{margin:0 0 5px;color:#a36a32;font-size:11px;font-weight:950;letter-spacing:.04em}
-    .sths-card h3{
-      margin:0;color:var(--sths-brown);font-size:17px;line-height:1.32;letter-spacing:-.045em;
+    .ott-rail::-webkit-scrollbar{display:none}
+    .ott-card{
+      position:relative;flex:1 0 min(68vw,292px);min-width:0;max-width:520px;scroll-snap-align:start;
+      display:flex;flex-direction:column;overflow:hidden;border-radius:20px;
+      border:1px solid rgba(244,178,60,.16);
+      background:linear-gradient(180deg,rgba(255,248,232,.07),rgba(255,248,232,.03));
+      transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+    }
+    .ott-card:hover,.ott-card:focus-within{
+      transform:translateY(-4px);border-color:rgba(244,178,60,.55);box-shadow:0 18px 34px rgba(0,0,0,.34);
+    }
+    .ott-card-hit{display:flex;flex-direction:column;text-decoration:none;color:inherit}
+    .ott-poster{position:relative;display:block;aspect-ratio:16/10;overflow:hidden;background:#3a2a1f}
+    .ott-poster img{width:100%;height:100%;display:block;object-fit:cover;transition:transform .45s ease}
+    .ott-card:hover .ott-poster img,.ott-card:focus-within .ott-poster img{transform:scale(1.06)}
+    .ott-poster::after{
+      content:"";position:absolute;inset:0;pointer-events:none;
+      background:linear-gradient(180deg,rgba(20,12,8,.34) 0%,rgba(20,12,8,0) 40%,rgba(20,12,8,.30) 100%);
+    }
+    .ott-play{
+      position:absolute;left:50%;top:50%;z-index:2;width:46px;height:46px;margin:-23px 0 0 -23px;
+      display:grid;place-items:center;border-radius:50%;padding-left:3px;
+      border:1.5px solid rgba(255,255,255,.82);background:rgba(24,14,9,.42);
+      color:#fff;font-size:15px;line-height:1;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
+      box-shadow:0 8px 18px rgba(0,0,0,.28);transition:transform .2s ease,background .2s ease,color .2s ease;
+    }
+    .ott-card:hover .ott-play,.ott-card:focus-within .ott-play{
+      transform:scale(1.1);background:var(--sths-gold);border-color:var(--sths-gold);color:#3a2415;
+    }
+    .ott-rank{
+      position:absolute;left:9px;top:9px;z-index:3;width:26px;height:26px;display:grid;place-items:center;
+      border-radius:9px;background:linear-gradient(135deg,var(--sths-amber),var(--sths-gold));color:#3a2415;
+      font-size:13px;font-weight:1000;box-shadow:0 5px 12px rgba(0,0,0,.32);
+    }
+    .ott-flag{
+      position:absolute;right:9px;top:9px;z-index:3;padding:4px 8px;border-radius:999px;
+      font-size:10px;font-weight:1000;letter-spacing:.05em;color:#fff;white-space:nowrap;
+      background:rgba(30,18,12,.74);border:1px solid rgba(255,255,255,.22);
+      backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+    }
+    .ott-flag--hot{background:linear-gradient(135deg,#e4572e,#c2410c);border-color:rgba(255,255,255,.3)}
+    .ott-flag--new{background:linear-gradient(135deg,#5a9a74,#3f7a5b);border-color:rgba(255,255,255,.3)}
+    .ott-flag--live{background:linear-gradient(135deg,#e14b4b,#b42318);border-color:rgba(255,255,255,.3)}
+    .ott-meta{display:block;padding:11px 13px 14px}
+    .ott-cat{display:block;margin:0 0 4px;color:rgba(244,178,60,.9);font-size:10.5px;font-weight:950;letter-spacing:.04em}
+    .ott-card h3{
+      margin:0;color:#fff8e8;font-size:16px;line-height:1.3;letter-spacing:-.045em;
       display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
     }
-    .sths-card-desc{
-      margin:7px 0 12px;color:var(--sths-muted);font-size:13px;line-height:1.58;word-break:keep-all;
-      display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;
+    .ott-card-desc{
+      margin:5px 0 0;color:rgba(255,248,232,.68);font-size:12.5px;line-height:1.5;word-break:keep-all;
+      display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
     }
-    .sths-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:auto;padding-top:2px}
-    .sths-tags span{
-      padding:4px 7px;border-radius:999px;background:var(--sths-cream);
-      color:#80501f;font-size:10.5px;font-weight:850;line-height:1.25;
+    .ott-extra{
+      position:relative;z-index:3;align-self:flex-start;margin:0 13px 13px;
+      display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;
+      border:1px solid rgba(244,178,60,.45);background:rgba(244,178,60,.13);
+      color:#ffd98d;font-size:11px;font-weight:900;text-decoration:none;
     }
-    .sths-card-link,.sths-card-action{
-      min-height:42px;margin-top:12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;
-      padding:10px 12px;border-radius:13px;background:var(--sths-brown);color:#fff;
-      font-size:13px;font-weight:950;text-decoration:none;text-align:center;
+    .ott-extra:hover{background:rgba(244,178,60,.26);color:#fff3d4}
+    .ott-arrow{
+      display:none;place-items:center;width:30px;height:30px;padding:0 0 2px;cursor:pointer;
+      border:1px solid rgba(244,178,60,.55);border-radius:50%;background:rgba(244,178,60,.14);
+      color:#ffd98d;font-size:16px;line-height:1;font-family:inherit;
+      transition:background .18s ease,border-color .18s ease;
     }
-    .sths-card-link::after{content:"";position:absolute;inset:0;z-index:1}
-    .sths-card-actions{display:grid;grid-template-columns:1fr;gap:7px;margin-top:12px}
-    .sths-card-actions .sths-card-action{margin-top:0}
-    .sths-card-action--secondary{background:#fff;color:var(--sths-brown);border:1px solid #d9bd8d}
-    .sths-card[hidden],.sths-section[hidden]{display:none!important}
+    .ott-arrow:hover{background:rgba(244,178,60,.22);border-color:rgba(244,178,60,.75)}
+    .ott-arrow[hidden]{display:none!important}
+    .ott-rail--wide .ott-card{flex:1 0 min(78vw,420px);max-width:none}
+    .ott-rail--wide .ott-poster{aspect-ratio:16/9}
+    .ott-rail--solo .ott-card{flex:0 0 100%;max-width:none}
+    #apps.ott.is-searching .ott-feature{display:none}
+    #apps.ott.is-searching .ott-rail{
+      display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
+      overflow:visible;scroll-snap-type:none;padding-bottom:6px;
+    }
+    #apps.ott.is-searching .ott-card{flex:none;width:auto}
+    #apps.ott.is-searching .ott-arrow{display:none!important}
+    #apps.ott .sths-empty{
+      margin:8px 20px 22px;border-color:rgba(244,178,60,.35);background:rgba(255,248,232,.05);
+      color:rgba(255,248,232,.7);
+    }
+    #apps.ott .sths-empty strong{color:#fff8e8}
+    .ott-card[hidden],.ott-row[hidden]{display:none!important}
+    @media (min-width:900px){
+      .ott-arrow{display:grid}
+      .ott-rail--solo .ott-card-hit{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+      .ott-rail--solo .ott-poster{aspect-ratio:16/9;height:auto;min-height:0}
+      .ott-rail--solo .ott-meta{display:flex;flex-direction:column;justify-content:center;padding:24px 26px}
+      .ott-rail--solo .ott-cat{font-size:12px;margin-bottom:8px}
+      .ott-rail--solo .ott-card h3{font-size:27px;-webkit-line-clamp:3}
+      .ott-rail--solo .ott-card-desc{-webkit-line-clamp:3;font-size:14px;margin-top:9px;color:rgba(255,248,232,.75)}
+    }
+    @media (min-width:700px){
+      #apps.ott.is-searching .ott-rail{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+    }
+    @media (min-width:1024px){
+      #apps.ott.is-searching .ott-rail{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+    }
+    @media (max-width:560px){
+      #apps.ott{margin-top:16px;padding-top:12px;border-radius:26px}
+      .ott-marquee{padding:2px 14px 0}
+      .ott-marquee-hint{display:none}
+      .ott-brand{font-size:10.5px;letter-spacing:.12em}
+      .ott-row{padding-top:15px}
+      .ott-row-head{padding:0 14px 8px;gap:10px}
+      .ott-row h2,.ott-feature h2{font-size:16.5px}
+      .ott-row-desc{margin-top:4px;font-size:11.5px;line-height:1.45}
+      .ott-count{padding:4px 8px;font-size:10px}
+      .ott-rail{gap:10px;padding:3px 14px 12px;scroll-padding-inline:14px}
+      .ott-card{border-radius:17px}
+      .ott-meta{padding:9px 11px 12px}
+      .ott-card h3{font-size:14.5px}
+      .ott-card-desc{font-size:11.5px}
+      .ott-play{width:42px;height:42px;margin:-21px 0 0 -21px;font-size:14px}
+      .ott-extra{margin:0 11px 11px;font-size:10.5px}
+    }
     .sths-empty{
       display:none;margin-top:26px;padding:34px 20px;text-align:center;
       border:1px dashed #d9bd8d;border-radius:24px;background:rgba(255,253,248,.8);color:var(--sths-muted);
@@ -264,16 +360,6 @@
       box-shadow:0 16px 36px rgba(46,36,31,.24);opacity:0;pointer-events:none;transition:.22s ease;
     }
     .sths-toast.is-visible{opacity:1;transform:translate(-50%,0)}
-    @media (min-width:700px){
-      .sths-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-      .sths-card-media{height:104px}
-      .sths-card-body{padding:16px}
-      .sths-card h3{font-size:18px}
-    }
-    @media (min-width:1024px){
-      .sths-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
-      .sths-card-media{height:112px}
-    }
     @media (max-width:560px){
       .sths-topbar-inner{padding:9px 12px}
       .sths-brand-mini strong{font-size:14px}
@@ -286,6 +372,8 @@
       .sths-wrap{padding:12px 12px 48px}
     }
     @media (max-width:400px){
+      .ott-feature .ott-row-side{display:none}
+      .ott-feature h2{font-size:16px}
       .sths-brand-mini strong{display:none}
       .sths-hero{padding:14px 16px 12px;border-radius:20px}
       .sths-hero-main{gap:11px}
@@ -295,23 +383,14 @@
       .sths-slogan{font-size:13.5px}
       .sths-hero-characters{width:76px;height:56px}
       .sths-store-tools{margin-top:12px;padding:10px;border-radius:19px}
-      .sths-section{scroll-margin-top:72px;padding-top:22px}
-      .sths-section-head{align-items:flex-start}
-      .sths-section-count{display:none}
-      .sths-grid{gap:10px}
-      .sths-card{border-radius:19px}
-      .sths-card-media{height:78px}
-      .sths-card-media--icon{font-size:36px}
-      .sths-card-body{padding:12px}
-      .sths-card h3{font-size:15.5px}
-      .sths-card-desc{font-size:12.5px;-webkit-line-clamp:4}
-      .sths-tags{display:none}
-      .sths-card-link,.sths-card-action{min-height:40px;padding:9px 8px;font-size:12.5px}
+      .ott-card{flex-basis:min(74vw,292px)}
     }
     @media (prefers-reduced-motion:reduce){
       html{scroll-behavior:auto}
       *,*::before,*::after{transition:none!important;animation:none!important}
-      .sths-card:hover{transform:none}
+      .ott-card:hover,.ott-card:focus-within{transform:none}
+      .ott-card:hover .ott-poster img,.ott-card:focus-within .ott-poster img{transform:none}
+      .ott-card:hover .ott-play,.ott-card:focus-within .ott-play{transform:none}
     }
 
     /* ===== 정보바 + 배너 (muse-hub-banner) ===== */
@@ -482,11 +561,6 @@
       .sths-banner .sths-notice-line{margin-top:8px;padding-top:7px;font-size:11.5px;line-height:1.55}
       .sths-chips--pills{margin-top:9px;gap:7px}
       .sths-chips--pills .sths-chip{padding:7px 11px;font-size:12.5px}
-      .sths-section{padding-top:16px}
-      .sths-section-head{margin-bottom:10px}
-      .sths-section-kicker{margin-bottom:3px}
-      .sths-section h2{font-size:21px}
-      .sths-section-desc{margin-top:4px;font-size:13px;line-height:1.5}
     }
   </style>
 </head>
@@ -587,150 +661,245 @@
       <a class="sths-chip" href="#experience">✨ 전공체험·면접</a>
     </nav>
 
-    <div id="apps">
-      <section class="sths-section" id="classroom" aria-labelledby="classroom-title" data-section>
-        <div class="sths-section-head">
+    <section id="apps" class="ott" aria-label="웹앱 목록">
+      <div class="ott-marquee">
+        <p class="ott-brand"><span aria-hidden="true">▶</span> SEOUL TOURISM PLAY</p>
+        <p class="ott-marquee-hint">카드를 한 번 탭하면 바로 열려요</p>
+      </div>
+
+      <div class="ott-feature" data-feature>
+        <div class="ott-row-head">
           <div>
-            <p class="sths-section-kicker">Classroom</p>
+            <p class="ott-row-kicker">Top Picks</p>
+            <h2 id="feature-title">🔥 지금 서울관광고에서 인기</h2>
+          </div>
+          <div class="ott-row-side">
+            <span class="ott-count">3개 앱</span>
+            <button class="ott-arrow ott-arrow--prev" type="button" data-rail-prev aria-label="인기 앱 이전 카드 보기">‹</button>
+            <button class="ott-arrow ott-arrow--next" type="button" data-rail-next aria-label="인기 앱 다음 카드 보기">›</button>
+          </div>
+        </div>
+        <div class="ott-rail-wrap">
+          <div class="ott-rail ott-rail--wide" data-rail aria-labelledby="feature-title">
+            <article class="ott-card">
+              <a class="ott-card-hit" href="./business-finance/">
+                <div class="ott-poster">
+                  <img src="./assets/ott-classroom.jpg" alt="" width="1200" height="675" fetchpriority="high">
+                  <span class="ott-rank" aria-hidden="true">1</span>
+                  <span class="ott-flag">대표</span>
+                  <span class="ott-play" aria-hidden="true">▶</span>
+                </div>
+                <div class="ott-meta">
+                  <p class="ott-cat">경영·금융</p>
+                  <h3>경영·금융 교과교실</h3>
+                  <p class="ott-card-desc">회계원리 등 수업자료와 학습 앱을 한곳에</p>
+                </div>
+              </a>
+            </article>
+            <article class="ott-card">
+              <a class="ott-card-hit" href="./arcade/">
+                <div class="ott-poster">
+                  <img src="./arcade/art/arcade-hub.webp" alt="" width="720" height="440" loading="lazy">
+                  <span class="ott-rank" aria-hidden="true">2</span>
+                  <span class="ott-flag ott-flag--hot">HOT</span>
+                  <span class="ott-play" aria-hidden="true">▶</span>
+                </div>
+                <div class="ott-meta">
+                  <p class="ott-cat">학생 게임</p>
+                  <h3>서광 오락실</h3>
+                  <p class="ott-card-desc">블록·퍼즐·레이싱까지, 기록에 도전</p>
+                </div>
+              </a>
+            </article>
+            <article class="ott-card">
+              <a class="ott-card-hit" href="./interview-metaverse-preview/">
+                <div class="ott-poster">
+                  <img src="./interview-metaverse-preview/social-preview-uniform.jpg" alt="" width="1731" height="909" loading="lazy">
+                  <span class="ott-rank" aria-hidden="true">3</span>
+                  <span class="ott-flag ott-flag--new">NEW</span>
+                  <span class="ott-play" aria-hidden="true">▶</span>
+                </div>
+                <div class="ott-meta">
+                  <p class="ott-cat">3D 면접 체험</p>
+                  <h3>서울관광고 온라인 면접교실</h3>
+                  <p class="ott-card-desc">홍보대사 선배와 학과별 면접 연습</p>
+                </div>
+              </a>
+            </article>
+          </div>
+        </div>
+      </div>
+
+      <section class="ott-row" id="classroom" aria-labelledby="classroom-title" data-section>
+        <div class="ott-row-head">
+          <div>
+            <p class="ott-row-kicker">Classroom</p>
             <h2 id="classroom-title">📚 수업·교과</h2>
-            <p class="sths-section-desc">수업 자료와 학습 앱을 과목별로 모아, 오늘 배울 내용을 바로 열어 보세요.</p>
+            <p class="ott-row-desc">수업 자료와 학습 앱을 과목별로 모아, 오늘 배울 내용을 바로 열어 보세요.</p>
           </div>
-          <span class="sths-section-count">1개 앱</span>
+          <div class="ott-row-side">
+            <span class="ott-count">1개 앱</span>
+          </div>
         </div>
-        <div class="sths-grid">
-          <article class="sths-card" data-card data-search="경영 금융 교과교실 회계원리 수업자료 학습 앱 과목">
-            <div class="sths-card-media">
-              <span class="sths-badge">대표</span>
-              <img src="./accounting-library/assets/school-characters.png" alt="서울관광고등학교 학생과 전공 직업 캐릭터들" loading="lazy">
-            </div>
-            <div class="sths-card-body">
-              <p class="sths-card-category">경영·금융</p>
-              <h3>경영·금융 교과교실</h3>
-              <p class="sths-card-desc">회계원리 등 경영·금융 수업자료와 학습 앱을 과목별로 모았어요.</p>
-              <div class="sths-tags" aria-label="주요 기능"><span>회계원리</span><span>수업자료</span><span>학습 앱</span></div>
-              <a class="sths-card-link" href="./business-finance/">교과교실 열기 <span aria-hidden="true">→</span></a>
-            </div>
-          </article>
+        <div class="ott-rail-wrap">
+          <div class="ott-rail ott-rail--solo" data-rail>
+            <article class="ott-card" data-card data-search="경영 금융 교과교실 회계원리 수업자료 학습 앱 과목">
+              <a class="ott-card-hit" href="./business-finance/">
+                <div class="ott-poster">
+                  <img src="./assets/ott-classroom.jpg" alt="" width="1200" height="675" loading="lazy">
+                  <span class="ott-flag">대표</span>
+                  <span class="ott-play" aria-hidden="true">▶</span>
+                </div>
+                <div class="ott-meta">
+                  <p class="ott-cat">경영·금융</p>
+                  <h3>경영·금융 교과교실</h3>
+                  <p class="ott-card-desc">회계원리 등 경영·금융 수업자료와 학습 앱을 과목별로 모았어요.</p>
+                </div>
+              </a>
+            </article>
+          </div>
         </div>
       </section>
 
-      <section class="sths-section" id="play" aria-labelledby="play-title" data-section>
-        <div class="sths-section-head">
+      <section class="ott-row" id="play" aria-labelledby="play-title" data-section>
+        <div class="ott-row-head">
           <div>
-            <p class="sths-section-kicker">Play &amp; Live</p>
+            <p class="ott-row-kicker">Play &amp; Live</p>
             <h2 id="play-title">🎮 게임·방송</h2>
-            <p class="sths-section-desc">쉬는 시간에는 한 판, 방송 시간에는 라이브로. 친구들과 기록에도 도전해 보세요.</p>
+            <p class="ott-row-desc">쉬는 시간에는 한 판, 방송 시간에는 라이브로. 친구들과 기록에도 도전해 보세요.</p>
           </div>
-          <span class="sths-section-count">2개 앱</span>
+          <div class="ott-row-side">
+            <span class="ott-count">2개 앱</span>
+            <button class="ott-arrow ott-arrow--prev" type="button" data-rail-prev aria-label="게임·방송 이전 카드 보기">‹</button>
+            <button class="ott-arrow ott-arrow--next" type="button" data-rail-next aria-label="게임·방송 다음 카드 보기">›</button>
+          </div>
         </div>
-        <div class="sths-grid">
-          <article class="sths-card" data-card data-search="서광 오락실 학생 게임 블록 퍼즐 레이싱 기록 도전">
-            <div class="sths-card-media">
-              <span class="sths-badge sths-badge--hot">HOT</span>
-              <img src="./arcade/art/arcade-hub.webp" alt="서광 오락실 대표 이미지" loading="lazy">
-            </div>
-            <div class="sths-card-body">
-              <p class="sths-card-category">학생 게임</p>
-              <h3>서광 오락실</h3>
-              <p class="sths-card-desc">블록, 퍼즐, 레이싱까지! 친구들과 기록에 도전해 보세요.</p>
-              <div class="sths-tags" aria-label="주요 기능"><span>레이싱</span><span>퍼즐</span><span>기록 도전</span></div>
-              <a class="sths-card-link" href="./arcade/">오락실 열기 <span aria-hidden="true">→</span></a>
-            </div>
-          </article>
-
-          <article class="sths-card" data-card data-search="서울관광고 방송반 라이브 학교 방송 실시간 시청 STBS">
-            <div class="sths-card-media">
-              <span class="sths-badge sths-badge--live">LIVE</span>
-              <img src="./stbs-live/thumbnail.svg" alt="STBS LIVE 방송반 라이브 그래픽" loading="lazy">
-            </div>
-            <div class="sths-card-body">
-              <p class="sths-card-category">학교 방송</p>
-              <h3>서울관광고 방송반 라이브</h3>
-              <p class="sths-card-desc">방송반의 실시간 방송을 교실에서 바로 시청해요.</p>
-              <div class="sths-tags" aria-label="주요 기능"><span>실시간 방송</span><span>교실 시청</span></div>
-              <a class="sths-card-link" href="./stbs-live/">방송 보기 <span aria-hidden="true">→</span></a>
-            </div>
-          </article>
+        <div class="ott-rail-wrap">
+          <div class="ott-rail" data-rail>
+            <article class="ott-card" data-card data-search="서광 오락실 학생 게임 블록 퍼즐 레이싱 기록 도전">
+              <a class="ott-card-hit" href="./arcade/">
+                <div class="ott-poster">
+                  <img src="./arcade/art/arcade-hub.webp" alt="" width="720" height="440" loading="lazy">
+                  <span class="ott-flag ott-flag--hot">HOT</span>
+                  <span class="ott-play" aria-hidden="true">▶</span>
+                </div>
+                <div class="ott-meta">
+                  <p class="ott-cat">학생 게임</p>
+                  <h3>서광 오락실</h3>
+                  <p class="ott-card-desc">블록·퍼즐·레이싱까지! 친구들과 기록에 도전해 보세요.</p>
+                </div>
+              </a>
+            </article>
+            <article class="ott-card" data-card data-search="서울관광고 방송반 라이브 학교 방송 실시간 시청 STBS">
+              <a class="ott-card-hit" href="./stbs-live/">
+                <div class="ott-poster">
+                  <img src="./assets/ott-broadcast.jpg" alt="" width="1200" height="675" loading="lazy">
+                  <span class="ott-flag ott-flag--live">LIVE</span>
+                  <span class="ott-play" aria-hidden="true">▶</span>
+                </div>
+                <div class="ott-meta">
+                  <p class="ott-cat">학교 방송</p>
+                  <h3>서울관광고 방송반 라이브</h3>
+                  <p class="ott-card-desc">방송반의 실시간 방송을 교실에서 바로 시청해요.</p>
+                </div>
+              </a>
+            </article>
+          </div>
         </div>
       </section>
 
-      <section class="sths-section" id="career" aria-labelledby="career-title" data-section>
-        <div class="sths-section-head">
+      <section class="ott-row" id="career" aria-labelledby="career-title" data-section>
+        <div class="ott-row-head">
           <div>
-            <p class="sths-section-kicker">Career</p>
+            <p class="ott-row-kicker">Career</p>
             <h2 id="career-title">🧭 진로·학과</h2>
-            <p class="sths-section-desc">나를 이해하는 것부터 학과 비교까지, 다음 선택을 차근차근 정리해요.</p>
+            <p class="ott-row-desc">나를 이해하는 것부터 학과 비교까지, 다음 선택을 차근차근 정리해요.</p>
           </div>
-          <span class="sths-section-count">2개 앱</span>
+          <div class="ott-row-side">
+            <span class="ott-count">2개 앱</span>
+            <button class="ott-arrow ott-arrow--prev" type="button" data-rail-prev aria-label="진로·학과 이전 카드 보기">‹</button>
+            <button class="ott-arrow ott-arrow--next" type="button" data-rail-next aria-label="진로·학과 다음 카드 보기">›</button>
+          </div>
         </div>
-        <div class="sths-grid">
-          <article class="sths-card" data-card data-search="진로 탐색 적성 흥미 가치관 직업 전공 키워드 MBTI">
-            <div class="sths-card-media sths-card-media--icon sths-card-media--green" aria-hidden="true">
-              <span class="sths-badge sths-badge--new">추천</span>🌱
-            </div>
-            <div class="sths-card-body">
-              <p class="sths-card-category">자기 이해</p>
-              <h3>진로 탐색</h3>
-              <p class="sths-card-desc">적성·흥미·가치관으로 직업과 전공 키워드를 정리해요.</p>
-              <div class="sths-tags" aria-label="주요 기능"><span>적성</span><span>흥미</span><span>직업 키워드</span></div>
-              <a class="sths-card-link" href="./career-explore/">진로 탐색 시작 <span aria-hidden="true">→</span></a>
-            </div>
-          </article>
-
-          <article class="sths-card" data-card data-search="학과 선택 가이드 카페경영 관광서비스 외식조리 관심 분야 학과 활동 비교">
-            <div class="sths-card-media sths-card-media--icon sths-card-media--blue" aria-hidden="true">
-              <span class="sths-badge">가이드</span>🧭
-            </div>
-            <div class="sths-card-body">
-              <p class="sths-card-category">학과 비교</p>
-              <h3>학과 선택 가이드</h3>
-              <p class="sths-card-desc">카페경영·관광서비스 등 학과 활동을 비교해 나에게 맞는 선택을 찾아봅니다.</p>
-              <div class="sths-tags" aria-label="주요 기능"><span>카페경영</span><span>관광서비스</span><span>외식조리</span></div>
-              <a class="sths-card-link" href="./major-guide/">학과 찾아보기 <span aria-hidden="true">→</span></a>
-            </div>
-          </article>
+        <div class="ott-rail-wrap">
+          <div class="ott-rail" data-rail>
+            <article class="ott-card" data-card data-search="진로 탐색 적성 흥미 가치관 직업 전공 키워드 MBTI">
+              <a class="ott-card-hit" href="./career-explore/">
+                <div class="ott-poster">
+                  <img src="./assets/ott-career.jpg" alt="" width="1200" height="675" loading="lazy">
+                  <span class="ott-flag ott-flag--new">추천</span>
+                  <span class="ott-play" aria-hidden="true">▶</span>
+                </div>
+                <div class="ott-meta">
+                  <p class="ott-cat">자기 이해</p>
+                  <h3>진로 탐색</h3>
+                  <p class="ott-card-desc">적성·흥미·가치관으로 직업과 전공 키워드를 정리해요.</p>
+                </div>
+              </a>
+            </article>
+            <article class="ott-card" data-card data-search="학과 선택 가이드 카페경영 관광서비스 외식조리 관심 분야 학과 활동 비교">
+              <a class="ott-card-hit" href="./major-guide/">
+                <div class="ott-poster">
+                  <img src="./assets/ott-major.jpg" alt="" width="1200" height="675" loading="lazy">
+                  <span class="ott-flag">가이드</span>
+                  <span class="ott-play" aria-hidden="true">▶</span>
+                </div>
+                <div class="ott-meta">
+                  <p class="ott-cat">학과 비교</p>
+                  <h3>학과 선택 가이드</h3>
+                  <p class="ott-card-desc">카페경영·관광서비스 등 학과 활동을 비교해 나에게 맞는 선택을 찾아요.</p>
+                </div>
+              </a>
+            </article>
+          </div>
         </div>
       </section>
 
-      <section class="sths-section" id="experience" aria-labelledby="experience-title" data-section>
-        <div class="sths-section-head">
+      <section class="ott-row" id="experience" aria-labelledby="experience-title" data-section>
+        <div class="ott-row-head">
           <div>
-            <p class="sths-section-kicker">Experience</p>
+            <p class="ott-row-kicker">Experience</p>
             <h2 id="experience-title">✨ 전공체험·면접</h2>
-            <p class="sths-section-desc">입학 전에 먼저 만나 보는 전공과 면접. 선배의 안내를 따라 직접 체험해 보세요.</p>
+            <p class="ott-row-desc">입학 전에 먼저 만나 보는 전공과 면접. 선배의 안내를 따라 직접 체험해 보세요.</p>
           </div>
-          <span class="sths-section-count">2개 앱</span>
+          <div class="ott-row-side">
+            <span class="ott-count">2개 앱</span>
+            <button class="ott-arrow ott-arrow--prev" type="button" data-rail-prev aria-label="전공체험·면접 이전 카드 보기">‹</button>
+            <button class="ott-arrow ott-arrow--next" type="button" data-rail-next aria-label="전공체험·면접 다음 카드 보기">›</button>
+          </div>
         </div>
-        <div class="sths-grid">
-          <article class="sths-card" data-card data-search="서울관광고 온라인 면접교실 3D 면접 체험 홍보대사 선배 학과별 면접 연습">
-            <div class="sths-card-media">
-              <span class="sths-badge sths-badge--new">NEW</span>
-              <img src="./interview-metaverse-preview/social-preview-uniform.jpg" alt="갈색 교복을 입은 학생이 면접관 선생님들과 이야기하는 모습" loading="lazy">
-            </div>
-            <div class="sths-card-body">
-              <p class="sths-card-category">3D 면접 체험</p>
-              <h3>서울관광고 온라인 면접교실</h3>
-              <p class="sths-card-desc">홍보대사 선배의 안내를 받고 학과별 면접교실에서 면접을 연습해 보세요.</p>
-              <div class="sths-tags" aria-label="주요 기능"><span>3D 체험</span><span>학과별 면접</span></div>
-              <a class="sths-card-link" href="./interview-metaverse-preview/">면접교실 열기 <span aria-hidden="true">→</span></a>
-            </div>
-          </article>
-
-          <article class="sths-card" data-card data-search="나도 AI마케터 면접 꿀팁 서광전공체험 과자 광고 포스터 선배 예상 질문 타이머 모의면접">
-            <div class="sths-card-media sths-card-media--icon sths-card-media--rose" aria-hidden="true">
-              <span class="sths-badge sths-badge--hot">HOT</span>🎨
-            </div>
-            <div class="sths-card-body">
-              <p class="sths-card-category">서광전공체험</p>
-              <h3>나도 AI마케터&amp;면접 꿀팁!</h3>
-              <p class="sths-card-desc">과자 광고 포스터를 만들고, 예상 질문 8개로 실전 모의면접을 해 보세요.</p>
-              <div class="sths-tags" aria-label="주요 기능"><span>AI 마케팅</span><span>포스터</span><span>모의면접</span></div>
-              <div class="sths-card-actions">
-                <a class="sths-card-action" href="https://rollers765-eng.github.io/seogwang-ai-interview-2026/">AI마케터 체험 열기 <span aria-hidden="true">→</span></a>
-                <a class="sths-card-action sths-card-action--secondary" href="./interview/">면접 꿀팁·연습 열기</a>
-              </div>
-            </div>
-          </article>
+        <div class="ott-rail-wrap">
+          <div class="ott-rail" data-rail>
+            <article class="ott-card" data-card data-search="서울관광고 온라인 면접교실 3D 면접 체험 홍보대사 선배 학과별 면접 연습">
+              <a class="ott-card-hit" href="./interview-metaverse-preview/">
+                <div class="ott-poster">
+                  <img src="./interview-metaverse-preview/social-preview-uniform.jpg" alt="" width="1731" height="909" loading="lazy">
+                  <span class="ott-flag ott-flag--new">NEW</span>
+                  <span class="ott-play" aria-hidden="true">▶</span>
+                </div>
+                <div class="ott-meta">
+                  <p class="ott-cat">3D 면접 체험</p>
+                  <h3>서울관광고 온라인 면접교실</h3>
+                  <p class="ott-card-desc">홍보대사 선배의 안내를 받고 학과별 면접교실에서 면접을 연습해 보세요.</p>
+                </div>
+              </a>
+            </article>
+            <article class="ott-card" data-card data-search="나도 AI마케터 면접 꿀팁 서광전공체험 과자 광고 포스터 선배 예상 질문 타이머 모의면접">
+              <a class="ott-card-hit" href="https://rollers765-eng.github.io/seogwang-ai-interview-2026/">
+                <div class="ott-poster">
+                  <img src="./assets/ott-aimarketer.jpg" alt="" width="1200" height="675" loading="lazy">
+                  <span class="ott-flag ott-flag--hot">HOT</span>
+                  <span class="ott-play" aria-hidden="true">▶</span>
+                </div>
+                <div class="ott-meta">
+                  <p class="ott-cat">서광전공체험</p>
+                  <h3>나도 AI마케터&amp;면접 꿀팁!</h3>
+                  <p class="ott-card-desc">과자 광고 포스터를 만들고, 예상 질문 8개로 실전 모의면접을 해 보세요.</p>
+                </div>
+              </a>
+              <a class="ott-extra" href="./interview/">면접 꿀팁·연습 <span aria-hidden="true">↗</span></a>
+            </article>
+          </div>
         </div>
       </section>
 
@@ -738,7 +907,7 @@
         <strong>검색 결과가 없어요</strong>
         다른 키워드로 검색하거나 카테고리에서 앱을 골라 보세요.
       </div>
-    </div>
+    </section>
 
     <footer class="sths-footer">
       <strong>서울관광고등학교 학생용 웹앱</strong><br>
@@ -759,14 +928,57 @@
       var searchForm = document.getElementById('app-search-form');
       var searchCount = document.getElementById('search-count');
       var emptyState = document.getElementById('empty-state');
+      var appsRoot = document.getElementById('apps');
       var cards = Array.prototype.slice.call(document.querySelectorAll('[data-card]'));
       var sections = Array.prototype.slice.call(document.querySelectorAll('[data-section]'));
+      var rails = Array.prototype.slice.call(document.querySelectorAll('[data-rail]'));
       var toast = document.getElementById('toast');
       var toastTimer = null;
 
       function normalize(value) {
         return String(value || '').toLowerCase().replace(/\s+/g, '');
       }
+
+      /* ---------- OTT 레일 좌우 이동 ---------- */
+      function railMaxScroll(rail) {
+        return rail.scrollWidth - rail.clientWidth;
+      }
+
+      function refreshArrows() {
+        rails.forEach(function (rail) {
+          var block = rail.closest('[data-section], [data-feature]');
+          if (!block) return;
+          var prev = block.querySelector('[data-rail-prev]');
+          var next = block.querySelector('[data-rail-next]');
+          if (!prev || !next) return;
+          var max = railMaxScroll(rail);
+          var scrollable = max > 8;
+          prev.hidden = !scrollable || rail.scrollLeft <= 4;
+          next.hidden = !scrollable || rail.scrollLeft >= max - 4;
+        });
+      }
+
+      function stepRail(rail, direction) {
+        if (!rail) return;
+        var step = Math.max(rail.clientWidth * 0.86, 180);
+        if (typeof rail.scrollBy === 'function') {
+          rail.scrollBy({ left: direction * step, behavior: 'smooth' });
+        } else {
+          rail.scrollLeft += direction * step;
+        }
+      }
+
+      rails.forEach(function (rail) {
+        var block = rail.closest('[data-section], [data-feature]');
+        if (!block) return;
+        var prev = block.querySelector('[data-rail-prev]');
+        var next = block.querySelector('[data-rail-next]');
+        if (prev) prev.addEventListener('click', function () { stepRail(rail, -1); });
+        if (next) next.addEventListener('click', function () { stepRail(rail, 1); });
+        rail.addEventListener('scroll', refreshArrows, { passive: true });
+      });
+      window.addEventListener('resize', refreshArrows);
+      window.addEventListener('load', refreshArrows);
 
       function filterCards() {
         var keyword = normalize(searchInput.value);
@@ -780,12 +992,16 @@
         });
 
         sections.forEach(function (section) {
-          var hasVisibleCard = section.querySelector('[data-card]:not([hidden])');
-          section.hidden = !hasVisibleCard;
+          var shown = section.querySelectorAll('[data-card]:not([hidden])').length;
+          section.hidden = shown === 0;
+          var count = section.querySelector('.ott-count');
+          if (count) count.textContent = shown + '개 앱';
         });
 
+        if (appsRoot) appsRoot.classList.toggle('is-searching', !!keyword);
         searchCount.textContent = visibleCount + '개 앱';
         emptyState.classList.toggle('is-visible', visibleCount === 0);
+        refreshArrows();
       }
 
       function showToast(message) {
