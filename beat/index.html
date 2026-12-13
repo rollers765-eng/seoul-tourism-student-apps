@@ -2070,7 +2070,7 @@ function layoutCarousel(){
 function renderSelect(){
   const song=SONGS[ui.songIdx];
   layoutCarousel();
-  $('beat-song-meta').textContent=song.genre+' · '+song.sub+' · '+song.theme+(isLocked(song)?' · 미출시 트랙':' · BPM '+song.bpm)+(song.id==='smile'?' · 타이틀곡':'');
+  $('beat-song-meta').textContent=song.genre+' · '+song.sub+' · '+song.theme+(isLocked(song)?' · 미출시 트랙':' · BPM '+song.bpm)+(song.id==='smile'?' · 타이틀곡':'')+(!isLocked(song)&&song.spinZones?.length?' · 휠 스핀 '+song.spinZones.length+'구간':'');
   $('beat-song-title').textContent=song.title;
   $('beat-bonus-badge').hidden=!song.bonus;
   $('beat-song-intro').textContent=song.intro;
@@ -3474,6 +3474,42 @@ function drawRim(geo,beat,chorus){
   }
   ctx2d.restore();
 }
+// Independent circular stage washes: tiny cached sprites, never drawn on top of note heads.
+const roundSpotSprites=['#ffd34d','#38a5ff','#ff5559','#46e888'].map(hex=>{
+  const im=document.createElement('canvas');im.width=96;im.height=96;
+  const c=im.getContext('2d'),g=c.createRadialGradient(48,46,1,48,48,48);
+  g.addColorStop(0,'#fff7dfdc');g.addColorStop(.21,hex+'ca');
+  g.addColorStop(.45,hex+'84');g.addColorStop(.68,hex+'39');g.addColorStop(1,hex+'00');
+  c.fillStyle=g;c.fillRect(0,0,96,96);
+  c.strokeStyle=hex+'53';c.lineWidth=1.15;c.beginPath();c.arc(48,48,29,0,2*Math.PI);c.stroke();
+  return im;
+});
+function roundSpotLayout(beat,i,still){
+  const phase=(Math.max(0,beat)%32)/32;
+  const wave=2*Math.PI*(phase*8+i*.25);
+  const phrase=Math.floor(Math.max(0,beat)/8)%4;
+  const pattern=[wave,wave*(i%2?-1:1)+Math.PI/2,wave+Math.sin(phase*2*Math.PI),wave+Math.PI*i/2][phrase];
+  const side=[-.60,-.24,.24,.60][i];
+  if(still)return [side,.39+i*.09,.15];
+  return [side+(phrase===1?.21:.10)*Math.sin(wave*.50+i),.48+.29*Math.sin(pattern),.32+.12*Math.cos(wave)];
+}
+function drawRoundStageSpots(geo,beat,sectionKind){
+  const {cx,vpY,judgeY,topHW,bottomHW,W}=geo;
+  const depth=judgeY-vpY;
+  if(depth<22)return;
+  const still=quietRim.matches, lean=game.fxQuality<.65;
+  const phrase=Math.floor(Math.max(0,beat)/8);
+  ctx2d.save();
+  for(let i=0;i<4;i++){
+    if(lean&&!still&&(i+phrase)%2)continue;
+    const [side,yRatio,glow]=roundSpotLayout(beat,i,still),hw=topHW+(bottomHW-topHW)*yRatio;
+    const y=vpY+depth*yRatio;
+    const size=Math.min(W*.28,112,depth*.44)*(.56+.56*yRatio);
+    ctx2d.globalAlpha=glow*(sectionKind==='chorus'?1.16:1)*(game.fever?1.12:1);
+    ctx2d.drawImage(roundSpotSprites[i],cx+hw*side-size*.50,y-size*.36,size,size*.72);
+  }
+  ctx2d.restore();
+}
 function renderHighway(pos){
   const geo=highwayGeo();
   const{W,H,cx,vpY,judgeY}=geo;
@@ -3524,6 +3560,7 @@ function renderHighway(pos){
   ctx2d.fillStyle=floorGrad;ctx2d.fill();
   // 레이저·스포트라이트·양옆 이퀄라이저·반짝이·FEVER 열기 (노트 뒤 레이어)
   drawStageFx(geo,pos,now,Math.min(1.35,pulse),sectionKind,beatPhase);
+  drawRoundStageSpots(geo,pos/song.spb-LEAD_BEATS,sectionKind);
   if(game.fever&&sectionKind==='chorus')spawnFeverFountain();
   drawCo2Jets(1/60);drawPyro(1/60);
   // 턴테이블 노트 접근 글로우 강도
