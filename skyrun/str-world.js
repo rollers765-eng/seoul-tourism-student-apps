@@ -98,7 +98,7 @@ class QuarterWorld {
    const d=length*i/steps,q=t.at(t.brickStart+d),inside=point(q,width,0),top=point(q,width,1.24),back=point(q,width+.42,1.24),outside=point(q,width+.42,0);
    verts.push(...inside,...top,...back,...outside);uv.push(d/2.5,0,d/2.5,1,d/2.5,1,d/2.5,0);
    if(i){const n=i*4;indices.push(n-4,n,n-3,n,n+1,n-3,n-2,n+2,n-1,n+2,n+3,n-1);
-    const prev=t.at(t.brickStart+length*(i-1)/steps);for(const pt of [point(prev,width-.06,1.27),point(prev,width+.48,1.27),point(q,width-.06,1.27),point(q,width-.06,1.27),point(prev,width+.48,1.27),point(q,width+.48,1.27)]){caps.push(...pt);capColors.push(.48,.29,.22);}}
+    const prev=t.at(t.brickStart+length*(i-1)/steps);for(const pt of [point(prev,width-.06,1.27),point(prev,width+.48,1.27),point(q,width-.06,1.27),point(q,width-.06,1.27),point(prev,width+.48,1.27),point(q,width+.48,1.27)]){caps.push(...pt);capColors.push(.59,.145,.065);}}
   }
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();this.geos.add(geo);this.scene.add(new T.Mesh(geo,new T.MeshLambertMaterial({map:texture,side:T.DoubleSide})));this.surface(caps,capColors);
  }
@@ -229,9 +229,17 @@ class QuarterWorld {
   // Original miniature facades. Locations and connecting paths are stylized.
   const main=[0,14.1,-.5,-1.5,1.32,1.42,1.18],somang=[0,1,-.5,1.25,1.32,1.35,1.18],gym=[18.4,-12.5,0,0,1.19,1.45,1.26],faith=[-2.9,-32.9,-.75,-1.25,1.2,1.24,1.08],dining=[0,-42,-.5,1.25,1.15,1.20,1.10];
   this.building=main;
-  b(0xc6cdd0,0,1.5,14.1,14.6,3,3.35);b(0x759f87,0,3.05,14.1,15,.23,3.75);hit(0,14.1,14.6,3.35);
+  b(0xc6cdd0,0,1.5,14.1,14.6,3,3.35);b(0x468473,0,3.05,14.1,15,.23,3.75);hit(0,14.1,14.6,3.35);
   for(const side of [-1,1])for(const y of [.60,1.52,2.47])for(let x=-6.35;x<6.7;x+=1.43){
-   b(0xe1e3de,x,y,14.1+side*1.69,1.17,.50,.09);b(0x536f7d,x,y,14.1+side*1.75,.98,.34,.06);}
+   b(0xe1e3de,x,y,14.1+side*1.69,1.17,.50,.09);b(0x31536b,x,y,14.1+side*1.75,1.05,.40,.06);
+   b(0xbfdce0,x,y,14.1+side*1.79,.055,.40,.05);
+   b(0xfff0d0,x,y-.24,14.1+side*1.79,1.24,.09,.26);
+  }
+  for(const side of [-1,1]){
+   b(0x304f54,0,2.89,14.1+side*1.76,14.8,.12,.25);
+   b(0xcce9d9,0,3.13,14.1+side*1.85,15,.11,.12);
+  }
+  for(let x=-7;x<=7;x+=1.4)b(0x78aa96,x,3.18,14.1,.055,.055,3.6);
   b(0xd5dbd9,-.4,1.9,14.2,1.67,3.8,3.48);b(0x749786,-.4,3.85,14.2,1.85,.18,3.64);
   const arch=(x,y,z,w,d,color)=>{x=main[0]+main[2]+(x-main[0])*main[4];z=main[1]+main[3]+(z-main[1])*main[6];y*=main[5];w*=main[4];d*=main[6];const v=[],idx=[],S=Config.courseScale;for(let k=0;k<=10;k++){const angle=Math.PI*k/10;for(const side of [-1,1])v.push((x+side*w/2)*S,landHeight(x*S,z*S)+y+Math.sin(angle)*d*.42,(z+Math.cos(angle)*d*.5)*S);if(k){const i=k*2;idx.push(i-2,i-1,i,i,i-1,i+1);}}
    const geom=new THREE.BufferGeometry();geom.setAttribute('position',new THREE.Float32BufferAttribute(v,3));geom.setIndex(idx);geom.computeVertexNormals();const mat=new THREE.MeshLambertMaterial({color,side:THREE.DoubleSide,transparent:true,opacity:.85});this.scene.add(new THREE.Mesh(geom,mat));};
@@ -242,7 +250,16 @@ class QuarterWorld {
   this.building=somang;house(0,1,14.2,3,3.15,0x628c94,0xf0dfb3);this.label('소망관',0,4.8,1);
   b(0x4f7e8a,4.6,2.35,1,2.3,4.7,3.24);b(0xe7d5a7,4.6,4.78,1,2.55,.20,3.5);
   for(let j=0;j<3;j++){b(0xd3e4dc,-4.5+2.6*j,3.43,1,1.64,.42,1.2);b(0x698b96,-4.5+2.6*j,3.66,1,1.85,.12,1.38);}
-  this.building=faith;house(-2.9,-32.9,9,4.2,3.65,0xb5a29b,0xad675a);this.label('믿음관',-2.9,4.6,-32.9);
+  this.building=faith;house(-2.9,-32.9,9,4.2,3.65,0xb5a29b,0xad675a);for(const side of [-1,1]){
+   b(0x663831,-2.9,3.56,-32.9+side*2.13,9.34,.18,.31);
+   b(0xeac5a6,-2.9,4.08,-32.9+side*2.29,9.5,.14,.16);
+   for(let i=0;i<6;i++){
+    const x=-6.7+i*1.35;
+    b(0x365565,x,1.97,-32.9+side*2.2,.84,.78,.08);
+    b(0xf7d7ac,x,1.52,-32.9+side*2.24,1.08,.12,.32);
+   }
+  }
+  this.label('믿음관',-2.9,4.6,-32.9);
   this.building=dining;house(0,-42,8,3.8,3.8,0xd5a452,0xf3dcc0);this.label('후생관(급식실)',0,4.8,-42);
   for(const side of [-1,1]){
    this.building=somang;for(let j=0;j<4;j++)b(0x758b95,-5+j*3.1,1.9,1+side*1.52,1.95,1.05,.13);
@@ -258,10 +275,28 @@ class QuarterWorld {
    b(0xd6c9ae,x,.12,z,1.1,.25,4.6,theta);
    for(const sign of [-1,1]){const px=x+sign*q.tx*1.68,pz=z+sign*q.tz*1.68;
     b(front?0xd0a476:0xb47665,px,1.2,pz,.65,2.4,.65);b(0xf4e2c0,px,2.47,pz,.8,.2,.8);}
-   b(front?0x407d70:0x8d564e,x,2.48,z,.45,.39,3.7,theta);
+   b(front?0x236052:0x904237,x,2.48,z,.50,.39,3.7,theta);
+   b(front?0x69a795:0xd37752,x,2.73,z,.77,.14,4.2,theta);
+   for(const dir of [-1,1]){
+    for(let j=0;j<6;j++){
+     const d=dir*(2.18+j*.52),u=x+q.tx*d,v=z+q.tz*d;
+     if(safe(u,v)*Config.courseScale<t.width+1.25)continue;
+     const h=landHeight(u*Config.courseScale,v*Config.courseScale)-this.baseHeight;
+     b(j%2?0xad5038:0xc36647,u,h+.43,v,.53,.86,.52,theta);
+     b(0xf9d7aa,u,h+.89,v,.60,.105,.52,theta);
+    }
+   }
    this.label(gate.name,x,1.65,z);this.baseHeight=null;
   }
-  this.building=gym;this.gymLocation=[gx,gz];this.baseHeight=landHeight(gx*Config.courseScale,gz*Config.courseScale);b(0xbba491,gx,-.28,gz,6.4,.88,8.1);b(0xaa6957,gx,1.66,gz,6.3,3.32,7.8);b(0xb6c1c2,gx,3.23,gz,6.52,.42,8.0);s(0xb6c1c2,gx,3.28,gz,3.2,1.2,3.9);
+  this.building=gym;this.gymLocation=[gx,gz];this.baseHeight=landHeight(gx*Config.courseScale,gz*Config.courseScale);b(0xbba491,gx,-.28,gz,6.4,.88,8.1);// The upper hall retains the original footprint and roof altitude.
+  b(0xab5944,gx,2.17,gz,6.3,2.30,7.8);
+  b(0xd8d9cf,gx,1.05,gz,6.54,.22,8.04);
+  b(0x344855,gx,.49,gz,4.8,.65,6.1);
+  for(const side of [-1,1]){
+   for(let j=-3;j<=3;j+=2)b(0xf4ecdb,gx+side*2.91,.51,gz+j*1.18,.39,1.02,.42);
+   b(0x67818b,gx+side*1.08,.98,gz+4.4,.09,.1,1.05);
+  }
+  b(0xb6c1c2,gx,3.23,gz,6.52,.42,8.0);s(0xb6c1c2,gx,3.28,gz,3.2,1.2,3.9);
   for(const side of [-1,1]){b(0xe0e5dd,gx+side*3.21,3.1,gz,.16,.55,8.04);for(let j=-3;j<=3;j++){b(0x637d87,gx+side*3.3,1.85,gz+j,.10,.86,.57);b(0x83949a,gx+side*3.32,3.13,gz+j,.08,.15,.38);}}
   for(let j=0;j<10;j++)b(0x71848a,gx-2.88+j*.64,3.24,gz+4.02,.25,.10,.05);
   for(const side of [-1,1])for(let j=0;j<6;j++)for(const y of [1.04,2.20]){

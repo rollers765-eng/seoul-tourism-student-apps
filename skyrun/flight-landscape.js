@@ -4,7 +4,7 @@
 const C=root.SkyRegion,P=C.RUNWAY;
 function build(T,world,base){
  const geom=new T.PlaneGeometry(1200,1200,240,240);geom.rotateX(-Math.PI/2);
- const pos=geom.attributes.position,colors=[],near=new T.Color(0xa9c989),far=new T.Color(0x7f9f74),shade=new T.Color(0x476753),color=new T.Color();
+ const pos=geom.attributes.position,colors=[],near=new T.Color(0xa9c989),far=new T.Color(0x91af99),shade=new T.Color(0x476753),color=new T.Color();
  const h=(x,z)=>C.height(base,x,z);
  for(let i=0;i<pos.count;i++){
   const x=pos.getX(i),z=pos.getZ(i),y=h(x,z),s=Math.min(.92,Math.max(0,(Math.max(Math.abs(x),Math.abs(z))-70)/255));
@@ -13,11 +13,45 @@ function build(T,world,base){
   colors.push(color.r,color.g,color.b);
  }
  geom.setAttribute('color',new T.Float32BufferAttribute(colors,3));geom.computeVertexNormals();
- world.scene.add(new T.Mesh(geom,new T.MeshLambertMaterial({vertexColors:true})));
+ // Bake the fixed daylight once, keeping every vertex on the flight height grid.
+ const normals=geom.attributes.normal, rgb=geom.attributes.color;
+ const sun=new T.Vector3(-16,32,14).normalize(),normal=new T.Vector3();
+ const light=new T.Color(0xffe5bd).multiplyScalar(1.9),sky=new T.Color(0xfff5dc).multiplyScalar(2);
+ for(let i=0;i<pos.count;i++){
+  const dot=Math.max(0,normal.fromBufferAttribute(normals,i).dot(sun));
+  rgb.setXYZ(i,rgb.getX(i)*(sky.r+light.r*dot)/Math.PI,
+   rgb.getY(i)*(sky.g+light.g*dot)/Math.PI,rgb.getZ(i)*(sky.b+light.b*dot)/Math.PI);
+ }
+ // Share the buffers and cull distant tiles outside the flight camera.
+ const turf=new T.MeshBasicMaterial({vertexColors:true});
+ const stride=geom.parameters.widthSegments,tile=60;
+ for(let z=0;z<stride;z+=tile)for(let x=0;x<stride;x+=tile){
+  const section=new T.BufferGeometry(),indices=[],bounds=new T.Box3(),point=new T.Vector3();
+  for(let row=z;row<z+tile;row++){
+   const start=(row*stride+x)*6;
+   indices.push(...geom.index.array.subarray(start,start+tile*6));
+  }
+  for(const id of indices)bounds.expandByPoint(point.fromBufferAttribute(pos,id));
+  section.setIndex(indices);section.setAttribute('position',pos);section.setAttribute('color',rgb);
+  section.boundingSphere=bounds.getBoundingSphere(new T.Sphere());
+  const terrain=new T.Mesh(section,turf);
+  terrain.renderOrder=2;
+  world.scene.add(terrain);
+ }
  const boxes=[],pines=[],leaves=[],walls=[],roofs=[],cottageRoofs=[];
  const add=(list,c,x,y,z,w,g,d,ry=0)=>list.push({c,x,y,z,w,g,d,ry});
  const box=(...args)=>add(boxes,...args);
  const roads=[],roadColors=[];
+ const asphalt=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+ function finishRoad(){
+  if(!roads.length)return;
+  const surface=new T.BufferGeometry();
+  surface.setAttribute('position',new T.Float32BufferAttribute(roads,3));
+  surface.setAttribute('color',new T.Float32BufferAttribute(roadColors,3));
+  surface.computeVertexNormals();
+  world.scene.add(new T.Mesh(surface,asphalt));
+  roads.length=roadColors.length=0;
+ }
  function quad(a,b,c,d,col){
   const color=new T.Color(col);for(const v of [a,b,c,c,b,d]){roads.push(...v);roadColors.push(color.r,color.g,color.b);}
  }
@@ -30,6 +64,7 @@ function build(T,world,base){
  for(const r of entries){
   const len=Math.hypot(r[2]-r[0],r[3]-r[1]),steps=Math.ceil(len/4);
   for(let i=0;i<steps;i++){
+   if(i%100===0)finishRoad();
    const a=i/steps,b=(i+1)/steps,m=(a+b)*.5,x=r[0]+(r[2]-r[0])*m,z=r[1]+(r[3]-r[1])*m;
    const cross=entries.some(other=>other!==r&&C.distance(x,z,other)<other[4]+2.6);
    strip(r,a,b,-r[4],r[4],0x4d565b,.078);
@@ -39,8 +74,7 @@ function build(T,world,base){
    if(i%2===0)strip(r,a+.10/steps,b-.18/steps,-.10,.10,0xd8bd69,.107);
   }
  }
- const rg=new T.BufferGeometry();rg.setAttribute('position',new T.Float32BufferAttribute(roads,3));rg.setAttribute('color',new T.Float32BufferAttribute(roadColors,3));rg.computeVertexNormals();
- world.scene.add(new T.Mesh(rg,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})));
+ finishRoad();
  const city=C.layout();
  const palette=[0xf1ddc1,0xc4dae0,0xe3c7ba,0xdce2be,0xe8d2a8,0xd6cec8],top=[0xb36552,0x5f7b86,0xa66d77,0x7b8864,0xbb865d,0x826c8c];
  for(const q of city.buildings){
@@ -71,25 +105,32 @@ function build(T,world,base){
  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
  function emit(list,geo,mat){
   const buckets=new Map(),o=new T.Object3D(),c=new T.Color();
-  for(const q of list){const k=Math.floor(q.x/115)+','+Math.floor(q.z/115);if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(q);}
+  for(const q of list){const k=Math.floor(q.x/155)+','+Math.floor(q.z/155);if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(q);}
   for(const rows of buckets.values()){const mesh=new T.InstancedMesh(geo,mat,rows.length);rows.forEach((q,i)=>{o.position.set(q.x,q.y,q.z);o.scale.set(q.w,q.g,q.d);o.rotation.y=q.ry;o.updateMatrix();mesh.setMatrixAt(i,o.matrix);mesh.setColorAt(i,c.set(q.c));});mesh.computeBoundingSphere();world.scene.add(mesh);}
  }
  const half=P.length/2,wide=P.width/2;
  function marking(col,x,z,w,d,l=.014){box(col,x,P.y+l-.017,z,w,.037,d);}
  // The terrace and its runway markings share the same rendered and simulated height.
  box(0x8b9480,P.x,P.y-.36,P.z,P.width+2,.69,P.length+3);
- box(0x424d53,P.x,P.y-.13,P.z,P.width,.26,P.length);
+ box(0x394858,P.x,P.y-.13,P.z,P.width,.26,P.length);
  marking(0x4b575b,P.x+2,P.z+half-2,P.width-4,2,.005);
  for(const side of [-1,1]){
-  marking(0xe6ecdf,P.x+side*(wide-.54),P.z,.18,P.length-2);
-  for(let i=0;i<6;i++)marking(0xf2eee0,P.x-4+i*1.6,P.z+side*(half-2.8),.63,3.2);
+  marking(0xe6ecdf,P.x+side*(wide-.54),P.z,.28,P.length-2);
+  for(let i=0;i<6;i++)marking(0xf2eee0,P.x-4+i*1.6,P.z+side*(half-3.4),.88,4.1);
   for(let i=0;i<5;i++){
    const lx=P.x-wide-.45+i*(P.width+.9)/4;
    box(0x49605e,lx,P.y+.10,P.z+side*(half+.2),.21,.25,.21);
    box(0xafffe0,lx,P.y+.26,P.z+side*(half+.2),.26,.14,.26);
   }
  }
- for(let z=-26;z<=26;z+=7)marking(0xf5eee2,P.x,P.z+z,.32,3.9);
+ for(let z=-24;z<=24;z+=6)marking(0xfffae5,P.x,P.z+z,.48,3.6);
+ for(const end of [-1,1]){
+  marking(0xfff4cf,P.x,P.z+end*(half-.75),P.width-1,.46);
+  for(const side of [-1,1]){
+   marking(0xffe8aa,P.x+side*3.5,P.z+end*20,1.18,5.4);
+   for(let i=0;i<4;i++)marking(0xf3ad42,P.x+side*(wide-.99),P.z+end*(6+i*6),.55,2.6);
+  }
+ }
  for(const side of [-1,1])for(let z=-28;z<=28;z+=7)box(0xffde91,P.x+side*(wide+.34),P.y+.16,P.z+z,.22,.23,.22);
  box(0x424d53,P.x-10,P.y-.146,P.z+15,6,.28,13);
  box(0x424d53,P.x-7.25,P.y-.141,P.z+15,2.4,.28,3.6);
@@ -102,21 +143,21 @@ function build(T,world,base){
  emit(boxes,block,solid);emit(roofs,block,solid);emit(walls,block,facade);
  const shape=new T.Shape();shape.moveTo(-.5,-.5);shape.lineTo(.5,-.5);shape.lineTo(0,.5);shape.closePath();
  const peak=new T.ExtrudeGeometry(shape,{depth:1,bevelEnabled:false});peak.translate(0,0,-.5);emit(cottageRoofs,peak,solid);
- emit(pines,new T.ConeGeometry(.5,1,7),solid);emit(leaves,new T.IcosahedronGeometry(.56,1),solid);
+ emit(pines,new T.ConeGeometry(.5,1,7),solid);emit(leaves,new T.DodecahedronGeometry(.56,0),solid);
  const locals=buildLocalLife(T,world,h,city.meadows);
- world.scene.background=new T.Color(0xb7d7e4);world.scene.fog=new T.Fog(0xc6e0de,200,650);
+ world.scene.background=new T.Color(0xb7d7e4);world.scene.fog=new T.Fog(0xc3dedf,165,575);
  return {city,floor:h,locals};
 }
 function buildLocalLife(T,world,h,meadows){
  const residents=[],o=new T.Object3D(),c=new T.Color(),batches=[];
  const town=[0xd78471,0x7fa6c7,0x9a7ca7,0xc69f62,0x699784],flowers=[0xffb8c1,0xf7e3a1,0xe0caef];
  const flat=(width,depth)=>{const g=new T.CircleGeometry(1,36);g.rotateX(-Math.PI/2);g.scale(width,1,depth);return g;};
- const orb=new T.SphereGeometry(1,9,6),block=new T.BoxGeometry(1,1,1);
+ const orb=new T.SphereGeometry(1,7,5),block=new T.BoxGeometry(1,1,1);
  const make=(geo,n)=>{const mesh=new T.InstancedMesh(geo,new T.MeshLambertMaterial({color:0xffffff}),n);mesh.frustumCulled=false;world.scene.add(mesh);batches.push(mesh);return mesh;};
  function set(mesh,i,color,x,y,z,wx,wy,wz,a=0){
   o.position.set(x,y,z);o.scale.set(wx,wy,wz);o.rotation.set(0,a,0);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);mesh.setColorAt(i,c.set(color));mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;
  }
- const blossoms=make(orb,meadows.length*36);
+ const blossoms=make(new T.IcosahedronGeometry(1,0),meadows.length*36);
  meadows.forEach((m,k)=>{
   if(m.pond){
    const floor=h(m.x,m.z),pond=new T.Mesh(flat(10,6),new T.MeshBasicMaterial({color:0x95d0d2,transparent:true,opacity:.88,depthWrite:false}));

@@ -29,7 +29,60 @@ function removeGameSelection(){
 }
 function pointerCapture(el,id){try{el.setPointerCapture(id);}catch{}}
 function pointerRelease(el,id){try{if(id!==null&&el.hasPointerCapture(id))el.releasePointerCapture(id);}catch{}}
+// Orbit is relative to the live chase camera. It never writes to the aircraft.
+const orbit={id:null,x:0,y:0,yaw:0,elevation:0,released:0};
+let radial,aim,pivot;
+function stopOrbit(reset){
+ const id=orbit.id;
+ orbit.id=null;
+ pointerRelease(stage,id);
+ if(reset){
+  orbit.yaw=orbit.elevation=orbit.released=0;
+ }else{
+  orbit.yaw=Math.atan2(Math.sin(orbit.yaw),Math.cos(orbit.yaw));
+  orbit.startYaw=orbit.yaw;orbit.startElevation=orbit.elevation;orbit.released=performance.now();
+ }
+}
+stage.addEventListener('pointerdown',e=>{
+ if(mode!=='play'||orbit.id!==null||e.button!==0||controlTarget(e.target)||e.target.closest('button,a,input,select,dialog'))return;
+ e.preventDefault();removeGameSelection();
+ Object.assign(orbit,{id:e.pointerId,x:e.clientX,y:e.clientY,released:0});
+ pointerCapture(stage,e.pointerId);
+});
+function moveOrbit(e){
+ if(e.cancelable)e.preventDefault();
+ orbit.yaw-=(e.clientX-orbit.x)*Math.PI*2/(stage.clientWidth*.78);
+ orbit.elevation=clamp(orbit.elevation+(e.clientY-orbit.y)*1.45/stage.clientHeight,-.56,.86);
+ orbit.x=e.clientX;orbit.y=e.clientY;
+}
+function orbitCamera(cam,s){
+ if(orbit.id===null&&!orbit.released)return;
+ if(orbit.released){
+  const t=clamp((performance.now()-orbit.released)/1000,0,1);
+  const remaining=1-t*t*(3-2*t);
+  orbit.yaw=orbit.startYaw*remaining;
+  orbit.elevation=orbit.startElevation*remaining;
+  if(t===1){orbit.released=0;return;}
+ }
+ pivot.set(s.x,s.y,s.z);
+ radial.copy(viewpoint).sub(pivot);
+ const weight=Math.min(1,Math.hypot(2*Math.sin(orbit.yaw/2),orbit.elevation)*2);
+ const distance=radial.length(),yaw=Math.atan2(radial.x,radial.z)+orbit.yaw;
+ const pitch=clamp(Math.atan2(radial.y,Math.hypot(radial.x,radial.z))+orbit.elevation,-.22,1.27);
+ const dx=Math.sin(yaw),dz=Math.cos(yaw),span=distance*Math.cos(pitch);
+ let rise=distance*Math.sin(pitch);
+ for(let i=1;i<=8;i++){
+  const k=i/8,x=s.x+dx*span*k,z=s.z+dz*span*k;
+  const floor=Math.max(landscape.floor(x,z)+.65,solidFloor(x,z));
+  rise=Math.max(rise,(floor-s.y)/k);
+ }
+ cam.position.set(s.x+dx*span,s.y+rise,s.z+dz*span);
+ if(weight<1)cam.position.y+=(viewpoint.y-cam.position.y)*(1-weight);
+ aim.copy(viewTarget).lerp(pivot,weight);
+ cam.lookAt(aim);
+}
 function clearInput(){
+ stopOrbit(true);
  keys.clear();stuntTaps.clear();flick=null;const a=stickID,b=boostID;stickID=boostID=null;sx=sy=0;knob.style.transform='';boostButton.classList.remove('on');
  pointerRelease(zone,a);pointerRelease(boostButton,b);
 }
@@ -49,6 +102,7 @@ zone.addEventListener('pointerdown',e=>{
  e.preventDefault();removeGameSelection();stickID=e.pointerId;pointerCapture(zone,e.pointerId);updateStick(e);
 });
 window.addEventListener('pointermove',e=>{
+ if(e.pointerId===orbit.id){moveOrbit(e);return;}
  if(e.pointerId!==stickID)return;
  if(e.cancelable)e.preventDefault();updateStick(e);
 },{passive:false,capture:true});
@@ -57,6 +111,7 @@ boostButton.addEventListener('pointerdown',e=>{
  e.preventDefault();removeGameSelection();boostID=e.pointerId;pointerCapture(boostButton,e.pointerId);boostButton.classList.add('on');
 });
 function endControl(e){
+ if(e.pointerId===orbit.id)stopOrbit(false);
  if(e.pointerId===stickID){stickID=null;sx=sy=0;flick=null;knob.style.transform='';}
  if(e.pointerId===boostID){boostID=null;boostButton.classList.remove('on');}
 }
@@ -65,7 +120,7 @@ for(const type of ['pointerup','pointercancel','lostpointercapture'])window.addE
 for(const type of ['touchstart','touchmove'])document.addEventListener(type,e=>{
  if(mode!=='play')return;
  const touches=Array.from(e.changedTouches||[]);
- if(!controlTarget(e.target)&&!touches.some(t=>controlTarget(t.target))&&!(type==='touchmove'&&(stickID!==null||boostID!==null)))return;
+ if(!controlTarget(e.target)&&!touches.some(t=>controlTarget(t.target)||(stage.contains(t.target)&&!t.target.closest('button,a,input,select,dialog')))&&!(type==='touchmove'&&(stickID!==null||boostID!==null)))return;
  if(e.cancelable)e.preventDefault();removeGameSelection();
 },{capture:true,passive:false});
 for(const type of ['gesturestart','gesturechange','gestureend'])document.addEventListener(type,e=>{
@@ -118,7 +173,7 @@ function begin(which){
  $('intro').hidden=true;$('race-result').hidden=true;$('hud').hidden=false;$('touch').hidden=!useTouch;
  $('flight-tools').hidden=!!race;$('race-hud').hidden=!race;pauseButton.disabled=resetButton.disabled=false;document.activeElement?.blur();
  playEngine(true);if(!race)Sound.clip('start',.4);
- hudAt=0;updateHUD(performance.now());toast('서광 타워, 사랑합니다!',1400);
+ hudAt=0;updateHUD(performance.now());toast('빈 화면을 끌어 주위를 둘러보세요',1800);
 }
 function launchResult(){
  setMode('result');clearInput();Sound.stopAll();$('touch').hidden=true;pauseButton.disabled=true;
@@ -263,6 +318,7 @@ function setup(){
  world.camera.near=.2;world.camera.far=690;world.camera.fov=52;
  prepFlightLandscape();
  plane=mkPlane();world.scene.add(plane.root);makeRingViews();smoke=SkySmoke.create(T,world.scene);
+ radial=new T.Vector3();aim=new T.Vector3();pivot=new T.Vector3();
  viewpoint=new T.Vector3();viewTarget=new T.Vector3();wantCam=new T.Vector3();wantLook=new T.Vector3();
  groundCars=routespec.map((spec,i)=>({...spec,car:world.cars[i],distance:spec.u*track.length}));
  // Airport and flight HUD use the flight camera, not STR's ground camera.
@@ -308,7 +364,7 @@ function render(dt){
  shadow.scale.set(7+clearance*.42,4+clearance*.3,1);shadow.material.opacity=clamp(1-clearance/27,.07,.9);
  if(!cameraReady){viewpoint.copy(wantCam);viewTarget.copy(wantLook);cameraReady=true;}
  else{viewpoint.lerp(wantCam,1-Math.exp(-dt*5.7));viewTarget.lerp(wantLook,1-Math.exp(-dt*6.5));}
- const cam=world.camera;cam.position.copy(viewpoint);cam.lookAt(viewTarget);if(!reduced)cam.rotateZ(-s.bank*.26);
+ const cam=world.camera;cam.position.copy(viewpoint);cam.lookAt(viewTarget);orbitCamera(cam,s);if(!reduced)cam.rotateZ(-s.bank*.26);
  const fov=2*Math.atan(Math.tan((wide?60:51)*Math.PI/360)*(1+.20*boostFx))*180/Math.PI;
  cam.updateMatrixWorld();nextRingMarker(cam);if(Math.abs(cam.fov-fov)>.08){cam.fov=fov;cam.updateProjectionMatrix();}
  const nav=$('runway-marker');

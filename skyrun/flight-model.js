@@ -5,7 +5,7 @@ const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 const ease=(rate,dt)=>1-Math.exp(-rate*dt);
 const lerp=(a,b,t)=>a+(b-a)*t;
 const START=Object.freeze({x:15,y:31,z:55,heading:0});
-const BASE=22,FAST=34,MIN_CLEARANCE=8,LIMIT=335,WHEEL_HEIGHT=.84;
+const BASE=22,FAST=34,MIN_CLEARANCE=8,LIMIT=335,WHEEL_HEIGHT=1.3*.72;
 function create(){return {...START,speed:BASE,bank:0,pitch:0,boost:1,boosting:false,turn:0,climb:0,lifted:false,t:0,phase:"air",plan:null,stunt:null,stuntReadyAt:0,fxRoll:0,fxPitch:0,stuntEvent:""};}
 function step(s,input,dt,floor,solid=()=>-Infinity){
  dt=clamp(dt,0,.05);if(!dt)return s;
@@ -93,7 +93,13 @@ function guided(s,dt,floor,solid){
  }
  const yaw=wrap(s.heading-oldHeading)/dt,pitch=Math.atan2(s.y-oldY,Math.max(.001,s.speed*dt));
  s.bank=lerp(s.bank,clamp(yaw*.61,-.58,.58),ease(5.4,dt));
- s.pitch=lerp(s.pitch,clamp(pitch,-.21,.29),ease(5.1,dt));return s;
+ s.pitch=lerp(s.pitch,clamp(pitch,-.21,.29),ease(5.1,dt));
+ // Level the main gear during the last metre of flare.
+ if(s.phase!=='air'&&s.y-ground<1){
+  const flare=clamp(s.y-ground,0,1);
+  s.pitch*=flare;s.bank*=flare;
+ }
+ return s;
 }
 return {create,step,flightAction,START,BASE,FAST,MIN_CLEARANCE,LIMIT,WHEEL_HEIGHT};
 });
