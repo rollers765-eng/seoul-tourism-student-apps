@@ -735,9 +735,40 @@ html,body{height:100%}
   opacity:var(--shine,.4);will-change:opacity;
 }
 </style>
+<style>
+#beat-app{--beat-topbar-row:40px;--beat-topbar-h:calc(var(--beat-topbar-row) + env(safe-area-inset-top,0px))}
+#beat-app>.beat-screen{top:var(--beat-topbar-h)}
+#beat-topbar{position:absolute;inset:0 0 auto;z-index:100;height:var(--beat-topbar-h);padding:env(safe-area-inset-top,0px) max(7px,env(safe-area-inset-right,0px)) 0 max(7px,env(safe-area-inset-left,0px));display:flex;justify-content:space-between;align-items:center;gap:6px;background:#1b100a;border-bottom:1px solid #6b4b30;color:#ffe4b3}
+#beat-topbar .bt-brand{font:800 11px/1.2 system-ui,sans-serif;white-space:nowrap}
+#beat-topbar .bt-actions{display:flex;gap:5px;flex:none}
+#beat-topbar button{border:1px solid #836346;border-radius:6px;background:#302016;color:#fff1d5;padding:0 8px;min-height:32px;font:800 12px/1.2 system-ui,sans-serif;touch-action:manipulation;cursor:pointer;white-space:nowrap}
+#beat-topbar button:focus-visible{outline:2px solid #ffda85;outline-offset:2px}
+#beat-topbar button:disabled{opacity:.48;cursor:default}
+#beat-top-menu{position:absolute;right:max(6px,env(safe-area-inset-right,0px));top:100%;padding:6px;min-width:168px;background:#24170f;border:1px solid #87613e;border-radius:7px;box-shadow:0 8px 24px #0008}
+#beat-top-menu:not([hidden]){display:grid;gap:4px}
+#beat-top-menu[hidden]{display:none}
+#beat-top-menu button{text-align:left;min-height:36px}
+#beat-top-status{position:absolute;top:100%;left:8px;max-width:min(86vw,380px);margin:5px 0 0;padding:6px 8px;background:#22160e;color:#fff3d8;border-radius:5px;font:700 12px/1.3 system-ui,sans-serif;pointer-events:none}
+#beat-top-status:empty{display:none}
+@media(max-height:510px){#beat-app{--beat-topbar-row:34px}#beat-topbar button{min-height:28px}#beat-top-menu button{min-height:34px}}
+</style>
 </head>
 <body>
 <div class="beat-app" id="beat-app">
+  <nav id="beat-topbar" aria-label="게임 도구">
+    <span class="bt-brand">11 · Muse에디션</span>
+    <div class="bt-actions">
+      <button type="button" id="beat-full-btn" aria-pressed="false">⛶ 전체화면</button>
+      <button type="button" id="beat-top-toggle" aria-controls="beat-top-menu" aria-expanded="false">☰ 메뉴</button>
+    </div>
+    <div id="beat-top-menu" hidden>
+      <button type="button" data-action="restart">다시 시작하기</button>
+      <button type="button" data-action="select">곡 선택하기</button>
+      <button type="button" data-action="main">메인화면으로 나가기</button>
+      <button type="button" data-action="exit">끝내기</button>
+    </div>
+    <p id="beat-top-status" role="status"></p>
+  </nav>
 
   <!-- ===== 메인 화면 ===== -->
   <section class="beat-screen beat-on" id="beat-main" aria-label="서광비트 Muse에디션 메인 화면">
@@ -751,7 +782,6 @@ html,body{height:100%}
       <p class="beat-subtitle">서울관광고 오리지널 5곡 <b>지금 플레이!</b> · 미출시 트랙 1곡</p>
       <div class="beat-main-btns">
         <button type="button" class="beat-btn beat-btn-solo" id="beat-btn-solo">▶ 혼자 하기</button>
-        <button type="button" class="beat-btn beat-btn-land" id="beat-full-btn">⛶ 전체화면</button>
         <button type="button" class="beat-btn beat-btn-rank" id="beat-btn-rank">🏆 랭킹</button>
       </div>
       <p class="beat-landscape-note" id="beat-landscape-note">📱 세로·가로 모두 플레이할 수 있어요. 전체화면 버튼을 누르면 주소창 없이 꽉 차게 나와요.</p>
@@ -1794,7 +1824,7 @@ function autoFullscreen(){
   beatFsTried=true;
   enterFullscreen().then(ok=>{if(!ok)beatFsTried=false});
 }
-document.addEventListener('pointerdown',autoFullscreen,{capture:true});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#beat-topbar'))autoFullscreen()},{capture:true});
 document.addEventListener('fullscreenchange',()=>{
   requestAnimationFrame(fitViewport);
   setTimeout(fitViewport,120);
@@ -1815,6 +1845,7 @@ if(window.visualViewport){
 const ui={screen:'main',songIdx:0,diff:'easy',rankTab:'total',rankSongIdx:0,rankDiff:'all'};
 function showScreen(name){
   ui.screen=name;
+  closeTopMenu();
   for(const s of['main','select','play']){
     $('beat-'+s).classList.toggle('beat-on',s===name);
   }
@@ -1865,24 +1896,62 @@ function initMain(){
   });
   $('beat-btn-solo').addEventListener('click',()=>{autoFullscreen();AudioEngine.ensure();AudioEngine.sfx('ui');showScreen('select');renderSelect()});
   $('beat-btn-rank').addEventListener('click',()=>{AudioEngine.ensure();AudioEngine.sfx('ui');openRanking('total')});
-  $('beat-full-btn').addEventListener('click',async()=>{
-    const note=$('beat-landscape-note');
-    if(document.fullscreenElement||document.webkitFullscreenElement){
-      beatFsUserOff=true;
-      try{
+}
+
+function closeTopMenu(){
+  $('beat-top-menu').hidden=true;
+  $('beat-top-toggle').setAttribute('aria-expanded','false');
+}
+function initTopBar(){
+  const rail=$('beat-topbar'), menu=$('beat-top-menu'), toggle=$('beat-top-toggle'), fs=$('beat-full-btn'), msg=$('beat-top-status');
+  let statusTimer, fsBusy=false;
+  function status(text){
+    msg.textContent=text;clearTimeout(statusTimer);
+    if(text)statusTimer=setTimeout(()=>{msg.textContent=''},3600);
+  }
+  function syncFull(){
+    fs.textContent=isFullscreen()?'⛶ 전체화면 종료':'⛶ 전체화면';
+    fs.setAttribute('aria-pressed',String(isFullscreen()));
+  }
+  for(const type of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(type,syncFull);
+  syncFull();
+  fs.addEventListener('click',async()=>{
+    if(fsBusy)return;
+    fsBusy=true;closeTopMenu();
+    try{
+      if(isFullscreen()){
+        beatFsUserOff=true;
         if(document.exitFullscreen)await document.exitFullscreen();
         else if(document.webkitExitFullscreen)document.webkitExitFullscreen();
-      }catch(e){}
-      fitViewport();
-      if(note)note.textContent='📱 전체화면을 껐어요. 전체화면 버튼을 누르면 주소창 없이 다시 꽉 차요.';
-      return;
-    }
-    beatFsUserOff=false;beatFsTried=true;
-    const ok=await enterFullscreen();
-    if(note)note.textContent=ok
-      ?'📱 전체화면으로 전환했어요. 주소창 없이 꽉 차게 플레이해 주세요.'
-      :'📱 이 기기는 브라우저 전체화면을 지원하지 않아 주소창 접기를 시도했어요. 홈 화면에 추가하면 주소창 없이 실행돼요.';
+      }else{
+        beatFsUserOff=false;beatFsTried=true;
+        if(!await enterFullscreen())status('이 브라우저에서는 전체화면이 제한돼요.');
+      }
+    }catch(e){status('전체화면을 전환하지 못했어요.')}
+    finally{fsBusy=false;syncFull();fitViewport();}
   });
+  toggle.addEventListener('click',()=>{
+    if(!menu.hidden){closeTopMenu();return;}
+    if(game.active&&!game.paused&&!game.finished)openPause();
+    menu.querySelector('[data-action="restart"]').disabled=isLocked(SONGS[ui.songIdx]);
+    menu.hidden=false;toggle.setAttribute('aria-expanded','true');
+  });
+  menu.addEventListener('click',e=>{
+    const action=e.target.closest('button[data-action]')?.dataset.action;
+    if(!action)return;
+    closeTopMenu();closeRanking();
+    if(action==='restart'){startPlay();return;}
+    stopToSelect();
+    if(action==='main')showScreen('main');
+    if(action==='exit')location.assign('../arcade/');
+  });
+  document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!rail.contains(e.target))closeTopMenu()});
+  document.addEventListener('keydown',e=>{
+    if(!menu.hidden&&e.key==='Escape'){
+      e.preventDefault();e.stopImmediatePropagation();closeTopMenu();toggle.focus();return;
+    }
+    if(rail.contains(e.target))e.stopImmediatePropagation();
+  },true);
 }
 
 /* ---------- 곡 선택 ---------- */
@@ -2226,17 +2295,26 @@ function judgePos(eventTs){
 function rawPos(){
   return AudioEngine.ctx?AudioEngine.position():(performance.now()-game.startPerf)/1000;
 }
-let startPending=false;
+let startPending=false, startGeneration=0;
 async function startPlay(){
   if(startPending)return;
-  await AudioEngine.ready();
-  const song=SONGS[ui.songIdx];
-  if(isLocked(song))return; // 미출시 트랙 트랙은 시작 불가
-  if(song.real&&!AudioEngine.buffers[song.id]){
-    startPending=true;
-    const btn=$('beat-start-btn');const label=btn.textContent;btn.textContent='음원 불러오는 중…';
-    await AudioEngine.loadBuffer(song); // 실패 시 데모 반주로 폴백
-    btn.textContent=label;startPending=false;
+  const song=SONGS[ui.songIdx];const screenBefore=ui.screen;
+  if(isLocked(song))return;
+  const attempt=++startGeneration;
+  startPending=true;
+  try{
+    await AudioEngine.ready();
+    if(attempt!==startGeneration||screenBefore!==ui.screen||SONGS[ui.songIdx]!==song)return;
+    if(song.real&&!AudioEngine.buffers[song.id]){
+      $('beat-start-btn').textContent='음원 불러오는 중…';
+      await AudioEngine.loadBuffer(song);
+    }
+    if(attempt!==startGeneration||screenBefore!==ui.screen||SONGS[ui.songIdx]!==song)return;
+  }finally{
+    if(attempt===startGeneration){
+      startPending=false;
+      $('beat-start-btn').textContent=isLocked(SONGS[ui.songIdx])?'미출시 트랙':'연주 시작';
+    }
   }
   game.song=song;game.diffKey=ui.diff;
   // 정식 음원을 못 받았으면 고정 차트(실음원 템포 맵)를 데모 반주에 억지로
@@ -2314,6 +2392,7 @@ async function startPlay(){
   updateHud(true);
 }
 function stopToSelect(){
+  ++startGeneration;startPending=false;
   game.active=false;game.paused=false;game.spinIdx=-1;game.fever=false;game.confetti=[];game.jets=[];game.pyro=[];
   $('beat-fever-tag').classList.remove('beat-on');
   $('beat-spin-meter').classList.remove('beat-on');
@@ -4202,6 +4281,7 @@ initRanking();
 initPads();
 initCanvasInput();
 initPlayButtons();
+initTopBar();
 renderSelect();
 showScreen('main');
 </script>
