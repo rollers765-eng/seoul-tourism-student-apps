@@ -1,0 +1,103 @@
+"use strict";
+const ArcadePopularity = (() => {
+ const topThree = (rows, playable) => rows.map(r=>({game:Number(r.game),launches:Number(r.launches)}))
+  .filter(r=>playable.has(r.game) && Number.isSafeInteger(r.launches) && r.launches>0)
+  .sort((a,b)=>b.launches-a.launches || a.game-b.game).slice(0,3);
+ const permitted = (seen,game,now) => {
+  if (seen.has(game) && now-seen.get(game)<30000) return false;
+  seen.set(game,now); return true;
+ };
+ return {topThree,permitted};
+})();
+if(typeof module!=="undefined") module.exports=ArcadePopularity;
+if(typeof document!=="undefined") (() => {
+ const shelf = document.getElementById("arcade-spotlight");
+ if(!shelf) return;
+ const key="sb_publishable_F3v2CpBvmOtrrHJkWe-fRw_Ia6hc1cN";
+ const endpoint="https://tstjreubarmklckjhelv.supabase.co/rest/v1/rpc/arcade_";
+ const sourceIds=["featured-block-tower-2","anipangpanggo","seoul-tour-racing","seoul-tour-airport","watdaga-soft-cone","asset-moa-blast-2","snowbattle-seogwang","claw-machine-3d","playground-territory","seogwang-skyrun","seogwang-beat","ez2-seogwang-beat-g"];
+ const latestOrder=[12,11,10,9,8,7,6,5,4,3,2,1];
+ const cards = new Map(), seen = new Map();
+ let loading=false, initial=true;
+ for(const [i,id] of sourceIds.entries()){
+  const game=i+1, card=document.getElementById(id);
+  const target=card?.querySelector(game===1?"a.primary":game===2?"#popEnter":"a.str-release-play[href]");
+  const title=card?.querySelector("h2")?.textContent?.trim();
+  const poster=card?.querySelector("img")?.getAttribute("src");
+  if(!target || !title || !poster || card.hidden) continue;
+  cards.set(game,{title,poster,target});
+ }
+ function rpc(name,body,keepalive=false){
+   return fetch(endpoint+name,{
+     method:"POST",headers:{"Content-Type":"application/json",apikey:key},
+     body:JSON.stringify(body),keepalive,cache:"no-store"
+   }).then(r=>{if(!r.ok) throw Error("popularity unavailable"); return name==="launch_v1" ? null : r.json();});
+ }
+ function record(game){
+   if(!ArcadePopularity.permitted(seen,game,Date.now())) return;
+   rpc("launch_v1",{p_game:game},true).then(()=>{
+     if(!document.hidden&&!shelf.closest("[hidden]")) refresh();
+   }).catch(()=>{});
+ }
+ function fill(slot,game,slotName,launches){
+   const c=cards.get(game);
+   if(!c) return;
+   const inner=document.createElement(c.target.tagName==="A"?"a":"button");
+   if(inner.tagName==="A"){inner.href=c.target.href; if(c.target.target) inner.target=c.target.target;}
+   else inner.type="button";
+   inner.className="arcspot-tile";
+   inner.setAttribute("aria-label",slotName+" "+c.title+" 플레이");
+   const poster=document.createElement("span"); poster.className="arcspot-poster";
+   const img=document.createElement("img"); img.src=c.poster; img.alt=""; img.decoding="async"; img.addEventListener("error",()=>img.remove(),{once:true}); poster.append(img);
+   const rank=document.createElement("b"); rank.className="arcspot-rank"; rank.textContent=slotName;
+   rank.setAttribute("aria-hidden","true");
+   const title=document.createElement("strong"); title.className="arcspot-name"; title.textContent=c.title;
+   const sub=document.createElement("small");
+   sub.textContent=launches==null?"가장 최근 출시작":launches.toLocaleString("ko-KR")+"회 실행";
+   inner.append(poster,rank,title,sub);
+   if(inner.tagName==="A"){
+    inner.addEventListener("click",()=>record(game));
+    inner.addEventListener("auxclick",e=>{if(e.button===1) record(game);});
+   } else inner.addEventListener("click",()=>c.target.click());
+   slot.replaceChildren(inner);
+ }
+ for(const [game,{target}] of cards) {
+   target.addEventListener("click",()=>record(game));
+   if(target.tagName==="A") target.addEventListener("auxclick",e=>{if(e.button===1) record(game);});
+ }
+ const newest=latestOrder.find(game=>cards.has(game));
+ if(newest) fill(shelf.querySelector("[data-new]"),newest,"NEW",null);
+ const slots=[...shelf.querySelectorAll("[data-top]")];
+ const status=shelf.querySelector(".arcspot-status");
+ const blank=(slot,i,message)=>{
+  const d=document.createElement("div");d.className="arcspot-tile arcspot-wait";
+  const b=document.createElement("b");b.className="arcspot-rank";b.textContent=i+1;
+  const s=document.createElement("span");s.textContent=message;d.append(b,s);slot.replaceChildren(d);
+ };
+ async function refresh(){
+  if(loading || document.hidden) return;
+  loading=true;
+  try {
+    const top=ArcadePopularity.topThree(await rpc("top_v1",{}),cards);
+    slots.forEach((slot,i)=>{
+      const row=top[i];
+      const stamp=row?row.game+":"+row.launches:"empty";
+      if(slot.dataset.snapshot===stamp) return;
+      if(slot.contains(document.activeElement)) return;
+      slot.dataset.snapshot=stamp;
+      if(row) fill(slot,row.game,String(i+1),row.launches);
+      else blank(slot,i,"집계 중");
+    });
+    status.textContent=top.length<3?"실제 클릭이 쌓이면 순위가 채워져요.":"최근 7일 · 최대 30초마다 갱신";
+    initial=false;
+  } catch {
+    if(initial) slots.forEach((slot,i)=>blank(slot,i,"순위 연결 대기"));
+    status.textContent="인기 순위를 잠시 불러오지 못했어요. 게임은 바로 즐길 수 있어요.";
+  } finally {loading=false;}
+ }
+ refresh();
+ setInterval(()=>{if(!shelf.closest("[hidden]"))refresh();},30000);
+ addEventListener("online",refresh);
+ addEventListener("pageshow",refresh);
+ document.addEventListener("visibilitychange",refresh);
+})();

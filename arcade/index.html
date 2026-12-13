@@ -177,11 +177,23 @@ body{min-height:100vh;background-repeat:no-repeat}
 .renewal-art .badge{z-index:1;background:#171221b8;border:1px solid #e4c78b;border-radius:5px;padding:5px 7px}
 </style><link rel="stylesheet" href="./arcade-touch.css?v=1">
 <script defer src="./arcade-touch.js?v=1" data-drag='#popBoard, #canvas, #drop'></script>
+<link rel="stylesheet" href="./popularity.css?v=1">
+<script defer src="./popularity.js?v=1"></script>
 </head><body><main class="wrap">
 <div class="top"><a id="portal" href="https://rollers765-eng.github.io/seoul-tourism-student-apps/">‹ 학생용 웹앱</a><span class="chip">1988 EDITION</span></div>
 <section id="lobby">
 <header class="sign"><div class="marquee"><small>✦ RETRO ’88 · SEOGWANG ARCADE</small><h1><span>서광</span> 오락실</h1><p>한 판 더? 오늘의 기록에 도전!</p></div><span class="open-sign" aria-hidden="true"><i></i> OPEN</span></header>
-<div class="section"><h2>1번 오락기</h2><span class="lcd">CARTRIDGE 01</span></div>
+<section id="arcade-spotlight" aria-labelledby="arcspot-title">
+  <header class="arcspot-head"><h2 id="arcspot-title"><small>SEOGWANG NOW</small>인기 TOP 3 · 신작</h2><a href="#arcade-all-games" class="arcspot-all">전체 게임 ↓</a></header>
+  <div class="arcspot-grid">
+    <div data-top="1"><div class="arcspot-tile arcspot-wait"><b class="arcspot-rank">1</b><span>집계 확인 중</span></div></div>
+    <div data-top="2"><div class="arcspot-tile arcspot-wait"><b class="arcspot-rank">2</b><span>집계 확인 중</span></div></div>
+    <div data-top="3"><div class="arcspot-tile arcspot-wait"><b class="arcspot-rank">3</b><span>집계 확인 중</span></div></div>
+    <div data-new><a class="arcspot-tile" href="../ez2-g/"><span class="arcspot-poster"><img src="./art/arcade-ez2-g-deck.webp" alt="" decoding="async"></span><b class="arcspot-rank" aria-hidden="true">NEW</b><strong class="arcspot-name">ez2서광비트G에디션</strong><small>가장 최근 출시작</small></a></div>
+  </div>
+  <p class="arcspot-status">최근 7일 · 오락실에서 게임을 실행한 횟수</p>
+</section>
+<div class="section" id="arcade-all-games"><h2>1번 오락기</h2><span class="lcd">CARTRIDGE 01</span></div>
 <article class="feature renewal-feature" id="featured-block-tower-2">
 <div class="art renewal-art"><img id="featuredRenewalThumb" src="./art/block-tower-renewal-thumb-a.webp" width="960" height="540" alt="레트로 오락실 캐비닛 안에 쌓인 컬러 블록 탑"><span class="badge">▰ BLOCK TOWER / RENEWAL</span></div>
 <div class="copy"><span class="over">1번 오락기 · 60초</span><h2>60초 블록 탑 : 리뉴얼</h2><p>1인 주간 랭킹과 2인 모드, 황금 블록·바람 이벤트에 도전하세요.</p><a class="primary" href="../block-tower-2/">▶ 플레이하기</a></div>
