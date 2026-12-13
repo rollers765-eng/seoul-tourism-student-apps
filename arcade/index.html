@@ -315,16 +315,16 @@ body{min-height:100vh;background-repeat:no-repeat}
   <div class="pop-card-copy"><span class="pop-label">5건반 · 턴테이블 리듬 게임</span><h2 id="seogwang-beat-title">서광Beat!매니아</h2><p>내 꿈은 내가 정해! 진로 응원부터 면접 응원, 진학·취업 위로와 학교폭력 예방까지, 서광 오리지널 5곡에 맞춰 흰·파 건반과 턴테이블을 두드리는 리듬게임. 쉬움·보통·어려움 3단계, 롱노트와 스핀 구간, 레이저 무대와 FEVER 모드, 명예의 전당까지!</p><a class="primary str-release-play" href="../beat/">플레이하기</a></div>
 </article>
 <div class="section"><h2>12번 오락기</h2><span class="lcd">CARTRIDGE 12</span></div>
-<article class="pop-card str-release-card arcade-upcoming-card" id="ez2-seogwang-beat-g" aria-labelledby="ez2-seogwang-beat-g-title">
+<article class="pop-card str-release-card" id="ez2-seogwang-beat-g" aria-labelledby="ez2-seogwang-beat-g-title">
   <div class="pop-poster str-release-poster">
-    <img src="./art/arcade-ez2-seogwang-beat-clay.webp" width="960" height="540" loading="lazy" decoding="async" alt="밤색 교복을 입은 학생들이 교실에서 태블릿 리듬 게임을 즐기는 모습">
+    <img src="./art/arcade-ez2-g-deck.webp" width="960" height="540" loading="lazy" decoding="async" alt="은백색·코발트 5건반과 턴테이블, 발자국 페달 앞에서 리듬 게임을 하는 학생들">
     <span class="str-release-badge">RHYTHM ARCADE / 12</span>
   </div>
   <div class="pop-card-copy">
-    <span class="pop-label">5건반 · 턴테이블 리듬 게임</span>
+    <span class="pop-label">5건반 · 턴테이블 · 페달</span>
     <h2 id="ez2-seogwang-beat-g-title">ez2서광비트G에디션</h2>
-    <p>입체 무대에서 내려오는 노트에 맞춰 다섯 건반과 턴테이블을 연주해 보세요.</p>
-    <span class="ghost str-release-play" role="status">출시 예정</span>
+    <p>앨범 재킷을 돌려 곡을 고르고, 5건반과 턴테이블, 페달로 입체 무대에서 연주해 보세요.</p>
+    <a class="ghost str-release-play" href="../ez2-g/">플레이하기</a>
   </div>
 </article>
 </section>
@@ -1028,7 +1028,7 @@ report();
   const games = {
     tower:{name:'60초 블록 탑', path:'https://seogwang-arcade-preview.rollers765.chatgpt.site/api/rank'},
     pop:{name:'애니팡팡고 · 10단계', path:'https://seogwang-arcade-preview.rollers765.chatgpt.site/api/pop/rank?rules=5'},
-    soft:{name:'왔다가게 소프트콘 챌린지', path:'https://tstjreubarmklckjhelv.supabase.co/functions/v1/soft-cone-rank-v3?action=board&period=week'}
+    soft:{name:'왔다가게 소프트콘 챌린지'}
   };
   const title = document.getElementById('lobbyRankTitle');
   const dates = document.getElementById('lobbyRankWeek');
@@ -1047,7 +1047,17 @@ report();
     if (pending.has(key)) return pending.get(key);
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(),5000);
-    const request = fetch(games[key].path,{signal:controller.signal,headers:{Accept:'application/json',...(key==='soft'?{apikey:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdGpyZXViYXJta2xja2poZWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxMzk5NjMsImV4cCI6MjEwOTcxNTk2M30.tm-tMip7NkXPCJ7JZ9D95CkOjTGgtT75UaR9zZ53pKw",Authorization:'Bearer '+"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdGpyZXViYXJta2xja2poZWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxMzk5NjMsImV4cCI6MjEwOTcxNTk2M30.tm-tMip7NkXPCJ7JZ9D95CkOjTGgtT75UaR9zZ53pKw"}:{} )},cache:'no-store'})
+    const request = (async () => {
+      const headers = {Accept:'application/json'};
+      let path = games[key].path;
+      if (key === 'soft') {
+        const {MONTHLY_ENDPOINT, RANK_PUBLISHABLE_KEY} = await import('../soft-cone/monthly-config.mjs');
+        path = MONTHLY_ENDPOINT + '?action=board&period=week';
+        headers.apikey = RANK_PUBLISHABLE_KEY;
+        headers.Authorization = 'Bearer ' + RANK_PUBLISHABLE_KEY;
+      }
+      return fetch(path,{signal:controller.signal,headers,cache:'no-store'});
+    })()
       .then(async response => {
         if (!response.ok) throw new Error('Rank unavailable');
         const data = await response.json();
