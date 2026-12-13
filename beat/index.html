@@ -133,7 +133,7 @@ button{font-family:inherit;touch-action:none;cursor:pointer}
 
 /* ---------- 플레이 화면 ---------- */
 #beat-play{background:#1d1108}
-.beat-play-bg{position:absolute;inset:0;background-size:cover;background-position:center;filter:blur(6px) brightness(.42) saturate(1.15);transform:scale(1.08)}
+.beat-play-bg{position:absolute;inset:0;background-size:cover;background-position:center;background-color:#211307;transform:translateZ(0) scale(1.08)}
 .beat-play-shade{position:absolute;inset:0;background:radial-gradient(90% 80% at 50% 30%,transparent,#1d1108b8 90%)}
 .beat-play-top{position:relative;z-index:6;text-align:center;padding:10px 122px 2px;min-height:96px}
 .beat-lyric-section{font-size:13px;font-weight:1000;color:#f4b23c;letter-spacing:.14em}
@@ -706,6 +706,34 @@ html,body{height:100%}
 .beat-force-portrait #beat-play-pause{right:calc(6px + env(safe-area-inset-right,0px))}
 .beat-force-portrait #beat-play-rotate{right:calc(52px + env(safe-area-inset-right,0px))}
 .beat-force-portrait #beat-play-rotate svg{width:22px;height:22px}
+#beat-cal-open{display:block;width:100%;border:1px solid #a8743a;background:#4a2b12;color:#ffe09d;font:900 13px system-ui;padding:6px 1px;border-radius:5px;margin:0 auto 5px}
+#beat-cal{width:min(92vw,420px);margin:auto;max-height:92dvh;padding:18px;color:#fff3d8;background:linear-gradient(#412614,#201109);border:2px solid #f4b23c;border-radius:14px;box-shadow:0 12px 60px #000b;overflow:auto;touch-action:pan-y;text-align:center}
+#beat-cal::backdrop{background:#100804c9}
+#beat-cal .bc-head,#beat-cal .bc-actions{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#beat-cal .bc-head{color:#fac069;font-size:12px}
+#beat-cal h2{font-size:25px;margin:.2em auto}
+#beat-cal p{font-size:14px;color:#edd5ae;margin:7px auto;word-break:keep-all;line-height:1.5}
+#beat-cal button{border:1px solid #bc8652;border-radius:6px;background:#583316;color:#fff;font-size:14px;font-weight:900;min-height:44px;padding:6px 10px;touch-action:manipulation}
+#beat-cal .bc-actions button{flex:1;padding-inline:1px}
+#beat-cal .bc-actions button:disabled{opacity:.48}
+#beat-cal #bc-pad{display:block;width:100%;min-height:clamp(86px,18dvh,146px);background:radial-gradient(ellipse at bottom,#704420,#24140b);color:#ffde91;border-color:#efb65e;font-size:21px;touch-action:none}
+#beat-cal #bc-pad:active,#beat-cal #bc-pad.lit,#beat-cal #bc-apply:enabled{color:#271307;background:#ffcb68}
+#beat-cal progress{display:block;width:100%;accent-color:#ffc15b;margin:10px 0}
+#bc-msg{font-size:14px;font-weight:800;min-height:3em;line-height:1.5;color:#ffe0a0}
+@media(max-height:480px){
+ #beat-cal{padding:8px 12px;max-height:97dvh}
+ #beat-cal h2{font-size:18px;margin:-34px 0 12px;pointer-events:none}
+ #beat-cal p{margin:3px auto;font-size:12px}
+ #beat-cal #bc-pad{min-height:62px}
+ #beat-cal progress{margin:5px 0}
+ #beat-cal-open{font-size:11px;padding:3px 0}
+}
+#beat-side-cover{position:relative;isolation:isolate}
+#beat-side-cover::before{
+  content:"";position:absolute;inset:-2px;pointer-events:none;border-radius:inherit;
+  box-shadow:0 0 0 1px #fff6dc,0 0 5px 2px var(--rim,#ffd37d),0 3px 16px 5px var(--rim,#ffd37d);
+  opacity:var(--shine,.4);will-change:opacity;
+}
 </style>
 </head>
 <body>
@@ -756,7 +784,7 @@ html,body{height:100%}
         <div class="beat-bonus-badge" id="beat-bonus-badge" hidden>★ BONUS TRACK · 보너스 트랙</div>
         <p class="beat-song-intro" id="beat-song-intro"></p>
         <div class="beat-diff-row" id="beat-diff-row" role="group" aria-label="난이도 선택"></div>
-        <div class="beat-set-row">
+        <div class="beat-set-row" role="group" aria-label="설정">
           <div class="beat-set-box">
             <label>노트 속도</label>
             <div class="beat-stepper">
@@ -766,7 +794,7 @@ html,body{height:100%}
             </div>
           </div>
           <div class="beat-set-box">
-            <label>싱크 조절</label>
+            <button type="button" id="beat-cal-open" aria-label="설정 · 박자 맞추기">♫ 박자 맞추기</button>
             <div class="beat-stepper">
               <button type="button" id="beat-sync-minus" aria-label="싱크 낮추기">−</button>
               <output id="beat-sync-out">0ms</output>
@@ -911,6 +939,20 @@ html,body{height:100%}
   </div>
 
 </div>
+<dialog id="beat-cal" aria-labelledby="beat-cal-title">
+  <div class="bc-head"><b>설정　/　싱크 조절</b><button id="bc-cancel">취소</button></div>
+  <h2 id="beat-cal-title">박자 맞추기</h2>
+  <p id="bc-old"></p>
+  <p>이어폰을 연결한 채 소리를 따라 누르세요. 준비 4박 뒤부터 일정하게 맞은 8번을 셉니다.</p>
+  <button id="bc-pad" disabled>소리에 맞춰 탭</button>
+  <progress id="bc-meter" value="0" max="8" aria-label="일정하게 맞춘 박자 수"></progress>
+  <div id="bc-msg" role="status">화면을 탭하거나 스페이스바를 누르세요.</div>
+  <div class="bc-actions">
+    <button id="bc-go">측정 시작</button>
+    <button id="bc-preview" disabled>미리 듣기</button>
+    <button id="bc-apply" disabled>적용</button>
+  </div>
+</dialog>
 <script>
 'use strict';
 /* ============================================================
@@ -2225,6 +2267,7 @@ async function startPlay(){
       tickCount:n.hold?Math.round(n.hold/song.spb/0.5)-1:0
     };
   });
+  game.lastEnd=game.notes.reduce((end,n)=>Math.max(end,n.t+n.hold),0);
   game.chart={notes:baseChart.notes,count:baseChart.count,maxUnits};
   game.endTime=useReal?song.endTime:(LEAD_BEATS+song.totalBeats+4)*song.spb;
   game.lastFramePerf=0;game.lastJp=null;game.pausedJp=null;game.firstFrame=true;
@@ -2254,7 +2297,16 @@ async function startPlay(){
   const bg=$('beat-play-bg');
   bg.style.background='linear-gradient(150deg,'+song.grad[0]+','+song.grad[1]+' 58%,'+song.grad[2]+')';
   const img=new Image();
-  img.onload=()=>{bg.style.backgroundImage='url('+song.cover+')'};
+  img.onload=()=>{
+    if(game.song!==song)return;
+    // 한 번 축소한 재킷을 배경으로 쓴다. 큰 화면 전체를 매번 필터링하지 않는다.
+    const tile=document.createElement('canvas');
+    tile.width=96;tile.height=96;
+    const g=tile.getContext('2d');
+    g.drawImage(img,0,0,96,96);
+    g.fillStyle='rgba(16,8,3,.61)';g.fillRect(0,0,96,96);
+    bg.style.background='url('+tile.toDataURL()+') center / cover no-repeat';
+  };
   img.src=song.cover;
   $('beat-result').classList.remove('beat-on');
   $('beat-pause').classList.remove('beat-on');
@@ -2296,7 +2348,7 @@ function applyJudge(kind,note,diffSec){
   game.judgeTiming=(diffSec!==undefined&&Math.abs(diffSec)>0.018)?(diffSec<0?'FAST':'SLOW'):'';
   setJudge(label,color,game.judgeTiming);
   AudioEngine.sfx(note.lane===5?'scratch':kind==='perfect'?'perfect':'hit');
-  game.laneFlash[note.lane]=kind==='perfect'?1.9:1.45;
+  game.laneFlash[note.lane]=kind==='perfect' ? .52 : .35;
   spawnBurst(note.lane,kind);
   const comboBoost=Math.min(18,Math.floor(game.combo/10)*3);
   spawnParticles(note.lane,(kind==='perfect'?42:kind==='good'?27:17)+comboBoost,kind==='perfect'?1.6:1.18);
@@ -2304,10 +2356,7 @@ function applyJudge(kind,note,diffSec){
     // 10콤보마다 단계적으로 화려해지는 마일스톤 폭발
     game.milestoneAt=performance.now();game.milestoneCombo=game.combo;
     const level=Math.min(6,game.combo/10);
-    for(const lane of [5,0,1,2,3,4]){
-      spawnBurst(lane,level>=3?'perfect':'good');
-      spawnParticles(lane,10+level*7,0.95+level*0.14);
-    }
+    // Milestones keep the banner and confetti. Only real hits light the receptors.
     AudioEngine.sfx('perfect');
     spawnConfetti(34+level*14,1.0+level*0.1);
   }
@@ -2323,7 +2372,7 @@ function applyMiss(note){
 }
 function pressLane(lane,eventTs){
   if(!game.active||game.paused||game.finished)return;
-  game.laneFlash[lane]=1;
+  // 물리 입력은 건반에서, 성공광은 판정된 레인에서만 표시한다.
   if(lane===5)AudioEngine.sfx('scratch');
   const jp=judgePos(eventTs);
   let best=null,bestDiff=1e9;
@@ -2335,7 +2384,7 @@ function pressLane(lane,eventTs){
   }
   if(!best||bestDiff>JUDGE_WINDOWS.ok)return;
   const kind=bestDiff<=JUDGE_WINDOWS.perfect?'perfect':bestDiff<=JUDGE_WINDOWS.good?'good':'ok';
-  if(best.hold>0){best.state='holding';best.tickIdx=0;best.releaseAt=null}
+  if(best.hold>0){best.state='holding';best.tickIdx=0;best.releaseAt=null;best.comboTick=0;sustainCombo(best,jp,false)}
   else best.state='done';
   applyJudge(kind,best,jp-best.t);
   updateHud();
@@ -2391,6 +2440,19 @@ function updateSpin(jp,dt){
   $('beat-spin-fill').style.width=pct+'%';
   $('beat-spin-pct').textContent=shown.done?'SPIN 완료':'SPIN '+pct+'%';
 }
+// Mirror only the chart's interior half-beats. Score ticks retain their own cursor.
+function sustainCombo(n,jp,down){
+  const step=game.song.spb*.5;
+  while(n.comboTick<n.tickCount){
+    const due=n.t+(n.comboTick+1)*step;
+    if(due>jp+1e-8||due>=n.t+n.hold-1e-8)break;
+    n.comboTick++;
+    if(down){
+      game.combo++;
+      game.maxCombo=Math.max(game.maxCombo,game.combo);
+    }
+  }
+}
 function updateNotes(jp){
   const spb=game.song.spb;
   for(const n of game.notes){
@@ -2403,6 +2465,7 @@ function updateNotes(jp){
       }
     }else if(n.state==='holding'){
       const endT=n.t+n.hold;
+      sustainCombo(n,jp,game.held[n.lane]);
       // 틱 판정
       while(n.tickIdx<n.tickCount){
         const tickT=n.t+(n.tickIdx+1)*0.5*spb;
@@ -2579,7 +2642,7 @@ function gameLoop(){
     game.hudCache.prog=progPct;
     $('beat-progress-fill').style.width=progPct.toFixed(1)+'%';
   }
-  const lastEnd=game.notes.length?Math.max(...game.notes.map(n=>n.t+n.hold)):0;
+  const lastEnd=game.lastEnd;
   if(pos>(game.endTime||game.song.endTime)||(allResolved()&&pos>lastEnd+1.2)){
     finishPlay();
   }
@@ -2607,11 +2670,11 @@ function spawnParticles(lane,count,intensity){
     const a=-Math.PI/2+(Math.random()-0.5)*2.4;
     const v=(110+Math.random()*300)*power;
     game.particles.push({
-      x:cx+(Math.random()-0.5)*lanePixelW(geo,lane,s)*0.75,
+      x:cx+(Math.random()-0.5)*lanePixelW(geo,lane,s)*0.5,
       y:geo.judgeY-4,
-      vx:Math.cos(a)*v,vy:Math.sin(a)*v,
-      life:0.38+Math.random()*0.25,max:0.63,color,
-      r:(2+Math.random()*4.2)*power,streak:Math.random()<0.45
+      vx:Math.cos(a)*v*0.32,vy:Math.sin(a)*v*0.65,
+      life:0.21+Math.random()*0.14,max:0.35,color,
+      r:(1+Math.random()*2.1)*power,streak:Math.random()<0.45
     });
   }
   const cap=Math.round(150*game.fxQuality);
@@ -2743,7 +2806,7 @@ function adaptFxQuality(renderMs){
     if(game.fxSlowFrames>24&&game.fxQuality>0.4){
       game.fxQuality=Math.max(0.4,game.fxQuality-0.22);
       game.fxSlowFrames=0;
-      const pCap=Math.round(260*game.fxQuality),cCap=Math.round(190*game.fxQuality);
+      const pCap=Math.round(150*game.fxQuality),cCap=Math.round(110*game.fxQuality);
       if(game.particles.length>pCap)game.particles.splice(0,game.particles.length-pCap);
       if(game.confetti.length>cCap)game.confetti.splice(0,game.confetti.length-cCap);
     }
@@ -2803,11 +2866,6 @@ function drawStageFx(geo,pos,now,pulse,sectionKind,beatPhase){
     ctx2d.fill();
   }
   // 조명 글로우도 같은 느린 주기로 숨 쉰다.
-  const lightGlow=ctx2d.createRadialGradient(cx,vpY,0,cx,vpY,W*0.55);
-  lightGlow.addColorStop(0,hexA(palette.glow,0.05+lightEnergy*0.06+lightPhase*0.018));
-  lightGlow.addColorStop(1,hexA(palette.glow,0));
-  ctx2d.fillStyle=lightGlow;ctx2d.fillRect(0,0,W,H);
-
   // 양쪽 위에서 내려쏘는 레이저. 박자 위상에 맞춰 목표점이 좌우로 스윕한다.
   const beamsPerSide=game.fxQuality<0.65?3:4;
   for(const side of[-1,1]){
@@ -2852,16 +2910,24 @@ function drawStageFx(geo,pos,now,pulse,sectionKind,beatPhase){
     ctx2d.beginPath();ctx2d.arc(x,y*H*0.82,p.r*(0.8+pulse*0.25),0,Math.PI*2);ctx2d.fill();
   }
 
-  // FEVER에서는 화면 전체가 따뜻하게 달아오르고 가장자리가 빛난다.
-  if(fever){
-    const warm=ctx2d.createRadialGradient(cx,vpY,0,cx,H*0.52,Math.max(W,H)*0.76);
-    warm.addColorStop(0,'rgba(255,190,80,'+(0.10+pulse*0.055)+')');
-    warm.addColorStop(0.58,'rgba(255,122,45,'+(0.055+pulse*0.035)+')');
-    warm.addColorStop(1,'rgba(201,64,18,'+(0.13+pulse*0.05)+')');
-    ctx2d.fillStyle=warm;ctx2d.fillRect(0,0,W,H);
-    ctx2d.strokeStyle='rgba(255,176,66,'+(0.42+pulse*0.34)+')';
-    ctx2d.lineWidth=3+pulse*3;
-    ctx2d.strokeRect(ctx2d.lineWidth/2,ctx2d.lineWidth/2,W-ctx2d.lineWidth,H-ctx2d.lineWidth);
+  // Champagne side rails follow the highway perspective. Leave all six lanes clear.
+  if(fever||chorus){
+    ctx2d.lineWidth=fever?3:1.6;
+    ctx2d.strokeStyle=hexA(palette.glow,.6+.13*pulse);
+    ctx2d.beginPath();
+    for(const sign of [-1,1]){
+      const x0=cx+sign*(geo.topHW+6),x1=cx+sign*(geo.bottomHW+5);
+      for(let i=0;i<14;i++){
+        const t=i/14,u=t+.052;
+        ctx2d.moveTo(lerp(x0,x1,t),lerp(vpY,judgeY,t));
+        ctx2d.lineTo(lerp(x0,x1,u),lerp(vpY,judgeY,u));
+      }
+    }
+    ctx2d.stroke();
+    if(fever){
+      ctx2d.globalAlpha=.57+.12*pulse;
+      for(const x of [0,W])ctx2d.drawImage(stageLamp,x-W*.13,-H*.18,W*.26,H*.78);
+    }
   }
   ctx2d.restore();
 }
@@ -2930,14 +2996,8 @@ function drawCo2Jets(dt){
     const fade=clamp(Math.min(age/0.07,j.life/0.42),0,1);
     const alpha=j.a*fade;
     if(alpha<=0.004)continue;
-    const g=ctx2d.createRadialGradient(j.x,j.y,0,j.x,j.y,j.r);
-    g.addColorStop(0,'rgba(255,255,255,'+alpha+')');
-    g.addColorStop(0.45,'rgba(248,250,255,'+(alpha*0.62)+')');
-    g.addColorStop(1,'rgba(240,246,255,0)');
-    ctx2d.fillStyle=g;
-    ctx2d.beginPath();
-    ctx2d.ellipse(j.x,j.y,j.r*0.72,j.r*1.18,0,0,Math.PI*2);
-    ctx2d.fill();
+    ctx2d.globalAlpha=alpha;
+    ctx2d.drawImage(mist,j.x-j.r*.72,j.y-j.r,j.r*1.44,j.r*2);
   }
   ctx2d.restore();
 }
@@ -3275,6 +3335,72 @@ function drawThemeBg(geo,pos,now,pulse){
   ctx2d.restore();
   ctx2d.restore();
 }
+// Pre-render the broad, soft lights once. The live pass never rescales notes.
+function haloSprite(color,core){
+  const c=document.createElement('canvas');c.width=c.height=96;
+  const g=c.getContext('2d'),light=g.createRadialGradient(48,48,0,48,48,48);
+  light.addColorStop(0,core);light.addColorStop(.38,hexA(color,.55));
+  light.addColorStop(1,hexA(color,0));g.fillStyle=light;g.fillRect(0,0,96,96);
+  return c;
+}
+const mist=haloSprite('#f8faff','#ffffff');
+const lampSprites=[...LANE_COLORS,TT_COLOR].map(c=>haloSprite(c,'#fffbe4'));
+const stageLamp=haloSprite('#ffa824','#ffedb8');
+function drawHitLamps(geo,now){
+  const {judgeY,H}=geo;
+  ctx2d.save();
+  for(let i=game.bursts.length-1;i>=0;i--){
+    const b=game.bursts[i],age=(now-b.at)/195;
+    if(age>=1){game.bursts.splice(i,1);continue}
+    const x=laneCenterX(geo,b.lane,1),w=lanePixelW(geo,b.lane,1)*.88;
+    const strength=(1-age)*(b.kind==='perfect'?1:b.kind==='good' ? .76 : .5);
+    const h=Math.min(H*.16,w*1.55)*(.75+age*.6);
+    ctx2d.globalAlpha=strength;
+    ctx2d.drawImage(lampSprites[b.lane],x-w/2,judgeY-h,w,h*1.45);
+    ctx2d.fillStyle='#fff8dc';
+    ctx2d.fillRect(x-w*.38,judgeY-6,w*.76,4);
+    for(const side of [-1,1]){
+      ctx2d.beginPath();ctx2d.moveTo(x+side*w*.15,judgeY-4);
+      ctx2d.lineTo(x+side*w*.39,judgeY-h*.82);
+      ctx2d.lineTo(x+side*w*.26,judgeY-4);ctx2d.fill();
+    }
+  }
+  ctx2d.restore();
+}
+// A single audio phase drives both the two narrow rails and the jacket.
+const rimColors=['#ffb34a','#ff6196','#ac88ff','#40dfff','#41edbc'];
+const quietRim=matchMedia('(prefers-reduced-motion: reduce)');
+const rimCover=$('beat-side-cover');
+const rimStrips=rimColors.map(color=>{
+  const strip=document.createElement('canvas');
+  strip.width=48;strip.height=1;
+  const c=strip.getContext('2d'),g=c.createLinearGradient(0,0,48,0);
+  g.addColorStop(0,'#fff9df');g.addColorStop(.08,color);
+  g.addColorStop(.38,color+'80');g.addColorStop(1,color+'00');
+  c.fillStyle=g;c.fillRect(0,0,48,1);return strip;
+});
+let rimIndex=-1,rimPower=-1;
+function drawRim(geo,beat,chorus){
+  const quiet=quietRim.matches;
+  const index=quiet?0:Math.floor(Math.max(0,beat)/8)%rimColors.length;
+  const power=quiet?8:Math.round(8+(chorus?3:0)+(game.fever?3:0)+3*(1+Math.cos(2*Math.PI*beat)));
+  if(index!==rimIndex){
+    rimCover.style.setProperty('--rim',rimColors[index]);rimIndex=index;
+  }
+  if(power!==rimPower){
+    rimCover.style.setProperty('--shine',power/20);rimPower=power;
+  }
+  const {cx,vpY,judgeY,topHW,bottomHW,W}=geo;
+  const h=judgeY-vpY;
+  ctx2d.save();ctx2d.globalAlpha=power/20;
+  for(const dir of [-1,1]){
+    ctx2d.save();
+    ctx2d.transform(dir,0,dir*(bottomHW-topHW)/h,1,cx+dir*topHW,vpY);
+    ctx2d.drawImage(rimStrips[index],0,0,Math.min(25,W*.05),h);
+    ctx2d.restore();
+  }
+  ctx2d.restore();
+}
 function renderHighway(pos){
   const geo=highwayGeo();
   const{W,H,cx,vpY,judgeY}=geo;
@@ -3282,11 +3408,7 @@ function renderHighway(pos){
   const approach=approachTime();
   const now=performance.now();
   // 배경
-  const bgGrad=ctx2d.createLinearGradient(0,0,0,H);
-  bgGrad.addColorStop(0,'rgba(36,20,10,0.25)');
-  bgGrad.addColorStop(0.3,'rgba(46,28,14,0.55)');
-  bgGrad.addColorStop(1,'rgba(24,14,7,0.88)');
-  ctx2d.fillStyle=bgGrad;ctx2d.fillRect(0,0,W,H);
+  ctx2d.fillStyle='#21150f';ctx2d.fillRect(0,0,W,H);
   // 곡별 테마 배경 (박자 맥동 포함)
   const beatPhase=((pos/song.spb)%1+1)%1;
   const sectionKind=sectionKindAt(song,pos/song.spb-LEAD_BEATS);
@@ -3294,14 +3416,11 @@ function renderHighway(pos){
   const comboBoostFx=1+Math.min(0.45,game.combo/220);
   const pulse=Math.max(0,1-beatPhase*2.2)*sectionBoost*comboBoostFx;
   drawThemeBg(geo,pos,now,Math.min(1.35,pulse));
-  // 박자마다 배경 빛이 번쩍인다(후렴·고콤보일수록 강하게, 노트 가독성은 유지)
-  ctx2d.save();ctx2d.globalCompositeOperation='lighter';
-  const pulseGlow=ctx2d.createRadialGradient(cx,vpY,0,cx,vpY,W*0.72);
-  pulseGlow.addColorStop(0,'rgba(255,214,130,'+(0.16*pulse)+')');
-  pulseGlow.addColorStop(0.55,'rgba(244,178,60,'+(0.07*pulse)+')');
-  pulseGlow.addColorStop(1,'rgba(244,178,60,0)');
-  ctx2d.fillStyle=pulseGlow;ctx2d.fillRect(0,0,W,H);
-  ctx2d.restore();
+  // Keep the stage wash above the keys, with a quiet centerline.
+  const lightWidth=Math.min(W,H*1.8);
+  ctx2d.globalAlpha=.32+.13*pulse;
+  ctx2d.drawImage(stageLamp,cx-lightWidth/2,vpY-H*.24,lightWidth,H*.48);
+  ctx2d.globalAlpha=1;
   const fxBeat=Math.floor(pos/song.spb);
   if(fxBeat!==game.lastFxBeat){
     game.lastFxBeat=fxBeat;
@@ -3319,14 +3438,6 @@ function renderHighway(pos){
     game.lastSectionKind=sectionKind;
     if(enteredChorus){spawnConfetti(game.fever?64:44,1.08);spawnFountain();if(game.fever)spawnCo2Jet(1.2)}
   }
-  // 소실점 글로우
-  const glow=ctx2d.createRadialGradient(cx,vpY,0,cx,vpY,W*0.34);
-  glow.addColorStop(0,'rgba(244,178,60,0.5)');
-  glow.addColorStop(0.4,'rgba(201,106,18,0.22)');
-  glow.addColorStop(1,'rgba(201,106,18,0)');
-  ctx2d.fillStyle=glow;
-  ctx2d.fillRect(0,0,W,H);
-  ctx2d.restore();
   // 하이웨이 바닥
   const hwTop=geo.topHW,hwBot=geo.bottomHW;
   ctx2d.beginPath();
@@ -3334,9 +3445,9 @@ function renderHighway(pos){
   ctx2d.lineTo(cx+hwBot,judgeY+H*0.045);ctx2d.lineTo(cx-hwBot,judgeY+H*0.045);
   ctx2d.closePath();
   const floorGrad=ctx2d.createLinearGradient(0,vpY,0,judgeY);
-  floorGrad.addColorStop(0,hexA(stagePalette().glow,0.34));
-  floorGrad.addColorStop(0.42,'rgba(36,24,34,0.94)');
-  floorGrad.addColorStop(1,'rgba(10,10,24,0.97)');
+  floorGrad.addColorStop(0,'#412b20');
+  floorGrad.addColorStop(0.42,'#291c21');
+  floorGrad.addColorStop(1,'#100e19');
   ctx2d.fillStyle=floorGrad;ctx2d.fill();
   // 레이저·스포트라이트·양옆 이퀄라이저·반짝이·FEVER 열기 (노트 뒤 레이어)
   drawStageFx(geo,pos,now,Math.min(1.35,pulse),sectionKind,beatPhase);
@@ -3351,8 +3462,8 @@ function renderHighway(pos){
   }
   // 레인 눌림 플래시 (6열: 턴테이블+건반 5)
   for(const lane of [5,0,1,2,3,4]){
-    game.laneFlash[lane]=Math.max(0,game.laneFlash[lane]-0.038);
-    const f=Math.max(game.laneFlash[lane],game.held[lane]?0.55:0);
+    game.laneFlash[lane]=Math.max(0,game.laneFlash[lane]-0.085);
+    const f=game.laneFlash[lane];
     const u0=laneUnitLeft(lane),u1=u0+laneUnitW(lane);
     ctx2d.beginPath();
     ctx2d.moveTo(colX(geo,u0,0),vpY);ctx2d.lineTo(colX(geo,u1,0),vpY);
@@ -3406,8 +3517,11 @@ function renderHighway(pos){
     ctx2d.lineTo(colX(geo,unit,1.05),judgeY+H*0.045);
     ctx2d.stroke();
   }
+  drawRim(geo,curBeat,sectionKind==='chorus');
+  drawHitLamps(geo,now);
   // 스핀 구간: 채보 안의 긴 금색 노트(다른 노트보다 먼저 그려 가리지 않는다)
   drawSpinZones(geo,pos,approach);
+  drawConfetti(now);
   // 노트 (먼 것부터)
   const drawList=[];
   for(const n of game.notes){
@@ -3456,56 +3570,6 @@ function renderHighway(pos){
       ctx2d.fillStyle=hexA(TT_COLOR,0.9);ctx2d.fill();
     }
   }
-  // 타격 플래시 버스트: 빛 폭발 + 확장 링 + 방사선
-  game.bursts=game.bursts.filter(b=>now-b.at<460);
-  ctx2d.save();ctx2d.globalCompositeOperation='lighter';
-  for(const b of game.bursts){
-    const age=(now-b.at)/460;
-    const x=laneCenterX(geo,b.lane,1),y=judgeY;
-    const col=b.lane===5?TT_COLOR:LANE_COLORS[b.lane];
-    const base=b.kind==='perfect'?1.6:b.kind==='good'?1.22:0.92;
-    const comboBoost=1+Math.min(0.55,b.combo/180);
-    const R=(44+age*152)*base*comboBoost;
-    const flash=ctx2d.createRadialGradient(x,y,0,x,y,R);
-    flash.addColorStop(0,'rgba(255,255,255,'+(0.95*(1-age))+')');
-    flash.addColorStop(0.32,hexA(col,0.72*(1-age)));
-    flash.addColorStop(1,hexA(col,0));
-    ctx2d.fillStyle=flash;
-    ctx2d.beginPath();ctx2d.arc(x,y,R,0,Math.PI*2);ctx2d.fill();
-    ctx2d.strokeStyle=hexA(col,0.9*(1-age));
-    ctx2d.lineWidth=4*(1-age)+1;
-    ctx2d.beginPath();ctx2d.ellipse(x,y,R*1.18,R*0.42,0,0,Math.PI*2);ctx2d.stroke();
-    ctx2d.strokeStyle='rgba(255,248,232,'+(0.75*(1-age))+')';
-    ctx2d.lineWidth=2;
-    for(let i=0;i<10;i++){
-      const a=-Math.PI/2+(i/10-0.5)*2.5;
-      const r0=R*0.28,r1=R*(0.82+((i%3)*0.13));
-      ctx2d.beginPath();
-      ctx2d.moveTo(x+Math.cos(a)*r0,y+Math.sin(a)*r0*0.72);
-      ctx2d.lineTo(x+Math.cos(a)*r1,y+Math.sin(a)*r1*0.72);
-      ctx2d.stroke();
-    }
-  }
-  ctx2d.restore();
-  // 콤보 마일스톤 화면 가장자리 빛
-  if(game.milestoneAt){
-    const mAge=(now-game.milestoneAt)/850;
-    if(mAge<1){
-      const level=Math.min(6,game.milestoneCombo/10);
-      const alpha=(1-mAge)*(0.22+level*0.075);
-      const hue=38+level*18;
-      ctx2d.save();ctx2d.globalCompositeOperation='lighter';
-      const edge=ctx2d.createRadialGradient(cx,H/2,Math.min(W,H)*0.28,cx,H/2,Math.max(W,H)*0.72);
-      edge.addColorStop(0,'hsla('+hue+',96%,64%,0)');
-      edge.addColorStop(0.78,'hsla('+hue+',96%,64%,'+(alpha*0.45)+')');
-      edge.addColorStop(1,'hsla('+hue+',96%,68%,'+alpha+')');
-      ctx2d.fillStyle=edge;ctx2d.fillRect(0,0,W,H);
-      ctx2d.strokeStyle='hsla('+hue+',96%,72%,'+Math.min(0.95,alpha*1.7)+')';
-      ctx2d.lineWidth=3+level*1.6;
-      ctx2d.strokeRect(ctx2d.lineWidth/2,ctx2d.lineWidth/2,W-ctx2d.lineWidth,H-ctx2d.lineWidth);
-      ctx2d.restore();
-    }
-  }
   // 파티클
   game.particles=game.particles.filter(pt=>pt.life>0);
   for(const pt of game.particles){
@@ -3521,7 +3585,6 @@ function renderHighway(pos){
     }
   }
   ctx2d.globalAlpha=1;
-  drawConfetti(now);
   drawJudgment(geo,now);
   // 바이닐 회전
   game.vinylVel*=0.94;
@@ -3615,11 +3678,14 @@ function drawTapNote(geo,n,p){
   const missed=n.state==='missed';
   const alpha=missed?clamp(1-(p-1)*4,0,0.55):clamp(p*6,0,1);
   ctx2d.globalAlpha=alpha;
+  // A low dark bevel separates the ivory and ruby blocks from bright scenery.
+  ctx2d.fillStyle='#100b12';
+  ctx2d.fillRect(x-w/2-1.5,y-h/2-1.5,w+3,h+3+Math.min(4,h*.16));
   const grad=ctx2d.createLinearGradient(0,y-h/2,0,y+h/2);
   const blue=n.lane%2===1;
   if(missed){grad.addColorStop(0,'#8b8fa8');grad.addColorStop(1,'#4a4e66')}
-  else if(blue){grad.addColorStop(0,'#ffd3cc');grad.addColorStop(0.34,'#e5342b');grad.addColorStop(1,'#8f1410')}
-  else{grad.addColorStop(0,'#ffffff');grad.addColorStop(0.62,'#fff6f4');grad.addColorStop(1,'#f3c1ba')}
+  else if(blue){grad.addColorStop(0,'#ffd3cc');grad.addColorStop(0.34,'#e5342b');grad.addColorStop(.79,'#cf2014');grad.addColorStop(1,'#7d1109')}
+  else{grad.addColorStop(0,'#ffffff');grad.addColorStop(0.62,'#fff6f4');grad.addColorStop(.8,'#fff2ce');grad.addColorStop(1,'#cda372')}
   ctx2d.fillStyle=grad;
   if(!missed&&p>0.45){ctx2d.shadowColor=blue?'#e5342b':'#ffffff';ctx2d.shadowBlur=0}
   rectPath(x-w/2,y-h/2,w,h);
@@ -3655,7 +3721,7 @@ function drawLongNote(geo,n,headP,tailP,pos){
   // 시작 캡부터 끝 캡까지 화려한 불투명 그라데이션으로 끌어서 범위를 명확히 보인다.
   if(missed){grad.addColorStop(0,'rgba(120,124,150,0.35)');grad.addColorStop(1,'rgba(90,94,120,0.42)')}
   else if(holding){grad.addColorStop(0,'#ffffff');grad.addColorStop(0.45,blue?'#ff8a7a':'#ffffff');grad.addColorStop(1,blue?'#d92b20':'#ffc9c2')}
-  else if(blue){grad.addColorStop(0,'#ffd3cc');grad.addColorStop(0.4,'#e5342b');grad.addColorStop(1,'#8f1410')}
+  else if(blue){grad.addColorStop(0,'#ffd3cc');grad.addColorStop(0.4,'#e5342b');grad.addColorStop(.79,'#cf2014');grad.addColorStop(1,'#7d1109')}
   else{grad.addColorStop(0,'#ffffff');grad.addColorStop(0.45,'#fff1ef');grad.addColorStop(1,'#e89a92')}
   ctx2d.fillStyle=grad;
   ctx2d.shadowColor=holding?LANE_COLORS[n.lane]:(blue?'#e5342b':'#ffffff');
@@ -3784,7 +3850,7 @@ function drawJudgment(geo,now){
     ctx2d.fillText(game.subText,geo.cx,judgeY+clamp(viewH*0.045,20,36));
     ctx2d.shadowBlur=0;ctx2d.globalAlpha=1;
   }
-  if(game.combo>=5){
+  if(game.combo>=5||game.combo>0&&game.notes.some(n=>n.state==='holding')){
     const level=Math.min(6,Math.floor(game.combo/10));
     const mAge=game.milestoneAt?(now-game.milestoneAt)/650:1;
     const pop=mAge<1?1+Math.sin(Math.min(1,mAge)*Math.PI)*(0.22+level*0.055):1;
@@ -3820,8 +3886,17 @@ function drawJudgment(geo,now){
   }
 }
 /* ---------- 입력 ---------- */
-function refreshHeld(lane){
-  game.held[lane]=game.keyHeld[lane]||game.padPointers[lane].size>0;
+function refreshHeld(lane,eventTs){
+  const down=game.keyHeld[lane]||game.padPointers[lane].size>0;
+  // Close the previous interval at the input timestamp, even between slow frames.
+  if(game.active&&!game.finished&&down!==game.held[lane]){
+    const jp=game.paused?game.pausedJp:judgePos(eventTs);
+    for(const n of game.notes){
+      if(n.t>jp)break;
+      if(n.lane===lane&&n.state==='holding')sustainCombo(n,jp,game.held[lane]);
+    }
+  }
+  game.held[lane]=down;
   const pad=document.querySelector('.beat-pad[data-lane="'+lane+'"]');
   if(pad)pad.classList.toggle('beat-down',game.held[lane]);
 }
@@ -3846,7 +3921,7 @@ function initPads(){
       AudioEngine.ensure();
       try{pad.setPointerCapture(e.pointerId)}catch(err){}
       game.padPointers[lane].add(e.pointerId);
-      refreshHeld(lane);
+      refreshHeld(lane,e.timeStamp);
       if(lane===5){lastAngle=angleOf(e);accum=0;pressTurntable(e.timeStamp)}
       else pressLane(lane,e.timeStamp);
     });
@@ -3864,7 +3939,7 @@ function initPads(){
     const release=e=>{
       if(!game.padPointers[lane].has(e.pointerId))return;
       game.padPointers[lane].delete(e.pointerId);
-      refreshHeld(lane);
+      refreshHeld(lane,e.timeStamp);
     };
     pad.addEventListener('pointerup',release);
     pad.addEventListener('pointercancel',release);
@@ -3888,7 +3963,7 @@ function initCanvasInput(){
     try{canvas.setPointerCapture(e.pointerId)}catch(err){}
     const lane=laneAt(e);
     pointers.set(e.pointerId,{lane,x:e.clientX,y:e.clientY,accum:0});
-    game.padPointers[lane].add('canvas:'+e.pointerId);refreshHeld(lane);
+    game.padPointers[lane].add('canvas:'+e.pointerId);refreshHeld(lane,e.timeStamp);
     if(lane===5)pressTurntable(e.timeStamp);else pressLane(lane,e.timeStamp);
   });
   canvas.addEventListener('pointermove',e=>{
@@ -3904,7 +3979,7 @@ function initCanvasInput(){
     const rec=pointers.get(e.pointerId);
     if(!rec)return;
     pointers.delete(e.pointerId);
-    game.padPointers[rec.lane].delete('canvas:'+e.pointerId);refreshHeld(rec.lane);
+    game.padPointers[rec.lane].delete('canvas:'+e.pointerId);refreshHeld(rec.lane,e.timeStamp);
   };
   canvas.addEventListener('pointerup',release);
   canvas.addEventListener('pointercancel',release);
@@ -3934,12 +4009,12 @@ document.addEventListener('keydown',e=>{
     if(k in KEY_LANES){
       if(e.repeat)return;
       const lane=KEY_LANES[k];
-      game.keyHeld[lane]=true;refreshHeld(lane);
+      game.keyHeld[lane]=true;refreshHeld(lane,e.timeStamp);
       pressLane(lane,e.timeStamp);
     }else if(e.key===' '){
       e.preventDefault();
       if(e.repeat){addSpin(0.05);return} // 연타도 스핀 충전에 반영(홀드와 합산)
-      game.keyHeld[5]=true;refreshHeld(5);
+      game.keyHeld[5]=true;refreshHeld(5,e.timeStamp);
       pressTurntable(e.timeStamp);
     }else if(e.key==='ArrowUp'){
       e.preventDefault();changeSpeed(0.5);
@@ -3965,9 +4040,9 @@ document.addEventListener('keyup',e=>{
   const k=e.key.toLowerCase();
   if(k in KEY_LANES){
     const lane=KEY_LANES[k];
-    game.keyHeld[lane]=false;refreshHeld(lane);
+    game.keyHeld[lane]=false;refreshHeld(lane,e.timeStamp);
   }else if(e.key===' '){
-    game.keyHeld[5]=false;refreshHeld(5);
+    game.keyHeld[5]=false;refreshHeld(5,e.timeStamp);
   }
 });
 
@@ -3982,6 +4057,7 @@ function renderPauseToggles(){
 function openPause(){
   if(!game.active||game.finished)return;
   game.pausedJp=Math.max(0,rawPos()-settings.sync/1000);
+  for(const n of game.notes)if(n.state==='holding')sustainCombo(n,game.pausedJp,game.held[n.lane]);
   game.paused=true;game.lastFramePerf=0;game.lastJp=null;
   AudioEngine.pause();
   renderPauseToggles();
@@ -4015,6 +4091,114 @@ window.addEventListener('resize',fitViewport);
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&game.active&&!game.paused&&!game.finished)openPause();
 });
+
+/* 박자 맞추기: 출력 지연은 재생과 같은 시계에서 이미 반영된다.
+   추천값은 현재 수동값에 더할 차이가 아니라 새로 저장할 절대값이다. */
+(()=>{
+  const dialog=$('beat-cal'),pad=$('bc-pad'),msg=$('bc-msg'),meter=$('bc-meter');
+  const go=$('bc-go'),preview=$('bc-preview'),apply=$('bc-apply');
+  const step=.6,lead=4,limit=18;
+  let run=0,raf=0,phase='idle',origin=0,suggestion=null,keysDown=false;
+  const taps=new Map(),tones=[];
+  const signed=v=>(v>0?'+':'')+v+' ms';
+  const heard=()=>AudioEngine.position()+AudioEngine.startAt;
+  function stop(){
+    ++run;cancelAnimationFrame(raf);
+    for(const osc of tones.splice(0)){try{osc.stop()}catch{}}
+    pad.disabled=true;pad.classList.remove('lit');pad.textContent='소리에 맞춰 탭';
+    phase='idle';keysDown=false;
+    go.disabled=false;preview.disabled=apply.disabled=suggestion===null;
+  }
+  function cancel(){suggestion=null;stop();if(dialog.open)dialog.close()}
+  function median(values){
+    const a=[...values].sort((x,y)=>x-y),m=a.length>>1;
+    return a.length%2?a[m]:(a[m-1]+a[m])/2;
+  }
+  function tap(event){
+    if(phase!=='listen'||!dialog.open)return;
+    const t=heard()-origin-clamp((performance.now()-event.timeStamp)/1000,0,.25);
+    const beat=Math.round(t/step),error=(t-beat*step)*1000;
+    if(beat<lead||beat>=lead+limit||Math.abs(error)>240||taps.has(beat))return;
+    taps.set(beat,error);
+    const all=[...taps.values()],center=median(all);
+    const valid=all.filter(d=>Math.abs(d-center)<=65);
+    meter.value=valid.length;
+    msg.textContent='유효한 탭 '+valid.length+' / 8 · 계속 같은 박자로 눌러 주세요.';
+    if(valid.length<8)return;
+    suggestion=clamp(Math.round(median(valid)/10)*10,-200,200);
+    stop();go.textContent='다시 측정';
+    msg.textContent='추천 '+signed(suggestion)+' · 적용 전까지 기존 값이 유지됩니다.';
+  }
+  async function begin(test){
+    if(test&&suggestion===null)return;
+    stop();
+    if(!test){suggestion=null;taps.clear();meter.value=0}
+    const id=run;
+    phase='starting';go.disabled=preview.disabled=apply.disabled=true;
+    if(!await AudioEngine.ready()||id!==run||AudioEngine.ctx.state!=='running'){
+      if(id===run){stop();msg.textContent='소리를 시작할 수 없어요. 다시 눌러 주세요.'}
+      return;
+    }
+    const ctx=AudioEngine.ctx,n=test?6:lead+limit;
+    origin=ctx.currentTime+.34;
+    for(let i=0;i<n;i++){
+      const at=origin+step*i,osc=ctx.createOscillator(),gain=ctx.createGain();
+      osc.frequency.value=test?980:i<lead?620:1080;
+      gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(.14,at+.004);
+      gain.gain.exponentialRampToValueAtTime(.0001,at+.078);
+      osc.connect(gain);gain.connect(AudioEngine.master);
+      osc.onended=()=>{osc.disconnect();gain.disconnect()};
+      osc.start(at);osc.stop(at+.08);tones.push(osc);
+    }
+    phase=test?'preview':'count';go.textContent='다시 측정';
+    msg.textContent=test?'추천 '+signed(suggestion)+' · 빛과 소리가 맞는지 확인하세요.':'준비 4박 · 높은 소리부터 탭하세요.';
+    let last=-2;
+    function tick(){
+      if(id!==run)return;
+      const t=heard()-origin-(test?suggestion/1000:0),index=Math.floor(t/step);
+      if(test){
+        pad.textContent='미리 듣기 · '+signed(suggestion);
+        pad.classList.toggle('lit',t>=0&&t%step<.115);
+      }else if(index!==last||phase==='count'){
+        if(t>=lead*step-.25){
+          phase='listen';pad.disabled=false;pad.textContent='탭　/　SPACE';
+          if(!taps.size)msg.textContent='유효한 탭 0 / 8';
+        }else if(index!==last)pad.textContent=index<0?'준비':'준비　'+(lead-index);
+        last=index;
+      }
+      if(t>=n*step-.26){
+        stop();msg.textContent=test?'추천 '+signed(suggestion)+' · 마음에 들면 적용하세요.':'일정한 탭이 8번 필요해요. 다시 측정해 주세요.';
+        return;
+      }
+      raf=requestAnimationFrame(tick);
+    }
+    tick();
+  }
+  $('beat-cal-open').onclick=()=>{
+    suggestion=null;stop();meter.value=0;go.textContent='측정 시작';
+    $('bc-old').textContent='현재 싱크　'+signed(settings.sync);
+    msg.textContent='화면을 탭하거나 스페이스바를 누르세요.';
+    dialog.showModal();go.focus();
+  };
+  go.onclick=()=>begin(false);preview.onclick=()=>begin(true);
+  apply.onclick=()=>{
+    if(!dialog.open||phase!=='idle'||suggestion===null)return;
+    const value=suggestion;cancel();changeSync(value-settings.sync);
+  };
+  $('bc-cancel').onclick=cancel;
+  dialog.addEventListener('cancel',e=>{e.preventDefault();cancel()});
+  pad.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.button===0){e.preventDefault();tap(e)}});
+  document.addEventListener('keydown',e=>{
+    if(!dialog.open)return;
+    e.stopPropagation();
+    if(e.code==='Space'&&phase!=='idle'){
+      e.preventDefault();if(e.repeat||keysDown)return;keysDown=true;tap(e);
+    }
+  },true);
+  document.addEventListener('keyup',e=>{if(e.code==='Space')keysDown=false},true);
+  for(const name of ['blur','pagehide'])window.addEventListener(name,()=>{if(dialog.open)cancel()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open)cancel()});
+})();
 
 /* ---------- 초기화 ---------- */
 fitViewport();
