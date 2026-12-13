@@ -1,0 +1,5 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const F=require('../interview-metaverse-preview/futsal.js');
+test('세 공이 모두 골대에 들어간 뒤 한꺼번에 다시 나온다',()=>{let goals=0;const g=F.create({onGoal:()=>goals++});for(let i=0;i<3;i++){const b=g.balls[i];b.x=0;b.z=-5.8;b.vz=-4;g.update(.1,{x:7,z:0},i);assert.equal(g.score,i+1);if(i<2)assert.equal(b.active,false);}assert.equal(goals,3);assert.equal(g.balls.filter(b=>b.active).length,3)});
+test('공끼리 겹치지 않고 공을 버튼으로 멀리 찬다',()=>{const g=F.create({});const a=g.balls[0],b=g.balls[1];a.x=0;a.z=0;b.x=.1;b.z=0;g.update(.1,{x:7,z:0},0);assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>=.49);a.x=0;a.z=0;assert.equal(g.kick({x:0,z:.5},0),true);assert.ok(a.vz< -5);assert.equal(g.kick({x:5,z:5},0),false)});
+test('한 분 후 선배가 한 번 안내하고 퇴장 후 다시 시작한다',()=>{let n=0;const g=F.create({onReminder:()=>n++});g.visit(true,0);g.visit(true,59999);assert.equal(n,0);g.visit(true,60000);g.visit(true,120000);assert.equal(n,1);g.visit(false,120001);g.visit(true,130000);g.visit(true,190000);assert.equal(n,2)});

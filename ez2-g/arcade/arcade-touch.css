@@ -1,0 +1,19 @@
+/* The browser may pan menus normally, but it must not select game chrome. */
+html.arcade-touch-page, html.arcade-touch-page body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+html.arcade-touch-page, html.arcade-touch-page * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+html.arcade-touch-page :is(input,textarea,[contenteditable]:not([contenteditable="false"]),[data-arcade-copy]),
+html.arcade-touch-page :is([contenteditable]:not([contenteditable="false"]),[data-arcade-copy]) * {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default !important;
+}
+html.arcade-touch-page canvas, html.arcade-touch-page [data-arcade-drag] {
+  touch-action: none !important;
+}

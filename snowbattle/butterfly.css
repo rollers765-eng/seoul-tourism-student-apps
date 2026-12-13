@@ -1,0 +1,59 @@
+/* Bracket only; the match modal, game overlays and all controls remain unchanged. */
+.sb-bracket:has(.sb-tree){display:block}
+#story-overlay .modal:has(.sb-tree),#result-overlay .modal:has(.sb-tree){max-width:940px}
+.sb-tree{
+  isolation:isolate;position:relative;display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  grid-template-rows:repeat(6,minmax(55px,auto));
+  padding:0;
+}
+.sb-tree-lines{
+  position:absolute;inset:0;width:100%;height:100%;z-index:-1;
+  fill:none;stroke:#7a9db4;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;
+  pointer-events:none;
+}
+.sb-tree-lines-portrait{display:none}
+.sb-bracket .sb-tree-match{
+  align-self:center;min-width:0;margin:2px 7px;padding:7px;
+  background:#f3f8fd;border:1px solid #b5cada;line-height:1.2;
+}
+.sb-bracket .sb-tree-match.current{border:2px solid #ad6c24;background:#fff5db;padding:6px}
+.sb-bracket .sb-tree-match b{font-size:12px;margin:0 0 4px;line-height:1.25}
+.sb-bracket .sb-tree-match span{align-items:baseline;min-width:0;gap:3px;margin-top:2px}
+.sb-bracket .sb-tree-match i{font-style:normal;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.sb-bracket .sb-tree-match strong{flex:0 0 1ch;text-align:right;font-variant-numeric:tabular-nums}
+.sb-tree-playin{grid-area:1/1/3/2}
+.sb-tree-ql-top{grid-area:3/1/5/2}
+.sb-tree-ql-bottom{grid-area:5/1/7/2}
+.sb-tree-sl{grid-area:4/2/6/3}
+.sb-tree-qr-top{grid-area:3/5/5/6}
+.sb-tree-qr-bottom{grid-area:5/5/7/6}
+.sb-tree-sr{grid-area:4/4/6/5}
+.sb-tree-final{grid-area:4/3/6/4}
+.sb-tree-final b{text-align:center}
+.sb-tree-champion{
+  grid-area:6/3/7/4;align-self:center;min-width:0;margin:4px 6px;padding:5px;
+  text-align:center;color:#715328;background:#fff6e5;border:1px solid #dab471;border-radius:11px;
+  font-weight:900;line-height:1.18;
+}
+.sb-tree-trophy{font-size:19px;margin-bottom:2px}
+.sb-tree-champion-name{display:block;font-size:12px;word-break:keep-all;overflow-wrap:anywhere}
+.sb-tree-champion.has-champion{color:#5b3412;background:#ffe5a2;border-color:#c38a38}
+.sb-tree-legend{margin:5px 0 0;color:#3c6078;text-align:center;font-size:11px;line-height:1.35}
+@media(max-width:660px){
+  .sb-tree{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(8,minmax(34px,auto))}
+  .sb-tree-lines-wide{display:none}
+  .sb-tree-lines-portrait{display:block}
+  .sb-bracket .sb-tree-match{margin-inline:7px;padding:4px 5px;font-size:11px}
+  .sb-bracket .sb-tree-match.current{padding:3px 4px}
+  .sb-bracket .sb-tree-match b{font-size:11px}
+  .sb-tree-playin{grid-area:1/1/3/2}
+  .sb-tree-ql-top{grid-area:3/1/5/2}
+  .sb-tree-ql-bottom{grid-area:5/1/7/2}
+  .sb-tree-sl{grid-area:7/1/9/2}
+  .sb-tree-qr-top{grid-area:3/3/5/4}
+  .sb-tree-qr-bottom{grid-area:5/3/7/4}
+  .sb-tree-sr{grid-area:7/3/9/4}
+  .sb-tree-final{grid-area:4/2/6/3}
+  .sb-tree-champion{grid-area:6/2/8/3}
+}

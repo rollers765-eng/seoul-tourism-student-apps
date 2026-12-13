@@ -1,0 +1,23 @@
+.sb-pick {display:flex;gap:6px;justify-content:center;margin:0 0 9px}
+.sb-pick button {flex:1;min-height:42px;background:#edf4fa;color:#25445e;border:1px solid #bed1e1;border-radius:10px;font-weight:800;cursor:pointer}
+.sb-pick button[aria-pressed="true"] {background:#214d70;color:#fff;border-color:#214d70}
+#story-overlay .modal,#result-overlay .modal:has(#story-results:not([hidden])) {max-width:640px}
+#story-overlay .modal {text-align:left;padding:18px}
+.sb-bracket {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0;text-align:left}
+.sb-bracket article {padding:7px 8px;border:1px solid #c9ddeb;border-radius:9px;background:#f2f8fd;font-size:11px;line-height:1.35;color:#233a4f}
+.sb-bracket article.current {border:2px solid #ad6c24;background:#fff7e6;padding:6px 7px}
+.sb-bracket b {display:block;color:#204d72;font-size:11px;margin-bottom:3px}
+.sb-bracket span {display:flex;justify-content:space-between;gap:4px}
+.sb-bracket .winner {font-weight:900;color:#126248}
+.sb-bracket .mine {text-decoration:underline;text-underline-offset:2px}
+.sb-story-tip {font-size:12px;color:#31526c;margin:8px 0}
+#story-results {margin:8px 0}
+#story-results summary {color:#204d72;font-weight:800;cursor:pointer;min-height:36px;display:list-item;align-content:center}
+#award-dialog {position:fixed;z-index:18;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 24px));background:#183654;color:#f4f9ff;border:2px solid #eec77a;border-radius:16px;padding:11px 14px;text-align:center;box-shadow:0 5px 18px #18365444}
+#award-dialog p {margin:4px 0 8px}
+#award-dialog small {font-weight:900;color:#ffdc99}
+#award-dialog button {min-height:40px;border:0;border-radius:8px;background:#ffe6a5;color:#263b4c;padding:5px 12px;font-weight:900;cursor:pointer;margin:0 3px}
+#award-dialog button+button {background:#dcecf8}
+#award-dialog[hidden],#story-results[hidden] {display:none}
+@media(min-width:570px){.sb-bracket{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-height:480px){#start-overlay .modal{max-width:525px}.sb-pick{margin-bottom:4px}}

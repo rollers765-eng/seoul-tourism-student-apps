@@ -1,0 +1,56 @@
+#select{padding-top:0;scroll-padding-top:70px}
+#select header{position:sticky;top:0;z-index:15;margin:auto;min-height:60px;padding-top:max(5px,env(safe-area-inset-top));padding-bottom:6px;background:linear-gradient(100deg,#091532,#102c63);box-shadow:0 1px #648ad47d,0 6px 20px #030a2144}
+#select .beat-picker{grid-template-columns:minmax(0,44fr) minmax(0,56fr);gap:16px}
+#select .beat-album{display:block;padding:0 0 8px;border:none;box-shadow:none;background:none}
+#select #cards{display:block;position:relative;overflow:clip;width:100%;height:auto;aspect-ratio:1.18;max-height:none;min-height:0;padding:0;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:pan-y pinch-zoom;background:radial-gradient(ellipse at 50% 59%,#3779ef59,transparent 69%)}
+#select #cards:active{cursor:grabbing}
+#select #cards:before,#select #cards:after{content:"";display:block;position:absolute;inset:auto;left:50%;top:55%;margin:0;border-radius:50%;pointer-events:none;filter:none;opacity:1;transform:translate(-50%,-50%);height:57%;width:97%}
+#select #cards:before{border:2px solid #819fdc;box-shadow:0 4px #122d77,0 7px #051132,0 8px #588cd9,0 14px 24px #010613; background:radial-gradient(ellipse,#fffbd5 0 1%,#182761 1.4% 6%,#de933e 6.4%,#ffe4a4 9%,#244b8a 9.3% 11%,transparent 12%),repeating-radial-gradient(ellipse,#060c24d9 0 2px,#475d9240 2.5px 3px),conic-gradient(from var(--spin,0deg),#131a36,#69a9e5,#101e48,#091329,#8f93bc,#162253,#131a36)}
+#select #cards:after{width:92%;height:53%;border:1px solid #78edff8c;background:none;box-shadow:inset 0 0 12px #32d1ff7d,0 0 10px #37acff63}
+#select #cards button{position:absolute;display:block;min-height:0;aspect-ratio:1;width:43%;height:auto;inset:auto;overflow:hidden;transform-origin:center;padding:3px;border-radius:7%;background:linear-gradient(140deg,#fff,#425a82 26%,#17254b 50%,#a4c6e7);border:1px solid #95bbec;box-shadow:0 4px #1c2e56,0 12px 20px #010518b0;cursor:inherit;transition:none;touch-action:pan-y pinch-zoom;filter:none}
+#select #cards button[aria-pressed=true]{background:linear-gradient(145deg,#fffbd7,#ffc756 35%,#fff7cf 70%,#e49927);border-color:#fff8be;box-shadow:0 3px #b26b1e,0 12px 22px #030b28cc,0 0 18px #ffc35366}
+#select #cards button:after{content:"";position:absolute;inset:2px;border:1px solid #ffffff63;border-radius:6%;background:linear-gradient(119deg,#ffffff26,transparent 21% 68%,#ffffff14 70%,transparent 80%);pointer-events:none}
+#select #cards img{display:block;width:100%;height:100%;border-radius:5%;object-fit:cover;object-position:center}
+#select .beat-album .beat-row{position:static;display:flex;justify-content:space-between;align-items:center;margin:0 4%;width:auto}
+#select .beat-album .beat-row button{border-radius:50%;padding:0;width:46px;height:46px;font:28px Arial;flex:none}
+#select #order{font:italic 900 17px Arial;color:#ffdf88;letter-spacing:.08em}
+#select .guide{margin:8px auto 0;text-align:center}
+#select .now{grid-template-columns:min(21%,102px) minmax(0,1fr);gap:12px}
+#select #jacket{width:100%;aspect-ratio:1;object-fit:cover;object-position:center;border-radius:8px}
+#select .beat-settings{min-width:0}
+@media(orientation:portrait){
+ #select .beat-picker{grid-template-columns:minmax(0,1fr);gap:8px;max-width:630px;margin:6px auto}
+ #select #cards{aspect-ratio:1.89}
+ #select #cards:before{top:79%;height:36%}
+ #select #cards:after{top:79%;height:32%}
+ #select .beat-album{padding:0}
+ #select .beat-album .beat-row{margin:2px 2% 0}
+ #select .guide{display:none}
+}
+@media(orientation:landscape){
+ #select .beat-album{position:sticky;top:68px}
+ #select #cards{max-width:min(100%,max(280px,94dvh));margin:auto}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #select header{min-height:52px;padding-block:3px}
+ #select .beat-picker{margin:6px auto;gap:10px}
+ #select .beat-album{top:56px}
+ #select #cards{max-width:min(100%,max(240px,calc(118dvh - 138px)))}
+ #select .guide{display:none}
+ #select .beat-settings{gap:7px;padding:10px}
+ #select #titleTrack{font-size:18px;margin:.12em 0}
+ #select .beat-meta,#select #arrange,#select #deckInfo{font-size:11px}
+ #select .now{grid-template-columns:16% 1fr}
+ #select .beat-settings button{padding-inline:6px;font-size:14px}
+ #select :is(#easy,#normal) small{margin-left:5px}
+ #select #start{min-height:44px}
+}
+/* Keep the current edition's mascot and the rotating jackets in separate rows. */
+#select .beat-album > .eyebrow{position:static;margin:9px 4% 0}
+#select #cards button{min-width:0}
+#select #cards img{height:100%;border-radius:5%}
+#select #cards button:focus-visible{outline:2px solid white;outline-offset:2px}
+@media(orientation:landscape) and (max-height:520px){
+ #select .beat-album > .eyebrow{margin-top:2px}
+ #select #cards{max-width:min(100%,max(215px,calc(118dvh - 160px)))}
+}

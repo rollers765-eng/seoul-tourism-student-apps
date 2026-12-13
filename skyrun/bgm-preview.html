@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102b3a"><title>서광 스카이런 · 배경음 미리듣기</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#0b1c28;color:#eff7f7}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 70% 0%,#22516a 0%,#102b3a 45%,#0b1c28 100%)}main{width:min(760px,100% - 28px);margin:0 auto;padding:34px 0 48px}header{margin-bottom:24px}.eyebrow{color:#9bd3de;letter-spacing:.13em;font-size:.76rem}h1{font-size:clamp(1.8rem,5vw,2.7rem);line-height:1.1;margin:.65rem 0}.lead{color:#c5d6dc;line-height:1.65;max-width:62ch}.player{border:1px solid #426376;background:#122e3dce;border-radius:18px;padding:18px;margin:18px 0 22px;box-shadow:0 18px 50px #06111a66}.now{font-size:.88rem;color:#9bd3de;margin:0 0 12px}.track-title{font-size:1.2rem;font-weight:700;margin:0 0 14px}audio{display:block;width:100%;height:46px;filter:invert(1) hue-rotate(160deg)}.controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}button,a.button{appearance:none;border:1px solid #668497;border-radius:999px;background:#17394b;color:#f3fbff;padding:10px 16px;font:inherit;font-weight:650;text-decoration:none;cursor:pointer}button.primary{background:#f4c974;border-color:#f4c974;color:#172b35}.tracks{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.track{border:1px solid #35566a;border-radius:15px;padding:15px;background:#102a39}.track button{margin-top:10px}.track h2{font-size:1.05rem;margin:0 0 7px}.track p{color:#c1d1d8;font-size:.9rem;line-height:1.5;margin:0}.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}.links a{border-color:#5a798a}footer{color:#9fb6c1;font-size:.83rem;margin-top:20px;line-height:1.6}
+</style>
+</head>
+<body><main>
+<header><span class="eyebrow">CARTRIDGE 10 · CAMPUS FLIGHT</span><h1>웅장한 하늘, 깊은 울림</h1><p class="lead">저음과 광활한 분위기를 살린 영화음악풍 연주곡 세 곡을 준비했습니다. 따로 듣거나 순서대로 들어보세요. 게임에서는 엔진음이 들리도록 음악 음량과 겹치는 주파수를 조정했습니다. 비행하며 음량 균형을 확인해 주세요.</p></header>
+<section class="player" aria-label="배경음 미리듣기"><p class="now" id="status" aria-live="polite">재생할 곡을 선택해 주세요.</p><p class="track-title" id="current">아직 선택된 곡이 없습니다</p><audio id="audio" controls preload="none"></audio><div class="controls"><button class="primary" id="playAll" type="button">세 곡 차례로 듣기</button><button id="stop" type="button">정지</button></div></section>
+<section class="tracks" aria-label="곡 선택">
+<article class="track"><h2>1. 드넓은 지평선</h2><p>광활한 하늘을 그리는 첫 번째 비행 테마.</p><button type="button" data-track="0">이 곡 듣기</button></article>
+<article class="track"><h2>2. 구름 너머의 항로</h2><p>장중한 비행을 상상한 두 번째 테마.</p><button type="button" data-track="1">이 곡 듣기</button></article>
+<article class="track"><h2>3. 서광의 비상</h2><p>웅장한 비상을 그리는 세 번째 테마.</p><button type="button" data-track="2">이 곡 듣기</button></article>
+</section>
+<nav class="links" aria-label="게임 미리보기"><a class="button primary" href="index.html">3D 게임에서 들어보기</a><a class="button" href="classic.html">클래식 게임에서 들어보기</a></nav>
+<footer>각 곡은 비행을 시작하면 순서대로 이어집니다. 게임 화면에서 엔진음과 함께 음량 균형을 확인해 주세요.</footer>
+</main>
+<script>
+(()=>{const tracks=[{file:'audio/sky-flight-1.mp3?v=cinema1',name:'1. 드넓은 지평선'},{file:'audio/sky-flight-2.mp3?v=cinema1',name:'2. 구름 너머의 항로'},{file:'audio/sky-flight-3.mp3?v=cinema1',name:'3. 서광의 비상'}];const audio=document.getElementById('audio'),status=document.getElementById('status'),current=document.getElementById('current');let index=-1,queue=false;function select(i,play=true){index=i;audio.src=tracks[i].file;current.textContent=tracks[i].name;status.textContent=queue?'세 곡 연속 재생 중':'선택한 곡 미리듣기';if(play)audio.play().catch(()=>{status.textContent='재생을 시작하려면 오디오 재생 버튼을 눌러 주세요.';});}document.querySelectorAll('[data-track]').forEach(button=>button.addEventListener('click',()=>{queue=false;select(Number(button.dataset.track));}));document.getElementById('playAll').addEventListener('click',()=>{queue=true;select(0);});document.getElementById('stop').addEventListener('click',()=>{queue=false;audio.pause();audio.currentTime=0;status.textContent='정지됨';});audio.addEventListener('ended',()=>{if(queue)select((index+1)%tracks.length);else status.textContent='곡 재생 완료';});})();
+</script>
+</body></html>

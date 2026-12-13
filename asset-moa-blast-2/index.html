@@ -1,0 +1,283 @@
+<!-- index.html -->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>자산모아블록모아 Blast 2</title>
+  <meta name="description" content="보라색 블록 퍼즐 게임, 자산모아블록모아 Blast 2. 30라운드 미션에 도전해 보세요." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="자산모아블록모아 Blast 2" />
+  <meta property="og:description" content="30라운드 블록 퍼즐 미션, 자산모아블록모아 Blast 2에 도전해 보세요." />
+  <meta property="og:url" content="https://rollers765-eng.github.io/seoul-tourism-student-apps/asset-moa-blast-2/" />
+  <meta property="og:image" content="https://rollers765-eng.github.io/seoul-tourism-student-apps/arcade/art/arcade-blast2-moa-title.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1920" />
+  <meta property="og:image:height" content="1012" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="자산모아블록모아 Blast 2" />
+  <meta name="twitter:description" content="30라운드 블록 퍼즐 미션, 자산모아블록모아 Blast 2에 도전해 보세요." />
+  <meta name="twitter:image" content="https://rollers765-eng.github.io/seoul-tourism-student-apps/arcade/art/arcade-blast2-moa-title.jpg" />
+  <link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="../arcade/arcade-touch.css?v=1">
+<script defer src="../arcade/arcade-touch.js?v=1" data-drag='.tray-slot' data-strong='.tray-slot'></script>
+</head>
+<body>
+  <div id="app" class="app">
+    <!-- 상단 바 -->
+    <header class="topbar">
+      <a href="../arcade/" class="btn-icon btn-back" aria-label="오락실로 돌아가기">◀ 오락실</a>
+      <h1 class="game-title">
+        <span class="title-badge">#6</span>
+        <span class="title-name">자산모아블록모아<br />Blast 2</span>
+      </h1>
+      <div class="topbar-actions">
+        <button id="btn-rank" class="btn-icon" type="button" aria-label="순위 보기">🏆 순위</button>
+        <button id="btn-sound" class="btn-icon btn-sound" type="button" aria-label="사운드 토글" aria-pressed="true">🔊</button>
+      </div>
+    </header>
+
+    <!-- 메인 플레이 영역 -->
+    <main class="play-stage">
+      <!-- 핵심 정보만 남긴 점수판 -->
+      <section class="hud" aria-label="게임 상태">
+        <div class="hud-scores">
+          <div class="score-box score-current">
+            <div class="score-current-heading">
+              <span class="score-label">점수</span>
+              <span id="combo-badge" class="combo-badge score-multiplier" data-active="false" aria-live="polite" aria-label="현재 콤보 배수 1배">
+                <span id="combo-count">×1</span><span class="combo-badge-label">배수</span>
+              </span>
+            </div>
+            <strong id="score-value" class="score-value">0</strong>
+          </div>
+          <div class="score-box score-best">
+            <span class="score-label">최고 점수</span>
+            <strong id="best-value" class="score-value">0</strong>
+          </div>
+          <div class="score-box score-lines">
+            <span class="score-label">라운드</span>
+            <strong class="score-value"><span id="round-value">1</span><small class="round-total"> / 30</small></strong>
+          </div>
+        </div>
+        <div class="round-progress" aria-label="라운드 진행 상황">
+          <span>다음 라운드까지</span>
+          <div class="round-track"><div id="round-bar" class="round-bar"></div></div>
+          <strong><span id="round-lines">0</span> / 2줄</strong>
+        </div>
+        <div class="mission-progress" aria-label="모아 조각상 수집 진행 상황">
+          <span class="mission-progress-label">모아 조각상</span>
+          <div id="mission-track" class="mission-track" role="progressbar" aria-label="모아 조각상 진행" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0">
+            <div id="mission-bar" class="mission-bar"></div>
+            <span class="mission-milestone" data-milestone="5" style="--milestone:16.6667%">5</span>
+            <span class="mission-milestone" data-milestone="10" style="--milestone:33.3333%">10</span>
+            <span class="mission-milestone" data-milestone="20" style="--milestone:66.6667%">20</span>
+            <span class="mission-milestone" data-milestone="30" style="--milestone:100%">30</span>
+          </div>
+          <strong><span id="mission-count">0</span> / 30</strong>
+        </div>
+      </section>
+
+      <!-- 8x8 보드 래퍼 -->
+      <section class="board-stage" aria-label="8x8 퍼즐 보드">
+        <div id="board-wrap" class="board-wrap">
+          <div id="board" class="board" role="grid" aria-label="블록 퍼즐 보드"></div>
+          <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
+          <div id="drag-layer" class="drag-layer" aria-hidden="true"></div>
+          <div id="banner-layer" class="banner-layer" aria-hidden="true"></div>
+          <div id="round-announcement" class="sr-only" role="status" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- 3칸 블록 트레이 -->
+      <section id="tray" class="tray" aria-label="블록 트레이">
+        <div class="tray-slot" data-slot="0"></div>
+        <div class="tray-slot" data-slot="1"></div>
+        <div class="tray-slot" data-slot="2"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 게임 시작 오프닝 -->
+  <div id="modal-opening" class="modal opening-modal hidden" role="dialog" aria-modal="true" aria-labelledby="opening-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card opening-card">
+      <div class="opening-kicker">STAGE 1 · 모아 조각상 찾기</div>
+      <h2 id="opening-title">자산모아블록모아<br /><strong>Blast 2</strong></h2>
+      <p class="opening-subtitle">라운드마다 조각 하나씩!<br /><b>30개 블록을 모아 모아 조각상을 찾아요.</b></p>
+      <section class="mission-card" aria-label="30라운드 모아 조각상 미션">
+        <div class="mission-card-heading">
+          <div><span class="stage-chip">첫 번째 스테이지</span><strong>모아 조각상 복원</strong></div>
+          <span class="mission-total"><span id="opening-mission-count">0</span><small> / 30</small></span>
+        </div>
+        <div id="moa-map" class="moa-map" role="img" aria-label="모아 조각 30개 보관함"></div>
+        <p class="mission-caption">라운드를 깰 때마다 반짝이는 모아 조각을 모아요!</p>
+      </section>
+      <section class="opening-leaderboard" aria-label="현재 상위 기록">
+        <div class="opening-leaderboard-heading"><strong>🏆 현재 TOP 3</strong><span>누가 1등일까요?</span></div>
+        <ol id="opening-top3" class="opening-top3" aria-live="polite">
+          <li class="opening-rank-empty">순위를 불러오는 중이에요…</li>
+        </ol>
+      </section>
+      <div class="opening-rules">
+        <p><b>01</b> 블록을 끌어 놓아 가로·세로 줄을 완성해요</p>
+        <p><b>02</b> 완성된 줄의 블록은 함께 지워져요. 2줄마다 조각을 얻어요</p>
+      </div>
+      <p class="opening-note">남은 블록을 모두 놓을 수 없으면 게임이 끝나요.</p>
+      <button id="btn-start" type="button" class="btn-primary btn-full opening-start">첫 스테이지 시작하기</button>
+      <p class="opening-footnote">별명 없이 바로 시작 · 순위에서 별명 변경 가능</p>
+    </div>
+  </div>
+
+  <!-- 1. 별명 설정 모달 -->
+  <div id="modal-nickname" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="nick-modal-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="nick-modal-title" class="modal-title">🎮 플레이어 등록</h2>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">순위에 기록될 별명과 학과를 선택하세요.</p>
+        <form id="nickname-form" class="form-stack" novalidate>
+          <label class="field">
+            <span class="field-label">별명 (2~10자)</span>
+            <input id="input-nickname" class="field-input" type="text" maxlength="10" autocomplete="off" placeholder="예: 블라스트왕" required />
+          </label>
+          <label class="field">
+            <span class="field-label">학과 (선택)</span>
+            <select id="input-dept" class="field-select">
+              <option value="일반">일반</option>
+              <option value="외식조리과">외식조리과</option>
+              <option value="카페경영과">카페경영과</option>
+              <option value="관광서비스과">관광서비스과</option>
+            </select>
+          </label>
+          <p id="nickname-error" class="form-error" role="alert"></p>
+          <button type="submit" class="btn-primary btn-full">게임 시작하기</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 순위 모달 -->
+  <div id="modal-rank" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="rank-modal-title">
+    <div class="modal-backdrop" data-close="modal-rank"></div>
+    <div class="modal-card modal-rank-card">
+      <div class="modal-header">
+        <h2 id="rank-modal-title" class="modal-title">🏆 Blast 2 순위</h2>
+        <button type="button" class="btn-close" data-close="modal-rank" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="rank-my-summary" class="rank-my-summary">
+          <div class="my-profile">
+            <strong id="rank-my-name">-</strong>
+            <span id="rank-my-dept" class="dept-chip">일반</span>
+          </div>
+          <div class="my-stats">
+            <span>최고 <strong id="rank-my-best">0</strong></span>
+            <span>콤보 <strong id="rank-my-combo">0</strong></span>
+            <span>줄 <strong id="rank-my-lines">0</strong></span>
+          </div>
+          <button id="btn-edit-nick" type="button" class="btn-mini">별명 변경</button>
+        </div>
+
+        <div class="rank-tabs" role="tablist">
+          <button type="button" class="rank-tab active" data-rank-tab="all" role="tab" aria-selected="true">전체 순위</button>
+          <button type="button" class="rank-tab" data-rank-tab="local" role="tab" aria-selected="false">내 기기 기록</button>
+        </div>
+
+        <div id="rank-list" class="rank-list" role="list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 게임오버 모달 -->
+  <div id="modal-gameover" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="over-modal-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card modal-over-card">
+      <div class="modal-header">
+        <h2 id="over-modal-title" class="modal-title">GAME OVER</h2>
+        <span id="over-new-best" class="new-best-pill hidden">🎉 NEW BEST!</span>
+      </div>
+      <div class="modal-body">
+        <div class="over-score-wrap">
+          <span class="over-score-label">FINAL SCORE</span>
+          <strong id="over-score" class="over-score-value">0</strong>
+        </div>
+        <div class="over-stats-grid">
+          <div class="over-stat">
+            <span class="over-stat-label">👑 최고 기록</span>
+            <strong id="over-best" class="over-stat-val">0</strong>
+          </div>
+          <div class="over-stat">
+            <span class="over-stat-label">🔥 최고 콤보</span>
+            <strong id="over-combo" class="over-stat-val">0</strong>
+          </div>
+          <div class="over-stat">
+            <span class="over-stat-label">✨ 클리어 줄</span>
+            <strong id="over-lines" class="over-stat-val">0</strong>
+          </div>
+        </div>
+        <section class="over-rank-panel" aria-label="게임오버 현재 순위와 별명">
+          <div class="over-rank-heading">
+            <strong>🏆 현재 TOP 10</strong>
+            <span id="over-rank-source" aria-live="polite">순위를 불러오는 중…</span>
+          </div>
+          <ol id="over-top10" class="over-top10" aria-live="polite">
+            <li class="over-rank-empty">순위를 불러오는 중…</li>
+          </ol>
+          <div class="over-my-card">
+            <div class="over-my-summary">
+              <div class="over-my-identity">
+                <span>내 기록</span>
+                <strong id="over-my-name">게스트</strong>
+              </div>
+              <strong id="over-my-rank" class="over-my-rank">순위 확인 중…</strong>
+            </div>
+            <form id="over-nickname-form" class="over-nickname-form" novalidate>
+              <label class="over-nickname-label" for="input-over-nickname">별명 수정 (2~10자)</label>
+              <input id="input-over-nickname" class="field-input over-nickname-input" type="text" maxlength="10" autocomplete="off" placeholder="한글·영문·숫자" required />
+              <button id="btn-save-over-nickname" type="submit" class="btn-mini">저장</button>
+            </form>
+            <p id="over-nickname-feedback" class="over-nickname-feedback" role="status" aria-live="polite"></p>
+          </div>
+        </section>
+        <div class="over-actions">
+          <button id="btn-open-share" type="button" class="btn-accent btn-full">📸 기록 자랑하기</button>
+          <button id="btn-restart" type="button" class="btn-primary btn-full">🔄 다시 도전</button>
+          <button id="btn-over-rank" type="button" class="btn-ghost btn-full">🏆 순위 보기</button>
+          <a id="btn-over-arcade" class="btn-ghost btn-full over-arcade-link" href="../arcade/">◀ 서광오락실로 나가기</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 자랑하기 카드 모달 -->
+  <div id="modal-share" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+    <div class="modal-backdrop" data-close="modal-share"></div>
+    <div class="modal-card modal-share-card">
+      <div class="modal-header">
+        <h2 id="share-modal-title" class="modal-title">📸 기록 자랑 카드</h2>
+        <button type="button" class="btn-close" data-close="modal-share" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="share-preview-wrap">
+          <canvas id="share-canvas" width="800" height="1000" class="share-canvas"></canvas>
+        </div>
+        <p id="share-feedback" class="share-feedback" aria-live="polite"></p>
+        <div class="share-actions">
+          <button id="btn-save-png" type="button" class="btn-primary">이미지 저장 (PNG)</button>
+          <button id="btn-copy-text" type="button" class="btn-accent">텍스트 자랑 복사</button>
+          <button id="btn-native-share" type="button" class="btn-ghost hidden">공유하기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="rank-share.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

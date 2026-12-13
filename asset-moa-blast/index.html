@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#7d63e6">
+<title>자산모아 블럭모아 Blast | 분개를 터뜨리는 회계 블록 퍼즐</title>
+<meta name="description" content="색 블록을 터뜨리고 계정 블록을 차변·대변에 끼워 분개를 완성하는 회계원리 학습 퍼즐. 재고·투자·유형·무형자산 160단계와 보석 챌린지.">
+<link rel="canonical" href="https://rollers765-eng.github.io/seoul-tourism-student-apps/asset-moa-blast/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="서울관광고등학교 회계원리 자료실">
+<meta property="og:title" content="자산모아 블럭모아 Blast">
+<meta property="og:description" content="블록을 터뜨리며 분개가 익어요. 재고·투자·유형·무형자산 160단계.">
+<meta property="og:url" content="https://rollers765-eng.github.io/seoul-tourism-student-apps/asset-moa-blast/">
+<meta property="og:image" content="https://rollers765-eng.github.io/seoul-tourism-student-apps/asset-moa-blast/share-card-v1.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="자산모아 블럭모아 Blast — 모아와 함께 블록을 터뜨리며 분개를 익히는 게임">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="자산모아 블럭모아 Blast">
+<meta name="twitter:description" content="블록을 터뜨리며 분개가 익어요. 160단계 분개 퍼즐.">
+<meta name="twitter:image" content="https://rollers765-eng.github.io/seoul-tourism-student-apps/asset-moa-blast/share-card-v1.jpg">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css?v=67">
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="app">
+  <div id="bubbles" aria-hidden="true"></div>
+
+  <!-- 홈 -->
+  <section class="screen" id="screen-home">
+    <header class="home-top">
+      <a class="nav-back" href="../accounting-library/" aria-label="회계원리 자료실로 돌아가기"><span aria-hidden="true">←</span> 회계원리 자료실</a>
+      <div class="home-top-right">
+        <button class="chip" id="btnVoice" aria-label="분개 음성 켜기/끄기" aria-pressed="true">🗣️</button>
+        <button class="chip" id="btnMusic" aria-label="배경음악 켜기/끄기" aria-pressed="true">🎵</button>
+        <span class="track-chip" id="musicTrack" title="지금 나오는 배경음악 트랙" aria-live="polite">♪ 1/3</span>
+        <div class="gem-chip" id="homeGems"><span>💎</span><b>30</b></div>
+      </div>
+    </header>
+    <div class="hero">
+      <div class="hero-left">
+        <img src="assets/moa.png" alt="연필과 계산기를 가방에 매단 모아" id="homeMoa">
+        <h1 class="logo">자산모아<span class="logo-sub">블럭모아</span><span class="logo-blast">Blast</span></h1>
+        <p class="tagline">블록을 터뜨리면, 분개가 저절로!</p>
+        <div class="speech" id="homeSpeech">오늘은 어떤 자산을 모아 볼까?</div>
+      </div>
+      <aside class="rank-cloud" id="rankCloud" aria-label="실시간 랭킹 1위부터 5위"></aside>
+    </div>
+    <div class="dday" id="homeDday">3차 서술형 · 기말 대비</div>
+    <nav class="home-actions">
+      <div class="study-settings"><select id="studyScope" aria-label="학습 범위"><option value="third">3차 대비</option><option value="final">기말 대비</option></select><select id="difficulty" aria-label="퍼즐 난이도"><option value="easy">쉬움</option><option value="normal" selected>보통</option><option value="challenge">도전</option></select></div>
+      <button class="big-btn" id="btnPlay">▶ 바로 플레이</button>
+      <button class="big-btn gem-btn" id="btnChallenge">💎 도전! 보석챌린지</button>
+      <button class="big-btn endless-btn" id="btnEndless">♾ 무한 챌린지</button>
+      <div class="row3">
+        <button class="round-btn" id="btnShop">🛍️<small>상점</small></button>
+        <button class="round-btn" id="btnRank">🏆<small>랭킹</small></button>
+        <button class="round-btn" id="btnBook">📖<small>도감</small></button>
+      </div>
+    </nav>
+    <div class="corner-list" id="cornerList"></div>
+    <p class="footnote">서울관광고 회계원리 · 진행은 이 기기에만 저장돼요</p>
+  </section>
+
+  <!-- 스테이지 선택 -->
+  <section class="screen" id="screen-stages">
+    <header class="bar">
+      <button class="icon-btn" data-back>◀</button>
+      <h2 id="stagesTitle">재고자산</h2>
+      <div class="gem-chip small"><span>💎</span><b id="stagesGems">30</b></div>
+    </header>
+    <div class="study-settings"><select id="stageScope" aria-label="학습 범위"><option value="third">3차 대비</option><option value="final">기말 대비</option></select></div>
+    <p class="section-desc" id="stagesDesc"></p>
+    <div class="stage-grid" id="stageGrid"></div>
+  </section>
+
+  <!-- 플레이 -->
+  <section class="screen" id="screen-play">
+    <header class="play-top">
+      <button class="icon-btn" id="playExit" aria-label="나가기">✕</button>
+      <div class="score-wrap"><b id="playScore">0</b><small id="playStageLabel">재고자산 1단계</small></div>
+      <div class="gem-chip small"><span>💎</span><b id="playGems">30</b></div>
+    </header>
+    <div class="combo-banner" id="comboBanner">COMBO ×2</div>
+    <div class="mission mission-with-tip" id="mission">
+      <div class="mode-title" id="modeTitle" hidden></div>
+      <p class="mode-target" id="modeTarget" hidden></p>
+      <progress id="modeMeter" max="1200" value="0" aria-label="스피드 블라스트 목표 점수" hidden></progress>
+      <p class="mode-help" id="modeHelp" hidden></p>
+      <ul id="missionConditions" class="mission-notes" hidden></ul>
+      <div class="mission-head"><img src="assets/moa.png" alt="모아" class="mission-moa"><p class="mission-text" id="missionText"></p></div>
+      <p id="missionTerms" class="mission-notes" hidden></p>
+      <div class="journal" id="journal"></div>
+      <div class="mission-foot"><div class="mission-progress" id="missionProgress"></div><span class="mission-goal" id="missionGoal">🎯 한 줄 터뜨리면 +300</span></div>
+      <p class="placement-tip" id="placementTip" role="status" hidden></p>
+    </div>
+    <div class="board-wrap">
+      <div class="board" id="board" role="grid" aria-label="8x8 블록 보드"></div>
+      <div class="zone-label debit">차변</div>
+      <div class="zone-label credit">대변</div>
+      <div id="amountSums"></div>
+      <div class="drag-layer" id="dragLayer" aria-hidden="true"></div>
+    </div>
+    <div class="tray" id="tray"></div>
+    <div class="items">
+      <button class="item-btn" id="itemUndo" data-item="undo">↩️<small>3</small></button>
+      <button class="item-btn" id="itemClean" data-item="clean">🧹<small>8</small></button>
+      <button class="item-btn" id="itemHint" data-item="hint">💡<small>2</small></button>
+      <button class="item-btn" id="itemRescue" aria-label="한 줄 지우기, 판당 1회">🧽<small>한 줄</small></button>
+      <button class="item-btn challenge" id="itemChallenge">💎<small>도전</small></button>
+    </div>
+  </section>
+
+  <!-- 챌린지 -->
+  <section class="screen" id="screen-challenge">
+    <header class="bar">
+      <button class="icon-btn" data-back>◀</button>
+      <h2>💎 보석 챌린지</h2>
+      <div class="gem-chip small"><span>💎</span><b id="chGems">30</b></div>
+    </header>
+    <div class="study-settings"><select id="challengeScope" aria-label="학습 범위"><option value="third">3차 대비</option><option value="final">기말 대비</option></select></div>
+    <div class="ch-timer"><div id="chBar"></div></div>
+    <div class="ch-card" id="chCard"></div>
+  </section>
+
+  <!-- 상점 -->
+  <section class="screen" id="screen-shop">
+    <header class="bar">
+      <button class="icon-btn" data-back>◀</button>
+      <h2>🛍️ 보석 상점</h2>
+      <div class="gem-chip small"><span>💎</span><b id="shopGems">30</b></div>
+    </header>
+    <div class="shop-list" id="shopList"></div>
+    <p class="section-desc">보석은 스테이지 클리어와 보석 챌린지에서 모여요.</p>
+  </section>
+
+  <!-- 랭킹 -->
+  <section class="screen" id="screen-rank">
+    <header class="bar">
+      <button class="icon-btn" data-back>◀</button>
+      <h2>🏆 랭킹</h2>
+      <div class="gem-chip small"><span>💎</span><b id="rankGems">30</b></div>
+    </header>
+    <div id="rankBody"></div>
+  </section>
+
+  <!-- 도감 -->
+  <section class="screen" id="screen-book">
+    <header class="bar">
+      <button class="icon-btn" data-back>◀</button>
+      <h2>📖 계정과목 도감</h2>
+      <div class="gem-chip small"><span>💎</span><b id="bookGems">30</b></div>
+    </header>
+    <input class="search" id="bookSearch" placeholder="계정과목 검색" aria-label="계정과목 검색">
+    <div class="book-list" id="bookList"></div>
+  </section>
+
+  <div class="overlay" id="ovNickname">
+    <form class="panel nickname-panel" id="nicknameForm" role="dialog" aria-modal="true" aria-labelledby="nicknameTitle" novalidate>
+      <h2 id="nicknameTitle">반가워요! 별명을 정해 주세요</h2>
+      <p>랭킹에 이 별명으로 올라가요. 친구들이 알아볼 수 있는 별명을 써 주세요.</p>
+      <p>실명·학번·전화번호는 쓰지 마세요. 별명과 점수만 서버에 저장돼요.</p>
+      <label for="nicknameInput">한글·영문·숫자 2~10자</label>
+      <input id="nicknameInput" placeholder="예: 회계요정" autocomplete="off" maxlength="10" inputmode="text">
+      <button id="nicknameSave" class="big-btn" type="submit">시작하기</button>
+      <p id="nicknameError" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+
+  <!-- 오버레이들 -->
+  <div class="overlay" id="ovClear" hidden>
+    <div class="panel clear-panel">
+      <div class="stars" id="clearStars"></div>
+      <h2 id="clearTitle">분개 완성!</h2>
+      <p class="clear-score"><b id="clearScore">0</b>점</p>
+      <p id="clearTotal" class="rank-own-total"></p>
+      <div class="breakdown" id="clearBreakdown"></div>
+      <div class="journal done" id="clearJournal"></div>
+      <p class="explain" id="clearExplain"></p>
+      <div class="row-btns">
+        <button class="ghost-btn" data-ov="retry">다시</button>
+        <button class="ghost-btn" data-ov="chal">💎 챌린지</button>
+        <button class="big-btn" data-ov="next">다음 단계 ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="ovEndless" hidden>
+    <div class="panel" role="dialog" aria-labelledby="endlessReason">
+      <h2 id="endlessReason"></h2>
+      <p id="endlessSummary"></p>
+      <div class="row-btns">
+        <button class="big-btn" id="endlessContinue" data-ov="continue">계속하기</button>
+        <button class="ghost-btn" data-ov="quit">그만하기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="ovOver" hidden>
+    <div class="panel">
+      <img src="assets/moa.png" alt="" class="over-moa">
+      <h2>보드가 가득 찼어요</h2>
+      <p class="over-line" id="overLine">조각을 놓을 자리가 없어요.</p>
+      <div class="row-btns">
+        <button class="ghost-btn" data-ov="quit">나가기</button>
+        <button class="ghost-btn" id="overRescue" data-ov="rescue">한 줄 지우기</button>
+        <button class="ghost-btn" data-ov="continue">💎 5 이어하기</button>
+        <button class="big-btn" data-ov="retry">다시 하기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="ovItem" hidden>
+    <div class="panel small">
+      <h2 id="ovItemTitle">상점</h2>
+      <p id="ovItemText"></p>
+      <div class="row-btns" id="ovItemBtns"></div>
+    </div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script src="data.js?v=4"></script>
+<script src="challenge.js?v=4"></script>
+<script src="music.js?v=15"></script>
+<script src="nickname.js?v=1"></script>
+<script src="leaderboard.js?v=3"></script>
+<script src="app.js?v=68"></script>
+</body>
+</html>

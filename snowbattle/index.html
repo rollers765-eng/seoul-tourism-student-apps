@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <link rel="canonical" href="https://rollers765-eng.github.io/seoul-tourism-student-apps/snowbattle/" />
+  <meta name="description" content="눈 덮인 서광고 오르막길에서 펼쳐지는 3D 눈싸움! 싱글 5단계와 9팀 스토리 토너먼트에 도전하세요." />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ko_KR" />
+  <meta property="og:site_name" content="서광 오락실" />
+  <meta property="og:url" content="https://rollers765-eng.github.io/seoul-tourism-student-apps/snowbattle/" />
+  <meta property="og:title" content="Snowbattle in 서광고" />
+  <meta property="og:description" content="눈 덮인 서광고 오르막길에서 펼쳐지는 3D 눈싸움! 싱글 5단계와 9팀 스토리 토너먼트에 도전하세요." />
+  <meta property="og:image" content="https://rollers765-eng.github.io/seoul-tourism-student-apps/snowbattle/snowbattle-share-v1.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="붉은 벽돌길에 눈이 쌓인 서광고에서 교복을 입은 학생들이 눈싸움을 하는 모습" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Snowbattle in 서광고" />
+  <meta name="twitter:description" content="눈 덮인 서광고 오르막길에서 펼쳐지는 3D 눈싸움! 싱글 5단계와 9팀 스토리 토너먼트에 도전하세요." />
+  <meta name="twitter:image" content="https://rollers765-eng.github.io/seoul-tourism-student-apps/snowbattle/snowbattle-share-v1.jpg" />
+  <meta name="twitter:image:alt" content="붉은 벽돌길에 눈이 쌓인 서광고에서 교복을 입은 학생들이 눈싸움을 하는 모습" />
+  <title>서광고 오르막길 눈싸움 대전</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #acc4da;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      overscroll-behavior: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* 아군 피격 붉은 비네트 플래시 */
+    #damage-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      opacity: 0;
+      box-shadow: inset 0 0 72px 22px rgba(235, 58, 58, 0.72);
+      transition: opacity 0.08s ease-out;
+    }
+
+    #damage-vignette.active {
+      opacity: 1;
+    }
+
+    /* 승리 세러머니 배너 */
+    #victory-banner {
+      position: fixed;
+      top: 22%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.84);
+      background: linear-gradient(135deg, rgba(229, 75, 75, 0.96), rgba(242, 132, 68, 0.96));
+      color: #ffffff;
+      border: 3px solid rgba(255, 255, 255, 0.95);
+      border-radius: 999px;
+      padding: 13px 30px;
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      text-shadow: 0 2px 8px rgba(80, 20, 20, 0.35);
+      box-shadow: 0 14px 36px rgba(28, 45, 68, 0.32);
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 18;
+      opacity: 0;
+      transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1.25, 0.36, 1);
+    }
+
+    #victory-banner.active {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    /* HUD */
+    #hud {
+      position: fixed;
+      top: max(10px, env(safe-area-inset-top));
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-card {
+      background: rgba(246, 250, 255, 0.9);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 2px solid rgba(255, 255, 255, 0.92);
+      border-radius: 15px;
+      padding: 7px 11px;
+      box-shadow: 0 6px 18px rgba(34, 56, 84, 0.16);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 96px;
+    }
+
+    .hud-team-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .hud-team-label.enemy { color: #2b6cb0; }
+    .hud-team-label.ally { color: #c53030; }
+
+    .scarf-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .scarf-dot.enemy { background: #4299e1; }
+    .scarf-dot.ally { background: #f56565; }
+
+    .hud-pips {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .pip {
+      width: 11px;
+      height: 11px;
+      border-radius: 3.5px;
+      transition: transform 0.2s ease, opacity 0.2s ease, background 0.2s ease;
+    }
+    .pip.enemy.alive { background: #4299e1; box-shadow: 0 2px 0 #2b6cb0; }
+    .pip.ally.alive { background: #f56565; box-shadow: 0 2px 0 #c53030; }
+    .pip.ko { background: #cbd5e0; box-shadow: none; opacity: 0.55; transform: scale(0.82); }
+
+    .hud-count-text {
+      font-size: 12px;
+      font-weight: 800;
+      color: #2d3748;
+      margin-left: 3px;
+    }
+
+    .hud-center-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-center {
+      background: rgba(246, 250, 255, 0.92);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 2px solid rgba(255, 255, 255, 0.92);
+      border-radius: 15px;
+      padding: 6px 12px;
+      box-shadow: 0 6px 18px rgba(34, 56, 84, 0.16);
+      text-align: center;
+    }
+
+    .hud-meta-line {
+      font-size: 11px;
+      font-weight: 800;
+      color: #a05245;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .hud-meta-line .timer-urgent {
+      color: #e53e3e;
+    }
+
+    .hud-score-line {
+      font-size: 12px;
+      font-weight: 900;
+      color: #1f334d;
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+
+    .hud-score-line .stage-tag { color: #b54d3c; }
+
+    .btn-mute {
+      pointer-events: auto;
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.92);
+      background: rgba(246, 250, 255, 0.92);
+      box-shadow: 0 6px 16px rgba(34, 56, 84, 0.16);
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .btn-mute:active {
+      transform: scale(0.93);
+    }
+
+    .audio-controls {position:relative;display:flex;gap:5px;pointer-events:auto;flex-shrink:0;}
+    .btn-audio-settings {pointer-events:auto;width:36px;height:36px;border-radius:12px;border:2px solid rgba(255,255,255,.92);background:rgba(246,250,255,.92);box-shadow:0 6px 16px rgba(34,56,84,.16);font-size:15px;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+    .btn-audio-settings:active {transform:scale(.93);}
+    .audio-settings-panel {position:absolute;top:44px;right:0;width:218px;padding:13px 14px 12px;border:2px solid #fff;border-radius:15px;background:rgba(246,250,255,.97);box-shadow:0 10px 26px rgba(34,56,84,.24);color:#243b55;pointer-events:auto;z-index:30;display:flex;flex-direction:column;gap:10px;}
+    .audio-settings-panel[hidden] {display:none;}
+    .audio-settings-panel strong {font-size:13px;font-weight:900;}
+    .audio-setting {display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px;font-size:12px;font-weight:800;}
+    .audio-setting input {grid-column:1 / -1;width:100%;accent-color:#d94e4e;touch-action:pan-x;}
+    .audio-setting output {font-variant-numeric:tabular-nums;color:#a33d3d;}
+
+    /* Bottom Tip */
+    #control-tip {
+      position: fixed;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(31, 51, 74, 0.76);
+      color: #f7fafc;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 10;
+      transition: opacity 0.4s ease;
+    }
+
+    #control-tip.faded {
+      opacity: 0.4;
+    }
+
+    /* Overlays */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 42, 66, 0.5);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+        max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      z-index: 20;
+      transition: opacity 0.25s ease;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 396px;
+      max-height: 100%;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+      background: #f9fcff;
+      border-radius: 24px;
+      padding: 24px 22px 20px;
+      box-shadow: 0 20px 48px rgba(24, 42, 66, 0.3);
+      border: 3px solid #e6eff8;
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-block;
+      background: #fbe9e4;
+      color: #b54d3c;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .modal h1 {
+      font-size: 22px;
+      font-weight: 900;
+      color: #1f334d;
+      letter-spacing: -0.03em;
+      margin-bottom: 6px;
+    }
+
+    .modal .subtitle {
+      font-size: 13px;
+      color: #556982;
+      margin-bottom: 16px;
+      line-height: 1.45;
+    }
+
+    /* 학과 선택 영역 */
+    .dept-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: #36506e;
+      margin-bottom: 10px;
+    }
+
+    .dept-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-bottom: 18px;
+    }
+
+    .dept-btn {
+      width: 100%;
+      border: 2px solid #d9e6f3;
+      background: #ffffff;
+      color: #243b55;
+      border-radius: 14px;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+    }
+
+    .dept-btn:active {
+      transform: scale(0.985);
+    }
+
+    .dept-btn .dept-check {
+      font-size: 12px;
+      font-weight: 800;
+      color: #8aa0b8;
+      background: #eef4fa;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .dept-btn.selected {
+      border-color: #e05252;
+      background: #fff5f5;
+      color: #b82929;
+      box-shadow: 0 4px 12px rgba(224, 82, 82, 0.16);
+    }
+
+    .dept-btn.selected .dept-check {
+      background: #e05252;
+      color: #ffffff;
+    }
+
+    .btn-primary {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffffff;
+      background: linear-gradient(135deg, #e55b5b, #d64545);
+      box-shadow: 0 6px 0 #a83232, 0 10px 20px rgba(214, 69, 69, 0.28);
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .btn-primary:active {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 #a83232, 0 5px 12px rgba(214, 69, 69, 0.24);
+    }
+
+    .result-icon {
+      font-size: 40px;
+      margin-bottom: 4px;
+      line-height: 1.1;
+    }
+
+    .result-title.win { color: #c53030; }
+    .result-title.lose { color: #2b6cb0; }
+
+    .result-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 12px 0 14px;
+    }
+
+    .stat-pill {
+      background: #f0f6fc;
+      border-radius: 12px;
+      padding: 9px 10px;
+    }
+
+    .stat-pill.highlight {
+      background: #fff4ec;
+      border: 1px solid #fbd3b6;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: #6b7f99;
+      font-weight: 700;
+    }
+
+    .stat-value {
+      font-size: 15px;
+      color: #1f334d;
+      font-weight: 900;
+      margin-top: 2px;
+    }
+
+    .stat-pill.highlight .stat-value {
+      color: #c05621;
+    }
+
+    .bonus-breakdown {
+      font-size: 11.5px;
+      color: #4a607a;
+      background: #f2f7fc;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 14px;
+      line-height: 1.45;
+    }
+
+    .bonus-breakdown.hidden {
+      display: none;
+    }
+
+    .error-detail {
+      background: #fff5f5;
+      border: 1px solid #fed7d7;
+      color: #9b2c2c;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 12px;
+      line-height: 1.5;
+      text-align: left;
+      margin-bottom: 16px;
+      word-break: break-word;
+    }
+
+    @media (max-width: 520px) {
+      .hud-card {
+        padding: 5px 7px;
+        min-width: 76px;
+        border-radius: 12px;
+      }
+      .hud-team-label { font-size: 9.8px; gap: 4px; }
+      .hud-center {
+        padding: 5px 8px;
+        border-radius: 12px;
+      }
+      .hud-meta-line { font-size: 9.6px; }
+      .hud-score-line { font-size: 10.2px; }
+      .hud-pips { gap: 3px; }
+      .pip { width: 8px; height: 8px; border-radius: 2.5px; }
+      .btn-mute, .btn-audio-settings { width: 31px; height: 31px; font-size: 14px; border-radius: 10px; }
+      #control-tip { font-size: 11px; padding: 6px 12px; }
+      #victory-banner { font-size: 19px; padding: 11px 22px; }
+    }
+    #hud {left: max(8px, env(safe-area-inset-left));right: max(8px, env(safe-area-inset-right));}
+    .hud-card {min-width: 0;}
+    .hud-score-line {font-variant-numeric: tabular-nums;}
+    #control-tip {width: max-content;max-width: calc(100vw - 20px);text-align: center;white-space: normal;}
+    button, .secondary-link {touch-action: manipulation;font-family: inherit;}
+    .final-ceremony #hud, .final-ceremony #control-tip {visibility:hidden;}
+    .secondary-link {display:inline-block;margin-top:10px;padding:8px;color:#31506e;font:inherit;font-size:13px;font-weight:700;text-decoration:underline;background:none;border:0;cursor:pointer;}
+    @media (max-height: 480px) {
+      .modal {padding: 12px 14px;}
+      .modal h1 {font-size: 20px;}
+      .modal .subtitle {margin-bottom: 8px;}
+      .dept-grid {gap: 4px;}
+      #victory-banner {top: 16%;font-size: 17px;}
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {animation-duration: .01ms !important;transition-duration: .01ms !important;}
+    }
+    #zoom-controls {position:fixed;z-index:11;right:max(10px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:3px;padding:3px;border-radius:11px;background:#1a344d;}
+    #zoom-controls[hidden], #throw-skill[hidden] {display:none;}
+    #throw-skill {position:fixed;z-index:11;left:max(10px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));min-height:44px;padding:6px 10px;border:1px solid #b3edff;border-radius:12px;background:#15486c;color:#fff;font:inherit;font-size:12px;font-weight:800;line-height:1.2;cursor:pointer;touch-action:manipulation;}
+    #throw-skill:disabled {background:#2a4058;color:#f0f5fb;border-color:#89a7b9;cursor:default;}
+    #throw-skill:focus-visible {outline:2px solid #ffdc85;outline-offset:2px;}
+    #zoom-controls button {background:#edf5fc;border:0;border-radius:8px;color:#19334e;font-size:15px;font-weight:800;min-width:36px;min-height:36px;padding:4px;cursor:pointer;}
+    #zoom-controls button:focus-visible {outline:2px solid #ffdc85;outline-offset:2px;}
+    #start-best-score {color:#315a78;font-size:13px;font-weight:800;margin:0 0 10px;}
+    #aim-status {position:fixed;z-index:9;left:50%;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 76px);transform:translateX(-50%);display:flex;align-items:center;gap:7px;max-width:calc(100vw - 18px);padding:6px 9px;border-radius:10px;background:#172b42;color:#fff;font-size:11px;font-weight:800;pointer-events:none;white-space:nowrap;}
+    #aim-status[hidden] {display:none;}
+    #aim-status[data-result="hit"] {background:#164c34;}
+    #aim-status[data-result="blocked"] {background:#734d1b;}
+    #aim-gauge {width:64px;height:8px;accent-color:#99e2ff;}
+    #aim-status[data-result="hit"] #aim-gauge {accent-color:#83efaf;}
+    #btn-close-audio {min-height:38px;border:0;border-radius:8px;color:#1a3d61;background:#e2f1fb;font-weight:800;cursor:pointer;}
+    #zoom-controls:not([hidden]) ~ #control-tip {bottom:calc(max(12px,env(safe-area-inset-bottom)) + 47px);}
+
+    #start-overlay .modal {display:flex;flex-direction:column;overflow:hidden;min-height:0}
+    #start-form {min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:2px 4px}
+    .entry-actions {flex:none;border-top:1px solid #dbe7f3;padding-top:7px}
+    .entry-actions .secondary-link {margin-top:2px;padding:6px}
+    #snow-help-open {position:fixed;z-index:11;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}
+    .sb-small {background:#edf5ff;color:#1c3955;border:1px solid #afc8df;border-radius:9px;padding:6px 9px;font-size:12px;font-weight:900;min-height:34px;cursor:pointer}
+    #snow-practice {position:fixed;z-index:12;top:max(70px,calc(env(safe-area-inset-top) + 63px));left:50%;transform:translateX(-50%);width:min(340px,calc(100% - 24px));padding:8px 10px;background:#172e48;color:#fff;border:1px solid #8cbbdd;border-radius:12px;text-align:center;pointer-events:none;font-size:12px}
+    #snow-practice strong {display:block;color:#ffe6a0;margin-bottom:3px}
+    #snow-practice button {pointer-events:auto;margin:5px 2px 0}
+    #snow-practice-next {background:#ffdf90;color:#302113}
+    #snow-practice[hidden],#snow-help-open[hidden],#ally-picker[hidden] {display:none}
+    #snow-help {z-index:26}
+    #ally-picker {display:flex;justify-content:flex-end;gap:4px;margin-top:4px;pointer-events:auto}
+    #ally-picker button {padding:3px 7px;min-height:28px}
+    #ally-picker button[aria-pressed="true"] {color:#231a03;background:#ffe066;border-color:#262d40}
+    #ally-picker button:disabled {opacity:.45}
+    @media (max-height:480px) {
+      #start-overlay .modal {padding:8px 10px;max-width:460px}
+      #start-form .dept-grid {margin-bottom:6px}
+      #start-form .dept-btn {padding:4px 8px}
+      #start-form .badge {margin-bottom:4px}
+      #start-form .subtitle {font-size:11px;margin-bottom:5px}
+      .entry-actions .btn-primary {padding:7px 12px}
+      .entry-actions .secondary-link {font-size:11px;padding:3px 6px}
+    }
+  </style>
+  <link rel="stylesheet" href="matchup.css?v=20261210-muse">
+  <link rel="stylesheet" href="story.css?v=20261210-story">
+  <link rel="stylesheet" href="butterfly.css?v=20261210-championship">
+<link rel="stylesheet" href="../arcade/arcade-touch.css?v=1">
+<script defer src="../arcade/arcade-touch.js?v=1" data-drag='#game-container canvas, #throw-skill' data-strong='#game-container canvas, #throw-skill'></script>
+</head>
+<body>
+  <div id="game-container"></div>
+  <div id="damage-vignette"></div>
+  <div id="victory-banner">카페경영과 승리!</div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-card">
+      <div class="hud-team-label enemy">
+        <span class="scarf-dot enemy"></span><span id="enemy-team-label">상대팀 · 관광서비스과</span>
+      </div>
+      <div class="hud-pips" id="enemy-pips">
+        <span class="hud-count-text" id="enemy-count">1</span>
+      </div>
+    </div>
+
+    <div class="hud-center-wrap">
+      <div class="hud-center">
+        <div class="hud-meta-line" id="hud-meta">1/5 단계 · 01:00 · 0점</div>
+        <div class="hud-score-line" id="round-score">
+          <span class="stage-tag">1 vs 1</span> · 60초 승부
+        </div>
+      </div>
+      <div class="audio-controls">
+        <button class="btn-mute" id="btn-mute" type="button" aria-label="전체 소리 음소거" aria-pressed="false">🔊</button>
+        <button class="btn-audio-settings" id="btn-audio-settings" type="button" aria-label="사운드 설정 열기" aria-expanded="false" aria-controls="audio-settings-panel">⚙</button>
+        <div class="audio-settings-panel" id="audio-settings-panel" role="group" aria-label="음악과 효과음 음량" hidden>
+          <strong>사운드 설정</strong>
+          <label class="audio-setting" for="music-volume"><span>배경음악</span><output id="music-volume-value">50%</output><input id="music-volume" type="range" min="0" max="100" value="50" aria-label="배경음악 음량"></label>
+          <label class="audio-setting" for="sfx-volume"><span>효과음</span><output id="sfx-volume-value">50%</output><input id="sfx-volume" type="range" min="0" max="100" value="50" aria-label="효과음 음량"></label>
+        <button id="btn-close-audio" type="button">설정 닫기 · 경기 재개</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-card">
+      <div class="hud-team-label ally">
+        <span class="scarf-dot ally"></span><span id="ally-team-label">우리팀 · 카페경영과</span>
+      </div>
+      <div class="hud-pips" id="ally-pips">
+        <span class="hud-count-text" id="ally-count">1</span>
+      </div>
+      <div id="ally-picker" aria-label="조작할 학생" role="group" hidden>
+        <button class="sb-small" data-ally="ally-1" type="button" aria-label="1번 학생 선택" aria-pressed="false">1</button>
+        <button class="sb-small" data-ally="ally-2" type="button" aria-label="2번 학생 선택" aria-pressed="false">2</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="zoom-controls" role="group" aria-label="전장 화면 크기" hidden>
+    <button id="zoom-out" type="button" aria-label="축소">−</button>
+    <button id="zoom-reset" type="button" aria-label="전체 전장 보기">전체</button>
+    <button id="zoom-in" type="button" aria-label="확대">+</button>
+  </div>
+
+  <button id="throw-skill" type="button" title="눈덩이를 누른 채 다른 손가락으로 탭 · PC는 Shift" hidden></button>
+  <div id="aim-status" hidden><span id="aim-reading"></span><progress id="aim-gauge" max="100" value="0" aria-label="투척 거리"></progress></div>
+  <div id="control-tip">전방 투척 · 자리를 옮겨 초록 점선을 맞추고 손을 떼세요</div>
+  <button id="snow-help-open" class="sb-small" type="button" hidden>조작 도움</button>
+  <section id="snow-practice" aria-label="첫 투척 연습" hidden>
+    <strong id="snow-practice-step">1/3 · 자리 잡기</strong>
+    <p id="snow-practice-text" aria-live="polite"></p>
+    <button id="snow-practice-next" class="sb-small" type="button" hidden>계속하기</button>
+    <button id="snow-practice-skip" class="sb-small" type="button">건너뛰기</button>
+  </section>
+  <div class="overlay hidden" id="snow-help" role="dialog" aria-modal="true" aria-labelledby="snow-help-title">
+    <div class="modal">
+      <h1 id="snow-help-title">눈싸움 조작법</h1>
+      <p class="subtitle">눈덩이는 학생의 앞쪽으로만 날아가요. 학생을 드래그해 초록 점선을 맞추고 손을 떼세요. 짧게 누르면 가까이, 길게 누르면 멀리 던져요.</p>
+      <p class="subtitle">모바일: 눈덩이를 누른 채 다른 손가락으로 스킬 버튼을 탭하세요. 두 손가락을 전장에 대면 확대·축소합니다.<br>PC: 방향키로 이동, 스페이스로 투척, Shift로 스킬. 학생이 두 명이면 1·2로 전환합니다.</p>
+      <button id="snow-help-close" class="btn-primary" type="button">경기 계속하기</button>
+    </div>
+  </div>
+
+  <!-- 시작 오버레이 (학과 선택 중심) -->
+  <div class="overlay" id="start-overlay">
+    <div class="modal">
+      <div id="start-form">
+      <span class="badge">서울관광고등학교 · 9개 팀 눈싸움 대항전</span>
+      <h1>서광고 오르막길 눈싸움 대전</h1>
+      <p class="subtitle">우리 팀의 학년과 학과를 선택하세요.<br>아군을 드래그해 움직이고 손을 떼면 던집니다.<br>눈덩이는 전방으로 날아가요. 직접 자리를 옮겨 초록 점선에 맞춰 던지세요.<br>PC: 방향키 이동 · 스페이스 누르고 떼기 · Shift 스킬</p>
+      <p id="start-best-score"></p>
+      <div class="sb-pick" id="mode-pick" role="group" aria-label="게임 모드">
+        <button type="button" data-mode="solo" aria-pressed="true">싱글 · 5단계</button>
+        <button type="button" data-mode="story" aria-pressed="false">스토리 · 토너먼트</button>
+      </div>
+      <div class="dept-label">출전 학년 선택</div>
+      <div class="sb-pick" id="grade-pick" role="group" aria-label="출전 학년">
+        <button type="button" data-grade="1" aria-pressed="true">1학년</button>
+        <button type="button" data-grade="2" aria-pressed="false">2학년</button>
+        <button type="button" data-grade="3" aria-pressed="false">3학년</button>
+      </div>
+      <div class="dept-label">출전 학과 선택</div>
+      <div class="dept-grid" id="dept-grid">
+        <button class="dept-btn selected" type="button" data-dept="cafe" aria-pressed="true">
+          <span>☕ 카페경영과</span>
+          <span class="dept-check">선택됨</span>
+        </button>
+        <button class="dept-btn" type="button" data-dept="tourism" aria-pressed="false">
+          <span>✈️ 관광서비스과</span>
+          <span class="dept-check">선택</span>
+        </button>
+        <button class="dept-btn" type="button" data-dept="culinary" aria-pressed="false">
+          <span>🍳 외식조리과</span>
+          <span class="dept-check">선택</span>
+        </button>
+      </div>
+      </div>
+      <div class="entry-actions">
+        <button class="btn-primary" id="btn-start" type="button">1단계 눈싸움 시작</button>
+        <button class="secondary-link" id="btn-practice" type="button">조작 연습</button>
+        <a class="secondary-link" href="../arcade/">← 서광 오락실</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="story-overlay" role="dialog" aria-modal="true" aria-labelledby="story-title">
+    <div class="modal">
+      <span class="badge">9개 팀 · 5 대 5 · 3판 2선승</span>
+      <h1 id="story-title">서광고 눈싸움 토너먼트</h1>
+      <p class="sb-story-tip" id="story-matchup"></p>
+      <div class="sb-bracket" id="story-bracket" aria-label="토너먼트 대진표"></div>
+      <button class="btn-primary" id="btn-story-play" type="button">경기 시작</button>
+      <button class="secondary-link" id="btn-story-back" type="button">팀 선택으로</button>
+    </div>
+  </div>
+  <section id="award-dialog" aria-label="우승 시상식" hidden>
+    <small id="award-speaker"></small>
+    <p id="award-line" aria-live="polite"></p>
+    <button id="award-next" type="button">다음</button>
+    <button id="award-skip" type="button">결과 보기</button>
+  </section>
+  <!-- 단계 / 최종 결과 오버레이 -->
+  <div class="overlay hidden" id="result-overlay">
+    <div class="modal">
+      <span class="badge" id="result-badge">1 / 5 단계 종료</span>
+      <div class="result-icon" id="result-icon">❄️</div>
+      <h1 class="result-title" id="result-title">카페경영과 1단계 승리!</h1>
+      <p class="subtitle" id="result-desc">상대 팀을 모두 쓰러뜨렸습니다!</p>
+      <div class="result-stats">
+        <div class="stat-pill">
+          <div class="stat-label">진행 단계</div>
+          <div class="stat-value" id="stat-round-score">1단계 (1 vs 1)</div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-label">남은 시간</div>
+          <div class="stat-value" id="stat-time">00:00</div>
+        </div>
+        <div class="stat-pill highlight">
+          <div class="stat-label" id="stat-total-label">현재 총점</div>
+          <div class="stat-value" id="stat-total-score">0점</div>
+        </div>
+        <div class="stat-pill highlight">
+          <div class="stat-label">이 기기 최고 기록</div>
+          <div class="stat-value" id="stat-best-score">0점</div>
+        </div>
+      </div>
+      <div class="bonus-breakdown hidden" id="bonus-breakdown"></div>
+      <details id="story-results" hidden><summary>토너먼트 대진표</summary><div class="sb-bracket" id="story-result-bracket"></div></details>
+      <button class="btn-primary" id="btn-result-action" type="button">다음 단계</button>
+      <button class="secondary-link" id="btn-change-team" type="button">팀·모드 다시 선택</button>
+    </div>
+  </div>
+
+  <!-- 3D 초기화 실패 안내 오버레이 -->
+  <div class="overlay hidden" id="error-overlay">
+    <div class="modal">
+      <div class="result-icon">⚠️</div>
+      <h1>3D 화면을 열 수 없습니다</h1>
+      <p class="subtitle">이 기기에서 3D 화면을 열지 못했어요.</p>
+      <div class="error-detail" id="error-detail">다시 시도해도 안 되면 Safari나 Chrome에서 열어 보세요.</div>
+      <button class="btn-primary" id="btn-reload" type="button" onclick="location.reload()">다시 시도</button>
+      <a class="secondary-link" href="../arcade/">← 서광 오락실로 돌아가기</a>
+    </div>
+  </div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="tournament.js?v=20261210-championship"></script>
+  <script src="rules.js?v=20261210-forward-practice"></script>
+  <script src="campus-road.js?v=20261210-story"></script>
+  <script src="matchup.js?v=20261210-story"></script>
+  <script src="ko-gear.js?v=20261210-seat"></script>
+  <script src="audio.js?v=20261210-muse"></script>
+  <script src="celebration.js?v=20261210-championship"></script>
+  <script src="world3d.js?v=20261210-forward-practice"></script>
+</body>
+</html>
