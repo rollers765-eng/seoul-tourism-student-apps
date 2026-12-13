@@ -2,7 +2,7 @@
 const albumFlow=(()=>{
   const cards=document.getElementById("cards"),tracks=document.getElementById("tracks");
   const portrait=matchMedia("(orientation:portrait)"),reduce=matchMedia("(prefers-reduced-motion:reduce)");
-  const urls={bell:"02","first-smile":"03","this-is-the-way":"04"};
+  const urls={bell:"02","this-is-the-way":"04"};
   let position=0,target=0,chosen=0,frame=0,drag=null,skip=false;
   function cover(s){
     const id=s.baseId || (s === pedalSong?"this-is-the-way":s.id);
@@ -11,8 +11,9 @@ const albumFlow=(()=>{
   function make(track,i){
     const b=document.createElement("button"),img=new Image();
     b.type="button";img.alt="";img.draggable=false;img.src=cover(track);
-    b.setAttribute("aria-label",(i+1)+"번 "+track.title+(track.pending?" · 준비 중":""));
+    b.setAttribute("aria-label",(i+1)+"번 "+track.title+(track.pending?" · 미출시 트랙":""));
     b.append(img);
+    if(track.pending){const badge=document.createElement("span");badge.className="beat-unreleased";badge.textContent="미출시 트랙";b.append(badge);}
     b.onclick=()=>pickTrack(i);
     return b;
   }
