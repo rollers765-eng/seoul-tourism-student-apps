@@ -215,6 +215,29 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
   lighting.track(g,w,h,show);
   drawKeyBeams(pressed,edge,h,reduced,strip,grad);
   drawImpacts(g,hits,t,edge,w,h,reduced,poly,grad);
+  const spin=run.wheelZone;
+  if(spin&&t>=spin.start-travel&&t<spin.end){
+    const near=Math.max(0,(spin.start-t)/travel),far=Math.min(1,(spin.end-t)/travel);
+    const left=edge(0)+2,right=edge(1)-2,y1=row(far),y2=row(near);
+    g.save();
+    strip(left,right,near,far,grad(y1,y2,"#deb94d","#ffce48"));
+    const corners=[px(left,near),y2,px(left,far),y1,px(right,far),y1,px(right,near),y2];
+    g.beginPath();g.moveTo(corners[0],corners[1]);
+    for(let i=2;i<corners.length;i+=2)g.lineTo(corners[i],corners[i+1]);
+    g.closePath();g.strokeStyle="#fff2a3";g.lineWidth=2;g.stroke();g.clip();
+    g.fillStyle="#ed850b";g.globalAlpha=.68;
+    for(let y=y1-36;y<y2+12;y+=27){
+      g.beginPath();g.moveTo(0,y+20);g.lineTo(edge(1)+12,y-4);g.lineTo(edge(1)+12,y+5);g.lineTo(0,y+30);g.fill();
+    }
+    g.globalAlpha=1;
+    if(y2-y1>27){
+      const width=px(right,near)-px(left,near);
+      g.font="900 "+Math.max(9,Math.min(17,width*.29))+"px system-ui";
+      g.fillStyle="#30200c";g.textAlign="center";g.textBaseline="middle";
+      g.fillText("스핀~~~",(px(right,near)+px(left,near))*.5,y2-10,width-3);
+    }
+    g.restore();
+  }
   let end = run.first;
   while (end < run.notes.length && run.notes[end].time - t <= travel) end++;
   // Reserve a short reading window, then keep the label still until the next hit.
