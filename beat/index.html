@@ -3718,7 +3718,9 @@ function drawTurntableNote(geo,n,p){
   else{grad.addColorStop(0,'#c96a12');grad.addColorStop(0.5,'#ffe9b8');grad.addColorStop(1,'#c96a12')}
   ctx2d.fillStyle=grad;
   if(!missed&&p>0.5){ctx2d.shadowColor=TT_COLOR;ctx2d.shadowBlur=0}
+  rectPath(x-w/2,y-h/2,w,h);
   ctx2d.fill();
+  ctx2d.strokeStyle=missed?'#8b7f6e':'#7c2d12';ctx2d.lineWidth=2.5;ctx2d.stroke();
   ctx2d.shadowBlur=0;
   if(p>0.35){
     // 바이닐 원 + 회전 점
