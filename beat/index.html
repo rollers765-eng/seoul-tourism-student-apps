@@ -1759,7 +1759,7 @@ if(window.visualViewport){
 }
 
 /* ---------- UI 상태 ---------- */
-const ui={screen:'main',songIdx:0,diff:'easy',rankTab:'total',rankSongIdx:0,rankDiff:'all'};
+const ui={screen:'main',songIdx:1,diff:'easy',rankTab:'total',rankSongIdx:0,rankDiff:'all'};
 function showScreen(name){
   ui.screen=name;
   for(const s of['main','select','play']){
@@ -1787,7 +1787,7 @@ function fmtScore(n){return Math.round(n).toLocaleString('ko-KR')}
 
 /* ---------- 메인 화면 ---------- */
 function initMain(){
-  const bottom='★ 서광Beat!매니아 곡 리스트 ★ 1. 내 꿈은 내가 정해 (K-POP · BPM 136.5) ★ 2. 하나 둘 셋 미소 (밝은 밴드 팝 · BPM 112.3) ★ 3. This Is The Way (어쿠스틱 발라드 · BPM 99.1) ★ 4. 옆에 설게 (출시예정 · 학교폭력 예방) ★ 5. 우린 자라는 중 (시험·학기말 응원 · BPM 134.4) ★ 6. 회계코스 (보너스 트랙 · BPM 92.5) ★ 힘들 땐 109·1388, 학교폭력은 117 ★ 서광오락실 11번 ★ ';
+  const bottom='★ 타이틀곡 하나 둘 셋 미소 (밝은 밴드 팝 · BPM 112.3) ★ 서광Beat!매니아 곡 리스트 ★ 1. 내 꿈은 내가 정해 (K-POP · BPM 136.5) ★ 2. 하나 둘 셋 미소 (타이틀곡) ★ 3. This Is The Way (어쿠스틱 발라드 · BPM 99.1) ★ 4. 옆에 설게 (출시예정 · 학교폭력 예방) ★ 5. 우린 자라는 중 (시험·학기말 응원 · BPM 134.4) ★ 6. 회계코스 (보너스 트랙 · BPM 92.5) ★ 힘들 땐 109·1388, 학교폭력은 117 ★ 서광오락실 11번 ★ ';
   $('beat-ticker-bottom').innerHTML='<span>'+bottom+'</span><span>'+bottom+'</span>';
   const strip=$('beat-cover-strip');
   SONGS.forEach((song,i)=>{
@@ -1797,7 +1797,7 @@ function initMain(){
     const art=document.createElement('div');art.className='beat-cover-art';
     coverArt(art,song,false);
     art.textContent='🎵';
-    const label=document.createElement('small');label.textContent=(song.bonus?'★ ':'')+song.title+(isLocked(song)?' · 출시예정':'');
+    const label=document.createElement('small');label.textContent=(song.id==='smile'?'★ 타이틀곡 ':song.bonus?'★ ':'')+song.title+(isLocked(song)?' · 출시예정':'');
     card.appendChild(art);card.appendChild(label);
     if(isLocked(song)){
       card.classList.add('beat-locked');card.setAttribute('aria-label',song.title+' 출시예정');
