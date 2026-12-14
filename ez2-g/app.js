@@ -34,8 +34,9 @@ let page = "home",
   ctx,
   gain,
   musicBus,
+  analyser, bins, previousBass=0, kickGlow=0,
   fxBus,
-  keyClickBuffer,
+  keyClickBuffer, kickBuffer,
   scratchBuffers,
   voiceBank = new Map(),
   voiceLoading,
@@ -90,7 +91,8 @@ function save(key, value) {
 }
 function selected() {
   const base = songs[+$("tracks").value] || songs[0];
-  return (usePedal && bassPedalSongs.get(base.id)) || base;
+  const chart=(usePedal&&bassPedalSongs.get(base.id))||base;
+  return extraLevels.get(chart)||chart;
 }
 function recordKey(s, d) {
   let hash = 0;
@@ -99,7 +101,12 @@ function recordKey(s, d) {
   return "v2." + s.id + "." + d + "." + hash;
 }
 function best(s, d) {
-  return +read(recordKey(s, d)) || 0;
+  const key=recordKey(s,d);
+  let score=+read(key)||0;
+  if(d==="hard"||d==="expert")try {
+    score=Math.max(score,+localStorage.getItem("ez2g.trial.v1."+key.replace(/^v2\./,"practice3."))||0);
+  }catch{}
+  return score;
 }
 function clearControls() {
   const captured = [...pointers.keys()];
@@ -107,7 +114,8 @@ function clearControls() {
   pressed.clear();
   for (const id of captured)
     if ($("board").hasPointerCapture(id)) $("board").releasePointerCapture(id);
-  for (const p of pads) p.classList.remove("beat-lit");
+  for (const p of pads) p.classList.remove("beat-lit","beat-sustain");
+  holdLights=0;
 }
 function silence() {
   active = false;
@@ -147,10 +155,14 @@ async function unlock() {
     musicBus = ctx.createGain();
     fxBus = ctx.createGain();
     keyClickBuffer = makeKeyClick(ctx);
+    kickBuffer = makePedalKick(ctx);
     scratchBuffers = [DJAudio.scratch(ctx,false),DJAudio.scratch(ctx,true)];
     voiceBank = new Map();
     voiceLoading = null;
     musicBus.connect(gain);
+    analyser=ctx.createAnalyser();analyser.fftSize=512;analyser.smoothingTimeConstant=.42;
+    bins=new Uint8Array(analyser.frequencyBinCount);
+    musicBus.connect(analyser);
     fxBus.connect(gain);
     // Every miss can play without cutting off the prior school's greeting.
     missBus=ctx.createDynamicsCompressor();
@@ -198,6 +210,24 @@ function makeKeyClick(audioCtx) {
     prev=noise;
   }
   return buf;
+}
+function makePedalKick(audioCtx) {
+  const rate=audioCtx.sampleRate, buffer=audioCtx.createBuffer(1,Math.ceil(rate*.19),rate);
+  const pcm=buffer.getChannelData(0);
+  for (let i=0;i<pcm.length;i++) {
+    const t=i/rate;
+    const phase=2*Math.PI*(55*t+2.4*(1-Math.exp(-t/.022)));
+    const thump=Math.exp(-t/.054)*(Math.sin(phase)+.24*Math.sin(2*phase));
+    const click=.36*Math.exp(-t/.004)*Math.sin(2*Math.PI*1480*t);
+    pcm[i]=.88*Math.tanh(1.65*(thump+click))*Math.min(1,t/.001,(pcm.length-1-i)/(rate*.012));
+  }
+  return buffer;
+}
+let lastKick=null;
+function pedalKick() {
+  if (!toggles.sfx || ctx?.state!=="running") return;
+  if (lastKick && effects.has(lastKick)) lastKick.stop();
+  lastKick=playFx(kickBuffer,.83);
 }
 function keyTick(lane) {
   if (!toggles.sfx || !ctx || ctx.state !== "running" || !keyClickBuffer) return;
@@ -294,6 +324,7 @@ function populate(index = 0) {
 function refresh() {
   const s = selected();
   document.querySelector(".beat-settings").scrollTop = 0;
+  if(!s.pending&&!s.charts[mode])mode="normal";
   $("arrange").textContent = String(Number($("tracks").value)+1).padStart(2,"0")+" · "+(s.id.startsWith("growing-idol") ? "타이틀곡 · " : s.id.startsWith("growing-band") ? "보너스 트랙 · " : "") + takeLabel(s);
   togglePanel("words", "lines", false);
   togglePanel("soundOptions", "soundPanel", false);
@@ -308,12 +339,13 @@ function refresh() {
   $("info").textContent = s.pending ? "미출시 트랙 · 음원 준비 중" : s.bpm + " BPM · " + Math.round(s.seconds) + "초";
   $("start").disabled = $("listen").disabled = Boolean(s.pending);
   $("start").textContent = s.pending ? "미출시 트랙" : "연주 시작 ▶";
-  for (const d of ["easy", "normal"]) {
+  for (const d of Object.keys(levelNames)) {
     const count = document.createElement("small");
+    $(d).hidden=!s.pending&&!s.charts[d];
     const spin=G12MobileChart.zone(s);
-    count.textContent=s.pending?"미출시 트랙":"노트 "+G12MobileChart.arrange(s,s.charts[d],spin).length+"개"+(spin?" · 휠 롱 1구간":"");
+    count.textContent=s.pending?"미출시 트랙":"노트 "+G12MobileChart.arrange(s,(s.charts[d]||[]),spin).length+"개"+(d==="hard"||d==="expert"?" · 기기 기록":"");
     $(d).disabled = Boolean(s.pending);
-    $(d).replaceChildren(d === "easy" ? "쉬움" : "보통", count);
+    $(d).replaceChildren(levelNames[d],count);
     $(d).setAttribute("aria-pressed", d === mode);
   }
   const high = s.pending ? 0 : best(s, mode);
@@ -407,18 +439,18 @@ $("soundOptions").onclick = () => {
 function scores(bySong) {
   $("songScores").setAttribute("aria-pressed", bySong);
   $("sumScores").setAttribute("aria-pressed", !bySong);
-  const rows = songs.filter(s => !s.pending).map((s) => [s.title, best(s, "easy"), best(s, "normal")]);
-  const total = rows.reduce((a, r) => a + r[1] + r[2], 0);
+  const rows=songs.filter(s=>!s.pending).map(s=>extraLevels.get(s)||s);
   $("myScores").replaceChildren();
-  for (const [title, e, n] of bySong
-    ? rows
-    : [["곡별·난이도별 최고 합계", total]]) {
-    const line = document.createElement("p");
-    line.textContent =
-      title +
-      "　" +
-      (bySong ? "쉬움 " + e + "　보통 " + n : e.toLocaleString() + "점");
-    $("myScores").append(line);
+  if(!bySong){
+    const total=rows.reduce((sum,s)=>sum+Object.keys(s.charts).reduce((n,d)=>n+best(s,d),0),0);
+    const p=document.createElement("p");
+    p.textContent="곡별·난이도별 최고 합계　"+total.toLocaleString()+"점";
+    $("myScores").append(p);return;
+  }
+  for(const s of rows){
+    const p=document.createElement("p");
+    p.textContent=s.title+"　"+Object.keys(s.charts).map(d=>levelNames[d]+" "+best(s,d)).join("　");
+    $("myScores").append(p);
   }
 }
 $("history").onclick = () => {
@@ -461,7 +493,7 @@ $("tracks").onchange = () => {
   silence();
   refresh();
 };
-for (const d of ["easy", "normal"])
+for (const d of Object.keys(levelNames))
   $(d).onclick = () => {
     mode = d;
     refresh();
@@ -505,6 +537,7 @@ async function previewEffect(voice){
   }
   try{
     await unlock();
+    if(voice==="kick"){pedalKick();status.textContent="드럼 페달 킥";return;}
     if(!voice){
       scratchWheel(false);
       status.textContent="턴테이블 스크래치";
@@ -520,6 +553,7 @@ async function previewEffect(voice){
     status.textContent="소리를 재생하지 못했어요. 다시 눌러 주세요.";
   }
 }
+$("kickSample").onclick=()=>previewEffect("kick");
 $("scratchSample").onclick=()=>previewEffect(false);
 $("djSample").onclick=()=>previewEffect(true);
 function adjust(el, steps) {
@@ -707,7 +741,7 @@ async function start(s, resuming = false) {
   $("paused").hidden = true;
   $("now").textContent = s.title;
   $("pedalPad").title = s.pedal ? "페달 노트 · 오른쪽 Shift" : "이 채보에는 페달 노트가 없어요";
-  $("run-meta").textContent = [s.pedal ? "페달" : "", difficulty() === "easy" ? "쉬움" : "보통", "BPM " + s.bpm, s.genre].filter(Boolean).join(" · ");
+  $("run-meta").textContent = [s.pedal ? "페달" : "", levelNames[difficulty()], "BPM " + s.bpm, s.genre].filter(Boolean).join(" · ");
   $("lyric").textContent = $("coming").textContent = "";
   $("count").textContent = "♪";
   $("hint").textContent = "소리 준비 중";
@@ -720,7 +754,7 @@ async function start(s, resuming = false) {
     djCues.reset();
     wheelZone=G12MobileChart.zone(s);
     const chart=G12MobileChart.arrange(s,s.charts[difficulty()],wheelZone);
-    run=Beat.create(chart,feedback);
+    run=Beat.create(chart,feedback,s.fourLevels ? 30/s.bpm : Infinity);
     run.wheelZone=wheelZone;
     rankingRunId = crypto.randomUUID?.() || null;
     frozen = 0;
@@ -800,12 +834,12 @@ addEventListener("resize", () => {
   resizeCanvas();
 });
 function results() {
-  const { score, accuracy, counts, peak, rank, bonus } = run.stats(),
+  const { score, accuracy, counts, peak, rank, bonus, spinBonus, rankPeak } = run.stats(),
     d = difficulty(),
     old = best(song, d);
   show("result");
   $("summary").textContent =
-    song.title + "　/　" + (d === "easy" ? "쉬움" : "보통");
+    song.title + "　/　" + levelNames[d];
   const badge = document.createElement("span");
   badge.textContent = rank;
   $("points").replaceChildren(badge, score.toLocaleString() + " 점");
@@ -813,7 +847,7 @@ function results() {
     $("points").animate([{opacity:0,scale:".8"},{opacity:1,scale:"1.075",offset:.58},{scale:"1"}], {duration:640,easing:"ease-out"});
     $("result-sparks").animate([{opacity:0,scale:".66"},{opacity:.75,offset:.3},{opacity:0,scale:"1.15"}], {duration:1060,easing:"ease-out"});
   }
-  $("holdBonus").textContent = "롱노트 보너스 +" + bonus + "점 포함";
+  $("holdBonus").textContent = "롱노트 +" + (bonus-spinBonus) + "점 · 휠 보너스 +" + spinBonus + "점"+(d==="hard"||d==="expert"?" · 기기 기록만 저장":"");
   $("grades").replaceChildren(
     ...Object.entries({
       ...counts,
@@ -839,7 +873,7 @@ function results() {
   document.querySelector("#result .beat-pick").textContent =
     song === lesson ? "곡 선택으로" : "다른 곡";
   document.dispatchEvent(new CustomEvent("ez2g:result", {detail:{
-    song, difficulty:d, score, counts:{...counts}, bonus, combo:peak, runId:rankingRunId,
+    song, difficulty:d, score, counts:{...counts}, bonus:bonus-spinBonus, combo:rankPeak, runId:rankingRunId,
   }}));
 }
 const canvas = $("lane"),
@@ -854,12 +888,37 @@ function resizeCanvas() {
   canvas.height = h * scale;
   if (w && h) g.setTransform(canvas.width/w, 0, 0, canvas.height/h, 0, 0);
 }
+let holdLights=0;
+function updateHoldLights(t){
+  let next=0;
+  for(let i=run.first;i<run.notes.length;i++){
+    const n=run.notes[i];
+    if(n.time>t+.14)break;
+    if(n.state==="held"&&run.down.has(n.lane))next|=1<<n.lane;
+  }
+  if(next!==holdLights){
+    for(let i=0;i<pads.length;i++)
+      if((next^holdLights)&(1<<i))pads[i].classList.toggle("beat-sustain",!!(next&(1<<i)));
+    holdLights=next;
+  }
+  return next;
+}
+function readMusicKick(){
+  if(!analyser||!bins||motionReduced.matches)return 0;
+  analyser.getByteFrequencyData(bins);
+  const bass=Math.max(bins[1],bins[2],bins[3])/255;
+  const edge=Math.max(0,bass-previousBass);
+  previousBass+=(bass-previousBass)*.21;
+  kickGlow=Math.max(kickGlow*.80,Math.min(1,edge*5.1));
+  return kickGlow;
+}
 function frame() {
   if (!active) return;
   const r = raw(),
     t = Beat.time(r, +$("sync").value),
     wait = frozen - r;
   run.tick(t);
+  const sustained=updateHoldLights(t);
   if (r > lengthSec() + 0.42) return results();
   const { score, combo, gauge, peak, counts } = run.stats();
   const { phase } = beatFrame(song, t);
@@ -937,7 +996,7 @@ function frame() {
     0,
     Math.min(1, (lastGrade + 0.42 - t) * 7),
   );
-  paint(t, run, song, w, h, g, pressed, +$("speed").value, hitFlashes, motionReduced.matches, Math.max(frozen,r));
+  paint(t, run, song, w, h, g, pressed, +$("speed").value, hitFlashes, motionReduced.matches, Math.max(frozen,r), readMusicKick(), sustained);
   raf = requestAnimationFrame(frame);
 }
 function input(id, l) {
@@ -950,7 +1009,8 @@ function input(id, l) {
   }
   if (l || typeof id === "string") {
     const t = clock();
-    if (l) keyTick(l);
+    if (l===6) pedalKick();
+    else if (l) keyTick(l);
     if (l===0&&wheelTick(t))return;
     if (l !== 6 || song.pedal) run.press(l, t);
   }
@@ -959,7 +1019,8 @@ function lift(id) {
   for (const [l, owner] of pressed)
     if (id === owner) {
       pressed.delete(l);
-      pads[l].classList.remove("beat-lit");
+      pads[l].classList.remove("beat-lit","beat-sustain");
+      holdLights&=~(1<<l);
       if (active && l && (l !== 6 || song.pedal)) run.release(l, clock());
     }
 }
@@ -1035,7 +1096,11 @@ addEventListener("keydown", (e) => {
     ) {
       e.preventDefault();
       if ($("cards").contains(e.target)) pickTrack(+$("tracks").value + (e.code === "ArrowLeft" ? -1 : 1));
-      else $(e.code === "ArrowLeft" ? "easy" : "normal").click();
+      else {
+        const levels=Object.keys(levelNames).filter(d=>!$(d).hidden&&!$(d).disabled);
+        const step=e.code==="ArrowLeft"?-1:1;
+        if(levels.length)$(levels[Math.max(0,Math.min(levels.length-1,levels.indexOf(mode)+step))]).click();
+      }
     }
   } else if (page === "stage" && active && direction) {
     e.preventDefault();
