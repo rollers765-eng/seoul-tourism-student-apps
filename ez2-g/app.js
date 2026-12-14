@@ -913,6 +913,11 @@ function readMusicKick(){
   kickGlow=Math.max(kickGlow*.80,Math.min(1,edge*5.1));
   return kickGlow;
 }
+// Avoid replacing unchanged text nodes on every animation frame.
+function writeHud(id, value) {
+  const el = $(id), text = String(value);
+  if (el.textContent !== text) el.textContent = text;
+}
 function frame() {
   if (!active) return;
   const r = raw(),
@@ -929,16 +934,16 @@ function frame() {
       + (motionReduced.matches ? 0 : .14 * Math.cos(phase * Math.PI * 2)),
   );
   $("vinyl").firstElementChild.style.rotate = motionReduced.matches ? "0deg" : Math.max(0,r)*96+"deg";
-  $("pk").textContent = "최대 " + peak;
-  $("miss-total").textContent = "MISS " + counts.MISS;
+  writeHud("pk", "최대 " + peak);
+  writeHud("miss-total", "MISS " + counts.MISS);
   $("stage-fan").style.setProperty("--sweep", motionReduced.matches ? "0deg" : Math.sin(t*.93)*24 + "deg");
   for (const label of countLabels) {
     const el = label.lastElementChild;
     const value = String(counts[label.dataset.count]);
     if (el.textContent !== value) el.textContent = value;
   }
-  $("meter").value = gauge;
-  $("energy").textContent = gauge + "%";
+  if ($("meter").value !== gauge) $("meter").value = gauge;
+  writeHud("energy", gauge + "%");
   const idx = song.lyrics?.findIndex((line) => line.t > t);
   const line = song.lyrics?.[idx === -1 ? song.lyrics.length - 1 : idx - 1];
   const next = song.lyrics?.[idx];
@@ -963,16 +968,15 @@ function frame() {
       ) * 100
     : 0;
   $("lyric").style.setProperty("--fill", percent + "%");
-  $("coming").textContent = next ? "다음  ·  " + next.text : "";
+  writeHud("coming", next ? "다음  ·  " + next.text : "");
   $("elapsed").value = Math.max(0, r / lengthSec());
-  $("score").textContent = score.toLocaleString("ko-KR");
-  $("combo").textContent = combo + " COMBO";
+  writeHud("score", score.toLocaleString("ko-KR"));
+  writeHud("combo", combo + " COMBO");
   if (t >= milestoneUntil && !$("cheer").hidden) $("cheer").hidden = true;
-  $("count").textContent =
-    wait > 0
+  writeHud("count", wait > 0
       ? Math.min(3, Math.ceil(wait / (song === lesson ? 0.5 : 0.7)))
-      : "";
-  $("hint").textContent =
+      : "");
+  let hint =
     song === lesson
       ? t < 2.6
         ? "선에 닿을 때 S → F 톡!"
@@ -987,12 +991,13 @@ function frame() {
         ? (song.pedal ? "맨 오른쪽은 페달 · 키보드는 오른쪽 Shift" : "왼쪽 판은 탭·밀기 · 긴 막대는 꾹")
         : "";
   if (run.notes.some((n) => n.state === "held"))
-    $("hint").textContent = "꾹!　끝까지 누르세요";
+    hint = "꾹!　끝까지 누르세요";
   if (wheelZone) {
-    if (t>=wheelZone.start&&t<wheelZone.end) $("hint").textContent="스핀~~~ "+wheelZone.count+"/4 · 판을 문지르거나 Space 연타";
-    else if (t>=wheelZone.start-.85&&t<wheelZone.start) $("hint").textContent="스핀~~~ 곧 시작 · 왼쪽 휠";
-    else if (t>=wheelZone.end&&t<wheelZone.end+.55) $("hint").textContent="스핀~~~ 끝 · "+wheelZone.count+"/4";
+    if (t>=wheelZone.start&&t<wheelZone.end) hint="스핀~~~ "+wheelZone.count+"/4 · 판을 문지르거나 Space 연타";
+    else if (t>=wheelZone.start-.85&&t<wheelZone.start) hint="스핀~~~ 곧 시작 · 왼쪽 휠";
+    else if (t>=wheelZone.end&&t<wheelZone.end+.55) hint="스핀~~~ 끝 · "+wheelZone.count+"/4";
   }
+  writeHud("hint", hint);
   $("judge").style.opacity = Math.max(
     0,
     Math.min(1, (lastGrade + 0.42 - t) * 7),
