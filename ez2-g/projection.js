@@ -216,6 +216,7 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
   lighting.track(g,w,h,show);
   drawKeyBeams(pressed,edge,h,reduced,strip,grad);
   drawImpacts(g,hits,t,edge,w,h,reduced,poly,grad);
+  G12MobileChart.draw(g,run.wheelZone,t,travel,edge,px,row,reduced);
   let end = run.first;
   while (end < run.notes.length && run.notes[end].time - t <= travel) end++;
   // Reserve a short reading window, then keep the label still until the next hit.
