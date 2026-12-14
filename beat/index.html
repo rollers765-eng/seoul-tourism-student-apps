@@ -2353,6 +2353,15 @@ function shapeMobileChart(song,baseChart,spinZones){
   const maxUnits=kept.reduce((sum,n)=>sum+1000+(n.hold?Math.max(0,Math.round(n.hold/song.spb/.5)-1)*200:0),0);
   return {notes:kept,count:kept.length,maxUnits};
 }
+// Preserve the original head and move only the tail to a nearby authored beat.
+function shortSpinEnd(start,end,spb,markers=[]){
+  const cap=Math.min(end,start+3);
+  if(end<=cap)return end;
+  let tail=0;
+  for(const note of markers)
+    if(note.t>=start+2.4&&note.t<=cap)tail=Math.max(tail,note.t);
+  return tail||Math.min(cap,start+spb*Math.max(1,Math.floor((cap-start)/spb+1e-9)));
+}
 let startPending=false, startGeneration=0;
 async function startPlay(){
   if(startPending)return;
@@ -2382,7 +2391,8 @@ async function startPlay(){
   // 데모 폴백에서는 실음원 시각의 스핀 구간을 억지로 쓰지 않고 후렴 구간에 맞춘다.
   const spinDefs=useReal?(song.spinZones||[]):song.sections.filter(sec=>sec.kind==='chorus').slice(0,2)
     .map(sec=>[(LEAD_BEATS+sec.startBeat+4)*song.spb,(LEAD_BEATS+sec.startBeat+12)*song.spb]);
-  game.spinZones=spinDefs.map(z=>({start:z[0],end:z[1],progress:0,done:false,announced:false}));
+  const spinMarkers=useReal?song.charts.normal.notes:[];
+  game.spinZones=spinDefs.map(([start,end])=>({start,end:shortSpinEnd(start,end,song.spb,spinMarkers),progress:0,done:false,announced:false}));
   game.spinIdx=-1;
   const baseChart=shapeMobileChart(song,sourceChart,game.spinZones);
   const maxUnits=baseChart.maxUnits+game.spinZones.length*3000;
