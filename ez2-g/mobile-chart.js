@@ -6,8 +6,9 @@ const G12MobileChart = (() => {
   const colors=["#ffd2de","#ffe2a8","#c9f2dd","#c4dcff","#e1d0ff"];
   function zone(song){
     const id=song.baseId||song.id, grid=song.beatMarkers||[];
-    if(!song.sunoVocal||!Object.hasOwn(anchors,id))return null;
-    const i=grid.findIndex(([t,b],j)=>t>=anchors[id]&&b===1&&grid[j+8]?.[1]===1);
+    const anchor=Number.isFinite(song.wheelAt)?song.wheelAt:anchors[id];
+    if(!song.sunoVocal||!Number.isFinite(anchor))return null;
+    const i=grid.findIndex(([t,b],j)=>t>=anchor&&b===1&&grid[j+8]?.[1]===1);
     if(i<0)return null;
     const start=grid[i][0];
     let last=i+8;
