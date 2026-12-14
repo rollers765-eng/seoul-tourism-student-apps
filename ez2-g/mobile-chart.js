@@ -9,7 +9,17 @@ const G12MobileChart = (() => {
     if(!song.sunoVocal||!Object.hasOwn(anchors,id))return null;
     const i=grid.findIndex(([t,b],j)=>t>=anchors[id]&&b===1&&grid[j+8]?.[1]===1);
     if(i<0)return null;
-    return {start:grid[i][0],end:grid[i+8][0],beats:[0,2,4,6,8].map(j=>grid[i+j][0]),count:0,mask:0};
+    const start=grid[i][0];
+    let last=i+8;
+    while (last>i&&grid[last][0]-start>3)last--;
+    if(last===i)return null;
+    const end=grid[last][0];
+    // Keep four scoring checkpoints distributed over the shorter beat span.
+    const beats=[0,1,2,3,4].map(q=>{
+      const step=q*(last-i)/4,j=Math.floor(step),f=step-j;
+      return f?grid[i+j][0]+f*(grid[i+j+1][0]-grid[i+j][0]):grid[i+j][0];
+    });
+    return {start,end,beats,count:0,mask:0};
   }
   const endOf=n=>n.time+(n.duration?n.duration+TAIL:TAP);
   const intersects=(s,e,a,b)=>s<b-EPS&&a<e-EPS;
