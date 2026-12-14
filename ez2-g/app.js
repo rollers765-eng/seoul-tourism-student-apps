@@ -343,7 +343,7 @@ function refresh() {
     const count = document.createElement("small");
     $(d).hidden=!s.pending&&!s.charts[d];
     const spin=G12MobileChart.zone(s);
-    count.textContent=s.pending?"미출시 트랙":"노트 "+G12MobileChart.arrange(s,(s.charts[d]||[]),spin).length+"개"+(s.localRanking||d==="hard"||d==="expert"?" · 기기 기록":"");
+    count.textContent=s.pending?"미출시 트랙":"노트 "+G12MobileChart.arrange(s,(s.charts[d]||[]),spin,d).length+"개"+(s.localRanking||d==="hard"||d==="expert"?" · 기기 기록":"");
     $(d).disabled = Boolean(s.pending);
     $(d).replaceChildren(levelNames[d],count);
     $(d).setAttribute("aria-pressed", d === mode);
@@ -649,7 +649,27 @@ $("apply").onclick = () => {
   $("sync").oninput();
   show("select");
 };
-const raw = () => ctx.currentTime - origin;
+const raw = () => {
+  if (!ctx) return 0;
+  let heardCtx = null;
+  try {
+    if (ctx.getOutputTimestamp) {
+      const ts = ctx.getOutputTimestamp();
+      if (ts && isFinite(ts.contextTime) && ts.contextTime > 0) {
+        heardCtx = ts.contextTime;
+        if (isFinite(ts.outputTimestamp) && ts.outputTimestamp > 0) {
+          const deltaMs = ts.outputTimestamp - performance.now();
+          if (Math.abs(deltaMs) < 200) heardCtx -= Math.max(0, Math.min(0.15, deltaMs / 1000));
+        }
+      }
+    }
+  } catch (e) {}
+  if (heardCtx === null) {
+    const lat = Math.max(0, Math.min(0.25, ctx.outputLatency || ctx.baseLatency || 0));
+    heardCtx = ctx.currentTime - lat;
+  }
+  return heardCtx - origin;
+};
 const clock = () => Beat.time(raw(), +$("sync").value);
 const orientation = matchMedia("(orientation: portrait)");
 orientation.addEventListener?.("change", interrupt);
@@ -754,7 +774,8 @@ async function start(s, resuming = false) {
   if (!resuming) {
     djCues.reset();
     wheelZone=G12MobileChart.zone(s);
-    const chart=G12MobileChart.arrange(s,s.charts[difficulty()],wheelZone);
+    const diff=difficulty();
+    const chart=G12MobileChart.arrange(s,s.charts[diff],wheelZone,diff);
     run=Beat.create(chart,feedback,s.fourLevels ? 30/s.bpm : Infinity);
     run.wheelZone=wheelZone;
     rankingRunId = crypto.randomUUID?.() || null;
