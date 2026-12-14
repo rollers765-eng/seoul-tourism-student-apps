@@ -3,6 +3,18 @@ const levelNames = {easy:"쉬움", normal:"보통", hard:"어려움", expert:"�
 const extraLevels = new Map();
 
 function arrangePractice(song) {
+  // For tempo-changing recordings do not synthesize straight midpoint taps.
+  if (song.releaseAudio && song.advanced) {
+    const charts = {...song.charts};
+    for (const mode of ["hard","expert"]) {
+      const base = song.advanced[mode];
+      charts[mode] = song.pedal
+        ? base.concat(song.advancedPedals[mode].map(time => ({time,lane:6,type:"tap"})))
+          .sort((a,b)=>a.time-b.time || a.lane-b.lane)
+        : base;
+    }
+    return {...song,fourLevels:true,charts};
+  }
   const {normal} = song.charts;
   // Only add playable taps. Keep the authored holds, scratch gestures and bass accents.
   function room(chart, time, lane, gap, onsetGap) {

@@ -44,9 +44,9 @@ const lighting = (() => {
     const heat=level ? 1 : (reduced || !fadingLevel) ? 0 : Math.max(0,1-(time-fadeAt)/.55);
     const power=level||fadingLevel;
     const gold=power===3?"#ffdf67":power===2?"#ffad43":"#ff795b";
-    badge.hidden=!heat;
+    if (badge.hidden!==!heat) badge.hidden=!heat;
     badge.style.opacity=String(heat);
-    badge.dataset.level=level;
+    if (badge.dataset.level!==String(level)) badge.dataset.level=level;
     const W=sky.width,H=sky.height;
     top.clearRect(0,0,W,H);
     top.save();
@@ -123,15 +123,22 @@ const lighting = (() => {
     const pulse=reduced?0:.5+.5*Math.cos(beat*Math.PI*2);
     c.save();
     c.globalCompositeOperation="lighter";
+    // Different beam widths and endpoints share the same vertical ramp.
+    const ramps=new Map();
     for(const side of [-1,1]){
       const x=w*(.5+side*.425), ink=side<0?scene.left:scene.right;
       const reach=.76+side*swing*.15;
       function ray(dx,depth,width,color,alpha){
         const end=x-side*w*dx, bottom=h*depth;
-        const grad=c.createLinearGradient(0,y,0,bottom);
-        grad.addColorStop(0,color);
-        grad.addColorStop(.34,color+"bc");
-        grad.addColorStop(1,color+"00");
+        const key=color+":"+depth;
+        let grad=ramps.get(key);
+        if(!grad){
+          grad=c.createLinearGradient(0,y,0,bottom);
+          grad.addColorStop(0,color);
+          grad.addColorStop(.34,color+"bc");
+          grad.addColorStop(1,color+"00");
+          ramps.set(key,grad);
+        }
         c.globalAlpha=alpha*(reduced?.34:1);
         c.fillStyle=grad;
         c.beginPath();c.moveTo(x-1,y);c.lineTo(x+1,y);
