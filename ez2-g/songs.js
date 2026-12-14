@@ -10,9 +10,9 @@ songs.push(Beat.unpack(growingEditions[1]));
 // Keep the original practice audio aligned with the short DJ lesson only.
 const releaseLessonAudio = songs[1];
 songs[1] = Beat.unpack(duoEditions[0]);
-songs.push(...duoEditions.slice(1).map(Beat.unpack));
+songs.push(...duoEditions.filter(s=>s.id==='stand-g').map(Beat.unpack));
 
-const gAlbumOrder=["growing-idol","this-is-the-way","bell","first-smile","no-dam-no-smoke","growing-band","bell-muse","stand-muse","stand-g"];
+const gAlbumOrder=["growing-idol","this-is-the-way","bell","first-smile","no-dam-no-smoke","growing-band","stand-g"];
 songs.find(s=>s.id==="growing-idol").title="우리는 자라는 중_아이돌버전";
 songs.push({id:"no-dam-no-smoke",title:"NO DAM, NO SMOKE",genre:"HIP-HOP",theme:"흡연 예방",cover:"covers/no-dam-no-smoke.webp",pending:true});
 songs.sort((a,b)=>gAlbumOrder.indexOf(a.id)-gAlbumOrder.indexOf(b.id));

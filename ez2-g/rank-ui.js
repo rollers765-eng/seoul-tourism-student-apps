@@ -26,7 +26,7 @@
     const controller = new AbortController();
     const deadline = setTimeout(()=>controller.abort(),8000);
     try {
-      const res = await fetch(project + "/rest/v1/rpc/ez2g_" + name + "_v2", {
+      const res = await fetch(project + "/rest/v1/rpc/ez2g_" + name + (name==="leaderboard"?"_v3":"_v2"), {
         method:"POST", headers:{apikey:publishableKey,"Content-Type":"application/json"},
         body:JSON.stringify(args), signal:controller.signal, cache:"no-store"
       });
