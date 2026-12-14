@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="style.css?v=g12-festival1" />
     <link rel="stylesheet" href="lobby.css?v=mascot1" />
     <link rel="stylesheet" href="coverflow.css?v=1" />
-    <link rel="stylesheet" href="deck.css?v=1" />
+    <link rel="stylesheet" href="deck.css?v=unified1" />
     <link rel="manifest" href="deck.webmanifest" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
       <style>
@@ -71,7 +71,7 @@
     <section id="rankings" hidden>
       <div class="beat-modal beat-panel">
         <div class="beat-row"><h2 class="beat-mascot-label"><img class="beat-mascot" src="campus.svg" alt="" width="600" height="540">TOP 20</h2><button id="rankClose">돌아가기</button></div>
-        <p>종합 점수는 곡마다 최고 점수를 한 번씩 더해요. 완주한 경기는 곡별로 모두 누적돼요.</p>
+        <p>기존 공유 순위는 쉬움·보통의 건반 점수와 롱노트 보너스로 비교해요. 휠 보너스와 어려움·매우 어려움은 기기 기록에만 남아요.</p>
         <div class="filters"><label>순위 보기 <select id="rankSong"><option value="">종합</option></select></label></div>
         <form id="boardNameForm" class="beat-row">
           <label>내 별명 <input id="boardNickname" type="text" autocomplete="off" maxlength="16" required></label>
@@ -106,8 +106,8 @@
             <h2 id="titleTrack" aria-live="polite" aria-atomic="true"></h2><small id="arrange"></small></div>
           </div>
           <button id="pedalMode" type="button" hidden aria-pressed="false">페달 모드 끔</button>
-          <div class="beat-row">
-            <button id="easy"></button><button id="normal"></button>
+          <div class="beat-row levels">
+            <button id="easy"></button><button id="normal"></button><button id="hard"></button><button id="expert"></button>
           </div>
           <div class="beat-row">
             <small id="record"></small><button id="listen">▷ 미리 듣기</button>
@@ -170,7 +170,7 @@
             <label>효과음<input id="fxLevel" type="range" value="75" /><output></output></label>
             <div class="beat-options">
               <button type="button" id="keySample">건반음 들어보기</button>
-              <button type="button" id="scratchSample">스크래치 듣기</button>
+              <button type="button" id="kickSample">페달 킥 듣기</button><button type="button" id="scratchSample">스크래치 듣기</button>
               <button type="button" id="djSample">DJ 음성 듣기</button>
             </div>
             <small id="keySampleStatus" role="status"></small>
@@ -422,7 +422,7 @@
       src="./arcade/arcade-touch.js?v=1"
       data-strong="#board,#pad"
     ></script>
-    <script src="engine.js?v=mobile-duet2"></script>
+    <script src="engine.js?v=unified1"></script>
 
     <script src="song4.js?v=g12-phrase1"></script>
     <script src="growing-editions.js?v=2"></script>
@@ -433,11 +433,12 @@
     <script src="scenery.js?v=g12-pedal1"></script>
     <script src="lighting.js?v=4"></script>
     <script src="impact.js?v=3"></script>
+    <script src="extra-levels.js?v=unified1"></script>
     <script src="mobile-chart.js?v=2"></script>
     <script src="projection.js?v=mobile-duet2"></script>
     <script src="coverflow.js?v=tracklist1"></script>
     <script src="dj-audio.js?v=2"></script>
-    <script src="app.js?v=mobile-duet2"></script>
+    <script src="app.js?v=unified1"></script>
     <script src="shared-rank.js?v=1"></script>
     <script src="rank-ui.js?v=1"></script>
     <script src="studio.js"></script>

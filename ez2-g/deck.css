@@ -16,3 +16,11 @@
  #home header b{font-size:12px}
  #home #fullHome,#home #tools{padding-inline:.44em;font-size:.74em}
 }
+
+#select .levels {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#select .levels button {min-width:0;font:700 clamp(12px,2vw,17px)/1.2 system-ui;padding:5px}
+#select .levels button small {display:block;font-size:.72em;margin:3px 0 0}
+@media (orientation:portrait) and (max-width:650px) {
+  #board[data-pedal=on] #keys {grid-template-columns:minmax(0,1.1fr) repeat(5,minmax(0,1fr)) max(44px,12%)}
+  #board #keys > #pedalPad {margin-block:0 calc(var(--depth) + 1px)}
+}

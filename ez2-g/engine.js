@@ -92,9 +92,9 @@ const Beat = (() => {
       )
         fail("가사의 시각 순서와 내용을 확인하세요.");
     }
-    for (const mode of ["easy", "normal"]) {
+    for (const mode of (pack.fourLevels ? ["easy","normal","hard","expert"] : ["easy","normal"])) {
       const notes = pack.charts?.[mode],
-        label = mode === "easy" ? "쉬움" : "보통";
+        label = ({easy:"쉬움",normal:"보통",hard:"어려움",expert:"매우 어려움"})[mode];
       if (!Array.isArray(notes) || !notes.length || notes.length > 5000)
         fail(label + " 채보에 1~5000개 노트가 필요해요.");
       const last = Array(7).fill(-1);
@@ -153,23 +153,27 @@ const Beat = (() => {
   const tolerance = 0.000001;
   const hitWindow = judgments[judgments.length - 2][1] + tolerance;
   const scoreByGrade = Object.fromEntries(judgments.map(([grade,, score]) => [grade, score]));
-  function create(chart, feedback = () => {}) {
+  function create(chart, feedback = () => {}, comboInterval = Infinity) {
     const notes = chart.map((n) => ({ ...n, state: "new" }));
     const counts = Object.fromEntries(judgments.map(([grade]) => [grade, 0]));
     const down = new Set();
     let gauge = 40,
-      bonus = 0;
-    function award(n, t) {
-      const ticks = Math.floor(
-        Math.min(n.duration, Math.max(0, t - n.time)) / 0.25 + 1e-6,
-      );
+      bonus = 0, spinBonus = 0;
+    function award(n, t, events) {
+      const elapsed = Math.min(n.duration - n.gap, Math.max(0, t - n.time - n.gap));
+      const ticks = Math.floor(elapsed / .25 + tolerance);
       const earned = Math.max(0, ticks - n.ticks);
       bonus += earned * 10;
       gauge = Math.min(100, gauge + earned);
       n.ticks += earned;
+      const beats = Math.floor(elapsed / comboInterval + tolerance);
+      while (n.comboTicks < beats) {
+        n.comboTicks++;
+        events.push({at:n.time+n.gap+n.comboTicks*comboInterval});
+      }
     }
     let combo = 0,
-      peak = 0,
+      peak = 0, rankCombo = 0, rankPeak = 0,
       points = 0,
       first = 0;
     function finish(n, grade) {
@@ -179,18 +183,28 @@ const Beat = (() => {
       points += scoreByGrade[grade];
       combo = grade === "MISS" ? 0 : combo + 1;
       peak = Math.max(peak, combo);
+      rankCombo = grade === "MISS" ? 0 : rankCombo + 1;
+      rankPeak = Math.max(rankPeak, rankCombo);
       feedback(grade, n);
     }
     function tick(t) {
+      const events = [];
       for (let i = first; i < notes.length && notes[i].time <= t; i++) {
         const n = notes[i];
-        if (n.state === "new" && t > n.time + hitWindow) finish(n, "MISS");
+        if (n.state === "new" && t > n.time + hitWindow)
+          events.push({at:n.time+hitWindow, n, grade:"MISS"});
         if (n.state === "held") {
-          if (down.has(n.lane)) award(n, t);
-          if (!down.has(n.lane) && t > n.grace) finish(n, "MISS");
-          else if (t >= n.time + n.duration && down.has(n.lane))
-            finish(n, n.grade);
+          if (down.has(n.lane)) {
+            award(n,t,events);
+            if (t >= n.time+n.duration) events.push({at:n.time+n.duration,n,grade:n.grade});
+          } else if (t > n.grace) events.push({at:n.grace,n,grade:"MISS"});
         }
+      }
+      // A delayed frame can span another lane's miss between two hold ticks.
+      if (events.length > 1) events.sort((a,b)=>a.at-b.at);
+      for (const event of events) {
+        if (event.n) finish(event.n,event.grade);
+        else peak = Math.max(peak, ++combo);
       }
       while (notes[first]?.state === "done") first++;
     }
@@ -209,6 +223,10 @@ const Beat = (() => {
           d = Math.abs(n.time - t);
         if (n.lane !== lane) continue;
         if (n.state === "held") {
+          if (n.pausedAt != null) {
+            n.gap += Math.max(0,t-n.pausedAt);
+            n.pausedAt=null;
+          }
           tick(t);
           return;
         }
@@ -220,7 +238,7 @@ const Beat = (() => {
       if (!hit) return;
       const [grade] = judgments.find(([, window]) => delta <= window + tolerance);
       if (hit.type === "hold")
-        Object.assign(hit, { state: "held", grade, grace: -1, ticks: 0 });
+        Object.assign(hit, { state: "held", grade, grace: -1, ticks: 0, comboTicks: 0, gap:Number.isFinite(comboInterval) ? Math.max(0,t-hit.time) : 0 });
       else finish(hit, grade);
     }
     function release(lane, t) {
@@ -232,10 +250,10 @@ const Beat = (() => {
     function pause(t) {
       tick(t);
       down.clear();
-      for (const n of notes) if (n.state === "held") n.grace = t + 0.35;
+      for (const n of notes) if (n.state === "held") {n.grace=t+.35; n.pausedAt ??= t;}
     }
-    function awardSpin(t) {
-      tick(t); bonus+=100; peak=Math.max(peak,++combo); gauge=Math.min(100,gauge+1);
+    function awardSpin(t){
+      tick(t);bonus+=100;spinBonus+=100;peak=Math.max(peak,++combo);gauge=Math.min(100,gauge+1);
     }
     return {
       notes,
@@ -254,7 +272,7 @@ const Beat = (() => {
         peak,
         score: points + bonus,
         gauge,
-        bonus,
+        bonus, spinBonus, rankPeak,
         rank:
           points / notes.length >= 95
             ? "S"
