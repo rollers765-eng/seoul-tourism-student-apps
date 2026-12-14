@@ -131,14 +131,16 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
       g.fillRect(0,y,x,r*1.7);
       g.fillStyle="#526089";
       g.fillRect(0,y,x,1);
+      const reach=h*(.15+.16*scale(z));
+      const shift=w*.08*(reduced?0:Math.sin(musicTime*.95+i*.6));
+      const upRamp=grad(y,y-reach,ink+"73",ink+"00");
+      const downRamp=grad(y,y+reach,ink+"5a",ink+"00");
       for (let j=0;j<4;j++) {
         const lamp=x*(j+.5)/4;
         g.globalAlpha=Math.min(1,energy*(.55+.34*beat)+.08);
-        const reach=h*(.15+.16*scale(z));
-        const shift=w*.08*(reduced?0:Math.sin(musicTime*.95+i*.6));
-        poly(grad(y,y-reach,ink+"73",ink+"00"),lamp-r*.45,y,lamp+r*.45,y,
+        poly(upRamp,lamp-r*.45,y,lamp+r*.45,y,
           lamp+shift+r*4,y-reach,lamp+shift-r*4,y-reach);
-        poly(grad(y,y+reach,ink+"5a",ink+"00"),lamp-r,y,lamp+r,y,lamp+r*2-x*.35,y+reach,lamp-r*2-x*.35,y+reach);
+        poly(downRamp,lamp-r,y,lamp+r,y,lamp+r*2-x*.35,y+reach,lamp-r*2-x*.35,y+reach);
         g.fillStyle=ink;
         g.beginPath();g.ellipse(lamp,y,r,r*.68,0,0,Math.PI*2);g.fill();
         g.fillStyle="#fff";

@@ -12,7 +12,8 @@ const G12MobileChart = (() => {
     if(i<0)return null;
     const start=grid[i][0];
     let last=i+8;
-    while (last>i&&grid[last][0]-start>3)last--;
+    const cap=song.releaseAudio?2:3;
+    while (last>i&&grid[last][0]-start>cap)last--;
     if(last===i)return null;
     const end=grid[last][0];
     // Keep four scoring checkpoints distributed over the shorter beat span.
