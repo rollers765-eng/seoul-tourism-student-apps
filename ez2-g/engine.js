@@ -197,7 +197,8 @@ const Beat = (() => {
           if (down.has(n.lane)) {
             award(n,t,events);
             if (t >= n.time+n.duration) events.push({at:n.time+n.duration,n,grade:n.grade});
-          } else if (t > n.grace) events.push({at:n.grace,n,grade:"MISS"});
+          } else if(t>n.grace)events.push({at:n.grace,n,grade:"MISS"});
+          else if(t>=n.time+n.duration)events.push({at:n.time+n.duration,n,grade:n.grade});
         }
       }
       // A delayed frame can span another lane's miss between two hold ticks.
@@ -245,7 +246,10 @@ const Beat = (() => {
       tick(t);
       down.delete(lane);
       const n = notes.find((n) => n.lane === lane && n.state === "held");
-      if (n) finish(n, t >= n.time + n.duration - 0.09 ? n.grade : "MISS");
+      if(!n)return;
+      if(t>=n.time+n.duration-.09)finish(n,n.grade);
+      else {n.grace=t+.17;n.pausedAt=t;}
+
     }
     function pause(t) {
       tick(t);

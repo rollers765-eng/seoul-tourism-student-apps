@@ -288,20 +288,32 @@ async function decode(data) {
   const raw = Uint8Array.from(atob(data.split(",")[1]), (x) => x.charCodeAt(0));
   return ctx.decodeAudioData(raw.buffer);
 }
+const bufferJobs=new Map();
 async function buffer(s) {
-  if (s === lesson) return buffer(releaseLessonAudio);
-  if (!buffers.has(s)) {
-    if (s.audio) buffers.set(s, await decode(s.audio));
-    else {
-      const response = await fetch(s.file);
-      if (!response.ok) throw Error("MP3를 찾을 수 없어요.");
-      const track = await ctx.decodeAudioData(await response.arrayBuffer());
-      if (Math.abs(track.duration - s.seconds) > 0.7)
-        throw Error("음원 길이를 확인하세요.");
-      buffers.set(s, track);
-    }
+  if(s===lesson)return buffer(releaseLessonAudio);
+  if(buffers.has(s)){
+    const hit=buffers.get(s);buffers.delete(s);buffers.set(s,hit);return hit;
   }
-  return buffers.get(s);
+  if(bufferJobs.has(s))return bufferJobs.get(s);
+  const job=(async()=>{
+    let track;
+    if(s.audio)track=await decode(s.audio);
+    else {
+      const response=await fetch(s.file);
+      if(!response.ok)throw Error("MP3를 찾을 수 없어요.");
+      track=await ctx.decodeAudioData(await response.arrayBuffer());
+      if(Math.abs(track.duration-s.seconds)>.7)throw Error("음원 길이를 확인하세요.");
+    }
+    buffers.set(s,track);
+    for(const old of buffers.keys()){
+      if(buffers.size<=2)break;
+      if(old===s||(page==="stage"&&old===(song===lesson?releaseLessonAudio:song)))continue;
+      buffers.delete(old);
+    }
+    return track;
+  })().finally(()=>bufferJobs.delete(s));
+  bufferJobs.set(s,job);
+  return job;
 }
 function play(buf, at, offset, length) {
   source = ctx.createBufferSource();
@@ -320,6 +332,17 @@ function populate(index = 0) {
     ),
   );
   $("tracks").value = String(index);
+}
+const arrangedCache=new WeakMap();
+function arrangedNotes(s,d,zone){
+  const raw=s.charts[d]||[];
+  let byDiff=arrangedCache.get(s);
+  if(!byDiff){byDiff=new Map();arrangedCache.set(s,byDiff)}
+  const current=byDiff.get(d);
+  if(current&&current.raw===raw&&current.start===zone?.start&&current.end===zone?.end)return current.notes;
+  const notes=G12MobileChart.arrange(s,raw,zone,d);
+  byDiff.set(d,{raw,start:zone?.start,end:zone?.end,notes});
+  return notes;
 }
 function refresh() {
   const s = selected();
@@ -343,7 +366,7 @@ function refresh() {
     const count = document.createElement("small");
     $(d).hidden=!s.pending&&!s.charts[d];
     const spin=G12MobileChart.zone(s);
-    count.textContent=s.pending?"미출시 트랙":"노트 "+G12MobileChart.arrange(s,(s.charts[d]||[]),spin,d).length+"개"+(s.localRanking||d==="hard"||d==="expert"?" · 기기 기록":"");
+    count.textContent=s.pending?"미출시 트랙":"노트 "+arrangedNotes(s,d,spin).length+"개"+(s.localRanking||d==="hard"||d==="expert"?" · 기기 기록":"");
     $(d).disabled = Boolean(s.pending);
     $(d).replaceChildren(levelNames[d],count);
     $(d).setAttribute("aria-pressed", d === mode);
@@ -650,7 +673,10 @@ $("apply").onclick = () => {
   show("select");
 };
 const raw = () => ctx.currentTime - origin;
-const clock = () => Beat.time(raw(), +$("sync").value);
+const clock = (eventTs) => {
+  const age=performance.now()-eventTs;
+  return Beat.time(raw()-(eventTs>0&&age>=0&&age<=250?age/1000:0), +$("sync").value);
+};
 const orientation = matchMedia("(orientation: portrait)");
 orientation.addEventListener?.("change", interrupt);
 const difficulty = () => (song === lesson ? "easy" : mode);
@@ -755,7 +781,7 @@ async function start(s, resuming = false) {
     djCues.reset();
     wheelZone=G12MobileChart.zone(s);
     const diff=difficulty();
-    const chart=G12MobileChart.arrange(s,s.charts[diff],wheelZone,diff);
+    const chart=arrangedNotes(s,diff,wheelZone);
     run=Beat.create(chart,feedback,s.fourLevels ? 30/s.bpm : Infinity);
     run.wheelZone=wheelZone;
     rankingRunId = crypto.randomUUID?.() || null;
@@ -830,11 +856,14 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) interrupt();
 });
 addEventListener("orientationchange", interrupt);
-addEventListener("resize", () => {
-  if (page !== "stage") return;
-
-  resizeCanvas();
-});
+let sizeFrame=0;
+function queueStageResize(){
+  if(page!=="stage"||sizeFrame)return;
+  sizeFrame=requestAnimationFrame(()=>{sizeFrame=0;if(page==="stage")resizeCanvas()});
+}
+addEventListener("resize",queueStageResize);
+window.visualViewport?.addEventListener("resize",queueStageResize);
+window.visualViewport?.addEventListener("scroll",queueStageResize);
 function results() {
   const { score, accuracy, counts, peak, rank, bonus, spinBonus, rankPeak } = run.stats(),
     d = difficulty(),
@@ -881,13 +910,19 @@ function results() {
 const canvas = $("lane"),
   g = canvas.getContext("2d");
 let w, h;
+let padBounds=[];
+function cachePadBounds(){
+  padBounds=pads.map(p=>{const b=p.getBoundingClientRect();return [b.left,b.right]});
+}
 function resizeCanvas() {
+  cachePadBounds();
   lighting.resize();
   const scale = Math.min(navigator.hardwareConcurrency <= 4 ? 1.25 : canvas.clientWidth < 550 ? 1.5 : 1.75, devicePixelRatio);
   w = canvas.clientWidth;
   h = canvas.clientHeight;
-  canvas.width = w * scale;
-  canvas.height = h * scale;
+  const pxW=Math.floor(w*scale),pxH=Math.floor(h*scale);
+  if(canvas.width!==pxW)canvas.width=pxW;
+  if(canvas.height!==pxH)canvas.height=pxH;
   if (w && h) g.setTransform(canvas.width/w, 0, 0, canvas.height/h, 0, 0);
 }
 let holdLights=0;
@@ -968,9 +1003,11 @@ function frame() {
         ),
       ) * 100
     : 0;
-  $("lyric").style.setProperty("--fill", percent + "%");
+  const fill=Math.round(percent)+"%", lyricEl=$("lyric");
+  if(lyricEl.style.getPropertyValue("--fill")!==fill)lyricEl.style.setProperty("--fill",fill);
   writeHud("coming", next ? "다음  ·  " + next.text : "");
-  $("elapsed").value = Math.max(0, r / lengthSec());
+  const progress=$("elapsed"), nextProgress=Math.max(0,Math.min(1,r/lengthSec()));
+  if(Math.abs(progress.value-nextProgress)>=.003)progress.value=nextProgress;
   writeHud("score", score.toLocaleString("ko-KR"));
   writeHud("combo", combo + " COMBO");
   if (t >= milestoneUntil && !$("cheer").hidden) $("cheer").hidden = true;
@@ -1006,83 +1043,56 @@ function frame() {
   paint(t, run, song, w, h, g, pressed, +$("speed").value, hitFlashes, motionReduced.matches, Math.max(frozen,r), readMusicKick(), sustained);
   raf = requestAnimationFrame(frame);
 }
-function input(id, l) {
-  if (!active || pressed.has(l)) return;
-  pressed.set(l, id);
+function input(id,l,eventTs) {
+  if(!active)return;
+  const owners=pressed.get(l);
+  if(owners){owners.add(id);return;}
+  pressed.set(l,new Set([id]));
+  const t=clock(eventTs);
   pads[l].classList.add("beat-lit");
-  if (!l) {
-    spinWheel(105);
-    scratchWheel();
-  }
-  if (l || typeof id === "string") {
-    const t = clock();
-    if (l===6) pedalKick();
-    else if (l) keyTick(l);
-    if (l===0&&wheelTick(t))return;
-    if (l !== 6 || song.pedal) run.press(l, t);
+  if(l===0){
+    spinWheel(105);scratchWheel();
+    if(typeof id==="string"?wheelTick(t):wheelZone&&t>=wheelZone.start&&t<wheelZone.end)return;
+  }else if(l===6)pedalKick();
+  else keyTick(l);
+  if(l!==6||song.pedal)run.press(l,t);
+}
+function lift(id,eventTs) {
+  for(const [l,owners] of pressed){
+    if(!owners.delete(id))continue;
+    if(owners.size)return;
+    pressed.delete(l);
+    pads[l].classList.remove("beat-lit","beat-sustain");
+    holdLights&=~(1<<l);
+    if(active&&l&&(l!==6||song.pedal))run.release(l,clock(eventTs));
+    return;
   }
 }
-function lift(id) {
-  for (const [l, owner] of pressed)
-    if (id === owner) {
-      pressed.delete(l);
-      pads[l].classList.remove("beat-lit","beat-sustain");
-      holdLights&=~(1<<l);
-      if (active && l && (l !== 6 || song.pedal)) run.release(l, clock());
-    }
-}
-const board = $("board");
-board.onpointerdown = (e) => {
-  if (!active || e.button !== 0) return;
+const board=$("board");
+board.onpointerdown=(e)=>{
+  if(!active||e.button!==0)return;
   e.preventDefault();
-  const l = pads.findIndex((p) => {
-    const b = p.getBoundingClientRect();
-    return e.clientX >= b.left && e.clientX < b.right;
-  });
-  if (l < 0 || pressed.has(l)) return;
-  if (e.isTrusted) board.setPointerCapture(e.pointerId);
-  pointers.set(e.pointerId, {
-    lane: l,
-    x: e.clientX,
-    y: e.clientY,
-    last: -Infinity,
-    started: clock(),
-    moved: false,
-  });
-  input(e.pointerId, l);
+  let l=padBounds.findIndex(([left,right])=>e.clientX>=left&&e.clientX<right);
+  if(l<0&&!padBounds.length){cachePadBounds();l=padBounds.findIndex(([left,right])=>e.clientX>=left&&e.clientX<right)}
+  if(l<0)return;
+  if(e.isTrusted){try{board.setPointerCapture(e.pointerId)}catch{}}
+  const ownWheel=l===0&&!pressed.has(0);
+  pointers.set(e.pointerId,{lane:l,x:e.clientX,y:e.clientY,last:clock(e.timeStamp),ownWheel});
+  input(e.pointerId,l,e.timeStamp);
 };
-board.onpointermove = (e) => {
-  const p = pointers.get(e.pointerId);
-  const reverse=p && (Math.abs(e.clientX-p.x)>=Math.abs(e.clientY-p.y) ? e.clientX<p.x : e.clientY<p.y);
-  if (
-    active &&
-    p?.lane === 0 &&
-    Beat.stroke(p, e.clientX, e.clientY, clock())
-  ) {
-    p.moved = true;
-    const t=clock();if(!wheelTick(t))run.press(0,t);
-    spinWheel(reverse?-55:55);
-    scratchWheel(reverse,true);
+board.onpointermove=(e)=>{
+  const p=pointers.get(e.pointerId);
+  if(!active||!p?.ownWheel)return;
+  const t=clock(e.timeStamp);
+  const reverse=Math.abs(e.clientX-p.x)>=Math.abs(e.clientY-p.y)?e.clientX<p.x:e.clientY<p.y;
+  if(Beat.stroke(p,e.clientX,e.clientY,t)){
+    if(!wheelTick(t))run.press(0,t);
+    spinWheel(reverse?-55:55);scratchWheel(reverse,true);
   }
 };
-board.onpointerup =
-  board.onpointercancel =
-  board.onlostpointercapture =
-    (e) => {
-      const p = pointers.get(e.pointerId);
-      // Tap is resolved on lift only if this gesture never crossed the drag threshold.
-      if (
-        active &&
-        e.type === "pointerup" &&
-        e.pointerType === "touch" &&
-        p?.lane === 0 &&
-        !p.moved &&
-        clock() - p.started <= 0.19
-      ) {
-        const t=clock();if(!wheelZone||t<wheelZone.start||t>=wheelZone.end)run.press(0,t);
-      }
-      if (pointers.delete(e.pointerId)) lift(e.pointerId);
-    };
+board.onpointerup=board.onpointercancel=board.onlostpointercapture=(e)=>{
+  if(pointers.delete(e.pointerId))lift(e.pointerId,e.timeStamp);
+};
 addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const l = keys.indexOf(e.code);
@@ -1124,10 +1134,10 @@ addEventListener("keydown", (e) => {
       return;
     }
     if (l < 0) pauseGame();
-    else input(e.code, l);
+    else input(e.code,l,e.timeStamp);
   } else if (page === "calibration" && l === 0) {
     e.preventDefault();
     if (!e.repeat) tapSync();
   } else if (page === "editor" && l >= 0 && l < 6 && !e.repeat) recordNote(e, l);
 });
-addEventListener("keyup", (e) => lift(e.code));
+addEventListener("keyup", (e) => lift(e.code,e.timeStamp));
