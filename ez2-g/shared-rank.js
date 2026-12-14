@@ -1,6 +1,6 @@
 "use strict";
 const Ez2SharedRank = (() => {
-  const published = new Set(["growing-idol","growing-band","this-is-the-way","bell","bell-muse","stand-muse","stand-g"]);
+  const published = new Set(["growing-idol","growing-band","this-is-the-way","bell","stand-g"]);
   const grades = ["PERFECT","VERY_GOOD","GOOD","COOL","BAD","MISS"];
   function makeNickname(value) {
     return "서광DJ-" + (value % 2176782336).toString(36).toUpperCase().padStart(6,"0");
