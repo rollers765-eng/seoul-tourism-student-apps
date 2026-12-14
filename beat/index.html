@@ -734,6 +734,7 @@ html,body{height:100%}
   box-shadow:0 0 0 1px #fff6dc,0 0 5px 2px var(--rim,#ffd37d),0 3px 16px 5px var(--rim,#ffd37d);
   opacity:var(--shine,.4);will-change:opacity;
 }
+.beat-pad.beat-sustain{border-color:#fff0b0;box-shadow:inset 0 0 17px #ffe0a1a3,0 0 8px #ffc5687a}
 </style>
 <style>
 #beat-app{--beat-topbar-row:40px;--beat-topbar-h:calc(var(--beat-topbar-row) + env(safe-area-inset-top,0px))}
@@ -2416,6 +2417,8 @@ async function startPlay(){
   game.keyHeld=[false,false,false,false,false,false];
   game.padPointers.forEach(s=>s.clear());
   document.querySelectorAll('.beat-pad').forEach(p=>p.classList.remove('beat-down'));
+  clearSustainLights(true);game.laneFlash.fill(0);
+  resetDrumPulse(useReal?AudioEngine.buffers[song.id]:null);
   // 사이드 패널
   coverArt($('beat-side-cover'),song,true);
   $('beat-side-title').textContent=song.title;
@@ -2446,6 +2449,7 @@ async function startPlay(){
   updateHud(true);
 }
 function stopToSelect(){
+  clearSustainLights(true);resetDrumPulse(null);
   ++startGeneration;startPending=false;
   game.active=false;game.paused=false;game.spinIdx=-1;game.fever=false;game.confetti=[];game.jets=[];game.pyro=[];
   $('beat-fever-tag').classList.remove('beat-on');
@@ -2458,6 +2462,23 @@ function stopToSelect(){
   $('beat-result').classList.remove('beat-on');
   showScreen('select');
   renderSelect();
+}
+const sustainRefs=Array(6).fill(null),sustainPads=Array(6).fill(null);
+const sustainShown=Array(6).fill(false);
+function setSustainLight(lane,on){
+  if(sustainShown[lane]===on)return;
+  sustainShown[lane]=on;
+  sustainPads[lane]?.classList.toggle('beat-sustain',on);
+}
+function holdLit(lane,jp){
+  const n=sustainRefs[lane];
+  return !!(n&&n.state==='holding'&&n.t+n.hold>jp&&game.held[lane]&&game.active&&!game.paused);
+}
+function clearSustainLights(reset){
+  for(let lane=0;lane<6;lane++){
+    setSustainLight(lane,false);
+    if(reset)sustainRefs[lane]=null;
+  }
 }
 function setJudge(text,color,sub){
   game.judgeText=text;game.judgeColor=color;game.judgeAt=performance.now();
@@ -2511,7 +2532,7 @@ function pressLane(lane,eventTs){
   }
   if(!best||bestDiff>JUDGE_WINDOWS.ok)return;
   const kind=bestDiff<=JUDGE_WINDOWS.perfect?'perfect':bestDiff<=JUDGE_WINDOWS.good?'good':'ok';
-  if(best.hold>0){best.state='holding';best.tickIdx=0;best.releaseAt=null;best.comboTick=0;sustainCombo(best,jp,false)}
+  if(best.hold>0){best.state='holding';best.tickIdx=0;best.releaseAt=null;best.comboTick=0;sustainCombo(best,jp,false);sustainRefs[lane]=best;setSustainLight(lane,holdLit(lane,jp))}
   else best.state='done';
   applyJudge(kind,best,jp-best.t);
   updateHud();
@@ -2615,6 +2636,7 @@ function updateNotes(jp){
         else if(jp-n.releaseAt>0.25&&jp<endT-0.18){breakHold(n);continue}
       }else n.releaseAt=null;
       if(jp>=endT){
+        if(sustainRefs[n.lane]===n){sustainRefs[n.lane]=null;setSustainLight(n.lane,false)}
         n.state='done';
         setJudge(game.judgeText,game.judgeColor,'롱노트 성공!');
         game.gauge=clamp(game.gauge+1,0,100);
@@ -2625,6 +2647,7 @@ function updateNotes(jp){
   }
 }
 function breakHold(n){
+  if(sustainRefs[n.lane]===n){sustainRefs[n.lane]=null;setSustainLight(n.lane,false)}
   n.state='done';
   game.combo=0;
   game.gauge=clamp(game.gauge-3,0,100);
@@ -2635,6 +2658,7 @@ function allResolved(){
 }
 function finishPlay(){
   if(game.finished)return;
+  clearSustainLights(true);resetDrumPulse(null);
   game.finished=true;game.active=false;game.spinIdx=-1;game.fever=false;
   $('beat-fever-tag').classList.remove('beat-on');
   $('beat-spin-meter').classList.remove('beat-on');
@@ -3508,11 +3532,41 @@ const rimStrips=rimColors.map(color=>{
   g.addColorStop(.38,color+'80');g.addColorStop(1,color+'00');
   c.fillStyle=g;c.fillRect(0,0,48,1);return strip;
 });
+// Sample decoded music at the audible playhead, not the SFX/master bus.
+// A tiny decimated low-pass envelope emphasizes kick/low drum attacks.
+let drumData=null,drumRate=0,drumStamp=-Infinity,drumPower=0;
+function resetDrumPulse(buf){
+  drumData=buf?buf.getChannelData(0):null;drumRate=buf?.sampleRate||0;
+  drumStamp=-Infinity;drumPower=0;
+}
+function drumPulse(pos,spb){
+  const t=pos-LEAD_BEATS*spb;
+  if(!drumData){
+    const phase=((pos/spb)%1+1)%1;
+    return .68*Math.exp(-phase*7);
+  }
+  if(t<0||t>=drumData.length/drumRate)return 0;
+  if(pos-drumStamp<.020)return drumPower;
+  const stride=Math.max(1,Math.round(drumRate/1400));
+  const index=Math.floor(t*drumRate);
+  let slow=0,base=0,front=0;
+  for(let j=0;j<108;j++){
+    const v=drumData[index-(107-j)*stride]||0;
+    slow+=.31*(v-slow);
+    if(j<65)base+=Math.abs(slow);else front+=Math.abs(slow);
+  }
+  base/=65;front/=43;
+  const onset=clamp((front-base*.89)*6.5,0,1);
+  const dt=pos-drumStamp;
+  drumPower=Math.max(onset,drumPower*Math.exp(-dt/.107));
+  drumStamp=pos;
+  return drumPower;
+}
 let rimIndex=-1,rimPower=-1;
-function drawRim(geo,beat,chorus){
+function drawRim(geo,beat,chorus,drums){
   const quiet=quietRim.matches;
   const index=quiet?0:Math.floor(Math.max(0,beat)/8)%rimColors.length;
-  const power=quiet?8:Math.round(8+(chorus?3:0)+(game.fever?3:0)+3*(1+Math.cos(2*Math.PI*beat)));
+  const power=quiet?8:Math.round(clamp(7+(chorus?2:0)+(game.fever?2:0)+10*drums,7,20));
   if(index!==rimIndex){
     rimCover.style.setProperty('--rim',rimColors[index]);rimIndex=index;
   }
@@ -3577,6 +3631,7 @@ function renderHighway(pos){
   // 곡별 테마 배경 (박자 맥동 포함)
   const beatPhase=((pos/song.spb)%1+1)%1;
   const sectionKind=sectionKindAt(song,pos/song.spb-LEAD_BEATS);
+  const edgePulse=quietRim.matches?0:drumPulse(pos,song.spb),holdPos=pos-settings.sync/1000;
   const sectionBoost=sectionKind==='chorus'?1.45:sectionKind==='pre'?1.18:sectionKind==='inter'?1.25:0.82;
   const comboBoostFx=1+Math.min(0.45,game.combo/220);
   const pulse=Math.max(0,1-beatPhase*2.2)*sectionBoost*comboBoostFx;
@@ -3629,7 +3684,9 @@ function renderHighway(pos){
   // 레인 눌림 플래시 (6열: 턴테이블+건반 5)
   for(const lane of [5,0,1,2,3,4]){
     game.laneFlash[lane]=Math.max(0,game.laneFlash[lane]-0.085);
-    const f=game.laneFlash[lane];
+    const sustained=holdLit(lane,holdPos);
+    setSustainLight(lane,sustained);
+    const f=Math.max(game.laneFlash[lane],sustained?.65:0);
     const u0=laneUnitLeft(lane),u1=u0+laneUnitW(lane);
     ctx2d.beginPath();
     ctx2d.moveTo(colX(geo,u0,0),vpY);ctx2d.lineTo(colX(geo,u1,0),vpY);
@@ -3676,14 +3733,15 @@ function renderHighway(pos){
   for(const unit of [0,1.4,2.4,3.4,4.4,5.4,6.4]){
     const edge=unit===0||unit===6.4;
     const ttEdge=unit===1.4;
-    ctx2d.strokeStyle=edge?'rgba(244,178,60,0.95)':ttEdge?'rgba(244,178,60,0.75)':'rgba(240,214,170,0.35)';
+    const litColor=rimColors[Math.floor(Math.max(0,curBeat)/8)%rimColors.length];
+    ctx2d.strokeStyle=edge||ttEdge?hexA(litColor,(edge?.72:.54)+edgePulse*(edge?.26:.34)):hexA(litColor,.34+edgePulse*.36);
     ctx2d.lineWidth=edge?3:ttEdge?2.2:1.4;
     ctx2d.beginPath();
     ctx2d.moveTo(colX(geo,unit,0),vpY);
     ctx2d.lineTo(colX(geo,unit,1.05),judgeY+H*0.045);
     ctx2d.stroke();
   }
-  drawRim(geo,curBeat,sectionKind==='chorus');
+  drawRim(geo,curBeat,sectionKind==='chorus',edgePulse);
   drawHitLamps(geo,now);
   // 스핀 구간: 채보 안의 긴 금색 노트(다른 노트보다 먼저 그려 가리지 않는다)
   drawSpinZones(geo,pos-settings.sync/1000,approach);
@@ -3709,8 +3767,8 @@ function renderHighway(pos){
     else drawTapNote(geo,n,headP);
   }
   // 판정선 + 리셉터
-  ctx2d.strokeStyle='rgba(255,255,255,0.95)';
-  ctx2d.lineWidth=3;
+  ctx2d.strokeStyle=edgePulse>.08?hexA(rimColors[Math.floor(Math.max(0,curBeat)/8)%rimColors.length],.78+edgePulse*.20):'rgba(255,255,255,0.95)';
+  ctx2d.lineWidth=3+edgePulse*1.6;
   ctx2d.shadowColor='#f4b23c';ctx2d.shadowBlur=0;
   ctx2d.beginPath();ctx2d.moveTo(cx-hwBot,judgeY);ctx2d.lineTo(cx+hwBot,judgeY);ctx2d.stroke();
   ctx2d.shadowBlur=0;
@@ -3718,13 +3776,14 @@ function renderHighway(pos){
     const x=laneCenterX(geo,lane,1);
     const w=lanePixelW(geo,lane,1)*0.86,h=clamp(H*0.038,14,30);
     const color=lane===5?TT_COLOR:LANE_COLORS[lane];
-    const active=game.held[lane]||(lane===5&&ttGlow>0.55);
+    const sustained=sustainShown[lane];
+    const active=sustained||game.held[lane]||(lane===5&&ttGlow>0.55);
     ctx2d.strokeStyle=hexA(color,active?1:0.75);
     ctx2d.lineWidth=active?4:2.5;
     rectPath(x-w/2,judgeY-h/2,w,h);
     ctx2d.stroke();
     if(game.held[lane]||(lane===5&&ttGlow>0.05)){
-      ctx2d.fillStyle=hexA(color,lane===5?0.18+0.3*ttGlow:0.35);
+      ctx2d.fillStyle=hexA(color,sustained?.82:lane===5?0.18+0.3*ttGlow:0.35);
       ctx2d.fill();
     }
     if(lane===5){
@@ -4043,8 +4102,9 @@ function refreshHeld(lane,eventTs){
     }
   }
   game.held[lane]=down;
-  const pad=document.querySelector('.beat-pad[data-lane="'+lane+'"]');
-  if(pad)pad.classList.toggle('beat-down',game.held[lane]);
+  const pad=sustainPads[lane];
+  if(pad)pad.classList.toggle('beat-down',down);
+  if(!down)setSustainLight(lane,false);
 }
 function pressTurntable(eventTs){
   game.vinylVel+=7;
@@ -4057,6 +4117,7 @@ function pressTurntable(eventTs){
 function initPads(){
   document.querySelectorAll('.beat-pad').forEach(pad=>{
     const lane=Number(pad.dataset.lane);
+    sustainPads[lane]=pad;
     let lastAngle=null,accum=0;
     const angleOf=e=>{
       const r=pad.getBoundingClientRect();
@@ -4204,7 +4265,7 @@ function openPause(){
   if(!game.active||game.finished)return;
   game.pausedJp=Math.max(0,rawPos()-settings.sync/1000);
   for(const n of game.notes)if(n.state==='holding')sustainCombo(n,game.pausedJp,game.held[n.lane]);
-  game.paused=true;game.lastFramePerf=0;game.lastJp=null;
+  game.paused=true;game.lastFramePerf=0;game.lastJp=null;clearSustainLights(false);
   AudioEngine.pause();
   renderPauseToggles();
   $('beat-pause').classList.add('beat-on');

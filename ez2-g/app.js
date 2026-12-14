@@ -34,6 +34,7 @@ let page = "home",
   ctx,
   gain,
   musicBus,
+  analyser, bins, previousBass=0, kickGlow=0,
   fxBus,
   keyClickBuffer, kickBuffer,
   scratchBuffers,
@@ -113,7 +114,8 @@ function clearControls() {
   pressed.clear();
   for (const id of captured)
     if ($("board").hasPointerCapture(id)) $("board").releasePointerCapture(id);
-  for (const p of pads) p.classList.remove("beat-lit");
+  for (const p of pads) p.classList.remove("beat-lit","beat-sustain");
+  holdLights=0;
 }
 function silence() {
   active = false;
@@ -158,6 +160,9 @@ async function unlock() {
     voiceBank = new Map();
     voiceLoading = null;
     musicBus.connect(gain);
+    analyser=ctx.createAnalyser();analyser.fftSize=512;analyser.smoothingTimeConstant=.42;
+    bins=new Uint8Array(analyser.frequencyBinCount);
+    musicBus.connect(analyser);
     fxBus.connect(gain);
     // Every miss can play without cutting off the prior school's greeting.
     missBus=ctx.createDynamicsCompressor();
@@ -883,12 +888,37 @@ function resizeCanvas() {
   canvas.height = h * scale;
   if (w && h) g.setTransform(canvas.width/w, 0, 0, canvas.height/h, 0, 0);
 }
+let holdLights=0;
+function updateHoldLights(t){
+  let next=0;
+  for(let i=run.first;i<run.notes.length;i++){
+    const n=run.notes[i];
+    if(n.time>t+.14)break;
+    if(n.state==="held"&&run.down.has(n.lane))next|=1<<n.lane;
+  }
+  if(next!==holdLights){
+    for(let i=0;i<pads.length;i++)
+      if((next^holdLights)&(1<<i))pads[i].classList.toggle("beat-sustain",!!(next&(1<<i)));
+    holdLights=next;
+  }
+  return next;
+}
+function readMusicKick(){
+  if(!analyser||!bins||motionReduced.matches)return 0;
+  analyser.getByteFrequencyData(bins);
+  const bass=Math.max(bins[1],bins[2],bins[3])/255;
+  const edge=Math.max(0,bass-previousBass);
+  previousBass+=(bass-previousBass)*.21;
+  kickGlow=Math.max(kickGlow*.80,Math.min(1,edge*5.1));
+  return kickGlow;
+}
 function frame() {
   if (!active) return;
   const r = raw(),
     t = Beat.time(r, +$("sync").value),
     wait = frozen - r;
   run.tick(t);
+  const sustained=updateHoldLights(t);
   if (r > lengthSec() + 0.42) return results();
   const { score, combo, gauge, peak, counts } = run.stats();
   const { phase } = beatFrame(song, t);
@@ -966,7 +996,7 @@ function frame() {
     0,
     Math.min(1, (lastGrade + 0.42 - t) * 7),
   );
-  paint(t, run, song, w, h, g, pressed, +$("speed").value, hitFlashes, motionReduced.matches, Math.max(frozen,r));
+  paint(t, run, song, w, h, g, pressed, +$("speed").value, hitFlashes, motionReduced.matches, Math.max(frozen,r), readMusicKick(), sustained);
   raf = requestAnimationFrame(frame);
 }
 function input(id, l) {
@@ -989,7 +1019,8 @@ function lift(id) {
   for (const [l, owner] of pressed)
     if (id === owner) {
       pressed.delete(l);
-      pads[l].classList.remove("beat-lit");
+      pads[l].classList.remove("beat-lit","beat-sustain");
+      holdLights&=~(1<<l);
       if (active && l && (l !== 6 || song.pedal)) run.release(l, clock());
     }
 }

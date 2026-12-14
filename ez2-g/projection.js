@@ -26,6 +26,12 @@ function beatFrame(song, time, lookAhead = 0) {
     marks.push([grid[i][0] - time, grid[i][1] === 1]);
   return { phase, marks, beat: lo-1+phase };
 }
+// Follow the measured audio grid; low musical frequencies boost true kick accents.
+function drumRimPulse(song,time,beat,bass,reduced){
+  if(reduced||time<0)return reduced?.24:0;
+  const f=beat.phase-Math.floor(beat.phase);
+  return Math.min(1,Math.exp(-9*f)*(.58+.42*bass)+.16*bass);
+}
 // Section times come from the approved song, independently of input calibration.
 function stageCue(song,t,reduced) {
   let cue;
@@ -55,7 +61,7 @@ const comboLooks = [
 function comboLook(combo) {
   return comboLooks[combo >= 100 ? 4 : combo >= 50 ? 3 : combo >= 25 ? 2 : combo >= 10 ? 1 : 0];
 }
-function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t) {
+function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t, bass=0, holds=0) {
   if (!h || !w) return;
   const travel = 3.3 / speed,
     focal = w < 550 ? .91 : .82,
@@ -159,6 +165,7 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
   }
 
   const musicBeat = beatFrame(song,musicTime);
+  const rimDrum=drumRimPulse(song,musicTime,musicBeat,bass,reduced);
   const show=lighting.draw(g,w,h,run,musicTime,musicBeat.beat ?? musicBeat.phase,scene,reduced);
   const {heat,gold}=show;
   g.fillStyle="#100f2c";
@@ -177,6 +184,10 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
     const ink=side<0 ? scene.left : scene.right;
     strip(x,x+side*22,0,1,grad(0,h,"#525885","#0c112a"));
     strip(x-3,x+3,0,1,ink);
+    g.globalAlpha=.11+.56*rimDrum;
+    strip(x-1.3,x+1.3,0,1,"#fff9eb");
+    strip(x,x-side*(7+5*rimDrum),0,1,ink);
+    g.globalAlpha=1;
     if(heat){
       g.save();
       g.globalAlpha=heat;
@@ -207,9 +218,15 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
   }
   for (let i = 0; i < lanes; i++) {
     const color = i === 0 ? "#ffb95d" : i === 6 ? "#ff9eab" : i % 2 ? "#ffb3ce" : "#54c5ff";
-    g.globalAlpha = 0.55 + pulse * 0.22;
-    g.strokeStyle = color;
-    g.lineWidth = 2;
+    const sustaining=(holds&(1<<i))!==0;
+    if(sustaining) {
+      g.globalAlpha=.19+.13*rimDrum;
+      strip(edge(i)+3,edge(i+1)-3,0,.24,color);
+      g.globalAlpha=1;
+    }
+    g.globalAlpha=sustaining?1:.55+rimDrum*.24;
+    g.strokeStyle=sustaining?"#fff9ce":color;
+    g.lineWidth=sustaining?3.5:2;
     g.strokeRect(edge(i) + 4, h - size, edge(i + 1) - edge(i) - 8, size);
     g.globalAlpha = 1;
   }
