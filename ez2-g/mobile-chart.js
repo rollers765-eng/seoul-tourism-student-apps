@@ -25,9 +25,12 @@ const G12MobileChart = (() => {
   }
   const endOf=n=>n.time+(n.duration?n.duration+TAIL:TAP);
   const intersects=(s,e,a,b)=>s<b-EPS&&a<e-EPS;
-  function arrange(song,raw,spin){
+  function arrange(song,raw,spin,diff="normal"){
     const id=song.baseId||song.id;
-    const accepted=[], occupied=spin?[{lane:0,time:spin.start,until:spin.end}]:[];
+    const isHard=diff==="hard"||diff==="expert";
+    const maxContacts=isHard?2:1;
+    const spinPad=isHard?.140:.220;
+    const accepted=[], occupied=spin?[{lane:0,time:spin.start-spinPad,until:spin.end+spinPad}]:[];
     const weight=n=>n.duration?3:n.lane===6?2:1;
     const selected=[...raw].sort((a,b)=>weight(b)-weight(a)||a.time-b.time||a.lane-b.lane);
     function room(time,until,lane){
@@ -39,7 +42,7 @@ const G12MobileChart = (() => {
       }
       let simultaneous=0;
       for(const [,delta] of events.sort((a,b)=>a[0]-b[0]||a[1]-b[1])){
-        simultaneous+=delta;if(simultaneous>1)return false;
+        simultaneous+=delta;if(simultaneous>=maxContacts)return false;
       }
       return true;
     }
@@ -47,7 +50,7 @@ const G12MobileChart = (() => {
     let gi=0, si=-1;
     for(const n of selected){
       const until=endOf(n),t=n.time;
-      if(spin&&n.lane===0&&intersects(t,until,spin.start-.135,spin.end+.135))continue;
+      if(spin&&(!isHard||n.lane===0)&&intersects(t,until,spin.start-spinPad,spin.end+spinPad))continue;
       let lane=n.lane;
       // Use the idol chart as phrasing inspiration, not as a new beat grid.
       if(id!=="growing-idol"&&n.type==="tap"&&lane>=1&&lane<=5&&grid.length){
