@@ -343,7 +343,7 @@ function refresh() {
     const count = document.createElement("small");
     $(d).hidden=!s.pending&&!s.charts[d];
     const spin=G12MobileChart.zone(s);
-    count.textContent=s.pending?"미출시 트랙":"노트 "+G12MobileChart.arrange(s,(s.charts[d]||[]),spin).length+"개"+(d==="hard"||d==="expert"?" · 기기 기록":"");
+    count.textContent=s.pending?"미출시 트랙":"노트 "+G12MobileChart.arrange(s,(s.charts[d]||[]),spin).length+"개"+(s.localRanking||d==="hard"||d==="expert"?" · 기기 기록":"");
     $(d).disabled = Boolean(s.pending);
     $(d).replaceChildren(levelNames[d],count);
     $(d).setAttribute("aria-pressed", d === mode);
@@ -419,6 +419,7 @@ $("words").onclick = () => {
 };
 function takeLabel(s) {
   if (s.pending) return "미출시 트랙";
+  if (s.releaseAudio) return "정식 음원 · " + s.edition;
   if (s.sunoVocal) return "Suno 보컬 · " + (s.edition || "B 버전");
   return s.audio && !s.testTake
     ? "불러온 음원"
@@ -732,9 +733,9 @@ async function start(s, resuming = false) {
   song = s;
   const sceneId = s.baseId || (s === pedalSong ? "this-is-the-way" : s.id);
   $("stage").dataset.scene = stageArt[sceneId] ? sceneId : "";
-  $("sleeve").src =
-    stageArt[sceneId] ||
-    albumFlow.cover(s);
+  $("sleeve").src = s.releaseAudio
+    ? albumFlow.cover(s)
+    : (stageArt[sceneId] || albumFlow.cover(s));
   $("take").textContent = takeLabel(s);
   $("finish").textContent = takeLabel(s);
   $("verse").textContent = "";
@@ -847,7 +848,7 @@ function results() {
     $("points").animate([{opacity:0,scale:".8"},{opacity:1,scale:"1.075",offset:.58},{scale:"1"}], {duration:640,easing:"ease-out"});
     $("result-sparks").animate([{opacity:0,scale:".66"},{opacity:.75,offset:.3},{opacity:0,scale:"1.15"}], {duration:1060,easing:"ease-out"});
   }
-  $("holdBonus").textContent = "롱노트 +" + (bonus-spinBonus) + "점 · 휠 보너스 +" + spinBonus + "점"+(d==="hard"||d==="expert"?" · 기기 기록만 저장":"");
+  $("holdBonus").textContent = "롱노트 +" + (bonus-spinBonus) + "점 · 휠 보너스 +" + spinBonus + "점"+(song.localRanking||d==="hard"||d==="expert"?" · 기기 기록만 저장":"");
   $("grades").replaceChildren(
     ...Object.entries({
       ...counts,
