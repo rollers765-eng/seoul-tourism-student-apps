@@ -333,7 +333,8 @@ function refresh() {
     const count = document.createElement("small");
     $(d).hidden = !s.practice && !["easy","normal"].includes(d);
     if ($(d).hidden) continue;
-    count.textContent = s.pending ? "미출시 트랙" : "노트 " + s.charts[d].length + "개";
+    const spin=G12MobileChart.zone(s);
+    count.textContent=s.pending?"미출시 트랙":"노트 "+G12MobileChart.arrange(s,s.charts[d],spin).length+"개"+(spin?" · 휠 롱 1구간":"");
     $(d).disabled = Boolean(s.pending);
     $(d).replaceChildren(levelNames[d], count);
     $(d).setAttribute("aria-pressed", d === mode);
@@ -722,18 +723,7 @@ function feedback(grade, n) {
   if (grade !== "MISS" && n.duration && toggles.sfx) ping(ctx.currentTime,660,.023);
 }
 let wheelZone=null;
-function makeWheelZone(s){
-  if(!s.practice||!s.sunoVocal)return null;
-  const grid=s.beatMarkers||[], index=Math.floor(grid.length*.47);
-  if(!grid[index]||!grid[index+8])return null;
-  return {start:grid[index][0],end:grid[index+8][0],count:0,last:-Infinity};
-}
-function wheelTick(t){
-  const z=wheelZone;
-  if(!z||t<z.start||t>=z.end)return false;
-  if(z.count<4&&t-z.last>=.15){z.last=t;z.count++;run.awardSpin(t);}
-  return true;
-}
+function wheelTick(t) { return G12MobileChart.award(wheelZone,t,at=>run.awardSpin(at)); }
 async function start(s, resuming = false) {
   if (s.pending) return;
   show("stage");
@@ -760,9 +750,8 @@ async function start(s, resuming = false) {
   if (resuming) $("board").dataset.comboTier = comboLook(run.stats().combo).tier;
   if (!resuming) {
     djCues.reset();
-    wheelZone=makeWheelZone(s);
-    const chart=s.charts[difficulty()];
-    const playable=wheelZone?chart.filter(n=>n.lane!==0||n.time<wheelZone.start-.135||n.time>=wheelZone.end+.135):chart;
+    wheelZone=G12MobileChart.zone(s);
+    const playable=G12MobileChart.arrange(s,s.charts[difficulty()],wheelZone);
     run = Beat.create(playable,feedback,s.practice ? 30/s.bpm : Infinity);
     run.wheelZone=wheelZone;
     rankingRunId = crypto.randomUUID?.() || null;
@@ -974,8 +963,11 @@ function frame() {
         : "";
   if (run.notes.some((n) => n.state === "held"))
     $("hint").textContent = "꾹!　끝까지 누르세요";
-  if(wheelZone&&t>=wheelZone.start&&t<wheelZone.end)
-    $("hint").textContent="스핀~~~ "+wheelZone.count+"/4 · 판을 문지르거나 Space 연타";
+  if (wheelZone) {
+    if (t>=wheelZone.start&&t<wheelZone.end) $("hint").textContent="스핀~~~ "+wheelZone.count+"/4 · 판을 문지르거나 Space 연타";
+    else if (t>=wheelZone.start-.85&&t<wheelZone.start) $("hint").textContent="스핀~~~ 곧 시작 · 왼쪽 휠";
+    else if (t>=wheelZone.end&&t<wheelZone.end+.55) $("hint").textContent="스핀~~~ 끝 · "+wheelZone.count+"/4";
+  }
   $("judge").style.opacity = Math.max(
     0,
     Math.min(1, (lastGrade + 0.42 - t) * 7),
