@@ -1442,7 +1442,7 @@ SONGS.forEach(s=>{s.melody=genMelody(s)});
 const AudioEngine={
   ctx:null,master:null,musicBus:null,sfxBus:null,noiseBuf:null,
   timer:null,song:null,startAt:0,nextBar:0,playing:false,session:0,
-  buffers:{},bufferLoading:{},sourceNode:null,lastHeard:-Infinity,
+  buffers:{},bufferLoading:{},bufferOrder:new Set(),sourceNode:null,
   ensure(){
     if(!this.ctx){
       const AC=window.AudioContext||window.webkitAudioContext;
@@ -1468,26 +1468,21 @@ const AudioEngine={
      contextTime(현재 출력 중인 프레임)이 가장 정확하고, 없으면
      outputLatency(없으면 baseLatency)만큼 빼서 보정한다. */
   position(){
-    if(!this.ctx)return 0;
-    let heardCtx=null;
-    try{
-      if(this.ctx.getOutputTimestamp){
-        const ts=this.ctx.getOutputTimestamp();
-        if(ts&&isFinite(ts.contextTime)&&ts.contextTime>0){
-          heardCtx=ts.contextTime;
-          // outputTimestamp가 미래면 그 프레임은 아직 출력 전이므로 현재로 환산
-          if(isFinite(ts.outputTimestamp))heardCtx-=clamp((ts.outputTimestamp-performance.now())/1000,0,0.5);
+    const ctx=this.ctx;
+    if(!ctx)return 0;
+    const current=ctx.currentTime;
+    let heard=current-clamp(ctx.outputLatency||ctx.baseLatency||0,0,.5);
+    if(ctx.state==='running'){
+      try{
+        const ts=ctx.getOutputTimestamp?.();
+        if(ts&&Number.isFinite(ts.performanceTime)&&ts.performanceTime>0&&Number.isFinite(ts.contextTime)&&ts.contextTime>0){
+          const age=(performance.now()-ts.performanceTime)/1000;
+          const estimate=ts.contextTime+age;
+          if(age>=-.02&&age<=.25&&estimate<=current+.01&&estimate>=current-.5)heard=Math.min(current,estimate);
         }
-      }
-    }catch(e){}
-    if(heardCtx===null){
-      const lat=clamp(this.ctx.outputLatency||this.ctx.baseLatency||0,0,0.5);
-      heardCtx=this.ctx.currentTime-lat;
+      }catch{}
     }
-    let pos=heardCtx-this.startAt;
-    if(this.playing&&pos<this.lastHeard)pos=this.lastHeard; // 단조 증가 보장
-    this.lastHeard=pos;
-    return pos;
+    return heard-this.startAt;
   },
   async ready(){
     if(!this.ensure())return false;
@@ -1496,14 +1491,23 @@ const AudioEngine={
     }
     return true;
   },
+  touchBuffer(id){
+    this.bufferOrder.delete(id);this.bufferOrder.add(id);
+    const playingId=this.playing?this.song?.id:null;
+    for(const old of this.bufferOrder){
+      if(this.bufferOrder.size<=2)break;
+      if(old===playingId||old===id)continue;
+      this.bufferOrder.delete(old);delete this.buffers[old];
+    }
+  },
   loadBuffer(song){
     if(!song.real)return Promise.resolve(null);
-    if(this.buffers[song.id])return Promise.resolve(this.buffers[song.id]);
+    if(this.buffers[song.id]){this.touchBuffer(song.id);return Promise.resolve(this.buffers[song.id])}
     if(this.bufferLoading[song.id])return this.bufferLoading[song.id];
     if(!this.ensure())return Promise.resolve(null);
     const p=fetch(song.audio).then(r=>{if(!r.ok)throw new Error('audio '+r.status);return r.arrayBuffer()})
       .then(ab=>this.ctx.decodeAudioData(ab))
-      .then(buf=>{this.buffers[song.id]=buf;delete this.bufferLoading[song.id];return buf})
+      .then(buf=>{this.buffers[song.id]=buf;this.touchBuffer(song.id);delete this.bufferLoading[song.id];return buf})
       .catch(()=>{delete this.bufferLoading[song.id];return null});
     this.bufferLoading[song.id]=p;
     return p;
@@ -1520,7 +1524,6 @@ const AudioEngine={
     this.musicBus.gain.value=settings.music?0.9:0;
     this.musicBus.connect(this.master);
     this.startAt=this.ctx.currentTime+0.12;
-    this.lastHeard=-Infinity;
     this.nextBar=-1; // -1 = 카운트인
     this.playing=true;
     const buf=song.real?this.buffers[song.id]:null;
@@ -1553,7 +1556,6 @@ const AudioEngine={
   },
   stopSong(){
     this.session++;
-    this.lastHeard=-Infinity;
     this.playing=false;
     if(this.sourceNode){try{this.sourceNode.stop()}catch(e){}try{this.sourceNode.disconnect()}catch(e){}this.sourceNode=null}
     if(this.timer){clearInterval(this.timer);this.timer=null}
@@ -1752,6 +1754,8 @@ const AudioEngine={
    잡혀 화면 위쪽이 잘린다. visualViewport 실측값을 CSS 변수로 넣어
    앱 전체를 보이는 영역 안에 맞춘다. */
 let beatFsUserOff=false, beatFsTried=false;
+let viewportFrame=0;
+function queueViewport(){if(!viewportFrame)viewportFrame=requestAnimationFrame(()=>{viewportFrame=0;fitViewport()})}
 function fitViewport(){
   const vv=window.visualViewport;
   const h=vv?vv.height:window.innerHeight;
@@ -1810,9 +1814,8 @@ async function toggleLayout(){
 function autoFullscreen(){
   if(beatFsUserOff||beatFsTried)return;
   beatFsTried=true;
-  enterFullscreen().then(ok=>{if(!ok)beatFsTried=false});
+  void enterFullscreen();
 }
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('#beat-topbar'))autoFullscreen()},{capture:true});
 document.addEventListener('fullscreenchange',()=>{
   requestAnimationFrame(fitViewport);
   setTimeout(fitViewport,120);
@@ -1825,8 +1828,8 @@ window.addEventListener('orientationchange',()=>{
   setTimeout(fitViewport,60);setTimeout(fitViewport,300);
 });
 if(window.visualViewport){
-  window.visualViewport.addEventListener('resize',fitViewport);
-  window.visualViewport.addEventListener('scroll',fitViewport);
+  window.visualViewport.addEventListener('resize',queueViewport);
+  window.visualViewport.addEventListener('scroll',queueViewport);
 }
 
 /* ---------- UI 상태 ---------- */
@@ -1886,7 +1889,7 @@ function initMain(){
     });
     strip.appendChild(card);
   });
-  $('beat-btn-solo').addEventListener('click',()=>{autoFullscreen();AudioEngine.ensure();AudioEngine.sfx('ui');showScreen('select');renderSelect()});
+  $('beat-btn-solo').addEventListener('click',()=>{AudioEngine.ensure();AudioEngine.sfx('ui');showScreen('select');renderSelect()});
   $('beat-btn-rank').addEventListener('click',()=>{AudioEngine.ensure();AudioEngine.sfx('ui');openRanking('total')});
 }
 
@@ -2288,7 +2291,8 @@ const game={
 function judgePos(eventTs){
   let pos=rawPos();
   // 입력 이벤트가 실제로 발생한 시각으로 되돌린다(터치/키 처리 지연 제거)
-  if(eventTs)pos-=clamp((performance.now()-eventTs)/1000,0,0.25);
+  const age=performance.now()-eventTs;
+  if(eventTs>0&&age>=0&&age<=250)pos-=age/1000;
   return pos-settings.sync/1000;
 }
 function rawPos(){
@@ -2547,7 +2551,7 @@ function pressLane(lane,eventTs){
   }
   if(!best||bestDiff>JUDGE_WINDOWS.ok)return;
   const kind=bestDiff<=JUDGE_WINDOWS.perfect?'perfect':bestDiff<=JUDGE_WINDOWS.good?'good':'ok';
-  if(best.hold>0){best.state='holding';best.tickIdx=0;best.releaseAt=null;best.comboTick=0;sustainCombo(best,jp,false);sustainRefs[lane]=best;setSustainLight(lane,holdLit(lane,jp))}
+  if(best.hold>0){best.state='holding';best.tickIdx=0;best.releaseAt=null;stepHold(best,jp,false);sustainRefs[lane]=best;setSustainLight(lane,holdLit(lane,jp))}
   else best.state='done';
   applyJudge(kind,best,jp-best.t);
   updateHud();
@@ -2606,16 +2610,23 @@ function updateSpin(jp,dt){
   $('beat-spin-pct').textContent=shown.done?'삐끼삐끼 완료':'삐끼삐끼 '+Math.floor(shown.progress*4+1e-7)+'/4';
 }
 // Mirror only the chart's interior half-beats. Score ticks retain their own cursor.
-function sustainCombo(n,jp,down){
-  const step=game.song.spb*.5;
-  while(n.comboTick<n.tickCount){
-    const due=n.t+(n.comboTick+1)*step;
-    if(due>jp+1e-8||due>=n.t+n.hold-1e-8)break;
-    n.comboTick++;
-    if(down){
-      game.combo++;
-      game.maxCombo=Math.max(game.maxCombo,game.combo);
-    }
+const holdGrace=.25, holdTail=.18;
+function stepHold(n,jp,down){
+  const end=n.t+n.hold;
+  if(!down){
+    n.releaseAt??=jp;
+    if(n.releaseAt<end-holdTail&&(jp>=end||jp-n.releaseAt>holdGrace)){breakHold(n);return;}
+  }else n.releaseAt=null;
+  while(n.tickIdx<n.tickCount){
+    const due=n.t+(n.tickIdx+1)*game.song.spb*.5;
+    if(due>jp+1e-8||due>=end-1e-8)break;
+    n.tickIdx++;
+    if(!down)continue;
+    game.earned+=200;
+    game.combo++;game.maxCombo=Math.max(game.maxCombo,game.combo);
+    game.gauge=clamp(game.gauge+.2,0,100);
+    game.laneFlash[n.lane]=Math.max(game.laneFlash[n.lane],.9);
+    spawnParticles(n.lane,5,.7);
   }
 }
 function updateNotes(jp){
@@ -2630,26 +2641,8 @@ function updateNotes(jp){
       }
     }else if(n.state==='holding'){
       const endT=n.t+n.hold;
-      sustainCombo(n,jp,game.held[n.lane]);
-      // 틱 판정
-      while(n.tickIdx<n.tickCount){
-        const tickT=n.t+(n.tickIdx+1)*0.5*spb;
-        if(jp<tickT)break;
-        if(game.held[n.lane]){
-          game.earned+=200;
-          game.gauge=clamp(game.gauge+0.2,0,100);
-          game.laneFlash[n.lane]=Math.max(game.laneFlash[n.lane],0.9);
-          spawnParticles(n.lane,5,0.7);
-          n.tickIdx++;
-        }else if(jp-tickT>0.15){
-          breakHold(n);break;
-        }else break;
-      }
+      stepHold(n,jp,game.held[n.lane]);
       if(n.state!=='holding')continue;
-      if(!game.held[n.lane]){
-        if(n.releaseAt===null)n.releaseAt=jp;
-        else if(jp-n.releaseAt>0.25&&jp<endT-0.18){breakHold(n);continue}
-      }else n.releaseAt=null;
       if(jp>=endT){
         if(sustainRefs[n.lane]===n){sustainRefs[n.lane]=null;setSustainLight(n.lane,false)}
         n.state='done';
@@ -2845,7 +2838,9 @@ function resizeCanvas(){
   const panel=$('beat-highway-panel');
   const w=panel.clientWidth||600,h=panel.clientHeight||600;
   const dpr=Math.min(1.15,window.devicePixelRatio||1); // iPad 버벅임 방지: 캔버스 해상도 상한
-  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+  const pxW=Math.round(w*dpr),pxH=Math.round(h*dpr);
+  if(viewW===w&&viewH===h&&canvas.width===pxW&&canvas.height===pxH)return;
+  canvas.width=pxW;canvas.height=pxH;
   viewW=w;viewH=h;
   ctx2d.setTransform(dpr,0,0,dpr,0,0);
 }
@@ -4140,6 +4135,10 @@ function drawJudgment(geo,now){
   }
 }
 /* ---------- 입력 ---------- */
+function clearBeatInput(){
+  game.keyHeld.fill(false);game.padPointers.forEach(s=>s.clear());game.held.fill(false);
+  for(const pad of sustainPads)pad?.classList.remove('beat-down');
+}
 function refreshHeld(lane,eventTs){
   const down=game.keyHeld[lane]||game.padPointers[lane].size>0;
   // Close the previous interval at the input timestamp, even between slow frames.
@@ -4147,7 +4146,10 @@ function refreshHeld(lane,eventTs){
     const jp=game.paused?game.pausedJp:judgePos(eventTs);
     for(const n of game.notes){
       if(n.t>jp)break;
-      if(n.lane===lane&&n.state==='holding')sustainCombo(n,jp,game.held[lane]);
+      if(n.lane===lane&&n.state==='holding'){
+        stepHold(n,jp,game.held[lane]);
+        if(n.state==='holding')n.releaseAt=down?null:jp;
+      }
     }
   }
   game.held[lane]=down;
@@ -4167,7 +4169,7 @@ function initPads(){
   document.querySelectorAll('.beat-pad').forEach(pad=>{
     const lane=Number(pad.dataset.lane);
     sustainPads[lane]=pad;
-    let lastAngle=null,accum=0;
+    let wheelOwner=null,lastAngle=null,accum=0;
     const angleOf=e=>{
       const r=pad.getBoundingClientRect();
       return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2));
@@ -4176,13 +4178,14 @@ function initPads(){
       e.preventDefault();
       AudioEngine.ensure();
       try{pad.setPointerCapture(e.pointerId)}catch(err){}
+      const first=!game.padPointers[lane].size;
       game.padPointers[lane].add(e.pointerId);
       refreshHeld(lane,e.timeStamp);
-      if(lane===5){lastAngle=angleOf(e);accum=0;pressTurntable(e.timeStamp)}
+      if(lane===5){if(!first)return;wheelOwner=e.pointerId;lastAngle=angleOf(e);accum=0;pressTurntable(e.timeStamp)}
       else pressLane(lane,e.timeStamp);
     });
     pad.addEventListener('pointermove',e=>{
-      if(lane!==5||!game.padPointers[5].has(e.pointerId)||lastAngle===null)return;
+      if(lane!==5||e.pointerId!==wheelOwner||!game.padPointers[5].has(e.pointerId)||lastAngle===null||game.paused)return;
       const a=angleOf(e);
       let d=a-lastAngle;
       if(d>Math.PI)d-=Math.PI*2;
@@ -4195,6 +4198,7 @@ function initPads(){
     const release=e=>{
       if(!game.padPointers[lane].has(e.pointerId))return;
       game.padPointers[lane].delete(e.pointerId);
+      if(e.pointerId===wheelOwner){wheelOwner=null;lastAngle=null;accum=0}
       refreshHeld(lane,e.timeStamp);
     };
     pad.addEventListener('pointerup',release);
@@ -4224,7 +4228,7 @@ function initCanvasInput(){
   });
   canvas.addEventListener('pointermove',e=>{
     const rec=pointers.get(e.pointerId);
-    if(!rec||rec.lane!==5)return;
+    if(!rec||rec.lane!==5||game.paused||!game.padPointers[5].has('canvas:'+e.pointerId))return;
     const dx=e.clientX-rec.x,dy=e.clientY-rec.y;
     rec.x=e.clientX;rec.y=e.clientY;rec.accum+=Math.hypot(dx,dy);
     game.vinylAngle+=(dx+dy)*0.55;
@@ -4312,16 +4316,23 @@ function renderPauseToggles(){
 }
 function openPause(){
   if(!game.active||game.finished)return;
+  if(game.paused)return;
+  game.pausePerf=performance.now();
   game.pausedJp=Math.max(0,rawPos()-settings.sync/1000);
-  for(const n of game.notes)if(n.state==='holding')sustainCombo(n,game.pausedJp,game.held[n.lane]);
+  for(const n of game.notes)if(n.state==='holding'){
+    stepHold(n,game.pausedJp,game.held[n.lane]);
+    if(n.state==='holding')n.releaseAt=game.pausedJp;
+  }
   game.paused=true;game.lastFramePerf=0;game.lastJp=null;clearSustainLights(false);
   AudioEngine.pause();
+  if(game.paused){clearBeatInput();}
   renderPauseToggles();
   $('beat-pause').classList.add('beat-on');
 }
 function resumePlay(){
   $('beat-pause').classList.remove('beat-on');
-  game.paused=false;game.lastFramePerf=0;game.lastJp=null;
+  if(!AudioEngine.ctx&&game.pausePerf!=null)game.startPerf+=performance.now()-game.pausePerf;
+  game.pausePerf=null;game.paused=false;game.lastFramePerf=0;game.lastJp=null;
   AudioEngine.ensure();
   AudioEngine.resume();
 }
@@ -4343,10 +4354,11 @@ function initPlayButtons(){
   $('beat-res-retry').addEventListener('click',()=>{AudioEngine.sfx('ui');startPlay()});
   $('beat-res-select').addEventListener('click',()=>{AudioEngine.sfx('ui');stopToSelect()});
 }
-window.addEventListener('resize',fitViewport);
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden&&game.active&&!game.paused&&!game.finished)openPause();
-});
+window.addEventListener('resize',queueViewport);
+function interruptBeat(){if(game.active&&!game.paused&&!game.finished)openPause()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)interruptBeat()});
+window.addEventListener('blur',interruptBeat);
+window.addEventListener('pagehide',interruptBeat);
 
 /* 박자 맞추기: 출력 지연은 재생과 같은 시계에서 이미 반영된다.
    추천값은 현재 수동값에 더할 차이가 아니라 새로 저장할 절대값이다. */
