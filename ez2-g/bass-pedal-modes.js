@@ -1,6 +1,7 @@
-const bassPedalSongs = new Map(songs.filter(s => !s.pending && pedalAccentTimes[s.id]).map(base => {
+const pedalTimes = Object.assign({}, pedalAccentTimes, ...duoEditions.map(s => ({[s.id]:s.pedalAccents})));
+const bassPedalSongs = new Map(songs.filter(s => !s.pending && pedalTimes[s.id]).map(base => {
   const source = base.id === "this-is-the-way" ? pedalSong : base;
-  const charts = Object.fromEntries(Object.entries(pedalAccentTimes[base.id]).map(([mode,times]) => [
+  const charts = Object.fromEntries(Object.entries(pedalTimes[base.id]).map(([mode,times]) => [
     mode, source.charts[mode].filter(n => n.lane !== 6)
       .concat(times.map(time => ({time,lane:6,type:"tap"}))).sort((a,b)=>a.time-b.time),
   ]));

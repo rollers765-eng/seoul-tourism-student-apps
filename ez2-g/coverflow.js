@@ -6,7 +6,7 @@ const albumFlow=(()=>{
   let position=0,target=0,chosen=0,frame=0,drag=null,skip=false;
   function cover(s){
     const id=s.baseId || (s === pedalSong?"this-is-the-way":s.id);
-    return urls[id]?"covers/"+urls[id]+".webp":s.cover||stageArt[id]||"growing.svg";
+    return s.releaseAudio?s.cover:urls[id]?"covers/"+urls[id]+".webp":s.cover||stageArt[id]||"growing.svg";
   }
   function make(track,i){
     const b=document.createElement("button"),img=new Image();
