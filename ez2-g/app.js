@@ -649,27 +649,7 @@ $("apply").onclick = () => {
   $("sync").oninput();
   show("select");
 };
-const raw = () => {
-  if (!ctx) return 0;
-  let heardCtx = null;
-  try {
-    if (ctx.getOutputTimestamp) {
-      const ts = ctx.getOutputTimestamp();
-      if (ts && isFinite(ts.contextTime) && ts.contextTime > 0) {
-        heardCtx = ts.contextTime;
-        if (isFinite(ts.outputTimestamp) && ts.outputTimestamp > 0) {
-          const deltaMs = ts.outputTimestamp - performance.now();
-          if (Math.abs(deltaMs) < 200) heardCtx -= Math.max(0, Math.min(0.15, deltaMs / 1000));
-        }
-      }
-    }
-  } catch (e) {}
-  if (heardCtx === null) {
-    const lat = Math.max(0, Math.min(0.25, ctx.outputLatency || ctx.baseLatency || 0));
-    heardCtx = ctx.currentTime - lat;
-  }
-  return heardCtx - origin;
-};
+const raw = () => ctx.currentTime - origin;
 const clock = () => Beat.time(raw(), +$("sync").value);
 const orientation = matchMedia("(orientation: portrait)");
 orientation.addEventListener?.("change", interrupt);
