@@ -597,11 +597,24 @@ footer{max-width:980px}
    * 2. 서버 통신 (Apps Script /exec)
    * ============================================================ */
   function api(payload, timeoutMs) {
+    return apiOnce(payload, timeoutMs).catch(function (err) {
+      var m = String(err && err.message || '');
+      if (/Failed to fetch|NetworkError|Load failed|aborted/i.test(m)) {
+        // 잠깐 쉬었다가 한 번만 다시 보냅니다.
+        return new Promise(function (ok) { setTimeout(ok, 1200); }).then(function () {
+          return apiOnce(payload, timeoutMs);
+        });
+      }
+      throw err;
+    });
+  }
+
+  function apiOnce(payload, timeoutMs) {
     if (!GAS_URL || GAS_URL.indexOf('script.google.com') < 0) {
       return Promise.reject(new Error('연결 주소가 설정되지 않았습니다.'));
     }
     var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs || 20000) : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs || 30000) : null;
     return fetch(GAS_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -895,9 +908,12 @@ footer{max-width:980px}
   });
   Array.prototype.forEach.call(document.querySelectorAll('[data-bgo]'), function (btn) {
     btn.addEventListener('click', function () {
+      if (btn.disabled) return;
       var next = btn.getAttribute('data-bgo');
+      btn.disabled = true;
       save('B', false).then(function () { goBStep(next); })
-        .catch(function (err) { toast(friendlyError(err), 4000); goBStep(next); });
+        .catch(function (err) { toast(friendlyError(err), 4000); goBStep(next); })
+        .then(function () { btn.disabled = false; });
     });
   });
 
