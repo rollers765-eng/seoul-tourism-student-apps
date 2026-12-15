@@ -9,11 +9,28 @@ const lighting = (() => {
   const badge = document.getElementById("fever");
   let previousRun, previousLevel=0, fadeAt=-1, fadingLevel=0;
   let skyHeight=0, mirrorStart, burstState={};
+  let skyTime=-Infinity, skyHighlight, skyBall;
+  let lastFrame=null, slow=0, light=false;
+  function resetBudget() {
+    lastFrame=null;slow=0;light=false;skyTime=-Infinity;
+  }
+  // Change only cosmetic work, never note/input/audio clocks. Ignore tab/sleep gaps.
+  function observeFrame(timestamp) {
+    if(!Number.isFinite(timestamp)){lastFrame=null;return light;}
+    const elapsed=lastFrame===null?0:timestamp-lastFrame;
+    lastFrame=timestamp;
+    if(!light && elapsed>0 && elapsed<125){
+      slow=Math.max(0,slow+(elapsed>23?1:-.25));
+      if(slow>=8)light=true;
+    }
+    return light;
+  }
   function resize() {
     skyHeight=sky.clientHeight;
     const ratio=Math.min(devicePixelRatio,sky.clientWidth<550 ? 1 : 1.25);
-    sky.width=Math.ceil(sky.clientWidth*ratio);
-    sky.height=Math.ceil(sky.clientHeight*ratio);
+    const width=Math.ceil(sky.clientWidth*ratio), height=Math.ceil(skyHeight*ratio);
+    if(sky.width!==width){sky.width=width;skyTime=-Infinity;}
+    if(sky.height!==height){sky.height=height;skyTime=-Infinity;}
   }
   function cone(c,x,y,tx,ty,r,color,alpha) {
     const fill=c.createLinearGradient(x,y,tx,ty);
@@ -47,20 +64,15 @@ const lighting = (() => {
     const power=level||fadingLevel;
     const gold=power===3?"#ffdf67":power===2?"#ffad43":"#ff795b";
     if (badge.hidden!==!heat) badge.hidden=!heat;
-    badge.style.opacity=String(heat);
+    const opacity=String(heat);
+    if(badge.style.opacity!==opacity)badge.style.opacity=opacity;
     if (badge.dataset.level!==String(level)) badge.dataset.level=level;
     const W=sky.width,H=sky.height;
-    top.clearRect(0,0,W,H);
-    top.save();
     g.save();
     const speed=scene.chorus?Math.PI/2:Math.PI/4;
     const swing=reduced?0:Math.sin(beat*speed);
     const count=w<550?10:16;
-    // Both canvases crop the same beams in CSS pixels at the sky/track seam.
     if(!skyHeight)skyHeight=H||1;
-    top.save();
-    top.scale(W/w,H/skyHeight);
-    top.translate(0,skyHeight);
     const brilliance=stageBrilliance(scene.chorus,heat,power,reduced);
     const highlight=time>=0&&scene.chorus;
     const mirrorStrength=highlight?1:(time>=0?heat:0);
@@ -69,14 +81,18 @@ const lighting = (() => {
     const ball=mirrorStrength?G12Festival.mirror(w,h,skyHeight,beat-mirrorStart,reduced):null;
     const climax=G12Festival.climax(song);
     const flame=G12Festival.burst(burstState,time,climax,reduced);
-    const show={heat,gold,power,scene,reduced,swing,skyHeight,time,beat,brilliance,highlight,ball,mirrorStrength,kick,climax,flame};
-    shafts(top,w,h,show);
-    top.restore();
-    for(const sign of [-1,1]){
-      const ink=sign<0?scene.left:scene.right;
-      const x=W*(.5+sign*.425);
-      const strength=reduced?.18:.48+scene.level*.23+sign*swing*.1;
-      if(!highlight){
+    const show={heat,gold,power,scene,reduced,swing,skyHeight,time,beat,brilliance,highlight,ball,mirrorStrength,kick,climax,flame,light};
+    // A slow device can refresh the separate decorative sky at 30 Hz.
+    // Chart and contact effects still paint on every available frame.
+    if(!light||time<skyTime||time-skyTime>=.032||highlight!==skyHighlight||!!ball!==skyBall){
+      skyTime=time;skyHighlight=highlight;skyBall=!!ball;
+      top.clearRect(0,0,W,H);
+      top.save();top.scale(W/w,H/skyHeight);top.translate(0,skyHeight);
+      shafts(top,w,h,show);
+      top.restore();
+      if(!highlight)for(const sign of [-1,1]){
+        const ink=sign<0?scene.left:scene.right;
+        const x=W*(.5+sign*.425);
         top.save();
         top.translate(0,H*1.22);
         top.scale(1,-1);
@@ -101,7 +117,18 @@ const lighting = (() => {
         }
         top.restore();
       }
-      // These rays and particles are painted first, then occluded by the lane.
+      top.save();
+      top.scale(W/w,H/skyHeight);
+      if(highlight)G12Festival.banks(top,w,h,skyHeight,beat,reduced,true);
+      if(ball){
+        G12Festival.reflect(top,ball,w,h,skyHeight,beat,kick,mirrorStrength,reduced,true);
+        G12Festival.sphere(top,ball,beat,mirrorStrength,reduced);
+      }
+      top.restore();
+    }
+    for(const sign of [-1,1]){
+      const ink=sign<0?scene.left:scene.right;
+      const strength=reduced?.18:.48+scene.level*.23+sign*swing*.1;
       const wing=sign<0?0:w;
       cone(g,wing-sign*w*.075,0,wing-sign*w*(.09+.1*swing*sign),h*.59,w*.066,ink,strength*.67);
       if(!heat)continue;
@@ -110,7 +137,7 @@ const lighting = (() => {
       g.globalAlpha=heat*(reduced ? .22 : .42+power*.08);
       g.fillStyle=wash;
       g.fillRect(sign<0?0:w*.5,0,w*.5,h*.88);
-      if(reduced)continue;
+      if(reduced||light)continue;
       const colors=[gold,ink,"#fff297","#ff94cd","#fff"];
       for(let j=0;j<count/2;j++){
         const age=(Math.max(0,time)*(.26+.034*(j%5))+j*.618+sign*.11+1)%1;
@@ -124,20 +151,11 @@ const lighting = (() => {
         g.restore();
       }
     }
-    top.restore();
-    top.save();
-    top.scale(W/w,H/skyHeight);
-    if(highlight)G12Festival.banks(top,w,h,skyHeight,beat,reduced,true);
-    if(ball){
-      G12Festival.reflect(top,ball,w,h,skyHeight,beat,kick,mirrorStrength,reduced,true);
-      G12Festival.sphere(top,ball,beat,mirrorStrength,reduced);
-    }
-    top.restore();
     g.restore();
     return show;
   }
 
-  function shafts(c,w,h,{heat,gold,power,scene,reduced,swing,skyHeight,beat,brilliance}){
+  function shafts(c,w,h,{heat,gold,power,scene,reduced,swing,skyHeight,beat,brilliance,light}){
     const y=-.698*skyHeight;
     const pulse=reduced?0:.5+.5*Math.cos(beat*Math.PI*2);
     c.save();
@@ -165,7 +183,7 @@ const lighting = (() => {
       }
       const intensity=.35+.15*scene.level+.06*pulse+.14*brilliance;
       for(const dx of [reach,reach*.47]){
-        ray(dx,.48,w*.116,ink,intensity*.45);
+        if(!light)ray(dx,.48,w*.116,ink,intensity*.45);
         ray(dx,.48,w*.062,ink,intensity*.46);
         ray(dx,.48,w*.022,"#eefaff",intensity*.38);
       }
@@ -175,7 +193,7 @@ const lighting = (() => {
         ray(dx,depth,w*(.010+.009*brilliance),ink,.32+.21*brilliance);
         ray(dx,depth,1.35,ink,.96);
         ray(dx,depth,.58,"#ffffff",.74);
-        if(brilliance>.35) ray(dx+.027,depth-.034,.72,side<0?"#ffd78f":"#a5f6ff",.67);
+        if(!light&&brilliance>.35) ray(dx+.027,depth-.034,.72,side<0?"#ffd78f":"#a5f6ff",.67);
       }
       if(heat){
         ray(reach*.8,.53,w*.09,gold,heat*(.14+.06*power));
@@ -187,7 +205,7 @@ const lighting = (() => {
 
   function track(g,w,h,show){
     shafts(g,w,h,show);
-    const {heat,power,gold,time,scene,reduced,brilliance,beat,skyHeight,highlight,ball,mirrorStrength,kick,climax,flame}=show;
+    const {heat,power,gold,time,scene,reduced,brilliance,beat,skyHeight,highlight,ball,mirrorStrength,kick,climax,flame,light}=show;
     if(highlight)G12Festival.banks(g,w,h,skyHeight,beat,reduced,false);
     if(ball)G12Festival.reflect(g,ball,w,h,skyHeight,beat,kick,mirrorStrength,reduced,false);
     G12Festival.flame(g,w,h,time,climax,flame);
@@ -197,7 +215,7 @@ const lighting = (() => {
     const palette=[gold,scene.left,"#fff7aa","#ff7bc6",scene.right,"#99ffea","#ff795c","#ffffff"];
     const flash=Math.exp(-4*(beat-Math.floor(beat)));
     g.save();
-    for(let j=0;j<count;j++){
+    for(let j=0;j<count;j+=light?2:1){
       const u=(time*(.31+.023*(j%7))+j*.618034+1)%1;
       const drift=Math.sin(j*3.81+time*2.4);
       const x=.5+((j*.41421)%1-.5)*(.53+.39*u)+.055*drift;
@@ -215,5 +233,5 @@ const lighting = (() => {
     }
     g.restore();
   }
-  return {resize,draw,track};
+  return {resize,draw,track,resetBudget,observeFrame};
 })();

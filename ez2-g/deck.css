@@ -8,6 +8,10 @@
 #displayStatus{color:#ffdf82}
 #displayStatus:empty{display:none}
 #fullMenu{margin-top:12px;width:100%}
+/* Keep the board stationary when the phone's browser bars appear or collapse. */
+@media(pointer:coarse){
+ #stage:not([hidden]){height:100svh;overscroll-behavior:none}
+}
 #home header,#select header,#stage header,#editor header{padding-right:calc(50px + env(safe-area-inset-right));gap:6px}
 #home #fullHome{margin-left:auto;color:#97f7ff}
 #home #tools,#home #fullHome{padding-inline:.62em;font-size:.8em}

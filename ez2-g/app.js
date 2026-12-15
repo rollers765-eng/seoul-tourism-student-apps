@@ -714,8 +714,6 @@ const clock = (eventTs) => {
   const age=performance.now()-eventTs;
   return Beat.time(raw()-(eventTs>0&&age>=0&&age<=250?age/1000:0), +$("sync").value);
 };
-const orientation = matchMedia("(orientation: portrait)");
-orientation.addEventListener?.("change", interrupt);
 const difficulty = () => (song === lesson ? "easy" : mode);
 const lengthSec = () => (song === lesson ? 9.25 : buffers.get(song).duration);
 const gradeLabels = { PERFECT: "Perfect", VERY_GOOD: "Very Good", GOOD: "Good", COOL: "Cool", BAD: "Bad", MISS: "Miss" };
@@ -816,6 +814,7 @@ async function start(s, resuming = false) {
   if (resuming) $("board").dataset.comboTier = comboLook(run.stats().combo).tier;
   if (!resuming) {
     djCues.reset();
+    lighting.resetBudget();
     wheelZone=G12MobileChart.zone(s);
     const diff=difficulty();
     const chart=arrangedNotes(s,diff,wheelZone);
@@ -887,7 +886,11 @@ function interrupt() {
     $("preview").pause();
   }
 }
-addEventListener("blur", interrupt);
+// An address bar or native gesture tip can briefly move focus without hiding the
+// mobile page. The visibility event is the reliable background signal there.
+addEventListener("blur", () => {
+  if(page!=="stage"||document.hidden||!(navigator.maxTouchPoints>0||matchMedia("(pointer: coarse)").matches))interrupt();
+});
 addEventListener("pagehide", interrupt);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) interrupt();
@@ -899,8 +902,8 @@ function queueStageResize(){
   sizeFrame=requestAnimationFrame(()=>{sizeFrame=0;if(page==="stage")resizeCanvas()});
 }
 addEventListener("resize",queueStageResize);
-window.visualViewport?.addEventListener("resize",queueStageResize);
-window.visualViewport?.addEventListener("scroll",queueStageResize);
+// Observe actual board geometry, not every address-bar/visual-viewport scroll.
+if(typeof ResizeObserver==="function")new ResizeObserver(queueStageResize).observe($("board"));
 function results() {
   const { score, accuracy, counts, peak, rank, bonus, spinBonus, rankPeak } = run.stats(),
     d = difficulty(),
@@ -954,9 +957,10 @@ function cachePadBounds(){
 function resizeCanvas() {
   cachePadBounds();
   lighting.resize();
-  const scale = Math.min(navigator.hardwareConcurrency <= 4 ? 1.25 : canvas.clientWidth < 550 ? 1.5 : 1.75, devicePixelRatio);
   w = canvas.clientWidth;
   h = canvas.clientHeight;
+  const compact=w<550||matchMedia("(pointer: coarse)").matches;
+  const scale=Math.min(navigator.hardwareConcurrency<=4?1.125:compact?1.25:1.75,devicePixelRatio);
   const pxW=Math.floor(w*scale),pxH=Math.floor(h*scale);
   if(canvas.width!==pxW)canvas.width=pxW;
   if(canvas.height!==pxH)canvas.height=pxH;
@@ -997,8 +1001,9 @@ function writeHud(id, value) {
   const el = $(id), text = String(value);
   if (el.textContent !== text) el.textContent = text;
 }
-function frame() {
+function frame(stamp) {
   if (!active) return;
+  lighting.observeFrame(stamp);
   const r = raw(),
     t = Beat.time(r, +$("sync").value),
     wait = frozen - r;
@@ -1071,7 +1076,7 @@ function frame() {
       : wait > 0
         ? (song.pedal ? "맨 오른쪽은 페달 · 키보드는 오른쪽 Shift" : "왼쪽 판은 탭·밀기 · 긴 막대는 꾹")
         : "";
-  if (run.notes.some((n) => n.state === "held"))
+  if (sustained)
     hint = "꾹!　끝까지 누르세요";
   if (wheelZone) {
     if (t>=wheelZone.start&&t<wheelZone.end) hint="스핀~~~ "+wheelZone.count+"/4 · 판을 문지르거나 Space 연타";

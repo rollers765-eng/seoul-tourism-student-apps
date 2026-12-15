@@ -4,6 +4,14 @@ const G12MobileChart = (() => {
   const TAP=.085, TAIL=.02, EPS=1e-7;
   const anchors={"growing-idol":51,"this-is-the-way":51,"growing-band":49};
   const colors=["#ffd2de","#ffe2a8","#c9f2dd","#c4dcff","#e1d0ff"];
+  // This Is The Way: only move unauthored Hard/Expert midpoint fills.
+  // Targets are transients measured in the published B recording (in seconds).
+  // Keep the ranked charts and source chart keys untouched.
+  const wayFillOnsets = new Map([
+    [12.9136,13.04],[22.6123,22.465],[48.068,48.23],[74.7365,74.875],
+    [77.1608,77.315],[82.0094,82.165],[86.8579,86.72],[91.706,91.865],
+    [98.9813,99.045],[103.8364,103.69]
+  ]);
   function zone(song){
     const id=song.baseId||song.id, grid=song.beatMarkers||[];
     const anchor=Number.isFinite(song.wheelAt)?song.wheelAt:anchors[id];
@@ -78,6 +86,14 @@ const G12MobileChart = (() => {
       if(!room(t,until,lane))continue;
       occupied.push({lane,time:t,until});
       accepted.push(lane===n.lane?n:{...n,lane});
+    }
+    if(id==="this-is-the-way"&&isHard){
+      for(let i=0;i<accepted.length;i++){
+        const n=accepted[i];
+        if(n.type!=="tap"||n.lane<1||n.lane>5)continue;
+        const time=wayFillOnsets.get(n.time);
+        if(time!==undefined)accepted[i]={...n,time};
+      }
     }
     return accepted.sort((a,b)=>a.time-b.time||a.lane-b.lane);
   }
