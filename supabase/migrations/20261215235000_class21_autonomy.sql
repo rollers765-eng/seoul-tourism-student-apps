@@ -517,7 +517,7 @@ as $$
   ), flagged as (
     select base.*,
            btrim(feedback_text) <> '' as has_feedback
-      from rows
+      from base
   )
   select jsonb_build_object(
     'ok', true,
