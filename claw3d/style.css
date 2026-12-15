@@ -305,3 +305,47 @@ body.prestart #controls,body.prestart #timer{opacity:0;pointer-events:none;trans
     max-width:calc(100% - 28px)}
   #toast{top:calc(max(12px,env(safe-area-inset-top)) + 154px)}
 }
+
+/* ── 누적 기록·순위 (v10) ─────────────────────────────── */
+.rank-panel{width:min(460px,94vw)}
+.rank-me{margin:8px 0 10px;padding:10px 12px;border-radius:16px;border:1.5px solid #e2c89c;
+  background:radial-gradient(120% 120% at 50% 0%,#fff8e6,#ffeccb);text-align:center}
+.rank-me-label{margin:0;font-size:10.5px;font-weight:900;color:#a17c55;letter-spacing:.02em}
+.rank-me-value{display:flex;align-items:baseline;justify-content:center;gap:4px;margin:1px 0 3px;color:var(--red)}
+.rank-me-value b{font-size:34px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.03em;color:var(--brown)}
+.rank-me-value span{font-size:13px;font-weight:900;color:#8a6244}
+.rank-me-value em{font-style:normal;font-size:11px;font-weight:900;color:#fff;background:var(--gold-dk);
+  padding:2px 7px;border-radius:999px;margin-left:4px}
+.rank-me-value em:empty{display:none}
+.rank-me-sub{display:flex;gap:10px;justify-content:center;margin:0;font-size:11.5px;font-weight:800;color:#8a6244}
+.rank-me-sub b{color:var(--brown);font-size:13px}
+.rank-form{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:7px}
+.rank-form label{font-size:11.5px;font-weight:900;color:#7a4f22;white-space:nowrap}
+.rank-form input{min-width:0;width:100%;padding:9px 11px;border-radius:12px;border:1.5px solid #d3a869;
+  background:#fffdf7;color:var(--ink);font-size:15px;font-weight:800;font-family:inherit}
+.rank-form input:focus-visible{outline:3px solid #2f7d6c;outline-offset:1px}
+.cta.small{width:auto;min-height:40px;margin:0;padding:0 14px;border-radius:12px;font-size:14px;
+  box-shadow:0 4px 0 #a76d14,inset 0 2px 0 #fff9}
+.rank-status{min-height:1.15em;margin:7px 0 4px;font-size:11px;font-weight:800;color:#9a764f;text-align:center}
+.rank-board{margin-top:2px;padding-top:8px;border-top:1.5px dashed #e0c8a2}
+.rank-board-head{margin:0 0 5px;font-size:11.5px;font-weight:900;color:#7a4f22;display:flex;justify-content:space-between;gap:6px}
+.rank-board-head small{font-size:10px;font-weight:800;color:#a17c55}
+.rank-list{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:4px;max-height:min(38dvh,300px);overflow:auto;overscroll-behavior:contain}
+.rank-row{display:grid;grid-template-columns:24px minmax(0,1fr) auto;grid-template-areas:"no name dolls" ". meta meta";
+  gap:0 7px;padding:5px 8px;border-radius:11px;border:1.5px solid #ecd7b4;background:#fff8ea}
+.rank-row.is-me{border-color:var(--gold);background:#fff2d2;box-shadow:inset 0 0 0 1px #f4b23c66}
+.rank-no{grid-area:no;font-size:12px;font-weight:900;color:#a17c55;text-align:right;font-variant-numeric:tabular-nums}
+.rank-row:nth-child(1) .rank-no{color:var(--red)}
+.rank-name{grid-area:name;font-size:13px;font-weight:900;color:var(--brown);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank-dolls{grid-area:dolls;font-size:11px;font-weight:800;color:#8a6244;white-space:nowrap}
+.rank-dolls b{font-size:14px;color:var(--brown);font-variant-numeric:tabular-nums}
+.rank-meta{grid-area:meta;font-size:10px;font-weight:750;color:#a2845f}
+.rank-empty{margin:0;padding:16px 10px;border-radius:12px;border:1.5px dashed #e0c8a2;background:#fffaf0;
+  font-size:11.5px;font-weight:750;color:#9a764f;text-align:center;line-height:1.45}
+.over-total{margin:0 0 10px;font-size:12px;font-weight:800;color:#8a6244}
+.over-total b{color:var(--red);font-size:16px;font-variant-numeric:tabular-nums}
+@media (orientation:portrait) and (max-width:640px){
+  .rank-panel{width:min(420px,96vw)}
+  .rank-list{max-height:min(30dvh,240px)}
+  .rank-me-value b{font-size:30px}
+}
