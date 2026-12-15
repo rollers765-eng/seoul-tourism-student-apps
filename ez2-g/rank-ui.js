@@ -5,7 +5,7 @@
   const {packRun,validNickname,published} = Ez2SharedRank;
   const tokenKey = "ez2g.shared-player.v2", queueKey = "ez2g.pending-runs.v2";
   const publishableKey = "sb_publishable_F3v2CpBvmOtrrHJkWe-fRw_Ia6hc1cN";
-  let identity, nickname, queue = [], flushing, previous = "home", listToken = 0;
+  let identity, nickname, queue = [], flushing, previous = "home", listToken = 0, resultToken=0, resultSong=null;
   const readJson = (key,fallback) => {
     try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
   };
@@ -26,7 +26,7 @@
     const controller = new AbortController();
     const deadline = setTimeout(()=>controller.abort(),8000);
     try {
-      const res = await fetch(project + "/rest/v1/rpc/ez2g_" + name + (name==="leaderboard"?"_v3":"_v2"), {
+      const res = await fetch(project + "/rest/v1/rpc/ez2g_" + name + ({leaderboard:"_v3",my_rank:"_v1"}[name]||"_v2"), {
         method:"POST", headers:{apikey:publishableKey,"Content-Type":"application/json"},
         body:JSON.stringify(args), signal:controller.signal, cache:"no-store"
       });
@@ -72,15 +72,33 @@
     })().finally(()=>{flushing=null;});
     return flushing;
   }
+  function myRank(scope){
+    return rpc("my_rank",{p_token:player(),p_song:scope});
+  }
+  function rankLabel(n){return Number(n)>0?n+"등":"아직 기록 없음";}
   async function upload() {
+    const view=resultToken, scope=resultSong;
     const label = by("sharedSaveStatus");
     try {
       label.textContent = "공유 순위에 기록 중…";
       const allSaved = await flush();
+      if(view!==resultToken)return;
       label.textContent = allSaved ? "공유 순위에 저장했어요." : "기기 기록은 남았어요. 확인할 수 없는 경기는 공유 순위에 올리지 않았어요.";
       by("sharedRetry").hidden = true;
-      try { if (!nickname) syncProfile(await rpc("profile",{p_token:player()})); } catch {}
+      try{
+        const [name,total,track]=await Promise.all([
+          nickname||rpc("profile",{p_token:player()}),
+          allSaved&&scope?myRank(null):null,
+          allSaved&&scope?myRank(scope):null
+        ]);
+        if(view!==resultToken)return;
+        if(!nickname)syncProfile(name);
+        if(allSaved&&scope){
+          label.textContent="공유 순위 저장 · "+name+" | 종합 "+rankLabel(total)+" · 이 곡 "+rankLabel(track);
+        }
+      }catch{}
     } catch {
+      if(view!==resultToken)return;
       label.textContent = "기기 기록은 남았어요. 공유 순위 저장은 아직이에요.";
       by("sharedRetry").hidden = false;
     }
@@ -91,14 +109,18 @@
     by("rankStatus").textContent = "순위 불러오는 중…";
     by("rankRetry").hidden = true;
     try {
-      const rows = await rpc("leaderboard",{p_song:by("rankSong").value || null});
+      const scope=by("rankSong").value||null;
+      const [rows,personal]=await Promise.all([
+        rpc("leaderboard",{p_song:scope}),
+        myRank(scope).catch(()=>undefined)
+      ]);
       if (request!==listToken) return;
-      by("rankStatus").textContent = rows.length ? "" : "아직 등록된 기록이 없어요.";
+      by("rankStatus").textContent = personal ? "내 순위 · "+(scope?"이 곡 ":"종합 ")+rankLabel(personal) : personal===undefined ? "내 순위는 잠시 불러오지 못했어요." : rows.length ? "아직 이 범위의 내 기록이 없어요." : "아직 등록된 기록이 없어요.";
       const list = document.createElement("ol");
       for (const [i,row] of rows.entries()) {
         const li=document.createElement("li"), name=document.createElement("strong"), info=document.createElement("small");
         const rank=document.createElement("b"), score=document.createElement("span");
-        rank.textContent=i+1; name.textContent=row.nickname;
+        rank.textContent=i+1; name.textContent=row.nickname+(Number(personal)===i+1?" (나)":"");
         score.textContent=Number(row.score).toLocaleString()+"점";
         info.textContent = row.songs+"곡 · "+row.played+"회";
         li.append(rank,name,score,info); list.append(li);
@@ -135,6 +157,8 @@
   by("boardNameForm").onsubmit=e=>{e.preventDefault();rename("boardNickname","boardNameStatus");};
   document.addEventListener("ez2g:result",({detail})=>{
     const payload=packRun(detail);
+    resultToken++;
+    resultSong=payload?(detail.song.baseId||detail.song.id):null;
     by("rankForm").hidden=!payload;
     by("rankFromResult").hidden=!payload;
     by("sharedSaveStatus").hidden=!payload;
