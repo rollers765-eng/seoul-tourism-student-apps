@@ -1740,3 +1740,10 @@ footer {
 
 /* The lane canvas composites this feedback beneath notes. */
 #board #judge {opacity:0!important;visibility:hidden}
+
+/* Local scratch confirmation: fades without strobing the track. */
+#keys>div#vinyl .beat-disc{
+  outline:2px solid rgb(255 220 138 / calc(var(--scratch-glow,0)*.95));
+  outline-offset:2px;
+  box-shadow:0 0 0 2px #fbda93,0 0 0 5px #302339,0 6px 0 5px #060817,0 10px 14px #000,0 0 18px 4px rgb(255 194 75 / calc(var(--scratch-glow,0)*.85));
+}
