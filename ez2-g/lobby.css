@@ -186,3 +186,12 @@
  #select .beat-album .beat-mascot{width:21px}
  .beat-mascot-label .beat-mascot{width:29px}
 }
+
+/* The easy personal best sits below its note count on both layouts. */
+#select #easy {white-space:normal; overflow-wrap:anywhere}
+#select #easy .beat-easy-best {
+ display:block;margin:.22em 0 0;color:#ffeb9b;
+ font-size:.7em;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.14
+}
+#select .levels {align-items:stretch}
+#select #easy .beat-easy-best {white-space:nowrap;letter-spacing:-.025em;font-size:.65em}

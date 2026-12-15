@@ -398,6 +398,14 @@ function refresh() {
     count.textContent=s.pending?"미출시 트랙":"노트 "+arrangedNotes(s,d,spin).length+"개"+(s.localRanking||d==="hard"||d==="expert"?" · 기기 기록":"");
     $(d).disabled = Boolean(s.pending);
     $(d).replaceChildren(levelNames[d],count);
+    if (d === "easy" && !s.pending && s.charts.easy) {
+      const easyBest = best(s, "easy");
+      const line = document.createElement("small");
+      line.className = "beat-easy-best";
+      line.textContent = easyBest > 0 ? "최고 " + easyBest.toLocaleString("ko-KR") + "점" : "최고 —";
+      line.title = easyBest > 0 ? "이 기기의 쉬움 최고 점수" : "쉬움 개인 기록 없음";
+      $(d).append(line);
+    }
     $(d).setAttribute("aria-pressed", d === mode);
   }
   const high = s.pending ? 0 : best(s, mode);
