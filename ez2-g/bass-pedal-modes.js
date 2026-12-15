@@ -1,4 +1,4 @@
-const pedalTimes = Object.assign({}, pedalAccentTimes, ...duoEditions.map(s => ({[s.id]:s.pedalAccents})));
+const pedalTimes = Object.assign({}, pedalAccentTimes, ...[...duoEditions,...gNewTracks].map(s => ({[s.id]:s.pedalAccents})));
 const bassPedalSongs = new Map(songs.filter(s => !s.pending && pedalTimes[s.id]).map(base => {
   const source = base.id === "this-is-the-way" ? pedalSong : base;
   const charts = Object.fromEntries(Object.entries(pedalTimes[base.id]).map(([mode,times]) => [
