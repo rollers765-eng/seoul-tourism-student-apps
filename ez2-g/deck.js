@@ -5,7 +5,7 @@
   const screenMode=()=>document.fullscreenElement||document.webkitFullscreenElement;
   const dir=screen.orientation;
   const choices=[...panel.querySelectorAll("[data-dir]")];
-  let pending=0;
+  let pending=0, lastFullscreen=!!screenMode();
   function sync(){
     const full=!!screenMode();
     for(const b of [$("fullHome"),$("fullMenu")])b.textContent=full?"전체화면 종료":"전체화면";
@@ -57,7 +57,10 @@
     }
   }
   for(const ev of ["fullscreenchange","webkitfullscreenchange"])document.addEventListener(ev,()=>{
-    clear();const full=sync();
+    const full=sync();
+    if(full===lastFullscreen)return;
+    lastFullscreen=full;
+    clear();
     if(!full){pending++;root.dataset.direction="auto";sync()}
     status.textContent=full?"전체화면입니다.":"전체화면이 종료됐어요. 자동 방향으로 돌아갑니다.";
   });
