@@ -25,12 +25,19 @@ const G12MobileChart = (() => {
   }
   const endOf=n=>n.time+(n.duration?n.duration+TAIL:TAP);
   const intersects=(s,e,a,b)=>s<b-EPS&&a<e-EPS;
-  function arrange(song,raw,spin,diff="normal"){
+  function arrange(song,raw,spin,diff="normal",layered=true){
     const id=song.baseId||song.id;
     const isHard=diff==="hard"||diff==="expert";
     const maxContacts=isHard?2:1;
     const spinPad=isHard?.140:.220;
-    const accepted=[], occupied=spin?[{lane:0,time:spin.start-spinPad,until:spin.end+spinPad}]:[];
+    // The title track builds on the playable layer below, including its holds,
+    // pedal accents and chorus fingering. Reserve those contacts before extras.
+    const parent=layered&&id==="growing-idol"?(diff==="normal"?"easy":diff==="hard"?"normal":null):null;
+    const accepted=parent&&song.charts?.[parent]?arrange(song,song.charts[parent],spin,parent):[];
+    // Keep the old playable note count so ranked Normal scores stay comparable.
+    const limit=parent?arrange(song,raw,spin,diff,false).length:Infinity;
+    const occupied=spin?[{lane:0,time:spin.start-spinPad,until:spin.end+spinPad}]:[];
+    for(const n of accepted)occupied.push({lane:n.lane,time:n.time,until:endOf(n)});
     const weight=n=>n.duration?3:n.lane===6?2:1;
     const selected=[...raw].sort((a,b)=>weight(b)-weight(a)||a.time-b.time||a.lane-b.lane);
     function room(time,until,lane){
@@ -49,6 +56,7 @@ const G12MobileChart = (() => {
     const grid=song.beatMarkers||[], sections=(song.lyrics||[]).filter(l=>l.section);
     let gi=0, si=-1;
     for(const n of selected){
+      if(accepted.length>=limit)break;
       const until=endOf(n),t=n.time;
       if(spin&&(!isHard||n.lane===0)&&intersects(t,until,spin.start-spinPad,spin.end+spinPad))continue;
       let lane=n.lane;
