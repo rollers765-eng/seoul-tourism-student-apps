@@ -117,7 +117,21 @@ function clearControls() {
   for (const p of pads) p.classList.remove("beat-lit","beat-sustain");
   holdLights=0;
 }
+let holdVoice=null;
+function speakCleanHold(){
+  const voice=globalThis.speechSynthesis;
+  if(!toggles.sfx||holdVoice||!voice||typeof SpeechSynthesisUtterance!=="function")return false;
+  try{
+    const cue=new SpeechSynthesisUtterance("멋진데?");
+    cue.lang="ko-KR";cue.rate=1.12;cue.pitch=1.09;cue.volume=.75;
+    const korean=voice.getVoices().find(v=>/^ko(?:-|_|$)/i.test(v.lang));
+    if(korean)cue.voice=korean;
+    cue.onend=cue.onerror=()=>{if(holdVoice===cue)holdVoice=null;};
+    holdVoice=cue;voice.speak(cue);return true;
+  }catch{holdVoice=null;return false;}
+}
 function silence() {
+  if(holdVoice){holdVoice=null;globalThis.speechSynthesis?.cancel();}
   active = false;
   cancelAnimationFrame(raf);
   clearInterval(calTimer);
@@ -692,16 +706,16 @@ function resetComboEffects() {
   $("cheer").getAnimations().forEach(a => a.cancel());
   milestoneUntil = -Infinity;
 }
-function feedback(grade, n) {
+function feedback(grade, n, cleanTail) {
   lastGrade = clock();
   const j = $("judge");
   j.dataset.grade = grade;
-  $("judge-hold").textContent = n.duration && grade !== "MISS" ? "롱노트 성공!" : "";
+  $("judge-hold").textContent = cleanTail ? "멋진데?" : n.duration && grade !== "MISS" ? "롱노트 성공!" : "";
   $("judge-word").textContent = grade === "PERFECT" ? "PERFECT!" : gradeLabels[grade];
   const combo = run.stats().combo;
   const look = comboLook(combo);
   const cue = djCues.next(grade,combo);
-  const voiced = cue ? announceDJ(cue,grade==="MISS") : false;
+  const voiced = (cleanTail && speakCleanHold()) || (cue ? announceDJ(cue,grade==="MISS") : false);
   const streak = $("judge-combo");
   streak.textContent = combo > 1 ? combo + " COMBO" : "";
   streak.getAnimations().forEach(a => a.cancel());
@@ -782,7 +796,7 @@ async function start(s, resuming = false) {
     wheelZone=G12MobileChart.zone(s);
     const diff=difficulty();
     const chart=arrangedNotes(s,diff,wheelZone);
-    run=Beat.create(chart,feedback,s.fourLevels ? 30/s.bpm : Infinity);
+    run=Beat.create(chart,feedback,30/s.bpm);
     run.wheelZone=wheelZone;
     rankingRunId = crypto.randomUUID?.() || null;
     frozen = 0;

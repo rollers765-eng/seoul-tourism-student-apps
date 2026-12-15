@@ -222,9 +222,13 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
     const color = i === 0 ? "#ffb95d" : i === 6 ? "#ff9eab" : i % 2 ? "#ffb3ce" : "#54c5ff";
     const sustaining=(holds&(1<<i))!==0;
     if(sustaining) {
-      g.globalAlpha=.19+.13*rimDrum;
-      strip(edge(i)+3,edge(i+1)-3,0,.24,color);
-      g.globalAlpha=1;
+      const left=edge(i)+4,right=edge(i+1)-4,mid=(left+right)*.5;
+      const glow=grad(row(.54),h,color+"00",color+"bb");
+      const core=grad(row(.46),h,"#fff9e900","#fff9eadc");
+      strip(left,right,0,.54,glow);
+      strip(mid-(right-left)*.18,mid+(right-left)*.18,0,.46,core);
+      strip(left,left+2,0,.40,core);
+      strip(right-2,right,0,.40,core);
     }
     g.globalAlpha=sustaining?1:.55+rimDrum*.24;
     g.strokeStyle=sustaining?"#fff9ce":color;
@@ -309,6 +313,7 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
     if (n.state === "done") continue;
     const l = n.lane,
       held = n.state === "held",
+      glowing = held && (holds & (1 << l)) !== 0,
       z = Math.max(0, (n.time - t) / travel),
       k = scale(z);
     const a = edge(l) + 4,
@@ -343,12 +348,12 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
         grad(
           row(tail),
           y,
-          held ? "#64ffde" : "#be5d29",
-          held ? "#fff" : "#ffcf48",
+          glowing ? "#64ffde" : "#be5d29",
+          glowing ? "#fff" : "#ffcf48",
         ),
       );
-      strip(a + 8, b - 8, z, tail, held ? "#ffffffe0" : "#fff6");
-      strip(a + 10, b - 10, z, tail, held ? "#33dad466" : "#ffa43499");
+      strip(a + 8, b - 8, z, tail, glowing ? "#ffffffe0" : "#fff6");
+      strip(a + 10, b - 10, z, tail, glowing ? "#33dad466" : "#ffa43499");
       g.fillStyle = "#fffad6";
       g.fillRect(
         px(a, tail),
@@ -381,7 +386,7 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
       g.fillStyle=l%2 ? "#e12768" : "#1545ce";
       g.fillRect(x+(r-x)*.19,y-height*.81,(r-x)*.62,height*.24);
     }
-    if(held){
+    if(glowing){
       g.fillStyle=grad(h-36,h,"#ffffff00","#ffefae85");
       g.fillRect(a,h-36,b-a,36);
     }
@@ -391,7 +396,7 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
       g.textBaseline = "middle";
       g.fillStyle = "#452145";
       g.fillText(
-        l === 6 ? "P" : l ? (held ? "유지" : "꾹") : "↔",
+        l === 6 ? "P" : l ? "누르셔" : "↔",
         (x + r) / 2,
         y - height*.54,
         r - x - 2,
