@@ -61,6 +61,50 @@ const comboLooks = [
 function comboLook(combo) {
   return comboLooks[combo >= 100 ? 4 : combo >= 50 ? 3 : combo >= 25 ? 2 : combo >= 10 ? 1 : 0];
 }
+const mirrorPalette=["#ff77b8","#ffd078","#a1ff95","#63dfff","#b8a0ff"];
+function mirrorShow(g,w,h,entry,phase,age,strength,kick,reduced) {
+  if(strength<=0)return;
+  const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+  const drop=reduced?1:ease(age/1.45), dim=strength*drop;
+  if(dim<.01)return;
+  const x=w*.5,y=entry*(-.20+.69*drop),r=Math.min(29,w*.048,entry*.205);
+  const pulse=reduced?.36:Math.exp(-6*(phase-Math.floor(phase)))*(.7+.3*kick);
+  const angle=reduced?0:phase*Math.PI/8;
+  g.save();
+  // Two low side emitters throw five colors into the hanging sphere.
+  function ray(ax,ay,bx,by,spread,color,power){
+    const angle=Math.atan2(by-ay,bx-ax),pX=Math.sin(angle)*spread,pY=-Math.cos(angle)*spread;
+    const ink=g.createLinearGradient(ax,ay,bx,by);ink.addColorStop(0,color+"dc");ink.addColorStop(1,color+"18");
+    g.fillStyle=ink;g.globalAlpha=power*dim;
+    g.beginPath();g.moveTo(ax,ay);g.lineTo(bx+pX,by+pY);g.lineTo(bx-pX,by-pY);g.closePath();g.fill();
+    g.globalAlpha=power*.55*dim;g.strokeStyle=color;g.lineWidth=1;g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke();
+  }
+  for(let i=0;i<5;i++){
+    const color=mirrorPalette[i],side=i%2?-1:1;
+    ray(w*(.5+side*(.39+i*.015)),h*.80,x+side*r*.16,y+r*.20,r*.12,color,.10+.08*pulse);
+    const f=i/5*Math.PI*2+angle;
+    for(const s of [-1,1]){
+      const bx=x+s*w*(.43+.058*Math.sin(f)),by=entry*(.78+.68*Math.cos(f+s*.7));
+      ray(x,y,bx,by,3+r*(.27+.21*pulse),color,.19+.19*pulse);
+    }
+  }
+  g.globalAlpha=dim;
+  g.lineWidth=1;g.strokeStyle="#c4d6ee";g.beginPath();g.moveTo(x,0);g.lineTo(x,y-r);g.stroke();
+  const core=g.createRadialGradient(x-r*.36,y-r*.43,0,x,y,r*1.05);
+  core.addColorStop(0,"#ffffff");core.addColorStop(.46,"#9db4d3");core.addColorStop(1,"#252646");
+  g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=core;g.fill();g.clip();
+  // Visible hemisphere of square mirror tiles; rotate from music phase, not render frames.
+  for(let v=-3;v<=3;v++)for(let u=0;u<12;u++){
+    const lat=v*.23,lon=u*Math.PI/6+angle;
+    const depth=Math.cos(lon);
+    if(depth<=0)continue;
+    const px=x+r*Math.sin(lon)*Math.cos(lat),py=y+r*Math.sin(lat);
+    const w0=Math.max(1,r*.31*depth*Math.cos(lat)),h0=r*.20*Math.cos(lat);
+    g.globalAlpha=dim*(.40+.55*depth);g.fillStyle=(u+v+12)%4===0?mirrorPalette[(u+v+15)%5]:"#e6f2ff";
+    g.fillRect(px-w0*.5,py-h0*.5,w0,h0);
+  }
+  g.restore();
+}
 function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t, bass=0, holds=0, holdPulses=[], wheelPulse=0) {
   if (!h || !w) return;
   const travel = 3.3 / speed,
@@ -174,6 +218,13 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
   const {heat,gold}=show;
   g.fillStyle="#100f2c";
   g.fillRect(px(0,1),0,w*horizon,entry+1);
+  const phaseWhole=musicBeat.beat??musicBeat.phase;
+  const mirrorStrength=scene.chorus?1:heat;
+  if(paint.mirrorRun!==run||!mirrorStrength){paint.mirrorRun=run;paint.mirrorStart=null;}
+  if(mirrorStrength && musicTime>=0){
+    paint.mirrorStart??=phaseWhole;
+    mirrorShow(g,w,h,entry,phaseWhole,phaseWhole-paint.mirrorStart,mirrorStrength,rimDrum,reduced);
+  }
   // Reflectors down both sides of the stage.
   for (let i = 0; i <= lanes; i++) {
     const x = edge(i);

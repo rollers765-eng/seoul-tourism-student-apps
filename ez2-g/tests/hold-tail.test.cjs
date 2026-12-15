@@ -38,3 +38,16 @@ test("spin scratch links louder sound and flash without making mute suppress vis
   assert.equal(c.wheelSparkAt,12.12);assert.equal(c.calls[0][1],.78);
   c.scratchWheel(false,true,12.14,true);assert.equal(c.calls.length,1);
 });
+test("mirror show changes with beat phase but is still under reduced motion",()=>{
+ const a=require("node:fs").readFileSync(require("node:path").join(__dirname,"../projection.js"),"utf8");
+ const mirror=new Function(a.slice(a.indexOf("const mirrorPalette"),a.indexOf("function paint("))+"\nreturn mirrorShow;")();
+ const assert=require("node:assert/strict");
+ function draw(beat,reduced,strength=1){
+   const calls=[];
+   const g=new Proxy({},{get(_,key){return (...args)=>{calls.push([key,...args]);return {addColorStop(){}}}}});
+   mirror(g,390,640,155,beat,2,strength,.6,reduced);return calls;
+ }
+ assert.equal(draw(4,false,0).length,0);
+ assert.notDeepEqual(draw(4,false),draw(4.5,false));
+ assert.deepEqual(draw(4,true),draw(4.5,true));
+});
