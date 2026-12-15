@@ -209,9 +209,9 @@ as $$
       'at', class21.ts_min(p.record_at)
     )
   ) else '{}'::jsonb end
-  from class21.projects p
-  left join class21.roster r on r.no = p.no
-  where p.no = p_no
+  from class21.roster r
+  left join class21.projects p on p.no = r.no
+  where r.no = p_no
 $$;
 
 -- ── 학생: 로그인 / 조회 / 저장 ─────────────────────────────────────
