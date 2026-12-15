@@ -1083,8 +1083,9 @@ function frame() {
     0,
     Math.min(1, (lastGrade + 0.42 - t) * 7),
   );
-  const wheelPulse=Math.max(0,1-(t-wheelSparkAt)/.25);
-  const glow=String(Math.round(Math.min(1,wheelPulse)*100)/100), disc=$("vinyl");
+  const contact=G12Festival.wheelContact(wheelZone,t,pressed);
+  const wheelPulse=contact&&!motionReduced.matches?Math.max(0,1-(t-wheelSparkAt)/.25):0;
+  const glow=contact?"1":"0", disc=$("vinyl");
   if((disc.style.getPropertyValue("--scratch-glow")||"0")!==glow)disc.style.setProperty("--scratch-glow",glow);
   paint(t, run, song, w, h, g, pressed, +$("speed").value, hitFlashes, motionReduced.matches, Math.max(frozen,r), readMusicKick(), sustained, holdPulses, Math.min(1,wheelPulse));
   raf = requestAnimationFrame(frame);
