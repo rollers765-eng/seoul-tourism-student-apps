@@ -573,10 +573,37 @@ footer{max-width:980px}
 
   /* ============================================================
    * 1. 연결 설정
-   * Google Apps Script 웹 앱 주소입니다. (실행 계정: 나 / 액세스: 모든 사용자)
-   * 주소가 바뀌면 이 한 줄만 고치면 됩니다.
+   * 저장소: Supabase 프로젝트 seoul-tourism (tstjreubarmklckjhelv).
+   * 화면은 그대로 두고, Apps Script(/exec) 대신 Supabase RPC 를 부릅니다.
    * ============================================================ */
-  var GAS_URL = 'https://script.google.com/macros/s/AKfycbxZBigQ9esHuLuyevJT6nDvZOGpLIJe7aNaTrOkxuSQXs12KGCUsOlIi5vCLdL7NMyp/exec';
+  var SUPABASE_URL = 'https://tstjreubarmklckjhelv.supabase.co';
+  var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdGpyZXViYXJta2xja2poZWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxMzk5NjMsImV4cCI6MjEwOTcxNTk2M30.tm-tMip7NkXPCJ7JZ9D95CkOjTGgtT75UaR9zZ53pKw';
+
+  /** 화면이 쓰는 요청 이름 → Supabase RPC 이름과 인자 */
+  var ROUTES = {
+    login: {
+      fn: 'class21_login',
+      body: function (p) { return { p_no: p.studentNo, p_name: p.studentName, p_pin: p.pin }; }
+    },
+    project: {
+      fn: 'class21_project',
+      body: function (p) { return { p_no: p.studentNo, p_pin: p.pin }; }
+    },
+    save: {
+      fn: 'class21_save',
+      body: function (p) {
+        return {
+          p_no: p.studentNo,
+          p_pin: p.pin,
+          p_track: p.track,
+          p_submit: !!p.submit,
+          p_switch: !!p.switchTrack,
+          p_fields: p.fields || {}
+        };
+      }
+    },
+    ping: { fn: 'class21_ping', body: function () { return {}; } }
+  };
 
   var DRAFT_KEY = 'class21.draft.';
   var SESSION_KEY = 'class21.session';
@@ -622,7 +649,7 @@ footer{max-width:980px}
   }
 
   /* ============================================================
-   * 2. 서버 통신 (Apps Script /exec)
+   * 2. 서버 통신 (Supabase RPC)
    * ============================================================ */
   function api(payload, timeoutMs) {
     return apiOnce(payload, timeoutMs).catch(function (err) {
@@ -638,25 +665,38 @@ footer{max-width:980px}
   }
 
   function apiOnce(payload, timeoutMs) {
-    if (!GAS_URL || GAS_URL.indexOf('script.google.com') < 0) {
+    var route = ROUTES[payload && payload.action];
+    if (!SUPABASE_URL || !SUPABASE_KEY) {
       return Promise.reject(new Error('연결 주소가 설정되지 않았습니다.'));
     }
+    if (!route) {
+      return Promise.reject(new Error('알 수 없는 요청입니다.'));
+    }
     var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs || 30000) : null;
-    return fetch(GAS_URL, {
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs || 20000) : null;
+    return fetch(SUPABASE_URL + '/rest/v1/rpc/' + route.fn, {
       method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload),
-      redirect: 'follow',
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Authorization': 'Bearer ' + SUPABASE_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(route.body(payload)),
       cache: 'no-store',
       signal: ctrl ? ctrl.signal : undefined
     }).then(function (res) {
       if (timer) clearTimeout(timer);
-      if (!res.ok) throw new Error('서버 응답 ' + res.status);
-      return res.text();
-    }).then(function (text) {
-      try { return JSON.parse(text); }
-      catch (e) { throw new Error('서버 응답을 읽지 못했습니다.'); }
+      return res.text().then(function (text) {
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+        if (!res.ok) {
+          if (res.status === 404) throw new Error('저장 서버가 아직 준비되지 않았습니다. 선생님께 알려 주세요.');
+          throw new Error((data && (data.message || data.hint)) || ('서버 응답 ' + res.status));
+        }
+        if (data === null) throw new Error('서버 응답을 읽지 못했습니다.');
+        // RPC 가 jsonb 한 건을 돌려주면 그 객체가, 배열로 오면 첫 항목이 답입니다.
+        return Array.isArray(data) ? data[0] : data;
+      });
     }).catch(function (err) {
       if (timer) clearTimeout(timer);
       throw err;
@@ -1210,7 +1250,7 @@ footer{max-width:980px}
       submit: !!submit,
       switchTrack: !!switching,
       fields: fields
-    }, 25000).then(function (res) {
+    }, 20000).then(function (res) {
       if (!res || !res.ok) {
         setSaveState('저장하지 못했습니다', 'error');
         throw new Error((res && res.message) || '저장하지 못했습니다.');
@@ -1349,7 +1389,7 @@ footer{max-width:980px}
 
   function fetchProject(silent) {
     if (!state.student || !state.pin) return Promise.resolve();
-    return api({ action: 'project', studentNo: state.student.no, pin: state.pin }, 15000).then(function (res) {
+    return api({ action: 'project', studentNo: state.student.no, pin: state.pin }, 10000).then(function (res) {
       if (!res || !res.ok) return;
       state.project = res.project;
       if (!state.track) state.track = (res.project && res.project.track) || '';
@@ -1381,10 +1421,10 @@ footer{max-width:980px}
   /* ============================================================
    * 10. 시작
    * ============================================================ */
-  if (!GAS_URL) {
+  if (!SUPABASE_URL || !SUPABASE_KEY) {
     showConnError('저장 서버 주소가 설정되지 않아 기록을 저장할 수 없습니다. 선생님께 알려 주세요.');
   }
-  api({ action: 'ping' }, 12000).then(function (res) {
+  api({ action: 'ping' }, 8000).then(function (res) {
     if (!res || !res.ok) throw new Error('연결 확인 실패');
     showConnError('');
   }).catch(function (err) {
