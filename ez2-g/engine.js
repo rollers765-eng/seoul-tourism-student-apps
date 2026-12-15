@@ -176,7 +176,7 @@ const Beat = (() => {
       peak = 0, rankCombo = 0, rankPeak = 0,
       points = 0,
       first = 0;
-    function finish(n, grade) {
+    function finish(n, grade, cleanTail = false) {
       n.state = "done";
       counts[grade]++;
       gauge = Math.max(0, Math.min(100, gauge + (grade === "MISS" ? -6 : 3)));
@@ -185,7 +185,7 @@ const Beat = (() => {
       peak = Math.max(peak, combo);
       rankCombo = grade === "MISS" ? 0 : rankCombo + 1;
       rankPeak = Math.max(rankPeak, rankCombo);
-      feedback(grade, n);
+      feedback(grade, n, cleanTail);
     }
     function tick(t) {
       const events = [];
@@ -196,7 +196,7 @@ const Beat = (() => {
         if (n.state === "held") {
           if (down.has(n.lane)) {
             award(n,t,events);
-            if (t >= n.time+n.duration) events.push({at:n.time+n.duration,n,grade:n.grade});
+            if (t >= n.time+n.duration) events.push({at:n.time+n.duration,n,grade:n.grade,cleanTail:!n.interrupted});
           } else if(t>n.grace)events.push({at:n.grace,n,grade:"MISS"});
           else if(t>=n.time+n.duration)events.push({at:n.time+n.duration,n,grade:n.grade});
         }
@@ -204,7 +204,7 @@ const Beat = (() => {
       // A delayed frame can span another lane's miss between two hold ticks.
       if (events.length > 1) events.sort((a,b)=>a.at-b.at);
       for (const event of events) {
-        if (event.n) finish(event.n,event.grade);
+        if (event.n) finish(event.n,event.grade,event.cleanTail);
         else peak = Math.max(peak, ++combo);
       }
       while (notes[first]?.state === "done") first++;
@@ -248,13 +248,13 @@ const Beat = (() => {
       const n = notes.find((n) => n.lane === lane && n.state === "held");
       if(!n)return;
       if(t>=n.time+n.duration-.09)finish(n,n.grade);
-      else {n.grace=t+.17;n.pausedAt=t;}
+      else {n.grace=t+.17;n.pausedAt=t;n.interrupted=true;}
 
     }
     function pause(t) {
       tick(t);
       down.clear();
-      for (const n of notes) if (n.state === "held") {n.grace=t+.35; n.pausedAt ??= t;}
+      for (const n of notes) if (n.state === "held") {n.grace=t+.35; n.pausedAt ??= t; n.interrupted=true;}
     }
     function awardSpin(t){
       tick(t);bonus+=100;spinBonus+=100;peak=Math.max(peak,++combo);gauge=Math.min(100,gauge+1);

@@ -3729,7 +3729,7 @@ function renderHighway(pos){
     game.laneFlash[lane]=Math.max(0,game.laneFlash[lane]-0.085);
     const sustained=holdLit(lane,holdPos);
     setSustainLight(lane,sustained);
-    const f=Math.max(game.laneFlash[lane],sustained?.65:0);
+    const f=Math.max(game.laneFlash[lane],sustained?.95:0);
     const u0=laneUnitLeft(lane),u1=u0+laneUnitW(lane);
     ctx2d.beginPath();
     ctx2d.moveTo(colX(geo,u0,0),vpY);ctx2d.lineTo(colX(geo,u1,0),vpY);
@@ -3756,6 +3756,16 @@ function renderHighway(pos){
       ctx2d.moveTo(bcx0-bw0,vpY);ctx2d.lineTo(bcx0+bw0,vpY);
       ctx2d.lineTo(bcx1+bw1,judgeY);ctx2d.lineTo(bcx1-bw1,judgeY);
       ctx2d.closePath();ctx2d.fillStyle=beam;ctx2d.fill();
+      if(sustained){
+        const top=projY(geo,.51),mid=laneCenterX(geo,lane,.51);
+        const core=ctx2d.createLinearGradient(0,top,0,judgeY);
+        core.addColorStop(0,'#fff2d100');
+        core.addColorStop(1,'#fff2d1dc');
+        ctx2d.beginPath();
+        ctx2d.moveTo(mid-bw0*.38,top);ctx2d.lineTo(mid+bw0*.38,top);
+        ctx2d.lineTo(bcx1+bw1*.39,judgeY);ctx2d.lineTo(bcx1-bw1*.39,judgeY);
+        ctx2d.closePath();ctx2d.fillStyle=core;ctx2d.fill();
+      }
     }
   }
   // 박자선
