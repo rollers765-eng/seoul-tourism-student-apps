@@ -117,13 +117,19 @@
       if (request!==listToken) return;
       by("rankStatus").textContent = personal ? "내 순위 · "+(scope?"이 곡 ":"종합 ")+rankLabel(personal) : personal===undefined ? "내 순위는 잠시 불러오지 못했어요." : rows.length ? "아직 이 범위의 내 기록이 없어요." : "아직 등록된 기록이 없어요.";
       const list = document.createElement("ol");
+      if (!scope) list.className = "rank-total";
       for (const [i,row] of rows.entries()) {
-        const li=document.createElement("li"), name=document.createElement("strong"), info=document.createElement("small");
+        const li=document.createElement("li"), name=document.createElement("strong");
         const rank=document.createElement("b"), score=document.createElement("span");
         rank.textContent=i+1; name.textContent=row.nickname+(Number(personal)===i+1?" (나)":"");
         score.textContent=Number(row.score).toLocaleString()+"점";
-        info.textContent = row.songs+"곡 · "+row.played+"회";
-        li.append(rank,name,score,info); list.append(li);
+        li.append(rank,name,score);
+        if (scope) {
+          const info=document.createElement("small");
+          info.textContent = row.songs+"곡 · "+row.played+"회";
+          li.append(info);
+        }
+        list.append(li);
       }
       by("rankList").replaceChildren(list);
     } catch {
