@@ -1,13 +1,13 @@
 const fs=require("node:fs"),test=require("node:test"),assert=require("node:assert/strict"),vm=require("node:vm");
-const labels={bell:"G 버전","bell-muse":"Muse 버전","stand-muse":"Muse 버전","stand-g":"G 버전"};
-const assets={bell:"bell-g","bell-muse":"bell-muse","stand-muse":"stand-muse","stand-g":"stand-g"};
+const labels={bell:"G 버전","stand-g":"G 버전"};
+const assets={bell:"bell-g","stand-g":"stand-g"};
 function boot(){
  const order=Array.from(fs.readFileSync(__dirname+"/../index.html","utf8").matchAll(/<script src="([^?"]+)(?:\?[^"]*)?"><\/script>/g),m=>m[1]);
  const c=vm.createContext({});
- for (const js of order.filter(x=>["engine","song4","growing-editions","songs","duo-editions","pedal","pedal-accents","bass-pedal-modes","extra-levels","mobile-chart"].some(y=>x===y+".js"))) vm.runInContext(fs.readFileSync(__dirname+"/../"+js,"utf8"),c);
+ for (const js of order.filter(x=>["engine","song4","growing-editions","songs","duo-editions","new-tracks","pedal","pedal-accents","bass-pedal-modes","extra-levels","mobile-chart"].some(y=>x===y+".js"))) vm.runInContext(fs.readFileSync(__dirname+"/../"+js,"utf8"),c);
  return c;
 }
-test("four explicitly identified vocal editions replace only the locked bell and appear on the G carousel",()=>{
+test("G recordings appear on the carousel without retired Muse versions",()=>{
  const c=boot(), collection=vm.runInContext("songs",c);
  assert.deepEqual(Array.from(collection.slice(0,6),s=>s.id),["growing-idol","this-is-the-way","bell","first-smile","no-dam-no-smoke","growing-band"]);
  for(const [id,label] of Object.entries(labels)){

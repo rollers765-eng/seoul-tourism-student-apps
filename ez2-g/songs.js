@@ -844,7 +844,6 @@ const songs = [{"version":2,"id":"gate","title":"우린 자라는 중","genre":"
 {"t":59.7939,"lane":1},
 {"t":60.12,"lane":2,"hold":1.4}]}}].filter(s => s.id === "gate" || s.id === "bell").map(Beat.unpack);
 songs.push(
-  {"id": "first-smile", "title": "합격 주파수: 하나 둘 셋 미소_남자 아이돌 버전", "genre": "팝 록", "theme": "면접 응원", "cover": "covers/smile-idol.webp", "pending": true, "lyricDraft": [{"text": "하나, 숨을 고르고", "section": "인트로"}, {"text": "둘, 어깨를 펴고"}, {"text": "셋, 미소!"}, {"text": "복도 끝 내 이름이 들려", "section": "1절"}, {"text": "연습한 첫 문장이 엉켜"}, {"text": "손에 쥔 종이 끝이 구겨져"}, {"text": "괜히 한 번 더 펴 보다가"}, {"text": "친구가 보낸 문자 한 줄"}, {"text": "“떨려도 네 얘길 하면 돼”"}, {"text": "입이 마르면 숨 한 번", "section": "프리코러스"}, {"text": "첫인사는 천천히"}, {"text": "하나 둘 셋 미소", "section": "후렴"}, {"text": "떨려도 내 목소리로"}, {"text": "하나 둘 셋 미소"}, {"text": "합격하자, 네 편이야!"}, {"text": "질문이 끝나면 한 박자", "section": "2절"}, {"text": "외운 말 대신 내 얘기"}, {"text": "잘한 일 하나 떠올려"}, {"text": "그날의 나부터 말해 봐"}, {"text": "하나 둘 셋 미소", "section": "마지막 후렴"}, {"text": "떨려도 내 목소리로"}, {"text": "하나 둘 셋 미소"}, {"text": "합격하자, 네 편이야!"}, {"text": "문이 열리면, 하나 둘 셋", "section": "아웃트로"}, {"text": "안녕하세요!"}], "charts": {"easy": [], "normal": []}},
   Beat.unpack(songFourB)
 );
 songs[0] = Beat.unpack(growingEditions[0]);
@@ -857,5 +856,5 @@ songs.push(...duoEditions.filter(s=>s.id==='stand-g').map(Beat.unpack));
 
 const gAlbumOrder=["growing-idol","this-is-the-way","bell","first-smile","no-dam-no-smoke","growing-band","stand-g"];
 songs.find(s=>s.id==="growing-idol").title="우리는 자라는 중_아이돌버전";
-songs.push({id:"no-dam-no-smoke",title:"NO DAM, NO SMOKE",genre:"HIP-HOP",theme:"흡연 예방",cover:"covers/no-dam-no-smoke.webp",pending:true});
+songs.push(...gNewTracks.map(Beat.unpack));
 songs.sort((a,b)=>gAlbumOrder.indexOf(a.id)-gAlbumOrder.indexOf(b.id));

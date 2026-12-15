@@ -26,6 +26,8 @@ const G12MobileChart = (() => {
   const endOf=n=>n.time+(n.duration?n.duration+TAIL:TAP);
   const intersects=(s,e,a,b)=>s<b-EPS&&a<e-EPS;
   function arrange(song,raw,spin,diff="normal",layered=true){
+    // These authored charts already reserve two-touch intervals in every layer.
+    if(song.mobileMaster)return raw;
     const id=song.baseId||song.id;
     const isHard=diff==="hard"||diff==="expert";
     const maxContacts=isHard?2:1;

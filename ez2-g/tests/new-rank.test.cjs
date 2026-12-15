@@ -1,9 +1,9 @@
 const fs=require('node:fs'),vm=require('node:vm'),test=require('node:test'),assert=require('node:assert/strict');
 const path=require('node:path');
 const {packRun,published}=require('../shared-rank.js');
-const ids=['bell','stand-g'];
+const ids=['bell','stand-g','first-smile','no-dam-no-smoke'];
 const retired=['bell-muse','stand-muse'];
-const files=['engine.js','song4.js','growing-editions.js','duo-editions.js','songs.js','pedal.js','pedal-accents.js','bass-pedal-modes.js','extra-levels.js','mobile-chart.js'];
+const files=['engine.js','song4.js','growing-editions.js','duo-editions.js','new-tracks.js','songs.js','pedal.js','pedal-accents.js','bass-pedal-modes.js','extra-levels.js','mobile-chart.js'];
 const ctx=vm.createContext({});
 for(const f of files)vm.runInContext(fs.readFileSync(path.join(__dirname,'..',f),'utf8'),ctx,{filename:f});
 const meta=vm.runInContext(`songs.filter(s=>s.releaseAudio).flatMap(s=>[s,bassPedalSongs.get(s.id)].flatMap(t=>['easy','normal'].map(d=>{
@@ -11,8 +11,8 @@ const meta=vm.runInContext(`songs.filter(s=>s.releaseAudio).flatMap(s=>[s,bassPe
  return {s:t,d,count:chart.length,max:10*chart.reduce((v,n)=>v+Math.floor((n.duration||0)/.25+1e-7),0)};
 })))`,ctx);
 if(process.env.METADATA){console.log(JSON.stringify(meta.map(({s,d,count,max})=>[s.id,s.baseId||s.id,d,count,max])))}else{
- test('two G editions join shared scores, basic and pedal, without opening pending songs',()=>{
-   assert.equal(meta.length,8);
+ test('all four active recent tracks join shared scores, basic and pedal',()=>{
+   assert.equal(meta.length,16);
    for(const id of retired)assert(!published.has(id),id);
    for(const id of ids)assert(published.has(id),id);
    for(const {s,d,count,max} of meta){

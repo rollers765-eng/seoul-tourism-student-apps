@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 const {readFileSync}=require("node:fs");
 const read=n=>readFileSync(require("node:path").join(__dirname,"..",n),"utf8");
 const {charts,base,pedal,levels}=new Function(
-  ["engine.js","song4.js","growing-editions.js","duo-editions.js","songs.js","pedal.js",
+  ["engine.js","song4.js","growing-editions.js","duo-editions.js","new-tracks.js","songs.js","pedal.js",
    "pedal-accents.js","bass-pedal-modes.js","extra-levels.js","mobile-chart.js"].map(read).join("\n")+
    '\nreturn {charts:G12MobileChart,base:songs.find(s=>s.id==="growing-idol"),pedal:bassPedalSongs.get("growing-idol"),levels:extraLevels};'
 )();
