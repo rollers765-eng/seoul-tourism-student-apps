@@ -169,7 +169,8 @@ const Beat = (() => {
       const beats = Math.floor(elapsed / comboInterval + tolerance);
       while (n.comboTicks < beats) {
         n.comboTicks++;
-        events.push({at:n.time+n.gap+n.comboTicks*comboInterval});
+        n.lastComboAt=n.time+n.gap+n.comboTicks*comboInterval;
+        events.push({at:n.lastComboAt});
       }
     }
     let combo = 0,
