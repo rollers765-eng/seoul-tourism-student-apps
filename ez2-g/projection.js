@@ -67,7 +67,8 @@ function mirrorShow(g,w,h,entry,phase,age,strength,kick,reduced) {
   const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
   const drop=reduced?1:ease(age/1.45), dim=strength*drop;
   if(dim<.01)return;
-  const x=w*.5,y=entry*(-.20+.69*drop),r=Math.min(29,w*.048,entry*.205);
+  const r=Math.min(36,w*.060,h*.073), x=w*.5;
+  const y=-r*1.18+(Math.max(r+7,h*.108)+r*1.18)*drop;
   const pulse=reduced?.36:Math.exp(-6*(phase-Math.floor(phase)))*(.7+.3*kick);
   const angle=reduced?0:phase*Math.PI/8;
   g.save();
@@ -81,11 +82,11 @@ function mirrorShow(g,w,h,entry,phase,age,strength,kick,reduced) {
   }
   for(let i=0;i<5;i++){
     const color=mirrorPalette[i],side=i%2?-1:1;
-    ray(w*(.5+side*(.39+i*.015)),h*.80,x+side*r*.16,y+r*.20,r*.12,color,.10+.08*pulse);
+    ray(w*(.5+side*(.39+i*.015)),h*.80,x+side*r*.16,y+r*.20,r*.12,color,.14+.14*pulse);
     const f=i/5*Math.PI*2+angle;
     for(const s of [-1,1]){
-      const bx=x+s*w*(.43+.058*Math.sin(f)),by=entry*(.78+.68*Math.cos(f+s*.7));
-      ray(x,y,bx,by,3+r*(.27+.21*pulse),color,.19+.19*pulse);
+      const bx=x+s*w*(.43+.058*Math.sin(f)),by=h*(.235+.205*Math.cos(f+s*.7));
+      ray(x,y,bx,by,3+r*(.27+.21*pulse),color,.30+.24*pulse);
     }
   }
   g.globalAlpha=dim;

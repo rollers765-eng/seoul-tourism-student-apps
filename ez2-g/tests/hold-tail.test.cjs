@@ -51,3 +51,16 @@ test("mirror show changes with beat phase but is still under reduced motion",()=
  assert.notDeepEqual(draw(4,false),draw(4.5,false));
  assert.deepEqual(draw(4,true),draw(4.5,true));
 });
+test("temporary audio fetch failure retries using a reload, not a missing-file warning",async()=>{
+ const a=require("node:fs").readFileSync(require("node:path").join(__dirname,"../app.js"),"utf8");
+ const assert=require("node:assert/strict"),calls=[];
+ const bytes=new ArrayBuffer(4);
+ const c={AbortController,clearTimeout(){},setTimeout(fn,ms){if(ms<500)fn();},fetch:async(url,opts)=>{
+  calls.push(opts.cache); return calls.length===1?{ok:false,status:503}:{ok:true,arrayBuffer:async()=>bytes};
+ }};
+ require("node:vm").runInNewContext(a.slice(a.indexOf("async function fetchTrackBytes"),a.indexOf("const bufferJobs")),c);
+ assert.equal(await c.fetchTrackBytes("songs/test.mp3"),bytes);
+ assert.deepEqual(calls,["default","reload"]);
+ c.fetch=async()=>({ok:false,status:404});
+ await assert.rejects(c.fetchTrackBytes("songs/test.mp3"),/파일 주소/);
+});

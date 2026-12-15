@@ -304,6 +304,21 @@ async function decode(data) {
   const raw = Uint8Array.from(atob(data.split(",")[1]), (x) => x.charCodeAt(0));
   return ctx.decodeAudioData(raw.buffer);
 }
+// A failed first request does not mean the song has been removed.
+async function fetchTrackBytes(file){
+  let notFound=0;
+  for(let i=0;i<2;i++){
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),6500);
+    try{
+      const response=await fetch(file,{cache:i?"reload":"default",signal:controller.signal});
+      if(response.ok)return await response.arrayBuffer();
+      if(response.status===404||response.status===410)notFound++;
+    }catch{}finally{clearTimeout(timer);}
+    if(!i)await new Promise(resolve=>setTimeout(resolve,420));
+  }
+  throw Error(notFound===2?"음원 파일 주소를 찾지 못했어요.":"음원 연결이 잠시 끊겼어요.");
+}
 const bufferJobs=new Map();
 async function buffer(s) {
   if(s===lesson)return buffer(releaseLessonAudio);
@@ -315,9 +330,7 @@ async function buffer(s) {
     let track;
     if(s.audio)track=await decode(s.audio);
     else {
-      const response=await fetch(s.file);
-      if(!response.ok)throw Error("MP3를 찾을 수 없어요.");
-      track=await ctx.decodeAudioData(await response.arrayBuffer());
+      track=await ctx.decodeAudioData(await fetchTrackBytes(s.file));
       if(Math.abs(track.duration-s.seconds)>.7)throw Error("음원 길이를 확인하세요.");
     }
     buffers.set(s,track);
