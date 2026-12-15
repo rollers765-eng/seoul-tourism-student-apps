@@ -181,6 +181,30 @@ body{min-height:100vh;background-repeat:no-repeat}
 #arcade-spotlight :is([data-new="11"],[data-muse-spotlight]) .arcspot-poster{background:#101225}
 #arcade-spotlight :is([data-new="11"],[data-muse-spotlight]) .arcspot-poster img{object-fit:contain;object-position:center;background:#101225}
 #arcade-spotlight :is([data-new="11"],[data-muse-spotlight]) .arcspot-poster::after{background:linear-gradient(180deg,transparent 66%,#090a11ee 99%)}
+
+/* Official rhythm cabinets only. Both still use the existing arcade links. */
+#seogwang-beat .arcade-key-start,#ez2-seogwang-beat-g .arcade-g-start{font-weight:900;padding-inline:12px}
+#ez2-seogwang-beat-g .str-release-poster{aspect-ratio:16/9;min-height:0;align-self:center;background:#0a1328}
+#ez2-seogwang-beat-g .str-release-poster>img{object-fit:contain;object-position:center}
+#seogwang-beat .arcade-key-start{
+  color:#112246;border:1px solid #eaf3ff;border-bottom:5px solid #697ab9;border-radius:10px 10px 7px 7px;
+  min-height:49px;letter-spacing:-.02em;background:linear-gradient(160deg,#fff 5%,#d1dfff 55%,#f6faff);
+  box-shadow:inset 0 2px 1px #fff,inset 2px 0 2px #fff9,0 4px 0 #293a76,0 6px 12px #0b102577
+}
+#seogwang-beat .arcade-key-start::before{
+  content:"";width:15px;height:15px;margin-right:9px;border-radius:4px;background:linear-gradient(145deg,#699dff,#123cbb);
+  border:1px solid #7099ff;box-shadow:inset 0 -2px 0 #0c2c89,0 1px 2px #19336c66
+}
+#seogwang-beat .arcade-key-start:active{transform:translateY(3px);box-shadow:0 1px 0 #293a76}
+#ez2-seogwang-beat-g .arcade-g-start{
+  color:#2a1803;border:1px solid #ffed91;border-radius:11px;min-height:49px;letter-spacing:-.02em;
+  background:linear-gradient(170deg,#fff098 0%,#ffcf3f 54%,#ee9e16 100%);
+  box-shadow:inset 0 2px 1px #fff8c6,0 3px 0 #a65b0a,0 0 16px #ffce5688;
+  transition:box-shadow .2s,transform .15s
+}
+#ez2-seogwang-beat-g .arcade-g-start:hover{box-shadow:inset 0 2px 1px #fff8c6,0 3px 0 #a65b0a,0 0 22px #ffdb66b3}
+#ez2-seogwang-beat-g .arcade-g-start:active{transform:translateY(2px);box-shadow:inset 0 2px 1px #fff8c6,0 1px 0 #a65b0a,0 0 18px #ffdb66a3}
+@media(prefers-reduced-motion:reduce){#ez2-seogwang-beat-g .arcade-g-start{transition:none}}
 </style><link rel="stylesheet" href="./arcade-touch.css?v=1">
 <script defer src="./arcade-touch.js?v=1" data-drag='#popBoard, #canvas, #drop'></script>
 <link rel="stylesheet" href="./popularity.css?v=1">
@@ -330,19 +354,18 @@ body{min-height:100vh;background-repeat:no-repeat}
 <div class="section"><h2>11번 오락기</h2><span class="lcd">CARTRIDGE 11</span></div>
 <article class="pop-card str-release-card arcade-upcoming-card" id="seogwang-beat" data-spotlight-poster="./art/beat-muse-portrait-v1.webp" aria-labelledby="seogwang-beat-title">
   <div class="pop-poster str-release-poster"><img src="./art/beat-muse-v1.webp" width="960" height="540" loading="lazy" decoding="async" alt="서광비트 Muse에디션 — 곤색 체육복 학생들이 노트 하이웨이를 두드리는 리듬게임"><span class="str-release-badge">RHYTHM / 11</span></div>
-  <div class="pop-card-copy"><span class="pop-label">5건반 · 턴테이블 리듬 게임</span><h2 id="seogwang-beat-title">서광비트 Muse에디션</h2><p>내 꿈은 내가 정해! 진로 응원부터 면접 응원, 진학·취업 위로와 학교폭력 예방까지, 서광 오리지널 5곡에 맞춰 흰·파 건반과 턴테이블을 두드리는 리듬게임. 쉬움·보통·어려움 3단계, 롱노트와 스핀 구간, 레이저 무대와 FEVER 모드, 명예의 전당까지!</p><a class="primary str-release-play" href="../beat/">플레이하기</a></div>
+  <div class="pop-card-copy"><span class="pop-label">5건반 · 턴테이블 리듬 게임</span><h2 id="seogwang-beat-title">서광비트 Muse에디션</h2><p>내 꿈은 내가 정해! 진로 응원부터 면접 응원, 진학·취업 위로와 학교폭력 예방까지, 서광 오리지널 5곡에 맞춰 흰·파 건반과 턴테이블을 두드리는 리듬게임. 쉬움·보통·어려움 3단계, 롱노트와 스핀 구간, 레이저 무대와 FEVER 모드, 명예의 전당까지!</p><a class="str-release-play arcade-key-start" href="../beat/">시작하기</a></div>
 </article>
 <div class="section"><h2>12번 오락기</h2><span class="lcd">CARTRIDGE 12</span></div>
 <article class="pop-card str-release-card" id="ez2-seogwang-beat-g" aria-labelledby="ez2-seogwang-beat-g-title">
   <div class="pop-poster str-release-poster">
-    <img src="./art/arcade-ez2-g-deck.webp" width="960" height="540" loading="lazy" decoding="async" alt="은백색·코발트 5건반과 턴테이블, 발자국 페달 앞에서 리듬 게임을 하는 학생들">
-    <span class="str-release-badge">RHYTHM ARCADE / 12</span>
+    <img src="./art/arcade-ez2-g-official.webp" width="1200" height="675" loading="lazy" decoding="async" alt="ez2서광비트 G에디션. 왼쪽 턴테이블과 은백색·코발트 5건반, 오른쪽 페달이 빛나는 무대">
   </div>
   <div class="pop-card-copy">
     <span class="pop-label">5건반 · 턴테이블 · 페달</span>
-    <h2 id="ez2-seogwang-beat-g-title">ez2서광비트G에디션</h2>
+    <h2 id="ez2-seogwang-beat-g-title">ez2서광비트 G에디션</h2>
     <p>앨범 재킷을 돌려 곡을 고르고, 5건반과 턴테이블, 페달로 입체 무대에서 연주해 보세요.</p>
-    <a class="ghost str-release-play" href="../ez2-g/">플레이하기 →</a>
+    <a class="str-release-play arcade-g-start" href="../ez2-g/">시작하기 <span aria-hidden="true">&nbsp;▶</span></a>
   </div>
 </article>
 </section>
