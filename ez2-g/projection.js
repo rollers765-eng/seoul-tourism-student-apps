@@ -219,13 +219,6 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
   const {heat,gold}=show;
   g.fillStyle="#100f2c";
   g.fillRect(px(0,1),0,w*horizon,entry+1);
-  const phaseWhole=musicBeat.beat??musicBeat.phase;
-  const mirrorStrength=scene.chorus?1:heat;
-  if(paint.mirrorRun!==run||!mirrorStrength){paint.mirrorRun=run;paint.mirrorStart=null;}
-  if(mirrorStrength && musicTime>=0){
-    paint.mirrorStart??=phaseWhole;
-    mirrorShow(g,w,h,entry,phaseWhole,phaseWhole-paint.mirrorStart,mirrorStrength,rimDrum,reduced);
-  }
   // Reflectors down both sides of the stage.
   for (let i = 0; i <= lanes; i++) {
     const x = edge(i);
@@ -301,6 +294,13 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
     g.globalAlpha = 1;
   }
   lighting.track(g,w,h,show);
+  const phaseWhole=musicBeat.beat??musicBeat.phase;
+  const mirrorStrength=scene.chorus?1:heat;
+  if(paint.mirrorRun!==run||!mirrorStrength){paint.mirrorRun=run;paint.mirrorStart=null;}
+  if(mirrorStrength && musicTime>=0){
+    paint.mirrorStart??=phaseWhole;
+    mirrorShow(g,w,h,entry,phaseWhole,phaseWhole-paint.mirrorStart,mirrorStrength,rimDrum,reduced);
+  }
   drawKeyBeams(pressed,edge,h,reduced,strip,grad);
   drawImpacts(g,hits,t,edge,w,h,reduced,poly,grad);
   if(wheelPulse>.01){
