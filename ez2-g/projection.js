@@ -258,6 +258,8 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
     g.globalAlpha=1;
   }
   G12MobileChart.draw(g,run.wheelZone,t,travel,edge,px,row,reduced);
+  if(G12Festival.wheelContact(run.wheelZone,t,pressed))
+    G12Festival.wheelLight(g,edge(1),h,wheelPulse,reduced);
   let end = run.first;
   while (end < run.notes.length && run.notes[end].time - t <= travel) end++;
   // Reserve a short reading window, then keep the label still until the next hit.

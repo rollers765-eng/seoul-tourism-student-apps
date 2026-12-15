@@ -125,45 +125,115 @@ const G12Festival = (() => {
     }
     c.restore();
   }
+  // Original 3D hot-gas volume, integrated through 31 depth slices and baked
+  // to a 40-frame atlas. Never raymarch or decode a video on the play thread.
+  let atlas;
+  if(typeof Image!=="undefined"){
+    atlas=new Image();
+    atlas.decoding="async";
+    atlas.fetchPriority="low";
+    atlas.src="pyro-v1.webp";
+    atlas.decode?.().catch(()=>{}); // Embers and light still work if offline.
+  }
+  function jetPose(w,h,age,strength,side,rear){
+    const start=rear?.055:0;
+    const u=Math.max(0,age-start);
+    const rise=1-(1-clamp(u/.235))**2;
+    const span=Math.min(w*.176,h*.30)*(rear?.66:1);
+    const scale=rise*(.75+.25*strength)*(.96+.04*Math.sin(19*u+side));
+    return {
+      x:w*(rear?.09:.040), y:h*(rear?.53:.72),
+      lean:w*(rear?.049:w>h*1.45?.037:.087)*scale, tall:h*(rear?.485:.68)*scale,
+      span, radius:span*.105,
+      frame:Math.min(39,Math.floor(u*30)+(side>0?5:0)+(rear?2:0))
+    };
+  }
+  function glow(c,x,y,rx,ry,center,edge){
+    c.save();c.translate(x,y);c.scale(rx,ry);
+    const light=c.createRadialGradient(0,0,0,0,0,1);
+    light.addColorStop(0,center);light.addColorStop(.43,edge);light.addColorStop(1,"#ff540000");
+    c.fillStyle=light;c.fillRect(-1,-1,2,2);c.restore();
+  }
+  function emitter(c,r){
+    const metal=c.createLinearGradient(-r,0,r,0);
+    for(const [pos,tint] of [[0,"#170e2a"],[.18,"#8e728a"],[.35,"#fff0c8"],[.52,"#7a5060"],[.8,"#36253e"],[1,"#ffb251"]])
+      metal.addColorStop(pos,tint);
+    c.fillStyle=metal;c.fillRect(-r,0,2*r,r*1.15);
+    c.fillStyle="#180f24";c.fillRect(-r,.75*r,2*r,r*.24);
+    c.fillStyle="#ff9326";c.beginPath();c.ellipse(0,0,r,.42*r,0,0,Math.PI*2);c.fill();
+    c.fillStyle="#ffffe0";c.beginPath();c.ellipse(0,0,r*.82,.27*r,0,0,Math.PI*2);c.fill();
+  }
   function flame(c,w,h,time,at,strength) {
-    if(!strength)return;
+    if(!strength||!w||!h)return;
     const age=time-at;
-    c.save();
-    for(const s of [-1,1]){
-      c.save();c.beginPath();
-      c.moveTo(s<0?0:w,0);c.lineTo(w*(s<0?.255:.745),0);
-      c.lineTo(s<0?0:w,h);c.closePath();c.clip();
-      for(let k=0;k<3;k++){
-        const x=w*(s<0?.017+k*.027:.983-k*.027),base=h*(.76-k*.046);
-        const tall=h*(.32+k*.062)*strength*(.82+.18*Math.sin(age*19+k));
-        const span=w*(.018+k*.006);
+    const ready=atlas?.complete&&atlas.naturalWidth===896&&atlas.naturalHeight===1600;
+    for(const side of [-1,1]){
+      c.save();
+      if(side===1){c.translate(w,0);c.scale(-1,1);}
+      // On shallow landscape boards the rear bank fills the wider wings.
+      for(const rear of w>h*1.45?[true,false]:[false]){
+        const {x,y,lean,tall,span,radius,frame}=jetPose(w,h,age,strength,side,rear);
         if(tall<1)continue;
-        const fill=c.createLinearGradient(x,base,x,base-tall);
-        fill.addColorStop(0,"#fff3a8");fill.addColorStop(.24,"#ffd44f");
-        fill.addColorStop(.57,"#ff7726da");fill.addColorStop(1,"#fc287b35");
-        c.fillStyle=fill;c.globalAlpha=Math.min(1,strength+.18);
-        c.beginPath();c.moveTo(x-span,base);
-        c.bezierCurveTo(x-span*1.24,base-tall*.25,x-s*span*.74,base-tall*.38,x-s*span*.59,base-tall*.59);
-        c.quadraticCurveTo(x-s*span*.03,base-tall*.5,x+s*span*.11,base-tall*.76);
-        c.quadraticCurveTo(x+s*span*.55,base-tall*.87,x+s*span*.35,base-tall);
-        c.bezierCurveTo(x+s*span*1.02,base-tall*.83,x+s*span*.27,base-tall*.65,x+s*span*.72,base-tall*.56);
-        c.bezierCurveTo(x+span,base-tall*.44,x+span*1.15,base-tall*.16,x+span,base);
-        c.closePath();c.fill();
-        c.fillStyle="#fff3a0";c.globalAlpha=.66*strength;
-        c.beginPath();c.moveTo(x-span*.48,base);
-        c.quadraticCurveTo(x-span*.39,base-tall*.27,x+s*span*.16,base-tall*.59);
-        c.quadraticCurveTo(x+span*.51,base-tall*.21,x+span*.58,base);
-        c.closePath();c.fill();
-        for(let j=0;j<5;j++){
-          const u=(age*1.6+j*.173+k*.12)%1;
-          c.globalAlpha=strength*(1-u);c.fillStyle=j%2?"#ffd687":"#ff9a48";
-          c.fillRect(x+span*Math.sin(k+j*2+age*9),base-tall*(.32+.87*u),2+2*(1-u),3+5*(1-u));
+        const alpha=strength*(rear?.85:1);
+        c.save();c.translate(x,y);
+        c.globalAlpha=alpha;
+        emitter(c,radius);
+        glow(c,0,0,span*.47,radius*2.5,"#fff8aa","#ff6b1090");
+        c.transform(1,0,-lean/tall,1,0,0);
+        // Counterlight against the lasers, fading from the fixture upwards.
+        glow(c,0,-tall*.44,span*.61,tall*.64,"#490921ec","#640c0cac");
+        if(ready){
+          c.drawImage(atlas,(frame%8)*112,Math.floor(frame/8)*320,112,320,
+            -span*.5,-tall,span,tall+1);
+        }else{
+          glow(c,0,-tall*.26,span*.26,tall*.55,"#ffffdf","#ff9a21");
         }
+        c.globalCompositeOperation="lighter";
+        c.globalAlpha=alpha*.55;
+        glow(c,0,-tall*.15,span*.41,tall*.24,"#ffe877","#ff5e0f88");
+        // Depth-varied sparks coast above the retreating core.
+        c.lineCap="round";
+        for(let j=0;j<21;j++){
+          const p=beatFrac(age*(1.1+.12*(j%5))+j*.618+side*.23);
+          const z=.4+.6*beatFrac(j*.77);
+          const d=span*(.12+.32*p)*Math.sin(41*j+side+p),dy=-p*tall;
+          c.globalAlpha=alpha*clamp((1-p)*4)*z;
+          c.strokeStyle=j%3?"#ff982e":"#fff1a9";c.lineWidth=z*1.8;
+          c.beginPath();c.moveTo(d,dy);c.lineTo(d*.96,dy+z*tall*.036);c.stroke();
+        }
+        c.restore();
       }
       c.restore();
     }
+  }
+  function wheelContact(zone,t,pressed){
+    return !!zone&&t>=zone.start&&t<zone.end&&pressed.has(0);
+  }
+  // Draw after the opaque spin ribbon. Long-lived contact, not a one-shot
+  // scratch flash. Confine the hot footprint to the turntable's own lane.
+  function wheelLight(c,width,h,pulse,reduced){
+    const p=reduced?0:clamp(pulse);
+    const depth=Math.min(width*.84,h*.24);
+    c.save();
+    c.translate(width*.5,h);
+    const pool=c.createLinearGradient(0,0,0,-depth);
+    pool.addColorStop(0,"#fffede");pool.addColorStop(.09,"#fff528");
+    pool.addColorStop(.31,"#ffb600db");pool.addColorStop(1,"#ff9c0000");
+    c.fillStyle=pool;c.fillRect(2-width*.5,-depth,width-4,depth);
+    c.globalCompositeOperation="lighter";
+    glow(c,0,-3,width*.54,depth*(.6+.25*p),"#ffffc5","#ffd11cbb");
+    c.fillStyle="#fffa95";c.fillRect(1-width*.5,-4,width-2,4);
+    if(p>0){
+      c.globalAlpha=p;c.lineWidth=1.5;c.strokeStyle="#fff8a4";
+      c.beginPath();
+      for(let j=-3;j<=3;j++){
+        c.moveTo(j*width*.10,-3);
+        c.lineTo(j*width*.145,-depth*(.6+.26*Math.cos(j*7.93))*(1.2-.65*p));
+      }
+      c.stroke();
+    }
     c.restore();
   }
-  return {mirror,climax,burst,spots,banks,sphere,reflect,flame};
+  return {mirror,climax,burst,spots,banks,sphere,reflect,flame,jetPose,wheelContact,wheelLight};
 })();
 if(typeof module!=="undefined")module.exports=G12Festival;
