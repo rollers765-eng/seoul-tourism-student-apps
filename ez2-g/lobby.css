@@ -195,3 +195,7 @@
 }
 #select .levels {align-items:stretch}
 #select #easy .beat-easy-best {white-space:nowrap;letter-spacing:-.025em;font-size:.65em}
+
+/* Overall standings show rank, nickname and score in one row. */
+#rankList .rank-total li{grid-template-columns:2.5em minmax(0,1fr) auto}
+#rankList .rank-total li :is(b,strong){grid-row:auto}
