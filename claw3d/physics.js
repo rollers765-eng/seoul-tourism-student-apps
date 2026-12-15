@@ -246,11 +246,15 @@
           .setCanSleep(false)
       );
 
-      world.createCollider(
+      const hubCol = world.createCollider(
         R.ColliderDesc.ball(claw.hubR).setDensity(260).setFriction(0.6)
+          .setActiveEvents(R.ActiveEvents.COLLISION_EVENTS)
           .setCollisionGroups(groups(G.HUB, G.DOLL)),
         hub
       );
+      // 허브도 발톱과 같은 접촉 추적에 넣는다 — 허브가 인형에 닿으면 '닿았다'로 세어
+      // 하강을 멈추는 판단에 쓴다.
+      fingerHandles.add(hubCol.handle);
       world.createImpulseJoint(
         R.JointData.spherical({ x: 0, y: 0, z: 0 }, { x: 0, y: claw.cable, z: 0 }),
         winch, hub, true
@@ -269,6 +273,8 @@
             .setAngularDamping(0.5)
             .setCanSleep(false)
         );
+        // 발톱은 인형과만 부딪힌다. 기계(유리벽·가림막)까지 상대로 넣으면, 윈치에 고정된
+        // 허브가 벽에서 받은 힘을 풀지 못해 허브가 케이블 끝에서 30cm씩 떠오르는 현상이 생겼다.
         const fGroup = groups(G.FINGER, G.DOLL);
         // 보이는 발톱과 똑같은 캡슐(원기둥 + 양끝 반구)을 그대로 콜라이더로 쓴다
         for (const seg of claw.arm) {
@@ -572,7 +578,8 @@
 
       // 발톱 목표 각: 정해진 속도로 목표까지
       const da = drive.targetAngle - drive.angle;
-      const amax = config.clawCloseSpeed * dt;
+      // 목표 각이 커지는 쪽(발톱을 벌릴 때)은 clawOpenSpeed, 닫을 때는 clawCloseSpeed
+      const amax = (da > 0 ? config.clawOpenSpeed : config.clawCloseSpeed) * dt;
       if (Math.abs(da) <= amax) drive.angle = drive.targetAngle;
       else drive.angle += Math.sign(da) * amax;
       fingerJoints.forEach((j) => j.configureMotorPosition(drive.angle, config.motorStiffness, config.motorDamping));

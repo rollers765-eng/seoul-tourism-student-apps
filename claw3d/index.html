@@ -6,9 +6,9 @@
 <meta name="description" content="서울관광고 매점 앞 인형뽑기에서 직업 동물 인형 10종을 모아 보세요.">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#fff8e8">
-<meta name="game-release" content="claw3d-v9-20261212">
+<meta name="game-release" content="claw3d-v10-20261215">
 <title>왔다가게 인형뽑기 · 서광 오락실</title>
-<link rel="stylesheet" href="style.css?v=claw3d-v9-20261212">
+<link rel="stylesheet" href="style.css?v=claw3d-v10-20261215">
 <link rel="stylesheet" href="../arcade/arcade-touch.css?v=1">
 <script defer src="../arcade/arcade-touch.js?v=1" data-drag='#stage, #stick, #dropBtn' data-strong='#stage, #stick, #dropBtn'></script>
 </head>
@@ -45,6 +45,9 @@
         <button type="button" data-view="top" aria-pressed="false">위</button>
         <button type="button" id="viewZoom" aria-label="화면 확대" aria-pressed="false">확대</button>
       </div>
+      <button type="button" class="icon-btn" id="rankBtn" aria-label="누적 기록과 순위" title="누적 기록">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v4.2a4 4 0 0 1-8 0z" fill="currentColor"/><path d="M8 5.2H5.6v1.4A3.4 3.4 0 0 0 9 10M16 5.2h2.4v1.4A3.4 3.4 0 0 1 15 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 12.6v3.2M9.4 19.6h5.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M9.6 19.6c0-1.6 1.1-2.8 2.4-2.8s2.4 1.2 2.4 2.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </button>
       <button type="button" class="icon-btn" id="soundBtn" aria-label="소리 끄기" aria-pressed="true">
         <svg class="ic-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.5v13L7.2 14.5H4z" fill="currentColor"/><path d="M15.2 8.4a5 5 0 0 1 0 7.2M17.8 5.9a8.4 8.4 0 0 1 0 12.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
         <svg class="ic-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.5v13L7.2 14.5H4z" fill="currentColor"/><path d="M15.6 9.4l4.6 5.2M20.2 9.4l-4.6 5.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
@@ -92,6 +95,7 @@
       <li><b>앞</b>에서 좌우, <b>옆</b>에서 깊이를 확인하세요. 점선 아래가 집게가 내려갈 자리이고, 바닥 금색 원은 발톱이 닿는 범위, 가운데 작은 점이 가장 잘 잡히는 자리예요.</li>
       <li><b>집게 중심</b>을 인형 몸통에 맞춰야 발톱 세 개가 고르게 물어요. 어긋나면 한쪽 발톱만 걸려 올라가다 미끄러지고, 무게를 못 버티면 그대로 떨어져요.</li>
       <li>한 번에 <b>30초</b>, 무료 <b>5회</b>. 잡은 인형은 배출구까지 자동으로 옮겨져요.</li>
+      <li><b>별명</b>을 정하면 판이 끝날 때마다 누적 뽑은 인형 수가 서광 오락실 순위에 올라가요.</li>
     </ul>
     <div class="start-cta">
       <button type="button" class="cta" id="startBtn">시작하기</button>
@@ -129,8 +133,36 @@
     <h2 id="overTitle">이번 판 <b id="overCaught">0</b>마리</h2>
     <p class="lead" id="overMsg"></p>
     <div class="over-book" id="overBook"></div>
+    <p class="over-total">내 누적 <b id="overTotal">0</b>마리</p>
     <button type="button" class="cta" id="retryBtn">다시 도전</button>
     <button type="button" class="ghost" id="overClose">도감 보기</button>
+    <button type="button" class="ghost" id="overRankBtn">누적 순위 보기</button>
+  </div>
+</section>
+
+<section id="rankScreen" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="rankTitle">
+  <div class="panel rank-panel">
+    <div class="panel-head">
+      <h2 id="rankTitle">누적 기록 <small>서광 오락실 8번</small></h2>
+      <button type="button" class="icon-btn close" data-close="rankScreen" aria-label="누적 기록 닫기">×</button>
+    </div>
+    <div class="rank-me">
+      <p class="rank-me-label">내가 뽑은 인형</p>
+      <p class="rank-me-value"><b id="myTotal">0</b><span>마리</span><em id="myRankBadge"></em></p>
+      <p class="rank-me-sub"><span><b id="myRounds">0</b>판</span><span>최고 <b id="myBest">0</b>마리</span></p>
+    </div>
+    <div class="rank-form">
+      <label for="rankNickname">별명</label>
+      <input id="rankNickname" name="nickname" type="text" maxlength="10" placeholder="별명 2~10자" aria-describedby="rankStatus">
+      <button type="button" class="cta small" id="rankSave">저장</button>
+    </div>
+    <p class="rank-status" id="rankStatus" role="status" aria-live="polite"></p>
+    <div class="rank-board">
+      <p class="rank-board-head">누적 뽑은 인형 순위 <small id="rankWho"></small></p>
+      <ol id="rankList" class="rank-list"></ol>
+    </div>
+    <p class="fine">별명을 정하면 판이 끝날 때마다 누적 기록이 서광 오락실 서버에 올라가요. 연결이 안 되면 이 기기에 먼저 쌓였다가 다음에 올라갑니다.</p>
+    <button type="button" class="cta" data-close="rankScreen">닫기</button>
   </div>
 </section>
 
@@ -145,6 +177,7 @@
       <dt>집게 내리기</dt><dd>오른쪽 아래 큰 버튼, 또는 스페이스바</dd>
       <dt>시점 돌리기</dt><dd>기계 화면을 좌우로 드래그 (조작 판정은 그대로)</dd>
       <dt>시점 버튼</dt><dd>앞 · 왼쪽 · 오른쪽 · 위로 바꿔 보고, 확대는 현재 각도를 유지해요. 위에서는 지붕이 열려 인형 더미가 보이고, 점 맞추기용 금색 원·중심점은 숨겨져요.</dd>
+      <dt>누적 기록</dt><dd>오른쪽 위 트로피 버튼에서 별명을 정하고, 내가 지금까지 뽑은 인형 수와 서광 오락실 누적 순위를 볼 수 있어요. 별명은 한글·영문·숫자 2~10자.</dd>
       <dt>시간</dt><dd>첫 조작부터 30초, 끝나면 그 자리에서 한 번 내려가요. 자동 낙하도 시도 1회로 셉니다</dd>
       <dt>성공 조건</dt><dd>집게가 내려가 발톱으로 인형을 물고, 들어 올린 뒤 배출구 위에서 발톱을 열면 인형이 중력대로 떨어져요. 구멍으로 들어가면 획득이고, 가림막에 걸리거나 옆으로 굴러떨어지면 실패예요. 성공과 실패는 실제 접촉과 무게로만 정해져요.</dd>
     </dl>
@@ -162,14 +195,15 @@
   </div>
 </section>
 <script src="vendor/three.min.js"></script>
-<script src="physics.js?v=claw3d-v9-20261212"></script>
+<script src="physics.js?v=claw3d-v10-20261215"></script>
+<script src="rank.js?v=claw3d-v10-20261215"></script>
 <script type="module">
   // Rapier(웹어셈블리) 초기화가 끝난 뒤에 게임을 시작한다
   import * as RAPIER from './vendor/rapier3d-compat.mjs';
   window.RAPIER = RAPIER;
   RAPIER.init().then(function () {
     const s = document.createElement('script');
-    s.src = 'game.js?v=claw3d-v9-20261212';
+    s.src = 'game.js?v=claw3d-v10-20261215';
     document.body.appendChild(s);
   }).catch(function (err) {
     window.__rapierError = String(err);
