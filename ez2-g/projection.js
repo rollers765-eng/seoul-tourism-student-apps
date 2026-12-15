@@ -61,7 +61,7 @@ const comboLooks = [
 function comboLook(combo) {
   return comboLooks[combo >= 100 ? 4 : combo >= 50 ? 3 : combo >= 25 ? 2 : combo >= 10 ? 1 : 0];
 }
-function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t, bass=0, holds=0) {
+function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t, bass=0, holds=0, holdPulses=[], wheelPulse=0) {
   if (!h || !w) return;
   const travel = 3.3 / speed,
     focal = w < 550 ? .91 : .82,
@@ -109,7 +109,9 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
   g.clearRect(0, 0, w, h);
   // The two wings share the lane projection. Draw far hardware first.
   const scene = stageCue(song, musicTime, reduced);
-  const lookNow = comboLook(run.stats().combo);
+  const comboState=run.stats(), holding=holds!==0;
+  const holdPop=holding?Math.max(0,...holdPulses):0;
+  const lookNow = comboLook(comboState.combo);
   const energy = scene.level * (1 + lookNow.tier*.13);
   const beat = reduced ? .35 : pulse**3;
   g.fillStyle = grad(0,h,scene.sky,"#05081a");
@@ -222,13 +224,23 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
     const color = i === 0 ? "#ffb95d" : i === 6 ? "#ff9eab" : i % 2 ? "#ffb3ce" : "#54c5ff";
     const sustaining=(holds&(1<<i))!==0;
     if(sustaining) {
-      const left=edge(i)+4,right=edge(i+1)-4,mid=(left+right)*.5;
-      const glow=grad(row(.54),h,color+"00",color+"bb");
-      const core=grad(row(.46),h,"#fff9e900","#fff9eadc");
-      strip(left,right,0,.54,glow);
-      strip(mid-(right-left)*.18,mid+(right-left)*.18,0,.46,core);
-      strip(left,left+2,0,.40,core);
-      strip(right-2,right,0,.40,core);
+      // Keep colored light on both exposed sides, even under the opaque hold tail.
+      const flash=reduced?0:holdPulses[i]||0;
+      const left=edge(i)+1,right=edge(i+1)-1,mid=(left+right)*.5,span=right-left;
+      const reach=.67+flash*.17;
+      const glow=grad(row(reach),h,color+"00",color+"e8");
+      const rail=grad(row(reach),h,color+"00","#fff9eb");
+      strip(left,right,0,reach,glow);
+      strip(left,left+span*(.08+.05*flash),0,reach,rail);
+      strip(right-span*(.08+.05*flash),right,0,reach,rail);
+      strip(mid-span*.18,mid+span*.18,0,reach*.83,rail);
+      if(flash>.05){
+        g.globalAlpha=.9*flash;
+        const z=flash*.26;
+        for(const x of [left+span*.05,right-span*.05])
+          strip(x-2-flash*2,x+2+flash*2,z,z+.045+flash*.04,"#fffaf0");
+        g.globalAlpha=1;
+      }
     }
     g.globalAlpha=sustaining?1:.55+rimDrum*.24;
     g.strokeStyle=sustaining?"#fff9ce":color;
@@ -239,20 +251,26 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
   lighting.track(g,w,h,show);
   drawKeyBeams(pressed,edge,h,reduced,strip,grad);
   drawImpacts(g,hits,t,edge,w,h,reduced,poly,grad);
+  if(wheelPulse>.01){
+    const left=edge(0)+2,right=edge(1)-2, reach=.55+.18*wheelPulse;
+    g.globalAlpha=(reduced?.25:.55)*wheelPulse;
+    strip(left,right,0,reach,grad(row(reach),h,"#ffd37200","#ffd372"));
+    g.globalAlpha=1;
+  }
   G12MobileChart.draw(g,run.wheelZone,t,travel,edge,px,row,reduced);
   let end = run.first;
   while (end < run.notes.length && run.notes[end].time - t <= travel) end++;
   // Reserve a short reading window, then keep the label still until the next hit.
   // Notes, chord links and hold tails always paint last.
   const judge=document.getElementById("judge");
-  const opacity=Number(judge.style.opacity);
+  const opacity=holding?1:Number(judge.style.opacity);
   if(opacity>0){
     const unit=Math.min(36,w*.062,h*.066);
-    const word=document.getElementById("judge-word").textContent;
-    const combo=document.getElementById("judge-combo").textContent;
-    const hold=document.getElementById("judge-hold").textContent;
+    const word=holding?"누르셔":document.getElementById("judge-word").textContent;
+    const combo=holding?comboState.combo+" COMBO":document.getElementById("judge-combo").textContent;
+    const hold=holding?"":document.getElementById("judge-hold").textContent;
     const label=paint.label;
-    if(!label||label.run!==run||label.at!==lastGrade||label.h!==h||label.w!==w){
+    if(!label||label.run!==run||label.at!==lastGrade||label.holding!==holding||label.h!==h||label.w!==w){
       let best=Infinity,center;
       const halfWord=unit*Math.min(3.2,.38*word.length+.22);
       const blocks=[[halfWord,combo?-1.22:-.67,combo?.08:.67]];
@@ -276,11 +294,11 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
         }
         if(cost<best){best=cost;center={x,y}}
       }
-      paint.label={run,at:lastGrade,h,w,...center};
+      paint.label={run,at:lastGrade,holding,h,w,...center};
     }
     const {x,y}=paint.label;
     const colors={PERFECT:"#fff3a2",VERY_GOOD:"#7affeb",GOOD:"#9bd3ff",COOL:"#d9c3ff",BAD:"#ffbc86",MISS:"#ff859c"};
-    const pop=reduced?1:1+.095*Math.max(0,1-(t-lastGrade)/.14);
+    const pop=reduced?1:holding?1+.12*holdPop:1+.095*Math.max(0,1-(t-lastGrade)/.14);
     g.save();g.translate(x,y);g.scale(pop,pop);
     g.globalAlpha=opacity;g.textAlign="center";g.textBaseline="middle";
     g.lineJoin="round";g.strokeStyle="#100d2e";
@@ -290,9 +308,9 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
       g.strokeText(text,0,unit*offset,unit*6);
       g.fillStyle=ink;g.fillText(text,0,unit*offset,unit*6);
     }
-    print(word,combo?-.53:0,1,colors[judge.dataset.grade]||"#ffffff");
+    print(word,combo?-.53:0,1,holding?"#fff3a2":colors[judge.dataset.grade]||"#ffffff");
     if(combo){
-      print(combo.split(" ")[0],.52,1.22,"#80fffa");
+      print(combo.split(" ")[0],.52,holding?1.48:1.22,holding&&holdPop>.4?"#fff5b8":"#80fffa");
       print("COMBO",1.36,.46,"#ffb0da");
     }
     if(hold)print(hold,combo?-1.39:-.92,.5,"#ffffff");

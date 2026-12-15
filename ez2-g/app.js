@@ -145,7 +145,8 @@ function silence() {
   }
   effects.clear();
   speaking = null;
-  lastScratch = -Infinity;
+  lastScratch = wheelSparkAt = -Infinity;
+  $("vinyl").style.removeProperty("--scratch-glow");
   $("listen").textContent = "▷ 미리 듣기";
 }
 function show(id) {
@@ -258,7 +259,7 @@ function keyTick(lane) {
   };
   node.start(ctx.currentTime);
 }
-let lastScratch = -Infinity;
+let lastScratch = -Infinity, wheelSparkAt=-Infinity;
 function playFx(buffer,volume,rate=1,destination=fxBus){
   if(!buffer || !toggles.sfx || ctx?.state!=="running")return null;
   const node=ctx.createBufferSource(),trim=ctx.createGain();
@@ -271,9 +272,10 @@ function playFx(buffer,volume,rate=1,destination=fxBus){
   };
   node.start(ctx.currentTime);return node;
 }
-function scratchWheel(reverse=false,drag=false){
+function scratchWheel(reverse=false,drag=false,at=null,spinning=false){
+  if(spinning && at!==null && at-wheelSparkAt>=.058)wheelSparkAt=at;
   if(!toggles.sfx || ctx?.state!=="running" || ctx.currentTime-lastScratch<.058)return false;
-  const n=playFx(scratchBuffers[+reverse],drag?.45:.58,drag?1.07:1);
+  const n=playFx(scratchBuffers[+reverse],spinning?.78:drag?.45:.58,spinning?(reverse?.94:1.13):drag?1.07:1);
   if(n)lastScratch=ctx.currentTime;
   return !!n;
 }
@@ -940,12 +942,18 @@ function resizeCanvas() {
   if (w && h) g.setTransform(canvas.width/w, 0, 0, canvas.height/h, 0, 0);
 }
 let holdLights=0;
+const holdPulses=new Float32Array(pads.length);
 function updateHoldLights(t){
   let next=0;
+  holdPulses.fill(0);
   for(let i=run.first;i<run.notes.length;i++){
     const n=run.notes[i];
     if(n.time>t+.14)break;
-    if(n.state==="held"&&run.down.has(n.lane))next|=1<<n.lane;
+    if(n.state==="held"&&run.down.has(n.lane)){
+      next|=1<<n.lane;
+      const age=Math.max(0,t-(n.lastComboAt??n.time));
+      holdPulses[n.lane]=Math.max(0,1-age/.19)**1.65;
+    }
   }
   if(next!==holdLights){
     for(let i=0;i<pads.length;i++)
@@ -1054,7 +1062,10 @@ function frame() {
     0,
     Math.min(1, (lastGrade + 0.42 - t) * 7),
   );
-  paint(t, run, song, w, h, g, pressed, +$("speed").value, hitFlashes, motionReduced.matches, Math.max(frozen,r), readMusicKick(), sustained);
+  const wheelPulse=Math.max(0,1-(t-wheelSparkAt)/.25);
+  const glow=String(Math.round(Math.min(1,wheelPulse)*100)/100), disc=$("vinyl");
+  if((disc.style.getPropertyValue("--scratch-glow")||"0")!==glow)disc.style.setProperty("--scratch-glow",glow);
+  paint(t, run, song, w, h, g, pressed, +$("speed").value, hitFlashes, motionReduced.matches, Math.max(frozen,r), readMusicKick(), sustained, holdPulses, Math.min(1,wheelPulse));
   raf = requestAnimationFrame(frame);
 }
 function input(id,l,eventTs) {
@@ -1065,7 +1076,8 @@ function input(id,l,eventTs) {
   const t=clock(eventTs);
   pads[l].classList.add("beat-lit");
   if(l===0){
-    spinWheel(105);scratchWheel();
+    const spinning=!!wheelZone&&t>=wheelZone.start&&t<wheelZone.end;
+    spinWheel(105);scratchWheel(false,false,t,spinning);
     if(typeof id==="string"?wheelTick(t):wheelZone&&t>=wheelZone.start&&t<wheelZone.end)return;
   }else if(l===6)pedalKick();
   else keyTick(l);
@@ -1100,8 +1112,9 @@ board.onpointermove=(e)=>{
   const t=clock(e.timeStamp);
   const reverse=Math.abs(e.clientX-p.x)>=Math.abs(e.clientY-p.y)?e.clientX<p.x:e.clientY<p.y;
   if(Beat.stroke(p,e.clientX,e.clientY,t)){
-    if(!wheelTick(t))run.press(0,t);
-    spinWheel(reverse?-55:55);scratchWheel(reverse,true);
+    const spinning=wheelTick(t);
+    if(!spinning)run.press(0,t);
+    spinWheel(reverse?-55:55);scratchWheel(reverse,true,t,spinning);
   }
 };
 board.onpointerup=board.onpointercancel=board.onlostpointercapture=(e)=>{
@@ -1144,7 +1157,7 @@ addEventListener("keydown", (e) => {
   } else if (page === "stage" && active && (l >= 0 || e.code === "Escape")) {
     e.preventDefault();
     if (e.repeat) {
-      if(l===0){const count=wheelZone?.count;if(wheelTick(clock())&&wheelZone.count!==count){spinWheel(65);scratchWheel();}}
+      if(l===0){const t=clock(e.timeStamp);if(wheelTick(t)&&t-wheelSparkAt>=.058){spinWheel(65);scratchWheel(false,false,t,true);}}
       return;
     }
     if (l < 0) pauseGame();
