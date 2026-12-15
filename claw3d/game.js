@@ -34,7 +34,7 @@
     playZ: 0.60,
     chute: { x: -0.74, z: 0.44, r: 0.23 },
     clawHome: 2.04,
-    clawLow: 1.46,          // 빈 집게가 내려가는 한계(physics MACHINE.claw.lowY 와 같은 값)
+    clawLow: 1.50,          // 빈 집게가 내려가는 한계(physics MACHINE.claw.lowY 와 같은 값)
     clawReach: 0.47,        // 허브 중심에서 닫힌 발톱 끝까지의 아래 방향 길이 (physics MACHINE.claw 와 같은 값)
     wheelSpeed: 0.42,        // 조이스틱 최고 이동 속도 (0.8 → 0.42: 천천히 부드럽게)
     dollScale: 0.82,
@@ -73,6 +73,7 @@
       descendSpeed: 0.5,
       liftSpeed: 0.55,       // 올리는 속도
       topJerk: 0.18,         // 맨 위 정지 충격
+      descendPush: 0.25,     // 인형에 닿은 뒤 더 내려가는 깊이(m) — 발톱이 몸통 옆까지 들어가면 선다
       guardHeight: 0.20,     // 배출구 아크릴 가림막 높이 (인형 한 층은 넘어오지 못한다)
       settleSeconds: 3.0,    // 정착 시간
     },
@@ -379,7 +380,7 @@
     timeLeft: CFG.aimSeconds,
     timerOn: false,
     grab: null,
-    pendingWin: null,
+    pendingWins: [],
     carrying: null,
     releasedDoll: null,
     holdT: 0,
@@ -426,8 +427,12 @@
     overCaught: $('#overCaught'),
     overMsg: $('#overMsg'),
     overBook: $('#overBook'),
+    overTotal: $('#overTotal'),
+    overRankBtn: $('#overRankBtn'),
     retryBtn: $('#retryBtn'),
     overClose: $('#overClose'),
+    rankScreen: $('#rankScreen'),
+    rankBtn: $('#rankBtn'),
     helpScreen: $('#helpScreen'),
     helpBtn: $('#helpBtn'),
     soundBtn: $('#soundBtn'),
@@ -1710,6 +1715,17 @@
     state.prevPhase = state.phase;
     state.phase = p;
     state.phaseT = 0;
+    // 단계에 들어설 때 한 번만 내리는 기계 명령.
+    // (예전에는 `state.phaseT === dt` 로 첫 프레임을 찾았는데, 첫 프레임 dt 가 아주 작거나
+    //  setPhase 뒤에 phaseT 가 먼저 늘어나면 이 명령이 아예 실행되지 않아 발톱이 닫히지
+    //  않거나 사출구로 가지 않는 일이 생겼다. 이제 진입 시점에 확실히 한 번 실행한다.)
+    if (phys) {
+      if (p === 'close') phys.setClawTarget(CFG.physics.closeAngle);
+      else if (p === 'lift') { phys.setWinchTarget(PH().homeY); phys.setClawPower(CFG.physics.clawForceLeft); }
+      else if (p === 'toChute') phys.setCarriageTarget(CFG.chute.x, CFG.chute.z);
+      else if (p === 'release') { phys.setClawTarget(CFG.physics.openAngle); Sound.close(); }
+      else if (p === 'home') { phys.setCarriageTarget(CFG.chute.x, CFG.chute.z); phys.setWinchTarget(PH().homeY); phys.setClawTarget(CFG.physics.openAngle); }
+    }
     // 단계마다 다른 기계 소리 — 옆 이동(서보) / 케이블 감기·풀기(윈치)
     if (p === 'descend') {
       Sound.motorLevel(0.22); Sound.cable(-1, 0.9); Sound.reel();
@@ -1755,6 +1771,7 @@
     state.slipped = false;
     state.lastResult = null;
     state.stallT = 0;
+    state.contactTopY = null;
     state.lastHubY = clawState.y;
     // 배출구 위에서 내리면 투명 가림막을 뚫지 않도록 가림막 위까지만 내려간다
     const guardTop = CFG.floorY + CFG.physics.guardHeight;
@@ -1762,6 +1779,7 @@
     state.descendTo = overGuard
       ? Math.max(PH().lowY, guardTop + CFG.clawReach + 0.05)
       : PH().lowY;
+    state.overGuard = overGuard;
     updateHUD();
     Sound.resume();
     Sound.init();
@@ -1771,7 +1789,7 @@
 
     if (auto) toast('시간 종료! 집게가 그 자리에서 내려갑니다');
     phys.beginAttempt();
-    phys.setClawPower(1, false);
+    phys.setClawPower(1);
     phys.setClawTarget(CFG.physics.openAngle);
     phys.setWinchTarget(state.descendTo);
     setPhase('descend');
@@ -1780,11 +1798,10 @@
 
   function afterAttempt() {
     // 사출구 위에서 집게를 벌리고 복귀까지 마친 뒤에 결과 화면을 띄운다
-    if (state.pendingWin) {
-      const d = state.pendingWin;
-      state.pendingWin = null;
+    // (한 번에 두 마리 이상 뽑으면 한 마리씩 차례로 보여 준다)
+    if (state.pendingWins.length) {
       setPhase('celebrate');
-      showWin(d);
+      showNextWin();
       return;
     }
     if (state.attempts <= 0) {
@@ -1793,6 +1810,11 @@
     } else {
       setPhase('idle');
     }
+  }
+
+  function showNextWin() {
+    const w = state.pendingWins.shift();
+    if (w) showWin(w.doll, w.isNew);
   }
 
   // 키보드 탭 한 번에도 집게가 조금씩 움직이도록
@@ -1859,20 +1881,34 @@
   }
 
   /* 시도 상태 기계 — 모든 판정은 물리 접촉 결과에서만 나온다 */
-  function updateClawLogic(dt) {
-    if (!phys) return;
-    const st = phys.readState();
+  function updateClawLogic(dt, stIn) {
+    if (!phys || !(dt > 0)) return;
+    const st = stIn || phys.readState();
     pollEvents(st);
 
     const M = PH();
     switch (state.phase) {
       case 'descend': {
         state.phaseT += dt;
-        // 바닥 한계에 닿았거나, 인형에 막혀 더 내려가지 못하면 멈춘다
-        const blocked = Math.abs(st.hub.y - state.lastHubY) < 0.0015 && state.phaseT > 0.35;
+        // 목표 깊이는 drop() 이 정한 값(사출구 위에서는 가림막 위) — 예전에는 늘 lowY 와
+        // 비교해서 사출구 위로 내릴 때 목표에 닿지 못한 채 서 있었다.
+        const targetY = state.descendTo != null ? state.descendTo : M.lowY;
+        const moved = state.lastHubY - st.hub.y;      // 이번에 실제로 내려간 거리
+        const speed = moved / dt;                     // 프레임에 돈 스텝 수와 무관한 하강 속도
         state.lastHubY = st.hub.y;
-        if (st.hub.y <= M.lowY + 0.02 || blocked) {
-          phys.setWinchTarget(Math.max(M.lowY, st.hub.y));
+        const arrived = st.hub.y <= targetY + 0.004;
+        // 인형에 처음 닿은 높이를 기억해 둔다. 발톱이 인형 몸통 옆까지 내려가도록 그 자리에서
+        // '조금만' 더 들어가고 케이블을 세운다(실제 집게도 더미를 40cm씩 파고들지 않는다).
+        const touching = st.dolls.some((d) => !d.caught && d.contact > 0);
+        if (touching && state.contactTopY == null) state.contactTopY = st.hub.y;
+        const pushLimit = CFG.physics.descendPush || 0.12;
+        const deepEnough = state.contactTopY != null && st.hub.y <= state.contactTopY - pushLimit;
+        // 목표에 닿지 않았는데 한 스텝에 0.4mm 도 못 내려가는 상태가 0.30초 넘게 이어질 때만
+        // '더 못 내려간다'로 본다 — 스침·한 스텝 정체로는 멈추지 않는다.
+        state.stallT = (!arrived && speed < 0.025) ? (state.stallT || 0) + dt : 0;
+        if (arrived || deepEnough || state.stallT > 0.30 || state.phaseT > 6.0) {
+          // 목표까지 조금 남았으면 마저 내리고, 정말 막혔으면 그 높이에서 케이블을 세운다
+          phys.setWinchTarget(Math.max(M.lowY, Math.max(targetY, st.hub.y - 0.01)));
           Sound.thud();
           setPhase('close');
         }
@@ -1880,63 +1916,55 @@
       }
       case 'close': {
         state.phaseT += dt;
-        if (state.phaseT < 0.001) break;
-        if (state.phaseT === dt) phys.setClawTarget(CFG.physics.closeAngle);
         if (state.phaseT > 0.62) {
           if (st.events.touched.length) {
             Sound.grab();
             const n = st.dolls.filter((x) => x.contact > 0).length;
             if (n >= 2) toast('발톱이 인형을 물었어요 — 조심조심', 1400);
             else toast('발톱이 살짝 걸렸어요 — 흔들리면 떨어질지도', 1600);
+          } else if (state.overGuard) {
+            // 사출구 위로 내리면 투명 가림막에 막혀 여기까지만 내려간다 — 왜 멈췄는지 알려 준다
+            Sound.thud();
+            toast('사출구 위라 가림막까지만 내려갔어요 — 인형 있는 쪽으로 옮겨 보세요', 1900);
           } else {
             Sound.thud();
             toast('빈 집게가 내려갔어요 — 인형 위로 조준해 보세요', 1600);
           }
-          phys.setWinchTarget(M.homeY);
+          state.holdT = 0;
           setPhase('lift');
         }
         break;
       }
       case 'lift': {
         state.phaseT += dt;
-        if (st.hub.y >= M.homeY - 0.03) {
+        if (st.hub.y >= M.homeY - 0.03 || state.phaseT > 4.0) {
           // 맨 위에서 덜컥 멈추고, 그 충격만큼 흔들린다
           phys.jerkTop(CFG.physics.topJerk);
-          phys.setClawPower(CFG.physics.clawForceLeft, true);
           state.holdT = 0;
           setPhase('toChute');
           break;
         }
-        if (state.phaseT > 3.2) { phys.setClawPower(CFG.physics.clawForceLeft, true); setPhase('toChute'); }
         break;
       }
       case 'toChute': {
         state.phaseT += dt;
-        if (state.phaseT === dt) phys.setCarriageTarget(CFG.chute.x, CFG.chute.z);
         const at = Math.abs(st.carriage.x - CFG.chute.x) < 0.01 && Math.abs(st.carriage.z - CFG.chute.z) < 0.01 && !st.moving;
         state.holdT = (state.holdT || 0) + dt;
-        if (at && state.holdT > 0.35) {
-          phys.setClawTarget(CFG.physics.openAngle);
-          Sound.close();
+        // 사출구에 닿으면 발톱을 연다. 12초가 지나도 못 닿으면(캐리지가 어딘가 막힘)
+        // 판이 그대로 멈춰 서지 않도록 그 자리에서 열고 마무리한다.
+        if ((at && state.holdT > 0.35) || state.phaseT > 12) {
           setPhase('release');
         }
         break;
       }
       case 'release': {
         state.phaseT += dt;
-        if (state.phaseT > 1.0) {
-          phys.setCarriageTarget(CFG.chute.x, CFG.chute.z);
-          phys.setWinchTarget(M.homeY);
-          setPhase('home');
-        }
+        if (state.phaseT > 1.0) setPhase('home');
         break;
       }
       case 'home': {
         state.phaseT += dt;
-        if (state.phaseT > 0.6) {
-          phys.setClawTarget(CFG.physics.openAngle);
-          afterAttempt();
-        }
+        if (state.phaseT > 0.6) afterAttempt();
         break;
       }
       case 'idle': {
@@ -1947,9 +1975,11 @@
   }
 
   // 물리 → 집게 메시 (매 프레임)
-  function syncClawFrame() {
+  function syncClawFrame(stIn) {
     if (!phys) return;
-    const st = phys.readState();
+    // st 를 넘겨받으면 그대로 쓴다 (한 프레임에 readState 를 두 번 읽지 않게).
+    // 이때 접촉 사건은 바로 앞의 updateClawLogic 이 같은 st 로 이미 처리했다.
+    const st = stIn || phys.readState();
     clawState.x = st.hub.x;
     clawState.y = st.hub.y;
     clawState.z = st.hub.z;
@@ -1968,7 +1998,7 @@
     crane.cable.scale.y = len;
     crane.cable.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx, dy, dz).normalize());
     syncDollsState(st);
-    pollEvents(st);
+    if (!stIn) pollEvents(st);
   }
 
   let lastSlipToast = 0;
@@ -1984,7 +2014,7 @@
       Sound.success();
       // 잡았다고 해서 시도를 끊지 않는다 — 집게는 늘 사출구로 가서 벌린 뒤에
       // 축하 화면을 띄운다 (사출구 복귀·집게 벌리기 루틴이 예외 없이 실행되도록)
-      state.pendingWin = d;
+      state.pendingWins.push({ doll: d, isNew: !!(state.lastResult && state.lastResult.id === d.def.id && state.lastResult.isNew) });
       if (state.phase === 'release' || state.phase === 'home') toast(d.def.name + ' 인형을 뽑았어요!', 1500);
     });
     const now = performance.now();
@@ -2133,7 +2163,7 @@
   }
 
   /* ── 오버레이 ── */
-  const SCREENS = ['startScreen', 'bookScreen', 'winScreen', 'overScreen', 'helpScreen','graphicsScreen'];
+  const SCREENS = ['startScreen', 'bookScreen', 'winScreen', 'overScreen', 'helpScreen','rankScreen','graphicsScreen'];
   const returnFocus = new Map();
   function anyScreenOpen() {
     return SCREENS.some((id) => !dom[id].hidden);
@@ -2151,18 +2181,24 @@
     if(back instanceof HTMLElement && !back.closest('[hidden]') && !back.disabled)
       back.focus({preventScroll:true});
   }
+  function openRank() {
+    // 누적 기록 화면 — 이 기기의 누적은 늘 있고, 별명을 정했으면 서버에서 순위도 받아 온다
+    if (window.ClawRank) { window.ClawRank.render(); window.ClawRank.refresh(); }
+    openScreen('rankScreen');
+  }
+
   function dismissInfo(id) {
-    if(!['bookScreen','helpScreen'].includes(id))return;
+    if(!['bookScreen','helpScreen','rankScreen'].includes(id))return;
     closeScreen(id);
-    if(id==='bookScreen' && state.returnToOver){
+    if((id==='bookScreen'||id==='rankScreen') && state.returnToOver){
       state.returnToOver=false;
       openScreen('overScreen');
       dom.overClose.focus({preventScroll:true});
     }
   }
 
-  function showWin(d) {
-    const isNew = state.lastResult && state.lastResult.isNew;
+  function showWin(d, isNewArg) {
+    const isNew = isNewArg != null ? isNewArg : (state.lastResult && state.lastResult.isNew);
     dom.winEyebrow.textContent = isNew ? 'NEW! 도감에 등록' : '도감에 또 등록!';
     dom.winImg.src = PORTRAITS[d.def.id] || '';
     dom.winImg.alt = d.def.name + ' 인형';
@@ -2178,13 +2214,17 @@
 
   function closeWin() {
     closeScreen('winScreen');
+    // 한 시도에 두 마리 이상 뽑았으면 다음 인형을 이어서 보여 준다
+    if (state.pendingWins.length) {
+      showNextWin();
+      return;
+    }
     if (state.attempts <= 0) {
       endRound();
     } else {
-      phys.setCarriageTarget(CFG.chute.x, CFG.chute.z);
-      phys.setWinchTarget(PH().homeY);
-      phys.setClawTarget(CFG.physics.openAngle);
-      setPhase('home');
+      // 집게는 release→home 단계에서 이미 사출구 위로 돌아와 있다 — 여기서 home 을 다시
+      // 돌리면 0.6초를 한 번 더 기다리게 된다.
+      setPhase('idle');
     }
   }
 
@@ -2197,6 +2237,11 @@
       ? '이번엔 인형이 도망갔어요. 집게 중심을 인형 가운데에 맞춰 다시 도전해 보세요.'
       : '뽑은 인형은 도감에 그대로 남아요. 새 판에서는 시도 횟수와 기계 안 인형만 새로 채워요.';
     renderOverBook();
+    // 한 판 누적 기록 — 이 기기에 먼저 쌓고, 별명이 있으면 서버에도 올린다
+    if (window.ClawRank) {
+      const kinds = DOLLS.filter((d) => collection[d.id]).length;
+      window.ClawRank.recordRound({ caught: state.caught, attempts: state.dropsUsed, kinds });
+    }
     openScreen('overScreen');
     setTimeout(() => dom.retryBtn.focus({ preventScroll: true }), 60);
   }
@@ -2210,7 +2255,7 @@
     state.autoDropPending = false;
     state.caught = 0;
     state.slipped = false;
-    state.pendingWin = null;
+    state.pendingWins.length = 0;
     state.lastResult = null;
     state.holdT = 0;
     state.stallT = 0;
@@ -2558,6 +2603,8 @@
     });
     dom.bookBtn.addEventListener('click', () => { Sound.click(); renderBook(); openScreen('bookScreen'); });
     dom.helpBtn.addEventListener('click', () => { Sound.click(); openScreen('helpScreen'); });
+    dom.rankBtn.addEventListener('click', () => { Sound.click(); openRank(); });
+    dom.overRankBtn.addEventListener('click', () => { Sound.click(); closeScreen('overScreen'); state.returnToOver = true; openRank(); });
     dom.soundBtn.addEventListener('click', toggleSound);
     dom.winNext.addEventListener('click', () => { Sound.click(); closeWin(); });
     dom.retryBtn.addEventListener('click', () => { Sound.click(); retryRound(); });
@@ -2611,6 +2658,7 @@
   let lastFrame = 0;
   let timeScale = 1;
   let loopFrozen = false;          // 검수용: tick() 으로만 시간을 진행시킬 때
+  let dbgNoRender = false;         // 검수용: tick() 반복 중 그리기를 건너뛴다(소프트웨어 WebGL 과부하 방지)
   function loop(now) {
     const rawDt = Math.min(0.05, (now - lastFrame) / 1000 || 0.016);
     const dt = rawDt * timeScale;
@@ -2620,8 +2668,12 @@
     if (!state.paused && !anyScreenOpen() && !loopFrozen) {
       // 물리가 실제로 진행한 시간을 상태 기계에 넘긴다 (프레임이 느려도 단계가 어긋나지 않게)
       const simDt = phys ? phys.step(dt) : dt;
-      updateClawLogic(simDt > 0 ? simDt : dt);
-      syncClawFrame();
+      // 물리가 실제로 한 스텝도 돌지 않은 프레임(120·144Hz 화면의 1/120초 프레임)에는
+      // 단계 시계를 넘기지 않는다. 예전에는 이런 프레임에도 프레임 시간을 넘겨서
+      // '허브가 0.35초 동안 안 내려갔다'고 오판해 집게가 공중에서 멈췄다.
+      const st = phys ? phys.readState() : null;
+      if (simDt > 0) updateClawLogic(simDt, st);
+      syncClawFrame(st);
       updateTimer(dt);
       if (spotLight) {
         const flicker = 1 + Math.sin(now * 0.0013) * 0.02;
@@ -2835,16 +2887,35 @@
         const n = Math.max(1, Math.round(seconds / step));
         for (let i = 0; i < n; i++) {
           const simDt = phys.step(step);
-          updateClawLogic(simDt > 0 ? simDt : step);
-          syncClawFrame();
+          const st = phys.readState();
+          if (simDt > 0) updateClawLogic(simDt, st);
+          syncClawFrame(st);
           updateTimer(simDt > 0 ? simDt : step);
         }
         updateGuide();
-        if (renderer) renderer.render(scene, camera);
+        if (renderer && !dbgNoRender) renderer.render(scene, camera);
         return { phase: state.phase, caught: state.caught, last: state.lastResult };
+      },
+      // 검수용: 실제 loop() 와 똑같이 '프레임 → 물리 스텝' 순서로 시간을 진행한다.
+      // hz 를 120·144 로 주면 물리 스텝이 없는 프레임이 섞이는 고주사율 화면을 재현할 수 있다.
+      tickFrames(hz, seconds) {
+        if (!phys) return null;
+        const frameDt = 1 / Math.max(30, hz || 60);
+        const n = Math.max(1, Math.round((seconds || 1) / frameDt));
+        for (let i = 0; i < n; i++) {
+          const simDt = phys.step(frameDt);
+          const st = phys.readState();
+          if (simDt > 0) updateClawLogic(simDt, st);
+          syncClawFrame(st);
+          updateTimer(frameDt);
+        }
+        if (renderer && !dbgNoRender) renderer.render(scene, camera);
+        const s = phys.readState();
+        return { phase: state.phase, hubY: +s.hub.y.toFixed(3), carriage: s.carriage, caught: state.caught };
       },
       renderOnce() { if (renderer) renderer.render(scene, camera); },
       freeze(v) { loopFrozen = !!v; },
+      noRender(v) { dbgNoRender = !!v; },
       moveTo(x, z) { phys.setCarriageTarget(x, z); },
       startRound, endRound, setPhase, layoutDolls,
       setSpeed(v) { timeScale = clamp(v, 0.1, 6); },
