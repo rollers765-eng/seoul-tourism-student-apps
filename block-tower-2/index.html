@@ -177,8 +177,8 @@ h1,p{margin:0}
 <script src="../arcade/audio.js"></script>
 <script src="../block-tower-2/weekly-rank.js?v=3"></script>
 <script src="../block-tower-2/studio-art.js?v=2"></script>
-<script src="../block-tower-2/studio-music.js?v=1"></script>
-<script src="../block-tower-2/studio-records.js?v=2"></script>
+<script src="../block-tower-2/studio-music.js?v=2"></script>
+<script src="../block-tower-2/studio-records.js?v=3"></script>
 <script>
 (()=>{
 'use strict';
@@ -292,9 +292,9 @@ const c=E.canvas.getContext('2d',{alpha:false});
 c.scale(SCALE,SCALE);
 const stage=window.BT2Art.background(SCALE);
 const BGM=window.BT2Music;
-BGM.set(!!AUDIO?.get('music'));
+BGM.set(!!AUDIO?.get('music')); BGM.setSfx(!!AUDIO?.get('sfx'));
 const fancy=!matchMedia('(prefers-reduced-motion: reduce)').matches;
-let players=1, best=0, s=null, raf=0, storage=true, collapseId=0, roundId=0, missAudio=null;
+let players=1, best=0, s=null, raf=0, storage=true, collapseId=0, roundId=0;
 let sparkle=null, debris=[], pops=[], dropMessage='', messageUntil=0, lastDrop=-1000, lastHud=-Infinity;
 let rankedRound=null,rankTrace=[];
 let pausedAt=null, pausedMs=0;
@@ -356,8 +356,8 @@ function showMissions(){
   if(earned) E.titleBadge.textContent='🏅 칭호 · '+RECORDS.TITLE;
   const doneCount=items.filter(m=>m.done).length;
   E.missionNote.textContent=everything&&earned
-    ? '오늘의 미션 모두 달성! 칭호 "'+RECORDS.TITLE+'"를 받았어요.'
-    : '매일 자정에 새로 시작해요. 오늘 '+doneCount+'/'+items.length+' 완료 · 3개를 모두 달성하면 칭호 "'+RECORDS.TITLE+'"';
+    ? '오늘의 미션 모두 달성! 노을 아래 탑을 완성해 칭호 "'+RECORDS.TITLE+'"를 받았어요.'
+    : '매일 자정에 새 미션이 열려요. 오늘 '+doneCount+'/'+items.length+' 완료 · 3개를 모두 달성하면 칭호 "'+RECORDS.TITLE+'"를 받아요.';
 }
 function addMissionProgress(){
   if(!missions||!RECORDS.addMission){ showMissions(); return; }
@@ -381,19 +381,7 @@ window.addEventListener('storage',e=>{
   if(e.key===RECORDS.KEY){try{history=RECORDS.read(localStorage);showHistory();}catch{}}
   if(RECORDS.MISSION_KEY&&e.key===RECORDS.MISSION_KEY){try{missions=RECORDS.readMissions(localStorage,Date.now());showMissions();}catch{}}
 });
-function playMiss(){
-  if(!AUDIO?.get('sfx')) return;
-  try{
-    const AC=window.AudioContext||window.webkitAudioContext;
-    if(!AC) return;
-    missAudio=missAudio||new AC();
-    if(missAudio.state==='suspended') void missAudio.resume();
-    const t=missAudio.currentTime, osc=missAudio.createOscillator(), gain=missAudio.createGain();
-    osc.type='triangle'; osc.frequency.setValueAtTime(260,t); osc.frequency.exponentialRampToValueAtTime(150,t+.18);
-    gain.gain.setValueAtTime(.0001,t); gain.gain.exponentialRampToValueAtTime(.045,t+.01); gain.gain.exponentialRampToValueAtTime(.0001,t+.2);
-    osc.connect(gain); gain.connect(missAudio.destination); osc.start(t); osc.stop(t+.21);
-  }catch{}
-}
+function playMiss(){ if(AUDIO?.get('sfx')) BGM.miss(); }
 function drawBuilding(x,y,w,n,active,blk){
   window.BT2Art.platform(c,x,y,w,n,active,blk);
 }
@@ -532,7 +520,8 @@ function updateTurn(){
 }
 function outputs(now){
   if(!s) return;
-  E.time.textContent=CORE.remaining(s,now);
+  const remainSec=CORE.remaining(s,now); E.time.textContent=remainSec;
+  BGM.setTension({fever:!s.ended&&remainSec<=10&&remainSec>0,heart:!s.ended&&s.lives===1});
   E.score.textContent=fmt(s.score||0);
   E.lives.textContent='♥'.repeat(Math.max(0,s.lives))+'♡'.repeat(Math.max(0,3-s.lives));
   E.lives.classList.toggle('bt2-lives-low',s.lives===1);
@@ -759,7 +748,7 @@ function drop(){
   const elapsed=Math.floor(gameNow()-s.start);
   if(elapsed-lastDrop<55) return; lastDrop=elapsed;
   const now=s.start+elapsed;
-  const oldTop=s.blocks.at(-1), oldLen=s.blocks.length;
+  const oldTop=s.blocks.at(-1), oldLen=s.blocks.length, prevWindUntil=s.windUntil, prevTurn=s.turn;
   s=CORE.drop(s,position(now),now);
   const info=s.last;
   const landed=!!(info&&!info.missed&&!info.ended);
@@ -775,6 +764,7 @@ function drop(){
     const perfect=info.perfect;
     dropFx={at:fx,ms:170};
     AUDIO?.play(perfect?'perfect':'place');
+    if(perfect&&s.streak>=3&&AUDIO?.get('sfx')) BGM.combo(s.streak);
     if(perfect){
       const b=s.blocks.at(-1);
       const by=259-Math.min(s.blocks.length-1,9)*22;
@@ -808,6 +798,8 @@ function drop(){
     dropMessage=parts.join(' ');
     messageUntil=now+1400;
   }
+  if(AUDIO?.get('sfx')&&s.windUntil>prevWindUntil&&s.windUntil>now) BGM.wind(s.windStrength);
+  if(players===2&&!s.ended&&s.turn!==prevTurn&&AUDIO?.get('sfx')) BGM.turn(s.turn);
   outputs(now); render(now);
   if(rankedRound&&CORE.remaining(s,now)>0) rankTrace.push(elapsed);
   if(s.ended){ finish(s.ended,elapsed); return; }
@@ -854,6 +846,7 @@ for(const el of document.querySelectorAll('[data-audio]')){
     AUDIO.set(key,on);
     el.setAttribute('aria-pressed',String(on));
     if(key==='music'){ BGM.set(on); if(on)BGM.unlock(); }
+    if(key==='sfx'){ BGM.setSfx(on); if(on)BGM.unlock(); }
   });
 }
 E.canvas.addEventListener('pointerdown',e=>{ e.preventDefault(); drop(); });
