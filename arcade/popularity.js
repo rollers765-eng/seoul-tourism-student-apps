@@ -24,7 +24,8 @@ if(typeof document!=="undefined") (() => {
   const title=card?.querySelector("h2")?.textContent?.trim();
   const poster=card?.dataset.spotlightPoster || card?.querySelector("img")?.getAttribute("src");
   if(!target || !title || !poster || card.hidden) continue;
-  cards.set(game,{title,poster,target});
+  const targets=game===1?[...new Set([target,...card.querySelectorAll("a[data-launch][href]")])]:[target];
+  cards.set(game,{title,poster,target,targets});
  }
  function rpc(name,body,keepalive=false){
    return fetch(endpoint+name,{
@@ -61,7 +62,7 @@ if(typeof document!=="undefined") (() => {
    } else inner.addEventListener("click",()=>c.target.click());
    slot.replaceChildren(inner);
  }
- for(const [game,{target}] of cards) {
+ for(const [game,{targets}] of cards) for(const target of targets) {
    target.addEventListener("click",()=>record(game));
    if(target.tagName==="A") target.addEventListener("auxclick",e=>{if(e.button===1) record(game);});
  }

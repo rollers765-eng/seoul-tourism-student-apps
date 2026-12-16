@@ -205,10 +205,18 @@ body{min-height:100vh;background-repeat:no-repeat}
 #ez2-seogwang-beat-g .arcade-g-start:hover{box-shadow:inset 0 2px 1px #fff8c6,0 3px 0 #a65b0a,0 0 22px #ffdb66b3}
 #ez2-seogwang-beat-g .arcade-g-start:active{transform:translateY(2px);box-shadow:inset 0 2px 1px #fff8c6,0 1px 0 #a65b0a,0 0 18px #ffdb66a3}
 @media(prefers-reduced-motion:reduce){#ez2-seogwang-beat-g .arcade-g-start{transition:none}}
+/* 1번 오락기 리뉴얼 카드: 내 최고 + 주간 1위 미리보기 */
+.bt2-lobby-actions{margin-top:10px}
+.bt2-lobby-rank{gap:4px}
+.bt2-lobby-first{display:flex;align-items:baseline;gap:6px;min-width:0}
+.bt2-lobby-first [data-name]{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800;font-size:.84rem;color:#fff0c4}
+.bt2-lobby-first [data-score]{margin-left:auto;white-space:nowrap;font:800 .8rem ui-monospace,monospace;color:#ffd88f}
+.bt2-lobby-old{margin:5px 0 0;text-align:right;font-size:12px}
+.bt2-lobby-old a{display:inline-flex;align-items:center;min-height:44px;padding:0 2px;color:#bcd6f5;text-decoration:underline;text-underline-offset:3px}
 </style><link rel="stylesheet" href="./arcade-touch.css?v=1">
 <script defer src="./arcade-touch.js?v=1" data-drag='#popBoard, #canvas, #drop'></script>
 <link rel="stylesheet" href="./popularity.css?v=1">
-<script defer src="./popularity.js?v=3"></script>
+<script defer src="./popularity.js?v=4"></script>
 </head><body><main class="wrap">
 <div class="top"><a id="portal" href="https://rollers765-eng.github.io/seoul-tourism-student-apps/">‹ 학생용 웹앱</a><span class="chip">1988 EDITION</span></div>
 <section id="lobby">
@@ -226,7 +234,13 @@ body{min-height:100vh;background-repeat:no-repeat}
 <div class="section" id="arcade-all-games"><h2>1번 오락기</h2><span class="lcd">CARTRIDGE 01</span></div>
 <article class="feature renewal-feature" id="featured-block-tower-2">
 <div class="art renewal-art"><img id="featuredRenewalThumb" src="./art/block-tower-renewal-thumb-a.webp" width="960" height="540" alt="레트로 오락실 캐비닛 안에 쌓인 컬러 블록 탑"><span class="badge">▰ BLOCK TOWER / RENEWAL</span></div>
-<div class="copy"><span class="over">1번 오락기 · 60초</span><h2>60초 블록 탑 : 리뉴얼</h2><p>1인 주간 랭킹과 2인 모드, 황금 블록·바람 이벤트에 도전하세요.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><a class="primary" href="../block-tower/" style="flex:1;text-align:center">▶ 1탄 플레이</a><a class="primary" href="../block-tower-2/" style="flex:1;text-align:center">▶ 2탄 리뉴얼</a></div></div>
+<div class="copy"><span class="over">1번 오락기 · 60초</span><h2>60초 블록 탑 : 리뉴얼</h2><p>1인 주간 랭킹과 2인 모드, 황금 블록·바람 이벤트에 도전하세요.</p>
+<div class="lobby-card-actions bt2-lobby-actions">
+<div class="lobby-play"><p class="loc">내 최고 <strong id="bt2LobbyBest">0</strong>점</p><a class="primary" href="../block-tower-2/" data-launch="2">▶ 2탄 리뉴얼 플레이</a></div>
+<button type="button" class="lobby-rank bt2-lobby-rank" id="bt2LobbyRank" data-lobby-rank="tower2" aria-label="60초 블록 탑 리뉴얼 주간 순위 1~20위" aria-haspopup="dialog"><span class="lobby-rank-top"><b>이번 주 1위</b><span>TOP 20 미리보기 ›</span></span><span class="bt2-lobby-first"><span data-name>…</span><strong data-score>—</strong></span><span class="lobby-rank-medals"><span><span aria-label="2위 은메달">🥈</span><span data-name>…</span></span><span><span aria-label="3위 동메달">🥉</span><span data-name>…</span></span></span></button>
+</div>
+<p class="bt2-lobby-old"><a href="../block-tower/" data-launch="1">1탄(원조) 60초 블록 탑 하러 가기 ›</a></p>
+</div>
 </article>
 <article class="feature" hidden aria-hidden="true"><div class="art" aria-hidden="true"><div class="cab-art"><div class="cab-light"></div><div class="cab-glass"><div class="tower"><i style="--w:54px;--c:#f8a9ca;--x:12px"></i><i style="--w:67px;--c:#a2f5d3;--x:5px"></i><i style="--w:83px;--c:#ad9fe9;--x:0px"></i><i style="--w:105px;--c:#fdd171;--x:-6px"></i></div></div><div class="cab-controls"><span></span><span></span><b></b></div></div><span class="badge">▰ BLOCK TOWER / 01</span></div><div class="copy"><span class="over">혼자서 · 60초</span><h2>60초 블록 탑</h2><p>움직이는 블록을 내려놓아 탑을 쌓아요. 어긋날수록 다음 블록이 좁아져요.</p><div class="lobby-card-actions"><div class="lobby-play"><p class="loc">내 최고 <strong id="lobbyBest">0</strong>점</p><button class="primary" id="enter">▶ 플레이하기</button></div><button type="button" class="lobby-rank" data-lobby-rank="tower" aria-label="60초 블록 탑 주간 순위 1~20위" aria-haspopup="dialog"><span class="lobby-rank-top"><b>주간 순위</b><span>TOP 20 ›</span></span><span class="lobby-rank-medals"><span><span aria-label="1위 금메달">🥇</span><span data-name>…</span></span><span><span aria-label="2위 은메달">🥈</span><span data-name>…</span></span><span><span aria-label="3위 동메달">🥉</span><span data-name>…</span></span></span></button></div></div></article>
 <section class="rank-panel" aria-labelledby="rankTitle" id="rankBoard" hidden>
@@ -1068,6 +1082,7 @@ report();
   if (!dialog || typeof dialog.showModal !== 'function') return;
   const games = {
     tower:{name:'60초 블록 탑', path:'https://seogwang-arcade-preview.rollers765.chatgpt.site/api/rank'},
+    tower2:{name:'60초 블록 탑 : 리뉴얼', path:'https://tstjreubarmklckjhelv.supabase.co/functions/v1/block-tower-2-weekly-rank?action=board', headers:{apikey:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdGpyZXViYXJta2xja2poZWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxMzk5NjMsImV4cCI6MjEwOTcxNTk2M30.tm-tMip7NkXPCJ7JZ9D95CkOjTGgtT75UaR9zZ53pKw', Authorization:'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdGpyZXViYXJta2xja2poZWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxMzk5NjMsImV4cCI6MjEwOTcxNTk2M30.tm-tMip7NkXPCJ7JZ9D95CkOjTGgtT75UaR9zZ53pKw'}},
     pop:{name:'애니팡팡고 · 10단계', path:'https://seogwang-arcade-preview.rollers765.chatgpt.site/api/pop/rank?rules=5'},
     soft:{name:'왔다가게 소프트콘 챌린지'}
   };
@@ -1090,6 +1105,7 @@ report();
     const timeout = setTimeout(() => controller.abort(),5000);
     const request = (async () => {
       const headers = {Accept:'application/json'};
+      if (games[key].headers) Object.assign(headers, games[key].headers);
       let path = games[key].path;
       if (key === 'soft') {
         const {MONTHLY_ENDPOINT, RANK_PUBLISHABLE_KEY} = await import('../soft-cone/monthly-config.mjs');
@@ -1118,6 +1134,9 @@ report();
   function paintSummary(button, rows, fallback){
     button.querySelectorAll('[data-name]').forEach((slot,i)=>{
       slot.textContent = rows[i]?.nickname ?? fallback;
+    });
+    button.querySelectorAll('[data-score]').forEach(slot=>{
+      slot.textContent = rows[0] ? scoreFormat.format(rows[0].score)+'점' : '';
     });
   }
   async function refreshSummary(button) {
@@ -1181,5 +1200,23 @@ report();
   });
 })();
 
+</script><script>
+;(() => {
+  'use strict';
+  const el = document.getElementById('bt2LobbyBest');
+  if (!el) return;
+  const format = new Intl.NumberFormat('ko-KR');
+  const KEY = 'seogwang.arcade.blockTower2.best.v1';
+  function refresh(){
+    let best = 0;
+    try { const v = Number(localStorage.getItem(KEY)); if (Number.isSafeInteger(v) && v >= 0) best = v; } catch {}
+    const text = format.format(best);
+    if (el.textContent !== text) el.textContent = text;
+  }
+  refresh();
+  window.addEventListener('pageshow', refresh);
+  window.addEventListener('storage', e => { if (e.key === KEY) refresh(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+})();
 </script><script src="./str-team-lobby.js?v=2" defer></script><script src="../assets/sths-topbar.js" defer></script></body></html>
 
