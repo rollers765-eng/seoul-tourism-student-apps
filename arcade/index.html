@@ -971,7 +971,7 @@ let rootSeed=POP.SEED_V5+1,seed=0,startedAt=0,roundStart=0,moves=[],rankTicket=n
 let best=0,session=null,ice=new Set(iceStart),b,rng,selected=-1,focus=0,hinted=new Set(),clock=0,deadline=0,score=0,busy=false,playing=false,round=0,pointer=null,suppress=0,comboTimer=0,sound=true,finishing=false,shakeTimer=0;
 try {const o=JSON.parse(localStorage.getItem(key)||'{}');const prev=JSON.parse(localStorage.getItem('seogwang.arcade.anipangpanggo.v4')||localStorage.getItem('seogwang.arcade.anipangpanggo.v3')||localStorage.getItem('seogwang.arcade.anipangpanggo.v2')||localStorage.getItem('seogwang.arcade.anipangpanggo.v1')||'{}');if(Number.isSafeInteger(o.best)&&o.best>=0)best=o.best;sound=(o.sound??prev.sound)!==false;}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify({best,sound}));}catch{}}
-function snd(k,n){if(!sound)return;const fx=popAudio();if(fx&&['pop','combo','perfect','good','nice','end'].includes(k))fx.play(k,n);else pico?.play(({pop:'place',combo:'perfect',good:'place',nice:'perfect',end:'time'})[k]||k);}
+function snd(k,n){if(!sound)return;const fx=popAudio();if(fx&&['pop','combo','perfect','good','nice','end','special-row','special-burst','special-star','ice','tick','tick-final'].includes(k))fx.play(k,n);else pico?.play(({pop:'place',combo:'perfect',good:'place',nice:'perfect',end:'time'})[k]||k);}
 function unlock(){return Promise.allSettled([pico?.unlock(),popAudio()?.unlock()]);}
 function startMusic(){const fx=popAudio();if(!fx?.startMusic){pico?.startMusic(stage+1);return;}void fx.startMusic(stage+1).then(ok=>{if(!ok&&sound&&playing)pico?.startMusic(stage+1);});}
 function report(){ $('popGoal').textContent='이번 단계 '+fmt(score)+' / '+fmt(POP.classicTargets[stage])+'점'; $('popScore').textContent=fmt(stageScores.reduce((a,b)=>a+b,0)+(playing?score:0));$('popIce').textContent=String(ice.size);$('popBest').textContent=fmt(best);$('popLobbyBest').textContent=fmt(best); }
@@ -1022,6 +1022,8 @@ function timer(){
  $('popTime').textContent=String(Math.ceil(left/1000));$('popMeter').style.transform='scaleX('+left/stageMs+')';
  const machine=document.querySelector('#popGame .pop-machine');
  if(machine)machine.classList.toggle('hurry',left>0&&left<=10000);
+ if(playing&&left>0&&left<=10000){const sec=Math.ceil(left/1000);if(sec!==timer._sec){timer._sec=sec;snd(sec<=3?'tick-final':'tick');}}
+ if(playing)popAudio()?.setGoal?.(score/POP.classicTargets[stage]);
  if(busy||finishing||!playing)return;
  if(score>=POP.classicTargets[stage]){finishing=true;finishBeat(true);return;}
  if(!left)finishStage(false);
@@ -1063,7 +1065,7 @@ function finishStage(passed){
   if(cumulative>0)window.PopRank?.finish?.({session:rankTicket,moves:moves.slice(),score:cumulative,outcome:'timeout',reached:stage+1});
   moves.length=stageMoveStart;report();$('popScore').textContent=fmt(cumulative);
   $('popResult').textContent=(stage+1)+'단계 시간 종료';
-  $('popDesc').textContent='목표까지 '+fmt(POP.classicTargets[stage]-score)+'점이 남았어요. 누적 '+fmt(cumulative)+'점'+(rankTicket&&cumulative>0?' · 3단계만 해도 주간 기록을 올릴 수 있어요.':rankTicket?'':' · 내 기기에만 기록했어요.');
+  $('popDesc').textContent='여기까지 '+fmt(cumulative)+'점, 한 단계만 더! 목표까지 '+fmt(POP.classicTargets[stage]-score)+'점이 남았어요.'+(rankTicket&&cumulative>0?' · 3단계만 해도 주간 기록을 올릴 수 있어요.':rankTicket?'':' · 내 기기에만 기록했어요.');
   $('popOverlayStart').textContent='이 단계 다시 도전';
   snd('end');overlay.hidden=false;$('popOverlayStart').focus({preventScroll:true});return;
  }
@@ -1078,7 +1080,7 @@ function finishStage(passed){
  }else{
   complete=true;const total=running,high=total>prevBest;
   if(high){best=total;save();}
-  $('popResult').textContent=high?'내 최고 기록 갱신!':'10단계 완주!';
+  $('popResult').textContent=high?'10단계 완주, 대단해요! 내 최고 기록 갱신!':'10단계 완주, 대단해요!';
   $('popDesc').textContent=praise[cheer]+' 10단계 합계 '+fmt(total)+'점'+(rankTicket?'':' · 순위 서버에 연결되지 않아 내 기록만 저장돼요.');
   $('popOverlayStart').textContent='1단계부터 다시 시작';
   void window.PopRank?.finish?.({session:rankTicket,moves:moves.slice(),score:total,outcome:'clear',reached:stageCount});
@@ -1171,11 +1173,14 @@ async function move(indices,preview=null){
   const power=!!(ev.special||ev.triggered||ev.depth>1);
   bestChain=Math.max(bestChain,ev.depth);
   render(ev.old,priorIce);ev.cleared.forEach(i=>cells[i].classList.add('popping'));
-  popBurst(ev.cleared,ev.old,power,priorIce,ev.ice);if(ev.triggered)specialBeams(ev.cleared,ev.old);priorIce=ev.ice;
+  popBurst(ev.cleared,ev.old,power,priorIce,ev.ice);if(ev.triggered)specialBeams(ev.cleared,ev.old);const iceBroken=[...priorIce].some(i=>!ev.ice.has(i));priorIce=ev.ice;
   combo('콤보!',ev.depth);
   if(ev.depth>1)impact(ev.depth);
   if(ev.depth>1)snd('combo',ev.depth);
   else snd('pop',ev.cleared.length);
+  if(ev.triggered){const kinds=new Set(ev.cleared.map(i=>ev.old[i]?.s).filter(Boolean));
+   if(kinds.has('star'))snd('special-star');else if(kinds.has('burst'))snd('special-burst');else if(kinds.has('row')||kinds.has('col'))snd('special-row');}
+  if(iceBroken)snd('ice');
   await sleep(155);if(seq!==round)return;
   render(ev.board,ev.ice);tumble(ev);await sleep(195);
  }
@@ -1232,7 +1237,15 @@ board.addEventListener('keydown',e=>{const off={ArrowUp:-gridSize,ArrowDown:grid
  do{r+=dr;c+=dc;guard++;if(r<0||c<0||r>=gridSize||c>=gridSize)return;}while(!b[r*gridSize+c]&&guard<gridSize);
  const next=r*gridSize+c;if(b[next]&&next!==focus){focus=next;render();cells[focus].focus();}});
 $('popHint').addEventListener('click',()=>{if(playing&&!busy){const h=POP.hint(b);hinted=new Set(h||[]);render();if(h)status(h.length===1?'반짝이는 특수 블록을 두 번 눌러 보세요.':'테두리가 반짝이는 두 칸을 바꿔 보세요.');}});
-$('popSound').setAttribute('aria-pressed',String(sound));$('popSound').addEventListener('click',()=>{sound=!sound;$('popSound').setAttribute('aria-pressed',String(sound));if(sound)void unlock().then(()=>{if(sound&&playing)startMusic();});else {popAudio()?.stopMusic();pico?.stopMusic();pico?.stopPopCall?.();}save();});
+// 소리 토글 일관성: 팝 '소리'는 공용 ArcadeAudio 음악/효과음/음성 3종을 함께 켜고 끈다.
+function syncAudioToggles(){for(const el of document.querySelectorAll('[data-audio]'))el.setAttribute('aria-pressed',String(!!pico?.get(el.dataset.audio)));}
+if(pico&&['music','sfx','voice'].every(k=>pico.get(k)===false))sound=false;
+$('popSound').setAttribute('aria-pressed',String(sound));
+$('popSound').addEventListener('click',()=>{sound=!sound;$('popSound').setAttribute('aria-pressed',String(sound));
+ for(const k of ['music','sfx','voice'])pico?.set(k,sound);syncAudioToggles();
+ if(sound)void unlock().then(()=>{if(sound&&playing)startMusic();});
+ else {popAudio()?.stopMusic();pico?.stopMusic();pico?.stopPopCall?.();}save();});
+for(const el of document.querySelectorAll('[data-audio]'))el.addEventListener('click',()=>setTimeout(()=>{const anyOn=!pico||['music','sfx','voice'].some(k=>pico.get(k)!==false);if(anyOn!==sound){sound=anyOn;$('popSound').setAttribute('aria-pressed',String(sound));if(!sound){popAudio()?.stopMusic();pico?.stopPopCall?.();}save();}},0));
 $('popEnter').addEventListener('click',show);$('popBack').addEventListener('click',back);$('popOverlayStart').addEventListener('click',begin);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&playing)timer();});
 $('popTeaser').innerHTML=[0,1,3,4].map((i,n)=>'<span class="p-tile c'+i+'" style="--float:'+([-1,-13,5,-5][n])+'px">'+faces[i]+'</span>').join('');

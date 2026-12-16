@@ -4,7 +4,7 @@ const PitAudio={
  mode:'off',beat:0,duckUntil:0,active:new Set(),lastSlip:-1,sliding:false,
  bus(a){if(!this.master){this.master=a.createGain();const limiter=a.createDynamicsCompressor();limiter.threshold.value=-12;limiter.knee.value=4;limiter.ratio.value=12;this.master.connect(limiter).connect(a.destination);this.limiter=limiter;}return this.master;},
  duck(seconds){this.duckUntil=Math.max(this.duckUntil,performance.now()+seconds*1000);},speechActive(){return performance.now()<(this.speechUntil||0);},speech(seconds){this.speechUntil=performance.now()+seconds*1000;this.duck(seconds);},clearSpeech(){this.speechUntil=0;},
- stop(){clearInterval(this.timer);this.timer=null;this.mode='off';for(const node of this.active){try{node.stop();}catch{}}this.active.clear();this.sliding=false;if(this.squealGain){this.squealGain.gain.cancelScheduledValues(0);this.squealGain.gain.value=0;}},
+ stop(){clearInterval(this.timer);this.timer=null;this.mode='off';for(const node of this.active){try{node.stop();}catch{}}this.active.clear();this.sliding=false;this.slipSince=0;if(this.squealGain){this.squealGain.gain.cancelScheduledValues(0);this.squealGain.gain.value=0;}if(this.surfaceGain)this.surfaceGain.gain.setTargetAtTime(0,AudioFX.ctx?.currentTime||0,.05);},
  // RaceBgm owns race music; this sequencer stays on garage and countdown cues.
  play(mode,track){this.stop();if(mode==='race'||AudioFX.muted||document.hidden||!AudioFX.ctx)return;this.mode=mode;this.beat=0;const race=mode==='race';
   const mixTheme=!race?'pit':track?.weather==='눈'||track?.night||track?.id==='pass'?'carol':track?.id==='hill'?'hill':'yard';
@@ -50,10 +50,20 @@ const PitAudio={
  slip(car,track,on){const a=AudioFX.ctx;if(!a)return;const sideways=Math.abs(car.vx*Math.cos(car.yaw)-car.vz*Math.sin(car.yaw));
   const yes=on&&!AudioFX.muted&&car.speed>3&&Math.abs(car.steer)>.16&&sideways>(this.sliding?.80:1.45);
   if(!this.squeal){const b=a.createBuffer(1,a.sampleRate,a.sampleRate),v=b.getChannelData(0);for(let i=0;i<v.length;i++)v[i]=Math.random()*2-1;const src=a.createBufferSource(),filter=a.createBiquadFilter();src.buffer=b;src.loop=true;filter.type='bandpass';filter.Q.value=7;this.filter=filter;this.squealGain=a.createGain();this.squealGain.gain.value=0;src.connect(filter).connect(this.squealGain).connect(this.bus(a));src.start();this.squeal=src;}
-  if(yes&&!this.sliding&&a.currentTime-this.lastSlip>.20){this.sliding=true;this.lastSlip=a.currentTime;}
-  if(!yes)this.sliding=false;
-  this.filter.frequency.value=(track.weather==='눈'?1130:track.weather==='비'?1560:2200)+Math.min(500,sideways*70);
-  this.squealGain.gain.setTargetAtTime(this.sliding?.023:0,a.currentTime,.055);
+  if(yes&&!this.sliding&&a.currentTime-this.lastSlip>.20){this.sliding=true;this.lastSlip=a.currentTime;this.slipSince=a.currentTime;}
+  if(!yes){this.sliding=false;this.slipSince=0;}
+  const held=this.sliding?a.currentTime-(this.slipSince||a.currentTime):0; // 드리프트 유지 시간만큼 스퀼 램프
+  this.filter.frequency.setTargetAtTime((track.weather==='눈'?1130:track.weather==='비'?1560:2200)+Math.min(700,sideways*70+held*160),a.currentTime,.06);
+  this.squealGain.gain.setTargetAtTime(this.sliding?Math.min(.042,.014+sideways*.004+held*.011):0,a.currentTime,.07);
+ },
+ // 눈/비 노면 소음 레이어 — 속도 비례, 비는 밝게·눈은 먹먹하게
+ surface(car,track,on){const a=AudioFX.ctx;if(!a)return;
+  if(!this.surfaceSrc){const b=a.createBuffer(1,a.sampleRate,a.sampleRate),v=b.getChannelData(0);let sm=0;for(let i=0;i<v.length;i++){sm=.82*sm+.18*(Math.random()*2-1);v[i]=sm;}
+   const src=a.createBufferSource(),f=a.createBiquadFilter();src.buffer=b;src.loop=true;f.type='lowpass';this.surfaceFilter=f;this.surfaceGain=a.createGain();this.surfaceGain.gain.value=0;
+   src.connect(f).connect(this.surfaceGain).connect(this.bus(a));src.start();this.surfaceSrc=src;}
+  const wet=track?.weather==='비',snow=track?.weather==='눈';
+  this.surfaceFilter.frequency.setTargetAtTime(wet?2400:snow?620:1100,a.currentTime,.2);
+  this.surfaceGain.gain.setTargetAtTime(on&&!AudioFX.muted&&(wet||snow)?Math.min(.03,Math.abs(car.speed)*.0011)*(wet?1:.7):0,a.currentTime,.15);
  }
 };
 const medalTargets=[[18,20,24],[23,25,29],[25,28,32]];
