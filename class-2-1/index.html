@@ -99,6 +99,16 @@ textarea{min-height:96px;line-height:1.65;resize:vertical}
 .feedback .fb-body{font-size:13.5px;line-height:1.75;white-space:pre-wrap;margin:9px 0 0;color:#20445f}
 .feedback .fb-body.empty{color:#8598a8}
 .feedback .fb-at{font-size:11px;color:#7e93a4;margin:7px 0 0}
+.feedback .fb-rounds{display:grid;gap:8px;margin:10px 0 0}
+.feedback .fb-rounds[hidden]{display:none}
+.feedback .fb-round{border:1px solid #d7e5f2;background:#fff;border-radius:9px;padding:10px 12px}
+.feedback .fb-round.latest{border-color:#9cc4e4;background:#eef7ff;box-shadow:0 1px 0 #cfe3f5}
+.feedback .fb-round-head{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.feedback .fb-round-no{font-size:11px;font-weight:800;color:#1f4f78;background:#e3eff9;border:1px solid #c9dcef;border-radius:999px;padding:2px 8px}
+.feedback .fb-round.latest .fb-round-no{background:#255b8b;color:#fff;border-color:#255b8b}
+.feedback .fb-round-latest{font-size:10.5px;font-weight:800;color:#255b8b}
+.feedback .fb-round-at{margin-left:auto;font-size:10.5px;color:#7e93a4}
+.feedback .fb-round-body{font-size:13.5px;line-height:1.75;white-space:pre-wrap;margin:7px 0 0;color:#20445f}
 .feedback.flash{animation:flash .9s ease}
 @keyframes flash{0%{box-shadow:0 0 0 0 rgba(37,91,139,.35)}100%{box-shadow:0 0 0 14px rgba(37,91,139,0)}}
 
@@ -245,6 +255,7 @@ footer{max-width:980px}
         <div class="fb-title">👩‍🏫 담임선생님 피드백 <span class="fb-status waiting" id="fb-status">대기</span></div>
         <button class="btn btn-ghost btn-sm" type="button" id="btn-refresh-fb">새로고침</button>
       </div>
+      <div class="fb-rounds" id="fb-rounds" hidden aria-label="선생님 피드백 1~3차"></div>
       <p class="fb-body empty" id="fb-body">아직 피드백이 없습니다. 저장하면 선생님이 보고 피드백을 남겨 주십니다.</p>
       <p class="fb-at" id="fb-at"></p>
     </div>
@@ -760,7 +771,7 @@ footer{max-width:980px}
     $('pane-b').hidden = view !== 'B';
     $('btn-change-track').hidden = view === 'hub';
     renderHubState(track, p);
-    renderFeedback(p.feedback);
+    renderFeedback(p);
   }
 
   /** 허브 카드의 상태 배지(작성 중·제출 완료)와 안내 문구를 맞춥니다. */
@@ -796,28 +807,84 @@ footer{max-width:980px}
     });
   }
 
-  function renderFeedback(fb) {
-    fb = fb || {};
-    var text = String(fb.text || '').trim();
-    var status = String(fb.status || '').trim();
+  /** 프로젝트의 교사 피드백을 차수별(1→3차)로 돌려줍니다. 예전 단일 feedback은 1차로 봅니다. */
+  function feedbackRoundsOf(p) {
+    p = p || {};
+    var list = [];
+    if (Array.isArray(p.feedbackHistory)) {
+      p.feedbackHistory.forEach(function (e) {
+        if (!e || !String(e.text || '').trim()) return;
+        var r = parseInt(e.round, 10) || 0;
+        if (r >= 1 && r <= 3) {
+          list.push({ round: r, text: String(e.text), status: String(e.status || ''), at: String(e.at || '') });
+        }
+      });
+    }
+    if (!list.length) {
+      var fb = p.feedback || {};
+      if (String(fb.text || '').trim()) {
+        list.push({ round: 1, text: String(fb.text), status: String(fb.status || ''), at: String(fb.at || '') });
+      }
+    }
+    list.sort(function (a, b) { return a.round - b.round; });
+    return list;
+  }
+
+  function statusClass(status, hasText) {
+    return /보완|수정/.test(status) ? ' revise' : /완료/.test(status) ? ' done' : hasText ? '' : ' waiting';
+  }
+
+  function renderFeedback(project) {
+    var rounds = feedbackRoundsOf(project);
+    var latest = rounds.length ? rounds[rounds.length - 1] : null;
     var body = $('fb-body');
     var badge = $('fb-status');
-    var changed = text && text !== state.lastFeedback;
-    state.lastFeedback = text;
+    var wrap = $('fb-rounds');
+    var key = rounds.map(function (r) { return r.round + ':' + r.text; }).join('|');
+    var changed = !!key && key !== state.lastFeedback;
+    state.lastFeedback = key;
 
-    body.textContent = text || '아직 피드백이 없습니다. 저장하면 선생님이 보고 피드백을 남겨 주십니다.';
-    body.className = 'fb-body' + (text ? '' : ' empty');
+    if (latest) {
+      body.hidden = true;
+      body.textContent = '';
+      wrap.hidden = false;
+      wrap.innerHTML = rounds.map(function (r) {
+        var isLatest = r.round === latest.round;
+        var label = r.status || '검토중';
+        return '<div class="fb-round' + (isLatest ? ' latest' : '') + '" data-fb-round="' + r.round + '">'
+          + '<div class="fb-round-head">'
+          + '<span class="fb-round-no">' + r.round + '차 피드백</span>'
+          + (isLatest ? '<span class="fb-round-latest">최신</span>' : '')
+          + '<span class="fb-status' + statusClass(label, true) + '">' + esc(label) + '</span>'
+          + '<span class="fb-round-at">' + esc(r.at || '') + '</span>'
+          + '</div>'
+          + '<div class="fb-round-body">' + esc(r.text) + '</div>'
+          + '</div>';
+      }).join('');
+    } else {
+      wrap.hidden = true;
+      wrap.innerHTML = '';
+      body.hidden = false;
+      body.textContent = '아직 피드백이 없습니다. 저장하면 선생님이 보고 피드백을 남겨 주십니다.';
+      body.className = 'fb-body empty';
+    }
 
-    var label = status || (text ? '검토중' : '대기');
-    badge.textContent = label;
-    badge.className = 'fb-status' + (/보완|수정/.test(label) ? ' revise' : /완료/.test(label) ? ' done' : text ? '' : ' waiting');
+    var topLabel = latest ? (latest.status || '검토중') : '대기';
+    badge.textContent = topLabel;
+    badge.className = 'fb-status' + statusClass(topLabel, !!latest);
 
-    $('fb-at').textContent = fb.at ? ('마지막 피드백 ' + fb.at) : '';
+    $('fb-at').textContent = latest && latest.at ? ('마지막 피드백 ' + latest.at + (rounds.length > 1 ? (' · ' + rounds.length + '차까지 누적') : '')) : '';
+
     var mirror = $('b-fb-mirror');
     if (mirror) {
-      mirror.textContent = text
-        ? ('👩‍🏫 선생님 피드백 (' + label + ')\n' + text)
-        : '아직 선생님 피드백이 없습니다. 1단계 기획서를 저장해 두면 선생님이 피드백을 남겨 주십니다.';
+      if (rounds.length) {
+        mirror.textContent = rounds.map(function (r) {
+          var head = '[' + r.round + '차' + (r.status ? ' · ' + r.status : '') + (r.at ? ' · ' + r.at : '') + ']';
+          return head + '\n' + r.text;
+        }).join('\n\n');
+      } else {
+        mirror.textContent = '아직 선생님 피드백이 없습니다. 1단계 기획서를 저장해 두면 선생님이 피드백을 남겨 주십니다.';
+      }
       mirror.style.whiteSpace = 'pre-wrap';
     }
     if (changed) {
@@ -1165,7 +1232,7 @@ footer{max-width:980px}
   // 만능 프롬프트
   function buildPrompt() {
     var b = collectB();
-    var fb = (state.project && state.project.feedback && state.project.feedback.text) || '';
+    var fbRounds = feedbackRoundsOf(state.project);
     var lines = [];
     lines.push('너는 고등학교 2학년 학생과 함께 「학습 도구」 웹앱을 만드는 개발 도우미야.');
     lines.push('아래 기획서와 선생님 피드백을 모두 반영해서, 지금 바로 실행되는 학습 도구를 단일 HTML 파일 하나로 만들어 줘.');
@@ -1177,8 +1244,11 @@ footer{max-width:980px}
     lines.push('- 사용 대상과 화면 구성: ' + (b.audience || '(아직 정하지 않음)'));
     lines.push('');
     lines.push('## 2. 선생님 피드백과 보완 계획');
-    if (fb) {
-      lines.push('- 선생님 피드백: ' + fb);
+    if (fbRounds.length) {
+      fbRounds.forEach(function (r, idx) {
+        var tag = r.round + '차' + (r.status ? ' (' + r.status + ')' : '') + (idx === fbRounds.length - 1 && fbRounds.length > 1 ? ' [최신]' : '');
+        lines.push('- 선생님 피드백 ' + tag + ': ' + r.text);
+      });
     } else {
       lines.push('- 선생님 피드백: 아직 없음(기획서만 반영)');
     }
@@ -1258,7 +1328,7 @@ footer{max-width:980px}
       state.project = res.project;
       state.track = (res.project && res.project.track) || track;
       setSaveState((res.status === '제출완료' ? '제출완료 · ' : '저장됨 · ') + shortTime(res.savedAt), 'saved');
-      renderFeedback((res.project || {}).feedback);
+      renderFeedback(res.project || {});
       saveDraft();
       return res;
     }).catch(function (err) {
@@ -1393,7 +1463,7 @@ footer{max-width:980px}
       if (!res || !res.ok) return;
       state.project = res.project;
       if (!state.track) state.track = (res.project && res.project.track) || '';
-      renderFeedback((res.project || {}).feedback);
+      renderFeedback(res.project || {});
       if (silent !== true) toast('피드백을 새로 불러왔습니다.');
     }).catch(function () { /* 조용히 무시 */ });
   }
