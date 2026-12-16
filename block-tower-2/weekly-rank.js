@@ -19,7 +19,14 @@ try{
   if(saved.consent===true)consentSaved=true;
 }catch{}
 if(!player){
-  try{player=crypto.randomUUID().toLowerCase();}catch{player=null;}
+  try{player=crypto.randomUUID().toLowerCase();}catch{
+    try{
+      const bytes=crypto.getRandomValues(new Uint8Array(16));
+      bytes[6]=(bytes[6]&15)|64; bytes[8]=(bytes[8]&63)|128;
+      const hex=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+      player=[hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
+    }catch{player=null;}
+  }
   if(player)try{localStorage.setItem(STORE,JSON.stringify({player,nickname}));}catch{}
 }
 
@@ -116,14 +123,18 @@ async function begin(){
   }catch{return null;}
 }
 async function finish(round,trace,endMs,outcome){
-  if(!round){displayMessage('이번 판은 순위 서버에 연결되지 않아 기기 기록만 저장됐어요.');return;}
+  if(!round){displayMessage('이번 판은 순위 서버에 연결되지 않아 기기에만 저장됐어요. 다시 시작하면 순위 연결을 재시도해요.');return;}
   showPanel(true);
   await refresh();
   status.textContent='이번 점수가 TOP 20에 드는지 확인하는 중이에요…';
-  try{
-    const result=await request('check',{round_id:round.round_id,trace,outcome,end_ms:endMs},8000);
+  const pending={round_id:round.round_id,trace,outcome,end_ms:endMs,player:round.player,rules_version:2};
+  let retry=null;
+  const check=async()=>{
+    if(retry) retry.remove();
+    try{
+    const result=await request('check',pending,8000);
     if(result.eligible){
-      active={round_id:round.round_id,trace,outcome,end_ms:endMs,player:round.player};
+      active=pending;
       autoFilled=result.nickname||nickname||'';
       nameInput.value=autoFilled;
       attest.checked=!!(consentSaved&&autoFilled);
@@ -135,7 +146,13 @@ async function finish(round,trace,endMs,outcome){
       form.hidden=true;
       status.textContent=result.message||'이번 점수는 주간 순위에 등록되지 않았어요.';
     }
-  }catch(error){form.hidden=true;status.textContent=error.message+' 기기 최고 기록은 유지돼요.';}
+    }catch(error){
+      form.hidden=true;status.textContent=error.message+' 기기 최고 기록은 유지돼요.';
+      retry=document.createElement('button'); retry.type='button'; retry.textContent='이 점수 다시 확인';
+      retry.addEventListener('click',()=>void check(),{once:true}); status.append(' ',retry);
+    }
+  };
+  await check();
   panel.scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 form.addEventListener('submit',async event=>{
