@@ -1,4 +1,7 @@
 // All scenery and car parts are generated locally, in track metres.
+// C1 — prefers-reduced-motion을 프레임마다 새로 묻지 않고 한 번만 만들어 둔다.
+const STR_REDUCED_MOTION=window.matchMedia('(prefers-reduced-motion: reduce)');
+const strReducedMotion=()=>STR_REDUCED_MOTION.matches;
 class QuarterWorld {
  static create(canvas,track,racers){
   let last;
@@ -741,7 +744,7 @@ class QuarterWorld {
   if(this.slow>=.42&&this.factor>.65){this.factor=Math.max(.65,this.factor-.15);renderer.setPixelRatio(Math.min(devicePixelRatio,Config.mobileQuality.pixelRatio)*this.factor);this.slow=0;this.w=0;}
   if(this.w!==w||this.h!==h){this.w=w;this.h=h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
   const ahead=t.at(p.d+4+p.speed*.30),f=this.first?1:1-Math.exp(-dt*Config.cameraFollowSmoothing);
-  const goal=new THREE.Vector3(mix(p.x,ahead.x,.52),mix(p.h,ahead.h,.42),mix(p.z,ahead.z,.52));const reveal=game.phase==='count'&&!ui.save.gentle&&!matchMedia('(prefers-reduced-motion: reduce)').matches?clamp(game.count/3,0,1)**2:0;
+  const goal=new THREE.Vector3(mix(p.x,ahead.x,.52),mix(p.h,ahead.h,.42),mix(p.z,ahead.z,.52));const reveal=game.phase==='count'&&!ui.save.gentle&&!strReducedMotion()?clamp(game.count/3,0,1)**2:0;
   const sector=t.at(p.d).label;
   const site=t.gates.find(g=>g.name===sector)||t.frontages.find(s=>sector===s.name+' 앞길');
   const dist=site?Math.hypot(p.x-site.x,p.z-site.z):Infinity;
@@ -756,7 +759,7 @@ class QuarterWorld {
   const overlook=this.overlook=mix(this.overlook??0,above,ease);goal.z+=(crest*3+overlook*11)*(1-this.frontagePull);goal.lerp(this.campusFocus,reveal);this.focus.lerp(goal,f);this.first=false;
   this.pull=mix(this.pull||0,p.boost&&!ui.save.gentle?Config.nitroPullback:0,f);const targetZoom=cameraMode==='auto'?1+.80*clamp(p.speed/(topSpeed(p.model,p.up)),0,1):Config.zoomDistances[zoomIndex];
   this.zoom=mix(this.zoom??targetZoom,targetZoom,cameraMode==='auto'?1-Math.exp(-dt*2.9):f);camera.position.copy(this.focus).addScaledVector(QuarterWorld.offset,(this.zoom*(1+this.pull)+.67*this.frontagePull+1.50*overlook+3.65*reveal)*Math.max(1,1.5/camera.aspect));
-  camera.lookAt(this.focus);this.flutterPetals(game,ui.save.gentle||matchMedia('(prefers-reduced-motion: reduce)').matches);
+  camera.lookAt(this.focus);this.flutterPetals(game,ui.save.gentle||strReducedMotion());
   game.racers.forEach((r,i)=>{const c=this.cars[i];c.root.position.set(r.x,r.h+.032,r.z);c.body.rotation.z=ui.save.gentle?0:r.bump||0;c.root.rotation.y=r.yaw;c.root.rotation.x=0;c.root.rotation.order='YXZ';c.root.rotation.x=-Math.atan(r.grade);c.steerWheels(-(r.steer||0)*.43);c.flame.visible=r.boost;if(c.night)this.updateNight(c.night,r,t);if(i===0||Math.hypot(r.x-p.x,r.z-p.z)<25){this.water(c,r,t,game.elapsed);this.hood(c,r,game.elapsed,ui.save.gentle);}else if(c.damage)c.damage.visible=false;if(c.damage)c.damage.visible=i===0||Math.hypot(r.x-p.x,r.z-p.z)<25;});
   this.lamp.position.copy(this.cars[0].root.position);this.lamp.position.y+=.6;this.lamp.intensity=p.boost?3:0;
   if((p.slide>0||t.weather==="눈")&&p.speed>2&&game.elapsed>this.nextMark){this.nextMark=game.elapsed+(t.weather==="눈"?.12:.07);for(const side of [-1,1]){const x=p.x-Math.sin(p.yaw)*.8+side*.58*Math.cos(p.yaw),z=p.z-Math.cos(p.yaw)*.8-side*.58*Math.sin(p.yaw);

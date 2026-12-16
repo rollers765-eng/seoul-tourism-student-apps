@@ -77,6 +77,64 @@ body{min-height:100vh;background-repeat:no-repeat}
 
 .pop-rank-lobby{margin-top:.45rem}
 .pop-rank-reopen{margin-left:.4rem}
+/* ── 02번 1차 개선(2026-12-17) · 네온: 반응형·가로 2단·연출·접근성 ── */
+.pop-board{width:min(100%,60dvh,430px);aspect-ratio:1;margin-inline:auto}
+.pop-overlay-actions{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:2px 0 0}
+.pop-overlay-actions .primary{flex:1 1 100%;min-height:46px}
+.pop-overlay-actions .ghost{flex:1 1 auto;min-height:44px;padding:5px 10px;font-size:12.5px;background:#42285ac2;border-color:#c8a3d8;color:#fff4ff}
+.pop-overlay-note{margin:6px 0 0;font-size:11.5px;color:#ffe7b0}
+@media(max-width:600px){.pop-machine{padding:4px}.pop-field{padding:1px;border-width:1px}.pop-board{gap:2px}.pop-actions .ghost{min-height:44px}}
+/* 가로 모드: 보드 좌/우 분리 없이 2단(스탯·버튼 | 보드)으로 한 화면에 */
+@media(orientation:landscape) and (max-height:560px){
+ body:has(#popGame:not([hidden])){padding-top:0!important}
+ body:has(#popGame:not([hidden])) .sths-shared-topbar{display:none!important}
+ body:has(#popGame:not([hidden])) .top{display:none}
+ body:has(#popGame:not([hidden])) .wrap{padding-top:2px;padding-bottom:0}
+ body:has(#popGame:not([hidden])) main>footer{display:none}
+ body:has(#popGame:not([hidden])) main.wrap{margin-top:calc(-1 * var(--sths-shared-topbar-height,0px))}
+ #popGame{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr;gap:2px 8px;align-items:start;padding-bottom:0}
+ #popGame .head{grid-column:1;grid-row:1;max-width:none;margin:0;align-self:start}
+ #popGame .head h2{font-size:clamp(15px,4.4vh,22px)}
+ #popGame .head .ghost{min-height:40px;padding:4px 11px;font-size:12px}
+ .pop-machine{grid-column:2;grid-row:1 / span 2;align-self:start;width:auto;padding:5px;display:grid;grid-template-columns:minmax(150px,208px) auto;grid-template-rows:auto auto auto auto auto auto auto auto;grid-template-areas:"marquee board" "stage board" "stats board" "goal board" "meter board" "actions board" "status board" "rules board";gap:2px 6px;align-content:start;align-items:start}
+ .pop-stage-tag{grid-area:stage;margin:0;justify-self:start;font-size:10px}
+ .pop-marquee{grid-area:marquee;margin-bottom:0;font-size:9px;gap:2px}
+ .pop-marquee .pop-school-stamp{display:none}
+ .pop-marquee strong{white-space:nowrap}
+ .pop-marquee>span:last-child{white-space:nowrap;font-size:8px}
+ .pop-marquee strong{font-size:clamp(11px,3.2vh,15px)}
+ .pop-marquee .pop-school-stamp img{width:19px}
+ .pop-stats{grid-area:stats}
+ .pop-stats div{padding:2px 1px;font-size:10px}
+ .pop-stats strong{font-size:clamp(14px,4.4vh,21px)}
+ .pop-goal{grid-area:goal;font-size:11px;margin:1px 0}
+ .pop-meter{grid-area:meter;margin:1px}
+ .pop-field{grid-area:board;align-self:start;padding:2px}
+ .pop-board{width:min(calc(100dvh - 26px),46vw,430px);gap:2px}
+ .pop-actions{grid-area:actions;margin-top:3px;gap:4px;grid-template-columns:auto auto auto}
+ .pop-actions .ghost{min-height:44px;min-width:44px;padding:4px 7px;font-size:12px;white-space:nowrap}
+ .pop-actions span{grid-column:1/-1;text-align:left;font-size:11px}
+ #popStatus{grid-area:status;font-size:11px;margin-top:2px;min-height:0}
+ .pop-rules{grid-area:rules;margin-top:1px;font-size:10px;gap:1px 7px}
+ .pop-rules small{display:none}
+ .pop-overlay strong{font-size:clamp(18px,5vh,28px)}
+ .pop-overlay-cast{max-height:74px}
+}
+/* 연쇄 손맛(G1)·특수블록 빔(G4)·목표 달성 피니시(G2)·10초 카운트다운(G3) */
+@keyframes popShake{0%,100%{transform:translate3d(0,0,0)}20%{transform:translate3d(-3px,1px,0)}45%{transform:translate3d(2px,-2px,0)}70%{transform:translate3d(-1px,2px,0)}}
+.pop-field.shake{animation:popShake .26s ease-in-out}
+.p-beam{position:absolute;z-index:7;pointer-events:none;mix-blend-mode:screen;border-radius:6px}
+.p-beam.x{left:0;width:100%;height:var(--beam-w,32px);background:linear-gradient(90deg,transparent,#fff6c9 16%,#ffe874 50%,#fff6c9 84%,transparent);animation:beamSweep .34s ease-out both}
+.p-beam.y{top:0;height:100%;width:var(--beam-w,32px);background:linear-gradient(180deg,transparent,#fff6c9 16%,#ffe874 50%,#fff6c9 84%,transparent);animation:beamSweep .34s ease-out both}
+.p-beam.star{width:calc(var(--beam-w,32px) * 2.8);height:calc(var(--beam-w,32px) * 2.8);transform:translate(-50%,-50%);background:radial-gradient(circle,#fffef2 6%,#ffe98a 31%,transparent 71%);animation:beamStar .4s ease-out both}
+@keyframes beamSweep{0%{opacity:0;transform:scale(.55)}28%{opacity:.96}100%{opacity:0;transform:scale(1.06)}}
+@keyframes beamStar{0%{opacity:0;transform:translate(-50%,-50%) scale(.35)}30%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.35)}}
+@keyframes popHurry{0%,100%{border-color:#b288b4;box-shadow:none}50%{border-color:#e23f74;box-shadow:0 0 0 2px #ff86b055 inset}}
+.pop-machine.hurry .pop-stats>div:first-child{animation:popHurry .9s ease-in-out infinite}
+.pop-machine.hurry #popTime{color:#c31d58}
+@keyframes popFinish{0%{filter:brightness(1)}35%{filter:brightness(1.42) saturate(1.25)}100%{filter:brightness(1)}}
+.pop-machine.finish .pop-field{animation:popFinish .48s ease-out}
+@media(prefers-reduced-motion:reduce){.pop-field.shake,.p-beam,.pop-machine.hurry .pop-stats>div:first-child,.pop-machine.finish .pop-field{animation:none}}
 .pop-rank-dialog{border:2px solid #9d5a9e;border-radius:1rem;padding:0;color:#4f265c;background:#fff6ed;width:min(92vw,29rem);max-height:84vh;max-height:84dvh;overflow:auto;box-shadow:0 .65rem 0 #492347,0 1rem 2.8rem #24122b92}
 .pop-rank-dialog::backdrop{background:#1e102bc4}
 .pop-rank-dialog header{background:linear-gradient(125deg,#9758b3,#663e91);color:#fff6ed;padding:.85rem 1rem;display:flex;justify-content:space-between;align-items:center;gap:.6rem}
@@ -254,7 +312,7 @@ body{min-height:100vh;background-repeat:no-repeat}
 <p id="rankEmpty" hidden class="rank-status">아직 등록된 기록이 없어요. 첫 기록을 남겨보세요!</p>
 </section>
 <div class="section"><h2>새로 들어온 오락기</h2><span class="lcd">CARTRIDGE 02</span></div>
-<article class="pop-card" id="anipangpanggo"><div class="pop-poster" aria-hidden="true"><span>SEOGWANG FESTIVAL</span><img class="pop-card-cast" src="./art/pop-school-characters.webp" width="1000" height="289" alt="" loading="lazy"><div id="popTeaser"></div><b>POP!</b></div><div class="pop-card-copy"><span class="pop-label">NEW · MATCH 3</span><h2>애니팡팡고</h2><p>처음 만난 서광 친구들이 돌아왔어요! 60초 안에 목표 점수를 채우며 10단계에 도전하세요.</p><div class="lobby-card-actions"><div class="lobby-play"><p class="loc">내 최고 <strong id="popLobbyBest">0</strong>점</p><button type="button" id="popEnter" class="primary">▶ 팡팡 고!</button></div><button type="button" class="lobby-rank" data-lobby-rank="pop" aria-label="애니팡팡고 주간 순위 1~20위" aria-haspopup="dialog"><span class="lobby-rank-top"><b>주간 순위</b><span>TOP 20 ›</span></span><span class="lobby-rank-medals"><span><span aria-label="1위 금메달">🥇</span><span data-name>…</span></span><span><span aria-label="2위 은메달">🥈</span><span data-name>…</span></span><span><span aria-label="3위 동메달">🥉</span><span data-name>…</span></span></span></button></div></div></article>
+<article class="pop-card" id="anipangpanggo"><div class="pop-poster" aria-hidden="true"><span>SEOGWANG FESTIVAL</span><img class="pop-card-cast" src="./art/pop-school-characters.webp" width="1000" height="289" alt="" loading="lazy"><div id="popTeaser"></div><b>POP!</b></div><div class="pop-card-copy"><span class="pop-label">NEW · MATCH 3</span><h2>애니팡팡고</h2><p>처음 만난 서광 친구들이 돌아왔어요! 60초 안에 목표 점수를 채우며 10단계에 도전하세요. 3단계만 해도 주간 기록을 올릴 수 있어요.</p><div class="lobby-card-actions"><div class="lobby-play"><p class="loc">내 최고 <strong id="popLobbyBest">0</strong>점</p><button type="button" id="popEnter" class="primary">▶ 팡팡 고!</button></div><button type="button" class="lobby-rank" data-lobby-rank="pop" aria-label="애니팡팡고 주간 순위 1~20위" aria-haspopup="dialog"><span class="lobby-rank-top"><b>주간 순위</b><span>TOP 20 ›</span></span><span class="lobby-rank-medals"><span><span aria-label="1위 금메달">🥇</span><span data-name>…</span></span><span><span aria-label="2위 은메달">🥈</span><span data-name>…</span></span><span><span aria-label="3위 동메달">🥉</span><span data-name>…</span></span></span></button></div></div></article>
 <div class="section"><h2>3번 오락기</h2><span class="lcd">CARTRIDGE 03</span></div>
 <article class="pop-card str-release-card" id="seoul-tour-racing" aria-labelledby="str-release-title">
     <div class="pop-poster str-release-poster" aria-hidden="true">
@@ -266,11 +324,12 @@ body{min-height:100vh;background-repeat:no-repeat}
       <h2 id="str-release-title">SeoulTourRacing <small>(STR)</small></h2>
       <p>서울관광고와 국사봉 언덕을 달리며 코스별 최단 랩에 도전!</p>
       <div class="arc-str-actions">
-      <a class="primary str-release-play" href="https://rollers765-eng.github.io/seoul-tourism-student-apps/str/">플레이하기</a>
+      <a class="primary str-release-play" href="../str/">플레이하기</a>
       <section id="arcadeStrTeams" aria-labelledby="arcStrTeamTitle">
         <strong id="arcStrTeamTitle">학과 대항전</strong><ol aria-label="현재 학과 종합순위"></ol>
         <small role="status">학과 순위 확인 중…</small>
       </section>
+      <p class="str-lobby-best" id="strLobbyBest">내 최고 랩 확인 중…</p>
     </div>
     </div>
   </article>
@@ -395,10 +454,10 @@ body{min-height:100vh;background-repeat:no-repeat}
 <div class="head"><h2 id="popTitle" tabindex="-1">애니팡팡고</h2><button type="button" class="ghost" id="popBack">‹ 오락실</button></div>
 <div class="pop-machine"><div class="pop-marquee"><span class="pop-school-stamp"><img src="./art/pop-school-emblem.webp" width="28" height="28" alt="서울관광고등학교 교표">서광 축제</span><strong>서광 10단계 챌린지</strong><span>60초 × 10</span></div>
 <div class="pop-stats"><div>남은 시간<strong id="popTime">60</strong></div><div>합계 점수<strong id="popScore">0</strong></div><div>얼음 남음<strong id="popIce">4</strong></div></div><div id="popGoal" class="pop-goal"></div><div class="pop-meter" aria-hidden="true"><div id="popMeter"></div></div>
-<div class="pop-field"><div id="popBoard" class="pop-board" aria-label="애니팡팡고 8×8 보드"></div><div class="pop-overlay" id="popOverlay"><div><img class="pop-overlay-cast" src="./art/pop-school-characters.webp" width="1000" height="289" alt="서울관광고 웹자료실의 교복·전공 캐릭터" loading="lazy"><span>✦ READY ✦</span><strong id="popResult">팡팡, 준비됐나요?</strong><p id="popDesc">서광 친구들과 10단계에 도전! 각 단계는 60초예요.</p><button type="button" class="primary" id="popOverlayStart">게임 시작</button></div></div><div id="popCombo" aria-hidden="true"></div></div>
+<div class="pop-field"><div id="popBoard" class="pop-board" role="grid" aria-label="애니팡팡고 8×8 보드"></div><div class="pop-overlay" id="popOverlay"><div><img class="pop-overlay-cast" src="./art/pop-school-characters.webp" width="1000" height="289" alt="서울관광고 웹자료실의 교복·전공 캐릭터" loading="lazy"><span>✦ READY ✦</span><strong id="popResult">팡팡, 준비됐나요?</strong><p id="popDesc">서광 친구들과 10단계에 도전! 각 단계는 60초예요.</p><div class="pop-overlay-actions"><button type="button" class="primary" id="popOverlayStart">게임 시작</button><button type="button" class="ghost" id="popOverlaySubmit" hidden>🏆 기록 올리기</button><button type="button" class="ghost" id="popOverlayRank" hidden>순위 보기</button><button type="button" class="ghost" id="popOverlayShare" hidden>공유 문구 복사</button></div></div></div><div id="popCombo" aria-hidden="true"></div></div>
 <div class="pop-actions"><button type="button" class="ghost" id="popHint" disabled>힌트</button><button type="button" class="ghost" id="popSound" aria-pressed="true">소리</button><span>내 최고 <b id="popBest">0</b>점</span></div>
 <p id="popStatus" role="status" aria-live="polite">블록을 밀거나 두 칸을 차례로 누르세요.</p>
-<div class="pop-rules"><b>✦ 특수 블록</b><span>같은 친구 4개 일자 <strong>줄팡</strong></span><span>2×2 네모 <strong>별사탕</strong></span><span>5개 일자 <strong>무지개팡</strong></span><small>특수 블록을 한 번 더 누르면 터져요. 게임이 끝나면 별명으로 주간 기록을 남길 수 있어요.</small></div>
+<div class="pop-rules"><b>✦ 특수 블록</b><span>같은 친구 4개 일자 <strong>줄팡</strong></span><span>2×2 네모 <strong>별사탕</strong></span><span>5개 일자 <strong>무지개팡</strong></span><small>특수 블록을 한 번 더 누르면 터져요. 게임이 끝나면 별명으로 주간 기록을 남길 수 있어요. 3단계만 해도 기록을 올릴 수 있답니다.</small></div>
 </div></section>
 <dialog id="lobbyRankDialog" class="pop-rank-dialog" aria-labelledby="lobbyRankTitle">
 <header><div><small>WEEKLY SCOREBOARD</small><h2 id="lobbyRankTitle"></h2></div><button type="button" class="pop-rank-close" aria-label="순위 닫기" autofocus>✕</button></header>
@@ -721,12 +780,17 @@ if(typeof module!=='undefined')module.exports=POP;
  if(!game||!card||!window.HTMLDialogElement)return;
  const storageKey='seogwang.arcade.anipangpanggo.public-rank.v1';
  const idRE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
- let player,nick='',pending=null,opening=0,reading=0;
+ let player,nick='',pending=null,opening=0,reading=0,weekly=null;
+ function uuid(){
+  try{if(typeof crypto.randomUUID==='function')return crypto.randomUUID();}catch{}
+  try{const a=crypto.getRandomValues(new Uint8Array(16));a[6]=(a[6]&15)|64;a[8]=(a[8]&63)|128;const s=Array.from(a,b=>b.toString(16).padStart(2,'0')).join('');return [s.slice(0,8),s.slice(8,12),s.slice(12,16),s.slice(16,20),s.slice(20)].join('-');}catch{}
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16);});
+ }
  try{
   const saved=JSON.parse(localStorage.getItem(storageKey)||'{}');
-  player=idRE.test(saved.player||'')?saved.player:crypto.randomUUID();
+  player=idRE.test(saved.player||'')?saved.player:uuid();
   if(typeof saved.nick==='string')nick=saved.nick;
- }catch{try{player=crypto.randomUUID();}catch{}}
+ }catch{player=uuid();}
  function persist(){try{localStorage.setItem(storageKey,JSON.stringify({player,nick}));}catch{}}
  persist();
  const popup=document.createElement('dialog');
@@ -737,9 +801,21 @@ if(typeof module!=='undefined')module.exports=POP;
  const q=s=>popup.querySelector(s);
  const form=q('form'), input=q('input'), message=q('.pop-rank-msg'), week=q('.pop-rank-week'), table=q('ol');
  const rules=q('select'), total=q('.pop-rank-result'), submit=q('[type="submit"]');
- const reveal=document.createElement('button');
- reveal.className='ghost pop-rank-reopen';reveal.type='button';reveal.textContent='🏆 기록 올리기 · 순위';reveal.hidden=true;
- document.getElementById('popOverlayStart')?.after(reveal);
+ const reveal=document.getElementById('popOverlaySubmit')||document.createElement('button');
+ if(!reveal.id){reveal.className='ghost pop-rank-reopen';reveal.type='button';document.getElementById('popOverlayStart')?.after(reveal);}
+ reveal.type='button';reveal.hidden=true;reveal.textContent='🏆 기록 올리기 · 순위';
+ const overlayRank=document.getElementById('popOverlayRank'),overlayShare=document.getElementById('popOverlayShare');
+ // U6 결과 공유 문구 — 별명·점수만 담는다(실명·학번 제외).
+ async function copyShare(){
+  const record=pending;if(!record)return;
+  const head=record.outcome==='clear'?'애니팡팡고 10단계':('애니팡팡고 '+record.reached+'단계');
+  const pr=prediction(record.score);
+  const text=head+' '+fmt(record.score)+'점'+((nick||'').trim()?' · '+(nick||'').trim():'')+(pr?' · 주간 '+pr+'위':'')+' — 서광 오락실';
+  try{await navigator.clipboard.writeText(text);}catch{
+   const area=document.createElement('textarea');area.value=text;area.setAttribute('readonly','');area.style.position='fixed';area.style.opacity='0';document.body.append(area);area.select();try{document.execCommand('copy');}catch{}area.remove();
+  }
+  if(overlayShare){overlayShare.textContent='복사했어요! ✓';setTimeout(()=>{overlayShare.textContent='공유 문구 복사';},1800);}
+ }
  async function request(path,body,timeout=5000){
   const timeoutId=new AbortController(),timer=setTimeout(()=>timeoutId.abort(),timeout);
   try{
@@ -757,7 +833,16 @@ if(typeof module!=='undefined')module.exports=POP;
   }finally{clearTimeout(timer);}
  }
  const fmt=n=>n.toLocaleString('ko-KR');
+ // U1 — 제출 전에 '지금 올리면 N위'를 말해 주기 위한 주간 순위표 캐시(rules=5).
+ function prediction(score){
+  const list=Array.isArray(weekly?.entries)?weekly.entries:[];
+  if(!list.length||!Number.isSafeInteger(score))return null;
+  const rank=list.filter(row=>Number(row.score)>score).length+1;
+  return rank<=Math.max(20,list.length)?rank:null;
+ }
+ function refreshWeekly(){void request('rank?rules=5',null,6000).then(data=>{weekly=data;}).catch(()=>{});}
  function paint(data){
+  if(rules.value==='5')weekly=data;
   table.replaceChildren();
   if(typeof data?.closes==='string'){
    const closes=new Date(data.closes);
@@ -787,7 +872,7 @@ if(typeof module!=='undefined')module.exports=POP;
  function show(record=null){
   opening++;rules.value='5';rules.disabled=!!record;form.hidden=!record;
   submit.disabled=false;
-  if(record){total.textContent=(record.outcome==='clear'?'10단계 완주':record.reached+'단계까지 도전')+' · 누적 '+fmt(record.score)+'점';input.value=nick;}
+  if(record){const pr=prediction(record.score);total.textContent=(record.outcome==='clear'?'10단계 완주':record.reached+'단계까지 도전')+' · 누적 '+fmt(record.score)+'점'+(pr?' · 지금 올리면 '+pr+'위!':'');input.value=nick;}
   week.textContent='월요일 0시 갱신 · 한국시간';table.replaceChildren();
   if(!popup.open)popup.showModal();
   if(record)input.focus({preventScroll:true});
@@ -798,6 +883,8 @@ if(typeof module!=='undefined')module.exports=POP;
  historyButton.type='button';historyButton.className='ghost';historyButton.textContent='순위 보기';
  document.getElementById('popSound')?.after(historyButton);
  historyButton.addEventListener('click',()=>show(pending));
+ overlayRank?.addEventListener('click',()=>show(pending));
+ overlayShare?.addEventListener('click',()=>void copyShare());
  q('.pop-rank-close').addEventListener('click',()=>popup.close());
  reveal.addEventListener('click',()=>show(pending));
  form.addEventListener('submit',async e=>{
@@ -824,8 +911,11 @@ if(typeof module!=='undefined')module.exports=POP;
  game.addEventListener('click',e=>{if(e.target.closest('#popBack')&&popup.open)popup.close();});
  window.PopRank=Object.freeze({
   async start(){
-   pending=null;reveal.hidden=true;reveal.textContent='🏆 기록 올리기 · 순위';
+   pending=null;weekly=null;reveal.hidden=true;reveal.textContent='🏆 기록 올리기 · 순위';
+   if(overlayRank)overlayRank.hidden=true;
+   if(overlayShare)overlayShare.hidden=true;
    if(!player)return null;
+   refreshWeekly();
    try{
     const session=await request('round',{player,rules:5},6500);
     return Number.isSafeInteger(session.seed)&&session.seed>=POP.SEED_V5&&idRE.test(session.token)?session:null;
@@ -835,11 +925,18 @@ if(typeof module!=='undefined')module.exports=POP;
    if(!Number.isSafeInteger(score)||score<=0)return;
    reveal.hidden=false;
    if(!session||!Array.isArray(moves)||!moves.length||moves.length>150*POP.classicTargets.length){
-    pending=null;reveal.textContent='🏆 주간 순위';return;
+    pending=null;reveal.textContent='🏆 주간 순위';
+    if(overlayRank)overlayRank.hidden=false;
+    if(overlayShare)overlayShare.hidden=true;
+    return;
    }
    if(!pending||pending.score<score||outcome==='clear'){
     pending={session,moves:moves.map(m=>m.slice()),score,outcome,reached};
    }
+   const pr=prediction(pending.score);
+   reveal.textContent=pr?'🏆 지금 올리면 '+pr+'위! · 기록 올리기':'🏆 기록 올리기 · 순위';
+   if(overlayRank)overlayRank.hidden=false;
+   if(overlayShare)overlayShare.hidden=false;
    if(outcome==='clear')show(pending);
   }
  });
@@ -871,7 +968,7 @@ const cells=[],board=$('popBoard'), overlay=$('popOverlay'), live=$('popStatus')
 const stageCount=POP.classicTargets.length,stageMs=POP.STAGE_MS,key='seogwang.arcade.anipangpanggo.v5';
 let gridSize=8,stage=0,stageScores=[],retry=false,complete=false,stageMoveStart=0,iceStart=POP.classicIce[0];
 let rootSeed=POP.SEED_V5+1,seed=0,startedAt=0,roundStart=0,moves=[],rankTicket=null,preparing=false,streak=0,bestChain=0;
-let best=0,session=null,ice=new Set(iceStart),b,rng,selected=-1,focus=0,hinted=new Set(),clock=0,deadline=0,score=0,busy=false,playing=false,round=0,pointer=null,suppress=0,comboTimer=0,sound=true;
+let best=0,session=null,ice=new Set(iceStart),b,rng,selected=-1,focus=0,hinted=new Set(),clock=0,deadline=0,score=0,busy=false,playing=false,round=0,pointer=null,suppress=0,comboTimer=0,sound=true,finishing=false,shakeTimer=0;
 try {const o=JSON.parse(localStorage.getItem(key)||'{}');const prev=JSON.parse(localStorage.getItem('seogwang.arcade.anipangpanggo.v4')||localStorage.getItem('seogwang.arcade.anipangpanggo.v3')||localStorage.getItem('seogwang.arcade.anipangpanggo.v2')||localStorage.getItem('seogwang.arcade.anipangpanggo.v1')||'{}');if(Number.isSafeInteger(o.best)&&o.best>=0)best=o.best;sound=(o.sound??prev.sound)!==false;}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify({best,sound}));}catch{}}
 function snd(k,n){if(!sound)return;const fx=popAudio();if(fx&&['pop','combo','perfect','good','nice','end'].includes(k))fx.play(k,n);else pico?.play(({pop:'place',combo:'perfect',good:'place',nice:'perfect',end:'time'})[k]||k);}
@@ -880,10 +977,18 @@ function startMusic(){const fx=popAudio();if(!fx?.startMusic){pico?.startMusic(s
 function report(){ $('popGoal').textContent='이번 단계 '+fmt(score)+' / '+fmt(POP.classicTargets[stage])+'점'; $('popScore').textContent=fmt(stageScores.reduce((a,b)=>a+b,0)+(playing?score:0));$('popIce').textContent=String(ice.size);$('popBest').textContent=fmt(best);$('popLobbyBest').textContent=fmt(best); }
 function status(text){live.textContent=text;}
 function render(data=b,iceState=ice){
- for(let i=0;i<81;i++){const t=data[i],el=cells[i];el.hidden=i>=data.length;if(!t){el.className='p-void';el.disabled=true;el.tabIndex=-1;el.innerHTML='';delete el.dataset.face;continue;}el.disabled=false;const s=special[t.s];el.className='p-tile c'+t.c+(iceState.has(i)?' ice':'')+(i===selected?' selected':'')+(hinted.has(i)?' hinted':'');
- const face=t.c+'-'+t.s;if(el.dataset.face!==face){el.dataset.face=face;el.innerHTML=faces[t.c]+(s?'<span class="p-special" aria-hidden="true">'+s[0]+'</span>':'');}
- el.setAttribute('aria-label',((i/gridSize|0)+1)+'행 '+(i%gridSize+1)+'열 '+names[t.c]+(s?', '+s[1]:'')+(iceState.has(i)?', 얼음':''));
- el.setAttribute('aria-pressed',String(i===selected));el.tabIndex=i===focus?0:-1;
+ for(let i=0;i<81;i++){const t=data[i],el=cells[i];
+  const hidden=i>=data.length;if(el.hidden!==hidden)el.hidden=hidden;
+  if(!t){if(el.dataset.face||el.className!=='p-void'){delete el.dataset.face;el.className='p-void';el.innerHTML='';el.tabIndex=-1;if(!el.disabled)el.disabled=true;}continue;}
+  if(el.disabled)el.disabled=false;
+  const s=special[t.s];
+  const cls='p-tile c'+t.c+(iceState.has(i)?' ice':'')+(i===selected?' selected':'')+(hinted.has(i)?' hinted':'');
+  if(el.className!==cls)el.className=cls;
+  const face=t.c+'-'+t.s;if(el.dataset.face!==face){el.dataset.face=face;el.innerHTML=faces[t.c]+(s?'<span class="p-special" aria-hidden="true">'+s[0]+'</span>':'');}
+  const label=((i/gridSize|0)+1)+'행 '+(i%gridSize+1)+'열 '+names[t.c]+(s?', '+s[1]:'')+(iceState.has(i)?', 얼음':'');
+  if(el.getAttribute('aria-label')!==label)el.setAttribute('aria-label',label);
+  const pressed=String(i===selected);if(el.getAttribute('aria-pressed')!==pressed)el.setAttribute('aria-pressed',pressed);
+  const tab=i===focus?0:-1;if(el.tabIndex!==tab)el.tabIndex=tab;
  }
 }
 const praise=['좋아요!','잘했어요!','멋진데요!','완벽해요!','끝까지 해냈어요!'];
@@ -892,7 +997,8 @@ function combo(label,count=0){const e=$('popCombo');window.clearTimeout(comboTim
  e.classList.toggle('pop-count',count>0);e.dataset.level=String(Math.min(4,count||0));e.textContent=label;
  if(count){const n=document.createElement('span');n.className='combo-num';n.textContent=String(count);e.prepend(n);if(sound)pico?.popCall?.('combo',count);}e.classList.remove('shown');void e.offsetWidth;e.classList.add('shown');comboTimer=setTimeout(()=>e.classList.remove('shown'),710);}
 function prepare(){
- gridSize=POP.size(rootSeed,stage);board.style.setProperty('--pop-cols',gridSize);board.setAttribute('aria-label','애니팡팡고 '+gridSize+'×'+gridSize+' 보드');
+ gridSize=POP.size(rootSeed,stage);board.style.setProperty('--pop-cols',gridSize);board.setAttribute('aria-label','애니팡팡고 '+gridSize+'×'+gridSize+' 보드');board.setAttribute('aria-rowcount',String(gridSize));board.setAttribute('aria-colcount',String(gridSize));
+ finishing=false;document.querySelector('#popGame .pop-machine')?.classList.remove('hurry','finish');
  iceStart=POP.ices(rootSeed)[stage];seed=POP.stageSeed(rootSeed,stage);rng=POP.stageRandom(rootSeed,stage);b=POP.generate(rng);board.dataset.stage=stage+1;board.style.setProperty('--stage-ink',['#49365c','#275b57','#674150','#395878','#713b70','#2d6580','#783d46','#526236','#634874','#4d426c'][stage]);ice=new Set(iceStart);score=0;selected=-1;focus=b.findIndex(Boolean);hinted.clear();clearDrag();streak=0;bestChain=0;fxLayer.replaceChildren();render();report();$('popTime').textContent=String(stageMs/1000);$('popMeter').style.transform='scaleX(1)';
  $('popStage').textContent=(stage+1)+'/10단계';$('popTime').setAttribute('aria-label',(stage+1)+'단계 남은 시간');
 }
@@ -902,16 +1008,35 @@ function resetRun(){
 function show(){
  $('lobby').hidden=true;$('game').hidden=true;$('popGame').hidden=false;
  overlay.hidden=false;$('popOverlayStart').textContent='게임 시작';$('popResult').textContent='팡팡, 준비됐나요?';$('popDesc').textContent='서광 친구들과 10단계에 도전! 각 단계는 60초예요.';$('popHint').disabled=true;
+ for(const id of ['popOverlaySubmit','popOverlayRank','popOverlayShare']){const el=$(id);if(el)el.hidden=true;}
  status('블록을 밀거나 두 칸을 차례로 누르세요.');resetRun();if(sound)void unlock().then(()=>snd('menu'));
  window.scrollTo(0,0);$('popTitle').focus();
 }
 function back(){
- round++;playing=false;busy=false;preparing=false;session=null;stageScores=[];clearDrag();fxLayer.replaceChildren();$('popOverlayStart').disabled=false;clearInterval(clock);clearTimeout(comboTimer);$('popCombo').classList.remove('shown');pico?.stopPopCall?.();popAudio()?.stopMusic();pico?.stopMusic();snd('menu');
+ if(playing&&!confirm('진행 중인 판을 나갈까요?\n지금 점수는 주간 기록으로 올라가지 않아요.'))return;
+ round++;playing=false;busy=false;preparing=false;finishing=false;session=null;stageScores=[];clearDrag();fxLayer.replaceChildren();$('popOverlayStart').disabled=false;clearInterval(clock);clearTimeout(comboTimer);$('popCombo').classList.remove('shown');document.querySelector('#popGame .pop-machine')?.classList.remove('hurry','finish');pico?.stopPopCall?.();popAudio()?.stopMusic();pico?.stopMusic();snd('menu');
  $('popGame').hidden=true;$('lobby').hidden=false;window.scrollTo(0,0);$('popEnter').focus();
 }
-function timer(){const left=Math.max(0,deadline-performance.now());$('popTime').textContent=String(Math.ceil(left/1000));$('popMeter').style.transform='scaleX('+left/stageMs+')';if(!busy&&(score>=POP.classicTargets[stage]||!left))finishStage(score>=POP.classicTargets[stage]);}
+function timer(){
+ const left=Math.max(0,deadline-performance.now());
+ $('popTime').textContent=String(Math.ceil(left/1000));$('popMeter').style.transform='scaleX('+left/stageMs+')';
+ const machine=document.querySelector('#popGame .pop-machine');
+ if(machine)machine.classList.toggle('hurry',left>0&&left<=10000);
+ if(busy||finishing||!playing)return;
+ if(score>=POP.classicTargets[stage]){finishing=true;finishBeat(true);return;}
+ if(!left)finishStage(false);
+}
+// G2 — 목표 달성 순간을 반 박자 보여 주고 오버레이를 띄운다(판정·점수 불변).
+function finishBeat(passed){
+ const machine=document.querySelector('#popGame .pop-machine');
+ if(reduced){finishing=false;finishStage(passed);return;}
+ busy=true;
+ machine?.classList.add('finish');
+ try{if(navigator.vibrate)navigator.vibrate([10,40,10,40,24]);}catch{}
+ setTimeout(()=>{machine?.classList.remove('finish');finishing=false;busy=false;finishStage(passed);},480);
+}
 function startStage(audioReady){
- prepare();stageMoveStart=moves.length;playing=true;busy=false;roundStart=performance.now();deadline=roundStart+stageMs;overlay.hidden=true;$('popHint').disabled=false;
+ prepare();stageMoveStart=moves.length;playing=true;busy=false;finishing=false;roundStart=performance.now();deadline=roundStart+stageMs;overlay.hidden=true;$('popHint').disabled=false;
  status((stage+1)+'단계 시작! 60초 안에 '+fmt(POP.classicTargets[stage])+'점에 도전하세요.'+(rankTicket?'':' · 순위 서버에 연결되지 않아 연습 모드로 진행해요.'));
  if(sound)void audioReady.then(()=>{if(playing&&session===round&&sound){snd('menu');startMusic();}});
  clearInterval(clock);clock=setInterval(timer,100);timer();cells[focus].focus({preventScroll:true});
@@ -931,24 +1056,27 @@ async function begin(){
  startStage(audioReady);
 }
 function finishStage(passed){
- if(!playing)return;playing=false;clearDrag();clearInterval(clock);pico?.stopMusic();$('popHint').disabled=true;
+ if(!playing)return;playing=false;clearDrag();clearInterval(clock);pico?.stopMusic();popAudio()?.stopMusic?.();document.querySelector('#popGame .pop-machine')?.classList.remove('hurry','finish');$('popHint').disabled=true;
  if(!passed){
   retry=true;const cumulative=stageScores.reduce((a,b)=>a+b,0)+score;
   if(cumulative>best){best=cumulative;save();}
   if(cumulative>0)window.PopRank?.finish?.({session:rankTicket,moves:moves.slice(),score:cumulative,outcome:'timeout',reached:stage+1});
   moves.length=stageMoveStart;report();$('popScore').textContent=fmt(cumulative);
   $('popResult').textContent=(stage+1)+'단계 시간 종료';
-  $('popDesc').textContent='목표까지 '+fmt(POP.classicTargets[stage]-score)+'점이 남았어요. 누적 '+fmt(cumulative)+'점'+(rankTicket&&cumulative>0?' · 지금 점수도 주간 순위에 올릴 수 있어요.':rankTicket?'':' · 내 기기에만 기록했어요.');
+  $('popDesc').textContent='목표까지 '+fmt(POP.classicTargets[stage]-score)+'점이 남았어요. 누적 '+fmt(cumulative)+'점'+(rankTicket&&cumulative>0?' · 3단계만 해도 주간 기록을 올릴 수 있어요.':rankTicket?'':' · 내 기기에만 기록했어요.');
   $('popOverlayStart').textContent='이 단계 다시 도전';
   snd('end');overlay.hidden=false;$('popOverlayStart').focus({preventScroll:true});return;
  }
- stageScores.push(score);const breakdown='클리어 '+stageScores.length+'/'+stageCount+' · 누적 '+fmt(stageScores.reduce((a,b)=>a+b,0))+'점';
+ stageScores.push(score);const running=stageScores.reduce((a,b)=>a+b,0),prevBest=best;
+ const breakdown='클리어 '+stageScores.length+'/'+stageCount+' · 누적 '+fmt(running)+'점';
  const cheer=praiseAt(stage);if(sound)pico?.popCall?.('praise',cheer);overlay.hidden=false;
  if(stageScores.length<stageCount){
+  // B7 — 단계를 깰 때마다 '내 최고'를 바로 저장한다(중도 이탈해도 손해 없음).
+  if(running>best){best=running;save();}
   $('popResult').textContent=(stage+1)+'단계 완료!';$('popDesc').textContent=praise[cheer]+' '+breakdown+(stage===4?' · 다음은 9×9 확장 보드!':'')+' · 다음 단계 얼음 '+POP.ices(rootSeed)[stage+1].length+'칸 · 목표 '+fmt(POP.classicTargets[stage+1])+'점';
   $('popOverlayStart').textContent=(stage+2)+'단계 시작';
  }else{
-  complete=true;const total=stageScores.reduce((a,b)=>a+b,0),high=total>best;
+  complete=true;const total=running,high=total>prevBest;
   if(high){best=total;save();}
   $('popResult').textContent=high?'내 최고 기록 갱신!':'10단계 완주!';
   $('popDesc').textContent=praise[cheer]+' 10단계 합계 '+fmt(total)+'점'+(rankTicket?'':' · 순위 서버에 연결되지 않아 내 기록만 저장돼요.');
@@ -958,7 +1086,7 @@ function finishStage(passed){
  }
  report();$('popOverlayStart').focus({preventScroll:true});
 }
-const sleep=ms=>new Promise(r=>setTimeout(r,reduced?0:ms));
+const sleep=ms=>new Promise(r=>setTimeout(r,reduced?Math.min(ms,80):ms));
 const easing='cubic-bezier(.16,1,.3,1)';
 function waitFX(anims,ms){return Promise.race([Promise.allSettled(anims.filter(Boolean).map(a=>a.finished)),sleep(ms+70)]);}
 function animatePair(i,j,fromI={x:0,y:0},fromJ={x:0,y:0},rollback=false){
@@ -970,25 +1098,55 @@ function animatePair(i,j,fromI={x:0,y:0},fromJ={x:0,y:0},rollback=false){
  const anims=[a,b].map((el,k)=>el.animate([{transform:vector(start[k].x,start[k].y)},{transform:vector(end[k].x,end[k].y)}],{duration:rollback?155:165,easing,fill:'both'}));
  return waitFX(anims,165).finally(()=>{for(const x of anims)x.cancel();for(const el of[a,b])el.classList.remove('swap-flight');});
 }
+// B4 — 연쇄마다 칸마다 getBoundingClientRect()를 묻지 않고 보드 격자로 좌표를 계산한다.
+function gridMetrics(){
+ const rect=board.getBoundingClientRect(),gap=parseFloat(getComputedStyle(board).columnGap)||0,size=(rect.width-gap*(gridSize-1))/gridSize;
+ return {size,gap,step:size+gap};
+}
 function popBurst(cleared,old,power,iceBefore,iceAfter){
  if(reduced)return;
- const root=board.getBoundingClientRect(),frag=document.createDocumentFragment(),sample=cleared.length>25?cleared.filter((_,i)=>i%2===0):cleared;
+ const m=gridMetrics(),frag=document.createDocumentFragment(),sample=cleared.length>25?cleared.filter((_,i)=>i%2===0):cleared;
  for(const index of sample){
-  const rect=cells[index].getBoundingClientRect(),tile=old[index],node=document.createElement('span');
+  const tile=old[index];if(!tile)continue;const node=document.createElement('span');
   const isIce=iceBefore.has(index)&&!iceAfter.has(index);
-  node.className='p-burst c'+tile.c+(power?' powerful':'')+(isIce?' ice-shards':'');node.style.left=rect.left-root.left+rect.width*.5+'px';node.style.top=rect.top-root.top+rect.height*.5+'px';node.style.setProperty('--unit',rect.width+'px');
-  const count=power?8:6;for(let k=0;k<count;k++){const dot=document.createElement('i'),angle=(k/count)*Math.PI*2+(index%5)*.13,reach=.34+(k%3)*.10;dot.style.setProperty('--dx',Math.cos(angle)*rect.width*reach+'px');dot.style.setProperty('--dy',Math.sin(angle)*rect.height*reach+'px');dot.style.setProperty('--rot',(k*57+index*13)+'deg');node.append(dot);}
+  const cx=(index%gridSize)*m.step+m.size*.5,cy=((index/gridSize)|0)*m.step+m.size*.5;
+  node.className='p-burst c'+tile.c+(power?' powerful':'')+(isIce?' ice-shards':'');node.style.left=cx+'px';node.style.top=cy+'px';node.style.setProperty('--unit',m.size+'px');
+  const count=power?8:6;for(let k=0;k<count;k++){const dot=document.createElement('i'),angle=(k/count)*Math.PI*2+(index%5)*.13,reach=.34+(k%3)*.10;dot.style.setProperty('--dx',Math.cos(angle)*m.size*reach+'px');dot.style.setProperty('--dy',Math.sin(angle)*m.size*reach+'px');dot.style.setProperty('--rot',(k*57+index*13)+'deg');node.append(dot);}
   frag.append(node);setTimeout(()=>node.remove(),540);
  }
  fxLayer.append(frag);
 }
+// G4 — 줄팡·별사탕·무지개팡이 터질 때만 전용 광선을 그린다(판정·점수 불변).
+function specialBeams(cleared,old){
+ if(reduced)return;
+ const beams=cleared.filter(i=>old[i]?.s);if(!beams.length)return;
+ const m=gridMetrics(),frag=document.createDocumentFragment();
+ for(const index of beams){
+  const kind=old[index].s==='row'?'x':old[index].s==='col'?'y':'star';
+  const node=document.createElement('span');node.className='p-beam '+kind;node.style.setProperty('--beam-w',m.size+'px');
+  if(kind==='x')node.style.top=(((index/gridSize)|0)*m.step)+'px';
+  else if(kind==='y')node.style.left=((index%gridSize)*m.step)+'px';
+  else{node.style.left=((index%gridSize)*m.step+m.size*.5)+'px';node.style.top=(((index/gridSize)|0)*m.step+m.size*.5)+'px';}
+  frag.append(node);setTimeout(()=>node.remove(),440);
+ }
+ fxLayer.append(frag);
+}
+// G1 — 2연쇄 이상에서만 보드를 짧게 흔들고 햅틱을 준다(저자극 설정에서는 생략).
+function impact(depth){
+ if(reduced)return;
+ const field=board.closest('.pop-field');
+ if(field){field.classList.remove('shake');void field.offsetWidth;field.classList.add('shake');window.clearTimeout(shakeTimer);shakeTimer=setTimeout(()=>field.classList.remove('shake'),300);}
+ try{if(navigator.vibrate)navigator.vibrate(depth>=4?[18,28,24]:[14,22,18]);}catch{}
+}
 function tumble(ev){
  if(reduced)return;
+ // B4 — offsetHeight를 칸마다 다시 읽으면 강제 리플로우가 쌓인다. 한 번만 잰다.
+ let height=0;for(const el of cells){if(!el.hidden&&el.offsetHeight){height=el.offsetHeight;break;}}
+ if(!height)return;
  for(let i=0;i<ev.board.length;i++){
   if(!ev.board[i])continue;const old=ev.old.indexOf(ev.board[i]),r=i/gridSize|0;
   if(old===i)continue;
-  const src=old>=0?(old/gridSize|0):-1, rowDist=Math.max(1,r-src),height=cells[i].offsetHeight;
-  if(!height)continue;
+  const src=old>=0?(old/gridSize|0):-1, rowDist=Math.max(1,r-src);
   cells[i].animate([{transform:'translateY('+(-Math.min(4,rowDist)*(height+3))+'px)',opacity:old>=0?.86:.08},{transform:'translateY(0)',opacity:1}],{duration:Math.min(245,145+rowDist*22),easing});
  }
 }
@@ -1013,12 +1171,13 @@ async function move(indices,preview=null){
   const power=!!(ev.special||ev.triggered||ev.depth>1);
   bestChain=Math.max(bestChain,ev.depth);
   render(ev.old,priorIce);ev.cleared.forEach(i=>cells[i].classList.add('popping'));
-  popBurst(ev.cleared,ev.old,power,priorIce,ev.ice);priorIce=ev.ice;
+  popBurst(ev.cleared,ev.old,power,priorIce,ev.ice);if(ev.triggered)specialBeams(ev.cleared,ev.old);priorIce=ev.ice;
   combo('콤보!',ev.depth);
+  if(ev.depth>1)impact(ev.depth);
   if(ev.depth>1)snd('combo',ev.depth);
   else snd('pop',ev.cleared.length);
   await sleep(155);if(seq!==round)return;
-  render(ev.board,ev.ice);tumble(ev);await sleep(sound?315:185);
+  render(ev.board,ev.ice);tumble(ev);await sleep(195);
  }
  if(seq!==round)return;
  const cleared=ice.size>0&&result.ice.size===0;b=result.board;ice=result.ice;score+=result.score;render();report();
@@ -1033,7 +1192,7 @@ function pick(i){if(!playing||busy||performance.now()>=deadline||!b[i])return;
  else selected=i;
  render();
 }
-for(let i=0;i<81;i++){const el=document.createElement('button');el.hidden=i>=64;el.type='button';el.dataset.cell=i;el.addEventListener('click',()=>{if(performance.now()>=suppress)pick(i);});cells.push(el);board.append(el);}
+for(let i=0;i<81;i++){const el=document.createElement('button');el.hidden=i>=64;el.type='button';el.dataset.cell=i;el.setAttribute('role','gridcell');el.addEventListener('click',()=>{if(performance.now()>=suppress)pick(i);});cells.push(el);board.append(el);}
 const fxLayer=document.createElement('div');fxLayer.className='p-fx-layer';fxLayer.setAttribute('aria-hidden','true');board.append(fxLayer);
 function resetTile(index){if(index<0||!cells[index])return;cells[index].style.transform='';cells[index].classList.remove('drag-follow','drag-target');}
 function clearDrag(){if(!pointer)return;resetTile(pointer.i);resetTile(pointer.j);pointer=null;}
@@ -1066,7 +1225,12 @@ board.addEventListener('pointerup',e=>{
 });
 board.addEventListener('pointercancel',clearDrag);
 board.addEventListener('lostpointercapture',e=>{if(pointer?.id===e.pointerId)clearDrag();});
-board.addEventListener('keydown',e=>{const off={ArrowUp:-gridSize,ArrowDown:gridSize,ArrowLeft:-1,ArrowRight:1}[e.key];if(!off)return;e.preventDefault();const next=focus+off;if(POP.adjacent(focus,next,gridSize)&&b[next]){focus=next;render();cells[focus].focus();}});
+board.addEventListener('keydown',e=>{const off={ArrowUp:-gridSize,ArrowDown:gridSize,ArrowLeft:-1,ArrowRight:1}[e.key];if(!off)return;e.preventDefault();
+ // C2 — 모서리 컷 칸은 건너뛰고 같은 줄의 다음 보이는 칸으로 이동한다.
+ const dr=off===-gridSize?-1:off===gridSize?1:0,dc=off===-1?-1:off===1?1:0;
+ let r=(focus/gridSize)|0,c=focus%gridSize,guard=0;
+ do{r+=dr;c+=dc;guard++;if(r<0||c<0||r>=gridSize||c>=gridSize)return;}while(!b[r*gridSize+c]&&guard<gridSize);
+ const next=r*gridSize+c;if(b[next]&&next!==focus){focus=next;render();cells[focus].focus();}});
 $('popHint').addEventListener('click',()=>{if(playing&&!busy){const h=POP.hint(b);hinted=new Set(h||[]);render();if(h)status(h.length===1?'반짝이는 특수 블록을 두 번 눌러 보세요.':'테두리가 반짝이는 두 칸을 바꿔 보세요.');}});
 $('popSound').setAttribute('aria-pressed',String(sound));$('popSound').addEventListener('click',()=>{sound=!sound;$('popSound').setAttribute('aria-pressed',String(sound));if(sound)void unlock().then(()=>{if(sound&&playing)startMusic();});else {popAudio()?.stopMusic();pico?.stopMusic();pico?.stopPopCall?.();}save();});
 $('popEnter').addEventListener('click',show);$('popBack').addEventListener('click',back);$('popOverlayStart').addEventListener('click',begin);
@@ -1218,5 +1382,5 @@ report();
   window.addEventListener('storage', e => { if (e.key === KEY) refresh(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
 })();
-</script><script src="./str-team-lobby.js?v=2" defer></script><script src="../assets/sths-topbar.js" defer></script></body></html>
+</script><script src="./str-team-lobby.js?v=3" defer></script><script src="../assets/sths-topbar.js" defer></script></body></html>
 

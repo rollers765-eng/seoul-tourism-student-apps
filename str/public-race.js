@@ -3,7 +3,20 @@ const PublicRace=(()=>{
  const profileKey='str-rank-profile-v1',playerKey='str6-participant';
  const teamOptions=['카페경영과','관광서비스과','외식조리과'];
  const get=id=>document.getElementById(id);
- let snapshotSeq=0,profileControlsReady=false;
+ let snapshotSeq=0,profileControlsReady=false,sessionOnly=false;
+ // A5 — localStorage가 막힌 기기(시크릿·인앱)에서는 sessionStorage로 한 번 더 시도하고,
+ // 그래도 안 되면 배너로 "별명 다시 입력"을 안내한다.
+ const store={
+  read(key){
+   try{const v=localStorage.getItem(key);if(v!==null)return v;}catch{}
+   try{return sessionStorage.getItem(key);}catch{return null;}
+  },
+  write(key,value){
+   try{localStorage.setItem(key,value);return true;}catch{}
+   try{sessionStorage.setItem(key,value);return 'session';}catch{return false;}
+  },
+  remove(key){try{localStorage.removeItem(key);}catch{}try{sessionStorage.removeItem(key);}catch{}}
+ };
  function newDevice(){
   if(typeof crypto.randomUUID==='function')return crypto.randomUUID();
   const a=crypto.getRandomValues(new Uint8Array(16));a[6]=(a[6]&15)|64;a[8]=(a[8]&63)|128;
@@ -11,9 +24,11 @@ const PublicRace=(()=>{
   return [s.slice(0,8),s.slice(8,12),s.slice(12,16),s.slice(16,20),s.slice(20)].join('-');
  }
  const validId=s=>/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(s||'');
- let savedPlayer='';try{savedPlayer=localStorage.getItem(playerKey)||'';}catch{}
+ let savedPlayer='';try{savedPlayer=store.read(playerKey)||'';}catch{}
  const player=validId(savedPlayer)?savedPlayer:newDevice();
- let persistent=true;try{localStorage.setItem(playerKey,player);}catch{persistent=false;}
+ const playerWrite=store.write(playerKey,player);
+ let persistent=playerWrite!==false;      // 프로필을 저장할 수 있는가(세션 저장 포함)
+ const localBlocked=playerWrite!==true;   // localStorage 자체가 막혔는가 → 배너 안내
  function validateProfile(nickname,team){
   const name=String(nickname??'').normalize('NFKC').trim();
   if(!/^[가-힣A-Za-z0-9][가-힣A-Za-z0-9_-]{1,11}$/.test(name)||!/[가-힣A-Za-z]/.test(name)||!teamOptions.includes(team))return null;
@@ -21,13 +36,22 @@ const PublicRace=(()=>{
   return {nickname:name,team};
  }
  let profile=null;
- try{const p=JSON.parse(localStorage.getItem(profileKey)||'null');if(p?.enabled===true&&persistent)profile=validateProfile(p.nickname,p.team);}catch{}
+ try{const p=JSON.parse(store.read(profileKey)||'null');if(p?.enabled===true&&persistent)profile=validateProfile(p.nickname,p.team);}catch{}
+ function setBadge(){
+  const el=get('strRegisterBadge');if(!el)return;
+  const on=!!profile;
+  el.textContent=on?'공개 등록 켜짐':(persistent?'공개 등록 꺼짐':'자동 등록 꺼짐 · 저장 차단');
+  el.dataset.on=on?'1':'0';
+ }
+ function storageBanner(){const el=get('strStorageBanner');if(el)el.hidden=!localBlocked;}
  function profileSave(input,team,status){
   const p=validateProfile(input.value,team.value);
   if(!p){status.textContent='실명·학번 대신 한글·영문·숫자 2~12자의 별명을 쓰고 학과를 선택해 주세요.';return null;}
-  try{if(!persistent)throw Error();localStorage.setItem(profileKey,JSON.stringify({...p,enabled:true}));profile=p;}
-  catch{status.textContent='이 브라우저에 저장하지 못해 다음 경기 자동 등록은 꺼져 있어요.';return {...p,temporary:true};}
-  status.textContent='자동 등록 켜짐 · '+p.nickname;return p;
+  const saved=store.write(profileKey,JSON.stringify({...p,enabled:true}));
+  if(saved===false){status.textContent='이 브라우저에 저장하지 못해 다음 경기 자동 등록은 꺼져 있어요.';setBadge();return {...p,temporary:true};}
+  if(saved==='session')sessionOnly=true;
+  profile=p;setBadge();storageBanner();
+  status.textContent='자동 등록 켜짐 · '+p.nickname+(saved==='session'?' (이 탭에서만 유지)':'');return p;
  }
  function entryTeam(team){
   const label=get('strProfileTeam');if(label)label.textContent=team;
@@ -36,12 +60,12 @@ const PublicRace=(()=>{
   const f=get('strProfile');if(!f||profileControlsReady)return;profileControlsReady=true;
   const nick=f.elements.namedItem('nickname'),status=get('strProfileStatus');
   entryTeam(teamOptions[ui.team]);nick.value=profile?.nickname??'';
+  setBadge();storageBanner();paintPitSummary();
   if(profile)status.textContent='자동 등록 켜짐 · '+profile.nickname;
   f.onsubmit=e=>{e.preventDefault();const p=profileSave(nick,{value:teamOptions[ui.team]},status);if(p&&!p.temporary)get('strProfileOff').hidden=false;};
   get('strProfileOff').hidden=!profile;
   get('strProfileOff').onclick=()=>{
-   try{localStorage.removeItem(profileKey);}catch{status.textContent='설정을 저장하지 못했어요. 브라우저 저장 설정을 확인해 주세요.';return;}
-   profile=null;nick.value='';status.textContent='자동 등록 꺼짐 · 기존 공개 기록은 유지돼요.';get('strProfileOff').hidden=true;
+   store.remove(profileKey);profile=null;nick.value='';status.textContent='자동 등록 꺼짐 · 기존 공개 기록은 유지돼요.';get('strProfileOff').hidden=true;setBadge();
   };
  }
  async function fetchJSON(url,options={},wait=8000){
@@ -96,6 +120,60 @@ const PublicRace=(()=>{
    self.textContent=base+gap;card.append(title,list,self);rows.push(card);
   }
   host.replaceChildren(...rows);status.textContent=v3?'코스별 누적 랩타임 · 같은 사람이 여러 번 표시될 수 있어요 · C 커리어 / S 싱글 / T 혼자달리기':'별명·학과·기기별 최고 랩 기준';
+  summary.yard=data['yard-v8c']?.entries?.[0]?.ms??null;paintPitSummary();
+ }
+ // B4 — 차고 상단에 학과 1위·본관 1위·내 최고를 한 줄로 보여 준다.
+ const summary={team:'',yard:null};
+ function paintPitSummary(){
+  const host=get('pitSummary');if(!host)return;
+  let local=null;try{local=ui.save.bests['yard-campus8c']??null;}catch{}
+  const parts=[];
+  parts.push(summary.team?'학과 1위 '+summary.team:'학과 순위 확인 중');
+  parts.push(Number.isSafeInteger(summary.yard)?'본관 1위 '+fmtMs(summary.yard):'본관 1위 확인 중');
+  parts.push(local?'내 최고 '+local.toFixed(2)+'초':'내 본관 기록 없음');
+  host.textContent=parts.join('  ·  ');
+ }
+ // B3·U2 — 결과 카드 3줄: 1위까지 · 다음 메달까지 · 내 순위.
+ const COURSE_NAMES=['본관 마당','후문 언덕길','능선 연결로'];
+ const courseIndex=course=>['yard','hill','pass'].indexOf(String(course||'').split('-')[0]);
+ function renderGoals(s){
+  const host=get('goalLines');if(!host)return;
+  const ms=s.bestLapMs;if(!Number.isSafeInteger(ms)){host.hidden=true;return;}
+  const d=s.snapshot?.[s.course],leader=d?.entries?.[0],own=d?.own,lines=[];
+  if(Number.isSafeInteger(leader?.ms)){
+   if(own?.rank===1)lines.push('코스 1위 기록이에요!');
+   else if(ms<=leader.ms)lines.push('코스 1위와 같은 랩타임이에요');
+   else lines.push('1위까지 <b>−'+((ms-leader.ms)/1000).toFixed(2)+'초</b>'+(own?'':' (기록 올리면 반영)'));
+  }
+  const targets=typeof medalTargets!=='undefined'?medalTargets[courseIndex(s.course)]:null;
+  if(Array.isArray(targets)){
+   const names=['골드','실버','브론즈'];
+   if(ms<=targets[0]*1000)lines.push('골드 메달 기록!');
+   else{
+    const idx=targets.findIndex(t=>ms<=t*1000);
+    if(idx>0)lines.push(names[idx]+'까지 <b>−'+((ms-targets[idx]*1000)/1000).toFixed(2)+'초</b>');
+    else lines.push('브론즈까지 <b>−'+((ms-targets[targets.length-1]*1000)/1000).toFixed(2)+'초</b>');
+   }
+  }
+  if(Number.isSafeInteger(own?.rank))lines.push('내 공개 순위 <b>'+own.rank+'위</b>');
+  else lines.push(s.posted?'공개 순위 <b>반영 중</b>':'공개 순위는 기록을 올리면 표시돼요');
+  host.innerHTML=lines.map(t=>'<span>'+t+'</span>').join('');host.hidden=false;
+ }
+ function challengeText(s){
+  if(!Number.isSafeInteger(s.bestLapMs))return '';
+  const name=COURSE_NAMES[courseIndex(s.course)]||'STR';
+  const nick=(profile?.nickname||'').trim();
+  return 'STR '+name+' '+(s.bestLapMs/1000).toFixed(2)+'초 · '+s.bestLapIndex+'번째 랩타임'+(nick?' · '+nick:'');
+ }
+ function bindChallengeCopy(){
+  const btn=get('strChallengeCopy');if(!btn||btn.dataset.bound)return;btn.dataset.bound='1';
+  btn.addEventListener('click',async()=>{
+   const s=race,text=s?challengeText(s):'';if(!text)return;
+   try{await navigator.clipboard.writeText(text);}catch{
+    const area=document.createElement('textarea');area.value=text;area.setAttribute('readonly','');area.style.position='fixed';area.style.opacity='0';document.body.append(area);area.select();try{document.execCommand('copy');}catch{}area.remove();
+   }
+   btn.textContent='복사했어요 ✓';setTimeout(()=>{btn.textContent='도전장 복사';},1800);
+  });
  }
  async function refreshCourses(){
   const seq=++snapshotSeq;
@@ -166,6 +244,7 @@ const PublicRace=(()=>{
     flag.style.setProperty('--flag-ink',entry?.light||'#fff0ba');
    });
    status.textContent=teams.length?'코스별 학과 최고 랩 기준 · 3점 / 2점 / 1점':'학과가 담긴 공개 기록이 아직 없어요.';
+   summary.team=leaders.length===1?leaders[0].team:(leaders.length?'공동 1위':' ');paintPitSummary();
    cached=true;
   }catch{if(id===teamSeq)status.textContent=cached?'최신 순위를 불러오지 못했어요.':'학과 순위를 불러오지 못했어요.';}
  }
@@ -202,7 +281,7 @@ const PublicRace=(()=>{
  function start(g){
   silence();const form=document.getElementById('claim');document.getElementById('claimStatus').hidden=true;form.hidden=true;form.reset();form.querySelector('[role=status]').textContent='';
   const s=race={course:g.track.id+"-v8c",gid:g.id,run:validId(g.id)?g.id:newDevice(),mode:({커리어:'C',혼자달리기:'T'})[g.mode]||'S',team:g.player.team[0],profile,splits:[],step:0,time:0,nextVoice:4,stable:g.rank(),seenRank:g.rank(),since:0,leadLine:0,chaseLine:0,nextCheer:9,done:false};board(s);
-  get('strResultBoard').hidden=true;get('strRetryPost').hidden=true;get('strResultRank').textContent='';
+  get('strResultBoard').hidden=true;get('strRetryPost').hidden=true;get('strResultRank').textContent='공개 순위 반영 중…';
   s.chain=detect().then(async available=>{
    s.history=available;
    if(available){
@@ -232,18 +311,20 @@ const PublicRace=(()=>{
   if(race!==s||s.game.phase!=='done'||!data)return;
   const d=data[s.course],text=get('strResultRank'),list=get('strResultEntries');
   if(!d||!Array.isArray(d.entries))return;
+  s.snapshot=data;
   const own=d.own;
-  if(!own)text.textContent='이 기기에 등록된 공개 기록은 아직 없어요.';
+  if(!own)text.textContent=s.posted?'공개 순위 반영 중이에요… (잠시 뒤 차고에서 확인)':'이 기기에 등록된 공개 기록은 아직 없어요.';
   else if(s.saved)text.textContent=(s.history?'내 공개 최고 · 코스 전체 ':'새 공개 기록 · 코스 전체 ')+own.rank+'위 · '+fmtMs(own.ms);
   else text.textContent='내 공개 최고 · 코스 전체 '+own.rank+'위 · '+fmtMs(own.ms);
   list.replaceChildren(...d.entries.map((entry,i)=>{
    const li=document.createElement('li');rankText(li,(i+1)+'위 ',entry);return li;
   }));
   get('strResultBoard').hidden=false;
+  renderGoals(s);
  }
  function failMsg(s){
   if(s.failed?.status===429)return '기록 서버에 요청이 몰렸어요. 잠시 뒤 다시 출발해 주세요.';
-  if(s.failed?.status===409)return '주행 확인 '+s.failed.step+'에서 기록을 검증하지 못했어요. 이번 랩은 기기에만 저장됐어요.';
+  if(s.failed?.status===409)return '주행 확인 시간이 만료됐어요(409). 새 레이스로 다시 출발하면 기록을 올릴 수 있어요.';
   return '기록 서버에 연결하지 못했어요'+(s.failed?' ('+s.failed.step+')':'')+'. 이번 랩은 기기에만 저장됐어요.';
  }
  async function submitProfile(s,p){
@@ -267,9 +348,12 @@ const PublicRace=(()=>{
     await Promise.all([board(s),PitMenu.board(ui),teamBoard()]);
    }else if(e.status===400){
     status.textContent='별명이나 학과를 다시 확인해 주세요.';showClaim(s,p);
+   }else if(e.status===409){
+    status.textContent='주행 확인 시간이 만료됐어요(409). [새 레이스]를 눌러 다시 출발하면 기록을 올릴 수 있어요.';
+    retry.hidden=false;retry.textContent='새 레이스 시작';retry.onclick=()=>{ui.course=routes.findIndex(r=>r.id===s.game.track.id);game.start();};
    }else{
-    status.textContent=e.status===409?'주행 확인 시간이 만료됐어요. 새 레이스에서 다시 시도해 주세요.':'공개 순위에 등록하지 못했어요. 연결을 확인하고 다시 눌러 주세요.';
-    retry.hidden=e.status===409;retry.onclick=()=>submitProfile(s,p);
+    status.textContent='공개 순위에 등록하지 못했어요. 연결을 확인하고 다시 눌러 주세요.';
+    retry.hidden=false;retry.textContent='공개 등록 다시 시도';retry.onclick=()=>submitProfile(s,p);
    }
   }finally{s.submitting=false;}
  }
@@ -285,12 +369,22 @@ const PublicRace=(()=>{
  }
  async function finish(g,place,improved){
   const s=race;if(!s||s.done||s.gid!==g.id)return;s.done=true;s.game=g;stopVoice();
+  // B3·U2 — 내 최고 랩(초)과 그것이 몇 번째 랩인지 기억해 3줄 목표·도전장에 쓴다.
+  const laps=g.player.laps.map((v,i)=>v-(g.player.laps[i-1]||0)),best=Math.min(...laps);
+  s.bestLapMs=Math.round(best*1000);s.bestLapIndex=laps.indexOf(best)+1;
+  const copyBtn=get('strChallengeCopy');
+  if(copyBtn){copyBtn.hidden=false;copyBtn.textContent='도전장 복사';bindChallengeCopy();}
   if(improved)speak(s,'record',true);
   if(place===1&&g.mode!=='혼자달리기')celebrate(Boolean(improved&&!AudioFX.muted));
   const status=get('claimStatus');status.hidden=false;status.textContent='이 코스의 공개 기록을 확인하고 있어요…';
   await s.chain;if(race!==s||g.phase!=='done')return;
   if(s.localOnly){status.textContent='혼자달리기 기록은 현재 이 기기에 저장돼요.';return;}
-  if(s.failed||!s.proof){status.textContent=failMsg(s);void refreshCourses().then(d=>renderResultRank(s,d));return;}
+  if(s.failed||!s.proof){
+   status.textContent=failMsg(s);
+   const retry=get('strRetryPost');
+   if(s.failed?.status===409&&retry){retry.hidden=false;retry.textContent='새 레이스 시작';retry.onclick=()=>{ui.course=routes.findIndex(r=>r.id===g.track.id);game.start();};}
+   void refreshCourses().then(d=>renderResultRank(s,d));return;
+  }
   if(s.profile){void submitProfile(s,s.profile);return;}
   status.textContent='공개할 별명을 처음 한 번만 정해 주세요. 학과는 이번 출전 학과로 기록돼요.';showClaim(s);
   void refreshCourses().then(data=>renderResultRank(s,data));

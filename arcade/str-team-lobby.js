@@ -37,6 +37,24 @@
   list.replaceChildren(...parts);status.textContent=ranked.length?'세 코스 누적 점수':'학과 공개 기록이 아직 없어요.';
  }
  let pending=false,last=0,loaded=false;
+ // U3 — 로비 카드에 내 최고 랩(로컬 저장)과 본관 1위 격차 한 줄.
+ function paintBest(rows){
+  const host=document.getElementById('strLobbyBest');if(!host)return;
+  let best=null;
+  try{const save=JSON.parse(localStorage.getItem('seoul.str.clay.v1')||'null');if(save&&save.bests)best=save.bests['yard-campus8c']??save.bests['yard']??null;}catch{}
+  let leader=null;
+  if(Array.isArray(rows)){
+   const yard=rows.filter(r=>r&&r.course==='yard-v8c'&&Number.isSafeInteger(r.ms)&&r.ms>0).sort((a,b)=>a.ms-b.ms)[0];
+   if(yard)leader=yard.ms;
+  }
+  const parts=['내 최고 <b>'+(typeof best==='number'?best.toFixed(2)+'초':'—')+'</b>']; 
+  if(typeof best==='number'&&Number.isSafeInteger(leader)){
+   parts.push(best*1000<=leader?'본관 1위예요!':'본관 1위까지 <b>−'+((best*1000-leader)/1000).toFixed(2)+'초</b>');
+  }else if(typeof best!=='number'){
+   parts.push('한 판 달리면 내 기록이 걸려요');
+  }
+  host.innerHTML=parts.join('  ·  ');
+ }
  async function refresh(force=false){
   if(pending||document.hidden||lobby?.hidden||(!force&&Date.now()-last<18000))return;
   pending=true;last=Date.now();
@@ -55,10 +73,11 @@
     if(!r.ok)throw Error();j=await r.json();
    }
    if(!Array.isArray(j.best))throw Error();
-   paint(j.best);loaded=true;
+   paint(j.best);paintBest(j.best);loaded=true;
   }catch{status.textContent=loaded?'직전 확인 순위 · 갱신 대기':'순위를 불러오지 못했어요.';}
   finally{clearTimeout(stop);pending=false;}
  }
+ paintBest(null);
  void refresh(true);
  window.addEventListener('pageshow',()=>void refresh(true));
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh(true);});
