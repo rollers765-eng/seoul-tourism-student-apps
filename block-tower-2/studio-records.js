@@ -20,9 +20,9 @@ function add(current,round){
 }
 /* Local daily missions live under their own storage key so the history and best keys never change shape. */
 const MISSIONS=[
- {id:'play',label:'오늘 3판 플레이',goal:3,field:'rounds'},
- {id:'streak',label:'한 판에서 5연속 성공',goal:5,field:'bestStreak'},
- {id:'gold',label:'황금 블록 3개 쌓기',goal:3,field:'gold'}
+ {id:'play',label:'오늘 3판, 탑 쌓기 출석!',goal:3,field:'rounds'},
+ {id:'streak',label:'한 판에서 5연속 딱 맞히기',goal:5,field:'bestStreak'},
+ {id:'gold',label:'황금 블록 3개 얹기',goal:3,field:'gold'}
 ];
 function missionDay(now){
  const t=Number.isFinite(now)?now:Date.now();
