@@ -18,7 +18,7 @@ const PublicRace=(()=>{
   remove(key){try{localStorage.removeItem(key);}catch{}try{sessionStorage.removeItem(key);}catch{}}
  };
  function newDevice(){
-  if(typeof crypto.randomUUID==='function')return crypto.randomUUID();
+  try{if(typeof crypto.randomUUID==='function')return crypto.randomUUID();}catch{}
   const a=crypto.getRandomValues(new Uint8Array(16));a[6]=(a[6]&15)|64;a[8]=(a[8]&63)|128;
   const s=Array.from(a,b=>b.toString(16).padStart(2,'0')).join('');
   return [s.slice(0,8),s.slice(8,12),s.slice(12,16),s.slice(16,20),s.slice(20)].join('-');
@@ -311,8 +311,9 @@ const PublicRace=(()=>{
   if(race!==s||s.game.phase!=='done'||!data)return;
   const d=data[s.course],text=get('strResultRank'),list=get('strResultEntries');
   if(!d||!Array.isArray(d.entries))return;
-  s.snapshot=data;
-  const own=d.own;
+  const pending=s.posted&&s.history&&Number.isSafeInteger(s.verifiedMs)&&(!Number.isSafeInteger(d.own?.ms)||d.own.ms>s.verifiedMs);
+  s.snapshot=pending?{...data,[s.course]:{...d,own:null}}:data;
+  const own=s.snapshot[s.course].own;
   if(!own)text.textContent=s.posted?'공개 순위 반영 중이에요… (잠시 뒤 차고에서 확인)':'이 기기에 등록된 공개 기록은 아직 없어요.';
   else if(s.saved)text.textContent=(s.history?'내 공개 최고 · 코스 전체 ':'새 공개 기록 · 코스 전체 ')+own.rank+'위 · '+fmtMs(own.ms);
   else text.textContent='내 공개 최고 · 코스 전체 '+own.rank+'위 · '+fmtMs(own.ms);
@@ -324,7 +325,7 @@ const PublicRace=(()=>{
  }
  function failMsg(s){
   if(s.failed?.status===429)return '기록 서버에 요청이 몰렸어요. 잠시 뒤 다시 출발해 주세요.';
-  if(s.failed?.status===409)return '주행 확인 시간이 만료됐어요(409). 새 레이스로 다시 출발하면 기록을 올릴 수 있어요.';
+  if(s.failed?.status===409)return '이번 주행 확인이 만료됐거나 구간 기록이 일치하지 않아요(409). 새 레이스로 다시 출발하면 기록을 올릴 수 있어요.';
   return '기록 서버에 연결하지 못했어요'+(s.failed?' ('+s.failed.step+')':'')+'. 이번 랩은 기기에만 저장됐어요.';
  }
  async function submitProfile(s,p){
@@ -335,10 +336,11 @@ const PublicRace=(()=>{
    const r=s.history?await edge('submit',s.run,{nickname:p.nickname,splits:s.splits}):await request('submit',{token:s.token,proof:s.proof,nickname:p.nickname,team:s.team});
    if(!r.saved&&!r.kept)throw Error('저장 미확인');
    s.posted=true;s.saved=!!r.saved;
+   if(s.history&&Number.isSafeInteger(r.best)&&r.best>0)s.verifiedMs=r.best;
    if(race!==s||s.game.phase!=='done')return;
    status.textContent=(s.history?'완주 랩 3개를 공개 순위에 추가했어요.':r.saved?'새 최고 랩을 공개 순위에 등록했어요.':'기존 공개 최고 랩을 유지했어요.')+(p.temporary?' 자동 등록 설정은 이 브라우저에 저장하지 못했어요.':'');
    get('oldBoard').value='-v8c';
-   await Promise.all([board(s),PitMenu.board(ui),teamBoard(),refreshCourses().then(data=>renderResultRank(s,data))]);
+   await Promise.allSettled([()=>board(s),()=>PitMenu.board(ui),()=>teamBoard(),()=>refreshCourses().then(data=>renderResultRank(s,data))].map(refresh=>Promise.resolve().then(refresh)));
   }catch(e){
    if(race!==s||s.game.phase!=='done')return;
    const data=await refreshCourses();renderResultRank(s,data);
@@ -349,7 +351,7 @@ const PublicRace=(()=>{
    }else if(e.status===400){
     status.textContent='별명이나 학과를 다시 확인해 주세요.';showClaim(s,p);
    }else if(e.status===409){
-    status.textContent='주행 확인 시간이 만료됐어요(409). [새 레이스]를 눌러 다시 출발하면 기록을 올릴 수 있어요.';
+    status.textContent='이번 주행 확인이 만료됐거나 구간 기록이 일치하지 않아요(409). [새 레이스]를 눌러 다시 출발하면 기록을 올릴 수 있어요.';
     retry.hidden=false;retry.textContent='새 레이스 시작';retry.onclick=()=>{ui.course=routes.findIndex(r=>r.id===s.game.track.id);game.start();};
    }else{
     status.textContent='공개 순위에 등록하지 못했어요. 연결을 확인하고 다시 눌러 주세요.';
