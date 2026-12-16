@@ -10,18 +10,32 @@ const form=$('bt2RankForm'),nameInput=$('bt2RankNick'),attest=$('bt2RankAttest')
 const playerKey=STORE;
 const scoreFormat=new Intl.NumberFormat('ko-KR');
 const dateFormat=new Intl.DateTimeFormat('ko-KR',{month:'numeric',day:'numeric',timeZone:'Asia/Seoul'});
-let player=null,nickname='',active=null,sequence=0;
+const shared=$('bt2RankShared'),sharedName=$('bt2RankSharedName'),changeNick=$('bt2RankChangeNick');
+let player=null,nickname='',active=null,sequence=0,consentSaved=false,lastBoard=null,autoFilled='';
 try{
   const saved=JSON.parse(localStorage.getItem(STORE)||'{}');
   if(typeof saved.player==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(saved.player))player=saved.player.toLowerCase();
   if(typeof saved.nickname==='string')nickname=saved.nickname;
+  if(saved.consent===true)consentSaved=true;
 }catch{}
 if(!player){
   try{player=crypto.randomUUID().toLowerCase();}catch{player=null;}
   if(player)try{localStorage.setItem(STORE,JSON.stringify({player,nickname}));}catch{}
 }
 
-function saveLocal(){try{localStorage.setItem(STORE,JSON.stringify({player,nickname}));}catch{}}
+function saveLocal(){try{localStorage.setItem(STORE,JSON.stringify({player,nickname,consent:consentSaved}));}catch{}}
+function updateSharedHint(prefilled){
+  if(!shared)return;
+  const show=!!prefilled&&nameInput.value===prefilled;
+  shared.hidden=!show;
+  if(sharedName)sharedName.textContent=prefilled;
+}
+if(changeNick)changeNick.addEventListener('click',()=>{
+  autoFilled='';nameInput.value='';attest.checked=false;consentSaved=false;if(player)saveLocal();
+  if(shared)shared.hidden=true;
+  nameInput.focus({preventScroll:true});
+});
+if(nameInput)nameInput.addEventListener('input',()=>updateSharedHint(autoFilled));
 function uuid(value){return typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);}
 function nameLike(value){
   const surnames=new Set('김 이 박 최 정 강 조 윤 장 임 한 오 서 신 권 황 안 송 전 홍 유 고 문 양 손 배 백 허 남 심 노 하 곽 성 차 주 우 구 민 진 지 엄 채 원 천 방 공 현 함 변 염 명 어 도'.split(' '));
@@ -71,6 +85,8 @@ function renderBoard(data){
     item.append(rank,nick,points);list.append(item);
   });
   status.textContent=list.children.length?'이번 주 상위 20위':'아직 이번 주에 등록된 기록이 없어요.';
+  lastBoard=data.entries.slice(0,20);
+  try{window.dispatchEvent(new CustomEvent('bt2-board',{detail:{entries:lastBoard,week:data.week,closes:data.closes}}));}catch{}
 }
 async function refresh(){
   const seq=++sequence;
@@ -79,6 +95,14 @@ async function refresh(){
   catch(error){if(seq===sequence&& !panel.hidden)status.textContent=error.message;}
 }
 function open(){showPanel(true);void refresh();}
+async function board(){
+  try{const data=await request('board');
+    if(!data||!Array.isArray(data.entries))return lastBoard;
+    lastBoard=data.entries.slice(0,20);
+    try{window.dispatchEvent(new CustomEvent('bt2-board',{detail:{entries:lastBoard,week:data.week,closes:data.closes}}));}catch{}
+    return lastBoard;
+  }catch{return lastBoard;}
+}
 function displayMessage(text){
   showPanel(true);
   status.textContent=text;
@@ -100,9 +124,11 @@ async function finish(round,trace,endMs,outcome){
     const result=await request('check',{round_id:round.round_id,trace,outcome,end_ms:endMs},8000);
     if(result.eligible){
       active={round_id:round.round_id,trace,outcome,end_ms:endMs,player:round.player};
-      nameInput.value=result.nickname||nickname||'';
-      attest.checked=false;
+      autoFilled=result.nickname||nickname||'';
+      nameInput.value=autoFilled;
+      attest.checked=!!(consentSaved&&autoFilled);
       form.hidden=false;
+      updateSharedHint(autoFilled);
       status.textContent=scoreFormat.format(result.score)+'점 · 현재 '+result.rank+'위 후보예요. 실명·학번이 아닌 별명과 확인란을 확인해 등록하세요.';
       nameInput.focus({preventScroll:true});
     }else{
@@ -124,7 +150,7 @@ form.addEventListener('submit',async event=>{
   try{
     const saved=await request('score',{...current,nickname:checked.value},8000);
     if(saved.saved){
-      active=null;nickname=checked.value;saveLocal();form.hidden=true;
+      active=null;nickname=checked.value;consentSaved=attest.checked===true;saveLocal();autoFilled='';if(shared)shared.hidden=true;form.hidden=true;
       await refresh();
       status.textContent=saved.message||'이번 주 주간 순위판에 기록을 올렸어요.';
     }else{
@@ -140,5 +166,5 @@ if(new URLSearchParams(location.search).get('weekly')==='1'){
   open();
   requestAnimationFrame(()=>panel.scrollIntoView({block:'start'}));
 }
-window.BT2WeeklyRank={begin,finish,open,toggle:()=>panel.hidden?open():showPanel(false),note:displayMessage};
+window.BT2WeeklyRank={begin,finish,open,board,toggle:()=>panel.hidden?open():showPanel(false),note:displayMessage};
 })();

@@ -27,14 +27,14 @@ body{
 .bt2-chip-combo,.bt2-chip-special{background:#654021;border-color:#bc874a;color:#fff0b5}
 .bt2-chip-wind{background:#173d62;color:#e0f5ff;border-color:#588db4}
 .bt2-screen{border-radius:12px;border:1px solid #6585a1;background:#203e65;box-shadow:0 5px 22px #020b1894;isolation:isolate}
-.bt2-screen canvas{height:auto;max-height:none;aspect-ratio:16/15}
+.bt2-screen canvas{height:auto;width:auto;max-width:100%;max-height:min(48dvh,420px);margin:0 auto;aspect-ratio:16/15}
 .bt2-overlay{background:linear-gradient(160deg,#09162f24,#05122d60);padding:11px}
 .bt2-overlay>div{width:min(356px,100%);background:linear-gradient(145deg,#0c203aed,#101b35e8);border:1px solid #84b5d08a;border-radius:16px;padding:clamp(12px,4vw,22px);box-shadow:0 12px 34px #0a153786;margin:auto}
 .bt2-overlay strong{font-size:clamp(23px,5.6vw,34px);line-height:1.12;color:#fff1d1;display:block;letter-spacing:-.045em}
 .bt2-overlay p{font-size:13px;line-height:1.5;color:#d5e6f3}
 .bt2-ready-chip{display:block;margin-bottom:8px;font:800 10px/1.25 ui-monospace,monospace;letter-spacing:.16em;color:#a5ecdc}
 .bt2-modepick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:11px}
-.bt2-modebtn{min-height:42px;padding:5px 6px;background:#1d3652;font-size:12px;border:1px solid #54819d}
+.bt2-modebtn{min-height:44px;padding:5px 6px;background:#1d3652;font-size:12px;border:1px solid #54819d}
 .bt2-modebtn-on{background:#ffe0a9;color:#1d3049;border-color:#ffe0a9}
 .bt2-primary,.bt2-ghost,.bt2-toggle{border-radius:10px}
 .bt2-primary{background:linear-gradient(180deg,#ffecbe,#ffcf87);color:#14253a;box-shadow:0 3px #ad6738}
@@ -45,7 +45,7 @@ body{
 .bt2-controls #bt2Start{background:linear-gradient(180deg,#9ff3e0,#5abbb3);border-color:#a7efdc;color:#102f43}
 .bt2-note{font-size:12px}
 .bt2-history{margin:11px 0;padding:10px;border:1px solid #375674;border-radius:12px;background:#0f2038;color:#deedfa}
-.bt2-history summary{min-height:36px;cursor:pointer;font-weight:800;touch-action:manipulation}
+.bt2-history summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font-weight:800;touch-action:manipulation}
 .bt2-history-stats{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:7px 0}
 .bt2-history-stats p{border:1px solid #365676;border-radius:8px;background:#163049;padding:4px 8px;font-size:11px;color:#bed2df}
 .bt2-history-stats strong{display:block;color:var(--gold);font-size:19px}
@@ -59,3 +59,48 @@ body{
 @media(max-width:370px){.bt2-kicker{font-size:8px}.bt2-overlay>div{padding:10px}.bt2-audio{gap:5px}.bt2-toggle{padding:5px 10px}}
 
 .bt2-rankbtn{touch-action:manipulation}
+
+/* Neon + Pickle 2026-12-16: 44px touch targets, missions, share, rank friction */
+.bt2-rankhead button{min-height:44px;padding:5px 12px}
+.bt2-back{min-height:44px}
+.bt2-rank-entry button{min-height:44px}
+.bt2-start-confirm{background:linear-gradient(180deg,#ffb3a8,#e8675f)!important;border-color:#ffc9c0!important;color:#2c1013!important}
+.bt2-missions{margin:11px 0;padding:10px;border:1px solid #3d607f;border-radius:12px;background:#102a41;color:#deedfa}
+.bt2-missions-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}
+.bt2-missions-head h2{margin:0;font-size:13px;color:#ffe1a3;letter-spacing:-.02em}
+.bt2-title-badge{display:inline-flex;align-items:center;min-height:26px;padding:2px 9px;border-radius:99px;background:#6b4b1c;border:1px solid #ffd991;color:#fff0bd;font-size:11px;font-weight:800}
+.bt2-mission-list{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.bt2-mission-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;padding:5px 8px;border:1px solid #2f4f6b;border-radius:8px;background:#0c2035;font-size:12px;color:#cfe3f2}
+.bt2-mission-list li.is-done{border-color:#6fa98f;background:#12352f;color:#d5ffee}
+.bt2-mission-list li strong{color:#ffdfa4;font:800 12px/1.2 ui-monospace,monospace;white-space:nowrap}
+.bt2-mission-list li.is-done strong{color:#9ff3cf}
+.bt2-mission-meter{grid-column:1/-1;height:4px;border-radius:4px;background:#1e3650;overflow:hidden}
+.bt2-mission-meter span{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#ffd27d,#9ff3cf)}
+.bt2-missions-note{margin:6px 0 0;font-size:11px;color:#b7cfe1}
+.bt2-gap{margin-top:6px;font-weight:800;color:#ffe2a0}
+.bt2-share{margin-top:8px;padding:8px;border:1px dashed #5e86a8;border-radius:10px;background:#0c1e34;display:grid;gap:6px}
+.bt2-share-text{margin:0;font-size:12px;line-height:1.45;color:#e4f1fb;text-align:left;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
+.bt2-share button{min-height:44px;border-radius:9px;background:#1d3b58;border:1px solid #6fa3cd;color:#e6f4ff;font-weight:800;font-size:12px}
+.bt2-share button:disabled{opacity:.6}
+.bt2-rank-shared{margin:6px 0 0;font-size:12px;color:#ffe2a0;line-height:1.5}
+.bt2-rank-shared button{min-height:44px;padding:4px 10px;border-radius:8px;border:1px solid #ffd991;background:#3d2f16;color:#fff0bd;font-weight:800;font-size:12px;margin-left:4px}
+@media(max-width:370px){.bt2-missions{padding:8px}.bt2-mission-list li{font-size:11px}}
+@media(max-height:430px) and (orientation:landscape){
+  .bt2-wrap{padding-top:6px;padding-bottom:18px}
+  .bt2-mast{padding:4px 10px;margin-bottom:5px}
+  .bt2-brand{text-align:left}
+  .bt2-kicker{display:none}
+  .bt2-title{font-size:19px}
+  .bt2-cab{padding:5px 10px}
+  .bt2-mode{font-size:11px;margin-bottom:3px}
+  .bt2-turn{font-size:13px;margin-bottom:4px}
+  .bt2-stats{gap:4px;margin-bottom:4px}
+  .bt2-stats>div{padding:2px 1px;font-size:10px}
+  .bt2-stats strong{font-size:15px;line-height:1.15}
+  .bt2-status{gap:3px;margin-bottom:3px;min-height:0}
+  .bt2-chip{font-size:10px;padding:1px 7px}
+  .bt2-feedback{min-height:16px;font-size:11px;line-height:1.3}
+  .bt2-controls{margin-top:3px}
+  .bt2-primary,.bt2-ghost{min-height:44px}
+  .bt2-screen canvas{max-height:min(48dvh,420px)}
+}

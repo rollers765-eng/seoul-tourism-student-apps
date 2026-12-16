@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<!-- BT2_BUILD_MARKER: bt2-studio-20261211 -->
+<!-- BT2_BUILD_MARKER: bt2-studio-20261216 -->
 <meta name="description" content="목숨 3개로 60초를 끝까지! 황금 블록·바람·학교 건물 스킨, 친구와 번갈아 쌓는 2인 모드까지.">
 <!-- The shared audio module resolves voice clips against the document base. -->
 <base href="../arcade/">
@@ -64,7 +64,7 @@ h1,p{margin:0}
 .bt2-rank b{color:var(--gold)}
 .bt2-rankhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .bt2-rankhead h2{font-size:17px;color:var(--gold)}
-.bt2-rankhead button{min-height:38px;padding:5px 10px}
+.bt2-rankhead button{min-height:44px;padding:5px 12px}
 .bt2-rank-period,.bt2-rank-note{margin-top:5px;font-size:12px}
 .bt2-rank-status{margin-top:8px;color:var(--mint);font-weight:700}
 .bt2-rank-form{margin-top:10px;padding:10px;border-radius:10px;background:#130f1b;border:1px solid var(--line)}
@@ -87,7 +87,7 @@ h1,p{margin:0}
 .bt2-footer{margin-top:19px;text-align:center;color:var(--muted);font-size:12px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
-<link rel="stylesheet" href="../block-tower-2/studio.css?v=1">
+<link rel="stylesheet" href="../block-tower-2/studio.css?v=2">
 </head>
 <body>
 <main class="bt2-wrap">
@@ -117,6 +117,11 @@ h1,p{margin:0}
 <span class="bt2-ready-chip">서광고 캠퍼스 · 노을 타임</span>
 <strong id="bt2Result">서광고, 한 층 더!</strong>
 <p id="bt2Detail">움직이는 블록을 탑 위에 맞춰요. 빗나가도 목숨이 3개 있어요. 딱 맞으면 +150점!</p>
+<p class="bt2-gap" id="bt2Gap" hidden></p>
+<div class="bt2-share" id="bt2Share" hidden>
+<p class="bt2-share-text" id="bt2ShareText"></p>
+<button type="button" id="bt2ShareCopy">공유 문구 복사</button>
+</div>
 <div class="bt2-modepick" id="bt2ModePick" role="group" aria-label="플레이 인원">
 <button type="button" class="bt2-modebtn bt2-modebtn-on" id="bt2Mode1" aria-pressed="true">혼자 하기 · 1인</button>
 <button type="button" class="bt2-modebtn" id="bt2Mode2" aria-pressed="false">둘이서 번갈아 · 2인</button>
@@ -135,6 +140,11 @@ h1,p{margin:0}
 <button type="button" class="bt2-toggle" data-audio="voice" aria-pressed="true">게임 음성</button>
 </div>
 <p class="bt2-save" id="bt2Save" aria-live="polite">누적 기록은 이 기기에 저장되고, 주간 랭킹은 별명으로 공개 등록할 수 있어요.</p>
+<section class="bt2-missions" id="bt2Missions" aria-labelledby="bt2MissionsTitle">
+<div class="bt2-missions-head"><h2 id="bt2MissionsTitle">오늘의 미션</h2><span class="bt2-title-badge" id="bt2TitleBadge" hidden></span></div>
+<ul class="bt2-mission-list" id="bt2MissionList"></ul>
+<p class="bt2-missions-note" id="bt2MissionNote">매일 자정에 새로 시작해요. 미션 3개를 모두 달성하면 칭호를 받아요.</p>
+</section>
 <details class="bt2-history" id="bt2History">
   <summary>내 누적 기록 · 1인 / 2인</summary>
   <div class="bt2-history-stats">
@@ -153,6 +163,7 @@ h1,p{margin:0}
 <form class="bt2-rank-form" id="bt2RankForm" hidden>
 <label for="bt2RankNick">게임 별명 · 2~12자</label>
 <div class="bt2-rank-entry"><input id="bt2RankNick" maxlength="12" autocomplete="off" spellcheck="false" required placeholder="예: 블록별17"><button type="submit" id="bt2RankSubmit">순위 등록</button></div>
+<p class="bt2-rank-shared" id="bt2RankShared" hidden>지난번 별명 <b id="bt2RankSharedName"></b>이 채워졌어요. 공용 기기라면 <button type="button" id="bt2RankChangeNick">별명 변경</button>을 눌러 내 별명을 적어 주세요.</p>
 <label class="bt2-rank-consent"><input type="checkbox" id="bt2RankAttest" required> 실명·학번이 아닌 별명으로 등록합니다.</label>
 <p class="bt2-rank-note">별명과 점수는 공개됩니다. 1인 모드만 등록할 수 있으며, 주간 최고 기록 1개가 남아요.</p>
 </form>
@@ -164,10 +175,10 @@ h1,p{margin:0}
 <footer class="bt2-footer">서울관광고 학생용 웹앱 · 서광 오락실</footer>
 </main>
 <script src="../arcade/audio.js"></script>
-<script src="../block-tower-2/weekly-rank.js"></script>
+<script src="../block-tower-2/weekly-rank.js?v=2"></script>
 <script src="../block-tower-2/studio-art.js?v=1"></script>
 <script src="../block-tower-2/studio-music.js?v=1"></script>
-<script src="../block-tower-2/studio-records.js?v=1"></script>
+<script src="../block-tower-2/studio-records.js?v=2"></script>
 <script>
 (()=>{
 'use strict';
@@ -180,7 +191,9 @@ canvas:$('bt2Canvas'),overlay:$('bt2Overlay'),result:$('bt2Result'),detail:$('bt
 mode1:$('bt2Mode1'),mode2:$('bt2Mode2'),feedback:$('bt2Feedback'),start:$('bt2Start'),drop:$('bt2Drop'),
 save:$('bt2Save'),rankBtn:$('bt2RankBtn'),rank:$('bt2Rank'),rankRefresh:$('bt2RankRefresh'),
 rankPeriod:$('bt2RankPeriod'),rankStatus:$('bt2RankStatus'),rankForm:$('bt2RankForm'),rankNick:$('bt2RankNick'),
-rankAttest:$('bt2RankAttest'),rankSubmit:$('bt2RankSubmit'),rankList:$('bt2RankList')};
+rankAttest:$('bt2RankAttest'),rankSubmit:$('bt2RankSubmit'),rankList:$('bt2RankList'),
+gap:$('bt2Gap'),share:$('bt2Share'),shareText:$('bt2ShareText'),shareCopy:$('bt2ShareCopy'),
+missionList:$('bt2MissionList'),titleBadge:$('bt2TitleBadge'),missionNote:$('bt2MissionNote')};
 const storeKey='seogwang.arcade.blockTower2.best.v1';
 const AUDIO=window.ArcadeAudio;
 const NAMES=['실습관','구암관','벧엘관','소망관','후생관','사랑관','믿음관'];
@@ -284,11 +297,15 @@ const fancy=!matchMedia('(prefers-reduced-motion: reduce)').matches;
 let players=1, best=0, s=null, raf=0, storage=true, collapseId=0, roundId=0, missAudio=null;
 let sparkle=null, debris=[], pops=[], dropMessage='', messageUntil=0, lastDrop=-1000, lastHud=-Infinity;
 let rankedRound=null,rankTrace=[];
+let missions=null,lastResult=null,dropFx=null,shakeFx=null,quitConfirmUntil=0;
+let hitPauseMs=0,hitFreezeUntil=0,hitFreezeAt=0;
+const SHARE_URL='https://rollers765-eng.github.io/seoul-tourism-student-apps/block-tower-2/';
 try{ const probe=storeKey+'.probe'; localStorage.setItem(probe,'1'); localStorage.removeItem(probe); const b=Number(localStorage.getItem(storeKey)); if(Number.isSafeInteger(b)&&b>=0) best=b; }catch{ storage=false; }
 if(!storage) E.save.textContent='이 브라우저는 기록을 저장할 수 없어요. 현재 창에서만 기록이 유지됩니다.';
 const RECORDS=window.BT2Records;
 let history=RECORDS.blank();
 try{history=RECORDS.read(localStorage);}catch{}
+try{missions=RECORDS.readMissions(localStorage,Date.now());}catch{missions=RECORDS.missionBlank();}
 function record(){ E.best.textContent=fmt(best); }
 function showHistory(){
   $('bt2HistoryCount').textContent=fmt(history.solo.count+history.duo.count);
@@ -306,6 +323,35 @@ function showHistory(){
     score.textContent=fmt(r.score)+'점';li.append(label,score);ul.append(li);
   }
 }
+function showMissions(){
+  if(!missions||!RECORDS.missionList) return;
+  const items=RECORDS.missionList(missions);
+  E.missionList.replaceChildren();
+  for(const m of items){
+    const li=document.createElement('li'); li.className=m.done?'is-done':'';
+    const label=document.createElement('span'); label.textContent=m.label;
+    const progress=document.createElement('strong'); progress.textContent=(m.done?'✓ ':'')+Math.min(m.progress,m.goal)+'/'+m.goal;
+    const meter=document.createElement('span'); meter.className='bt2-mission-meter';
+    const bar=document.createElement('span'); bar.style.width=Math.round(Math.min(1,m.progress/m.goal)*100)+'%';
+    meter.append(bar); li.append(label,progress,meter); E.missionList.append(li);
+  }
+  const everything=items.every(m=>m.done);
+  const earned=(missions.titles||[]).includes(RECORDS.TITLE);
+  E.titleBadge.hidden=!earned;
+  if(earned) E.titleBadge.textContent='🏅 칭호 · '+RECORDS.TITLE;
+  const doneCount=items.filter(m=>m.done).length;
+  E.missionNote.textContent=everything&&earned
+    ? '오늘의 미션 모두 달성! 칭호 "'+RECORDS.TITLE+'"를 받았어요.'
+    : '매일 자정에 새로 시작해요. 오늘 '+doneCount+'/'+items.length+' 완료 · 3개를 모두 달성하면 칭호 "'+RECORDS.TITLE+'"';
+}
+function addMissionProgress(){
+  if(!missions||!RECORDS.addMission){ showMissions(); return; }
+  try{
+    missions=RECORDS.addMission(missions,{players:s.players,score:s.score,combo:s.bestStreak,gold:s.blocks.filter(b=>b.kind==='gold').length},Date.now());
+    try{ if(storage) localStorage.setItem(RECORDS.MISSION_KEY,JSON.stringify(missions)); }catch{}
+  }catch{}
+  showMissions();
+}
 function addHistory(){
   try{
     if(storage&&localStorage.getItem(RECORDS.KEY))history=RECORDS.read(localStorage);
@@ -316,8 +362,9 @@ function addHistory(){
   showHistory();
 }
 window.addEventListener('storage',e=>{
-  if(e.key!==RECORDS.KEY||!storage)return;
-  try{history=RECORDS.read(localStorage);showHistory();}catch{}
+  if(!storage)return;
+  if(e.key===RECORDS.KEY){try{history=RECORDS.read(localStorage);showHistory();}catch{}}
+  if(RECORDS.MISSION_KEY&&e.key===RECORDS.MISSION_KEY){try{missions=RECORDS.readMissions(localStorage,Date.now());showMissions();}catch{}}
 });
 function playMiss(){
   if(!AUDIO?.get('sfx')) return;
@@ -335,8 +382,59 @@ function playMiss(){
 function drawBuilding(x,y,w,n,active,blk){
   window.BT2Art.platform(c,x,y,w,n,active,blk);
 }
+function fxNow(now){ return now<hitFreezeUntil?hitFreezeAt:now-hitPauseMs; }
+function hitstop(now,ms){
+  if(!fancy) return;
+  const f=fxNow(now);
+  hitPauseMs+=ms; hitFreezeAt=f; hitFreezeUntil=now+ms;
+}
+function peekWind(seed){
+  let n=seed>>>0||1;
+  n^=n<<13; n^=n>>>17; n^=n<<5; n>>>=0;
+  const first=n/4294967296;
+  let m=n||1;
+  m^=m<<13; m^=m>>>17; m^=m<<5; m>>>=0;
+  return {dir:first<0.5?-1:1,strength:(m/4294967296)<0.5?1:2};
+}
+function squashScale(t){
+  if(t<0.25){ const u=t/0.25; return [1+0.16*u,1-0.24*u]; }
+  if(t<0.6){ const u=(t-0.25)/0.35; return [1.16-0.22*u,0.76+0.34*u]; }
+  const u=(t-0.6)/0.4; return [0.94+0.06*u,1.10-0.10*u];
+}
+function drawWindArrows(c,now,dir,strength,upcoming,active){
+  const t=fxNow(now);
+  const alpha=active?0.52+0.24*Math.sin(t/150):0.86;
+  const rows=strength===2?[19,31]:[25];
+  c.save();
+  c.lineCap='round'; c.lineJoin='round';
+  for(const y of rows){
+    const x0=dir>0?62:258, x1=dir>0?258:62, hd=dir>0?1:-1;
+    c.strokeStyle='rgba(196,236,255,'+alpha.toFixed(3)+')';
+    c.lineWidth=2.2;
+    c.setLineDash([7,6]);
+    c.lineDashOffset=dir>0?-((t/30)%13):((t/30)%13);
+    c.beginPath(); c.moveTo(x0,y); c.lineTo(x1,y); c.stroke();
+    c.setLineDash([]);
+    c.beginPath(); c.moveTo(x1,y); c.lineTo(x1-8*hd,y-5); c.moveTo(x1,y); c.lineTo(x1-8*hd,y+5); c.stroke();
+  }
+  const label=upcoming?'바람 예고!':'바람!';
+  c.setLineDash([]);
+  c.font='800 9px system-ui,sans-serif'; c.textAlign='center'; c.textBaseline='middle';
+  const tw=c.measureText(label).width+12, top=rows[rows.length-1]+8;
+  c.fillStyle='rgba(10,26,48,'+(active?0.7:0.86)+')';
+  if(c.roundRect){ c.beginPath(); c.roundRect(160-tw/2,top,tw,13,6); c.fill(); } else c.fillRect(160-tw/2,top,tw,13);
+  c.fillStyle='#d9f2ff'; c.fillText(label,160,top+7);
+  c.restore();
+  c.textAlign='left'; c.textBaseline='alphabetic';
+}
 function render(now,collapse){
+  const fnow=fxNow(now);
   c.drawImage(stage,0,0,320,300);
+  let shaking=false;
+  if(!collapse&&fancy&&shakeFx&&fnow>=shakeFx.at&&fnow-shakeFx.at<shakeFx.ms){
+    const st=(fnow-shakeFx.at)/shakeFx.ms, amp=shakeFx.amp*(1-st);
+    c.save(); c.translate(Math.sin(st*Math.PI*9)*amp,Math.cos(st*Math.PI*11)*amp*0.6); shaking=true;
+  }
   const bs=s?s.blocks:CORE.initial(0,players).blocks;
   const first=Math.max(0,bs.length-10);
   if(collapse){
@@ -350,7 +448,15 @@ function render(now,collapse){
       c.restore();
     }
   } else {
-    for(let i=first;i<bs.length;i++){ const item=bs[i]; drawBuilding(item.x,259-(i-first)*22,item.width,i,false,item); }
+    let sq=null;
+    if(dropFx&&s&&fnow>=dropFx.at&&fnow-dropFx.at<dropFx.ms) sq=squashScale((fnow-dropFx.at)/dropFx.ms);
+    for(let i=first;i<bs.length;i++){
+      const item=bs[i], y=259-(i-first)*22;
+      if(sq&&i===bs.length-1&&bs.length>1){
+        c.save(); c.translate(item.x+item.width/2,y+18); c.scale(sq[0],sq[1]);
+        drawBuilding(-item.width/2,-18,item.width,i,false,item); c.restore();
+      } else drawBuilding(item.x,y,item.width,i,false,item);
+    }
     if(s&&!s.ended){
       const upper=bs.at(-1), y=259-(bs.length-first)*22;
       const nb=CORE.nextBlock(s), x=position(now);
@@ -361,16 +467,24 @@ function render(now,collapse){
       const fname=buildingName(bs.length);
       drawBuilding(x,y,nb.width,bs.length,true,{kind:nb.kind,name:fname,land:bs.length%10===0?fname:null});
     }
+    if(s&&!s.ended){
+      const windActive=s.windUntil>now&&s.windDir!==0;
+      if(windActive) drawWindArrows(c,now,s.windDir,s.windStrength,false,true);
+      else if(bs.length>0&&bs.length%10===0&&bs.length>s.maxFloor){
+        const w=peekWind(s.rngState);
+        drawWindArrows(c,now,w.dir,w.strength,true,false);
+      }
+    }
     for(const d of debris){
-      const pr=Math.max(0,Math.min(1,(now-d.at)/700));
+      const pr=Math.max(0,Math.min(1,(fnow-d.at)/700));
       if(pr>=1) continue;
-      c.save(); c.globalAlpha=1-pr*0.6; c.translate(d.x+d.w/2,d.y+9+pr*pr*90); c.rotate(pr*d.rot*0.8);
+      c.save(); c.globalAlpha=1-pr*0.6; c.translate(d.x+d.w/2+(d.dx||0)*pr,d.y+9+pr*pr*90); c.rotate(pr*d.rot*0.8);
       drawBuilding(-d.w/2,-9,d.w,0,false,{kind:d.kind,name:d.name,land:d.land});
       c.restore();
     }
   }
-  if(sparkle&&fancy&&now>sparkle.at){
-    const elapsed=now-sparkle.at, t=elapsed/500;
+  if(sparkle&&fancy&&fnow>sparkle.at){
+    const elapsed=fnow-sparkle.at, t=elapsed/500;
     if(t<1){
       c.save(); c.globalAlpha=1-t;
       for(let i=0;i<14;i++){ const angle=i*Math.PI*2/14; const x=sparkle.x+Math.cos(angle)*t*38, y=sparkle.y+Math.sin(angle)*t*22+t*t*12; c.fillStyle=i%2?'#fff2c5':'#a7ffed'; c.beginPath(); c.arc(x,y,i%3===0?1.35:.72,0,Math.PI*2); c.fill(); }
@@ -378,10 +492,11 @@ function render(now,collapse){
     }
   }
   for(const p of pops){
-    const pr=(now-p.at)/800; if(pr<0||pr>=1) continue;
+    const pr=(fnow-p.at)/800; if(pr<0||pr>=1) continue;
     c.save(); c.globalAlpha=1-pr; c.fillStyle=p.color; c.font='900 15px system-ui,sans-serif'; c.textAlign='center';
     c.fillText(p.text,p.x,p.y-pr*26); c.restore();
   }
+  if(shaking) c.restore();
 }
 function position(now){
   const top=s.blocks.at(-1), nb=CORE.nextBlock(s);
@@ -425,10 +540,14 @@ function outputs(now){
 }
 function frame(now){
   if(!s||s.ended) return;
+  if(quitConfirmUntil&&now>quitConfirmUntil){
+    quitConfirmUntil=0; E.start.classList.remove('bt2-start-confirm'); E.start.textContent='그만두기';
+  }
   if(now-lastHud>=90){ outputs(now); lastHud=now; }
   if(!CORE.remaining(s,now)){ s={...s,ended:'time'}; render(now); finish('time',Math.floor(now-s.start)); return; }
-  debris=debris.filter(d=>now-d.at<750);
-  pops=pops.filter(p=>now-p.at<850);
+  const fnow=fxNow(now);
+  debris=debris.filter(d=>fnow-d.at<750);
+  pops=pops.filter(p=>fnow-p.at<850);
   render(now);
   if(now>messageUntil&&E.feedback.textContent) E.feedback.textContent='';
   raf=requestAnimationFrame(frame);
@@ -436,10 +555,25 @@ function frame(now){
 function collapseAnim(done){
   const id=++collapseId;
   const t0=performance.now();
+  const bs=s?s.blocks:[];
+  const first=Math.max(0,bs.length-10);
+  const pieces=[];
+  for(let i=first;i<bs.length;i++){
+    const item=bs[i], y=259-(i-first)*22;
+    pieces.push({x:item.x,y,w:item.width,kind:item.kind,name:item.name,land:item.land,
+      at:t0+(bs.length-1-i)*40,rot:(i%2?-1:1)*(0.35+((i*7)%5)*0.12)});
+  }
+  if(s&&s.last&&s.last.missed){
+    const nb=CORE.nextBlock(s), y=259-(bs.length-first)*22;
+    const fname=buildingName(bs.length);
+    pieces.push({x:position(t0),y,w:nb.width,kind:nb.kind,name:fname,land:bs.length%10===0?fname:null,at:t0+20,rot:0.6});
+  }
+  let lastAt=t0;
+  for(const p of pieces) lastAt=Math.max(lastAt,p.at);
   const tick=now=>{
     if(id!==collapseId) return;
-    render(now);
-    if(now-t0<700) requestAnimationFrame(tick); else done();
+    render(now,pieces);
+    if(now-t0<lastAt-t0+680) requestAnimationFrame(tick); else done();
   };
   requestAnimationFrame(tick);
 }
@@ -449,34 +583,88 @@ function ensurePlayVisible(){
   if(top<0) window.scrollBy({top:top-8,behavior:'instant'});
   else if(bottom>window.innerHeight) window.scrollBy({top:Math.min(Math.max(0,top-8),bottom-window.innerHeight+8),behavior:'instant'});
 }
+function showShare(r){
+  const text=r.players===2
+    ? '🕹️ 60초 블록 탑 : 리뉴얼 2인 모드 합산 '+fmt(r.total)+'점 · 최고 콤보 '+r.streak+'연속! '+SHARE_URL
+    : '🕹️ 60초 블록 탑 : 리뉴얼 '+fmt(r.total)+'점 · '+r.floors+'층 · 최고 콤보 '+r.streak+'연속! 나도 한 판? '+SHARE_URL;
+  E.shareText.textContent=text;
+  E.share.hidden=false;
+  E.shareCopy.textContent='공유 문구 복사';
+}
+function updateGap(entries){
+  if(!lastResult||lastResult.players!==1||E.overlay.hidden) return;
+  if(!Array.isArray(entries)||!entries.length){ E.gap.hidden=true; E.gap.textContent=''; return; }
+  const rows=entries.slice(0,20).filter(r=>r&&typeof r.nickname==='string'&&Number.isFinite(Number(r.score)));
+  if(!rows.length){ E.gap.hidden=true; E.gap.textContent=''; return; }
+  const total=lastResult.total;
+  if(rows.length>=20){
+    const cut=Number(rows[19].score);
+    E.gap.textContent=total>cut?'🎉 TOP 20 진입 점수예요! (20위 '+fmt(cut)+'점)':'TOP 20까지 '+(cut-total+1)+'점 남았어요! (20위 '+fmt(cut)+'점)';
+  } else {
+    const top=Number(rows[0].score);
+    E.gap.textContent=total>=top?'🎉 이번 주 1위와 같은 점수예요! ('+fmt(top)+'점)':'TOP 20 자리가 남아 있어요! 1위까지 '+(top-total+1)+'점 남았어요.';
+  }
+  E.gap.hidden=false;
+}
+async function copyText(text){
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText){ await navigator.clipboard.writeText(text); return true; } }catch{}
+  try{
+    const ta=document.createElement('textarea'); ta.value=text; ta.setAttribute('readonly','');
+    ta.style.position='fixed'; ta.style.top='-1000px'; ta.style.opacity='0'; document.body.append(ta);
+    ta.select(); try{ta.setSelectionRange(0,text.length);}catch{}
+    const ok=document.execCommand('copy'); ta.remove(); return ok;
+  }catch{ return false; }
+}
+E.shareCopy.addEventListener('click',async()=>{
+  const ok=await copyText(E.shareText.textContent);
+  if(ok){
+    E.shareCopy.textContent='복사했어요! ✓';
+    setTimeout(()=>{ if(E.shareCopy.textContent==='복사했어요! ✓') E.shareCopy.textContent='공유 문구 복사'; },1800);
+  } else {
+    E.shareCopy.textContent='문구를 길게 눌러 직접 복사해 주세요';
+  }
+});
+window.addEventListener('bt2-board',e=>updateGap(e.detail?.entries));
+
 function finish(type,endMs){
   cancelAnimationFrame(raf); raf=0;
+  quitConfirmUntil=0;
   const submittedRound=rankedRound, submittedTrace=rankTrace.slice();
   const submittedEnd=Number.isSafeInteger(endMs)?endMs:Math.floor(performance.now()-s.start);
   rankedRound=null;rankTrace=[];
-  const prev=best, total=s.score;
-  if(total>best){
+  const prev=best, total=s.score, solo=players===1;
+  const isRecord=solo&&total>prev;
+  if(isRecord){
     best=total;
     try{ if(storage) localStorage.setItem(storeKey,String(best)); }catch{ storage=false; E.save.textContent='저장되지 않았어요. 현재 창에서만 기록이 유지됩니다.'; }
   }
   BGM.stop();
   addHistory();
-  AUDIO?.play(total>prev?'record':type==='time'?'time':'fail');
+  addMissionProgress();
+  AUDIO?.play(isRecord?'record':type==='time'?'time':'fail');
   record();
   const show=()=>{
     E.overlay.hidden=false;
-    E.result.textContent=total>prev?'내 최고 기록 갱신!':type==='time'?'60초가 끝났어요!':'목숨을 다 썼어요!';
+    E.start.classList.remove('bt2-start-confirm');
+    E.result.textContent=isRecord?'내 최고 기록 갱신!':type==='time'?'60초가 끝났어요!':'목숨을 다 썼어요!';
+    const total2=s.score, streak=s.bestStreak, floors=s.blocks.length-1;
     if(players===2){
       const win=s.scores[0]===s.scores[1]?'무승부!':(s.scores[0]>s.scores[1]?'1P 승리!':'2P 승리!');
-      E.detail.textContent='합산 '+fmt(total)+'점 · '+win+' 1P '+fmt(s.scores[0])+'점 최고 '+s.floors[0]+'층 · 2P '+fmt(s.scores[1]||0)+'점 최고 '+s.floors[1]+'층 · 최고 콤보 '+s.bestStreak+'연속';
+      E.detail.textContent='합산 '+fmt(total2)+'점 · '+win+' 1P '+fmt(s.scores[0])+'점 최고 '+s.floors[0]+'층 · 2P '+fmt(s.scores[1]||0)+'점 최고 '+s.floors[1]+'층 · 최고 콤보 '+streak+'연속';
     } else {
-      E.detail.textContent=fmt(total)+'점 · '+(s.blocks.length-1)+'층 · 최고 콤보 '+s.bestStreak+'연속';
+      E.detail.textContent=fmt(total2)+'점 · '+floors+'층 · 최고 콤보 '+streak+'연속';
     }
+    lastResult={total:total2,floors,streak,players:s.players};
+    showShare(lastResult);
+    E.gap.hidden=true; E.gap.textContent='';
     E.start.textContent='다시 시작'; E.start.disabled=false; E.drop.disabled=true; E.feedback.textContent='';
     E.start.focus({preventScroll:true});
     ensurePlayVisible();
     if(players===2) window.BT2WeeklyRank?.note('2인 모드는 주간 순위에 등록되지 않아요. 개인 기록은 1인 모드로 도전해 주세요.');
-    else void window.BT2WeeklyRank?.finish(submittedRound,submittedTrace,submittedEnd,type);
+    else {
+      void window.BT2WeeklyRank?.finish(submittedRound,submittedTrace,submittedEnd,type);
+      void window.BT2WeeklyRank?.board?.();
+    }
   };
   if(type==='lives'&&fancy) collapseAnim(show);
   else { render(performance.now()); show(); }
@@ -487,6 +675,8 @@ function randomSeed(){
 }
 async function beginRound(){
   collapseId++;
+  quitConfirmUntil=0;
+  E.start.classList.remove('bt2-start-confirm');
   BGM.stop();
   BGM.unlock();
   const id=++roundId;
@@ -500,8 +690,10 @@ async function beginRound(){
   rankedRound=round; rankTrace=[];
   s=CORE.initial(now,players,round?.seed??randomSeed());
   sparkle=null; debris=[]; pops=[]; dropMessage=''; messageUntil=0; lastDrop=-1000; lastHud=-Infinity;
-  E.overlay.hidden=true; E.start.textContent='시작'; E.drop.disabled=false;
+  dropFx=null; shakeFx=null; hitPauseMs=0; hitFreezeUntil=0; hitFreezeAt=0; lastResult=null;
+  E.overlay.hidden=true; E.start.textContent='그만두기'; E.drop.disabled=false;
   E.start.disabled=false;
+  E.gap.hidden=true; E.share.hidden=true;
   E.mode.textContent=players===2?'2인 모드 · 번갈아 쌓기 · 목숨 3개 공유 · 순위 제외':round?'1인 모드 · 이번 판 주간 순위 도전':'1인 모드 · 연결 없이 플레이';
   BGM.start();
   if(unlocked&&typeof unlocked.then==='function'){
@@ -512,6 +704,39 @@ async function beginRound(){
   E.drop.focus({preventScroll:true});
   ensurePlayVisible();
 }
+function quitRound(){
+  if(!s||s.ended) return;
+  quitConfirmUntil=0;
+  cancelAnimationFrame(raf); raf=0;
+  const total=s.score, floors=s.blocks.length-1, streak=s.bestStreak, p1=s.scores[0], p2=s.scores[1]||0;
+  rankedRound=null; rankTrace=[]; collapseId++;
+  BGM.stop();
+  s={...s,ended:'quit'};
+  E.overlay.hidden=false;
+  E.start.classList.remove('bt2-start-confirm');
+  E.result.textContent='여기서 그만뒀어요';
+  E.detail.textContent=players===2
+    ? '합산 '+fmt(total)+'점 · 1P '+fmt(p1)+'점 · 2P '+fmt(p2)+'점 · 최고 콤보 '+streak+'연속'
+    : fmt(total)+'점 · '+floors+'층 · 최고 콤보 '+streak+'연속';
+  lastResult=null; E.gap.hidden=true; E.share.hidden=true;
+  E.start.textContent='다시 시작'; E.start.disabled=false; E.drop.disabled=true; E.feedback.textContent='';
+  render(performance.now());
+  E.start.focus({preventScroll:true});
+  ensurePlayVisible();
+}
+function onStartPress(){
+  if(s&&!s.ended){
+    const now=performance.now();
+    if(quitConfirmUntil&&now<=quitConfirmUntil){ quitRound(); return; }
+    quitConfirmUntil=now+3000;
+    E.start.textContent='정말 그만둘까요?';
+    E.start.classList.add('bt2-start-confirm');
+    E.feedback.textContent='그만두려면 3초 안에 한 번 더 누르세요.';
+    messageUntil=now+3000;
+    return;
+  }
+  void beginRound();
+}
 function drop(){
   if(!s||s.ended) return;
   const elapsed=Math.floor(performance.now()-s.start);
@@ -519,26 +744,40 @@ function drop(){
   const now=s.start+elapsed;
   const oldTop=s.blocks.at(-1), oldLen=s.blocks.length;
   s=CORE.drop(s,position(now),now);
-  outputs(now); render(now);
   const info=s.last;
+  const landed=!!(info&&!info.missed&&!info.ended);
+  if(landed) hitstop(now,40);
+  const fx=fxNow(now);
   if(info&&info.missed){
     const first=Math.max(0,oldLen-10);
-    if(oldLen>1) debris.push({x:oldTop.x,y:259-(oldLen-1-first)*22,w:oldTop.width,kind:oldTop.kind,name:oldTop.name,land:oldTop.land,at:now,rot:Math.random()<0.5?-1:1});
+    if(oldLen>1) debris.push({x:oldTop.x,y:259-(oldLen-1-first)*22,w:oldTop.width,kind:oldTop.kind,name:oldTop.name,land:oldTop.land,at:fx,rot:Math.random()<0.5?-1:1});
     if(!s.ended) playMiss();
     dropMessage='빗나갔어요! 목숨 -1 · 맨 위 한 층이 무너졌어요';
     messageUntil=now+1400;
-  } else if(info&&!info.missed&&!info.ended){
+  } else if(landed){
     const perfect=info.perfect;
+    dropFx={at:fx,ms:170};
     AUDIO?.play(perfect?'perfect':'place');
     if(perfect){
       const b=s.blocks.at(-1);
       const by=259-Math.min(s.blocks.length-1,9)*22;
-      sparkle={x:b.x+b.width/2,y:by,at:now};
-      pops.push({x:b.x+b.width/2,y:by,text:'+'+info.pts,at:now,color:'#ffe188'});
+      sparkle={x:b.x+b.width/2,y:by,at:fx};
+      pops.push({x:b.x+b.width/2,y:by,text:'+'+info.pts,at:fx,color:'#ffe188'});
+    }
+    if((perfect&&s.streak>=3)||info.milestone){
+      shakeFx={at:fx,ms:240,amp:Math.min(5,1.2+Math.min(s.streak,10)*0.38+(info.milestone?0.8:0))};
+    }
+    if(!perfect){
+      const placed=s.blocks.at(-1), count=s.blocks.length, fFirst=Math.max(0,count-10);
+      const sliceY=259-((count-2)-fFirst)*22;
+      const leftW=placed.x-oldTop.x, rightW=(oldTop.x+oldTop.width)-(placed.x+placed.width);
+      const sliceKind=info.kind||'normal', sliceName=buildingName(count-1);
+      if(leftW>0.5) debris.push({x:oldTop.x,y:sliceY,w:leftW,kind:sliceKind,name:sliceName,land:null,at:fx,rot:-1,dx:-18});
+      if(rightW>0.5) debris.push({x:placed.x+placed.width,y:sliceY,w:rightW,kind:sliceKind,name:sliceName,land:null,at:fx,rot:1,dx:18});
     }
     if(info.milestone&&(info.milestone/10)%2===1){
       const b=s.blocks.at(-1);
-      pops.push({x:b.x+b.width/2,y:259-Math.min(s.blocks.length-1,9)*22-24,text:'+500',at:now,color:'#9ef6d3'});
+      pops.push({x:b.x+b.width/2,y:259-Math.min(s.blocks.length-1,9)*22-24,text:'+500',at:fx,color:'#9ef6d3'});
     }
     const parts=[];
     parts.push(perfect?(s.streak>1?'딱 맞았다! '+s.streak+'연속 · +'+info.pts:'딱 맞았다! +'+info.pts):'좋아요! +'+info.pts);
@@ -552,6 +791,7 @@ function drop(){
     dropMessage=parts.join(' ');
     messageUntil=now+1400;
   }
+  outputs(now); render(now);
   if(rankedRound&&CORE.remaining(s,now)>0) rankTrace.push(elapsed);
   if(s.ended){ finish(s.ended,elapsed); return; }
   updateTurn();
@@ -581,7 +821,7 @@ function press(el,fn,guardMs){
   el.addEventListener('lostpointercapture',()=>{ down=false; });
   el.addEventListener('click',e=>{ run(e); });
 }
-press(E.start,beginRound);
+press(E.start,onStartPress);
 press(E.drop,drop,150);
 press(E.mode1,()=>setPlayers(1));
 press(E.mode2,()=>setPlayers(2));
@@ -608,6 +848,7 @@ document.addEventListener('selectstart',e=>{ if(!e.target.closest?.('input,texta
 document.addEventListener('contextmenu',e=>{ if(!e.target.closest?.('input,textarea')) e.preventDefault(); });
 record();
 showHistory();
+showMissions();
 setPlayers(1);
 render(0);
 })();
