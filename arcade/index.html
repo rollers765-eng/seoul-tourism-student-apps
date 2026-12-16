@@ -828,7 +828,7 @@ if(typeof module!=='undefined')module.exports=POP;
    if(!res.ok||!result||typeof result!=='object')throw Object.assign(new Error(result?.error||'서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.'),{nickname:result?.nickname,status:res.status});
    return result;
   }catch(err){
-   if(err?.name==='AbortError')throw new Error('서버 응답이 늦어요. 다시 시도해 주세요.');
+   if(err?.name==='AbortError')throw Object.assign(new Error('서버 응답이 늦어요. 다시 시도해 주세요.'),{transient:true});
    if(err instanceof TypeError)throw Object.assign(new Error('순위 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.'),{transient:true});
    throw err;
   }finally{clearTimeout(timer);}
@@ -902,15 +902,18 @@ if(typeof module!=='undefined')module.exports=POP;
    const response=await request('score',{player,token:record.session.token,nick:label,moves:record.moves,outcome:record.outcome,reached:record.reached});
    const mine=response.mine;
    const validMine=mine&&typeof mine.nickname==='string'&&Number.isSafeInteger(mine.score)&&mine.score>=0&&Number.isSafeInteger(mine.rank)&&mine.rank>=1;
-   const same=pending?.session.token===token;
+   const same=pending===record;
+   if(typeof response.saved!=='boolean'){
+    if(same&&popup.open){message.textContent='저장 여부를 확인하지 못했어요. 순위표를 확인하거나 다시 시도해 주세요.';void read(opening,true);}
+    return;
+   }
    if(same){pending=null;reveal.textContent='🏆 주간 순위';}
-   if(typeof response.saved==='boolean'){nick=validMine?mine.nickname:label;persist();}
+   nick=validMine?mine.nickname:label;persist();
    if(!same||!popup.open)return;
    form.hidden=true;rules.disabled=false;
-   message.textContent=typeof response.saved!=='boolean'?'서버의 저장 확인이 불완전해요. 순위표에서 기록을 확인해 주세요.':
-    (response.saved?'기록을 올렸어요!':validMine?'기존 최고점을 유지했어요.':'새 기록은 저장되지 않았어요.')+(validMine?' 내 순위 '+mine.rank+'위 · '+fmt(mine.score)+'점.':'');
+   message.textContent=(response.saved?'기록을 올렸어요!':validMine?'기존 최고점을 유지했어요.':'새 기록은 저장되지 않았어요.')+(validMine?' 내 순위 '+mine.rank+'위 · '+fmt(mine.score)+'점.':'');
    await read(opening,true);
-  }catch(err){if(pending?.session.token===token&&popup.open){message.textContent=err.message;if(err.nickname)input.value=err.nickname;input.focus();}}
+  }catch(err){if(pending===record&&popup.open){message.textContent=err.message;if(err.nickname)input.value=err.nickname;input.focus();}}
   finally{inFlight.delete(token);if(pending?.session.token===token)submit.disabled=false;}
  });
  game.addEventListener('click',e=>{if(e.target.closest('#popBack')&&popup.open)popup.close();});
