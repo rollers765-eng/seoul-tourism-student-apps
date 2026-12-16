@@ -336,10 +336,11 @@ const PublicRace=(()=>{
    const r=s.history?await edge('submit',s.run,{nickname:p.nickname,splits:s.splits}):await request('submit',{token:s.token,proof:s.proof,nickname:p.nickname,team:s.team});
    if(!r.saved&&!r.kept)throw Error('저장 미확인');
    s.posted=true;s.saved=!!r.saved;
+   if(s.history&&Number.isSafeInteger(r.best)&&r.best>0)s.verifiedMs=r.best;
    if(race!==s||s.game.phase!=='done')return;
    status.textContent=(s.history?'완주 랩 3개를 공개 순위에 추가했어요.':r.saved?'새 최고 랩을 공개 순위에 등록했어요.':'기존 공개 최고 랩을 유지했어요.')+(p.temporary?' 자동 등록 설정은 이 브라우저에 저장하지 못했어요.':'');
    get('oldBoard').value='-v8c';
-   await Promise.all([board(s),PitMenu.board(ui),teamBoard(),refreshCourses().then(data=>renderResultRank(s,data))]);
+   await Promise.allSettled([()=>board(s),()=>PitMenu.board(ui),()=>teamBoard(),()=>refreshCourses().then(data=>renderResultRank(s,data))].map(refresh=>Promise.resolve().then(refresh)));
   }catch(e){
    if(race!==s||s.game.phase!=='done')return;
    const data=await refreshCourses();renderResultRank(s,data);
