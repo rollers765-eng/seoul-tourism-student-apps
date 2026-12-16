@@ -175,8 +175,8 @@ h1,p{margin:0}
 <footer class="bt2-footer">서울관광고 학생용 웹앱 · 서광 오락실</footer>
 </main>
 <script src="../arcade/audio.js"></script>
-<script src="../block-tower-2/weekly-rank.js?v=2"></script>
-<script src="../block-tower-2/studio-art.js?v=1"></script>
+<script src="../block-tower-2/weekly-rank.js?v=3"></script>
+<script src="../block-tower-2/studio-art.js?v=2"></script>
 <script src="../block-tower-2/studio-music.js?v=2"></script>
 <script src="../block-tower-2/studio-records.js?v=3"></script>
 <script>
@@ -247,7 +247,7 @@ const CORE=(()=>{
       const lives=s.lives-1;
       return {...s,blocks:s.blocks.length>1?s.blocks.slice(0,-1):s.blocks,lives,
         ended:lives<=0?'lives':null,streak:0,move:now,turn:(turn+1)%players,
-        slowLeft:s.slowLeft>0?s.slowLeft-1:0,
+        slowLeft:s.slowLeft>0?s.slowLeft-1:0, goldLeft:nb.kind==='gold'?Math.max(0,s.goldLeft-1):s.goldLeft,
         last:{missed:true,perfect:false,pts:0,kind:nb.kind,reward:null,milestone:0}};
     }
     let pw=exact?nb.width:w, px=exact?top.x:l;
@@ -297,6 +297,21 @@ const fancy=!matchMedia('(prefers-reduced-motion: reduce)').matches;
 let players=1, best=0, s=null, raf=0, storage=true, collapseId=0, roundId=0;
 let sparkle=null, debris=[], pops=[], dropMessage='', messageUntil=0, lastDrop=-1000, lastHud=-Infinity;
 let rankedRound=null,rankTrace=[];
+let pausedAt=null, pausedMs=0;
+const gameNow=(raw=performance.now())=>(pausedAt??raw)-pausedMs;
+document.addEventListener('visibilitychange',()=>{
+  if(!s||s.ended) return;
+  const raw=performance.now();
+  if(document.hidden&&pausedAt===null){
+    pausedAt=raw;
+    cancelAnimationFrame(raf); raf=0;
+    E.drop.disabled=true;
+  }else if(!document.hidden&&pausedAt!==null){
+    pausedMs+=Math.max(0,raw-pausedAt); pausedAt=null;
+    E.drop.disabled=false;
+    frame(raw);
+  }
+});
 let missions=null,lastResult=null,dropFx=null,shakeFx=null,quitConfirmUntil=0;
 let hitPauseMs=0,hitFreezeUntil=0,hitFreezeAt=0;
 const SHARE_URL='https://rollers765-eng.github.io/seoul-tourism-student-apps/block-tower-2/';
@@ -527,13 +542,14 @@ function outputs(now){
   else E.special.hidden=true;
   updateTurn();
 }
-function frame(now){
-  if(!s||s.ended) return;
+function frame(raw){
+  if(!s||s.ended||pausedAt!==null) return;
+  const now=gameNow(raw);
   if(quitConfirmUntil&&now>quitConfirmUntil){
     quitConfirmUntil=0; E.start.classList.remove('bt2-start-confirm'); E.start.textContent='그만두기';
   }
   if(now-lastHud>=90){ outputs(now); lastHud=now; }
-  if(!CORE.remaining(s,now)){ s={...s,ended:'time'}; render(now); finish('time',Math.floor(now-s.start)); return; }
+  if(!CORE.remaining(s,now)){ s={...s,ended:'time'}; render(now); finish('time'); return; }
   const fnow=fxNow(now);
   debris=debris.filter(d=>fnow-d.at<750);
   pops=pops.filter(p=>fnow-p.at<850);
@@ -619,7 +635,7 @@ function finish(type,endMs){
   cancelAnimationFrame(raf); raf=0;
   quitConfirmUntil=0;
   const submittedRound=rankedRound, submittedTrace=rankTrace.slice();
-  const submittedEnd=Number.isSafeInteger(endMs)?endMs:Math.floor(performance.now()-s.start);
+  const submittedEnd=type==='time'?Math.round(s.endAt-s.start):Math.max(0,Math.min(Math.round(s.endAt-s.start),endMs));
   rankedRound=null;rankTrace=[];
   const prev=best, total=s.score, solo=players===1;
   const isRecord=solo&&total>prev;
@@ -676,11 +692,12 @@ async function beginRound(){
   if(players===1) round=await window.BT2WeeklyRank?.begin?.();
   if(id!==roundId) return;
   const now=performance.now();
+  pausedMs=0; pausedAt=document.hidden?now:null;
   rankedRound=round; rankTrace=[];
   s=CORE.initial(now,players,round?.seed??randomSeed());
   sparkle=null; debris=[]; pops=[]; dropMessage=''; messageUntil=0; lastDrop=-1000; lastHud=-Infinity;
   dropFx=null; shakeFx=null; hitPauseMs=0; hitFreezeUntil=0; hitFreezeAt=0; lastResult=null;
-  E.overlay.hidden=true; E.start.textContent='그만두기'; E.drop.disabled=false;
+  E.overlay.hidden=true; E.start.textContent='그만두기'; E.drop.disabled=pausedAt!==null;
   E.start.disabled=false;
   E.gap.hidden=true; E.share.hidden=true;
   E.mode.textContent=players===2?'2인 모드 · 번갈아 쌓기 · 목숨 3개 공유 · 순위 제외':round?'1인 모드 · 이번 판 주간 순위 도전':'1인 모드 · 연결 없이 플레이';
@@ -715,7 +732,7 @@ function quitRound(){
 }
 function onStartPress(){
   if(s&&!s.ended){
-    const now=performance.now();
+    const now=gameNow();
     if(quitConfirmUntil&&now<=quitConfirmUntil){ quitRound(); return; }
     quitConfirmUntil=now+3000;
     E.start.textContent='정말 그만둘까요?';
@@ -727,8 +744,8 @@ function onStartPress(){
   void beginRound();
 }
 function drop(){
-  if(!s||s.ended) return;
-  const elapsed=Math.floor(performance.now()-s.start);
+  if(!s||s.ended||document.hidden||pausedAt!==null) return;
+  const elapsed=Math.floor(gameNow()-s.start);
   if(elapsed-lastDrop<55) return; lastDrop=elapsed;
   const now=s.start+elapsed;
   const oldTop=s.blocks.at(-1), oldLen=s.blocks.length, prevWindUntil=s.windUntil, prevTurn=s.turn;
@@ -798,23 +815,25 @@ function setPlayers(n){
   E.mode2.setAttribute('aria-pressed',String(n===2));
   if(!s||s.ended) E.mode.textContent=n===2?'2인 모드 · 번갈아 쌓기 · 목숨 3개 공유':'1인 모드 · 주간 순위 도전';
 }
-function press(el,fn,guardMs){
+function press(el,fn,guardMs,immediate=false){
   const guard=guardMs||400;
-  let lastRun=-Infinity, down=false;
+  let lastRun=-Infinity, pointer=null;
   const run=e=>{ const t=performance.now(); if(t-lastRun<guard) return; lastRun=t; fn(e); };
   el.addEventListener('pointerdown',e=>{
-    if(e.pointerType==='mouse'&&e.button!==0) return;
+    if(pointer!==null||e.isPrimary===false||(e.pointerType==='mouse'&&e.button!==0)) return;
     e.preventDefault();
-    try{ el.setPointerCapture(e.pointerId); }catch{}
-    down=true;
+    pointer=e.pointerId;
+    try{ el.setPointerCapture(pointer); }catch{}
+    if(immediate) run(e);
   });
-  el.addEventListener('pointerup',e=>{ if(!down) return; down=false; if(el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId); run(e); });
-  el.addEventListener('pointercancel',()=>{ down=false; });
-  el.addEventListener('lostpointercapture',()=>{ down=false; });
-  el.addEventListener('click',e=>{ run(e); });
+  el.addEventListener('pointerup',e=>{ if(pointer!==e.pointerId) return; pointer=null; if(el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId); if(!immediate) run(e); });
+  const clear=e=>{ if(pointer===e.pointerId) pointer=null; };
+  el.addEventListener('pointercancel',clear);
+  el.addEventListener('lostpointercapture',clear);
+  el.addEventListener('click',e=>{ if(!immediate||e.detail===0) run(e); });
 }
 press(E.start,onStartPress);
-press(E.drop,drop,150);
+press(E.drop,drop,150,true);
 press(E.mode1,()=>setPlayers(1));
 press(E.mode2,()=>setPlayers(2));
 for(const el of document.querySelectorAll('[data-audio]')){
@@ -833,7 +852,7 @@ for(const el of document.querySelectorAll('[data-audio]')){
 E.canvas.addEventListener('pointerdown',e=>{ e.preventDefault(); drop(); });
 document.addEventListener('keydown',e=>{
   if(e.code!=='Space'||!s||s.ended||e.ctrlKey||e.altKey||e.metaKey) return;
-  if(e.target===E.drop||e.target===E.start) return;
+  if(e.target.closest?.('button,a,input,summary,select,textarea,[contenteditable]')) return;
   e.preventDefault();
   if(!e.repeat) drop();
 });

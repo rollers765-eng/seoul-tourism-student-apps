@@ -75,7 +75,7 @@ function widen(block, amount) {
   return {...block, x: Math.max(0, Math.min(W - width, block.x - (width - block.width) / 2)), width};
 }
 
-function drop(s, x, now) {
+function drop(s, x, now, rulesVersion) {
   if (s.ended) return s;
   if (!remaining(s, now)) return {...s, ended: 'time'};
   const top = s.blocks.at(-1);
@@ -94,6 +94,7 @@ function drop(s, x, now) {
       streak: 0,
       move: now,
       slowLeft: s.slowLeft > 0 ? s.slowLeft - 1 : 0,
+      goldLeft: rulesVersion===2 && nb.kind==='gold' ? Math.max(0,s.goldLeft-1) : s.goldLeft,
     };
   }
 
@@ -152,7 +153,7 @@ function drop(s, x, now) {
   };
 }
 
-export function simulate(trace, seed) {
+export function simulate(trace, seed, rulesVersion=2) {
   if (!Array.isArray(trace) || trace.length > MAX_TRACE || !Number.isSafeInteger(seed) || seed < 1 || seed > 0xffffffff) {
     return {valid: false, reason: 'trace'};
   }
@@ -164,7 +165,7 @@ export function simulate(trace, seed) {
       return {valid: false, reason: 'trace'};
     }
     const x = position(s, elapsed);
-    s = drop(s, x, elapsed);
+    s = drop(s, x, elapsed, rulesVersion);
     last = elapsed;
   }
   return {

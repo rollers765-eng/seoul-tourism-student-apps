@@ -79,7 +79,11 @@ async function verifyAttempt(body: Record<string, unknown>, now = Date.now()) {
   if (round.week_start !== week.start) return {error: 'week'} as const;
   if (Date.parse(round.expires_at) <= now) return {error: 'expired'} as const;
 
-  const sim = simulate(body.trace, Number(round.seed));
+  // v2 sends elapsed active play time; background pauses do not advance the game.
+  // Wall-clock expiry and the minimum elapsed duration still guard every round.
+  const rules = body.rules_version ?? 1;
+  if (rules !== 1 && rules !== 2) return {error: 'score'} as const;
+  const sim = simulate(body.trace, Number(round.seed), rules);
   if (!sim.valid) return {error: 'score'} as const;
   const endMs = body.end_ms;
   if (!Number.isSafeInteger(endMs) || endMs < 0 || endMs > 300000) return {error: 'score'} as const;
@@ -87,7 +91,7 @@ async function verifyAttempt(body: Record<string, unknown>, now = Date.now()) {
   if (outcome === 'lives') {
     if (sim.ended !== 'lives' || endMs !== sim.lastMove) return {error: 'score'} as const;
   } else if (outcome === 'time') {
-    if (sim.ended === 'lives' || endMs < sim.endAt || endMs > sim.endAt + 300000) return {error: 'score'} as const;
+    if (sim.ended === 'lives' || (rules === 2 ? endMs !== sim.endAt : endMs < sim.endAt)) return {error: 'score'} as const;
   } else {
     return {error: 'score'} as const;
   }

@@ -73,6 +73,14 @@ function background(scale){
  }
  return src;
 }
+const platformGradients=new WeakMap();
+function faceGradient(c,lite,main,shadow){
+ let map=platformGradients.get(c);
+ if(!map){map=new Map();platformGradients.set(c,map);}
+ const key=lite+main+shadow;
+ if(!map.has(key)) map.set(key,gradient(c,1,18,[[0,lite],[.12,main],[1,shadow]]));
+ return map.get(key);
+}
 function platform(c,x,y,w,n,active,blk){
  const [lite,main,shadow,shine]=palettes[({gold:'gold',heal:'heal',slow:'slow',danger:'danger'})[blk.kind] || (blk.land==='체육관'?'gold':blk.land==='믿음관'?'plum':['normal','violet','plum'][n%3])];
  const d=Math.min(4,w*.17), cap=Math.min(3,w*.12);
@@ -81,8 +89,9 @@ function platform(c,x,y,w,n,active,blk){
  fill(c,x+1,y+4,w,15,2,'#051226b0');c.shadowBlur=0;
  poly(c,[[x+w,y+1],[x+w+d,y-2],[x+w+d,y+14],[x+w,y+18]],shadow);
  poly(c,[[x,y+1],[x+d,y-2],[x+w+d,y-2],[x+w,y+1]],lite);
- const g=gradient(c,y+1,y+18,[[0,lite],[.12,main],[1,shadow]]);
- fill(c,x,y+1,w,17,cap,g);
+ c.save(); c.translate(0,y);
+ fill(c,x,1,w,17,cap,faceGradient(c,lite,main,shadow));
+ c.restore();
  c.fillStyle=shine;c.globalAlpha*=active?.86:.56;c.fillRect(x+cap,y+1.1,Math.max(0,w-cap*2),.65);
  c.restore();
  if(w>=14){

@@ -7,7 +7,7 @@ const {pathToFileURL} = require('node:url');
 
 const html = fs.readFileSync(path.join(__dirname, '../block-tower-2/index.html'), 'utf8');
 const start = html.indexOf('const NAMES=');
-const end = html.indexOf('\nconst c=E.canvas', start);
+const end = html.indexOf('\nconst SCALE=', start);
 assert(start >= 0 && end > start, 'could not locate browser game engine');
 const CORE = vm.runInNewContext(html.slice(start, end) + '\nCORE');
 const simulatorUrl = pathToFileURL(path.join(__dirname, '../supabase/functions/block-tower-2-weekly-rank/rank-sim.mjs'));
@@ -91,4 +91,30 @@ test('browser stores game-2 personal best separately and submits only a solo rou
   assert.match(client, /const STORE='seogwang\.arcade\.blockTower2\.rank\.v1'/);
   assert.ok(client.includes('/^[가-힣A-Za-z0-9_-]+$/'));
   assert.match(client, /attest\.checked/);
+});
+
+test('a missed rewarded gold block consumes the reward in both engines', async () => {
+  const {simulate} = await import(simulatorUrl.href);
+  const seed=17;
+  let state=CORE.initial(0,1,seed);
+  const trace=[];
+  function choose(miss){
+    for(let t=state.move+55;t<state.endAt;t++){
+      const x=position(state,t), top=state.blocks.at(-1), n=CORE.nextBlock(state);
+      const overlap=Math.min(x+n.width,top.x+top.width)-Math.max(x,top.x);
+      if(miss==='trim' ? overlap>=20&&overlap<=35 : miss ? overlap<7 : Math.abs(x-top.x)<=5){
+        trace.push(t); state=CORE.drop(state,x,t); return;
+      }
+    }
+    assert.fail('no reachable position');
+  }
+  choose('trim');
+  for(let i=0;i<10;i++) choose(false);
+  assert.equal(state.goldLeft,1);
+  assert.equal(CORE.nextBlock(state).kind,'gold');
+  choose(true);
+  assert.equal(state.goldLeft,0);
+  assert.notEqual(CORE.nextBlock(state).kind,'gold');
+  choose(false);
+  for(const k of ['score','lives','endAt','maxFloor']) assert.equal(simulate(trace,seed)[k],state[k],k);
 });
