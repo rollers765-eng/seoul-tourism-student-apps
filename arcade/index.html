@@ -781,6 +781,7 @@ if(typeof module!=='undefined')module.exports=POP;
  const storageKey='seogwang.arcade.anipangpanggo.public-rank.v1';
  const idRE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
  let player,nick='',pending=null,opening=0,reading=0,weekly=null;
+ const inFlight=new Set();
  function uuid(){
   try{if(typeof crypto.randomUUID==='function')return crypto.randomUUID();}catch{}
   try{const a=crypto.getRandomValues(new Uint8Array(16));a[6]=(a[6]&15)|64;a[8]=(a[8]&63)|128;const s=Array.from(a,b=>b.toString(16).padStart(2,'0')).join('');return [s.slice(0,8),s.slice(8,12),s.slice(12,16),s.slice(16,20),s.slice(20)].join('-');}catch{}
@@ -824,11 +825,11 @@ if(typeof module!=='undefined')module.exports=POP;
     ...(body?{body:JSON.stringify(body),headers:{'Content-Type':'application/json'}}:{})
    });
    const result=await res.json().catch(()=>null);
-   if(!res.ok||!result||typeof result!=='object')throw Object.assign(new Error(result?.error||'서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.'),{nickname:result?.nickname});
+   if(!res.ok||!result||typeof result!=='object')throw Object.assign(new Error(result?.error||'서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.'),{nickname:result?.nickname,status:res.status});
    return result;
   }catch(err){
-   if(err?.name==='AbortError')throw new Error('서버 응답이 늦어요. 다시 시도해 주세요.');
-   if(err instanceof TypeError)throw new Error('순위 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+   if(err?.name==='AbortError')throw Object.assign(new Error('서버 응답이 늦어요. 다시 시도해 주세요.'),{transient:true});
+   if(err instanceof TypeError)throw Object.assign(new Error('순위 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.'),{transient:true});
    throw err;
   }finally{clearTimeout(timer);}
  }
@@ -871,7 +872,7 @@ if(typeof module!=='undefined')module.exports=POP;
  }
  function show(record=null){
   opening++;rules.value='5';rules.disabled=!!record;form.hidden=!record;
-  submit.disabled=false;
+  submit.disabled=!!record&&inFlight.has(record.session.token);
   if(record){const pr=prediction(record.score);total.textContent=(record.outcome==='clear'?'10단계 완주':record.reached+'단계까지 도전')+' · 누적 '+fmt(record.score)+'점'+(pr?' · 지금 올리면 '+pr+'위!':'');input.value=nick;}
   week.textContent='월요일 0시 갱신 · 한국시간';table.replaceChildren();
   if(!popup.open)popup.showModal();
@@ -889,24 +890,31 @@ if(typeof module!=='undefined')module.exports=POP;
  reveal.addEventListener('click',()=>show(pending));
  form.addEventListener('submit',async e=>{
   e.preventDefault();const record=pending;
-  if(!record||submit.disabled)return;
+  if(!record||submit.disabled||inFlight.has(record.session.token))return;
   reading++;
   const label=input.value.normalize('NFKC').trim();
   if(!/^[가-힣a-zA-Z0-9_-]{2,12}$/.test(label)||!/[가-힣A-Za-z]/.test(label)){
    message.textContent='한글 또는 영문을 포함한 2~12자의 별명을 적어 주세요.';input.focus();return;
   }
-  submit.disabled=true;message.textContent='기록을 올리는 중이에요…';const sequence=opening;
+  const token=record.session.token;
+  inFlight.add(token);submit.disabled=true;message.textContent='기록을 올리는 중이에요…';
   try{
    const response=await request('score',{player,token:record.session.token,nick:label,moves:record.moves,outcome:record.outcome,reached:record.reached});
-   if(pending===record){pending=null;reveal.textContent='🏆 주간 순위';}
-   nick=response.mine?.nickname||label;persist();
-   if(sequence!==opening||!popup.open)return;
-   form.hidden=true;rules.disabled=false;
    const mine=response.mine;
-   message.textContent=(response.saved?'기록을 올렸어요!':'기존 최고점을 유지했어요.')+(mine?' 내 순위 '+mine.rank+'위 · '+fmt(mine.score)+'점.':'');
-   await read(sequence,true);
-  }catch(err){if(sequence===opening&&popup.open){message.textContent=err.message;if(err.nickname)input.value=err.nickname;input.focus();}}
-  finally{if(sequence===opening)submit.disabled=false;}
+   const validMine=mine&&typeof mine.nickname==='string'&&Number.isSafeInteger(mine.score)&&mine.score>=0&&Number.isSafeInteger(mine.rank)&&mine.rank>=1;
+   const same=pending===record;
+   if(typeof response.saved!=='boolean'){
+    if(same&&popup.open){message.textContent='저장 여부를 확인하지 못했어요. 순위표를 확인하거나 다시 시도해 주세요.';void read(opening,true);}
+    return;
+   }
+   if(same){pending=null;reveal.textContent='🏆 주간 순위';}
+   nick=validMine?mine.nickname:label;persist();
+   if(!same||!popup.open)return;
+   form.hidden=true;rules.disabled=false;
+   message.textContent=(response.saved?'기록을 올렸어요!':validMine?'기존 최고점을 유지했어요.':'새 기록은 저장되지 않았어요.')+(validMine?' 내 순위 '+mine.rank+'위 · '+fmt(mine.score)+'점.':'');
+   await read(opening,true);
+  }catch(err){if(pending===record&&popup.open){message.textContent=err.message;if(err.nickname)input.value=err.nickname;input.focus();}}
+  finally{inFlight.delete(token);if(pending?.session.token===token)submit.disabled=false;}
  });
  game.addEventListener('click',e=>{if(e.target.closest('#popBack')&&popup.open)popup.close();});
  window.PopRank=Object.freeze({
@@ -916,10 +924,15 @@ if(typeof module!=='undefined')module.exports=POP;
    if(overlayShare)overlayShare.hidden=true;
    if(!player)return null;
    refreshWeekly();
-   try{
-    const session=await request('round',{player,rules:5},6500);
-    return Number.isSafeInteger(session.seed)&&session.seed>=POP.SEED_V5&&idRE.test(session.token)?session:null;
-   }catch{return null;}
+   for(let attempt=0;attempt<2;attempt++){
+    try{
+     const session=await request('round',{player,rules:5},attempt===0?6500:3500);
+     return Number.isSafeInteger(session.seed)&&session.seed>=POP.SEED_V5&&idRE.test(session.token)?session:null;
+    }catch(err){
+     if(attempt===1||!(err?.transient||[502,503,504].includes(err?.status)))return null;
+    }
+   }
+   return null;
   },
   finish({session,moves,score,outcome,reached}={}){
    if(!Number.isSafeInteger(score)||score<=0)return;

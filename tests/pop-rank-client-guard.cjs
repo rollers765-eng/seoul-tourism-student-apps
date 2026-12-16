@@ -1,0 +1,31 @@
+
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const newEl=()=>({listeners:{}, addEventListener(k,f){this.listeners[k]=f},setAttribute(){},append(){},after(){},focus(){},replaceChildren(){},showModal(){this.open=true},close(){this.open=false}});
+const selectors={}, ids={}, popup=newEl();popup.querySelector=s=>selectors[s]??=newEl();
+const window={HTMLDialogElement:true}, document={getElementById:s=>ids[s]??=newEl(),querySelector:()=>newEl(),createElement:s=>s==='dialog'?popup:newEl(),body:newEl()};
+const localStorage={getItem(){return null},setItem(){}},POP={SEED_V5:0x400000000,classicTargets:Array(10)};
+const token='11111111-2222-4333-a444-555555555555';
+let rounds=0,scores=0,finish,mode='transient';
+async function fetch(url){if(url.includes('/round')){rounds++;if(mode==='abort'){mode='fine';throw Object.assign(new Error('fake'),{name:'AbortError'});}return mode==='client'||rounds===1?{ok:false,status:mode==='client'?400:503,json:async()=>({})}:{ok:true,status:200,json:async()=>({seed:POP.SEED_V5,token})}} if(url.includes('/score')){scores++;return await new Promise(r=>finish=r)}return {ok:true,status:200,json:async()=>({entries:[]})}}
+const source=fs.readFileSync(process.argv[2]||'arcade/index.html','utf8');
+const begin=source.indexOf("(() => {\n 'use strict';\n const game=document.getElementById('popGame')");
+const end=source.indexOf('})();',source.indexOf('window.PopRank=',begin))+5;
+assert.ok(begin>=0&&end>begin);
+vm.runInNewContext(source.slice(begin,end),{window,document,localStorage,POP,fetch,AbortController,setTimeout,clearTimeout});
+(async()=>{const r=window.PopRank, session=await r.start();assert.equal(rounds,2);assert.equal(session.token,token);
+r.finish({session,moves:[[0,1,2]],score:30,outcome:'timeout',reached:1});
+ids.popOverlayRank.listeners.click();selectors.input.value='테스트';
+const form=selectors.form, send=()=>form.listeners.submit({preventDefault(){}});
+const first=send();popup.close();ids.popOverlayRank.listeners.click();assert.equal(selectors['[type="submit"]'].disabled,true);await send();assert.equal(scores,1);
+finish({ok:true,status:200,json:async()=>({saved:true,mine:{rank:1,score:30,nickname:'테스트'}})});await first;
+assert.match(selectors['.pop-rank-msg'].textContent,/1위/);
+r.finish({session,moves:[[0,1,2]],score:31,outcome:'timeout',reached:1});
+ids.popOverlayRank.listeners.click();const malformed=send();
+finish({ok:true,status:200,json:async()=>({})});await malformed;
+assert.equal(form.hidden,false);assert.equal(selectors['[type="submit"]'].disabled,false);assert.match(selectors['.pop-rank-msg'].textContent,/저장 여부/);
+const older=send();r.finish({session,moves:[[0,1,2]],score:32,outcome:'clear',reached:10});
+finish({ok:true,status:200,json:async()=>({saved:true})});await older;assert.equal(form.hidden,false);assert.equal(selectors['[type="submit"]'].disabled,false);
+mode='client';assert.equal(await r.start(),null);assert.equal(rounds,3);
+mode='abort';assert.ok(await r.start());assert.equal(rounds,5);
+console.log('retry 503, permanent 400, reopened-dialog duplicate, valid rank all passed');
+})().catch(e=>{console.error(e);process.exitCode=1});
