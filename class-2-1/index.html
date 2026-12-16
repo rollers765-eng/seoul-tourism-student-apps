@@ -906,7 +906,7 @@ footer{max-width:980px}
     var errBox = $('login-error');
     errBox.hidden = true;
 
-    if (no.length !== 5) { errBox.textContent = '학번은 5자리 숫자입니다. 예: 20101'; errBox.hidden = false; return; }
+    if (no.length !== 5) { errBox.textContent = '학번은 5자리 숫자입니다.'; errBox.hidden = false; return; }
     if (!name) { errBox.textContent = '이름을 입력해 주세요.'; errBox.hidden = false; return; }
     if (pin.length !== 4) { errBox.textContent = 'PIN은 4자리 숫자입니다.'; errBox.hidden = false; return; }
 
