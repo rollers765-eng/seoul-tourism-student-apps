@@ -81,6 +81,7 @@ challenge.onclick=async()=>{
 };
 function show(){
  pad.classList.remove('active');keyRun=false;pid=null;result.hidden=false;
+ result.classList.toggle('is-failed',s.state!=='done');
  const share=$('share');share.hidden=!(s.state==='done'&&MONTHLY_ENDPOINT);share.disabled=submitted;share.textContent=submitted?'등록 확인 완료':'순위 등록';
  challenge.hidden=s.state!=='done';
  const actions=result.querySelector('.result-actions');if(actions)actions.classList.toggle('single',share.hidden);
@@ -99,7 +100,12 @@ function show(){
   $('headline').textContent=scoreMm(s.result);
   const {balance,spacing,rim,clean}=record.shape;
   const sellable=balance>=65&&clean>=90&&rim>=65&&s.load<.98;
-  $('sale').textContent=sellable?'판매 가능':'다시 만들기';
+  // 칭호·배지는 표시 전용이다. before는 기존 최고 가격이라, 이전 최고가 없을 때만 '첫'이라고 쓴다.
+  const heightCm=s.result/10,badges=[];
+  if(heightCm>=50)badges.push('50cm 클럽');
+  else if(heightCm>=30)badges.push(before===0?'첫 30cm 돌파':'30cm 클럽');
+  if(record.shapeScore>=100)badges.push('형상 만점');
+  $('sale').textContent=(sellable?'가격표 도장 쾅! 판매 가능':'가격표는 잠깐 보류 · 다시 만들기')+(badges.length?' · '+badges.join(' · '):'');
   $('detail').textContent=clean<90?'다음엔 입구를 벗어나지 않게 감아 보세요.':
    rim<65?'다음엔 첫 층부터 테두리를 고르게 채워 보세요.':
    balance<80||s.load>=.85?'다음엔 윗단을 조금 작게 감으면 더 높이 버텨요.':
@@ -107,9 +113,14 @@ function show(){
   shopAudio.complete();
  }else{
   bestDelta.textContent='';
-  $('sale').textContent='다시 만들기';
+  // 붕괴 직전 높이는 s.tall 표시 전용이다. 점수·최고 기록·서버 등록에는 쓰지 않는다.
+  $('sale').textContent=s.state==='short'?'아직 기록 전이에요':(s.tall>=30?'아깝다! 붕괴 직전 ':'붕괴 직전 ')+scoreMm(Math.floor(s.tall*10))+' · 기록에는 안 들어가요';
   $('headline').textContent=s.state==='short'?'한 바퀴부터!':'앗, 무너졌어요!';
-  $('detail').textContent=s.state==='short'?'원을 그리며 크림을 조금 더 감아 보세요.':s.reason==='range'?'크림이 둥근 허용 범위를 벗어났어요.':s.reason==='mound'?'한쪽에 크림이 뭉쳤어요. 다음엔 고르게 돌려 보세요.':'이번 도전은 기록되지 않아요.';
+  $('detail').textContent=s.state==='short'?'다음엔 원을 한 바퀴 이상 그리며, 크림을 조금 더 감아 보세요.':
+   s.reason==='range'?'다음엔 바깥으로 나가지 않게, 원 안쪽에서 감아 보세요.':
+   s.reason==='mound'?'다음엔 속도를 조금 올려서, 한쪽에 뭉치지 않게 고르게 돌려 보세요.':
+   s.reason==='thin'?'다음엔 조금 천천히 돌려서, 크림이 가늘어지지 않게 감아 보세요.':
+   '다음엔 윗단을 조금 작게 감고, 무너지기 전에 손을 떼 보세요.';
  }
  $('scoreDetail').hidden=s.state!=='done';hud();
  if(s.state==='done'&&autoName&&!submitted&&!submitting)void publishRecord(autoName,false);

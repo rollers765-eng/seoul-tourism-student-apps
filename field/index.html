@@ -49,10 +49,11 @@
 <section id="entry" class="layer"><div class="panel">
 <span class="eyebrow">90초 · 50% 즉시 승리</span><h2>선을 그어. 땅을 가져.</h2>
 <p>내 구역으로 돌아와 선을 닫으면 점령해요. 상대 땅도 한 번에 빼앗을 수 있어요.</p>
+<p id="firstVisitNote" class="first-visit-note" hidden>처음엔 12초만 연습하고 바로 본 경기가 이어져요</p>
 <div class="mode-picker" role="group" aria-label="경기 모드">
 <button id="chooseSingle" type="button" data-kind="single" aria-pressed="true">싱글<span>1 대 3 · 3단계</span></button>
 <button id="chooseTeam" type="button" data-kind="team" aria-pressed="false">팀플<span>2명씩 4팀 · 3단계</span></button>
-<button id="chooseStory" type="button" data-kind="story" aria-pressed="false">스토리<span>9개 팀 · 리그 5경기</span></button>
+<button id="chooseStory" type="button" data-kind="story" aria-pressed="false">스토리<span>9개 팀 · 리그 다섯 경기</span></button>
 </div>
 <p id="modeDesc" class="mode-desc">작게 점령하는 데서 시작해 3단계까지 도전하세요. 1·2단계는 2위 안에 들면 진출해요.</p>
 <label id="storyTeamPicker" class="weather-select" for="storyTeam" hidden>소속 팀 <select id="storyTeam"></select></label>
@@ -70,7 +71,7 @@
 <span class="eyebrow" id="resultLabel">FINAL STANDINGS</span><h2 id="resultTitle"></h2><p id="roundNote" class="round-note" hidden></p>
 <div id="resultStats"></div><ol id="standing" class="standing"></ol>
 <form id="recordForm"><label for="nick">이 기기 기록 별명</label><div><input id="nick" maxlength="12" autocomplete="off" placeholder="실명·학번 제외"><button id="save" type="submit">저장</button></div></form>
-<p id="saveStatus" class="save-status" aria-live="polite"></p>
+<p id="saveStatus" class="save-status" aria-live="polite">별명을 저장하면 이 기기 최고 기록에 이름이 남아요</p>
 <div class="actions"><button class="primary" id="retry" type="button">다시하기</button><button id="menu" type="button">처음으로</button><a class="arcade-back arcade-back-inline" href="../arcade/#playground-territory">‹ 오락실</a></div>
 </div></section>
 </div>
@@ -84,7 +85,7 @@
 
 </div>
 <details id="storyBoardBox" class="field-story-board" hidden open><summary>9팀 리그 순위 · 플레이오프</summary><div id="storyBoard"></div></details>
-<footer><a class="arcade-back" href="https://rollers765-eng.github.io/seoul-tourism-student-apps/arcade/#playground-territory">서광 오락실로 돌아가기</a><span>기기 내 기록 · 온라인 대전 없음</span><a class="music-credit" href="https://incompetech.com/">BGM: Five Armies · Kevin MacLeod · CC BY 4.0</a><span>비 · 눈 BGM: 운동장 점령전 오리지널</span></footer>
+<footer><a class="arcade-back" href="https://rollers765-eng.github.io/seoul-tourism-student-apps/arcade/#playground-territory">서광 오락실로 돌아가기</a><span>기록은 이 기기에 남아요</span><a class="music-credit" href="https://incompetech.com/">BGM: Five Armies · Kevin MacLeod · CC BY 4.0</a><span>비 · 눈 BGM: 운동장 점령전 오리지널</span></footer>
 </main>
 <script src="rules.js?v=league13"></script><script src="weather.js?v=fourfinal12"></script><script src="campus.js?v=campus5"></script><script src="field-story.js?v=league13"></script><script src="field-ceremony.js?v=1"></script><script src="game.js?v=field15"></script>
 </body></html>

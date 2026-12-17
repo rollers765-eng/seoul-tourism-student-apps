@@ -88,7 +88,7 @@ body.prestart #controls,body.prestart #timer{opacity:0;pointer-events:none;trans
 /* ── 토스트 ─────────────────────────────── */
 #toast{position:fixed;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 104px);transform:translate(-50%,-10px);z-index:12;
   max-width:min(86vw,480px);padding:9px 16px;border-radius:13px;border:1.5px solid #f4b23c;background:#2e1a0ef5;color:#fff3d9;
-  font-size:13.5px;font-weight:750;line-height:1.38;text-align:center;box-shadow:0 10px 26px #2a170c66;
+  font-size:13.5px;font-weight:750;line-height:1.38;text-align:center;white-space:pre-line;word-break:keep-all;box-shadow:0 10px 26px #2a170c66;
   opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
@@ -183,7 +183,8 @@ body.prestart #controls,body.prestart #timer{opacity:0;pointer-events:none;trans
   background:radial-gradient(circle at 50% 42%,#fff6dc,#ffd98a 62%,#f0ad38);box-shadow:0 0 0 3px #fff8e8,0 0 0 5px #e7bd76,0 12px 26px #a9761f44}
 .win-portrait img{position:absolute;inset:6%;width:88%;height:88%;object-fit:contain}
 .win-job{margin:0 0 9px;font-size:13.5px;line-height:1.52;font-weight:650;color:#6f4d32;min-height:2.8em}
-.win-note{margin:0 0 12px;font-size:11.5px;font-weight:800;color:#9a764f}
+.win-note{margin:0 0 12px;font-size:11.5px;font-weight:800;color:#9a764f;line-height:1.45;word-break:keep-all}
+#overMsg{white-space:pre-line;word-break:keep-all}
 .over-panel{width:min(380px,92vw);text-align:center}
 .over-panel h2{margin:0 0 8px;font-size:25px}
 .over-panel h2 b{color:var(--red);font-size:1.18em}

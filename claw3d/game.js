@@ -1929,10 +1929,10 @@
           } else if (state.overGuard) {
             // 사출구 위로 내리면 투명 가림막에 막혀 여기까지만 내려간다 — 왜 멈췄는지 알려 준다
             Sound.thud();
-            toast('사출구 위라 가림막까지만 내려갔어요 — 인형 있는 쪽으로 옮겨 보세요', 1900);
+            toast('앗, 거긴 배출구 위 가림막이에요\n인형 더미 쪽으로 옮겨서 다시 노려 봐요', 2400);
           } else {
             Sound.thud();
-            toast('빈 집게가 내려갔어요 — 인형 위로 조준해 보세요', 1600);
+            toast('빈 집게예요 — 살짝 빗나갔어요\n시점을 돌려 금색 원을 몸통 가운데에 맞춰 봐요', 2400);
           }
           state.holdT = 0;
           setPhase('lift');
@@ -2032,7 +2032,7 @@
       const d = dolls.find((x) => x.def.id === id);
       if (d) state.lastResult = { ok: false, reason: 'slip', id: d.def.id, name: d.def.name };
       Sound.slip();
-      toast('발톱 사이로 스르르 미끄러졌어요 — 조금 더 가운데를 노려 보세요', 2000);
+      toast('올라오다 스르르 떨어졌어요\n머리 말고 몸통 가운데, 무게중심을 물어 봐요', 2400);
     });
     // 아깝게 빗나간 인형
     st.dolls.forEach((s) => {
@@ -2249,14 +2249,26 @@
 
   function showWin(d, isNewArg) {
     const isNew = isNewArg != null ? isNewArg : (state.lastResult && state.lastResult.isNew);
-    dom.winEyebrow.textContent = isNew ? 'NEW! 도감에 등록' : '도감에 또 등록!';
+    const kindsNow = DOLLS.filter((x) => collection[x.id]).length;
+    const isGolden = d.def.id === 'golden';
+    dom.winEyebrow.textContent = (isNew && kindsNow >= DOLLS.length)
+      ? '도감 ' + DOLLS.length + '/' + DOLLS.length + ' 완성! 전종 수집 성공'
+      : isGolden
+        ? (isNew ? '황금 교표 등장! 첫 도감 등록' : '황금 교표, 또 만났어요!')
+        : isNew ? 'NEW! 처음 만난 인형, 도감 등록' : '도감에 또 등록!';
     dom.winImg.src = PORTRAITS[d.def.id] || '';
     dom.winImg.alt = d.def.name + ' 인형';
     dom.winTitle.textContent = d.def.name;
     dom.winJob.textContent = d.def.job;
-    const kinds = DOLLS.filter((x) => collection[x.id]).length;
+    const kinds = kindsNow;
     dom.winNote.textContent = '이번 판 ' + state.caught + '마리 · 도감 ' + kinds + '/' + DOLLS.length + '종' +
-      (isNew ? ' · 새 인형!' : ' · 이미 있던 인형이에요');
+      ((isNew && kinds >= DOLLS.length)
+        ? ' · 열 종 다 모았어요. 이건 자랑해도 돼요!'
+        : isGolden
+          ? ' · 가끔만 나오는 행운 인형이에요. 오늘 운 제대로예요!'
+          : isNew
+            ? ' · 처음 만난 얼굴이에요. 친구한테 자랑해요!'
+            : ' · 이미 있던 인형이라 더 반가워요');
     dom.winNext.textContent = state.attempts > 0 ? '계속 뽑기' : '결과 보기';
     openScreen('winScreen');
     setTimeout(() => dom.winNext.focus({ preventScroll: true }), 60);
@@ -2283,9 +2295,15 @@
     setPhase('roundOver');
     dom.overCaught.textContent = state.caught;
     dom.overEyebrow.textContent = '시도 ' + state.dropsUsed + '회를 모두 썼어요';
-    dom.overMsg.textContent = state.caught === 0
-      ? '이번엔 인형이 도망갔어요. 집게 중심을 인형 가운데에 맞춰 다시 도전해 보세요.'
-      : '뽑은 인형은 도감에 그대로 남아요. 새 판에서는 시도 횟수와 기계 안 인형만 새로 채워요.';
+    const overKinds = DOLLS.filter((d) => collection[d.id]).length;
+    dom.overMsg.textContent = (state.caught === 0
+      ? '이번 판은 0마리여도 괜찮아요. 인형들이 오늘은 조금 빠릿했네요.\n다음 판엔 시점을 돌려 몸통 가운데부터 맞춰 봐요.'
+      : state.caught <= 2
+        ? '좋아요, ' + state.caught + '마리 건졌어요! 손맛이 붙기 시작했네요.\n뽑은 인형은 도감에 남아요. 새 판에선 시도와 인형만 새로 채워요.'
+        : '와, ' + state.caught + '마리! 오늘 집게 실력 제대로예요.\n이 정도면 친구들한테 자랑해도 돼요. 뽑은 인형은 도감에 남아요.')
+      + (overKinds >= DOLLS.length && state.caught > 0
+        ? '\n도감 ' + DOLLS.length + '/' + DOLLS.length + ', 전종 수집 중이에요!'
+        : '');
     renderOverBook();
     // 한 판 누적 기록 — 이 기기에 먼저 쌓고, 별명이 있으면 서버에도 올린다
     if (window.ClawRank) {

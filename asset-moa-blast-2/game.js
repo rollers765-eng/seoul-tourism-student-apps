@@ -12,6 +12,13 @@
     20: '모아 20조각! 조각상이 보여요!',
     30: '모아 조각상 완성!',
   };
+  // 기념 조각수마다 조각상이 자라는 모습을 한 줄로 전한다(표시 전용 카피).
+  const MOA_MILESTONE_GROWTH_MESSAGES = {
+    5: '조각상의 발끝이 반짝여요',
+    10: '조각상의 얼굴이 보여요',
+    20: '조각상의 모습이 거의 다 보여요',
+    30: '조각상이 활짝 완성됐어요',
+  };
   // 얼굴처럼 보이는 윤곽 대신 30개의 조각을 가지런한 보관함에 표시한다.
   const MOA_ROUND_MAP = Array(6).fill('11111');
   const ROUND_CELEBRATION_MS = 2700;
@@ -107,6 +114,7 @@
     overTitle: document.getElementById('over-modal-title'),
     overNewBest: document.getElementById('over-new-best'),
     overScore: document.getElementById('over-score'),
+    overRegret: document.getElementById('over-regret'),
     overBest: document.getElementById('over-best'),
     overCombo: document.getElementById('over-combo'),
     overLines: document.getElementById('over-lines'),
@@ -440,7 +448,18 @@
     renderTray();
     updateComboUI();
     updateMoaMood();
+    updateBoardDanger();
     checkGameOver();
+  }
+
+  // 놓을 곳이 3곳 이하인 위기만 보드 테두리로 알린다(표시 전용, 판정·점수 무변경).
+  function updateBoardDanger() {
+    if (!dom.boardWrap) return;
+    const activePieces = state.tray.filter(Boolean);
+    const placements = state.isGameOver
+      ? 0
+      : activePieces.reduce((sum, piece) => sum + findValidPlacements(piece).length, 0);
+    dom.boardWrap.classList.toggle('is-danger', placements > 0 && placements <= 3);
   }
 
   /* ================= 렌더링 ================= */
@@ -964,6 +983,7 @@
 
   function executeLineClear(fullRows, fullCols) {
     state.isAnimating = true;
+    if (dom.boardWrap) dom.boardWrap.classList.remove('is-danger');
     const totalLines = fullRows.length + fullCols.length;
     state.trayClearedLine = true;
     state.combo += 1;
@@ -1080,6 +1100,7 @@
       renderTray();
       updateComboUI();
       updateMoaMood();
+      updateBoardDanger();
       checkGameOver();
     }
     saveStore();
@@ -1148,8 +1169,20 @@
     card.appendChild(title);
     card.appendChild(message);
     card.appendChild(next);
+    // 기념 라운드에만 자라는 조각상 한 줄을 카드 안에 넣어 배너와 겹치지 않게 한다.
+    const growthText = MOA_MILESTONE_GROWTH_MESSAGES[roundNumber] || '';
+    if (growthText) {
+      const growth = document.createElement('span');
+      growth.className = 'round-celebration-growth';
+      growth.textContent = growthText;
+      card.appendChild(growth);
+    }
     dom.bannerLayer.appendChild(card);
-    if (dom.roundAnnouncement) dom.roundAnnouncement.textContent = `${title.textContent} ${message.textContent} ${next.textContent}`;
+    if (dom.roundAnnouncement) {
+      dom.roundAnnouncement.textContent = growthText
+        ? `${title.textContent} ${message.textContent} ${next.textContent} ${growthText}.`
+        : `${title.textContent} ${message.textContent} ${next.textContent}`;
+    }
     setTimeout(() => card.remove(), ROUND_CELEBRATION_MS);
   }
 
@@ -1319,6 +1352,7 @@
   function triggerGameOver() {
     if (state.isGameOver) return;
     state.isGameOver = true;
+    if (dom.boardWrap) dom.boardWrap.classList.remove('is-danger');
     updateMoaMood();
     audioCall(state.isWin ? 'playAllClear' : 'playGameOver');
 
@@ -1342,6 +1376,17 @@
     saveStore();
 
     dom.overTitle.textContent = state.isWin ? '🎉 30라운드 클리어!' : 'GAME OVER';
+    // 아깝다 한 줄: 기존 변수만 읽어 표시한다(점수·라운드 계산 무변경).
+    if (dom.overRegret) {
+      if (state.isWin) {
+        dom.overRegret.textContent = '모아 조각 30개를 모두 모았어요 · 조각상 완성!';
+      } else {
+        const fragments = Math.min(TOTAL_ROUNDS, state.moaFragments);
+        const linesNeeded = Math.max(1, LINES_PER_ROUND - state.roundLines);
+        dom.overRegret.textContent = `모아 조각 ${fragments}개에서 멈췄어요 · 다음 판 ${linesNeeded}줄이면 ${fragments + 1}개!`;
+      }
+      dom.overRegret.classList.remove('hidden');
+    }
     dom.overScore.textContent = state.score.toLocaleString();
     dom.overBest.textContent = state.bestScore.toLocaleString();
     dom.overCombo.textContent = String(state.maxComboThisGame);

@@ -95,7 +95,16 @@ button:focus-visible,a:focus-visible{outline:3px solid #a64930;outline-offset:3p
  .gauge{inset:auto 8px 8px}
  .settle{font-size:.82rem;padding:4px 10px;bottom:14%}
 }
-</style><link rel="stylesheet" href="../arcade/arcade-touch.css?v=1">
+</style><link rel="stylesheet" href="../arcade/arcade-touch.css?v=1"><style id="ux2-soft-copy">
+/* --- ux2: 결과 카피 도장 · 실패 시 다시 도전 강조 (피클 지시 5번) --- */
+.result{max-height:calc(100% - 16px);overflow-x:hidden;overflow-y:auto}
+.result #sale{display:inline-block;max-width:100%;margin:.1em 0;padding:2px 10px;border:2px solid currentColor;border-radius:8px;line-height:1.35;word-break:keep-all;transform:rotate(-2deg)}
+.result:not(.is-failed) #sale{animation:sale-stamp .32s ease-out}
+.result.is-failed #sale{color:#a64930;border-style:dashed;transform:none}
+.result.is-failed #retry{background:#255b4d;border-color:#255b4d;color:#fff;min-height:52px;font-size:1rem;font-weight:900;box-shadow:0 4px 0 #173b32}
+@keyframes sale-stamp{0%{transform:rotate(-6deg) scale(1.35);opacity:0}60%{transform:rotate(-2deg) scale(.96);opacity:1}100%{transform:rotate(-2deg) scale(1)}}
+@media (prefers-reduced-motion:reduce){.result #sale{animation:none}}
+</style>
 <script defer src="../arcade/arcade-touch.js?v=ux1" data-drag='#pad' data-strong='#pad'></script>
 </head><body><main>
 <div class="stage-pane">
