@@ -153,6 +153,8 @@
  savedBest();
  let g=new Match({seed:9}),mode='entry',paused=false,acc=0,then=0,eventUntil=0,pulse=[],lastSecond=null,pointGuide=true,resultSaved=false;
  let first=!seen, autoPractice=false;
+ // The first Start click runs a 12-second practice, so the label says that out loud.
+ const fixStartLabel=()=>{const button=$('start');if(!button)return;button.textContent=first?'12초 연습부터':'경기 시작';button.title=first?'처음 한 번은 12초 조작 연습 뒤 본 경기가 바로 이어져요.':'90초 경기를 바로 시작해요.';};
  let kind='single',stage=1,story=null,progress=null,ceremony=null;
  const levels=['기초 연습','영역 경쟁','결승 도전'];
  const nameFor={single:'싱글',team:'팀플',story:'스토리'};
@@ -403,7 +405,7 @@
   else if(kind!=='single')message('오늘의 운동장 · '+FieldWeather.hues[activeWeather]);
  }
  function donePractice(){
-  store.seen=true;put(key,store);first=false;
+  store.seen=true;put(key,store);first=false;fixStartLabel();
   if(autoPractice)start(false);
   else{home();$('instruction').textContent='연습 완료. 원하는 경기 모드에서 시작하세요.';}
  }
@@ -411,7 +413,7 @@
   ceremony?.stop();ceremony=null;story=null;stage=1;progress=null;
   stopClaimVoice();ambience(false);syncWeatherPicker();g=new Match({seed:9});views=[];mode='entry';resultOpen=false;paused=false;resetMovement();acc=0;lastSecond=null;
   $('event').hidden=true;$('instruction').textContent=baseHint;
-  rebuildRivals();modeLayer();paintOwners();hud();$('start').focus({preventScroll:true});
+  rebuildRivals();modeLayer();paintOwners();hud();fixStartLabel();$('start').focus({preventScroll:true});
  }
  function recordKey(){return kind==='single'?'single':kind==='team'?'team':'story';}
  function finish(){
@@ -615,5 +617,5 @@
   resultSaved=true;$('save').disabled=true;savedBest();
  });
  Object.defineProperty(window,'__fieldReview',{value:()=>({mode,kind,stage,story:story?{opponent:story.opponent?.label,champion:story.champion?.label,round:story.current?.label,eliminated:story.eliminated}:null,progress,frame:g.frame,limit:g.limit,resultOpen,seated:mode==='result'&&!resultOpen,teams:g.teams.map(t=>({faction:t.faction,sex:t.sex,pos:t.pos,trail:t.trail.length,lives:t.lives,claims:t.claims,cuts:t.cuts,cutTaken:t.cutTaken})),atmosphere:atmosphere.state(),audio:{bgm:bgm?.getAttribute('src')??null,musicPlaying:!!bgm&&!bgm.paused,rainPlaying:!!rainAmbience&&!rainAmbience.paused},sound:{...soundCounts},win:g.result?.reason})});
- rebuildRivals();modeLayer();paintOwners();hud();requestAnimationFrame(frame);
+ fixStartLabel();rebuildRivals();modeLayer();paintOwners();hud();requestAnimationFrame(frame);
 })();
