@@ -403,6 +403,7 @@ body{min-height:100vh;background-repeat:no-repeat}
     <h2 id="claw-machine-3d-title">왔다가게 인형뽑기 3D</h2>
     <p>집게를 움직여 마음에 드는 인형 한 마리를 노려 보세요.</p>
     <a class="primary str-release-play" href="../claw3d/">인형뽑으러 가기</a>
+    <p class="sta-lobby-tip"><b id="claw3dLobbyBest">첫 도전을 기다려요</b> · 한 판 1~2분 · 도감 10종</p>
   </div>
 </article>
 <div class="section"><h2>9번 오락기</h2><span class="lcd">CARTRIDGE 09</span></div>
@@ -1463,6 +1464,33 @@ report();
   refresh();
   window.addEventListener('pageshow', refresh);
   window.addEventListener('storage', e => { if (e.key === KEY) refresh(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+})();
+</script><script>
+;(() => {
+  'use strict';
+  const el = document.getElementById('claw3dLobbyBest');
+  if (!el) return;
+  const format = new Intl.NumberFormat('ko-KR');
+  const KEY_PLAYER = 'sgclaw3d.v1.player';
+  const KEY_BOOK = 'sgclaw3d.v1.collection';
+  function refresh(){
+    let dolls = 0, kinds = 0;
+    try {
+      const player = JSON.parse(localStorage.getItem(KEY_PLAYER) || '{}');
+      const v = Number(player && player.totals && player.totals.dolls);
+      if (Number.isSafeInteger(v) && v > 0) dolls = v;
+    } catch {}
+    try {
+      const book = JSON.parse(localStorage.getItem(KEY_BOOK) || '{}');
+      kinds = Object.keys(book || {}).filter(id => Number(book[id]) > 0).length;
+    } catch {}
+    const text = dolls > 0 ? '내 누적 ' + format.format(dolls) + '마리' : kinds > 0 ? '도감 ' + kinds + '/10' : '첫 도전을 기다려요';
+    if (el.textContent !== text) el.textContent = text;
+  }
+  refresh();
+  window.addEventListener('pageshow', refresh);
+  window.addEventListener('storage', e => { if (e.key === KEY_PLAYER || e.key === KEY_BOOK) refresh(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
 })();
 </script><script src="./str-team-lobby.js?v=3" defer></script><script src="../assets/sths-topbar.js" defer></script></body></html>

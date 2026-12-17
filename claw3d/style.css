@@ -290,6 +290,9 @@ body.prestart #controls,body.prestart #timer{opacity:0;pointer-events:none;trans
 }
 @media (pointer:coarse){
   .seg button,#soundBtn,#helpBtn{min-height:42px}
+  /* 엄지로 누르는 HUD 버튼은 44px 권장치에 맞춘다(시각 크기는 40px, 히트영역은 여백 포함) */
+  .icon-btn,.icon-btn.close{width:40px;height:40px}
+  .chip-btn{min-height:42px}
 }
 
 /* 검수판 v3: 세로 폰 — 타이머와 힌트가 조이스틱·버튼 위로 겹겹이 쌓여
@@ -322,7 +325,7 @@ body.prestart #controls,body.prestart #timer{opacity:0;pointer-events:none;trans
 .rank-form{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:7px}
 .rank-form label{font-size:11.5px;font-weight:900;color:#7a4f22;white-space:nowrap}
 .rank-form input{min-width:0;width:100%;padding:9px 11px;border-radius:12px;border:1.5px solid #d3a869;
-  background:#fffdf7;color:var(--ink);font-size:15px;font-weight:800;font-family:inherit}
+  background:#fffdf7;color:var(--ink);font-size:16px;font-weight:800;font-family:inherit}
 .rank-form input:focus-visible{outline:3px solid #2f7d6c;outline-offset:1px}
 .cta.small{width:auto;min-height:40px;margin:0;padding:0 14px;border-radius:12px;font-size:14px;
   box-shadow:0 4px 0 #a76d14,inset 0 2px 0 #fff9}
@@ -348,4 +351,64 @@ body.prestart #controls,body.prestart #timer{opacity:0;pointer-events:none;trans
   .rank-panel{width:min(420px,96vw)}
   .rank-list{max-height:min(30dvh,240px)}
   .rank-me-value b{font-size:30px}
+}
+
+/* ── 검수판 v11 (2026-12-18): 결과 화면 순위 등록·오락실 복귀·낮은 가로 화면 압축 ── */
+.lobby-link{display:grid;place-items:center;min-height:44px;border-radius:12px;border:1.5px solid #d8b98d;
+  background:#fff6e4;color:#7a4f22;font-size:12.5px;font-weight:850;text-decoration:none;letter-spacing:.01em}
+.lobby-link:hover{background:#fffdf7}
+.lobby-link:focus-visible{outline:3px solid #2f7d6c;outline-offset:2px}
+.over-nick{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px;margin:0 0 8px;text-align:left}
+.over-nick label{font-size:11.5px;font-weight:900;color:#7a4f22;white-space:nowrap}
+.over-nick input{min-width:0;width:100%;padding:8px 10px;border-radius:11px;border:1.5px solid #d3a869;
+  background:#fffdf7;color:var(--ink);font-size:16px;font-weight:800;font-family:inherit}
+.over-nick input:focus-visible{outline:3px solid #2f7d6c;outline-offset:1px}
+.over-nick .cta.small{min-height:42px;white-space:nowrap}
+.over-rank-note{margin:0 0 8px;font-size:11.5px;font-weight:800;color:#8a6244}
+.over-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.over-actions .ghost{margin-top:0}
+.over-panel .lobby-link{min-height:42px;font-size:12px}
+
+@media (orientation:landscape) and (max-height:480px){
+  /* 낮은 가로 화면: 결과·도감·순위·도움말이 스크롤 없이 한 화면에 들어오도록 압축한다 */
+  .over-panel{width:min(560px,96vw);padding:12px 16px}
+  .over-panel h2{font-size:21px;margin-bottom:4px}
+  .over-panel .eyebrow{margin-bottom:4px}
+  .over-panel .lead{font-size:12px;line-height:1.4;margin-bottom:6px}
+  .over-book{gap:2px;margin:2px 0 7px}
+  .over-book img{width:22px;height:22px;border-radius:6px}
+  .over-total{margin-bottom:7px;font-size:11.5px}
+  .over-total b{font-size:14px}
+  .over-panel .cta{min-height:42px;font-size:17px;margin-bottom:6px}
+  .over-actions .ghost{min-height:40px;font-size:13px}
+  .over-nick{margin-bottom:7px}
+  .over-nick input{padding:6px 9px}
+  .over-nick .cta.small{min-height:38px;font-size:13px;padding:0 10px}
+  .over-rank-note{font-size:11px;margin-bottom:6px}
+  .book-panel{width:min(660px,96vw);padding:12px 16px}
+  .book-sum{margin:5px 0 4px}
+  .book-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:4px 0 5px}
+  .book-item{padding:4px 3px 3px}
+  .book-panel .fine{display:none}
+  .rank-panel{width:min(620px,96vw);padding:12px 16px}
+  .rank-panel h2{font-size:19px}
+  .rank-me{margin:3px 0 5px;padding:5px 10px}
+  .rank-me-value b{font-size:25px}
+  .rank-me-sub{font-size:10.5px}
+  .rank-form input{padding:6px 9px}
+  .rank-status{min-height:0;margin:5px 0 3px}
+  .rank-board{padding-top:6px}
+  .rank-list{max-height:min(24dvh,150px);gap:3px}
+  .rank-panel .fine{display:none}
+  .help-panel{width:min(660px,96vw);padding:12px 16px}
+  .help-list{font-size:11px;gap:4px 10px;margin:2px 0 6px}
+  .help-panel .fine{display:none}
+}
+
+/* 결과 화면 도감 10칸은 줄바꿈 없이 한 줄로(9+1로 떨어지던 문제) */
+.over-book{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
+.over-book img{width:100%;height:auto;aspect-ratio:1}
+@media (orientation:landscape) and (max-height:480px){
+  .over-book{gap:2px}
+  .over-book img{width:22px;height:22px;justify-self:center}
 }

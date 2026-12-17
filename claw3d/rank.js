@@ -409,6 +409,7 @@
     nickname,
     totals,
     validateNickname,
+    saveNickname,          // 결과 화면에서도 같은 규칙으로 별명을 저장한다(검수판 v11)
     remoteAllowed,
   };
 

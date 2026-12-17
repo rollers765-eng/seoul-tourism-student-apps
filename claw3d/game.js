@@ -429,6 +429,10 @@
     overBook: $('#overBook'),
     overTotal: $('#overTotal'),
     overRankBtn: $('#overRankBtn'),
+    overNickRow: $('#overNickRow'),
+    overNickname: $('#overNickname'),
+    overNickSave: $('#overNickSave'),
+    overRankNote: $('#overRankNote'),
     retryBtn: $('#retryBtn'),
     overClose: $('#overClose'),
     rankScreen: $('#rankScreen'),
@@ -2185,6 +2189,51 @@
     // 누적 기록 화면 — 이 기기의 누적은 늘 있고, 별명을 정했으면 서버에서 순위도 받아 온다
     if (window.ClawRank) { window.ClawRank.render(); window.ClawRank.refresh(); }
     openScreen('rankScreen');
+    // 마우스·키보드에서는 바로 입력할 수 있게 커서를 준다(터치 기기에서는 키보드가 올라오지 않게 두다)
+    if (window.matchMedia && window.matchMedia('(pointer:fine)').matches) {
+      const has = window.ClawRank && window.ClawRank.nickname && window.ClawRank.nickname();
+      if (!has) setTimeout(() => { const el = $('#rankNickname'); if (el) el.focus({ preventScroll: true }); }, 80);
+    }
+  }
+
+  // 결과 화면의 순위 등록 안내 — 별명이 없으면 그 자리에서 바로 정하게 한다
+  function updateOverRankUi() {
+    const rank = window.ClawRank;
+    if (!rank || !dom.overNickRow) return;
+    const nick = rank.nickname ? rank.nickname() : '';
+    const t = rank.totals ? rank.totals() : null;
+    const askNow = !nick && state.caught > 0;
+    dom.overNickRow.hidden = !askNow;
+    dom.overRankNote.hidden = askNow || !nick;
+    if (nick) {
+      dom.overRankNote.textContent = '별명 ' + nick + ' 님 · 누적 ' + (t ? t.dolls : 0) + '마리로 순위에 올라가요';
+    }
+    if (askNow && dom.overNickname && document.activeElement !== dom.overNickname) dom.overNickname.value = '';
+  }
+
+  async function saveOverNickname() {
+    if (!window.ClawRank || !dom.overNickname) return;
+    const value = dom.overNickname.value;
+    const check = window.ClawRank.validateNickname ? window.ClawRank.validateNickname(value) : { ok: false, message: '별명을 저장할 수 없어요.' };
+    if (!check.ok) {
+      toast(check.message, 2200);
+      dom.overNickname.focus({ preventScroll: true });
+      return false;
+    }
+    dom.overNickSave.disabled = true;
+    let ok = false;
+    try { ok = await window.ClawRank.saveNickname(value); } catch (_) { ok = false; }
+    dom.overNickSave.disabled = false;
+    if (ok) {
+      toast('별명을 저장했어요 — 이 기록부터 누적 순위에 올라가요', 2600);
+      dom.overNickname.blur();
+      dom.overRankNote.hidden = false;
+    } else {
+      const why = ($('#rankStatus') || {}).textContent;
+      toast(why || '별명을 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요', 2400);
+    }
+    updateOverRankUi();
+    return ok;
   }
 
   function dismissInfo(id) {
@@ -2193,6 +2242,7 @@
     if((id==='bookScreen'||id==='rankScreen') && state.returnToOver){
       state.returnToOver=false;
       openScreen('overScreen');
+      updateOverRankUi();
       dom.overClose.focus({preventScroll:true});
     }
   }
@@ -2242,6 +2292,7 @@
       const kinds = DOLLS.filter((d) => collection[d.id]).length;
       window.ClawRank.recordRound({ caught: state.caught, attempts: state.dropsUsed, kinds });
     }
+    updateOverRankUi();
     openScreen('overScreen');
     setTimeout(() => dom.retryBtn.focus({ preventScroll: true }), 60);
   }
@@ -2608,6 +2659,15 @@
     dom.soundBtn.addEventListener('click', toggleSound);
     dom.winNext.addEventListener('click', () => { Sound.click(); closeWin(); });
     dom.retryBtn.addEventListener('click', () => { Sound.click(); retryRound(); });
+    if (dom.overNickSave && dom.overNickname) {
+      dom.overNickSave.addEventListener('click', () => { Sound.click(); saveOverNickname(); });
+      dom.overNickname.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); dom.overNickname.blur(); saveOverNickname(); }
+      });
+      dom.overNickname.addEventListener('input', () => {
+        dom.overNickname.value = dom.overNickname.value.replace(/\s+/g, '').slice(0, 10);
+      });
+    }
     dom.overClose.addEventListener('click', () => {
       state.returnToOver = true;
       closeScreen('overScreen');
