@@ -126,8 +126,15 @@
         <p><b>02</b> 완성된 줄의 블록은 함께 지워져요. 2줄마다 조각을 얻어요</p>
       </div>
       <p class="opening-note">남은 블록을 모두 놓을 수 없으면 게임이 끝나요.</p>
-      <button id="btn-start" type="button" class="btn-primary btn-full opening-start">첫 스테이지 시작하기</button>
-      <p class="opening-footnote">별명 없이 바로 시작 · 순위에서 별명 변경 가능</p>
+      <div class="opening-cta">
+        <div class="opening-nickname">
+          <label class="opening-nickname-label" for="input-opening-nickname">순위에 올릴 별명 <span class="opening-nickname-opt">선택</span></label>
+          <input id="input-opening-nickname" class="field-input opening-nickname-input" type="text" maxlength="10" autocomplete="off" placeholder="예: 블라스트왕" />
+        </div>
+        <p id="opening-nickname-note" class="opening-nickname-note" role="status" aria-live="polite">별명을 넣으면 이번 판부터 전체 순위에 기록돼요 · 비워 두면 별명 없이 시작</p>
+        <button id="btn-start" type="button" class="btn-primary btn-full opening-start">첫 스테이지 시작하기</button>
+        <p class="opening-footnote">별명은 순위 화면에서 언제든 바꿀 수 있어요</p>
+      </div>
     </div>
   </div>
 
@@ -241,6 +248,7 @@
               <input id="input-over-nickname" class="field-input over-nickname-input" type="text" maxlength="10" autocomplete="off" placeholder="한글·영문·숫자" required />
               <button id="btn-save-over-nickname" type="submit" class="btn-mini">저장</button>
             </form>
+            <p id="over-nickname-hint" class="over-nickname-hint">별명을 정하면 이 기록이 전체 순위에 올라가요</p>
             <p id="over-nickname-feedback" class="over-nickname-feedback" role="status" aria-live="polite"></p>
           </div>
         </section>

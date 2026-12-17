@@ -375,6 +375,7 @@ body{min-height:100vh;background-repeat:no-repeat}
     <h2 id="asset-moa-blast-2-title">자산모아블록모아 Blast 2</h2>
     <p>블록을 놓아 줄을 채우고, 새 Blast 2 기록에 도전!</p>
     <a class="primary str-release-play" href="../asset-moa-blast-2/">플레이하기</a>
+    <p class="sta-lobby-tip"><b id="blast2LobbyBest">첫 도전을 기다려요</b> · 한 판 2~3분 · 2줄마다 모아 조각 1</p>
   </div>
 </article>
 <div class="section"><h2>7번 오락기</h2><span class="lcd">CARTRIDGE 07</span></div>
@@ -1416,6 +1417,28 @@ report();
     let best = 0;
     try { const v = Number(localStorage.getItem(KEY)); if (Number.isSafeInteger(v) && v >= 0) best = v; } catch {}
     const text = format.format(best);
+    if (el.textContent !== text) el.textContent = text;
+  }
+  refresh();
+  window.addEventListener('pageshow', refresh);
+  window.addEventListener('storage', e => { if (e.key === KEY) refresh(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+})();
+</script><script>
+;(() => {
+  'use strict';
+  const el = document.getElementById('blast2LobbyBest');
+  if (!el) return;
+  const format = new Intl.NumberFormat('ko-KR');
+  const KEY = 'blast2.board.v1';
+  function refresh(){
+    let best = 0;
+    try {
+      const store = JSON.parse(localStorage.getItem(KEY) || '{}');
+      const v = Number(store && store.bestScore);
+      if (Number.isSafeInteger(v) && v > 0) best = v;
+    } catch {}
+    const text = best > 0 ? '내 최고 ' + format.format(best) + '점' : '첫 도전을 기다려요';
     if (el.textContent !== text) el.textContent = text;
   }
   refresh();
