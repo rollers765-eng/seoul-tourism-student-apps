@@ -3322,7 +3322,7 @@ function view(next){which=next;
  if(ops.parentNode!==home)home.append(ops);
  $('statsSide').hidden=next!=='play';
  for(const k of ['paxOff','paxOn','paxTotal'])$(k).closest('.statMeter').hidden=!sectorTraffic;
- $('mapArea').hidden=next==='cover'||next==='board'||next==='results';$('commandArea').hidden=next!=='play';ops.hidden=next!=='play';if(next!=='play')$('halfNotice').hidden=true;$('stageSwitch').hidden=next!=='title'&&next!=='play';$('shell').dataset.view=next;for(const x of ids)$(x).hidden=x!==next&&!(x==='controls'&&next==='play');$('field').hidden=next==='cover'||next==='board'||next==='results';if(next==='title')activateMap();}
+ $('mapArea').hidden=next==='cover'||next==='board'||next==='results';$('commandArea').hidden=next!=='play';ops.hidden=next!=='play';if(next!=='play')setHidden($('halfNotice'),true);$('stageSwitch').hidden=next!=='title'&&next!=='play';$('shell').dataset.view=next;for(const x of ids)$(x).hidden=x!==next&&!(x==='controls'&&next==='play');$('field').hidden=next==='cover'||next==='board'||next==='results';if(next==='title')activateMap();}
 function beep(kind){
  if(muted||!actx||actx.state!=='running')return;
  const t=actx.currentTime,o=actx.createOscillator(),v=actx.createGain();o.type=kind==='warn'?'triangle':'sine';
