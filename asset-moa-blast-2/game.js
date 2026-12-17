@@ -34,6 +34,26 @@
   };
   const PARTICLE_COLORS = ['#fff5aa', '#ffffff', '#ffb8ce', '#b8f3e8', '#cbb8ff', '#ffe0a6'];
 
+  // 특별 보석 블록(💎): 새 웨이브마다 확률로 1칸에 보석이 박힌 블록이 나온다.
+  const GEM_WAVE_CHANCE = 0.3; // 웨이브 1회당 보석 등장 확률
+  const GEM_FORCE_AFTER_WAVES = 3; // 3웨이브마다 최소 1개는 보장
+  const GEM_TURN_BONUS = 1000; // 보석 1개를 지울 때마다 붙는 보너스
+  const GEM_MAX_MULTIPLIER = 4; // 보석을 여러 개 한 번에 지울 때 배율 상한
+
+  // 콤보 강화: 콤보가 길어질수록 배율 가산폭이 커진다(3콤보 ×4, 5콤보 ×7, 8콤보 ×11 …).
+  const COMBO_ACCEL_STEPS = [
+    { from: 3, bonus: 1 },
+    { from: 5, bonus: 2 },
+    { from: 8, bonus: 3 },
+  ];
+  const COMBO_MILESTONE_BONUS = { 3: 500, 5: 1200, 8: 2500, 12: 5000 };
+  const COMBO_MILESTONE_MESSAGES = {
+    3: '콤보 불붙었어요!',
+    5: '콤보 뜨거워요!',
+    8: '콤보 무아지경!',
+    12: '콤보 전설!',
+  };
+
   // 표준 블록 퍼즐 조각: 큰 도형을 자주, 좁은 틈용 짧은 막대는 드물게 배정
   const PIECE_POOL = [
     { id: 'line-2-h', label: '짧은 직선', shape: [[1, 1]], weight: 1 },
@@ -151,12 +171,13 @@
     combo: 0,
     maxComboThisGame: 0,
     linesThisGame: 0,
+    gems: createGemGrid(),
+    gemsClearedThisGame: 0,
+    wavesSinceGem: 0,
     round: 1,
     roundLines: 0,
     moaFragments: 0,
     isWin: false,
-    trayClearedLine: false,
-    trayPlacedCount: 0,
     isGameOver: false,
     isAnimating: false,
     profile: {
@@ -208,11 +229,23 @@
   let gameoverSubmittedNickname = '';
   let scorePopupStack = 0;
   let scorePopupTimestamp = 0;
+  let lastComboShown = -1;
 
   /* ================= 유틸 & 스토리지 ================= */
 
   function createEmptyGrid() {
     return Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+  }
+
+  // 보석이 박힌 칸을 grid와 나란히 기억한다(칸 색은 기존 grid 그대로 유지).
+  function createGemGrid() {
+    return Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(false));
+  }
+
+  function cellClassName(r, c) {
+    const color = state.grid[r][c];
+    if (!color) return 'cell';
+    return state.gems[r][c] ? `cell filled ${color} cell-gem` : `cell filled ${color}`;
   }
 
   function loadStore() {
@@ -401,21 +434,31 @@
     return lines;
   }
 
-  function makePieceInstance(proto) {
+  function makePieceInstance(proto, withGem = false) {
     const color = COLORS[Math.floor(Math.random() * COLORS.length)];
-    let cellCount = 0;
+    const filled = [];
     for (let r = 0; r < proto.shape.length; r++) {
       for (let c = 0; c < proto.shape[0].length; c++) {
-        if (proto.shape[r][c]) cellCount++;
+        if (proto.shape[r][c]) filled.push({ r, c });
       }
     }
-    return {
+    const piece = {
       id: proto.id,
       label: proto.label || '',
       shape: proto.shape,
       color,
-      cellCount,
+      cellCount: filled.length,
+      gem: null,
     };
+    // 보석은 조각 안의 한 칸에만 박힌다. 그 칸이 포함된 줄을 지워야 보석을 캔다.
+    if (withGem && filled.length > 0) {
+      piece.gem = filled[Math.floor(Math.random() * filled.length)];
+    }
+    return piece;
+  }
+
+  function isGemCell(piece, r, c) {
+    return Boolean(piece.gem) && piece.gem.r === r && piece.gem.c === c;
   }
 
   function weightedPick(items) {
@@ -429,22 +472,60 @@
     return items[items.length - 1].proto;
   }
 
+  function buildSpawnCandidates() {
+    const placeable = [];
+    const clearing = [];
+    for (const proto of PIECE_POOL) {
+      const placements = findValidPlacements(proto);
+      if (placements.length === 0) continue;
+      placeable.push(proto);
+      if (placements.some(({ r, c }) => simulateClearCount(proto, r, c) > 0)) {
+        clearing.push(proto);
+      }
+    }
+    return { placeable, clearing };
+  }
+
+  function pickFromPool(pool) {
+    return weightedPick(pool.map((proto) => ({ proto, w: proto.weight })));
+  }
+
+  function shuffleSlots() {
+    const order = [0, 1, 2];
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    return order;
+  }
+
   function spawnTray() {
     // 트레이가 뜨는 순간 놓을 수 없는 조각이 섞이지 않게 한다.
     // 보드가 꽉 막힌 경우에는 게임오버 판정을 위해 전체 풀에서 만든다.
-    const placeable = PIECE_POOL.filter((proto) => findValidPlacements(proto).length > 0);
+    const { placeable, clearing } = buildSpawnCandidates();
     const pool = placeable.length > 0 ? placeable : PIECE_POOL;
-    const nextTray = [];
 
+    // 지금 보드에서 바로 줄을 지울 수 있는 조각을 1~2칸에 우선 배치한다.
+    // 3칸을 모두 클리어 조각으로 채우면 1~2칸짜리만 나와 단조로워지므로 최대 2칸까지만.
+    const aimClearCount = clearing.length === 0 ? 0 : (Math.random() < 0.4 ? 2 : 1);
+    const slotOrder = shuffleSlots();
+    const aimSlots = new Set(slotOrder.slice(0, aimClearCount));
+
+    // 특별 보석: 확률 등장 + GEM_FORCE_AFTER_WAVES웨이브마다 최소 1개 보장
+    const gemWave = state.wavesSinceGem + 1 >= GEM_FORCE_AFTER_WAVES || Math.random() < GEM_WAVE_CHANCE;
+    const gemSlot = gemWave ? slotOrder[slotOrder.length - 1] : -1;
+
+    const nextTray = [];
+    let gemSpawned = false;
     for (let i = 0; i < 3; i++) {
-      const weighted = pool.map((proto) => ({ proto, w: proto.weight }));
-      const picked = weightedPick(weighted);
-      nextTray.push(makePieceInstance(picked));
+      const aimPool = aimSlots.has(i) && clearing.length > 0 ? clearing : pool;
+      const piece = makePieceInstance(pickFromPool(aimPool), i === gemSlot);
+      if (piece.gem) gemSpawned = true;
+      nextTray.push(piece);
     }
 
     state.tray = nextTray;
-    state.trayPlacedCount = 0;
-    state.trayClearedLine = false;
+    state.wavesSinceGem = gemSpawned ? 0 : state.wavesSinceGem + 1;
     renderTray();
     updateComboUI();
     updateMoaMood();
@@ -467,9 +548,7 @@
   function renderBoard() {
     for (let r = 0; r < GRID_SIZE; r++) {
       for (let c = 0; c < GRID_SIZE; c++) {
-        const el = cells[r][c];
-        const color = state.grid[r][c];
-        el.className = color ? `cell filled ${color}` : 'cell';
+        cells[r][c].className = cellClassName(r, c);
       }
     }
   }
@@ -477,7 +556,7 @@
   function renderTray() {
     dom.traySlots.forEach((slotEl, idx) => {
       slotEl.innerHTML = '';
-      slotEl.classList.remove('is-empty', 'is-dragging', 'is-unplaceable');
+      slotEl.classList.remove('is-empty', 'is-dragging', 'is-unplaceable', 'is-clearable');
       const piece = state.tray[idx];
       if (!piece) {
         slotEl.classList.add('is-empty');
@@ -504,7 +583,7 @@
         for (let c = 0; c < cols; c++) {
           const cell = document.createElement('div');
           cell.className = piece.shape[r][c]
-            ? `mini-cell filled ${piece.color}`
+            ? `mini-cell filled ${piece.color}${isGemCell(piece, r, c) ? ' cell-gem' : ''}`
             : 'mini-cell empty';
           mini.appendChild(cell);
         }
@@ -512,8 +591,13 @@
 
       slotEl.appendChild(mini);
 
-      if (findValidPlacements(piece).length === 0) {
+      const placements = findValidPlacements(piece);
+      if (placements.length === 0) {
         slotEl.classList.add('is-unplaceable');
+      } else if (placements.some(({ r, c }) => simulateClearCount(piece, r, c) > 0)) {
+        // 지금 놓으면 줄이 지워지는 조각에 표시를 남겨 콤보 흐름을 잇게 한다.
+        slotEl.classList.add('is-clearable');
+        slotEl.setAttribute('aria-label', `${piece.label ? `${piece.label} 모양 블록` : `블록 ${idx + 1}`} · 지금 놓으면 줄이 지워져요`);
       }
     });
   }
@@ -630,21 +714,38 @@
     return completedRounds;
   }
 
+  // 콤보가 길어질수록 배율 가산폭이 커진다(3콤보부터 +1, 5콤보 +2, 8콤보 +3).
+  function comboMultiplier(combo) {
+    const level = Math.floor(Number(combo) || 0);
+    if (level <= 0) return 1;
+    let bonus = 0;
+    for (let i = 0; i < COMBO_ACCEL_STEPS.length; i++) {
+      if (level >= COMBO_ACCEL_STEPS[i].from) bonus = COMBO_ACCEL_STEPS[i].bonus;
+    }
+    return level + bonus;
+  }
+
   function updateComboUI() {
-    const multiplier = Math.max(1, state.combo);
     const active = state.combo > 0;
+    const multiplier = comboMultiplier(state.combo);
+    // 2콤보부터 색이 붙고, 5·8콤보에서 한 단계씩 더 뜨겁게 만든다.
+    const tier = state.combo >= 8 ? 3 : state.combo >= 5 ? 2 : state.combo >= 2 ? 1 : 0;
     if (dom.comboBadge) {
       dom.comboBadge.dataset.active = active ? 'true' : 'false';
-      dom.comboBadge.setAttribute('aria-label', `현재 콤보 배수 ${multiplier}배`);
+      dom.comboBadge.dataset.tier = String(tier);
+      dom.comboBadge.setAttribute('aria-label', active
+        ? `콤보 ${state.combo}연속 · 점수 ${multiplier}배`
+        : '콤보 없음 · 점수 1배');
+      if (state.combo !== lastComboShown) {
+        lastComboShown = state.combo;
+        if (active) {
+          dom.comboBadge.classList.remove('is-bumped');
+          void dom.comboBadge.offsetWidth;
+          dom.comboBadge.classList.add('is-bumped');
+        }
+      }
     }
     if (dom.comboCount) dom.comboCount.textContent = `×${multiplier}`;
-
-    const remaining = 3 - state.trayPlacedCount;
-    const pct = active
-      ? (state.trayClearedLine ? 100 : Math.max(0, (remaining / 3) * 100))
-      : 0;
-    if (dom.comboGaugeBar) dom.comboGaugeBar.style.width = `${pct}%`;
-    if (dom.comboLeft) dom.comboLeft.textContent = `${remaining}/3`;
   }
 
   function updateMoaMood() {
@@ -676,13 +777,9 @@
     for (let r = 0; r < GRID_SIZE; r++) {
       for (let c = 0; c < GRID_SIZE; c++) {
         const el = cells[r][c];
-        if (el.classList.contains('ghost')) {
-          el.classList.remove('ghost', ...COLORS);
-          if (state.grid[r][c]) {
-            el.classList.add('filled', state.grid[r][c]);
-          }
+        if (el.classList.contains('ghost') || el.classList.contains('line-preview')) {
+          el.className = cellClassName(r, c);
         }
-        el.classList.remove('line-preview');
       }
     }
   }
@@ -742,6 +839,8 @@
       for (let c = 0; c < piece.shape[0].length; c++) {
         if (piece.shape[r][c]) {
           cells[row + r][col + c].classList.add('ghost', piece.color);
+          // 보석이 박힌 칸은 고스트 프리뷰에서도 반짝이게 보여 준다.
+          if (isGemCell(piece, r, c)) cells[row + r][col + c].classList.add('ghost-gem');
         }
       }
     }
@@ -790,7 +889,7 @@
       for (let c = 0; c < cols; c++) {
         const cell = document.createElement('div');
         if (piece.shape[r][c]) {
-          cell.className = `drag-cell ${piece.color}`;
+          cell.className = `drag-cell ${piece.color}${isGemCell(piece, r, c) ? ' cell-gem' : ''}`;
         } else {
           cell.style.visibility = 'hidden';
         }
@@ -935,9 +1034,11 @@
     for (let r = 0; r < piece.shape.length; r++) {
       for (let c = 0; c < piece.shape[0].length; c++) {
         if (piece.shape[r][c]) {
+          const gem = isGemCell(piece, r, c);
           state.grid[row + r][col + c] = piece.color;
+          if (gem) state.gems[row + r][col + c] = true;
           const cellEl = cells[row + r][col + c];
-          cellEl.className = `cell filled ${piece.color} just-placed`;
+          cellEl.className = `cell filled ${piece.color} just-placed${gem ? ' cell-gem' : ''}`;
         }
       }
     }
@@ -947,7 +1048,6 @@
 
     // 트레이에서 제거
     state.tray[slotIndex] = null;
-    state.trayPlacedCount += 1;
     // 소비한 조각은 클리어 연출이 끝날 때까지 기다리지 않고 바로 트레이에 반영한다.
     renderTray();
 
@@ -985,18 +1085,12 @@
     state.isAnimating = true;
     if (dom.boardWrap) dom.boardWrap.classList.remove('is-danger');
     const totalLines = fullRows.length + fullCols.length;
-    state.trayClearedLine = true;
     state.combo += 1;
     state.linesThisGame += totalLines;
     const completedRounds = advanceRounds(totalLines);
     if (state.combo > state.maxComboThisGame) state.maxComboThisGame = state.combo;
     if (state.combo > state.bestCombo) state.bestCombo = state.combo;
     if (state.linesThisGame > state.bestLines) state.bestLines = state.linesThisGame;
-
-    // 줄 클리어 점수: 100 * 줄수² * 콤보배수
-    const comboMult = Math.max(1, state.combo);
-    const lineScore = 100 * totalLines * totalLines * comboMult;
-    addScore(lineScore, comboMult);
 
     // 삭제할 셀 수집
     const toClear = new Map();
@@ -1012,8 +1106,35 @@
     });
 
     const clearList = Array.from(toClear.values());
+    const gemCells = clearList.filter(({ r, c }) => state.gems[r][c]);
+    const gemCount = gemCells.length;
+    // 보석 1개 = 그 턴 점수 2배(+1,000), 2개 = 3배, 3개 이상 = 4배까지.
+    const gemMultiplier = gemCount > 0 ? Math.min(GEM_MAX_MULTIPLIER, 1 + gemCount) : 1;
+    const comboMilestone = COMBO_MILESTONE_BONUS[state.combo] ? state.combo : 0;
+
+    // 줄 클리어 점수: 100 * 줄수² * 콤보배수 (보석을 캤다면 그 턴 점수를 배로)
+    const comboMult = comboMultiplier(state.combo);
+    const lineScore = 100 * totalLines * totalLines * comboMult * gemMultiplier;
+    if (gemCount > 0) {
+      addScore(lineScore, gemMultiplier, 'gem');
+      addScore(GEM_TURN_BONUS * gemCount, 1, 'gem-bonus');
+      state.gemsClearedThisGame += gemCount;
+    } else {
+      addScore(lineScore, comboMult, comboMult > 1 ? 'combo' : '');
+    }
+    if (comboMilestone) {
+      addScore(COMBO_MILESTONE_BONUS[comboMilestone], 1, 'combo-bonus');
+    }
+
     audioCall('playClear', totalLines, state.combo);
+    if (gemCount > 0) {
+      audioCall('playRoundClear', state.combo + gemCount);
+    } else if (comboMilestone) {
+      audioCall('playRoundClear', state.combo);
+    }
     haptic(totalLines > 1 ? [20, 20, 35] : [18, 12, 22]);
+    if (gemCount > 0) haptic([26, 18, 62]);
+    else if (comboMilestone) haptic([32, 24, 48]);
 
     let announcementsFinished = 0;
     let boardClearReady = false;
@@ -1050,7 +1171,9 @@
       setTimeout(() => {
         const el = cells[item.r][item.c];
         el.classList.add('clearing');
+        if (state.gems[item.r][item.c]) el.classList.add('clearing-gem');
         spawnCellParticles(item.r, item.c, item.color);
+        if (state.gems[item.r][item.c]) spawnGemBurst(item.r, item.c);
       }, delay);
     });
 
@@ -1059,7 +1182,15 @@
       triggerBoardShake();
     }
     if (completedRounds.length === 0) {
-      if (totalLines >= 4 || state.combo >= 5) {
+      if (gemCount > 0) {
+        showBanner(
+          gemCount === 1 ? '💎 보석 2배!' : `💎 보석 ${gemCount}개 ×${gemMultiplier}!`,
+          false,
+          'gem-burst'
+        );
+      } else if (comboMilestone) {
+        showBanner(`${COMBO_MILESTONE_MESSAGES[comboMilestone]} ×${comboMult}`, false, 'combo-milestone');
+      } else if (totalLines >= 4 || comboMult >= 5) {
         showBanner('UNBELIEVABLE!');
       } else if (totalLines === 3 || state.combo >= 3) {
         showBanner('AMAZING!');
@@ -1075,6 +1206,7 @@
     setTimeout(() => {
       clearList.forEach(({ r, c }) => {
         state.grid[r][c] = null;
+        state.gems[r][c] = false;
         cells[r][c].className = 'cell';
       });
 
@@ -1106,25 +1238,33 @@
     saveStore();
   }
 
-  function addScore(points, multiplier = 1) {
+  function addScore(points, multiplier = 1, kind = '') {
     state.score += points;
     if (state.score > state.bestScore) {
       state.bestScore = state.score;
     }
     updateScoreUI();
-    showScorePopup(points, multiplier);
+    showScorePopup(points, multiplier, kind);
   }
 
-  function showScorePopup(points, multiplier = 1) {
+  function showScorePopup(points, multiplier = 1, kind = '') {
     const numericPoints = Number(points) || 0;
     if (numericPoints <= 0 || !dom.bannerLayer) return;
     const now = Date.now();
     scorePopupStack = now - scorePopupTimestamp < 260 ? (scorePopupStack + 1) % 3 : 0;
     scorePopupTimestamp = now;
     const el = document.createElement('div');
-    el.className = `score-pop score-pop-stack-${scorePopupStack}${multiplier > 1 ? ' has-multiplier' : ''}`;
+    const classes = ['score-pop', `score-pop-stack-${scorePopupStack}`];
+    if (multiplier > 1) classes.push('has-multiplier');
+    if (kind) classes.push(`is-${kind}`);
+    el.className = classes.join(' ');
     el.setAttribute('aria-hidden', 'true');
-    el.textContent = `+${numericPoints.toLocaleString()}${multiplier > 1 ? `  ×${multiplier} 배수` : ''}`;
+    let suffix = '';
+    if (kind === 'gem') suffix = `  💎 ${multiplier}배!`;
+    else if (kind === 'gem-bonus') suffix = '  💎 보석 보너스';
+    else if (kind === 'combo-bonus') suffix = '  🔥 콤보 보너스';
+    else if (multiplier > 1) suffix = `  ×${multiplier} 배수`;
+    el.textContent = `+${numericPoints.toLocaleString()}${suffix}`;
     dom.bannerLayer.appendChild(el);
     setTimeout(() => el.remove(), 1050);
   }
@@ -1228,6 +1368,31 @@
         spin: (Math.random() - 0.5) * 0.22,
         life: 1,
         decay: 0.017 + Math.random() * 0.012,
+      });
+    }
+    startFxLoop();
+  }
+
+  // 보석을 캔 칸에서 금빛 파티클이 크게 터진다.
+  function spawnGemBurst(r, c) {
+    const cx = metrics.boardOffsetX + c * metrics.step + metrics.cellSize / 2;
+    const cy = metrics.boardOffsetY + r * metrics.step + metrics.cellSize / 2;
+    const palette = ['#fffbe0', '#ffe066', '#ffd166', '#ffffff'];
+    for (let i = 0; i < 26; i++) {
+      const angle = (Math.PI * 2 * i) / 26 + Math.random() * 0.3;
+      const speed = 3 + Math.random() * 6.5;
+      fx.particles.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 1.4,
+        size: 3 + Math.random() * 4.6,
+        color: palette[i % palette.length],
+        type: i % 3 === 0 ? 'spark' : 'pollen',
+        rotation: angle,
+        spin: (Math.random() - 0.5) * 0.3,
+        life: 1,
+        decay: 0.016 + Math.random() * 0.012,
       });
     }
     startFxLoop();
@@ -1491,14 +1656,16 @@
     state.combo = 0;
     state.maxComboThisGame = 0;
     state.linesThisGame = 0;
+    state.gems = createGemGrid();
+    state.gemsClearedThisGame = 0;
+    state.wavesSinceGem = 0;
     state.round = 1;
     state.roundLines = 0;
     state.moaFragments = 0;
     state.isWin = false;
-    state.trayClearedLine = false;
-    state.trayPlacedCount = 0;
     state.isGameOver = false;
     state.isAnimating = false;
+    lastComboShown = -1;
 
     closeAllModals();
     renderBoard();
@@ -1744,8 +1911,10 @@
         bestScore: state.bestScore,
         bestAtStart: state.bestAtStart,
         combo: state.combo,
+        comboMultiplier: comboMultiplier(state.combo),
         maxCombo: state.maxComboThisGame,
         lines: state.linesThisGame,
+        gems: state.gemsClearedThisGame,
         round: state.round,
         roundLines: state.roundLines,
         isWin: state.isWin,
