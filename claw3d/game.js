@@ -185,6 +185,7 @@
   } catch (e) { collection = {}; }
 
   let soundOn = readStore(CFG.store.sound, 'on') !== 'off';
+  const ENCYCLOPEDIA_FANFARE_KEY = 'sgclaw3d.v1.encyclopediaFanfare';
 
   /* ════════════════════════════════════════════
      4. 사운드 — Web Audio 합성
@@ -322,6 +323,17 @@
     success() {
       [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 0.3, { type: 'triangle', gain: 0.11, delay: i * 0.085 }));
       this.noise(0.3, { gain: 0.03, freq: 2600, delay: 0.05 });
+    },
+    // 게임 종료 카운트다운 — 기존 880Hz tick과 겹치지 않는 하행 음정
+    countdown(seconds) {
+      const freqs = { 5: 740, 3: 622.25, 1: 493.88 };
+      const freq = freqs[seconds];
+      if (freq) this.tone(freq, 0.12, { type: 'sine', gain: 0.055, slide: freq * 0.96 });
+    },
+    // 성공 화음 위에 얹는 0.4초 이하의 짧은 보너스 레이어
+    fanfare(kind) {
+      const notes = kind === 'golden' ? [1046.5, 1318.5] : [392, 523.25, 659.25];
+      notes.forEach((f, i) => this.tone(f, 0.30, { type: 'triangle', gain: 0.055, delay: i * 0.045 }));
     },
     click() { this.tone(660, 0.05, { type: 'square', gain: 0.045 }); },
     tick() { this.tone(880, 0.05, { type: 'sine', gain: 0.04 }); },
@@ -1792,6 +1804,7 @@
     setTimeout(() => dom.dropBtn.classList.remove('pressed'), 130);
 
     if (auto) toast('시간 종료! 집게가 그 자리에서 내려갑니다');
+    doubleCatchFanfarePlayed = false;
     phys.beginAttempt();
     phys.setClawPower(1);
     phys.setClawTarget(CFG.physics.openAngle);
@@ -2006,6 +2019,7 @@
   }
 
   let lastSlipToast = 0;
+  let doubleCatchFanfarePlayed = false;
   function pollEvents(st) {
     if (!st || !st.events) return;
     st.events.caught.forEach((id) => {
@@ -2016,11 +2030,16 @@
       if (d.shadow) d.shadow.visible = false;
       registerCatch(d);
       Sound.success();
+      if (d.def.id === 'golden') Sound.fanfare('golden');
       // 잡았다고 해서 시도를 끊지 않는다 — 집게는 늘 사출구로 가서 벌린 뒤에
       // 축하 화면을 띄운다 (사출구 복귀·집게 벌리기 루틴이 예외 없이 실행되도록)
       state.pendingWins.push({ doll: d, isNew: !!(state.lastResult && state.lastResult.id === d.def.id && state.lastResult.isNew) });
       if (state.phase === 'release' || state.phase === 'home') toast(d.def.name + ' 인형을 뽑았어요!', 1500);
     });
+    if (st.events.caught.length >= 2 && !doubleCatchFanfarePlayed) {
+      doubleCatchFanfarePlayed = true;
+      Sound.fanfare('double');
+    }
     const now = performance.now();
     st.events.slipped.forEach((id) => {
       // 배출구로 들어간 인형과, 배출구 위에서 일부러 놓는 순간의 낙하는 '놓침'이 아니다
@@ -2251,6 +2270,10 @@
     const isNew = isNewArg != null ? isNewArg : (state.lastResult && state.lastResult.isNew);
     const kindsNow = DOLLS.filter((x) => collection[x.id]).length;
     const isGolden = d.def.id === 'golden';
+    if (isNew && kindsNow >= DOLLS.length && readStore(ENCYCLOPEDIA_FANFARE_KEY, 'off') !== 'on') {
+      writeStore(ENCYCLOPEDIA_FANFARE_KEY, 'on');
+      Sound.fanfare('encyclopedia');
+    }
     dom.winEyebrow.textContent = (isNew && kindsNow >= DOLLS.length)
       ? '도감 ' + DOLLS.length + '/' + DOLLS.length + ' 완성! 전종 수집 성공'
       : isGolden
@@ -2326,6 +2349,7 @@
     state.slipped = false;
     state.pendingWins.length = 0;
     state.lastResult = null;
+    doubleCatchFanfarePlayed = false;
     state.holdT = 0;
     state.stallT = 0;
     dolls.forEach((d) => { d.missed = false; });
@@ -2720,7 +2744,10 @@
       state.timeLeft -= dt;
       const after = Math.ceil(state.timeLeft);
       // 8초 이하로 남으면 매 초 째깍 소리로 알린다
-      if (after < before && after > 0 && after <= 8) Sound.tick();
+      if (after < before && after > 0 && after <= 8) {
+        if (after === 5 || after === 3 || after === 1) Sound.countdown(after);
+        else Sound.tick();
+      }
       if (state.timeLeft <= 0) {
         state.timeLeft = 0;
         state.timerOn = false;

@@ -6,7 +6,7 @@ export function makeShopAudio(button){
  let enabled=true;
  try{enabled=localStorage.getItem(preference)!=='0';}catch{}
  let ctx,master,musicBus,fxBus,voiceBus,music,voice,pump,musicLoad,voiceLoad,noise,revision=0;
- let wantedPour=false,visible=!document.hidden;
+ let wantedPour=false,visible=!document.hidden,lastSpill=-Infinity,cues=new Set();
  const allowed=()=>enabled&&visible&&ctx?.state==='running';
  const reflect=()=>{
   button.textContent=enabled?'🔊 소리 켬':'🔇 소리 끔';
@@ -43,6 +43,7 @@ export function makeShopAudio(button){
   const old=music;music=null;
   try{old.stop();}catch{}
  }
+ function stopCues(){for(const cue of cues){try{cue.stop();}catch{}}cues.clear();}
  function playMusic(){
   if(!allowed()||music)return;
   void getMusic().then(data=>{
@@ -91,16 +92,34 @@ export function makeShopAudio(button){
   // This runs from a tap/keypress so mobile browsers can authorize Web Audio.
   void ctx.resume().then(()=>{playMusic();syncPour();}).catch(()=>{});
  }
- function tone(kind){
+ function cue(kind){
   if(!allowed())return;
   const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();
-  const low=kind==='fall',finish=kind==='done';
-  o.type=low?'triangle':'sine';
-  o.frequency.setValueAtTime(finish?660:low?170:500,t);
-  o.frequency.exponentialRampToValueAtTime(finish?920:low?80:450,t+.13);
-  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.058,t+.012);
-  g.gain.exponentialRampToValueAtTime(.0001,t+.22);
-  o.connect(g).connect(fxBus);o.onended=()=>{o.disconnect();g.disconnect();};o.start(t);o.stop(t+.23);
+  let duration=.23,peak=.058,from=500,to=450,type='sine';
+  if(kind==='fall'){type='triangle';from=170;to=80;}
+  else if(kind==='done'){from=660;to=920;}
+  else if(kind==='spill'){type='triangle';from=115;to=68;duration=.18;peak=.045;}
+  else if(kind==='settle'){from=620;to=760;duration=.14;peak=.042;}
+  else if(kind==='stack'){type='triangle';from=390;to=610;duration=.18;peak=.052;}
+  else if(kind==='warning'){type='square';from=180;to=145;duration=.12;peak=.035;}
+  else if(kind==='success'){from=740;to=1180;duration=.32;peak=.07;}
+  o.type=type;o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+duration*.72);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+duration);
+  o.connect(g).connect(fxBus);o.onended=()=>{o.disconnect();g.disconnect();cues.delete(o);};cues.add(o);o.start(t);o.stop(t+duration+.01);
+ }
+ function tone(kind){
+  if(kind==='spill'){const now=performance.now();if(now-lastSpill<150)return;lastSpill=now;}
+  cue(kind);
+ }
+ function fanfare(){
+  if(!allowed())return;
+  const t=ctx.currentTime;
+  [[523.25,0,.18],[659.25,.16,.18],[783.99,.32,.28],[1046.5,.54,.52]].forEach(([frequency,offset,length])=>{
+   const o=ctx.createOscillator(),g=ctx.createGain(),start=t+offset;
+   o.type='sine';o.frequency.setValueAtTime(frequency,start);
+   g.gain.setValueAtTime(.0001,start);g.gain.exponentialRampToValueAtTime(.075,start+.018);g.gain.exponentialRampToValueAtTime(.0001,start+length);
+   o.connect(g).connect(fxBus);o.onended=()=>{o.disconnect();g.disconnect();cues.delete(o);};cues.add(o);o.start(start);o.stop(start+length+.01);
+  });
  }
  function complete(){
   if(!allowed())return;
@@ -114,7 +133,7 @@ export function makeShopAudio(button){
   }).catch(()=>{if(allowed()&&token===revision)tone('done');});
  }
  function setPour(flag){if(flag===wantedPour)return;wantedPour=flag;syncPour();}
- function clearRound(){setPour(false);stopVoice();}
+ function clearRound(){setPour(false);stopVoice();stopCues();lastSpill=-Infinity;}
  function setVisible(flag){
   visible=flag;
   if(!visible){clearRound();stopMusic();if(ctx&&master)ramp(master,0,.026);}
@@ -124,8 +143,8 @@ export function makeShopAudio(button){
   enabled=!enabled;reflect();
   try{localStorage.setItem(preference,enabled?'1':'0');}catch{}
   if(enabled){if(ctx&&master)ramp(master,.86,.05);unlock();}
-  else{if(ctx&&master)ramp(master,0,.027);syncPour();stopVoice();stopMusic();}
+  else{if(ctx&&master)ramp(master,0,.027);syncPour();stopVoice();stopCues();stopMusic();}
  });
  reflect();
- return {unlock,setPour,clearRound,setVisible,tone,complete};
+ return {unlock,setPour,clearRound,setVisible,tone,complete,fanfare};
 }

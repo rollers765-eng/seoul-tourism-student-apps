@@ -55,6 +55,9 @@
  paintField();
  let sound=true,audio=null,noise=null,lastStep=-1,lastChalk=-1,bgm=null,greeting=null,rainAmbience=null,bgmKey='',activeWeather='clear';
  const soundCounts={steps:0,chalk:0,claimVoices:0};
+ const activeFieldSounds=new Set();
+ const trackFieldSound=source=>{activeFieldSounds.add(source);source.onended=()=>activeFieldSounds.delete(source);};
+ const stopFieldSounds=()=>{for(const source of activeFieldSounds){try{source.stop();}catch{}}activeFieldSounds.clear();};
  const claimFiles=['claim-student-m.mp3','claim-student-f.mp3'],claimDecoded=[];
  let claimWarm=false,claimVoice=null,claimNext=0,claimFallback=null;
  function prepareClaimVoices(){
@@ -88,6 +91,7 @@
   src.buffer=noise;f.type=shape;f.frequency.value=hz;f.Q.value=q;
   gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(amp,t+.009);
   gain.gain.exponentialRampToValueAtTime(.0001,t+long);
+  trackFieldSound(src);
   src.connect(f);f.connect(gain);gain.connect(audio.destination);src.start(t,((soundCounts.steps+soundCounts.chalk)%5)*.012);src.stop(t+long+.009);
  }
  function footstep(team){
@@ -122,9 +126,27 @@
   notes.forEach(([hz,amp,delay,length])=>{
    const o=audio.createOscillator(),g=audio.createGain(),at=audio.currentTime+delay;
    o.type=shape;o.frequency.value=hz;g.gain.setValueAtTime(amp,at);g.gain.exponentialRampToValueAtTime(.001,at+length);
+   trackFieldSound(o);
    o.connect(g);g.connect(audio.destination);o.start(at);o.stop(at+length+.02);
   });
  };
+ const beepAfter=(notes,offset,shape='sine')=>beep(notes.map(([hz,amp,delay,length])=>[hz,amp,delay+offset,length]),shape);
+ const countdownCue=(t)=>{
+  if(t===10)beep([[660,.045,0,.16],[880,.035,.12,.20]],'sine');
+  else if(t===5)beepAfter([[740,.050,0,.14],[988,.040,.11,.18]],.16,'triangle');
+  else if(t===3)beepAfter([[784,.052,0,.12],[1047,.045,.10,.16]],.16,'triangle');
+  else if(t===1)beepAfter([[988,.060,0,.10],[1319,.050,.09,.18]],.16,'square');
+ };
+ const heartbeatCue=t=>beepAfter([[92,.045,0,.075],[92,.035,.125,.075]],t===2?.18:.53,'sine');
+ const comboCue=(combo,stolen)=>{
+  if(combo!==2&&combo!==3)return;
+  const root=stolen?360:440,shape=stolen?'sawtooth':'triangle';
+  beepAfter(combo===2?[[root,.045,0,.13],[root*1.25,.050,.11,.15]]:[[root,.045,0,.12],[root*1.25,.050,.10,.13],[root*1.5,.060,.21,.19]],stolen?.72:.41,shape);
+ };
+ const stolenCue=()=>beepAfter([[260,.035,0,.12],[195,.030,.10,.16]],.41,'sawtooth');
+ const blockCue=()=>beepAfter([[570,.045,0,.11],[760,.038,.09,.15]],.30,'square');
+ const blockedCue=()=>beepAfter([[250,.060,0,.12],[180,.048,.10,.19]],.34,'sawtooth');
+ const lifeCue=lives=>beepAfter([[330+lives*35,.052,0,.11],[250+lives*25,.045,.10,.12],[170+lives*15,.038,.21,.19]],.68,'triangle');
  const unlock=()=>{if(!sound)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{});prepareClaimVoices();}catch(_){}};
  const get=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f;}catch(_){return f;}};
  const put=(k,value)=>{try{localStorage.setItem(k,JSON.stringify(value));return true;}catch(_){return false;}};
@@ -347,7 +369,8 @@
   if(urgent&&t!==lastSecond){
    $('countdown').textContent=String(t);
    if(t===15)beep([[740,.095,0,.77],[1110,.06,.11,.71],[1480,.031,.21,.63]],'triangle');
-   else if(t<=5)beep([[560,.06,0,.13]]);
+   else if(t<=5){beep([[560,.06,0,.13]]);countdownCue(t);if(t<=3)heartbeatCue(t);}
+   else countdownCue(t);
   }
   lastSecond=t;
  }
@@ -492,7 +515,9 @@
     if(e.id===0){
      pointGuide=false;
      message('점령 +'+e.cells.length+'칸 · ×'+e.combo+(e.risk?' · 배짱 '+e.risk+'%':'')+' · '+(e.risk>=60?'크게 질렀는데 성공했어요!':e.risk>=30?'배짱 있게 넓혔어요':'작게 단단히 챙겼어요'));
+     if(e.stolen>0)stolenCue();
      beep([[525,.08,0,.19],[660,.077,.076,.20],[e.combo===3?960:784,.07,.15,.24]],'triangle');
+     comboCue(e.combo,e.stolen>0);
      if(mode==='practice')$('instruction').textContent='점령 성공! 더 크게 돌아오면 배짱이 더 차요.';
     }
    } else if(e.type==='overtime'){
@@ -501,8 +526,8 @@
     views[e.id]=null;
     if(e.id===0){
      resetMovement();message(!e.lives?'목숨을 다 썼어요 · 남은 경기는 지켜봐요':before[0].own?'내 땅 위에서 꼬리가 끊겼어요 · 내 땅에서 다시 시작해요':'밖에서 꼬리가 끊겼어요 · 작게 돌아와 선을 닫아 봐요',true);
-     beep([[210,.1,0,.18],[142,.07,.085,.24]],'triangle');
-    }else if(g.teams[e.by]?.faction===0){message('상대 꼬리 차단! · 상대 흐름을 끊었어요');beep([[570,.06,0,.21],[740,.055,.1,.18]]);}
+     beep([[210,.1,0,.18],[142,.07,.085,.24]],'triangle');blockedCue();lifeCue(e.lives);
+    }else if(g.teams[e.by]?.faction===0){message('상대 꼬리 차단! · 상대 흐름을 끊었어요');beep([[570,.06,0,.21],[740,.055,.1,.18]]);blockCue();}
    }
   }
   if(changed)paintOwners();
@@ -575,7 +600,7 @@
   if(!(e.target.nodeType===1?e.target:e.target.parentElement)?.closest('input,textarea,select,[contenteditable]')&&e.cancelable)e.preventDefault();
  },true);
  window.addEventListener('blur',resetMovement);window.addEventListener('orientationchange',resetMovement);
- $('sound').addEventListener('click',()=>{sound=!sound;if(!sound)stopClaimVoice();store.sound=sound;put(key,store);fixSound();unlock();ambience(mode==='play'&&!paused);});
+ $('sound').addEventListener('click',()=>{sound=!sound;if(!sound){stopClaimVoice();stopFieldSounds();}store.sound=sound;put(key,store);fixSound();unlock();ambience(mode==='play'&&!paused);});
  $('storyTeam').replaceChildren(...FieldStory.TEAMS.map(t=>new Option(t.label,t.key)));
  for(const button of document.querySelectorAll('.mode-picker [data-kind]'))button.addEventListener('click',()=>selectKind(button.dataset.kind));
  function simulateStory(lineup,match){

@@ -3,6 +3,8 @@
   'use strict';
 
   const MUTE_STORAGE_KEY = 'blast2.audio.muted.v1';
+  const MUSIC_MUTE_STORAGE_KEY = 'blast2.audio.musicMuted.v1';
+  const SFX_MUTE_STORAGE_KEY = 'blast2.audio.sfxMuted.v1';
 
   // 펜타토닉 스케일 기본 주파수 (C5, D5, E5, G5, A5, C6, D6, E6)
   const PENTATONIC_BASE = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
@@ -26,6 +28,9 @@
   let noiseBuffer = null;
 
   let muted = loadMuteState();
+  let musicMuted = loadStoredFlag(MUSIC_MUTE_STORAGE_KEY, muted);
+  let sfxMuted = loadStoredFlag(SFX_MUTE_STORAGE_KEY, muted);
+  muted = musicMuted && sfxMuted;
   let unlocked = false;
   let bgmRunning = false;
   let bgmPausedByVisibility = false;
@@ -39,6 +44,7 @@
   let bgmRequestId = 0;
   let clearSoundCursor = 0;
   let roundVoice = null;
+  const activeSfxSources = new Set();
 
   function loadMuteState() {
     try {
@@ -54,13 +60,50 @@
     } catch (_) {}
   }
 
+  function loadStoredFlag(key, fallback) {
+    try {
+      const value = localStorage.getItem(key);
+      return value === null ? Boolean(fallback) : value === '1';
+    } catch (_) {
+      return Boolean(fallback);
+    }
+  }
+
+  function saveStoredFlag(key, value) {
+    try { localStorage.setItem(key, value ? '1' : '0'); } catch (_) {}
+  }
+
   function syncSoundButtonUI() {
     try {
       const btn = document.getElementById('btn-sound');
       if (!btn) return;
-      btn.textContent = muted ? '🔇' : '🔊';
-      btn.setAttribute('aria-pressed', String(!muted));
+      const musicBtn = document.getElementById('btn-music');
+      btn.textContent = sfxMuted ? '🔇' : '🔊';
+      btn.setAttribute('aria-pressed', String(!sfxMuted));
+      btn.setAttribute('aria-label', musicBtn ? (sfxMuted ? '효과음 켜기' : '효과음 끄기') : (muted ? '소리 켜기' : '소리 끄기'));
+      if (musicBtn) {
+        musicBtn.textContent = musicMuted ? '🎵̸' : '🎵';
+        musicBtn.setAttribute('aria-pressed', String(!musicMuted));
+        musicBtn.setAttribute('aria-label', musicMuted ? '배경음악 켜기' : '배경음악 끄기');
+      }
     } catch (_) {}
+  }
+
+  function syncMasterGain() {
+    try {
+      if (!ctx || !masterGain) return;
+      const now = ctx.currentTime;
+      masterGain.gain.cancelScheduledValues(now);
+      masterGain.gain.setTargetAtTime(muted ? 0 : 0.72, now, 0.015);
+    } catch (_) {}
+  }
+
+  function stopActiveSfx() {
+    activeSfxSources.forEach((source) => {
+      try { source.stop(); } catch (_) {}
+      try { source.disconnect(); } catch (_) {}
+    });
+    activeSfxSources.clear();
   }
 
   function ensureContext() {
@@ -130,7 +173,7 @@
   }) {
     try {
       const c = ensureContext();
-      if (!c || muted) return;
+      if (!c || sfxMuted) return;
       const t0 = startTime !== null ? startTime : c.currentTime;
       const osc = c.createOscillator();
       const gain = c.createGain();
@@ -148,6 +191,11 @@
       osc.connect(gain);
       gain.connect(target || sfxGain);
 
+      activeSfxSources.add(osc);
+      osc.onended = () => {
+        activeSfxSources.delete(osc);
+        try { osc.disconnect(); } catch (_) {}
+      };
       osc.start(t0);
       osc.stop(t0 + duration + 0.02);
     } catch (_) {}
@@ -156,7 +204,7 @@
   function playNoiseHit(startTime, duration, volume, filterFreq, target) {
     try {
       const c = ensureContext();
-      if (!c || muted || !noiseBuffer) return;
+      if (!c || sfxMuted || !noiseBuffer) return;
       const src = c.createBufferSource();
       src.buffer = noiseBuffer;
 
@@ -173,6 +221,11 @@
       filter.connect(gain);
       gain.connect(target || bgmGain);
 
+      activeSfxSources.add(src);
+      src.onended = () => {
+        activeSfxSources.delete(src);
+        try { src.disconnect(); } catch (_) {}
+      };
       src.start(startTime);
       src.stop(startTime + duration + 0.01);
     } catch (_) {}
@@ -202,7 +255,7 @@
   }
 
   function startBgmTrack(context, buffers, requestId, offset = 0) {
-    if (requestId !== bgmRequestId || !bgmRunning || muted || document.hidden) return;
+    if (requestId !== bgmRequestId || !bgmRunning || musicMuted || document.hidden) return;
     const buffer = buffers[bgmTrackIndex];
     if (!buffer || !buffer.duration) {
       bgmRunning = false;
@@ -238,7 +291,7 @@
       } catch (_) {}
       bgmSource = null;
       bgmSourceGain = null;
-      if (bgmRunning && requestId === bgmRequestId && !muted && !document.hidden) {
+      if (bgmRunning && requestId === bgmRequestId && !musicMuted && !document.hidden) {
         bgmTrackIndex = (bgmTrackIndex + 1) % buffers.length;
         bgmStartOffset = 0;
         startBgmTrack(context, buffers, requestId, 0);
@@ -250,11 +303,11 @@
   function startBgm() {
     try {
       const c = ensureContext();
-      if (!c || bgmRunning || muted || document.hidden) return;
+      if (!c || bgmRunning || musicMuted || document.hidden) return;
       bgmRunning = true;
       const requestId = ++bgmRequestId;
       loadBgmBuffers(c).then((buffers) => {
-        if (requestId !== bgmRequestId || !bgmRunning || muted || document.hidden) return;
+        if (requestId !== bgmRequestId || !bgmRunning || musicMuted || document.hidden) return;
         if (!buffers || !buffers.length) {
           bgmRunning = false;
           return;
@@ -300,7 +353,7 @@
   }
 
   function playRoundVoice() {
-    if (muted) return false;
+    if (sfxMuted) return false;
     const voice = prepareRoundVoice();
     if (!voice) return false;
     try {
@@ -321,7 +374,7 @@
         unlocked = true;
         playSilentUnlockBuffer();
       }
-      if (!muted && !bgmRunning && !document.hidden) {
+      if (!musicMuted && !bgmRunning && !document.hidden) {
         startBgm();
       }
     } catch (_) {}
@@ -331,34 +384,61 @@
     return muted;
   }
 
+  function setMusicMuted(value) {
+    musicMuted = Boolean(value);
+    muted = musicMuted && sfxMuted;
+    saveMuteState(muted);
+    saveStoredFlag(MUSIC_MUTE_STORAGE_KEY, musicMuted);
+    syncMasterGain();
+    if (musicMuted) stopBgm();
+    else { unlock(); startBgm(); }
+    syncSoundButtonUI();
+    return musicMuted;
+  }
+
+  function setSfxMuted(value) {
+    sfxMuted = Boolean(value);
+    muted = musicMuted && sfxMuted;
+    saveMuteState(muted);
+    saveStoredFlag(SFX_MUTE_STORAGE_KEY, sfxMuted);
+    syncMasterGain();
+    if (sfxMuted) {
+      stopActiveSfx();
+      if (roundVoice) { roundVoice.pause(); roundVoice.currentTime = 0; }
+    } else unlock();
+    syncSoundButtonUI();
+    return sfxMuted;
+  }
+
+  function toggleMusic() { return setMusicMuted(!musicMuted); }
+  function toggleSfx() { return setSfxMuted(!sfxMuted); }
+
+  // Legacy public method: preserve the old all-audio toggle contract.
   function toggleMute() {
-    try {
-      muted = !muted;
-      saveMuteState(muted);
-      syncSoundButtonUI();
-
-      const c = ensureContext();
-      if (c && masterGain) {
-        const now = c.currentTime;
-        masterGain.gain.cancelScheduledValues(now);
-        masterGain.gain.setTargetAtTime(muted ? 0 : 0.72, now, 0.015);
-      }
-
-      if (muted) {
-        if (roundVoice) { roundVoice.pause(); roundVoice.currentTime = 0; }
-        stopBgm();
-      } else {
-        unlock();
-        startBgm();
-      }
-    } catch (_) {}
-    return muted;
+    const next = !(musicMuted || sfxMuted);
+    musicMuted = next;
+    sfxMuted = next;
+    muted = next;
+    saveMuteState(next);
+    saveStoredFlag(MUSIC_MUTE_STORAGE_KEY, next);
+    saveStoredFlag(SFX_MUTE_STORAGE_KEY, next);
+    syncMasterGain();
+    if (next) {
+      stopActiveSfx();
+      if (roundVoice) { roundVoice.pause(); roundVoice.currentTime = 0; }
+      stopBgm();
+    } else {
+      unlock();
+      startBgm();
+    }
+    syncSoundButtonUI();
+    return next;
   }
 
   function playPick() {
     try {
       const c = ensureContext();
-      if (!c || muted) return;
+      if (!c || sfxMuted) return;
       const now = c.currentTime;
       playTone({
         freq: 380,
@@ -374,7 +454,7 @@
   function playPlace() {
     try {
       const c = ensureContext();
-      if (!c || muted) return;
+      if (!c || sfxMuted) return;
       const now = c.currentTime;
       // 묵직한 thud + 짧은 클릭감
       playTone({
@@ -401,7 +481,7 @@
   function playClear(lineCount = 1, combo = 1) {
     try {
       const c = ensureContext();
-      if (!c || muted) return;
+      if (!c || sfxMuted) return;
       const now = c.currentTime;
       const lines = Math.max(1, Number(lineCount) || 1);
       const comboStep = Math.max(0, (Number(combo) || 1) - 1);
@@ -433,6 +513,8 @@
       }
       playNoiseHit(now + 0.012, 0.03, motif.noise, motif.filter, sfxGain);
 
+      playComboRise(combo);
+
       // 2줄 이상 동시 클리어 시 반짝이는 화음 추가
       if (lines >= 2) {
         const root = PENTATONIC_BASE[0] * pitchShift;
@@ -452,10 +534,88 @@
     } catch (_) {}
   }
 
+  function playComboRise(combo) {
+    if (![2, 3, 5].includes(Number(combo))) return;
+    try {
+      const c = ensureContext();
+      if (!c || sfxMuted) return;
+      const now = c.currentTime;
+      const base = PENTATONIC_BASE[Math.min(Number(combo) - 1, PENTATONIC_BASE.length - 1)];
+      playTone({ freq: base, endFreq: base * Math.pow(2, 1 / 12), type: 'sine', startTime: now + 0.015, duration: 0.2, volume: 0.095, attack: 0.008 });
+    } catch (_) {}
+  }
+
+  function playPlaceFailure() {
+    try {
+      const c = ensureContext();
+      if (!c || sfxMuted) return;
+      const now = c.currentTime;
+      playTone({ freq: 240, endFreq: 105, type: 'triangle', startTime: now, duration: 0.12, volume: 0.2, attack: 0.003 });
+      playNoiseHit(now + 0.018, 0.045, 0.08, 1800, sfxGain);
+    } catch (_) {}
+  }
+
+  function playDangerWarning() {
+    try {
+      const c = ensureContext();
+      if (!c || sfxMuted) return;
+      const now = c.currentTime;
+      playTone({ freq: 392, endFreq: 330, type: 'sine', startTime: now, duration: 0.18, volume: 0.12, attack: 0.005 });
+      playTone({ freq: 523.25, endFreq: 440, type: 'sine', startTime: now + 0.055, duration: 0.18, volume: 0.1, attack: 0.005 });
+    } catch (_) {}
+  }
+
+  function playMoaMilestone() {
+    try {
+      const c = ensureContext();
+      if (!c || sfxMuted) return;
+      const now = c.currentTime;
+      [523.25, 659.25, 783.99].forEach((freq) => playTone({ freq, type: 'sine', startTime: now, duration: 0.5, volume: 0.1, attack: 0.01 }));
+    } catch (_) {}
+  }
+
+  function playGem(count = 1) {
+    try {
+      const c = ensureContext();
+      if (!c || sfxMuted) return;
+      const now = c.currentTime;
+      const notes = Number(count) >= 2 ? [1046.5, 1318.51, 1567.98] : [1046.5, 1318.51];
+      notes.forEach((freq, idx) => playTone({ freq, type: 'sine', startTime: now + idx * 0.075, duration: 0.28, volume: 0.085, attack: 0.006 }));
+    } catch (_) {}
+  }
+
+  function playComboMilestone(combo) {
+    try {
+      const c = ensureContext();
+      if (!c || sfxMuted) return;
+      const now = c.currentTime;
+      const notes = Number(combo) >= 8 ? [659.25, 783.99, 1046.5, 1318.51] : [523.25, 659.25, 783.99];
+      notes.forEach((freq, idx) => playTone({ freq, type: 'triangle', startTime: now + idx * 0.085, duration: 0.31, volume: 0.075, attack: 0.008 }));
+    } catch (_) {}
+  }
+
+  function playNewBest() {
+    try {
+      const c = ensureContext();
+      if (!c || sfxMuted) return;
+      const now = c.currentTime;
+      [659.25, 783.99, 1046.5].forEach((freq, idx) => playTone({ freq, type: 'triangle', startTime: now + idx * 0.09, duration: 0.45, volume: 0.13, attack: 0.008 }));
+    } catch (_) {}
+  }
+
+  function playSubmitSuccess() {
+    try {
+      const c = ensureContext();
+      if (!c || sfxMuted) return;
+      const now = c.currentTime;
+      [783.99, 987.77, 1174.66].forEach((freq, idx) => playTone({ freq, type: 'sine', startTime: now + idx * 0.07, duration: 0.42, volume: 0.105, attack: 0.008 }));
+    } catch (_) {}
+  }
+
   function playRoundClear(roundNumber = 1) {
     try {
       const c = ensureContext();
-      if (!c || muted) return;
+      if (!c || sfxMuted) return;
       const now = c.currentTime;
       const start = Math.max(0, Number(roundNumber) || 1) % PENTATONIC_BASE.length;
       const notes = [0, 1, 3, 5].map((step) => PENTATONIC_BASE[(start + step) % PENTATONIC_BASE.length]);
@@ -476,7 +636,7 @@
   function playAllClear() {
     try {
       const c = ensureContext();
-      if (!c || muted) return;
+      if (!c || sfxMuted) return;
       const now = c.currentTime;
       const fanfare = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
       fanfare.forEach((freq, idx) => {
@@ -495,7 +655,7 @@
   function playGameOver() {
     try {
       const c = ensureContext();
-      if (!c || muted) return;
+      if (!c || sfxMuted) return;
       const now = c.currentTime;
       const notes = [440, 392, 349.23, 293.66, 220];
       notes.forEach((freq, idx) => {
@@ -530,7 +690,7 @@
       if (ctx && ctx.state === 'suspended' && !muted) {
         ctx.resume().catch(() => {});
       }
-      if (bgmPausedByVisibility && !muted && !document.hidden) {
+      if (bgmPausedByVisibility && !musicMuted && !document.hidden) {
         bgmPausedByVisibility = false;
         startBgm();
       }
@@ -547,9 +707,18 @@
   window.BlastAudio = {
     unlock,
     toggleMute,
-    isMuted,
+    isMuted: () => sfxMuted,
+    toggleMusic,
+    toggleSfx,
     playPick,
     playPlace,
+    playPlaceFailure,
+    playDangerWarning,
+    playMoaMilestone,
+    playGem,
+    playComboMilestone,
+    playNewBest,
+    playSubmitSuccess,
     playClear,
     playRoundClear,
     playRoundVoice,
