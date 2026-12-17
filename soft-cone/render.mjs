@@ -4,7 +4,7 @@ import {makeCream,NOZZLE_Y,NOZZLE_RADIUS,TRAY_Y,lowering,extraLowering,stackY} f
 
 const T=globalThis.THREE;
 export const scene=document.getElementById('stage');
-let renderer,world,camera,ground,wall,keyLight,lastExtension=0,carrier,cone,cream,creamBed,creamCore,ring,guide,landing,lever,leftHand,rightHand,missStream;
+let renderer,world,camera,ground,wall,keyLight,lastExtension=0,carrier,cone,cream,creamBed,creamCore,ring,guide,landing,lever,leftHand,rightHand,missStream,lastKey='';
 const drops=[];
 let lastMiss=0,lastClock=0;
 export let available=false;
@@ -367,6 +367,7 @@ function steelNozzle(){
 
 export function size(){
  if(!available)return;
+ lastKey='';
  const {width,height}=scene.getBoundingClientRect();
  if(!width||!height)return;
  const top=Math.min(136,height*.33),bottom=Math.min(40,height*.10);
@@ -381,8 +382,15 @@ export function size(){
  renderer.setSize(width,height,false);
 }
 
-export function rendering(s){
+export function rendering(s,force=false){
  if(!available)return;
+ // 화면에 영향을 주는 값이 그대로면 지오메트리 재생성과 렌더를 건어뜨린다.
+ // (idle·균형 확인·결과 화면에서 매 프레임 480링 재생성하던 부하 제거)
+ const key=[s.state,s.tall,s.x,s.y,s.sx,s.sy,s.flow,s.hit,s.raw,s.load,s.lever,s.fall,
+  s.samples.length,s.samples.at(-1)?.h,s.inputTicks,s.settled,s.missSerial,s.guideVisible,
+  s.sign,s.landingX,s.landingZ].join('|');
+ if(!force&&key===lastKey)return;
+ lastKey=key;
  const extension=extraLowering(s.tall);
  if(Math.abs(extension-lastExtension)>.0001){
   lastExtension=extension;

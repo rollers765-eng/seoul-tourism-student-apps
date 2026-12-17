@@ -6,10 +6,11 @@ import {MONTHLY_ENDPOINT,RANK_PUBLISHABLE_KEY} from './monthly-config.mjs';
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id),pad=$('pad'),result=$('result'),meter=$('meter'),cursor=$('cursor'),dialog=$('shareDialog'),rankDialog=$('rankDialog'),intro=$('intro');
+const gauge=$('gauge'),gaugeFill=$('gaugeFill'),gaugeLabel=$('gaugeLabel'),settle=$('settle'),settleLeft=$('settleLeft'),miniBest=$('miniBest'),bestLine=$('bestLine'),bestDelta=$('bestDelta'),challenge=$('challenge');
 const s=new MonthlyCone(),controls={x:0,y:0},shopAudio=makeShopAudio($('sound'));
 let originX=0,originY=0,dragScale=1;
 let attempt=null;
-let pid=null,keyRun=false,keyAngle=0,loop=0,last=0,lag=0,keys=new Set(),hz=0,best=0,lastStatus='',frames=[],initial=[0,0],submitted=false,submitting=false;
+let pid=null,keyRun=false,keyAngle=0,loop=0,last=0,lag=0,keys=new Set(),hz=0,best=0,lastStatus='',frames=[],initial=[0,0],submitted=false,submitting=false,fedX=null,fedY=null;
 const deviceStorage='watdaga-soft-public-device-v3', scoreStorage='watdaga-soft-public-best-v3', autoStorage='watdaga-soft-public-auto-v1';
 try{best=Number(localStorage.getItem(scoreStorage))||0;}catch{}
 let autoName=null,rankRevision=0;
@@ -23,16 +24,38 @@ $('stopAuto').onclick=()=>{
 };
 let anonDevice=null;
 if(MONTHLY_ENDPOINT)try{anonDevice=localStorage.getItem(deviceStorage);if(!/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(anonDevice??'')){anonDevice=crypto.randomUUID();localStorage.setItem(deviceStorage,anonDevice);}}catch{anonDevice=crypto.randomUUID();}
+let topPrice=0;
 const scoreMm=x=>(x/10).toFixed(1)+' cm';
 const won=x=>x.toLocaleString('ko-KR')+'원';
 function announce(text){if(text!==lastStatus){lastStatus=text;$('message').textContent=text;}}
+function paintBest(){
+ const mine=best?'내 최고 '+won(best):'첫 도전!',board=best?'내 최고 '+won(best):'첫 도전';
+ const line=topPrice?mine+' · 이달 1위 '+won(topPrice):mine;
+ if(bestLine.textContent!==line)bestLine.textContent=line;
+ if(miniBest.textContent!==board)miniBest.textContent=board;
+}
 function hud(){
  $('height').textContent=scoreMm(s.state==='done'?s.result:Math.floor(s.tall*10));
  $('best').textContent=best?won(best):'—';
+ paintBest();
  $('padGuide').hidden=!s.guideVisible;
  $('guideHint').textContent=s.state==='settle'?'2초 균형 확인 중':s.guideVisible?'링을 따라 첫 층을 감아요':'누른 채 자유롭게 돌리기';
  $('padGuideNote').dataset.miss=String(s.flowing&&!s.hit);
  meter.style.width=clamp(s.load/1.1)*100+'%';meter.className=s.load>.84?'danger':s.load>.58?'warn':'';
+ const pouring=s.state==='pour',level=clamp(s.load/1.1),near=level>=.84;
+ gauge.hidden=!pouring;
+ if(pouring){
+  gaugeFill.style.width=(level*100).toFixed(1)+'%';
+  gauge.className='gauge'+(near?' danger':level>=.58?' warn':'');
+  const pct=Math.round(level*100);
+  gaugeLabel.textContent=level>=.98?'한계! 지금 손을 떼세요':near?'위험 '+pct+'% · 지금이 한계':level>=.58?'흔들림 '+pct+'%':'안정 '+pct+'%';
+  gauge.setAttribute('aria-valuenow',String(Math.round(level*100)));
+ }
+ pad.classList.toggle('warn',pouring&&!near&&level>=.58);
+ pad.classList.toggle('danger',pouring&&near);
+ settle.hidden=s.state!=='settle';
+ if(s.state==='settle')settleLeft.textContent=((120-s.settled)/60).toFixed(1);
+ $('padGuide').style.inset=(50-42*Math.max(.40,.63-s.tall*.0033))+'%';
  $('balance').textContent=s.state==='idle'?'준비':s.state==='settle'?'확인 중':s.state==='done'?'성공':s.state==='failed'?'실패':s.load>.84?'위험':s.load>.58?'흔들림':'안정';
  if(s.state==='idle')announce('넓은 원 안을 누른 채 부드럽게 돌려 보세요!');
  else if(s.state==='pour')announce(s.raw>1.15?'바깥쪽이에요. 원 안으로 돌아오세요!':s.load>.86?'무너지기 전 지금 손을 떼도 좋아요!':s.rhythm>7.6?'빠르게 돌리면 크림이 가늘어져요.':s.rhythm<1.9&&s.time>1?'천천히만 돌리면 뭉쳐요. 속도를 조금 올려요.':'이 속도로 고르게 감아 올려요.');
@@ -46,19 +69,33 @@ function closeShare(){if(dialog.open&&typeof dialog.close==='function')dialog.cl
 function reset(focus=false){
  if(submitting)return;
  shopAudio.clearRound();cancelAnimationFrame(loop);s.reset();pid=null;keys.clear();keyRun=false;frames=[];submitted=false;
- intro.hidden=false;pad.classList.remove('active');result.hidden=true;closeShare();hud();rendering(s);if(focus)pad.focus({preventScroll:true});
+ intro.hidden=false;pad.classList.remove('active');result.hidden=true;closeShare();challenge.textContent='도전장 복사';hud();rendering(s);if(focus)pad.focus({preventScroll:true});
 }
 $('retry').onclick=()=>reset(true);
+challenge.onclick=async()=>{
+ if(s.state!=='done'||!s.score())return;
+ const text='왔다가게 소프트콘 '+scoreMm(s.result)+' · '+won(s.score().price)+' 성공! 내 기록 깨볼 사람? https://rollers765-eng.github.io/seoul-tourism-student-apps/soft-cone/';
+ try{await navigator.clipboard.writeText(text);challenge.textContent='도전장을 복사했어요 ✓';}
+ catch{challenge.textContent='길게 눌러 글자를 복사해 주세요';}
+ setTimeout(()=>{challenge.textContent='도전장 복사';},2200);
+};
 function show(){
  pad.classList.remove('active');keyRun=false;pid=null;result.hidden=false;
- const share=$('share');share.hidden=!(s.state==='done'&&MONTHLY_ENDPOINT);share.disabled=submitted;share.textContent=submitted?'등록 확인 완료':'우수사원 순위에 등록';
+ const share=$('share');share.hidden=!(s.state==='done'&&MONTHLY_ENDPOINT);share.disabled=submitted;share.textContent=submitted?'등록 확인 완료':'순위 등록';
+ challenge.hidden=s.state!=='done';
+ const actions=result.querySelector('.result-actions');if(actions)actions.classList.toggle('single',share.hidden);
  if(s.state==='done'){
-  const record=s.score(),improved=record.price>best;
+  const record=s.score(),before=best,improved=record.price>best;
   if(improved){best=record.price;try{localStorage.setItem(scoreStorage,String(best));}catch{}}
-  $('recordType').textContent=(improved?'내 신기록! · ':'')+(autoName?'아직 공개 순위에 등록되지 않았어요.':'이 기기에만 기록했어요. 우수사원 순위에 올리려면 아래 버튼에서 별명을 등록해 주세요.');
-  $('shapeDetail').textContent='좌우 균형 '+record.shape.balance+' · 층 간격 '+record.shape.spacing+
-   ' · 테두리 채움 '+record.shape.rim+' · 흘림 억제 '+record.shape.clean;
+  $('recordType').textContent=(improved?'내 신기록! · ':'')+(autoName?'이전 별명으로 자동 등록을 확인해요.':'아직 공개 순위에는 없어요.');
+  $('shapeDetail').textContent=('좌우 균형 '+record.shape.balance+' · 층 간격 '+record.shape.spacing+
+   ' · 테두리 채움 '+record.shape.rim+' · 흘림 억제 '+record.shape.clean).replace(/ (\d)/g,'\u00A0$1');
   $('price').textContent=won(record.price);
+  const gap=[];
+  if(improved)gap.push('내 최고 기록! '+won(best));
+  else if(before)gap.push('내 최고 '+won(before)+' · '+won(before-record.price)+' 차이');
+  if(topPrice>record.price)gap.push('이달 1위 '+won(topPrice)+' · '+won(topPrice-record.price)+' 차이');
+  bestDelta.textContent=gap.join(' · ');
   $('headline').textContent=scoreMm(s.result);
   const {balance,spacing,rim,clean}=record.shape;
   const sellable=balance>=65&&clean>=90&&rim>=65&&s.load<.98;
@@ -69,6 +106,7 @@ function show(){
    spacing<78?'다음엔 층 사이 간격을 조금 더 고르게 맞춰 보세요.':'고르게 쌓였어요. 다음엔 높이에 도전해 보세요.';
   shopAudio.complete();
  }else{
+  bestDelta.textContent='';
   $('sale').textContent='다시 만들기';
   $('headline').textContent=s.state==='short'?'한 바퀴부터!':'앗, 무너졌어요!';
   $('detail').textContent=s.state==='short'?'원을 그리며 크림을 조금 더 감아 보세요.':s.reason==='range'?'크림이 둥근 허용 범위를 벗어났어요.':s.reason==='mound'?'한쪽에 크림이 뭉쳤어요. 다음엔 고르게 돌려 보세요.':'이번 도전은 기록되지 않아요.';
@@ -79,7 +117,7 @@ function show(){
 function start(x,y){
  if(!available||rankDialog.open||!['idle','done','short','failed'].includes(s.state)||submitting||dialog.open)return false;
  shopAudio.unlock();shopAudio.clearRound();intro.hidden=true;result.hidden=true;frames=[];submitted=false;attempt=crypto.randomUUID();initial=quantize(x,y);s.start(...initial);
- lag=0;last=performance.now();hz=0;pad.classList.add('active');cancelAnimationFrame(loop);loop=requestAnimationFrame(frame);return true;
+ lag=0;last=performance.now();hz=0;fedX=null;fedY=null;pad.classList.add('active');cancelAnimationFrame(loop);loop=requestAnimationFrame(frame);return true;
 }
 function release(){
  if(s.state!=='pour')return;s.finish();shopAudio.setPour(false);pad.classList.remove('active');rendering(s);if(s.state==='short'){cancelAnimationFrame(loop);rendering(s);show();}
@@ -89,12 +127,25 @@ function packFrame(x,y){
 }
 function frame(now){
  lag+=Math.min(65,now-last);last=now;
+ // 이번 프레임이 소화할 틱 수를 먼저 세고, 한 프레임에 여러 틱이 몰리면(저사양 기기)
+ // 입력을 틱 사이로 나누어 넣는다. 한 틱당 각도 변화가 커져 첫 원이 무장되지 않는 것을 막는다.
+ const frameTicks=Math.max(1,Math.floor(lag/(1000/FPS)));
  while(lag>=1000/FPS){
   if(keyRun&&s.state==='pour'){if(keys.has('ArrowLeft'))keyAngle-=4.4/FPS;if(keys.has('ArrowRight'))keyAngle+=4.4/FPS;
    const radius=.58;controls.x=Math.cos(keyAngle)*radius;controls.y=Math.sin(keyAngle)*radius;}
   const was=s.state;
   if(was==='pour'){
-   const flowing=s.flowing,q=s.inputTicks?quantize(controls.x,controls.y):initial;
+   const flowing=s.flowing,target=s.inputTicks?quantize(controls.x,controls.y):initial;
+   let q=target;
+   if(frameTicks>1&&fedX!==null){
+    // 프레임이 느리면 이번 프레임이 소화할 틱 수만큼 나누어 넣고,
+    // 한 틱 각도 변화가 '빠른 회전'으로 오인되지 않게 제한한다.
+    let dx=(target[0]-fedX)/frameTicks,dy=(target[1]-fedY)/frameTicks;
+    const dist=Math.hypot(dx,dy),limit=Math.max(1.6,.095*Math.hypot(fedX,fedY));
+    if(dist>limit){dx=dx/dist*limit;dy=dy/dist*limit;}
+    q=[Math.round(fedX+dx),Math.round(fedY+dy)];
+   }
+   fedX=q[0];fedY=q[1];
    packFrame(...q);s.step(...q);
    if(s.flowing&&!flowing)shopAudio.tone('start');
    if(s.state==='pour'&&s.inputTicks>=MAX_POUR_TICKS)release();
@@ -158,12 +209,17 @@ function showRank(j){
   for(const list of lists)list.append(row.cloneNode(true));
  }
  $('rankStatus').textContent=j.month+' · '+(lists[0].children.length?'모두의 공개 월간 TOP 5':'아직 등록된 기록이 없어요.');
- $('miniRankStatus').textContent=lists[0].children.length?'TOP 5':'등록 기록 없음';
+ const first=j.entries[0];
+ topPrice=Number.isInteger(first?.price)?first.price:0;
+ const top=topPrice&&typeof first.nickname==='string'?'1위 '+first.nickname+' · '+won(topPrice):'TOP 5';
+ $('miniRankStatus').textContent=lists[0].children.length?top:'등록 기록 없음';
+ paintBest();
 }
 function offline(){
  $('rankList').replaceChildren();$('miniRankList').replaceChildren();
  $('rankStatus').textContent='이 기기 기록 · 공개 게시판 미연결';
  $('miniRankStatus').textContent='이 기기 기록';
+ topPrice=0;paintBest();
 
 }
 let refreshing=false;
@@ -220,6 +276,7 @@ async function publishRecord(nickname,enableAuto){
    j=await rankRequest('submit',submission);
   }
   showRank(j);submitted=true;
+  const minePrice=s.score()?.price,mine=(j.entries||[]).find(e=>e.price===minePrice&&e.nickname===nickname);
   let autoMessage='';
   if(enableAuto){
    autoName=nickname;$('stopAuto').hidden=false;
@@ -227,16 +284,16 @@ async function publishRecord(nickname,enableAuto){
    catch{autoMessage=' 이 탭을 닫기 전까지만 자동 등록돼요.';}
   }
   share.textContent=j.saved===false?'최고 기록 유지':'등록 확인 완료';
-  status((j.saved===false?'주간·월간의 기존 최고 기록을 유지했어요.':'주간·월간 최고 기록을 저장했어요. 이달의 우수사원 화면에는 상위 5명만 표시돼요.')+autoMessage);
+  status((j.saved===false?'주간·월간의 기존 최고 기록을 유지했어요.':'주간·월간 최고 기록을 저장했어요. 이달의 우수사원 화면에는 상위 5명만 표시돼요.')+(mine?' 지금 이달 '+mine.rank+'위예요!':'')+autoMessage);
  }catch(err){
   const note=err.status===429?'요청이 많아요. 잠시 뒤 다시 눌러 주세요.':err.status===400?'기록을 확인하지 못했어요. 다른 별명이나 새 도전으로 다시 시도해 주세요.':'아직 서버 등록을 확인하지 못했어요. 연결을 확인한 뒤 다시 등록해 주세요.';
-  share.textContent='우수사원 기록 다시 등록';
+  share.textContent='순위 다시 등록';
   status(note);
  }finally{submitting=false;retry.disabled=false;share.disabled=publish.disabled=submitted;}
 }
 scene.addEventListener('webglcontextlost',()=>cancel());
-scene.addEventListener('stage-restored',()=>{size();rendering(s);});
-const ro=new ResizeObserver(()=>{size();rendering(s);});ro.observe(scene);
+scene.addEventListener('stage-restored',()=>{size();rendering(s,true);});
+const ro=new ResizeObserver(()=>{size();rendering(s,true);});ro.observe(scene);
 size();hud();rendering(s);refreshRank();
 })();
 
