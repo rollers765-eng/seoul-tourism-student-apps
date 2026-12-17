@@ -2943,3 +2943,165 @@ body::before {
   .over-regret { margin-top: 4px; font-size: .76rem; }
   .round-celebration-growth { font-size: .68rem; }
 }
+
+/* ==========================================================================
+   💎 특별 보석 블록 · 콤보 강화 (2026-12-18)
+   위 테마 레이어를 건드리지 않고 마지막에 덮어쓰는 방식으로만 덧붙인다.
+   ========================================================================== */
+
+/* 보석이 박힌 칸: 금빛 테두리가 숨 쉬고, 가운데에 다이아몬드가 반짝인다. */
+.cell.cell-gem {
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 247, 176, 0.95),
+    0 0 16px rgba(255, 214, 82, 0.85);
+  animation: gemCellPulse 1.5s ease-in-out infinite;
+}
+
+.mini-cell.cell-gem { position: relative; }
+
+.cell.cell-gem::before,
+.mini-cell.cell-gem::before,
+.drag-cell.cell-gem::before {
+  content: "";
+  position: absolute;
+  inset: 15%;
+  z-index: 3;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 42%),
+    linear-gradient(150deg, #ffffff 0%, #b8f4ff 30%, #7fd9ff 50%, #c9a4ff 74%, #fff3a8 100%);
+  clip-path: polygon(50% 0%, 100% 38%, 50% 100%, 0% 38%);
+  filter: drop-shadow(0 0 6px rgba(255, 244, 168, 1)) drop-shadow(0 0 12px rgba(140, 220, 255, 0.9));
+  animation: gemTwinkle 1.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* 보석 칸 테두리 안쪽에 얇은 금테를 한 겹 더 두어 멀리서도 구분되게 한다. */
+.cell.cell-gem::after,
+.mini-cell.cell-gem::after {
+  content: "";
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.9),
+    inset 0 0 10px rgba(255, 236, 150, 0.75);
+  pointer-events: none;
+}
+
+/* 배치·소거 애니메이션이 보석 테두리에 가려지지 않게 한다. */
+.cell.cell-gem.just-placed { animation: placePop 0.18s ease-out; }
+.cell.cell-gem.clearing { animation: clearPop 0.3s ease-in forwards; z-index: 3; }
+.cell.cell-gem.clearing-gem { animation: gemClearPop 0.36s ease-out forwards; z-index: 4; }
+
+/* 고스트(드래그 미리보기)에서도 보석 위치가 보인다. */
+.cell.ghost.ghost-gem { box-shadow: inset 0 0 0 2px rgba(255, 244, 168, 0.92), 0 0 12px rgba(255, 214, 82, 0.8); }
+.cell.ghost.ghost-gem::before { opacity: 0.9; }
+
+/* 지금 놓으면 줄이 지워지는 트레이 조각 표시 — 콤보를 잇는 실마리 */
+.tray-slot.is-clearable {
+  border-color: rgba(255, 224, 102, 0.7);
+  box-shadow: 0 0 14px rgba(255, 214, 82, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.tray-slot.is-clearable::after {
+  content: "✦";
+  position: absolute;
+  top: 2px;
+  right: 5px;
+  color: #ffe066;
+  font-size: 0.62rem;
+  line-height: 1;
+  text-shadow: 0 0 6px rgba(255, 214, 82, 0.95);
+  pointer-events: none;
+}
+.tray-slot.is-clearable.is-dragging::after,
+.tray-slot.is-unplaceable.is-clearable::after { content: ""; }
+
+/* 콤보 단계가 올라갈수록 배지가 뜨거워진다(3콤보 ×4 · 5콤보 ×7 · 8콤보 ×11). */
+.score-multiplier[data-tier="1"] {
+  border-color: rgba(255, 190, 120, 0.75);
+  color: #ffe3b0;
+}
+.score-multiplier[data-tier="2"] {
+  background: linear-gradient(135deg, #ff9f43, #ff4d8d);
+  border-color: rgba(255, 255, 255, 0.85);
+  color: #fff;
+  box-shadow: 0 0 16px rgba(255, 122, 60, 0.82);
+}
+.score-multiplier[data-tier="3"] {
+  background: linear-gradient(135deg, #fff08a, #ff5ca8 55%, #a05cff);
+  border-color: #fffbe0;
+  color: #2b0f45;
+  box-shadow: 0 0 22px rgba(255, 224, 102, 0.95);
+}
+.score-multiplier.is-bumped { animation: comboBump 0.3s cubic-bezier(0.2, 1.6, 0.4, 1); }
+
+/* 보석·콤보 기념 배너와 점수 팝 */
+.float-banner.gem-burst {
+  top: 30%;
+  color: #fff8cf;
+  font-size: clamp(1.1rem, 5.6vw, 1.7rem);
+  text-shadow: 0 3px 0 #8a4b00, 0 0 22px rgba(255, 224, 102, 1);
+  animation: gemBannerPop 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.float-banner.combo-milestone {
+  top: 37%;
+  color: #ffe9ff;
+  font-size: clamp(0.98rem, 4.6vw, 1.4rem);
+  text-shadow: 0 3px 0 #5b1f76, 0 0 18px rgba(255, 116, 177, 0.95);
+  animation: comboBannerPop 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.score-pop.is-gem {
+  color: #fff6b0;
+  font-size: clamp(1.2rem, 6vw, 1.8rem);
+  text-shadow: 0 3px 0 #7a3f00, 0 0 24px rgba(255, 228, 110, 1);
+}
+.score-pop.is-gem-bonus,
+.score-pop.is-combo-bonus {
+  color: #ffe9ff;
+  font-size: clamp(0.92rem, 4.2vw, 1.15rem);
+  text-shadow: 0 3px 0 #5b1f76, 0 0 16px rgba(255, 145, 196, 0.95);
+}
+
+@keyframes gemTwinkle {
+  0%, 100% { opacity: 1; transform: scale(1) rotate(0deg); }
+  50% { opacity: 0.78; transform: scale(1.14) rotate(4deg); }
+}
+@keyframes gemCellPulse {
+  0%, 100% { box-shadow: inset 0 0 0 2px rgba(255, 247, 176, 0.9), 0 0 10px rgba(255, 214, 82, 0.6); }
+  50% { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 1), 0 0 22px rgba(255, 224, 102, 1); }
+}
+@keyframes gemClearPop {
+  0% { transform: scale(1); filter: brightness(1); }
+  35% { transform: scale(1.22); filter: brightness(2.1) saturate(1.4); }
+  100% { transform: scale(0.2); opacity: 0; filter: brightness(2.4); }
+}
+@keyframes comboBump {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.24); }
+  100% { transform: scale(1.08); }
+}
+@keyframes gemBannerPop {
+  0% { opacity: 0; transform: translateY(16px) scale(0.6); }
+  16% { opacity: 1; transform: translateY(0) scale(1.12); }
+  72% { opacity: 1; transform: translateY(-10px) scale(1); }
+  100% { opacity: 0; transform: translateY(-28px) scale(0.94); }
+}
+@keyframes comboBannerPop {
+  0% { opacity: 0; transform: translateY(10px) scale(0.72) rotate(-2deg); }
+  18% { opacity: 1; transform: translateY(0) scale(1.06) rotate(1deg); }
+  74% { opacity: 1; transform: translateY(-8px) scale(1); }
+  100% { opacity: 0; transform: translateY(-22px) scale(0.96); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cell.cell-gem,
+  .cell.cell-gem::before,
+  .mini-cell.cell-gem::before,
+  .drag-cell.cell-gem::before,
+  .score-multiplier.is-bumped {
+    animation: none;
+  }
+  .float-banner.gem-burst,
+  .float-banner.combo-milestone {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+  }
+}
