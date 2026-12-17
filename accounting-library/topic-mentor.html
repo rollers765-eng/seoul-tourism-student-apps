@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>회계원리 탐구 보고서 주제 선정 멘토 | 서울관광고 1학년</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Pretendard Font CDN -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Pretendard"', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            navy: '#0F172A',     // 딥 네이비
+                            indigo: '#2563EB',   // 인디고 포인트
+                            emerald: '#10B981',  // 에메랄드 포인트
+                            bg: '#F8FAFC',       // 밝은 슬레이트 배경
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 부드러운 화면 전환 애니메이션 */
+        @keyframes fadeInSlide {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeInSlide 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        /* 커스텀 스크롤바 */
+        textarea::-webkit-scrollbar {
+            width: 8px;
+        }
+        textarea::-webkit-scrollbar-track {
+            background: #F1F5F9;
+            border-radius: 8px;
+        }
+        textarea::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 8px;
+        }
+        textarea::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+
+        /* 회계원리 자료실 · 탐구 교실로 돌아가는 링크 */
+        .mentor-return{
+            display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;
+            max-width:1200px;margin:0 auto;padding:10px 16px;
+            font-size:12.5px;font-weight:600;
+        }
+        .mentor-return a{
+            color:#84451f;text-decoration:none;border-bottom:1px solid transparent;
+            padding:4px 2px;min-height:32px;display:inline-flex;align-items:center;
+        }
+        .mentor-return a:hover{border-bottom-color:#d6b48c}
+        .mentor-return a.primary{color:#0F172A}
+        .mentor-return .sep{color:#c9b79c}
+        .mentor-return-wrap{background:#fffdf8;border-bottom:1px solid #e8e0d4}
+        .mentor-cta{
+            display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;
+            margin:6px 0 0;padding:14px 16px;border-radius:16px;
+            background:#fff8ec;border:1px solid #ecd8b8;
+        }
+        .mentor-cta p{margin:0;font-size:12.5px;color:#7a6a56;line-height:1.6;max-width:32em}
+        .mentor-cta a{
+            display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;
+            border-radius:10px;background:#0F172A;color:#fff;font-size:12.5px;font-weight:700;text-decoration:none;
+        }
+    </style>
+</head>
+<body class="bg-brand-bg text-slate-900 min-h-screen flex flex-col justify-between antialiased selection:bg-blue-100 selection:text-blue-900">
+
+    <!-- 회계원리 자료실 · 탐구 교실로 돌아가는 링크 -->
+    <div class="mentor-return-wrap">
+        <nav class="mentor-return" aria-label="다른 화면으로 이동">
+            <a class="primary" href="./research.html">← 회계원리 탐구 교실</a>
+            <span class="sep" aria-hidden="true">·</span>
+            <a href="./">← 회계원리 자료실</a>
+        </nav>
+    </div>
+
+    <!-- 상단 헤더 & 프로그레스 바 (Step 1~4에서만 표시) -->
+    <header id="app-header" class="hidden sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+        <div class="max-w-2xl mx-auto px-4 py-3.5">
+            <div class="flex items-center justify-between mb-2.5">
+                <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-brand-navy text-white text-xs font-bold shadow-sm">📊</span>
+                    <span class="font-bold text-sm sm:text-base text-brand-navy tracking-tight">회계원리 탐구 멘토</span>
+                </div>
+                <span id="step-indicator" class="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-brand-indigo border border-blue-100">Step 1 / 4</span>
+            </div>
+            <!-- 진행률 표시바 -->
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div id="progress-bar" class="h-full bg-gradient-to-r from-brand-indigo to-brand-emerald rounded-full transition-all duration-500 ease-out" style="width: 25%;"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨테이너 -->
+    <main class="flex-grow flex items-center justify-center px-4 py-6 sm:py-10">
+        <div class="w-full max-w-2xl">
+
+            <!-- ==========================================
+                 화면 0: 인트로 (Intro)
+                 ========================================== -->
+            <section id="screen-intro" class="animate-fade-in">
+                <div class="bg-white rounded-3xl shadow-xl shadow-slate-900/5 border border-slate-200/80 p-7 sm:p-10 text-center">
+                    <!-- 상단 배지 -->
+                    <div class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-100 text-brand-navy text-xs sm:text-sm font-semibold mb-6 border border-slate-200">
+                        <span>🏫</span>
+                        <span>서울관광고등학교 1학년 · 회계원리 자율/교과 탐구</span>
+                    </div>
+
+                    <!-- 심볼 아이콘 -->
+                    <div class="mx-auto w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-br from-brand-navy via-slate-800 to-brand-indigo flex items-center justify-center shadow-lg shadow-blue-900/20 mb-6 ring-4 ring-blue-50">
+                        <svg class="w-10 h-10 sm:w-12 sm:h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                    </div>
+
+                    <!-- 타이틀 & 설명 -->
+                    <h1 class="text-2xl sm:text-3xl font-extrabold text-brand-navy tracking-tight mb-3">
+                        회계원리 탐구 보고서 주제 선정 멘토
+                    </h1>
+                    <p class="text-sm sm:text-base text-slate-600 leading-relaxed max-w-md mx-auto mb-7">
+                        최근 경제·기업 이슈와 1학년 회계원리 개념을 연결해,<br class="hidden sm:inline">
+                        나만의 진로 맞춤형 <strong class="text-brand-navy">수시 세특 탐구 주제</strong>를 찾아보세요.
+                    </p>
+
+                    <!-- 3가지 핵심 안내 칩 -->
+                    <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 mb-8">
+                        <span class="px-3.5 py-2 rounded-xl bg-blue-50 text-blue-800 text-xs sm:text-sm font-semibold border border-blue-100">
+                            🔥 최근 이슈 × 회계원리
+                        </span>
+                        <span class="px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-800 text-xs sm:text-sm font-semibold border border-emerald-100">
+                            🎓 수시 세특 맞춤 주제
+                        </span>
+                        <span class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-800 text-xs sm:text-sm font-semibold border border-slate-200">
+                            💬 제미나이 4단계 멘토링
+                        </span>
+                    </div>
+
+                    <!-- 시작하기 버튼 -->
+                    <button onclick="startApp()" class="w-full sm:w-auto sm:min-w-[260px] py-4 px-8 rounded-2xl bg-brand-navy hover:bg-slate-800 active:scale-[0.98] text-white font-bold text-base sm:text-lg shadow-lg shadow-slate-900/20 transition-all duration-200 flex items-center justify-center gap-2 mx-auto">
+                        <span>탐구 주제 찾기 시작하기</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
+                    </button>
+                </div>
+            </section>
+
+            <!-- ==========================================
+                 Step 1: 나의 희망 진로 · 관심 계열 선택
+                 ========================================== -->
+            <section id="screen-step1" class="hidden animate-fade-in">
+                <div class="bg-white rounded-3xl shadow-lg shadow-slate-900/5 border border-slate-200/80 p-6 sm:p-8">
+                    <div class="mb-6">
+                        <span class="text-xs font-bold text-brand-indigo uppercase tracking-wider">Step 1 of 4</span>
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-brand-navy mt-1">나의 희망 진로 · 관심 계열을 선택하세요</h2>
+                        <p class="text-sm text-slate-500 mt-1">선택한 계열에 맞춰 수시 세특에 유리한 회계원리 이슈 키워드를 추천해 드려요.</p>
+                    </div>
+
+                    <!-- 6개 계열 카드 그리드 -->
+                    <div id="major-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+                        <!-- JS로 렌더링 -->
+                    </div>
+
+                    <!-- 기타 선택 시 강조 입력창 -->
+                    <div id="custom-major-wrap" class="hidden mb-5 p-4 rounded-2xl bg-blue-50/80 border-2 border-brand-indigo animate-fade-in">
+                        <label for="custom-major-input" class="block text-sm font-bold text-brand-navy mb-2">
+                            ✨ 나만의 진로 · 관심 분야를 직접 입력해 주세요 <span class="text-brand-indigo">*</span>
+                        </label>
+                        <input type="text" id="custom-major-input" placeholder="예: 스포츠 매니지먼트, 뷰티·화장품, 법학, 심리학, 건축, 게임 기획 등"
+                            class="w-full px-4 py-3 rounded-xl border border-blue-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-indigo">
+                    </div>
+
+                    <!-- 선택 입력란: 관심 기업/브랜드/취미 -->
+                    <div class="mb-6 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                        <label for="favorite-entity-input" class="block text-sm font-bold text-brand-navy mb-1.5">
+                            특별히 관심 있는 기업, 브랜드, 또는 취미/주제가 있나요? <span class="text-xs font-normal text-slate-500">(선택)</span>
+                        </label>
+                        <input type="text" id="favorite-entity-input" placeholder="예: 하이브, 스타벅스, 올리브영, 쿠팡, 대한항공, 프로야구 구단 등 자유롭게 입력"
+                            class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-indigo">
+                    </div>
+
+                    <!-- 하단 네비게이션 -->
+                    <div class="flex items-center justify-between pt-4 border-t border-slate-100">
+                        <button onclick="goToIntro()" class="px-5 py-3 rounded-xl text-sm font-semibold text-slate-500 hover:bg-slate-100 transition-colors">
+                            이전
+                        </button>
+                        <button onclick="nextFromStep1()" class="px-7 py-3 rounded-xl bg-brand-indigo hover:bg-blue-700 text-white text-sm font-bold shadow-md shadow-blue-600/20 transition-all flex items-center gap-1.5">
+                            <span>다음 단계</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==========================================
+                 Step 2: 수시 세특 추천! 최근 이슈 & 핵심 키워드 선택
+                 ========================================== -->
+            <section id="screen-step2" class="hidden animate-fade-in">
+                <div class="bg-white rounded-3xl shadow-lg shadow-slate-900/5 border border-slate-200/80 p-6 sm:p-8">
+                    <div class="flex items-start justify-between gap-3 mb-6">
+                        <div>
+                            <span class="text-xs font-bold text-brand-indigo uppercase tracking-wider">Step 2 of 4</span>
+                            <h2 class="text-xl sm:text-2xl font-extrabold text-brand-navy mt-1">수시 세특 추천! 최근 이슈 & 키워드</h2>
+                            <p class="text-sm text-slate-500 mt-1">관심 있는 키워드를 최대 3개까지 고르거나, 아래에 직접 적어주세요.</p>
+                        </div>
+                        <div class="shrink-0 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+                            선택 <span id="keyword-counter">0</span> / 3
+                        </div>
+                    </div>
+
+                    <!-- A. 선택한 계열 맞춤 키워드 -->
+                    <div class="mb-6">
+                        <div class="flex items-center gap-1.5 mb-2.5">
+                            <span class="w-2 h-2 rounded-full bg-brand-indigo"></span>
+                            <h3 class="text-sm font-bold text-brand-navy">
+                                <span id="selected-major-label" class="text-brand-indigo"></span> 맞춤 키워드
+                            </h3>
+                        </div>
+                        <div id="major-keyword-chips" class="flex flex-wrap gap-2">
+                            <!-- JS 렌더링 -->
+                        </div>
+                    </div>
+
+                    <!-- B. 전 계열 공통 · 최근 핫이슈 & 수시 단골 키워드 -->
+                    <div class="mb-6 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                        <div class="flex items-center gap-1.5 mb-2.5">
+                            <span class="text-sm">🔥</span>
+                            <h3 class="text-sm font-bold text-brand-navy">전 계열 공통 · 최근 핫이슈 & 수시 단골 키워드</h3>
+                        </div>
+                        <div id="common-keyword-chips" class="flex flex-wrap gap-2">
+                            <!-- JS 렌더링 -->
+                        </div>
+                    </div>
+
+                    <!-- 기타 키워드 / 나만의 궁금증 직접 입력 -->
+                    <div class="mb-6">
+                        <label for="custom-keyword-input" class="block text-sm font-bold text-brand-navy mb-2">
+                            기타 키워드 / 나만의 궁금증 직접 입력 <span class="text-xs font-normal text-slate-500">(직접 입력만 해도 진행 가능)</span>
+                        </label>
+                        <textarea id="custom-keyword-input" rows="2" placeholder="예: 편의점 PB상품은 왜 저렴하면서도 수익이 남을까? / 스타벅스 프리퀀시 이벤트의 회계처리가 궁금해요"
+                            class="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-slate-50/50 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-indigo resize-none"></textarea>
+                    </div>
+
+                    <!-- 하단 네비게이션 -->
+                    <div class="flex items-center justify-between pt-4 border-t border-slate-100">
+                        <button onclick="goToStep(1)" class="px-5 py-3 rounded-xl text-sm font-semibold text-slate-500 hover:bg-slate-100 transition-colors">
+                            이전
+                        </button>
+                        <button onclick="nextFromStep2()" class="px-7 py-3 rounded-xl bg-brand-indigo hover:bg-blue-700 text-white text-sm font-bold shadow-md shadow-blue-600/20 transition-all flex items-center gap-1.5">
+                            <span>다음 단계</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==========================================
+                 Step 3: 연결할 회계원리 단원 & 탐구 방법 선택
+                 ========================================== -->
+            <section id="screen-step3" class="hidden animate-fade-in">
+                <div class="bg-white rounded-3xl shadow-lg shadow-slate-900/5 border border-slate-200/80 p-6 sm:p-8">
+                    <div class="mb-6">
+                        <span class="text-xs font-bold text-brand-indigo uppercase tracking-wider">Step 3 of 4</span>
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-brand-navy mt-1">연결할 회계원리 단원 & 탐구 방법</h2>
+                        <p class="text-sm text-slate-500 mt-1">1학년 회계원리 교과 개념과 내가 해보고 싶은 조사 방식을 골라주세요.</p>
+                    </div>
+
+                    <!-- A. 1학년 회계원리 단원 (최대 2개) -->
+                    <div class="mb-7">
+                        <div class="flex items-center justify-between mb-2.5">
+                            <h3 class="text-sm font-bold text-brand-navy flex items-center gap-1.5">
+                                <span>📘</span>
+                                <span>연결하고 싶은 1학년 회계원리 단원</span>
+                            </h3>
+                            <span class="text-xs font-bold text-brand-indigo bg-blue-50 px-2.5 py-1 rounded-lg">
+                                <span id="unit-counter">0</span> / 2 선택
+                            </span>
+                        </div>
+                        <div id="unit-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <!-- JS 렌더링 -->
+                        </div>
+                    </div>
+
+                    <!-- B. 선호하는 탐구 방법 (1~2개) -->
+                    <div class="mb-6">
+                        <div class="flex items-center justify-between mb-2.5">
+                            <h3 class="text-sm font-bold text-brand-navy flex items-center gap-1.5">
+                                <span>🔍</span>
+                                <span>선호하는 탐구 방법</span>
+                            </h3>
+                            <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">
+                                <span id="method-counter">0</span> / 2 선택
+                            </span>
+                        </div>
+                        <div id="method-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <!-- JS 렌더링 -->
+                        </div>
+                    </div>
+
+                    <!-- 하단 네비게이션 -->
+                    <div class="flex items-center justify-between pt-4 border-t border-slate-100">
+                        <button onclick="goToStep(2)" class="px-5 py-3 rounded-xl text-sm font-semibold text-slate-500 hover:bg-slate-100 transition-colors">
+                            이전
+                        </button>
+                        <button onclick="nextFromStep3()" class="px-7 py-3 rounded-xl bg-brand-navy hover:bg-slate-800 text-white text-sm font-bold shadow-md transition-all flex items-center gap-1.5">
+                            <span>프롬프트 완성하기</span>
+                            <span>✨</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==========================================
+                 Step 4: 제미나이(Gemini) 1:1 탐구 멘토 프롬프트 완성
+                 ========================================== -->
+            <section id="screen-step4" class="hidden animate-fade-in space-y-5">
+                <!-- 메인 결과 카드 -->
+                <div class="bg-white rounded-3xl shadow-lg shadow-slate-900/5 border border-slate-200/80 p-6 sm:p-8">
+                    <div class="mb-4">
+                        <span class="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 mb-2">
+                            ✅ 1학년 회계원리 맞춤 멘토 완성
+                        </span>
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-brand-navy">제미나이(Gemini) 1:1 탐구 멘토 프롬프트</h2>
+                    </div>
+
+                    <!-- 선택한 항목 요약 배지 -->
+                    <div id="summary-badges" class="flex flex-wrap gap-1.5 mb-4 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
+                        <!-- JS 렌더링 -->
+                    </div>
+
+                    <p class="text-sm text-slate-600 mb-3 leading-relaxed">
+                        아래 프롬프트를 복사한 뒤 <strong class="text-brand-navy">제미나이(Gemini) 채팅창에 그대로 붙여넣고 전송</strong>하세요. 필요하다면 내용을 직접 수정할 수도 있어요.
+                    </p>
+
+                    <!-- 수정 가능한 프롬프트 textarea -->
+                    <div class="mb-5">
+                        <textarea id="generated-prompt" rows="11"
+                            class="w-full p-4 rounded-2xl bg-slate-900 text-slate-100 border border-slate-800 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-brand-indigo font-sans"></textarea>
+                    </div>
+
+                    <!-- 주요 액션 버튼 2개 -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                        <button onclick="copyPromptOnly()" class="w-full py-3.5 px-5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-brand-navy font-bold text-sm sm:text-base transition-all active:scale-[0.98] flex items-center justify-center gap-2 border border-slate-200">
+                            <span>📋</span>
+                            <span>프롬프트 복사하기</span>
+                        </button>
+                        <button onclick="openGeminiWithCopy()" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-brand-indigo to-blue-600 hover:from-blue-700 hover:to-blue-800 text-white font-bold text-sm sm:text-base shadow-lg shadow-blue-600/25 transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                            <span>✨</span>
+                            <span>제미나이(Gemini) 열기</span>
+                        </button>
+                    </div>
+
+                    <!-- 하단: 이전 단계 / 처음부터 다시 만들기 -->
+                    <div class="flex items-center justify-between pt-4 border-t border-slate-100">
+                        <button onclick="goToStep(3)" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-500 hover:bg-slate-100 transition-colors">
+                            ← 이전 단계
+                        </button>
+                        <button onclick="resetApp()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-brand-indigo hover:bg-blue-50 transition-colors flex items-center gap-1">
+                            <span>🔄</span>
+                            <span>처음부터 다시 만들기</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 후속 질문 꿀팁 섹션 -->
+                <div class="bg-white rounded-3xl shadow-md shadow-slate-900/5 border border-slate-200/80 p-6 sm:p-7">
+                    <div class="flex items-center gap-2 mb-1.5">
+                        <span class="text-lg">💡</span>
+                        <h3 class="text-base sm:text-lg font-extrabold text-brand-navy">제미나이에서 대화를 이어가는 후속 질문 꿀팁</h3>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-500 mb-4">
+                        제미나이의 첫 답변을 받은 뒤, 아래 카드를 클릭해 복사하고 그대로 이어서 질문해 보세요!
+                    </p>
+                    <div class="grid grid-cols-1 gap-2.5">
+                        <button onclick="copyTip(this.dataset.tip)" data-tip="1번 주제로 정할래요! 2단계 연구 방법을 구체적으로 의논해 주세요."
+                            class="text-left p-3.5 rounded-2xl bg-slate-50 hover:bg-blue-50/70 border border-slate-200/80 hover:border-blue-200 transition-all flex items-center justify-between gap-3 group">
+                            <span class="text-xs sm:text-sm font-semibold text-slate-700 group-hover:text-brand-navy">"1번 주제로 정할래요! 2단계 연구 방법을 구체적으로 의논해 주세요."</span>
+                            <span class="text-xs font-bold text-brand-indigo bg-white px-2.5 py-1 rounded-lg border border-blue-100 shrink-0">복사</span>
+                        </button>
+                        <button onclick="copyTip(this.dataset.tip)" data-tip="DART 전자공시에서 이 기업 재무제표 보는 법을 1학년 눈높이로 알려주세요."
+                            class="text-left p-3.5 rounded-2xl bg-slate-50 hover:bg-blue-50/70 border border-slate-200/80 hover:border-blue-200 transition-all flex items-center justify-between gap-3 group">
+                            <span class="text-xs sm:text-sm font-semibold text-slate-700 group-hover:text-brand-navy">"DART 전자공시에서 이 기업 재무제표 보는 법을 1학년 눈높이로 알려주세요."</span>
+                            <span class="text-xs font-bold text-brand-indigo bg-white px-2.5 py-1 rounded-lg border border-blue-100 shrink-0">복사</span>
+                        </button>
+                        <button onclick="copyTip(this.dataset.tip)" data-tip="회계 용어가 조금 어려워요. 1학년 회계원리 수준으로 쉽게 풀어서 설명해 주세요."
+                            class="text-left p-3.5 rounded-2xl bg-slate-50 hover:bg-blue-50/70 border border-slate-200/80 hover:border-blue-200 transition-all flex items-center justify-between gap-3 group">
+                            <span class="text-xs sm:text-sm font-semibold text-slate-700 group-hover:text-brand-navy">"회계 용어가 조금 어려워요. 1학년 회계원리 수준으로 쉽게 풀어서 설명해 주세요."</span>
+                            <span class="text-xs font-bold text-brand-indigo bg-white px-2.5 py-1 rounded-lg border border-blue-100 shrink-0">복사</span>
+                        </button>
+                        <button onclick="copyTip(this.dataset.tip)" data-tip="이제 3단계로 보고서 목차와 각 항목에 들어갈 내용을 표로 정리해 주세요."
+                            class="text-left p-3.5 rounded-2xl bg-slate-50 hover:bg-blue-50/70 border border-slate-200/80 hover:border-blue-200 transition-all flex items-center justify-between gap-3 group">
+                            <span class="text-xs sm:text-sm font-semibold text-slate-700 group-hover:text-brand-navy">"이제 3단계로 보고서 목차와 각 항목에 들어갈 내용을 표로 정리해 주세요."</span>
+                            <span class="text-xs font-bold text-brand-indigo bg-white px-2.5 py-1 rounded-lg border border-blue-100 shrink-0">복사</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- 탐구를 마친 뒤: 보고서 교실로 -->
+    <div class="max-w-2xl w-full mx-auto px-4 pb-2">
+        <div class="mentor-cta">
+            <p>주제를 정했다면, 만든 웹앱·보고서를 <strong>탐구 보고서 교실</strong>에서 제출하고 선생님 피드백을 받아 보세요.</p>
+            <a href="./research.html">보고서 교실로 가기 →</a>
+        </div>
+    </div>
+
+    <!-- 푸터 -->
+    <footer class="py-5 text-center text-xs text-slate-400">
+        <p>서울관광고등학교 1학년 회계원리 교과 · 자율주제탐구활동 지원 도구</p>
+        <nav class="mentor-return" style="justify-content:center;padding-top:10px" aria-label="다른 화면으로 이동">
+            <a class="primary" href="./research.html">← 회계원리 탐구 교실</a>
+            <span class="sep" aria-hidden="true">·</span>
+            <a href="./">← 회계원리 자료실</a>
+        </nav>
+    </footer>
+
+    <!-- 토스트 알림 (alert 대신 사용) -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-brand-navy text-white text-sm font-semibold shadow-xl flex items-center gap-2 transition-all duration-300 opacity-0 pointer-events-none translate-y-4 max-w-[90vw] text-center">
+        <span id="toast-icon">✅</span>
+        <span id="toast-message">복사되었습니다!</span>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. 데이터 정의 (계열, 키워드, 단원, 탐구방법)
+        // ==========================================
+        const MAJORS = [
+            {
+                id: 'accounting',
+                name: '회계 · 세무 · 금융',
+                desc: '회계사·세무사·금융권·공기업',
+                icon: '🏦',
+                keywords: [
+                    '전자공시(DART) 재무제표 분석',
+                    '부채비율·유동비율로 기업 안전성 진단',
+                    '흑자도산과 현금흐름 vs 당기순이익',
+                    '간편결제·핀테크 수수료 수익구조',
+                    '가상자산(암호화폐) 회계처리 쟁점',
+                    '대손충당금과 부실채권 관리',
+                    '소상공인 부가가치세·세금 기초'
+                ]
+            },
+            {
+                id: 'business',
+                name: '경영 · 마케팅 · 창업',
+                desc: '기업경영·프랜차이즈·브랜드 창업',
+                icon: '💼',
+                keywords: [
+                    '저가커피 vs 프리미엄 카페 원가·마진 비교',
+                    '프랜차이즈 가맹비·로열티 회계',
+                    '팝업스토어 마케팅 비용 vs 매출 효과',
+                    'PB상품(자체브랜드)과 매출총이익률',
+                    '배달앱 수수료가 외식업 손익에 미치는 영향',
+                    '재고회전율로 보는 잘 팔리는 브랜드',
+                    '1인 창업 초기 자본금과 손익분기점'
+                ]
+            },
+            {
+                id: 'tourism',
+                name: '관광 · 호텔 · 외식 · 항공',
+                desc: '호텔·여행사·외식업·항공사',
+                icon: '✈️',
+                keywords: [
+                    '항공사 마일리지(이연수익·부채)의 비밀',
+                    '호텔 성수기/비수기 매출과 고정비',
+                    '항공기 리스(임차)와 감가상각',
+                    '여행사 패키지 수익 인식(총액 vs 순액)',
+                    '면세점·K-관광 회복과 재고자산 관리',
+                    '식자재 물가 급등과 외식업 매출원가',
+                    '환율 변동이 항공·여행사 손익에 미치는 영향'
+                ]
+            },
+            {
+                id: 'media',
+                name: '엔터 · 미디어 · IT/플랫폼',
+                desc: 'K-POP·유튜브·이커머스·게임',
+                icon: '🎬',
+                keywords: [
+                    'K-POP 기획사 음반·공연 매출 구조 분석',
+                    '연습생 트레이닝 비용: 자산인가 비용인가?',
+                    '유튜버·1인 미디어 수익과 세금',
+                    'OTT 콘텐츠 제작비와 무형자산 상각',
+                    '게임 아이템·사전예약 수익 인식',
+                    '쇼핑·배달 플랫폼 쿠폰·적립금 회계',
+                    'AI 스타트업의 대규모 적자와 투자 유치'
+                ]
+            },
+            {
+                id: 'economy',
+                name: '경제 · 유통 · ESG',
+                desc: '물가·금리·편의점·친환경 경영',
+                icon: '🌱',
+                keywords: [
+                    '고환율·고금리와 기업 이자비용 부담',
+                    '편의점·다이소 불황형 소비 매출 분석',
+                    '친환경 패키징 비용과 ESG 기업가치',
+                    '패스트패션 재고 폐기와 재고자산평가손실',
+                    '최저임금 인상과 서비스업 판관비 비중',
+                    '공정무역·착한 소비 기업 수익성 비교',
+                    '중고거래·리커머스 플랫폼 수익 모델'
+                ]
+            },
+            {
+                id: 'other',
+                name: '기타 (나만의 진로 · 관심 분야)',
+                desc: '원하는 진로나 관심사를 직접 입력',
+                icon: '🧭',
+                keywords: [
+                    '전자공시(DART) 재무제표 분석',
+                    '저가커피 vs 프리미엄 카페 원가·마진 비교',
+                    '항공사 마일리지(이연수익·부채)의 비밀',
+                    'K-POP 기획사 음반·공연 매출 구조 분석',
+                    '유튜버·1인 미디어 수익과 세금',
+                    '편의점·다이소 불황형 소비 매출 분석',
+                    '1인 창업 초기 자본금과 손익분기점'
+                ]
+            }
+        ];
+
+        const COMMON_KEYWORDS = [
+            'AI 회계 자동화와 회계사의 미래',
+            'ESG 경영 & 탄소배출권 회계',
+            '이커머스 정산 지연(유동성·미지급금 사태)',
+            '고물가·인플레이션과 재고자산 평가(선입선출 vs 평균법)',
+            '기프티콘·선불충전금(선수금·부채)의 회계처리',
+            '구독경제·멤버십 수익 인식 시점',
+            '무인매장·키오스크 도입과 유형자산(감가상각)',
+            '분식회계 사례와 회계 투명성·직업윤리'
+        ];
+
+        const ACCOUNTING_UNITS = [
+            '재무제표 기초 (재무상태표 · 손익계산서)',
+            '당좌자산 (현금 · 매출채권 · 대손)',
+            '재고자산 (매출원가 · 선입선출법/평균법)',
+            '유형 · 무형자산 (감가상각 · 브랜드가치)',
+            '부채와 자본 (선수금 · 차입금 · 자본금)',
+            '수익과 비용 (발생주의 · 손익 분석)',
+            '아직 잘 모르겠어요 (AI가 주제에 맞게 추천)'
+        ];
+
+        const METHODS = [
+            { name: '실제 기업 재무제표(DART) 비교 분석', icon: '📊' },
+            { name: '최근 뉴스 · 이슈 사례 조사 및 원인 분석', icon: '📰' },
+            { name: '우리 동네 / 학교 주변 매장 · 브랜드 현장 조사', icon: '🏪' },
+            { name: '가상 창업 시뮬레이션 (간이 손익계산서 작성)', icon: '💡' },
+            { name: '또래 학생 설문조사 + 회계 데이터 연결', icon: '📝' },
+            { name: '찬반 토론 / 윤리적 쟁점 탐구 (분식회계 · ESG 등)', icon: '⚖️' }
+        ];
+
+        // ==========================================
+        // 2. 앱 상태 (State)
+        // ==========================================
+        const state = {
+            currentStep: 0,
+            majorId: null,
+            customMajor: '',
+            favoriteEntity: '',
+            selectedKeywords: [], // 최대 3개
+            customKeyword: '',
+            selectedUnits: [],    // 최대 2개
+            selectedMethods: []   // 1~2개
+        };
+
+        let toastTimer = null;
+
+        // ==========================================
+        // 3. 초기화 및 렌더링
+        // ==========================================
+        function init() {
+            renderMajorCards();
+            renderCommonKeywordChips();
+            renderUnitCards();
+            renderMethodCards();
+        }
+
+        // Step 1: 계열 카드 렌더링
+        function renderMajorCards() {
+            const container = document.getElementById('major-cards');
+            container.innerHTML = MAJORS.map(m => {
+                const isSelected = state.majorId === m.id;
+                return `
+                    <button type="button" onclick="selectMajor('${m.id}')"
+                        class="text-left p-4 rounded-2xl border-2 transition-all duration-200 flex items-start gap-3 ${
+                            isSelected
+                            ? 'border-brand-indigo bg-blue-50/70 shadow-sm ring-2 ring-blue-600/10'
+                            : 'border-slate-200 bg-white hover:border-blue-300 hover:bg-slate-50/50'
+                        }">
+                        <span class="text-2xl shrink-0 mt-0.5">${m.icon}</span>
+                        <div class="flex-grow min-w-0">
+                            <div class="font-bold text-sm sm:text-base text-brand-navy leading-snug">${m.name}</div>
+                            <div class="text-xs text-slate-500 mt-0.5">${m.desc}</div>
+                        </div>
+                        <span class="w-5 h-5 rounded-full border-2 shrink-0 mt-0.5 flex items-center justify-center text-[10px] font-bold ${
+                            isSelected ? 'border-brand-indigo bg-brand-indigo text-white' : 'border-slate-300 bg-white'
+                        }">${isSelected ? '✓' : ''}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        // Step 2: 계열 맞춤 키워드 칩 렌더링
+        function renderMajorKeywordChips() {
+            const major = MAJORS.find(m => m.id === state.majorId) || MAJORS[0];
+            const label = state.majorId === 'other' && state.customMajor.trim()
+                ? `${state.customMajor.trim()} (대표 추천)`
+                : major.name;
+            document.getElementById('selected-major-label').textContent = label;
+
+            const container = document.getElementById('major-keyword-chips');
+            container.innerHTML = major.keywords.map(kw => renderChipHTML(kw)).join('');
+            updateKeywordCounter();
+        }
+
+        // Step 2: 공통 핫이슈 키워드 칩 렌더링
+        function renderCommonKeywordChips() {
+            const container = document.getElementById('common-keyword-chips');
+            container.innerHTML = COMMON_KEYWORDS.map(kw => renderChipHTML(kw)).join('');
+        }
+
+        function renderChipHTML(kw) {
+            const isSelected = state.selectedKeywords.includes(kw);
+            const safeKw = kw.replace(/'/g, "\\'");
+            return `
+                <button type="button" onclick="toggleKeyword('${safeKw}')"
+                    class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all duration-150 text-left ${
+                        isSelected
+                        ? 'bg-brand-indigo text-white border-brand-indigo shadow-sm'
+                        : 'bg-white text-slate-700 border-slate-200 hover:border-blue-400 hover:text-brand-navy'
+                    }">
+                    ${isSelected ? '✓ ' : '+ '}${kw}
+                </button>
+            `;
+        }
+
+        function updateKeywordCounter() {
+            document.getElementById('keyword-counter').textContent = state.selectedKeywords.length;
+        }
+
+        // Step 3: 회계원리 단원 카드 렌더링
+        function renderUnitCards() {
+            const container = document.getElementById('unit-cards');
+            container.innerHTML = ACCOUNTING_UNITS.map((unit, idx) => {
+                const isSelected = state.selectedUnits.includes(unit);
+                const safeUnit = unit.replace(/'/g, "\\'");
+                const isLast = idx === ACCOUNTING_UNITS.length - 1;
+                return `
+                    <button type="button" onclick="toggleUnit('${safeUnit}')"
+                        class="text-left p-3.5 rounded-2xl border-2 transition-all duration-150 flex items-center justify-between gap-2.5 ${
+                            isSelected
+                            ? 'border-brand-indigo bg-blue-50/70 text-brand-navy font-bold shadow-sm'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300 font-medium'
+                        } ${isLast ? 'sm:col-span-2' : ''}">
+                        <span class="text-xs sm:text-sm leading-snug">${unit}</span>
+                        <span class="w-5 h-5 rounded-full border-2 shrink-0 flex items-center justify-center text-[10px] font-bold ${
+                            isSelected ? 'border-brand-indigo bg-brand-indigo text-white' : 'border-slate-300 bg-white'
+                        }">${isSelected ? '✓' : ''}</span>
+                    </button>
+                `;
+            }).join('');
+            document.getElementById('unit-counter').textContent = state.selectedUnits.length;
+        }
+
+        // Step 3: 탐구 방법 카드 렌더링
+        function renderMethodCards() {
+            const container = document.getElementById('method-cards');
+            container.innerHTML = METHODS.map(m => {
+                const isSelected = state.selectedMethods.includes(m.name);
+                const safeName = m.name.replace(/'/g, "\\'");
+                return `
+                    <button type="button" onclick="toggleMethod('${safeName}')"
+                        class="text-left p-3.5 rounded-2xl border-2 transition-all duration-150 flex items-center justify-between gap-2.5 ${
+                            isSelected
+                            ? 'border-brand-emerald bg-emerald-50/70 text-brand-navy font-bold shadow-sm'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300 font-medium'
+                        }">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="text-lg shrink-0">${m.icon}</span>
+                            <span class="text-xs sm:text-sm leading-snug">${m.name}</span>
+                        </div>
+                        <span class="w-5 h-5 rounded-full border-2 shrink-0 flex items-center justify-center text-[10px] font-bold ${
+                            isSelected ? 'border-brand-emerald bg-brand-emerald text-white' : 'border-slate-300 bg-white'
+                        }">${isSelected ? '✓' : ''}</span>
+                    </button>
+                `;
+            }).join('');
+            document.getElementById('method-counter').textContent = state.selectedMethods.length;
+        }
+
+        // ==========================================
+        // 4. 인터랙션 핸들러
+        // ==========================================
+        function selectMajor(id) {
+            if (state.majorId !== id) {
+                state.majorId = id;
+                // 계열 변경 시 계열 전용 키워드만 정리 (공통 키워드는 유지)
+                state.selectedKeywords = state.selectedKeywords.filter(kw => COMMON_KEYWORDS.includes(kw));
+            }
+            const customWrap = document.getElementById('custom-major-wrap');
+            if (id === 'other') {
+                customWrap.classList.remove('hidden');
+                setTimeout(() => document.getElementById('custom-major-input').focus(), 100);
+            } else {
+                customWrap.classList.add('hidden');
+            }
+            renderMajorCards();
+        }
+
+        function toggleKeyword(kw) {
+            const idx = state.selectedKeywords.indexOf(kw);
+            if (idx > -1) {
+                state.selectedKeywords.splice(idx, 1);
+            } else {
+                if (state.selectedKeywords.length >= 3) {
+                    showToast('키워드는 최대 3개까지 선택할 수 있어요!', '⚠️');
+                    return;
+                }
+                state.selectedKeywords.push(kw);
+            }
+            renderMajorKeywordChips();
+            renderCommonKeywordChips();
+        }
+
+        function toggleUnit(unit) {
+            const idx = state.selectedUnits.indexOf(unit);
+            if (idx > -1) {
+                state.selectedUnits.splice(idx, 1);
+            } else {
+                if (state.selectedUnits.length >= 2) {
+                    showToast('회계원리 단원은 최대 2개까지 선택할 수 있어요!', '⚠️');
+                    return;
+                }
+                state.selectedUnits.push(unit);
+            }
+            renderUnitCards();
+        }
+
+        function toggleMethod(methodName) {
+            const idx = state.selectedMethods.indexOf(methodName);
+            if (idx > -1) {
+                state.selectedMethods.splice(idx, 1);
+            } else {
+                if (state.selectedMethods.length >= 2) {
+                    showToast('탐구 방법은 최대 2개까지 선택할 수 있어요!', '⚠️');
+                    return;
+                }
+                state.selectedMethods.push(methodName);
+            }
+            renderMethodCards();
+        }
+
+        // ==========================================
+        // 5. 화면 전환 및 유효성 검사
+        // ==========================================
+        function startApp() {
+            goToStep(1);
+        }
+
+        function goToIntro() {
+            state.currentStep = 0;
+            document.getElementById('app-header').classList.add('hidden');
+            hideAllScreens();
+            document.getElementById('screen-intro').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function goToStep(step) {
+            state.currentStep = step;
+            document.getElementById('app-header').classList.remove('hidden');
+            document.getElementById('step-indicator').textContent = `Step ${step} / 4`;
+            document.getElementById('progress-bar').style.width = `${step * 25}%`;
+
+            hideAllScreens();
+            document.getElementById(`screen-step${step}`).classList.remove('hidden');
+
+            if (step === 2) {
+                renderMajorKeywordChips();
+                renderCommonKeywordChips();
+            } else if (step === 4) {
+                renderSummaryBadges();
+                generatePrompt();
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function hideAllScreens() {
+            ['screen-intro', 'screen-step1', 'screen-step2', 'screen-step3', 'screen-step4'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+        }
+
+        function nextFromStep1() {
+            if (!state.majorId) {
+                showToast('희망 진로 또는 관심 계열을 선택해 주세요!', '⚠️');
+                return;
+            }
+            if (state.majorId === 'other') {
+                const val = document.getElementById('custom-major-input').value.trim();
+                if (!val) {
+                    showToast('나만의 진로 · 관심 분야를 입력해 주세요!', '⚠️');
+                    document.getElementById('custom-major-input').focus();
+                    return;
+                }
+                state.customMajor = val;
+            }
+            state.favoriteEntity = document.getElementById('favorite-entity-input').value.trim();
+            goToStep(2);
+        }
+
+        function nextFromStep2() {
+            state.customKeyword = document.getElementById('custom-keyword-input').value.trim();
+            if (state.selectedKeywords.length === 0 && !state.customKeyword) {
+                showToast('키워드를 1개 이상 선택하거나 직접 입력해 주세요!', '⚠️');
+                return;
+            }
+            goToStep(3);
+        }
+
+        function nextFromStep3() {
+            if (state.selectedUnits.length === 0) {
+                showToast('연결할 회계원리 단원을 1개 이상 선택해 주세요!', '⚠️');
+                return;
+            }
+            if (state.selectedMethods.length === 0) {
+                showToast('선호하는 탐구 방법을 1개 이상 선택해 주세요!', '⚠️');
+                return;
+            }
+            goToStep(4);
+        }
+
+        function resetApp() {
+            state.majorId = null;
+            state.customMajor = '';
+            state.favoriteEntity = '';
+            state.selectedKeywords = [];
+            state.customKeyword = '';
+            state.selectedUnits = [];
+            state.selectedMethods = [];
+
+            document.getElementById('custom-major-input').value = '';
+            document.getElementById('favorite-entity-input').value = '';
+            document.getElementById('custom-keyword-input').value = '';
+            document.getElementById('custom-major-wrap').classList.add('hidden');
+
+            renderMajorCards();
+            renderCommonKeywordChips();
+            renderUnitCards();
+            renderMethodCards();
+            goToIntro();
+            showToast('처음 화면으로 초기화되었습니다.', '🔄');
+        }
+
+        // ==========================================
+        // 6. 요약 배지 & 맞춤형 프롬프트 생성
+        // ==========================================
+        function getMajorDisplayText() {
+            const majorObj = MAJORS.find(m => m.id === state.majorId);
+            if (!majorObj) return '';
+            return state.majorId === 'other'
+                ? state.customMajor
+                : `${majorObj.name} (${majorObj.desc})`;
+        }
+
+        function renderSummaryBadges() {
+            const container = document.getElementById('summary-badges');
+            const badges = [];
+
+            const majorObj = MAJORS.find(m => m.id === state.majorId);
+            const majorShort = state.majorId === 'other' ? state.customMajor : majorObj.name;
+            badges.push(`<span class="px-2.5 py-1 rounded-lg bg-brand-navy text-white text-xs font-bold">🎯 ${majorShort}</span>`);
+
+            if (state.favoriteEntity) {
+                badges.push(`<span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-semibold">⭐ ${state.favoriteEntity}</span>`);
+            }
+
+            state.selectedKeywords.forEach(kw => {
+                badges.push(`<span class="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-brand-indigo text-xs font-semibold">#${kw}</span>`);
+            });
+
+            if (state.customKeyword) {
+                const shortCustom = state.customKeyword.length > 22 ? state.customKeyword.slice(0, 22) + '...' : state.customKeyword;
+                badges.push(`<span class="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-brand-indigo text-xs font-semibold">✏️ ${shortCustom}</span>`);
+            }
+
+            state.selectedUnits.forEach(u => {
+                const shortUnit = u.split('(')[0].trim();
+                badges.push(`<span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">📘 ${shortUnit}</span>`);
+            });
+
+            container.innerHTML = badges.join('');
+        }
+
+        function generatePrompt() {
+            const majorText = getMajorDisplayText();
+            const favoriteText = state.favoriteEntity || '특별히 지정하지 않음 (주제에 맞는 대표적인 실제 기업/브랜드 추천)';
+            const keywordsText = state.selectedKeywords.length > 0
+                ? state.selectedKeywords.join(', ')
+                : '선택한 키워드 없음 (아래 학생 직접 입력 키워드 중심으로 구성)';
+            const customKwText = state.customKeyword || '없음';
+            const unitsText = state.selectedUnits.join(', ');
+            const methodsText = state.selectedMethods.join(', ');
+
+            const prompt = `너는 '서울관광고등학교 1학년 회계원리' 학생의 눈높이에 맞춘 친절하고 전문적인 [수시 세특 맞춤형 회계원리 탐구 보고서 멘토]야.
+
+[학생 프로필 및 선택 정보]
+- 소속: 서울관광고등학교 1학년 (회계원리 수강)
+- 희망 진로 / 관심 계열: ${majorText}
+- 특별히 관심 있는 기업/브랜드/취미: ${favoriteText}
+- 선택한 최근 이슈 & 핵심 키워드: ${keywordsText}
+- 직접 입력한 키워드 / 궁금증: ${customKwText}
+- 연결할 1학년 회계원리 단원: ${unitsText}
+- 선호하는 탐구 방법: ${methodsText}
+
+[멘토링 진행 규칙]
+1. 어려운 대학 회계학 용어는 고등학교 1학년 회계원리 교과 수준에 맞춰 쉽고 친근하게 풀어서 설명해 줘.
+2. 보고서를 한 번에 대신 써주지 말고, 학생과 1:1로 대화하며 아래 4단계 순서대로 천천히 진행해 줘. 각 단계가 끝나면 반드시 학생의 선택과 답변을 기다리며 멈춰야 해.
+
+- [1단계: 탐구 주제 3가지 추천]
+  최근 경제·기업 이슈와 1학년 회계원리 개념을 연결한 탐구 주제 3가지를 제안해 줘.
+  각 주제마다 ① 보고서 제목, ② 핵심 회계원리 개념, ③ 수시 세특 어필 포인트, ④ 탐구 난이도(★☆☆~★★★)를 보기 좋게 정리해 주고, 어떤 주제가 가장 마음에 드는지 질문하며 멈춰 줘.
+- [2단계: 연구 방법 및 자료 수집 의논]
+  학생이 주제를 고르면, 고등학생이 실제로 수행할 수 있는 구체적 조사 방법(DART 전자공시 활용법, 기사/통계 검색법, 간이 표/비율 계산 등)을 선택한 탐구 방법(${methodsText})에 맞춰 함께 의논해 줘.
+- [3단계: 보고서 목차 및 개요 설계]
+  '탐구 동기 - 회계원리 이론 배경 - 사례·데이터 분석 - 결론 및 진로 연계 느낀점'의 구조로 보고서 목차와 각 항목에 들어갈 핵심 내용을 함께 짜줘.
+- [4단계: 초안 피드백 및 심화 확장]
+  학생이 작성한 초안에 장점과 보완점을 친절히 피드백하고, 2학년 심화 탐구로 이어갈 수 있는 후속 질문을 제안해 줘.
+
+자, 지금 바로 따뜻한 격려 인사와 함께 [1단계: 맞춤형 탐구 주제 3가지 추천]부터 시작해 줘!`;
+
+            document.getElementById('generated-prompt').value = prompt;
+        }
+
+        // ==========================================
+        // 7. 클립보드 복사 & 제미나이 열기 (iFrame 안전)
+        // ==========================================
+        function copyTextToClipboard(text) {
+            try {
+                const temp = document.createElement('textarea');
+                temp.value = text;
+                temp.style.position = 'fixed';
+                temp.style.left = '-9999px';
+                temp.style.top = '0';
+                document.body.appendChild(temp);
+                temp.focus();
+                temp.select();
+                const ok = document.execCommand('copy');
+                document.body.removeChild(temp);
+                return ok;
+            } catch (e) {
+                console.error('복사 오류:', e);
+                return false;
+            }
+        }
+
+        function copyPromptOnly() {
+            const text = document.getElementById('generated-prompt').value;
+            if (copyTextToClipboard(text)) {
+                showToast('프롬프트가 복사되었습니다! 제미나이 채팅창에 붙여넣어 보세요.', '📋');
+            } else {
+                showToast('복사에 실패했습니다. 텍스트를 직접 선택해 복사해 주세요.', '⚠️');
+            }
+        }
+
+        function openGeminiWithCopy() {
+            const text = document.getElementById('generated-prompt').value;
+            copyTextToClipboard(text);
+            showToast('프롬프트 복사 완료! 열린 제미나이 창에 붙여넣기 하세요.', '✨');
+            window.open('https://gemini.google.com/app', '_blank', 'noopener,noreferrer');
+        }
+
+        function copyTip(tipText) {
+            if (copyTextToClipboard(tipText)) {
+                showToast('후속 질문이 복사되었습니다! 제미나이에 붙여넣어 보세요.', '💡');
+            }
+        }
+
+        function showToast(message, icon = '✅') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-icon').textContent = icon;
+            document.getElementById('toast-message').textContent = message;
+
+            toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
+            }, 3000);
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

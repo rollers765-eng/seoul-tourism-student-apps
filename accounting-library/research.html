@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="서울관광고등학교 1학년 회계원리 탐구 보고서 교실. 제미나이 멘토로 탐구 주제를 정하고, 만든 웹앱·보고서를 제출해 선생님의 1차·2차·3차 피드백을 받아 완성합니다. 희망자만 참여합니다.">
+<meta name="theme-color" content="#a55725">
+<title>회계원리 탐구 보고서 교실 | 서울관광고등학교</title>
+<link rel="stylesheet" href="style.css?v=20261217-research">
+<style>
+:root{
+  --paper2:#fffdf8;
+  --ok:#1f7a4d;
+  --warn:#b0451c;
+  --sky:#255b8b;
+}
+body{word-break:keep-all}
+.school-header .signature{width:262px}
+main{max-width:980px}
+.intro{padding:26px 0 16px;display:block}
+.intro h1{font-size:32px;letter-spacing:-.05em}
+.intro-text{font-size:14px;max-width:46em}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0;padding:0;list-style:none}
+.chips li{font-size:11.5px;color:#75644e;background:#f6f3ed;border-radius:4px;padding:4px 8px}
+
+/* 1단계 멘토 카드 */
+.mentor-card{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;
+  border:1px solid #e6cfae;border-top:3px solid var(--orange);border-radius:12px;background:linear-gradient(180deg,#fff9ef,#fdf3e3);
+  padding:16px 18px;margin:0 0 20px;text-decoration:none;color:inherit;box-shadow:0 5px 18px rgba(73,47,20,.06);
+}
+.mentor-card:hover{background:#fff3df}
+.mentor-card .step{font-size:11px;font-weight:800;color:#96501e;letter-spacing:.02em}
+.mentor-card h2{font-size:19px;letter-spacing:-.035em;margin:4px 0 4px}
+.mentor-card p{margin:0;font-size:13px;color:#62584d;line-height:1.6;max-width:44em}
+.mentor-card .go{
+  display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;
+  background:var(--accent);color:#fff;font-size:12.5px;font-weight:700;white-space:nowrap;flex:0 0 auto;
+}
+.mentor-card:hover .go{background:#7f3e17}
+
+/* 공통 판(paper) */
+.panel{background:var(--paper2);border:1px solid var(--line);border-top:3px solid var(--orange);border-radius:10px;padding:20px 20px 22px;margin:0 0 18px;box-shadow:0 4px 16px rgba(73,47,20,.05)}
+.panel h2{font-size:19px;letter-spacing:-.03em;margin:0 0 4px}
+.panel .sub{font-size:12.5px;color:var(--muted);margin:0 0 16px;line-height:1.6}
+
+/* 입장 */
+.entry-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.entry-box{border:1px solid var(--line);border-radius:10px;background:white;padding:16px 16px 18px;display:flex;flex-direction:column;gap:4px}
+.entry-box.highlight{border-color:#e2c79f;background:#fffaf2}
+.entry-box h3{font-size:16px;margin:0 0 2px;letter-spacing:-.03em}
+.entry-box .desc{font-size:12px;color:var(--muted);margin:0 0 10px;line-height:1.6}
+.entry-box .btn{margin-top:auto}
+
+.field{margin:0 0 12px}
+.field label{display:block;font-size:12.5px;font-weight:700;color:#6c5840;margin:0 0 5px}
+.field label .opt{font-weight:400;color:var(--muted)}
+input[type=text],input[type=password],input[type=url],input[type=email],textarea,select{
+  width:100%;box-sizing:border-box;font:inherit;font-size:15px;color:var(--ink);
+  background:white;border:1px solid #dacbb9;border-radius:7px;padding:10px 12px;min-height:44px;
+}
+input:focus,textarea:focus,select:focus{outline:2px solid #2269a2;outline-offset:1px;border-color:#2269a2}
+textarea{min-height:96px;line-height:1.65;resize:vertical}
+.hint{font-size:11.5px;color:var(--muted);margin:6px 0 0;line-height:1.6}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:0 18px;border-radius:8px;border:1px solid #dacbb9;background:white;color:var(--ink);font-size:14px;font-weight:700;text-decoration:none;cursor:pointer}
+.btn:hover{background:#fff6e7}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-primary:hover{background:#8a4320}
+.btn-ghost{background:transparent;border-color:#e2d6c4;color:#7a6a56;font-weight:600}
+.btn-sm{min-height:38px;padding:0 12px;font-size:12.5px;border-radius:7px}
+.btn:disabled{opacity:.5;cursor:default}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.notice{font-size:12.5px;border-radius:8px;padding:11px 13px;line-height:1.6;margin:10px 0 0}
+.notice-err{background:#fff1ec;border:1px solid #f3c4b1;color:#9c3714}
+.notice-ok{background:#eef8f1;border:1px solid #bfe3cd;color:#186b43}
+.notice-info{background:#f4f7fb;border:1px solid #cfdcec;color:#2d4b6b}
+.notice-warn{background:#fff8ec;border:1px solid #f0d9b5;color:#8a5518}
+.notice[hidden]{display:none}
+
+/* 작업 화면 */
+.work-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#f7f1e6;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 14px}
+.who{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;font-weight:800}
+.who .badge{font-size:11px;font-weight:700;background:var(--cream);border:1px solid #e6d2b4;color:#84451f;border-radius:999px;padding:3px 9px}
+.save-state{font-size:11.5px;color:var(--muted)}
+.save-state.ok{color:var(--ok)}
+.save-state.err{color:var(--warn)}
+
+/* 피드백 */
+.feedback{border:1px solid #cddff0;background:#f5faff;border-radius:10px;padding:14px 16px;margin:0 0 16px}
+.fb-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.fb-title{font-size:14px;font-weight:800;display:flex;flex-wrap:wrap;gap:7px;align-items:center;color:#20445f}
+.fb-status{font-size:11px;font-weight:800;border-radius:999px;padding:3px 9px;background:#e3eff9;color:#255b8b;border:1px solid #c9dcef}
+.fb-status.waiting{background:#f4f1ea;color:#7a6a56;border-color:#e2d6c4}
+.fb-status.revise{background:#fff2e6;color:#9a5015;border-color:#f0cfae}
+.fb-status.done{background:#e9f7ef;color:#186b43;border-color:#bfe3cd}
+.fb-rounds{display:grid;gap:8px;margin:10px 0 0}
+.fb-rounds[hidden]{display:none}
+.fb-round{border:1px solid #d7e5f2;background:#fff;border-radius:9px;padding:10px 12px}
+.fb-round.latest{border-color:#9cc4e4;background:#eef7ff;box-shadow:0 1px 0 #cfe3f5}
+.fb-round-head{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fb-round-no{font-size:11px;font-weight:800;color:#1f4f78;background:#e3eff9;border:1px solid #c9dcef;border-radius:999px;padding:2px 8px}
+.fb-round.latest .fb-round-no{background:#255b8b;color:#fff;border-color:#255b8b}
+.fb-round-latest{font-size:10.5px;font-weight:800;color:#255b8b}
+.fb-round-at{margin-left:auto;font-size:10.5px;color:#7e93a4}
+.fb-round-body{font-size:13.5px;line-height:1.75;white-space:pre-wrap;margin:7px 0 0;color:#20445f}
+.fb-body{font-size:13px;color:#41586b;margin:8px 0 0;line-height:1.7}
+.fb-at{font-size:11px;color:#7e93a4;margin:8px 0 0}
+
+/* 제출물 묶음 */
+.submit-block{border:1px solid var(--line);border-radius:10px;background:#fdfaf4;padding:14px 15px 8px;margin:0 0 12px}
+.submit-block h3{font-size:14px;margin:0 0 3px;letter-spacing:-.02em;display:flex;align-items:center;gap:7px}
+.submit-block .no{width:22px;height:22px;border-radius:50%;background:#f3ead9;color:var(--accent);display:grid;place-items:center;font-size:11px;font-weight:800;flex:0 0 auto}
+.submit-block .desc{font-size:11.5px;color:var(--muted);margin:0 0 10px;line-height:1.6}
+.file-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.file-row .file-name{font-size:11.5px;color:var(--muted)}
+input[type=file]{font:inherit;font-size:12.5px;max-width:100%}
+.code-area{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.55;min-height:130px}
+.save-bar{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:rgba(255,253,248,.96);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:16px 0 0}
+.save-bar .status{font-size:11.5px;color:var(--muted);flex:1 1 220px}
+
+/* 모달 · 토스트 */
+.modal{position:fixed;inset:0;background:rgba(35,26,16,.45);display:grid;place-items:center;padding:18px;z-index:50}
+.modal[hidden]{display:none}
+.modal-card{background:var(--paper2);border-radius:12px;border-top:4px solid var(--accent);box-shadow:0 18px 40px rgba(40,25,10,.3);max-width:420px;width:100%;padding:20px}
+.modal-card h3{margin:0 0 8px;font-size:17px;letter-spacing:-.03em}
+.modal-card p{margin:0 0 16px;font-size:13px;color:#5d5245;line-height:1.7;white-space:pre-wrap}
+.modal-card .btn-row{justify-content:flex-end}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:#30291f;color:#fff;font-size:13px;padding:11px 18px;border-radius:999px;z-index:60;box-shadow:0 10px 24px rgba(0,0,0,.25);max-width:88vw;text-align:center}
+.toast[hidden]{display:none}
+.visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+
+@media(max-width:760px){
+  .entry-grid{grid-template-columns:1fr}
+  .intro h1{font-size:27px}
+  .mentor-card .go{width:100%;justify-content:center}
+  .panel{padding:16px 15px 18px}
+  .work-head{gap:8px}
+  .save-bar{position:static}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#entry">본문으로 건너뛰기</a>
+<header class="school-header"><div class="header-inner"><a href="../" aria-label="서울관광고등학교 학생용 웹앱 모음"><img class="signature" src="assets/school-signature.png" width="979" height="264" alt="서울관광고등학교 Seoul Tourism High School"></a><a class="hub-link" href="../">웹앱 모음 ↗</a></div></header>
+<main>
+<nav class="site-path" aria-label="현재 위치"><a href="../">웹앱 모음</a><span aria-hidden="true">›</span><a href="../business-finance/">경영·금융 교과교실</a><span aria-hidden="true">›</span><a href="./">회계원리 자료실</a><span aria-hidden="true">›</span><span aria-current="page">회계원리 탐구 보고서 교실</span></nav>
+
+<section class="intro" aria-labelledby="page-title">
+  <div>
+    <p class="eyebrow">1학년 회계원리 · 자율주제탐구 (희망자 참여)</p>
+    <h1 id="page-title">회계원리 <span>탐구 보고서 교실</span></h1>
+    <p class="intro-text">제미나이 탐구 멘토와 함께 나만의 회계 탐구 주제를 정하고, 만든 웹앱·보고서를 제출하면 선생님의 <strong>1차·2차·3차 피드백</strong>을 받아 완성합니다. 이름·학번·이메일만 있으면 참여할 수 있어요.</p>
+    <ul class="chips">
+      <li>1단계 · 탐구 주제 정하기</li>
+      <li>2단계 · 보고서 제출하기</li>
+      <li>3단계 · 피드백 확인하고 고쳐 쓰기</li>
+    </ul>
+  </div>
+  <img class="characters" src="assets/school-characters.png" width="2048" height="592" alt="교복과 다양한 전공 직업 복장을 입은 학교 캐릭터들">
+</section>
+
+<a class="mentor-card" href="./topic-mentor.html">
+  <div>
+    <span class="step">1단계 · 주제 정하기</span>
+    <h2>제미나이 탐구 멘토로 주제 정하기</h2>
+    <p>최근 경제·기업 이슈와 1학년 회계원리 개념을 연결해, 나의 진로에 맞는 탐구 주제 3가지를 추천받고 보고서 목차까지 함께 짜요.</p>
+  </div>
+  <span class="go">탐구 멘토 열기 <span aria-hidden="true">↗</span></span>
+</a>
+
+<!-- 저장 서버 안내 (SQL 적용 전일 때) -->
+<div class="notice notice-warn" id="server-notice" hidden role="status" aria-live="polite">선생님이 저장 서버를 연결 중입니다. 잠시 뒤에 다시 열어 주세요. (지금 작성한 내용은 이 화면에만 남고 저장되지 않습니다)</div>
+
+<!-- ── 입장 ─────────────────────────────────────────────── -->
+<section class="panel" id="entry" aria-labelledby="entry-title">
+  <h2 id="entry-title">들어가기</h2>
+  <p class="sub">이미 제출한 적이 있다면 <strong>이메일</strong>만으로 내 제출 내역과 선생님 피드백을 바로 볼 수 있어요.</p>
+  <div class="entry-grid">
+    <div class="entry-box highlight">
+      <h3>이메일로 내 기록 확인</h3>
+      <p class="desc">제출했던 이메일을 넣으면 내 제출 내역과 <strong>1차·2차·3차 피드백</strong>이 바로 열립니다. 이어서 수정하고 다시 제출할 수 있어요.</p>
+      <div class="field">
+        <label for="lookup-email">이메일</label>
+        <input type="email" id="lookup-email" inputmode="email" autocomplete="email" placeholder="예: 내가 자주 쓰는 이메일 주소">
+      </div>
+      <div class="notice notice-err" id="lookup-err" hidden></div>
+      <button class="btn btn-primary" type="button" id="btn-lookup">내 제출·피드백 확인</button>
+    </div>
+
+    <div class="entry-box">
+      <h3>새로 참여하기</h3>
+      <p class="desc">처음이라면 학번·이름·이메일을 적고 시작해요. 이메일은 나중에 내 기록을 다시 찾는 열쇠가 됩니다.</p>
+      <div class="field">
+        <label for="new-no">학번</label>
+        <input type="text" id="new-no" inputmode="numeric" maxlength="10" placeholder="예: 10101">
+      </div>
+      <div class="field">
+        <label for="new-name">이름</label>
+        <input type="text" id="new-name" maxlength="20" autocomplete="name" placeholder="예: 홍길동">
+      </div>
+      <div class="field">
+        <label for="new-email">이메일</label>
+        <input type="email" id="new-email" inputmode="email" maxlength="200" autocomplete="email" placeholder="예: 내가 자주 쓰는 이메일 주소">
+        <p class="hint">학교 이메일이 아니어도 괜찮아요. 자주 쓰는 메일을 적어 주세요.</p>
+      </div>
+      <div class="notice notice-err" id="new-err" hidden></div>
+      <button class="btn" type="button" id="btn-start">새로 시작하기</button>
+    </div>
+  </div>
+</section>
+
+<!-- ── 작업 화면 ─────────────────────────────────────────── -->
+<section id="view-work" hidden aria-label="탐구 보고서 작성">
+  <div class="work-head">
+    <div class="who">
+      <span id="who-name">-</span>
+      <span class="badge" id="who-state">작성 중</span>
+    </div>
+    <div class="btn-row">
+      <span class="save-state" id="save-state" role="status" aria-live="polite"></span>
+      <button class="btn btn-ghost btn-sm" type="button" id="btn-refresh">새로고침</button>
+      <button class="btn btn-ghost btn-sm" type="button" id="btn-leave">다른 이메일로 보기</button>
+    </div>
+  </div>
+
+  <div class="feedback" id="feedback-card">
+    <div class="fb-head">
+      <div class="fb-title">👩‍🏫 선생님 피드백 <span class="fb-status waiting" id="fb-status">대기</span></div>
+    </div>
+    <div class="fb-rounds" id="fb-rounds" hidden aria-label="선생님 피드백 차수별 기록"></div>
+    <p class="fb-body" id="fb-body">아직 피드백이 없습니다. 제출하면 선생님이 보고 피드백을 남겨 주십니다.</p>
+    <p class="fb-at" id="fb-at"></p>
+  </div>
+
+  <form class="panel" id="report-form" novalidate>
+    <h2>탐구 기록</h2>
+    <p class="sub">저장하면 선생님께 바로 보입니다. 제출한 뒤에도 <strong>다시 고쳐 제출</strong>할 수 있고, 피드백은 차수별로 쌓입니다.</p>
+
+    <div class="field">
+      <label for="f-career">희망 진로 · 관심 분야 <span class="opt">(선택)</span></label>
+      <input type="text" id="f-career" maxlength="200" placeholder="예: 회계·세무, 호텔경영, 콘텐츠 기획">
+    </div>
+
+    <div class="field">
+      <label for="f-topic">탐구 주제</label>
+      <input type="text" id="f-topic" maxlength="200" placeholder="예: 항공사 마일리지는 왜 회계에서 부채로 잡힐까?">
+      <p class="hint">멘토와 정한 주제를 한 문장으로 적어 주세요.</p>
+    </div>
+
+    <div class="field">
+      <label for="f-unit">연결한 회계원리 단원 <span class="opt">(선택)</span></label>
+      <select id="f-unit">
+        <option value="">선택 안 함</option>
+        <option value="재무제표 기초 (재무상태표 · 손익계산서)">재무제표 기초 (재무상태표 · 손익계산서)</option>
+        <option value="당좌자산 (현금 · 매출채권 · 대손)">당좌자산 (현금 · 매출채권 · 대손)</option>
+        <option value="재고자산 (매출원가 · 선입선출법/평균법)">재고자산 (매출원가 · 선입선출법/평균법)</option>
+        <option value="유형 · 무형자산 (감가상각 · 브랜드가치)">유형 · 무형자산 (감가상각 · 브랜드가치)</option>
+        <option value="부채와 자본 (선수금 · 차입금 · 자본금)">부채와 자본 (선수금 · 차입금 · 자본금)</option>
+        <option value="수익과 비용 (발생주의 · 손익 분석)">수익과 비용 (발생주의 · 손익 분석)</option>
+        <option value="기타 (직접 입력)">기타 (직접 입력)</option>
+      </select>
+      <div class="field" id="unit-custom-wrap" style="margin:8px 0 0" hidden>
+        <label for="f-unit-custom" class="visually-hidden">연결한 단원 직접 입력</label>
+        <input type="text" id="f-unit-custom" maxlength="100" placeholder="연결한 단원을 직접 적어 주세요">
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="f-summary">탐구 요약 · 선생님께 궁금한 점 <span class="opt">(선택)</span></label>
+      <textarea id="f-summary" maxlength="4000" rows="4" placeholder="어떻게 탐구했는지 간단히, 그리고 선생님께 궁금한 점을 적어 주세요.&#10;예: DART에서 두 항공사 재무제표를 비교했어요. 이연수익이 늘면 좋은 건지 궁금합니다."></textarea>
+    </div>
+
+    <h3 style="font-size:15px;margin:22px 0 4px;letter-spacing:-.02em">제출물 <span style="font-weight:400;font-size:12px;color:var(--muted)">— 원하는 형태를 모두 넣어도 됩니다</span></h3>
+
+    <div class="submit-block">
+      <h3><span class="no">1</span>웹앱 링크 (URL)</h3>
+      <p class="desc">직접 만든 웹앱·게임 주소가 있으면 붙여넣어 주세요.</p>
+      <div class="field" style="margin-bottom:8px">
+        <label for="f-url" class="visually-hidden">웹앱 링크</label>
+        <input type="url" id="f-url" maxlength="1000" inputmode="url" placeholder="https://...">
+      </div>
+    </div>
+
+    <div class="submit-block">
+      <h3><span class="no">2</span>HTML 파일 또는 HTML 코드</h3>
+      <p class="desc">.html 파일을 고르면 아래 칸에 코드가 자동으로 들어갑니다. (파일 250KB까지) 코드를 직접 붙여넣어도 됩니다.</p>
+      <div class="file-row">
+        <label class="btn btn-sm" for="f-html-file" style="margin:0">HTML 파일 선택</label>
+        <input type="file" id="f-html-file" accept=".html,.htm,text/html" class="visually-hidden">
+        <span class="file-name" id="html-file-name">선택한 파일 없음</span>
+        <button class="btn btn-sm btn-ghost" type="button" id="btn-html-clear">코드 지우기</button>
+      </div>
+      <div class="notice notice-err" id="html-err" hidden></div>
+      <div class="field" style="margin-bottom:8px">
+        <label for="f-html" class="visually-hidden">HTML 코드</label>
+        <textarea id="f-html" class="code-area" rows="8" spellcheck="false" placeholder="&lt;!doctype html&gt; ..."></textarea>
+      </div>
+    </div>
+
+    <div class="submit-block">
+      <h3><span class="no">3</span>보고서 본문 · 추가 문서 링크</h3>
+      <p class="desc">보고서를 여기에 바로 쓰거나, 구글 문서·노션 같은 링크를 넣어 주세요. 둘 다 넣어도 됩니다.</p>
+      <div class="field" style="margin-bottom:8px">
+        <label for="f-report" class="visually-hidden">보고서 본문</label>
+        <textarea id="f-report" maxlength="20000" rows="7" placeholder="탐구 동기 → 회계원리 개념 → 사례·자료 분석 → 결론과 진로 연결 순서로 쓰면 좋아요."></textarea>
+        <p class="hint"><span id="report-count">0</span>자 / 20,000자</p>
+      </div>
+      <div class="field" style="margin-bottom:8px">
+        <label for="f-extra" class="visually-hidden">추가 문서 링크</label>
+        <input type="url" id="f-extra" maxlength="1000" inputmode="url" placeholder="문서 링크 (예: https://docs.google.com/...)">
+      </div>
+    </div>
+
+    <div class="notice notice-err" id="form-err" hidden></div>
+
+    <div class="save-bar">
+      <span class="status" id="bar-status">작성한 내용은 「임시 저장」으로 남길 수 있어요.</span>
+      <div class="btn-row">
+        <button class="btn" type="button" id="btn-save">임시 저장</button>
+        <button class="btn btn-primary" type="button" id="btn-submit">제출하기</button>
+      </div>
+    </div>
+    <p class="hint" id="round-hint"></p>
+  </form>
+</section>
+</main>
+<footer><span>서울관광고등학교 · 회계원리 탐구 보고서 교실</span><span>희망자 참여 · 제출물은 선생님만 확인합니다</span></footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal-card">
+    <h3 id="modal-title">제출할까요?</h3>
+    <p id="modal-message"></p>
+    <div class="btn-row">
+      <button class="btn btn-ghost" type="button" id="modal-cancel">취소</button>
+      <button class="btn btn-primary" type="button" id="modal-ok">제출하기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+   * 1. 저장소 연결
+   *    Supabase 프로젝트 seoul-tourism (tstjreubarmklckjhelv)
+   *    화면은 SECURITY DEFINER RPC(acct_research_*)만 부릅니다.
+   * ============================================================ */
+  var SUPABASE_URL = 'https://tstjreubarmklckjhelv.supabase.co';
+  var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdGpyZXViYXJta2xja2poZWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxMzk5NjMsImV4cCI6MjEwOTcxNTk2M30.tm-tMip7NkXPCJ7JZ9D95CkOjTGgtT75UaR9zZ53pKw';
+  var EMAIL_KEY = 'acct.research.email';
+  var MAX_HTML = 250 * 1024;
+
+  var state = {
+    email: '',
+    sub: null,
+    busy: false,
+    fileName: '',
+    serverReady: true
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function normalizeEmail(v) { return String(v || '').trim().toLowerCase(); }
+  function validEmail(v) {
+    return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v);
+  }
+  function show(el, on) { if (el) el.hidden = !on; }
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(t.__timer);
+    t.__timer = setTimeout(function () { t.hidden = true; }, 3000);
+  }
+  function setNotice(id, msg) {
+    var el = $(id);
+    if (!msg) { el.hidden = true; el.textContent = ''; return; }
+    el.textContent = msg;
+    el.hidden = false;
+  }
+
+  /* ============================================================
+   * 2. 서버 통신
+   * ============================================================ */
+  function rpcOnce(fn, body, timeoutMs) {
+    var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs || 25000) : null;
+    return fetch(SUPABASE_URL + '/rest/v1/rpc/' + fn, {
+      method: 'POST',
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Authorization': 'Bearer ' + SUPABASE_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(body || {}),
+      cache: 'no-store',
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (res) {
+      if (timer) clearTimeout(timer);
+      return res.text().then(function (text) {
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+        if (res.status === 404) {
+          var e404 = new Error('선생님이 저장 서버를 연결 중입니다. 조금 뒤에 다시 열어 주세요.');
+          e404.code = 'not_ready';
+          throw e404;
+        }
+        if (!res.ok) {
+          var e = new Error((data && (data.message || data.hint)) || ('서버 응답 ' + res.status));
+          e.code = 'http';
+          throw e;
+        }
+        if (data === null) throw new Error('서버 응답을 읽지 못했습니다.');
+        return Array.isArray(data) ? data[0] : data;
+      });
+    }).catch(function (err) {
+      if (timer) clearTimeout(timer);
+      if (err && err.name === 'AbortError') {
+        throw new Error('서버 응답이 늦어지고 있어요. 잠시 뒤 다시 시도해 주세요.');
+      }
+      throw err;
+    });
+  }
+
+  function rpc(fn, body) {
+    return rpcOnce(fn, body).catch(function (err) {
+      var m = String(err && err.message || '');
+      if (/Failed to fetch|NetworkError|Load failed/i.test(m)) {
+        return new Promise(function (ok) { setTimeout(ok, 1200); }).then(function () {
+          return rpcOnce(fn, body);
+        });
+      }
+      throw err;
+    }).then(function (res) {
+      if (res && res.ok === false) {
+        var e = new Error(res.message || '요청을 처리하지 못했습니다.');
+        e.code = res.error || 'fail';
+        throw e;
+      }
+      state.serverReady = true;
+      show($('server-notice'), false);
+      return res;
+    }).catch(function (err) {
+      if (err && err.code === 'not_ready') {
+        state.serverReady = false;
+        show($('server-notice'), true);
+      }
+      throw err;
+    });
+  }
+
+  function friendly(err) {
+    var m = String(err && err.message || err || '');
+    if (/Failed to fetch|NetworkError|Load failed/i.test(m)) {
+      return '서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요. (학교 와이파이가 막혀 있다면 데이터로 시도)';
+    }
+    return m || '알 수 없는 오류가 발생했습니다.';
+  }
+
+  /* ============================================================
+   * 3. 화면 전환
+   * ============================================================ */
+  function showEntry() {
+    show($('entry'), true);
+    show($('view-work'), false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function showWork() {
+    show($('entry'), false);
+    show($('view-work'), true);
+  }
+
+  function openWork(sub) {
+    state.sub = sub || {};
+    state.fileName = '';
+    $('who-name').textContent = [state.sub.studentNo, state.sub.studentName].filter(Boolean).join(' ') || normalizeEmail(state.email);
+    fillForm(state.sub);
+    renderFeedback(state.sub);
+    showWork();
+    setSaveState('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function setSaveState(text, cls) {
+    var el = $('save-state');
+    el.textContent = text || '';
+    el.className = 'save-state' + (cls ? ' ' + cls : '');
+  }
+
+  /* ============================================================
+   * 4. 폼 채우기 / 읽기
+   * ============================================================ */
+  function fillForm(sub) {
+    var s = sub || {};
+    $('f-career').value = s.career || '';
+    $('f-topic').value = s.topic || '';
+    $('f-summary').value = s.summary || '';
+    $('f-url').value = s.webappUrl || '';
+    $('f-html').value = s.htmlCode || '';
+    $('f-report').value = s.reportText || '';
+    $('f-extra').value = s.extraUrl || '';
+
+    var unit = s.unit || '';
+    var sel = $('f-unit');
+    var matched = false;
+    for (var i = 0; i < sel.options.length; i++) {
+      if (sel.options[i].value === unit) { matched = true; break; }
+    }
+    if (unit && !matched) {
+      sel.value = '기타 (직접 입력)';
+      $('f-unit-custom').value = unit;
+      show($('unit-custom-wrap'), true);
+    } else {
+      sel.value = unit || '';
+      $('f-unit-custom').value = '';
+      show($('unit-custom-wrap'), false);
+    }
+
+    if (s.htmlSize) {
+      $('html-file-name').textContent = '저장된 코드 ' + Math.round(s.htmlSize / 1024) + 'KB';
+    } else {
+      $('html-file-name').textContent = '선택한 파일 없음';
+    }
+    updateReportCount();
+    renderRoundHint();
+  }
+
+  function currentUnit() {
+    var v = $('f-unit').value;
+    if (v === '기타 (직접 입력)') return $('f-unit-custom').value.trim();
+    return v;
+  }
+
+  function collect() {
+    var html = $('f-html').value;
+    var url = $('f-url').value.trim();
+    var report = $('f-report').value.trim();
+    var extra = $('f-extra').value.trim();
+    var kinds = 0;
+    if (url) kinds++;
+    if (html.trim()) kinds++;
+    if (report || extra) kinds++;
+    var type = kinds >= 2 ? 'mixed' : (html.trim() ? 'html' : ((report || extra) ? 'text' : 'url'));
+
+    return {
+      career: $('f-career').value.trim(),
+      topic: $('f-topic').value.trim(),
+      unit: currentUnit(),
+      summary: $('f-summary').value.trim(),
+      submitType: type,
+      webappUrl: url,
+      htmlCode: html,
+      reportText: report,
+      extraUrl: extra
+    };
+  }
+
+  function updateReportCount() {
+    $('report-count').textContent = String($('f-report').value.length);
+  }
+
+  function renderRoundHint() {
+    var s = state.sub || {};
+    var round = s.round || 0;
+    var el = $('round-hint');
+    if (round > 0) {
+      el.textContent = '지금까지 ' + round + '번 제출했어요. 마지막 제출 ' + (s.submittedAt || '') +
+        ' · 다시 고쳐 제출하면 ' + (round + 1) + '번째 제출이 되고, 피드백은 차수별로 쌓입니다.';
+    } else {
+      el.textContent = '아직 제출 전이에요. 다 썼다면 「제출하기」를 눌러 주세요.';
+    }
+  }
+
+  /* ============================================================
+   * 5. 피드백 표시 (N차 누적)
+   * ============================================================ */
+  function statusClass(status) {
+    if (status === '완료') return ' done';
+    if (status === '보완요청') return ' revise';
+    if (status === '검토중') return '';
+    return ' waiting';
+  }
+  function roundsOf(sub) {
+    var hist = (sub && sub.feedbackHistory);
+    var out = [];
+    if (Object.prototype.toString.call(hist) === '[object Array]') {
+      hist.forEach(function (e) {
+        if (!e || !e.text) return;
+        var r = parseInt(e.round, 10);
+        if (!r || r < 1) return;
+        out.push({ round: r, text: String(e.text), status: String(e.status || '검토중'), at: String(e.at || '') });
+      });
+    }
+    out.sort(function (a, b) { return a.round - b.round; });
+    return out;
+  }
+
+  function renderFeedback(sub) {
+    var rounds = roundsOf(sub);
+    var latest = rounds.length ? rounds[rounds.length - 1] : null;
+    var wrap = $('fb-rounds');
+    var body = $('fb-body');
+    var badge = $('fb-status');
+
+    if (latest) {
+      body.hidden = true;
+      wrap.hidden = false;
+      wrap.innerHTML = rounds.map(function (r) {
+        var isLatest = r.round === latest.round;
+        var label = r.status || '검토중';
+        return '<div class="fb-round' + (isLatest ? ' latest' : '') + '" data-fb-round="' + r.round + '">' +
+          '<div class="fb-round-head">' +
+          '<span class="fb-round-no">' + r.round + '차 피드백</span>' +
+          (isLatest ? '<span class="fb-round-latest">최신</span>' : '') +
+          '<span class="fb-status' + statusClass(label) + '">' + esc(label) + '</span>' +
+          '<span class="fb-round-at">' + esc(r.at) + '</span>' +
+          '</div>' +
+          '<div class="fb-round-body">' + esc(r.text) + '</div>' +
+          '</div>';
+      }).join('');
+    } else {
+      wrap.hidden = true;
+      wrap.innerHTML = '';
+      body.hidden = false;
+      body.textContent = '아직 피드백이 없습니다. 제출하면 선생님이 보고 피드백을 남겨 주십니다.';
+    }
+
+    var top = latest ? (latest.status || '검토중') : '검토 대기';
+    badge.textContent = top;
+    badge.className = 'fb-status' + statusClass(latest ? latest.status : '대기');
+
+    $('fb-at').textContent = latest
+      ? ('마지막 피드백 ' + latest.at + (rounds.length > 1 ? ' · ' + rounds.length + '차까지 누적' : ''))
+      : '';
+
+    var round = (sub && sub.round) || 0;
+    $('who-state').textContent = round > 0 ? (round + '회 제출') : '작성 중';
+  }
+
+  /* ============================================================
+   * 6. 동작: 조회 · 등록 · 저장 · 제출
+   * ============================================================ */
+  function lookup(email, silent) {
+    if (state.busy) return;
+    state.busy = true;
+    if (!silent) {
+      $('btn-lookup').disabled = true;
+      $('btn-lookup').textContent = '불러오는 중…';
+    }
+    rpc('acct_research_student_load', { p_email: email }).then(function (res) {
+      if (res.found && res.submission) {
+        state.email = email;
+        try { localStorage.setItem(EMAIL_KEY, email); } catch (e) {}
+        openWork(res.submission);
+        if (!silent) toast('내 제출 내역을 불러왔어요.');
+      } else if (silent) {
+        showEntry();
+      } else {
+        setNotice('lookup-err', '이 이메일로 등록된 제출 기록이 없어요. 아래 「새로 참여하기」에서 학번과 이름을 적고 시작해 주세요.');
+        $('new-email').value = email;
+        $('new-no').focus();
+      }
+    }).catch(function (err) {
+      if (err && err.code === 'not_ready') {
+        setNotice('lookup-err', friendly(err));
+      } else {
+        setNotice('lookup-err', friendly(err));
+      }
+      if (silent) showEntry();
+    }).then(function () {
+      state.busy = false;
+      $('btn-lookup').disabled = false;
+      $('btn-lookup').textContent = '내 제출·피드백 확인';
+    });
+  }
+
+  function register() {
+    var no = $('new-no').value.trim();
+    var name = $('new-name').value.trim();
+    var email = normalizeEmail($('new-email').value);
+    setNotice('new-err', '');
+    if (!no) { setNotice('new-err', '학번을 입력해 주세요.'); $('new-no').focus(); return; }
+    if (!name) { setNotice('new-err', '이름을 입력해 주세요.'); $('new-name').focus(); return; }
+    if (!validEmail(email)) { setNotice('new-err', '이메일 주소를 다시 확인해 주세요.'); $('new-email').focus(); return; }
+    if (state.busy) return;
+    state.busy = true;
+    $('btn-start').disabled = true;
+    $('btn-start').textContent = '시작하는 중…';
+
+    rpc('acct_research_student_save', {
+      p_email: email, p_no: no, p_name: name, p_fields: {}, p_submit: false
+    }).then(function (res) {
+      state.email = email;
+      try { localStorage.setItem(EMAIL_KEY, email); } catch (e) {}
+      openWork(res.submission);
+      toast('시작했어요. 탐구 기록을 채워 주세요.');
+    }).catch(function (err) {
+      setNotice('new-err', friendly(err));
+    }).then(function () {
+      state.busy = false;
+      $('btn-start').disabled = false;
+      $('btn-start').textContent = '새로 시작하기';
+    });
+  }
+
+  function save(submit) {
+    if (!state.email) { showEntry(); return; }
+    if (state.busy) return;
+    var fields = collect();
+
+    if (submit) {
+      if (!fields.topic) {
+        setNotice('form-err', '탐구 주제를 먼저 적어 주세요.');
+        $('f-topic').focus();
+        return;
+      }
+      if (!fields.webappUrl && !fields.htmlCode.trim() && !fields.reportText && !fields.extraUrl) {
+        setNotice('form-err', '제출물을 하나 이상 넣어 주세요. (웹앱 링크 · HTML · 보고서 본문/문서 링크 중)');
+        return;
+      }
+      setNotice('form-err', '');
+      askConfirm(
+        '제출할까요?',
+        '제출하면 선생님께 바로 보이고, 이번이 ' + (((state.sub && state.sub.round) || 0) + 1) + '번째 제출이 됩니다.\n제출한 뒤에도 다시 고쳐 제출할 수 있어요.',
+        '제출하기',
+        function () { doSave(fields, true); }
+      );
+      return;
+    }
+    doSave(fields, false);
+  }
+
+  function doSave(fields, submit) {
+    if (state.busy) return;
+    state.busy = true;
+    var btns = [$('btn-save'), $('btn-submit')];
+    btns.forEach(function (b) { b.disabled = true; });
+    $('bar-status').textContent = submit ? '제출하는 중…' : '저장하는 중…';
+
+    rpc('acct_research_student_save', {
+      p_email: state.email,
+      p_no: (state.sub && state.sub.studentNo) || '',
+      p_name: (state.sub && state.sub.studentName) || '',
+      p_fields: fields,
+      p_submit: !!submit
+    }).then(function (res) {
+      state.sub = res.submission || state.sub;
+      renderFeedback(state.sub);
+      renderRoundHint();
+      if (submit) {
+        $('bar-status').textContent = '제출 완료 · ' + (state.sub.submittedAt || '');
+        $('bar-status').className = 'status save-state ok';
+        toast('제출했어요! 선생님 피드백을 기다려 주세요.');
+        var fb = $('feedback-card');
+        if (fb && fb.scrollIntoView) fb.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        var now = new Date();
+        var hh = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
+        $('bar-status').textContent = '임시 저장했어요 · ' + hh;
+        $('bar-status').className = 'status save-state ok';
+        toast('임시 저장했어요. 제출은 「제출하기」를 눌러 주세요.');
+      }
+    }).catch(function (err) {
+      $('bar-status').textContent = '';
+      setNotice('form-err', friendly(err));
+      toast('저장하지 못했어요. ' + friendly(err));
+    }).then(function () {
+      state.busy = false;
+      btns.forEach(function (b) { b.disabled = false; });
+    });
+  }
+
+  function refresh() {
+    if (!state.email) return;
+    if (state.busy) return;
+    state.busy = true;
+    setSaveState('새로 불러오는 중…');
+    rpc('acct_research_student_load', { p_email: state.email }).then(function (res) {
+      if (res.found && res.submission) {
+        state.sub = res.submission;
+        renderFeedback(state.sub);
+        renderRoundHint();
+        setSaveState('선생님 피드백을 새로 불러왔어요.', 'ok');
+        toast('최신 상태로 새로 고쳤어요.');
+      } else {
+        setSaveState('제출 기록을 찾지 못했어요.', 'err');
+      }
+    }).catch(function (err) {
+      setSaveState(friendly(err), 'err');
+    }).then(function () { state.busy = false; });
+  }
+
+  /* 확인 모달 */
+  var confirmAction = null;
+  function askConfirm(title, message, okText, onOk) {
+    $('modal-title').textContent = title;
+    $('modal-message').textContent = message;
+    $('modal-ok').textContent = okText || '확인';
+    confirmAction = onOk;
+    show($('modal'), true);
+    $('modal-ok').focus();
+  }
+  function closeModal() {
+    show($('modal'), false);
+    confirmAction = null;
+  }
+
+  /* ============================================================
+   * 7. 이벤트
+   * ============================================================ */
+  $('btn-lookup').addEventListener('click', function () {
+    setNotice('lookup-err', '');
+    var email = normalizeEmail($('lookup-email').value);
+    if (!validEmail(email)) { setNotice('lookup-err', '이메일 주소를 다시 확인해 주세요.'); $('lookup-email').focus(); return; }
+    lookup(email, false);
+  });
+  $('lookup-email').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); $('btn-lookup').click(); }
+  });
+  $('btn-start').addEventListener('click', register);
+  $('btn-refresh').addEventListener('click', refresh);
+  $('btn-leave').addEventListener('click', function () {
+    showEntry();
+    setSaveState('');
+    $('lookup-email').value = state.email;
+    state.sub = null;
+  });
+  $('btn-save').addEventListener('click', function () { save(false); });
+  $('btn-submit').addEventListener('click', function () { save(true); });
+  $('f-report').addEventListener('input', updateReportCount);
+
+  $('f-unit').addEventListener('change', function () {
+    show($('unit-custom-wrap'), this.value === '기타 (직접 입력)');
+    if (this.value === '기타 (직접 입력)') $('f-unit-custom').focus();
+  });
+
+  $('f-html-file').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    setNotice('html-err', '');
+    if (!f) return;
+    if (f.size > MAX_HTML) {
+      setNotice('html-err', '파일이 250KB를 넘어요. (지금 파일 ' + Math.round(f.size / 1024) + 'KB) 코드를 줄이거나 필요한 부분만 붙여넣어 주세요.');
+      this.value = '';
+      return;
+    }
+    var reader = new FileReader();
+    var self = this;
+    reader.onload = function () {
+      $('f-html').value = String(reader.result || '');
+      state.fileName = f.name;
+      $('html-file-name').textContent = f.name + ' · ' + Math.max(1, Math.round(f.size / 1024)) + 'KB';
+      setSaveState('HTML 파일을 읽었어요. 「제출하기」를 눌러 주세요.', 'ok');
+    };
+    reader.onerror = function () {
+      setNotice('html-err', '파일을 읽지 못했어요. 다른 파일로 다시 시도해 주세요.');
+    };
+    reader.readAsText(f, 'utf-8');
+    self.value = '';
+  });
+  $('btn-html-clear').addEventListener('click', function () {
+    $('f-html').value = '';
+    state.fileName = '';
+    $('html-file-name').textContent = '선택한 파일 없음';
+    setNotice('html-err', '');
+  });
+
+  $('modal-cancel').addEventListener('click', closeModal);
+  $('modal-ok').addEventListener('click', function () {
+    var fn = confirmAction;
+    closeModal();
+    if (fn) fn();
+  });
+  $('modal').addEventListener('click', function (e) {
+    if (e.target === $('modal')) closeModal();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !$('modal').hidden) closeModal();
+  });
+
+  /* ============================================================
+   * 8. 시작: 저장해 둔 이메일이 있으면 바로 불러옵니다.
+   * ============================================================ */
+  (function init() {
+    var saved = '';
+    try { saved = localStorage.getItem(EMAIL_KEY) || ''; } catch (e) { saved = ''; }
+    if (saved && validEmail(saved)) {
+      $('lookup-email').value = saved;
+      state.email = saved;
+      lookup(saved, true);
+    }
+  })();
+})();
+</script>
+<script src="../assets/sths-topbar.js" defer></script>
+</body>
+</html>
