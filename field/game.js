@@ -154,7 +154,7 @@
  let g=new Match({seed:9}),mode='entry',paused=false,acc=0,then=0,eventUntil=0,pulse=[],lastSecond=null,pointGuide=true,resultSaved=false;
  let first=!seen, autoPractice=false;
  // The first Start click runs a 12-second practice, so the label says that out loud.
- const fixStartLabel=()=>{const button=$('start');if(!button)return;button.textContent=first?'12초 연습부터':'경기 시작';button.title=first?'처음 한 번은 12초 조작 연습 뒤 본 경기가 바로 이어져요.':'90초 경기를 바로 시작해요.';};
+ const fixStartLabel=()=>{const button=$('start');if(!button)return;button.textContent=first?'12초 연습부터':'경기 시작';button.title=first?'처음엔 12초만 연습하고 바로 본 경기가 이어져요':'90초 경기를 바로 시작해요.';const note=$('firstVisitNote');if(note)note.hidden=!first;};
  let kind='single',stage=1,story=null,progress=null,ceremony=null;
  const levels=['기초 연습','영역 경쟁','결승 도전'];
  const nameFor={single:'싱글',team:'팀플',story:'스토리'};
@@ -356,11 +356,12 @@
  }
  const baseHint='자동으로 달려요. 방향키를 한 번 눌러 방향만 바꿔요.';
  const stageCaption=()=>nameFor[kind]+' '+stage+'단계 · '+levels[stage-1];
+ const leagueLabel=label=>String(label||'').replace(/^리그 (\d+)경기 \/ 5$/,'리그 $1번째 경기 · 다섯 경기 중');
  function selectKind(value){
   kind=value;stage=1;story=null;progress=null;
   for(const button of document.querySelectorAll('.mode-picker [data-kind]'))button.setAttribute('aria-pressed',String(button.dataset.kind===kind));
   $('storyTeamPicker').hidden=kind!=='story';syncWeatherPicker();
-  setText('modeDesc',kind==='story'?'9팀이 팀당 5경기를 치러요. 1위는 결승 직행, 2·3위는 준결승에서 겨뤄요.':kind==='team'?'남학생과 여학생이 한 팀이에요. AI 단짝과 땅을 공유하고 1·2단계에서 2위 안에 들면 진출해요.':'작게 점령하는 데서 시작해 3단계까지 도전하세요. 1·2단계는 2위 안에 들면 진출해요.');
+  setText('modeDesc',kind==='story'?'9팀이 팀마다 다섯 경기를 치러요. 1위는 결승으로 바로 가고, 2·3위는 준결승에서 겨뤄요.':kind==='team'?'남학생과 여학생이 한 팀이에요. AI 단짝과 땅을 공유하고 1·2단계에서 2위 안에 들면 진출해요.':'작게 점령하는 데서 시작해 3단계까지 도전하세요. 1·2단계는 2위 안에 들면 진출해요.');
  }
  function refreshBracket(expanded){
   if(!story)return;
@@ -371,14 +372,14 @@
   stopClaimVoice();ambience(false);syncWeatherPicker();mode='storyIntro';paused=false;resultOpen=false;views=[];
   const lineup=story.lineup,league=story.current.phase==='league';
   g=new Match({kind:'story',seed:9,storyFinal:league,labels:lineup.map(t=>t.label),grades:lineup.map(t=>t.grade)});
-  setText('storyRound',story.current.label+(league?' · 승점제':' · 단판 승부'));
+  setText('storyRound',leagueLabel(story.current.label)+(league?' · 승점제':' · 단판 승부'));
   setText('storyOurs',story.team.label);
   const opponents=lineup.slice(1).map((t,i)=>{
    const row=document.createElement('span');row.textContent=t.label;row.style.color=cols[i+1];return row;
   });
   $('storyTheirs').replaceChildren(...opponents);
   $('storyIntro').classList.toggle('four-way',league);
-  setText('storyLine',league?'네 팀이 함께 뛰어요. 경기 순위와 점령률로 승점을 얻습니다.':
+  setText('storyLine',league?'네 팀이 함께 뛰어요. 순위랑 점령률로 승점을 받아요.':
    story.current.phase==='semi'?'준결승을 이기면 리그 1위와 결승에서 만나요.':'단판을 이긴 팀이 학교 최종 우승팀이에요.');
   setText('storyFormat',league?'2 대 2 대 2 대 2 · 8명 · 90초':'2 대 2 · 90초 단판');
   $('event').hidden=true;rebuildRivals();modeLayer();paintOwners();hud();refreshBracket(true);$('storyPlay').focus({preventScroll:true});
@@ -397,7 +398,7 @@
   if(bgm)bgm.currentTime=0;if(rainAmbience)rainAmbience.currentTime=0;
   refreshWeather(FieldWeather.pick(kind,weatherChoice.value,practice));lastStep=-1;lastChalk=-1;soundCounts.steps=soundCounts.chalk=0;ambience(!practice);
   $('event').hidden=true;$('instruction').textContent=practice?'오른쪽으로 나가 아래로 한 칸 이상, 왼쪽으로 돌아와 선을 닫아 보세요.':
-   (kind==='story'?story.current.label:stageCaption())+(g.paired?' · AI 단짝과 같은 색 땅을 공유해요.':' · 내 색 밖에서는 꼬리가 노출돼요.');
+   (kind==='story'?leagueLabel(story.current.label):stageCaption())+(g.paired?' · AI 단짝과 같은 색 땅을 공유해요.':' · 내 색 밖에서는 꼬리가 노출돼요.');
   rebuildRivals();modeLayer();paintOwners();hud();
   if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
   if(practice)message('연습 · 오른쪽 → 아래 → 왼쪽');
@@ -423,15 +424,15 @@
   const percentage=r=>r.area/g.size*100;
   let note='',resultCaption=stageCaption();
   if(kind==='story'){
-   resultCaption=story.current.label;
+   resultCaption=leagueLabel(story.current.label);
    const outcome=story.recordStandings(rows.map(r=>({id:r.id,area:percentage(r)})));
    progress=outcome?.status;
    if(outcome?.match.phase==='league'){
     const brief=(story.leagueDone?'리그 최종 ':'리그 현재 ')+outcome.rank+'위 · 이번 경기 승점 +'+(outcome.points/10).toFixed(1);
     note=brief+' · '+(story.current?.phase==='final'?'결승 직행!':story.current?.phase==='semi'?'준결승 진출!':story.current?'다음 리그 경기로 이어져요.':'상위 3팀이 플레이오프에 진출했어요.');
-    setText('resultTitle',p.rank+'위로 리그 경기 종료');
+    setText('resultTitle','리그 경기 끝 · '+p.rank+'위예요');
    }else{
-    note=progress==='advanced'?'다음은 리그 1위와 결승이에요.':progress==='champion'?story.team.label+' 우승!':'최종 우승 · '+(story.champion?.label||'미정');
+    note=progress==='advanced'?'다음은 리그 1위와 결승이에요.':progress==='champion'?(story.team.grade?story.team.grade+'학년 '+story.team.department:story.team.label)+', 우승 축하해요! 오늘 운동장은 여러분 거예요.':'최종 우승 · '+(story.champion?.label||'미정');
     setText('resultTitle',progress==='champion'?'우리 팀 우승!':won?'결승 진출!':p.rank+'위로 경기 종료');
    }
    refreshBracket(true);
@@ -451,7 +452,7 @@
    n.textContent=r.rank+'위 '+r.name;v.textContent=percentage(r).toFixed(1)+'%';li.classList.toggle('mine',r.id===0);li.append(n,v);return li;
   }));
   const nick=[store.nick,...common.map(k=>get(k,{}).nick)].find(validName)||'';
-  $('nick').value=nick;$('save').disabled=false;setText('saveStatus','이 기록은 공유 순위에 올라가지 않아요.');
+  $('nick').value=nick;$('save').disabled=false;setText('saveStatus','별명을 저장하면 이 기기 최고 기록에 이름이 남아요');
   hud();
   if(progress==='champion'&&window.FieldCeremony){
    mode='ceremony';resultOpen=false;modeLayer();
@@ -471,7 +472,7 @@
  function advance(now){
   let changed=false;
   const direction=heading;
-  const before=g.teams.map(t=>({pos:t.pos,trail:t.trail,origin:t.trailOrigin,chalk:t.trail.length>0}));
+  const before=g.teams.map(t=>({pos:t.pos,trail:t.trail,origin:t.trailOrigin,chalk:t.trail.length>0,own:g.owner[t.pos]===t.faction}));
   g.tick(direction);
   const movers=[];
   for(const t of g.teams){
@@ -490,18 +491,18 @@
     if(e.stolen>0)playClaimVoice();
     if(e.id===0){
      pointGuide=false;
-     message('점령 +'+e.cells.length+'칸 · ×'+e.combo+(e.risk?' · 배짱 '+e.risk+'%':''));
+     message('점령 +'+e.cells.length+'칸 · ×'+e.combo+(e.risk?' · 배짱 '+e.risk+'%':'')+' · '+(e.risk>=60?'크게 질렀는데 성공했어요!':e.risk>=30?'배짱 있게 넓혔어요':'작게 단단히 챙겼어요'));
      beep([[525,.08,0,.19],[660,.077,.076,.20],[e.combo===3?960:784,.07,.15,.24]],'triangle');
-     if(mode==='practice')$('instruction').textContent='점령 성공! 더 크게 돌아와 배짱 게이지를 채워 보세요.';
+     if(mode==='practice')$('instruction').textContent='점령 성공! 더 크게 돌아오면 배짱이 더 차요.';
     }
    } else if(e.type==='overtime'){
     message('동률! 15초 연장 · 먼저 앞서는 팀이 승리해요.');
    } else if(e.type==='cut'){
     views[e.id]=null;
     if(e.id===0){
-     resetMovement();message(e.lives?'꼬리가 끊겼어요 · 내 땅에서 다시 시작':'목숨 소진 · 최종 점령률 관전',true);
+     resetMovement();message(!e.lives?'목숨을 다 썼어요 · 남은 경기는 지켜봐요':before[0].own?'내 땅 위에서 꼬리가 끊겼어요 · 내 땅에서 다시 시작해요':'밖에서 꼬리가 끊겼어요 · 작게 돌아와 선을 닫아 봐요',true);
      beep([[210,.1,0,.18],[142,.07,.085,.24]],'triangle');
-    }else if(g.teams[e.by]?.faction===0){message('상대 꼬리 차단!');beep([[570,.06,0,.21],[740,.055,.1,.18]]);}
+    }else if(g.teams[e.by]?.faction===0){message('상대 꼬리 차단! · 상대 흐름을 끊었어요');beep([[570,.06,0,.21],[740,.055,.1,.18]]);}
    }
   }
   if(changed)paintOwners();
@@ -611,9 +612,9 @@
    const entry={nick:name,area,score:p.score,cuts:p.cuts,combo:p.combo,rank:p.rank};
    if(rk==='single')store.best=entry;else store.modeBests[rk]=entry;
    setText('saveStatus','이 기기에 새 '+nameFor[rk]+' 최고 기록을 저장했어요.');
-  } else setText('saveStatus','이전 최고 기록을 유지했어요.');
+  } else setText('saveStatus','이전 최고 기록이 그대로 남아 있어요. 다음 판에서 넘어 봐요.');
   const ok=put(key,store);
-  if(!ok)setText('saveStatus','브라우저가 저장을 막아 이 페이지에서만 기록이 유지돼요.');
+  if(!ok)setText('saveStatus','이번 판 기록은 이 화면에 남아 있어요.');
   resultSaved=true;$('save').disabled=true;savedBest();
  });
  Object.defineProperty(window,'__fieldReview',{value:()=>({mode,kind,stage,story:story?{opponent:story.opponent?.label,champion:story.champion?.label,round:story.current?.label,eliminated:story.eliminated}:null,progress,frame:g.frame,limit:g.limit,resultOpen,seated:mode==='result'&&!resultOpen,teams:g.teams.map(t=>({faction:t.faction,sex:t.sex,pos:t.pos,trail:t.trail.length,lives:t.lives,claims:t.claims,cuts:t.cuts,cutTaken:t.cutTaken})),atmosphere:atmosphere.state(),audio:{bgm:bgm?.getAttribute('src')??null,musicPlaying:!!bgm&&!bgm.paused,rainPlaying:!!rainAmbience&&!rainAmbience.paused},sound:{...soundCounts},win:g.result?.reason})});

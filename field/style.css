@@ -204,3 +204,5 @@ body :is(input,textarea,[contenteditable]),body [contenteditable] *{-webkit-user
  #storyIntro .actions{gap:4px}
  #storyIntro .actions button{min-height:32px;padding:4px 10px;font-size:12px}
 }
+/* First-visit one-liner copy (field copy pass). */
+.panel .first-visit-note{border-left:3px solid var(--accent);padding-left:8px;color:#eaffb1;font-weight:760}

@@ -5,16 +5,19 @@
     cafe: {
       name: '카페경영과',
       tag: '바리스타 · 앞치마와 테이크아웃 컵',
+      line: '“따뜻한 코코아는 경기 끝나고 드릴게요!”',
       gear: `<path fill="#fbefe0" d="M38 67h52v42H38z"/><path fill="#823d53" d="M42 77h44l4 34H38z"/><path fill="none" stroke="#f2bb8b" stroke-width="4" d="M48 70v18m32-18v18"/><path fill="#eead82" d="M51 91h26v13H51z"/><path fill="#fff2ce" d="M95 68h22l-4 26H99z"/><path fill="#d89861" d="M96 75h20l-2 10H98z"/><path fill="#713e4a" d="M93 65h26v6H93z"/><path fill="none" stroke="#fff6dc" stroke-width="2" stroke-linecap="round" d="M102 61c-5-4 4-6 0-10m8 9c-5-4 4-6 0-10"/>`
     },
     tourism: {
       name: '관광서비스과',
       tag: '관광 서비스 · 스카프와 여권',
+      line: '“우승 여행은 저희가 안내할게요!”',
       gear: `<path fill="#18304e" d="M38 68h52v43H38z"/><path fill="#f3fbff" d="M53 68h22l-11 23z"/><path fill="#6dbbe8" d="m52 68 11 7 14-8-5 15-11-4-8 6z"/><path fill="#fac676" d="m74 88 5 2 6-2-5 5h-3z"/><path fill="#1c5465" stroke="#94e5e0" stroke-width="2" d="m93 69 23 4-3 27-23-4z"/><ellipse fill="none" stroke="#f4dc9b" cx="103" cy="84" rx="5" ry="6"/><path stroke="#f4dc9b" d="m99 84 9 2m-4-7-2 10"/>`
     },
     culinary: {
       name: '외식조리과',
       tag: '셰프 · 조리복과 거품기',
+      line: '“눈덩이도 정성껏 빚어야 제맛이죠!”',
       gear: `<path fill="#fff4dc" d="M38 68h52v43H38z"/><path fill="none" stroke="#d8bc97" stroke-width="2" d="M64 72v39m-5-33v27"/><path fill="#ca665d" d="M55 70h18l-9 11z"/><g fill="#b77e67"><circle cx="70" cy="88" r="2"/><circle cx="70" cy="98" r="2"/><circle cx="56" cy="88" r="2"/><circle cx="56" cy="98" r="2"/></g><path fill="#fff4dc" d="M44 34a12 12 0 0 1-1-23 15 15 0 0 1 21-4 15 15 0 0 1 21 4 12 12 0 0 1-1 23v7H44z"/><path fill="#efd7af" d="M44 33h40v7H44z"/><path stroke="#c39360" stroke-width="5" stroke-linecap="round" d="m98 97 7-15"/><path fill="none" stroke="#eef5fa" stroke-width="2" d="M105 82c-11-15 5-25 12-20s-4 16-12 20zm0 0c-4-11 4-20 12-20"/>`
     }
   };
@@ -54,6 +57,12 @@
     tag.className = 'sb-faceoff-gear';
     tag.textContent = identity.tag;
     copy.append(label, name, tag);
+    if (role === 'enemy' && identity.line) {
+      const line = document.createElement('span');
+      line.className = 'sb-faceoff-gear';
+      line.textContent = identity.line;
+      copy.append(line);
+    }
     div.append(portrait, copy);
     return div;
   }

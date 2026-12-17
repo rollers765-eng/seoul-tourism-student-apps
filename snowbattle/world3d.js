@@ -128,7 +128,7 @@
   }
 
   function showPersonalBest(value = loadBestScore()) {
-    startBest.textContent = value ? `이 기기 최고 기록 · ${value.toLocaleString()}점` : '이 기기 최고 기록 · 아직 없음';
+    startBest.textContent = value ? `이 기기 최고 기록 · ${value.toLocaleString()}점` : '이 기기 최고 기록 · 아직 없어요. 첫 기록에 도전해 보세요!';
   }
   showPersonalBest();
   refreshEntry();
@@ -1550,7 +1550,7 @@
     // 승리 세러머니 말풍선 ("이겼다!")
     let cheerBubble = null;
     if (ch.team === 'ally') {
-      cheerBubble = createSpeechBubbleSprite('이겼다!');
+      cheerBubble = createSpeechBubbleSprite(['이겼다!','해냈다!','우승이다!','최고야!','만세!'][charIndex % 5]);
       cheerBubble.position.set(0, 3.05, 0);
       cheerBubble.visible = false;
       root.add(cheerBubble);
@@ -1855,6 +1855,25 @@
   let dragOffsetX = 0;
   let dragOffsetZ = 0;
   let hasThrownOnce = false;
+  // 패배 카피 분기용 계측 (문구 전용 — 판정·물리·점수에는 쓰지 않음)
+  let copyPlayerThrows = 0;
+  let copyAllyHitsTaken = 0;
+  let copyEnemyHitsTaken = 0;
+  let copyManualAllyHits = 0;
+  function resetCopyStats() {
+    copyPlayerThrows = 0;
+    copyAllyHitsTaken = 0;
+    copyEnemyHitsTaken = 0;
+    copyManualAllyHits = 0;
+  }
+  function countCopyHit(ev) {
+    if (ev.team === 'ally') {
+      copyAllyHitsTaken++;
+      if (ev.charId === 'ally-1' || ev.charId === 'ally-2') copyManualAllyHits++;
+    } else if (ev.team === 'enemy') {
+      copyEnemyHitsTaken++;
+    }
+  }
   let activeAllyId = 'ally-1';
   let practiceSession = null;
   let practiceSeen = false;
@@ -2077,9 +2096,12 @@
       updateThrowSkill();
       return;
     }
-    if (game.releaseAllyDrag() && !hasThrownOnce && !game.practice) {
-      hasThrownOnce = true;
-      controlTipEl.classList.add('faded');
+    if (game.releaseAllyDrag() && !game.practice) {
+      copyPlayerThrows++;
+      if (!hasThrownOnce) {
+        hasThrownOnce = true;
+        controlTipEl.classList.add('faded');
+      }
     }
     updateThrowSkill();
   }
@@ -2106,6 +2128,7 @@
   canvasEl.addEventListener('contextmenu', e => e.preventDefault());
   function activateThrowSkill() {
     if (introActive || !settingsPanel.hidden || helpOpen() || pinch || !game.useThrowSkill()) return;
+    if (!game.practice) copyPlayerThrows++;
     if (!hasThrownOnce) {
       hasThrownOnce = true;
       controlTipEl.classList.add('faded');
@@ -2174,9 +2197,12 @@
     e.preventDefault();
     keyboardAim = false;
     const thrown = game.releaseAllyDrag();
-    if (thrown && !hasThrownOnce && !game.practice) {
-      hasThrownOnce = true;
-      controlTipEl.classList.add('faded');
+    if (thrown && !game.practice) {
+      copyPlayerThrows++;
+      if (!hasThrownOnce) {
+        hasThrownOnce = true;
+        controlTipEl.classList.add('faded');
+      }
     }
     updateThrowSkill();
   });
@@ -2304,6 +2330,24 @@
     document.getElementById('btn-story-play').focus({preventScroll:true});
   }
 
+  // 패배 카피: 시간 종료 → 투척 0~1회 → 피격 집중 순으로 분기하고 다음 행동을 한 줄 붙인다.
+  function defeatNextAction(summary) {
+    if (summary.byTimeOver) return '다음엔 초반부터 한 명씩 확실히 맞춰 보세요.';
+    if (copyPlayerThrows <= 1) return '내 캐릭터를 끌어 초록 점선을 맞추고, 망설이지 말고 손을 떼 보세요.';
+    if (copyManualAllyHits >= 3 || copyAllyHitsTaken >= copyEnemyHitsTaken + 3) return '엄폐물 뒤로 자리를 옮기며 던져 보세요.';
+    return '초록 점선이 보일 때 던져 보세요!';
+  }
+  function defeatDesc(summary) {
+    const situation = summary.byTimeOver
+      ? '제한 시간 종료! 생존 인원과 남은 체력 판정에서 뒤졌어요.'
+      : copyPlayerThrows <= 1
+        ? '던질 기회를 거의 못 잡았어요.'
+        : (copyManualAllyHits >= 3 || copyAllyHitsTaken >= copyEnemyHitsTaken + 3)
+          ? '우리 팀이 눈덩이를 집중해서 맞았어요.'
+          : '우리 팀이 모두 쓰러졌어요.';
+    return situation + ' ' + defeatNextAction(summary);
+  }
+
   function writeStoryResult(summary) {
     const r=storyResult;
     const won=summary.result==='victory';
@@ -2313,7 +2357,7 @@
     const title={ongoing:won?'이번 경기 승리!':'이번 경기 패배',advanced:'다음 대진 진출!',champion:'서광고 토너먼트 우승!',eliminated:'토너먼트 도전 종료'};
     resultIcon.textContent=r.status==='champion'?'🏆':won?'🎉':'❄️';
     resultTitle.textContent=title[r.status];
-    resultDesc.textContent=`시리즈 ${r.score[0]} : ${r.score[1]} · ${r.status==='ongoing'?'먼저 2승 한 팀이 진출합니다.':r.status==='advanced'?('다음 상대: '+tournament.opponent.label+' · '+storyBeat(tournament.current.stage)):r.status==='champion'?('우승 팀: '+getAllyDept().label):'새 대진표에서 다시 도전할 수 있어요.'}`;
+    resultDesc.textContent=`시리즈 ${r.score[0]} : ${r.score[1]} · ${r.status==='ongoing'?'먼저 2승 한 팀이 진출합니다.':r.status==='advanced'?('다음 상대: '+tournament.opponent.label+' · '+storyBeat(tournament.current.stage)):r.status==='champion'?('우승 팀: '+getAllyDept().label):'새 대진표에서 다시 도전할 수 있어요.'}` + (won ? '' : ' ' + defeatNextAction(summary));
     statRoundScore.textContent=r.name+' (5 대 5)';
     statTime.textContent=formatTime(summary.timeLeft);
     statTotalLabel.textContent='토너먼트 누적 점수';
@@ -2451,9 +2495,10 @@
     const team=getAllyDept().label;
     const lines=['함께해서 이겼어요!','끝까지 서로 응원했어요.','결승까지 와서 정말 기뻐요!','우리 팀 모두 수고했어요!','다음 겨울에도 또 도전할래요!'];
     document.getElementById('award-speaker').textContent=awardStep<5?'우승 팀 · 선수 '+(awardStep+1):'서울관광고등학교 · 교장 선생님';
+    const principalFlavor={cafe:'따뜻한 코코아처럼 달콤한 우승입니다. ',tourism:'우승 여행의 마지막 도장까지 찍으셨네요. ',culinary:'정성껏 빚은 눈덩이처럼 완벽한 우승입니다. '}[getAllyDept().id]||'';
     document.getElementById('award-line').textContent=awardStep<5
       ? '저는 '+team+'입니다. '+lines[awardStep]
-      : team+' 다섯 선수 모두 축하합니다. 서광고 눈싸움 대회 우승 상품을 드립니다!';
+      : principalFlavor+team+' 다섯 선수 모두 축하합니다. 서광고 눈싸움 대회 우승 상품을 드립니다!';
     document.getElementById('award-next').textContent=awardStep<5?'다음':'기념사진 찍기';
     if(awardScene){
       awardScene.students.forEach(({v,y},i)=>{v.root.position.y=y+(i === awardStep ? .12 : 0);});
@@ -2562,9 +2607,10 @@
     }
 
     if (victoryBannerEl) {
+      const bannerCheer = ['승리!', '해냈어요!', '다음 단계로!', '멋진 한 판!'][(game.round || 1) - 1] || '승리!';
       victoryBannerEl.textContent = isFinalWin
         ? `🏆 ${allyDept.icon} ${allyDept.label} 최종 우승!`
-        : `🎉 ${allyDept.icon} ${allyDept.label} ${game.round}단계 승리!`;
+        : `🎉 ${allyDept.icon} ${allyDept.label} ${game.round}단계 ${bannerCheer}`;
       if (!isFinalWin) victoryBannerEl.classList.add('active');
     }
 
@@ -2599,7 +2645,12 @@
     const prevBest = loadBestScore();
     const bestScore = saveBestScore(totalScore);
     const newBestEl = document.getElementById('result-new-best');
-    if (newBestEl) newBestEl.hidden = !(totalScore > prevBest && totalScore > 0);
+    if (newBestEl) {
+      newBestEl.hidden = !(totalScore > prevBest && totalScore > 0);
+      if (!newBestEl.hidden) newBestEl.textContent = prevBest > 0
+        ? `🎉 최고 기록 갱신! 이전 기록보다 ${(totalScore - prevBest).toLocaleString()}점 높아요`
+        : '🎉 첫 최고 기록을 세웠어요!';
+    }
     showPersonalBest(bestScore);
 
     if (resultBadge) {
@@ -2609,21 +2660,19 @@
     if (isFinalWin) {
       if (resultIcon) resultIcon.textContent = '🏆';
       if (resultTitle) resultTitle.textContent = `${allyDept.name} 최종 우승!`;
-      if (resultDesc) resultDesc.textContent = '5단계 오르막길 눈싸움 대전을 모두 제패했습니다!';
+      if (resultDesc) resultDesc.textContent = '5단계 오르막길 눈싸움 대전을 모두 제패했습니다! ' + ({cafe:'오늘 카페경영과의 눈덩이는 특제 블렌드였네요.',tourism:'관광서비스과 여권에 우승 도장까지 찍었어요.',culinary:'외식조리과의 완벽한 플레이팅 같은 우승이에요.'}[allyDept.id] || '');
       if (btnResultAction) btnResultAction.textContent = '처음부터 다시 도전';
       lastResultAction = 'restart';
     } else if (won) {
       if (resultIcon) resultIcon.textContent = '🎉';
       if (resultTitle) resultTitle.textContent = `${currentRound}단계 승리!`;
-      if (resultDesc) resultDesc.textContent = summary.byTimeOver ? '제한 시간 종료! 생존 인원과 남은 체력 판정으로 진출했어요.' : `${enemyDept.name} 팀을 물리쳤습니다. 다음 단계로 진출하세요!`;
+      if (resultDesc) resultDesc.textContent = summary.byTimeOver ? '제한 시간 종료! 생존 인원과 남은 체력 판정으로 진출했어요.' : `${enemyDept.name} 팀을 물리쳤습니다. ${['다음 단계로 진출하세요!','이 기세로 다음 단계까지 가요!','다음 상대도 이겨 보세요!','우승까지 한 걸음 더!'][currentRound - 1] || '다음 단계로 진출하세요!'}`;
       if (btnResultAction) btnResultAction.textContent = `${currentRound + 1}단계 도전 (${currentRound + 1}vs${currentRound + 1})`;
       lastResultAction = 'next';
     } else {
       if (resultIcon) resultIcon.textContent = '❄️';
       if (resultTitle) resultTitle.textContent = summary.byTimeOver ? '시간 종료!' : `${currentRound}단계 패배`;
-      if (resultDesc) resultDesc.textContent = summary.byTimeOver
-        ? '제한 시간 종료! 생존 인원과 남은 체력 판정에서 뒤졌어요.'
-        : '우리 팀이 모두 쓰러졌어요. 초록 점선이 보일 때 던져 보세요!';
+      if (resultDesc) resultDesc.textContent = defeatDesc(summary);
       if (btnResultAction) btnResultAction.textContent = `${currentRound}단계 다시 도전`;
       lastResultAction = 'retry';
     }
@@ -2682,6 +2731,7 @@
       else if (action === 'retry') game.retryCurrentRound();
       else game.startMatch();
     }
+    resetCopyStats();
     if(action === 'start' || action==='restart') {
       hasThrownOnce = false;
       controlTipEl.classList.remove('faded');
@@ -2783,6 +2833,7 @@
           break;
         }
         case 'char_hit': {
+          countCopyHit(ev);
           spawnSnowBurst(ev.x, ev.y + 0.9, ev.z, 14, 4.6, false);
           spawnSnowBurst(ev.x, ev.y + 1.1, ev.z, 6, 3.5, true);
           SoundFX.playCharHit();
@@ -2795,6 +2846,7 @@
           break;
         }
         case 'char_ko': {
+          countCopyHit(ev);
           const ch = game.getCharacter(ev.charId);
           const visual = charVisuals.get(ev.charId);
           if (ch && visual && looseGear && visual.scarf.visible) {
