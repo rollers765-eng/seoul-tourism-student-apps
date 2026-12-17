@@ -94,6 +94,8 @@
     // 모달
     modalOpening: document.getElementById('modal-opening'),
     btnStart: document.getElementById('btn-start'),
+    inputOpeningNickname: document.getElementById('input-opening-nickname'),
+    openingNicknameNote: document.getElementById('opening-nickname-note'),
     modalNickname: document.getElementById('modal-nickname'),
     nicknameForm: document.getElementById('nickname-form'),
     inputNickname: document.getElementById('input-nickname'),
@@ -135,6 +137,7 @@
     score: 0,
     displayScore: 0,
     bestScore: 0,
+    bestAtStart: 0,
     bestCombo: 0,
     bestLines: 0,
     combo: 0,
@@ -1319,8 +1322,8 @@
     updateMoaMood();
     audioCall(state.isWin ? 'playAllClear' : 'playGameOver');
 
-    const prevBest = state.lastGame ? Number(state.lastGame.prevBest || 0) : 0;
-    const isNewBest = state.score > 0 && state.score >= state.bestScore && state.score > prevBest;
+    const prevBest = state.bestAtStart;
+    const isNewBest = state.score > 0 && state.score > prevBest;
 
     const record = {
       nickname: state.profile.nickname || '플레이어',
@@ -1329,7 +1332,7 @@
       maxCombo: state.maxComboThisGame,
       lines: state.linesThisGame,
       date: new Date().toISOString(),
-      prevBest: state.bestScore,
+      prevBest,
     };
     state.lastGame = record;
     gameoverScoreSubmitted = false;
@@ -1437,6 +1440,7 @@
     cleanupDrag();
     state.grid = createEmptyGrid();
     state.tray = [null, null, null];
+    state.bestAtStart = state.bestScore;
     state.score = 0;
     state.displayScore = 0;
     state.combo = 0;
@@ -1514,6 +1518,26 @@
 
   function bindEvents() {
     dom.btnStart.addEventListener('click', () => {
+      // 오프닝에서 정한 별명은 이번 판부터 서버 순위에 기록된다(비우면 별명 없이 시작).
+      if (dom.inputOpeningNickname) {
+        const raw = dom.inputOpeningNickname.value.trim();
+        if (raw) {
+          const validated = rankCall('validateNickname', raw);
+          if (validated && validated.ok === false) {
+            if (dom.openingNicknameNote) {
+              dom.openingNicknameNote.textContent = validated.message || '별명을 다시 확인해 주세요.';
+              dom.openingNicknameNote.dataset.state = 'error';
+            }
+            try { dom.inputOpeningNickname.focus(); } catch (_) {}
+            return;
+          }
+          const nickname = (validated && validated.value) || raw;
+          if (nickname !== state.profile.nickname) {
+            state.profile.nickname = nickname;
+            saveStore();
+          }
+        }
+      }
       closeModal(dom.modalOpening);
       audioCall('unlock');
     });
@@ -1648,6 +1672,7 @@
 
   function init() {
     loadStore();
+    state.bestAtStart = state.bestScore;
     if (!state.profile.nickname) {
       state.profile.nickname = '게스트';
       state.profile.dept = '일반';
@@ -1660,6 +1685,10 @@
     updateScoreUI();
     spawnTray();
     openModal(dom.modalOpening);
+    if (dom.inputOpeningNickname) {
+      const saved = state.profile.nickname && state.profile.nickname !== '게스트' ? state.profile.nickname : '';
+      if (saved) dom.inputOpeningNickname.value = saved;
+    }
     rankCall('renderOpeningTop3');
 
     // 외부 모듈 연동용 최소 API 노출
@@ -1668,6 +1697,7 @@
       getState: () => ({
         score: state.score,
         bestScore: state.bestScore,
+        bestAtStart: state.bestAtStart,
         combo: state.combo,
         maxCombo: state.maxComboThisGame,
         lines: state.linesThisGame,

@@ -363,7 +363,7 @@
     if (!Array.isArray(rows)) rows = getLocalTopRecords();
     rows = uniqueRankRecords(rows).slice(0, 50);
 
-    if (currentRecord && Number(currentRecord.score || 0) > 0) {
+    if (currentRecord && Number(currentRecord.score || 0) > 0 && nickname !== '게스트') {
       const pending = { ...currentRecord, nickname, date: currentRecord.date || new Date().toISOString() };
       rows = uniqueRankRecords([...rows, pending]).slice(0, 50);
     }
@@ -374,9 +374,14 @@
     const myRank = myIndex >= 0 ? myIndex + 1 : null;
     const isSubmitted = Boolean(options.submitted);
     if (rankEl) {
-      rankEl.textContent = myRank
-        ? `${myRank}위${isSubmitted ? '' : ' 예상'}`
-        : Number(currentRecord && currentRecord.score || 0) > 0 ? 'TOP 50 밖' : '기록 없음';
+      // 게스트 기록은 기기에만 보관되므로 '예상 순위'를 보여주지 않고 별명 설정을 안내한다.
+      if (nickname === '게스트' && Number(currentRecord && currentRecord.score || 0) > 0) {
+        rankEl.textContent = '별명을 정하면 순위에 등록';
+      } else if (myRank) {
+        rankEl.textContent = `${myRank}위${isSubmitted ? '' : ' 예상'}`;
+      } else {
+        rankEl.textContent = Number(currentRecord && currentRecord.score || 0) > 0 ? 'TOP 50 밖' : '기록 없음';
+      }
     }
     if (sourceEl) {
       sourceEl.textContent = `${isGlobal ? '전체 TOP 10' : '내 기기 TOP 10'}${isSubmitted ? '' : ' · 예상 포함'}`;
