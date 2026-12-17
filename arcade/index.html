@@ -206,6 +206,9 @@ body{min-height:100vh;background-repeat:no-repeat}
 
 .soft-live-card{background:linear-gradient(125deg,#28463f,#242b41);border-color:#779f94}
 #watdaga-soft-cone .lobby-card-actions .str-release-play{width:min(100%,122px);margin-top:0}
+#seoul-tour-airport .lobby-card-actions .str-release-play{width:min(100%,122px);margin-top:0}
+.sta-lobby-tip{margin:6px 0 0;font-size:.78rem;line-height:1.35;color:#d6e6f5}
+.sta-lobby-tip a{color:#a9f5d6;font-weight:800}
 .p-tile.c6{--base:#66c8b5;--edge:#1d6d67;--gloss:#dbfff4}
 .p-tile.c7{--base:#ffa995;--edge:#ad5548;--gloss:#ffe8da}
 .p-burst.c6:not(.ice-shards){--spark:#b4ffeb}
@@ -343,7 +346,8 @@ body{min-height:100vh;background-repeat:no-repeat}
     <span class="pop-label">실시간 비행기 관제 · 공항 5곳</span>
     <h2 id="sta-release-title">서광 타워: 착륙 허가! <small>(STA)</small></h2>
     <p>이륙과 착륙을 지시하고, 무사고로 5개 공항을 완주해 누적 점수에 도전!</p>
-    <a class="primary str-release-play" href="../sta/">플레이하기</a>
+    <div class="lobby-card-actions"><a class="primary str-release-play" href="../sta/?v=ux1">플레이하기</a><button type="button" class="lobby-rank" data-lobby-rank="sta" aria-label="서광 타워 착륙 허가 주간 누적 순위 1~20위" aria-haspopup="dialog"><span class="lobby-rank-top"><b>주간 순위</b><span>TOP 20 ›</span></span><span class="lobby-rank-medals"><span><span aria-label="1위 금메달">🥇</span><span data-name>…</span></span><span><span aria-label="2위 은메달">🥈</span><span data-name>…</span></span><span><span aria-label="3위 동메달">🥉</span><span data-name>…</span></span></span></button></div>
+    <p class="sta-lobby-tip">쉬는 시간엔 <a href="../sta/?practice=1&amp;v=ux1">1번 공항 3분 연습</a> · 5개 공항 무사고 완주는 주간 누적 순위!</p>
   </div>
 </article>
 <div class="section"><h2>5번 오락기</h2><span class="lcd">CARTRIDGE 05</span></div>
@@ -1274,7 +1278,8 @@ report();
     tower:{name:'60초 블록 탑', path:'https://seogwang-arcade-preview.rollers765.chatgpt.site/api/rank'},
     tower2:{name:'60초 블록 탑 : 리뉴얼', path:'https://tstjreubarmklckjhelv.supabase.co/functions/v1/block-tower-2-weekly-rank?action=board', headers:{apikey:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdGpyZXViYXJta2xja2poZWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxMzk5NjMsImV4cCI6MjEwOTcxNTk2M30.tm-tMip7NkXPCJ7JZ9D95CkOjTGgtT75UaR9zZ53pKw', Authorization:'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdGpyZXViYXJta2xja2poZWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxMzk5NjMsImV4cCI6MjEwOTcxNTk2M30.tm-tMip7NkXPCJ7JZ9D95CkOjTGgtT75UaR9zZ53pKw'}},
     pop:{name:'애니팡팡고 · 10단계', path:'https://seogwang-arcade-preview.rollers765.chatgpt.site/api/pop/rank?rules=5'},
-    soft:{name:'왔다가게 소프트콘 챌린지'}
+    soft:{name:'왔다가게 소프트콘 챌린지'},
+    sta:{name:'서광 타워 : 착륙 허가! · 5공항 누적', path:'https://tstjreubarmklckjhelv.supabase.co/functions/v1/sta-campaign-v8?action=board', headers:{apikey:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdGpyZXViYXJta2xja2poZWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxMzk5NjMsImV4cCI6MjEwOTcxNTk2M30.tm-tMip7NkXPCJ7JZ9D95CkOjTGgtT75UaR9zZ53pKw', Authorization:'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdGpyZXViYXJta2xja2poZWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxMzk5NjMsImV4cCI6MjEwOTcxNTk2M30.tm-tMip7NkXPCJ7JZ9D95CkOjTGgtT75UaR9zZ53pKw'}}
   };
   const title = document.getElementById('lobbyRankTitle');
   const dates = document.getElementById('lobbyRankWeek');
@@ -1309,8 +1314,17 @@ report();
         if (!response.ok) throw new Error('Rank unavailable');
         const data = await response.json();
         const asKst = value => /^\d{4}-\d{2}-\d{2}$/.test(value||'') ? Date.parse(value+'T00:00:00+09:00') : Date.parse(value);
-        const begin=key==='soft'?asKst(data.week?.startsOn):NaN;
-        const close=Number.isFinite(begin)?begin+7*86400000:Date.parse(data.closes);
+        let begin=key==='soft'?asKst(data.week?.startsOn):NaN;
+        let close=Number.isFinite(begin)?begin+7*86400000:Date.parse(data.closes);
+        // 서광 타워 순위판은 주차 문자열만 돌려주므로 그 주의 월요일 0시(한국시간)를 계산한다.
+        if (key==='sta') {
+          const week=/^(\d{4})-W(\d{2})$/.exec(String(data.week||''));
+          if (week) {
+            const jan4=Date.UTC(Number(week[1]),0,4);
+            const monday=jan4-((new Date(jan4).getUTCDay()+6)%7)*86400000+(Number(week[2])-1)*7*86400000;
+            close=monday-9*3600000+7*86400000;
+          } else close=Date.now()+7*86400000;
+        }
         if (!Array.isArray(data.entries) || !Number.isFinite(close)) throw new Error('Invalid rank');
         const rows = data.entries.slice(0,20);
         if (rows.some(row => !row || typeof row.nickname !== 'string' || !Number.isFinite(row.score))) throw new Error('Invalid row');
@@ -1332,7 +1346,7 @@ report();
   async function refreshSummary(button) {
     const key = button.dataset.lobbyRank;
     try {paintSummary(button,(await load(key)).rows,'—');}
-    catch {if ((cache.get(key)?.closes ?? 0) <= Date.now()) paintSummary(button,[], '—');}
+    catch {if ((cache.get(key)?.closes ?? 0) <= Date.now()) paintSummary(button,[], key==='sta' ? '도전!' : '—');}
   }
   function appendText(parent, type, text){
     const el = document.createElement(type);
