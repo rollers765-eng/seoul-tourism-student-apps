@@ -171,6 +171,8 @@ main[data-view=play] .field{width:100%;margin-left:auto}
 @media (orientation:landscape) and (max-width:740px){main[data-view=play] #runwayInfo{display:none}}
 /* 4번 개선(2026-12-17): 44px 터치 · 결과 3버튼 · 등급/콤보 */
 main[data-view=play] .hud{flex-wrap:wrap}
+.hud .rounds{display:inline-flex;align-items:center;gap:3px;margin-left:auto;flex:none}
+/* 좁은 화면에서 44px 버튼이 혼자 줄바꿈되지 않도록 두 버튼을 함께 묶는다. */
 .buttons button[id^="land"]{min-width:44px}
 .sta-toast{position:absolute;left:50%;top:9%;transform:translate(-50%,0);max-width:90%;padding:6px 12px;border-radius:999px;background:#0e2b22f2;border:1px solid #7df3b5;color:#d9ffee;font-weight:900;font-size:clamp(.74rem,3vw,.95rem);line-height:1.2;text-align:center;pointer-events:none;opacity:0;transition:opacity .16s ease,transform .28s ease;z-index:4;white-space:nowrap}
 .sta-toast[data-show="1"]{opacity:1;transform:translate(-50%,-8px)}
@@ -205,7 +207,7 @@ main[data-view=play] .hud{flex-wrap:wrap}
 <p class="portrait">가로 화면에서 공항 전체를 더 크게 볼 수 있어요.</p>
 <section id="play" aria-label="관제 정보" hidden><div class="hud">
 <div><small id="timeLabel">남은 시간</small><b id="clock">3:00</b></div><div><small>누적 점수</small><b id="points">0</b></div><div><small>이번 공항</small><b id="stagePoints">0</b></div><div><small>이륙</small><b id="departures">0</b></div><div><small>착륙</small><b id="arrivals">0</b></div><div id="etaBox"><small>다음 접지</small><b id="eta">—</b></div>
-<div id="runwayInfo"><small>활주로</small><b id="runwayState">A / B</b></div><button id="playLandscape" class="round" aria-label="가로보기" title="가로보기">⛶</button><button id="pause" class="round" aria-label="일시정지" title="일시정지">Ⅱ</button></div><div id="compactOps"><span id="halfNotice" role="status" hidden>후반부 시작</span></div></section></div>
+<div id="runwayInfo"><small>활주로</small><b id="runwayState">A / B</b></div><span class="rounds"><button id="playLandscape" class="round" aria-label="가로보기" title="가로보기">⛶</button><button id="pause" class="round" aria-label="일시정지" title="일시정지">Ⅱ</button></span></div><div id="compactOps"><span id="halfNotice" role="status" hidden>후반부 시작</span></div></section></div>
 <div id="mapArea"><aside id="statsSide" aria-label="공항 승객과 만족도" hidden>
  <div class="statMeter" data-stat="paxOff"><span class="statTrack" aria-hidden="true"></span><span><small>하차</small><b id="paxOff">0</b></span></div>
  <div class="statMeter" data-stat="paxOn"><span class="statTrack" aria-hidden="true"></span><span><small>탑승</small><b id="paxOn">0</b></span></div>
@@ -3740,7 +3742,8 @@ function frame(now){
 }
 async function start(){
  if(starting)return;
- const entry=mapsReady.get(STAGE);if(!entry?.ready){activateMap();return;}stopTransition();
+ const entry=mapsReady.get(STAGE);if(!entry?.ready){activateMap();return;}
+ terrain=entry.img;stopTransition();
  if(!practice&&STAGE<5)cacheMap(STAGE+1);
  try{if(!actx){const Audio=window.AudioContext||window.webkitAudioContext;if(Audio)actx=new Audio();}actx?.resume().catch(()=>{});initVoice();}catch{}
  if(!practice&&!campaign.week){
