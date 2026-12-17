@@ -755,6 +755,43 @@ footer {
 .beat-adjust output {
   text-align: center;
 }
+/* 🎧 블루투스 이어폰 프리셋 */
+.beat-bt-row {
+  gap: 6px;
+}
+.beat-settings .beat-bt-preset {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 6px;
+  padding: 0.42em 0.55em;
+  font-size: 0.9rem;
+  line-height: 1.25;
+  text-align: center;
+}
+.beat-bt-preset b {
+  color: var(--gold);
+  font-size: 0.82rem;
+  font-weight: 900;
+}
+.beat-bt-preset[aria-pressed="true"] b {
+  color: var(--ice);
+}
+.beat-settings .beat-bt-reset {
+  flex: none;
+  font-size: 0.82rem;
+  padding: 0.42em 0.7em;
+  white-space: nowrap;
+}
+.beat-bt-help {
+  display: block;
+  line-height: 1.45;
+  color: #cfc9ea;
+  font-size: 0.8rem;
+  margin-top: -2px;
+}
 #start {
   font-size: 1.25rem;
 }
@@ -1746,4 +1783,35 @@ footer {
   outline:2px solid rgb(255 220 138 / calc(var(--scratch-glow,0)*.95));
   outline-offset:2px;
   box-shadow:0 0 0 2px #fbda93,0 0 0 5px #302339,0 6px 0 5px #060817,0 10px 14px #000,0 0 18px 4px rgb(255 194 75 / calc(var(--scratch-glow,0)*.85));
+}
+
+/* 🎧 블루투스 이어폰 프리셋: 짧은 가로 화면에서도 설정 패널 안에 들어가게 줄인다. */
+@media (orientation: landscape) and (max-height: 550px) {
+  #select .beat-bt-preset {
+    min-height: 30px;
+    padding-block: 0;
+    font-size: 0.8rem;
+  }
+  #select .beat-bt-preset b {
+    font-size: 0.72rem;
+  }
+  #select .beat-bt-reset {
+    min-height: 30px;
+    font-size: 0.72rem;
+  }
+  #select .beat-bt-help {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 355px) {
+  #select .beat-bt-row {
+    gap: 4px;
+  }
+  #select .beat-bt-preset {
+    min-height: 26px;
+    font-size: 0.72rem;
+  }
+  #select .beat-bt-reset {
+    min-height: 26px;
+  }
 }
