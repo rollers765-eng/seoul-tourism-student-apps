@@ -1,7 +1,9 @@
 import {Cone,FPS,TAU,RAW_RANGE,MAX_POUR_TICKS,SETTLE_TICKS,clamp,gate,mix} from './physics.mjs';
 
 export const VERSION=3;
-export const PRICE=Object.freeze({wonPerCm:100,maxShapeBonus:500,roundTo:10});
+// 형상 비중 상향(2026-12-18): 형상 1점 = 15원, 형상 만점 1,500원(높이 57.5cm와 합쳐 이론 최고 7,250원).
+// 서버 soft-cone-rank-v3가 같은 모듈로 점수를 다시 계산하므로 서버 동시 배포가 필요하다.
+export const PRICE=Object.freeze({wonPerCm:100,maxShapeBonus:1500,roundTo:10});
 export const OPENING_RADIUS=1.015, GUIDE_RADIUS=.79, CONE_TRAVEL=1.35;
 const GUIDE_ANGLE=2.5*TAU, LEVER_TICKS=12, SECTORS=16, SUPPORT_TICKS=168;
 const smooth=1-Math.exp(-20/FPS);
