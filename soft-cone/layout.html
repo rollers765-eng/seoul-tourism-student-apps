@@ -63,7 +63,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #a64930;outline-offset:3p
 <p class="height-readout" aria-label="현재 높이"><strong id="height">0.0 cm</strong></p>
 <div class="intro" id="intro"><h1>왔다가게 소프트콘 챌린지</h1><p>오늘의 맛 · 바닐라</p><p>테두리 채우기 → 높이에 맞춰 콘 내리기 → 끝 정리</p></div>
 <p class="webgl-error" id="webglError" role="alert" hidden></p>
-<section class="result" id="result" hidden aria-labelledby="headline"><h2 id="headline"></h2><strong id="sale"></strong><p id="detail"></p><div id="scoreDetail" hidden><p id="recordType" role="status"></p><p id="shapeDetail"></p><p><strong id="price"></strong></p></div><div class="result-actions"><button id="share" hidden>기록 공유하기</button><button id="retry">다시 도전 ↻</button></div></section>
+<section class="result" id="result" hidden aria-labelledby="headline"><h2 id="headline"></h2><strong id="sale"></strong><p id="detail"></p><div id="scoreDetail" hidden><p id="recordType" role="status"></p><p id="shapeDetail"></p><p><strong id="price"></strong></p></div><div class="result-actions"><button id="share" hidden>우수사원 순위에 등록</button><button id="retry">다시 도전 ↻</button></div></section>
 <div class="sr-only"><span id="best"></span><span id="balance"></span><i id="meter"></i><p id="message" role="status"></p></div>
 </div>
 <div class="controls" id="padGuideNote">
@@ -73,8 +73,9 @@ button:focus-visible,a:focus-visible{outline:3px solid #a64930;outline-offset:3p
 <div class="rankhead"><h2 id="rankTitle">이달의 우수직원 · TOP 5</h2><button id="refreshRank" type="button">새로고침</button><button id="closeRank" type="button" autofocus>닫기</button></div>
 <p id="rankStatus" role="status">순위를 불러오는 중…</p><ol id="rankList"></ol><button id="stopAuto" type="button" hidden>이 기기의 자동 등록 끄기</button>
 </dialog>
-<dialog id="shareDialog" class="modal share-dialog"><form id="shareForm"><h2>기록 공유하기</h2><p id="shareHeight"></p><p class="smallprint">별명과 게임 기록이 주간·월간 게시판에 공개돼요. 실명과 학번은 쓰지 마세요.</p><label for="nickname">별명 (2~10자)</label><input id="nickname" name="nickname" minlength="2" maxlength="10" autocomplete="off" required><label for="autoShare" class="smallprint"><input id="autoShare" type="checkbox" style="width:auto"> 다음 도전부터 이 별명으로 주간·월간 최고 기록 자동 등록</label><p id="shareStatus" role="status"></p><div class="result-actions"><button id="publish" type="submit">주간·월간 순위에 등록</button><button id="closeShare" type="button">닫기</button></div></form></dialog>
+<dialog id="shareDialog" class="modal share-dialog"><form id="shareForm"><h2>우수사원 순위에 등록</h2><p id="shareHeight"></p><p class="smallprint">별명과 최고 기록이 주간·월간 순위에 공개돼요. 게임 안 월간 순위는 상위 5명만 표시돼요. 실명과 학번은 쓰지 마세요.</p><label for="nickname">별명 (2~10자)</label><input id="nickname" name="nickname" minlength="2" maxlength="10" autocomplete="off" required><label for="autoShare" class="smallprint"><input id="autoShare" type="checkbox" style="width:auto"> 다음 도전부터 이 별명으로 주간·월간 최고 기록 자동 등록</label><p id="shareStatus" role="status"></p><div class="result-actions"><button id="publish" type="submit">주간·월간 순위에 등록</button><button id="closeShare" type="button">닫기</button></div></form></dialog>
 </main>
 <script src="../str/vendor/three.min.js"></script>
-<script type="module" src="ui.mjs?v=arcade-touch1"></script>
+<script type="module" src="ui.mjs?v=rank-confirm-20261217"></script>
 </body></html>
+

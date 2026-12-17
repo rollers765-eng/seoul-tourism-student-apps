@@ -51,11 +51,11 @@ function reset(focus=false){
 $('retry').onclick=()=>reset(true);
 function show(){
  pad.classList.remove('active');keyRun=false;pid=null;result.hidden=false;
- const share=$('share');share.hidden=!(s.state==='done'&&MONTHLY_ENDPOINT);share.disabled=submitted;share.textContent=submitted?'공유했어요':'기록 공유하기';
+ const share=$('share');share.hidden=!(s.state==='done'&&MONTHLY_ENDPOINT);share.disabled=submitted;share.textContent=submitted?'등록 확인 완료':'우수사원 순위에 등록';
  if(s.state==='done'){
   const record=s.score(),improved=record.price>best;
   if(improved){best=record.price;try{localStorage.setItem(scoreStorage,String(best));}catch{}}
-  $('recordType').textContent=(improved?'내 신기록! · ':'')+'아직 공개 순위에 등록되지 않았어요.';
+  $('recordType').textContent=(improved?'내 신기록! · ':'')+(autoName?'아직 공개 순위에 등록되지 않았어요.':'이 기기에만 기록했어요. 우수사원 순위에 올리려면 아래 버튼에서 별명을 등록해 주세요.');
   $('shapeDetail').textContent='좌우 균형 '+record.shape.balance+' · 층 간격 '+record.shape.spacing+
    ' · 테두리 채움 '+record.shape.rim+' · 흘림 억제 '+record.shape.clean;
   $('price').textContent=won(record.price);
@@ -137,9 +137,13 @@ async function rankRequest(action,extra={}){
  try{
   const r=await fetch(MONTHLY_ENDPOINT,{method:'POST',headers:{'content-type':'application/json',apikey:RANK_PUBLISHABLE_KEY,Authorization:'Bearer '+RANK_PUBLISHABLE_KEY},
    body:JSON.stringify({action,device:anonDevice,...extra}),signal:controller.signal,referrerPolicy:'no-referrer'});
-  const json=await r.json();
-  if(!r.ok||!Array.isArray(json.entries)||!/^\d{4}-\d{2}$/.test(json.month)){
+  if(!r.ok){
    const err=new Error('rank request failed');err.status=r.status;throw err;
+  }
+  const json=await r.json().catch(()=>null);
+  if(!Array.isArray(json?.entries)||!/^\d{4}-\d{2}$/.test(json.month)||
+     (action==='submit'&&typeof json.saved!=='boolean')){
+   const err=new Error('rank response not confirmed');err.retryable=true;throw err;
   }
   return json;
  }finally{clearTimeout(timeout);}
@@ -204,7 +208,17 @@ async function publishRecord(nickname,enableAuto){
  const status=text=>{recordType.textContent=text;if(dialog.open)shareStatus.textContent=text;};
  status('공개 순위에 기록을 확인하고 있어요…');
  try{
-  const j=await rankRequest('submit',{nickname,attempt,proof:{version:VERSION,frames}});
+  // Replay the identical submission only on an ambiguous/transient failure.
+  // The server de-duplicates by device and attempt, including a lost response after save.
+  const submission={nickname,attempt,proof:{version:VERSION,frames}};
+  let j;
+  try{j=await rankRequest('submit',submission);}
+  catch(err){
+   if(!err.retryable&&![408,502,503,504].includes(err.status)&&!['AbortError','TypeError'].includes(err.name))throw err;
+   status('연결을 확인하고 같은 기록을 한 번 더 등록하고 있어요…');
+   await new Promise(resolve=>setTimeout(resolve,450));
+   j=await rankRequest('submit',submission);
+  }
   showRank(j);submitted=true;
   let autoMessage='';
   if(enableAuto){
@@ -212,11 +226,11 @@ async function publishRecord(nickname,enableAuto){
    try{localStorage.setItem(autoStorage,nickname);autoMessage=' 다음 도전부터 자동으로 확인해요.';}
    catch{autoMessage=' 이 탭을 닫기 전까지만 자동 등록돼요.';}
   }
-  share.textContent=j.saved===false?'최고 기록 유지':'공유했어요';
-  status((j.saved===false?'주간·월간의 기존 최고 기록을 유지했어요.':'주간·월간 공개 순위에 반영했어요.')+autoMessage);
+  share.textContent=j.saved===false?'최고 기록 유지':'등록 확인 완료';
+  status((j.saved===false?'주간·월간의 기존 최고 기록을 유지했어요.':'주간·월간 최고 기록을 저장했어요. 이달의 우수사원 화면에는 상위 5명만 표시돼요.')+autoMessage);
  }catch(err){
-  const note=err.status===429?'요청이 많아요. 잠시 뒤 다시 눌러 주세요.':err.status===400?'기록을 확인하지 못했어요. 다른 별명이나 새 도전으로 다시 시도해 주세요.':'공유하지 못했어요. 연결을 확인한 뒤 다시 눌러 주세요.';
-  share.textContent=autoName?'기록 다시 공유하기':'기록 공유하기';
+  const note=err.status===429?'요청이 많아요. 잠시 뒤 다시 눌러 주세요.':err.status===400?'기록을 확인하지 못했어요. 다른 별명이나 새 도전으로 다시 시도해 주세요.':'아직 서버 등록을 확인하지 못했어요. 연결을 확인한 뒤 다시 등록해 주세요.';
+  share.textContent='우수사원 기록 다시 등록';
   status(note);
  }finally{submitting=false;retry.disabled=false;share.disabled=publish.disabled=submitted;}
 }
@@ -225,3 +239,4 @@ scene.addEventListener('stage-restored',()=>{size();rendering(s);});
 const ro=new ResizeObserver(()=>{size();rendering(s);});ro.observe(scene);
 size();hud();rendering(s);refreshRank();
 })();
+
