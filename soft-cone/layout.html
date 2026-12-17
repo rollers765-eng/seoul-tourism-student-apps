@@ -128,7 +128,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #a64930;outline-offset:3p
 </div>
 <dialog id="rankDialog" class="modal ranking" aria-labelledby="rankTitle">
 <div class="rankhead"><h2 id="rankTitle">이달의 우수직원 · TOP 5</h2><button id="refreshRank" type="button">새로고침</button><button id="closeRank" type="button" autofocus>닫기</button></div>
-<p id="rankStatus" role="status">순위를 불러오는 중…</p><ol id="rankList"></ol><button id="stopAuto" type="button" hidden>이 기기의 자동 등록 끄기</button>
+<p id="rankStatus" role="status">순위를 불러오는 중…</p><ol id="rankList"></ol><p class="smallprint" id="scaleNote">12월 18일부터 형상 점수 비중이 높은 새 기준으로 기록돼요. 이전 기록은 그대로 남아 있어요.</p><button id="stopAuto" type="button" hidden>이 기기의 자동 등록 끄기</button>
 </dialog>
 <dialog id="shareDialog" class="modal share-dialog"><form id="shareForm"><h2>우수사원 순위에 등록</h2><p id="shareHeight"></p><p class="smallprint">별명과 최고 기록이 주간·월간 순위에 공개돼요. 게임 안 월간 순위는 상위 5명만 표시돼요. 실명과 학번은 쓰지 마세요.</p><label for="nickname">별명 (2~10자)</label><input id="nickname" name="nickname" minlength="2" maxlength="10" autocomplete="off" required><label for="autoShare" class="smallprint"><input id="autoShare" type="checkbox" style="width:auto"> 다음 도전부터 이 별명으로 주간·월간 최고 기록 자동 등록</label><p id="shareStatus" role="status"></p><div class="result-actions"><button id="publish" type="submit">주간·월간 순위에 등록</button><button id="closeShare" type="button">닫기</button></div></form></dialog>
 </main>
