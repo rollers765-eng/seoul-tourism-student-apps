@@ -196,7 +196,7 @@ main[data-view=play] .hud{flex-wrap:wrap}
   <h1 id="coverTitle">서광 타워<span>착륙 허가!</span></h1>
   <p class="cover-tagline">활주로 위의 긴장감, 당신이 관제탑입니다.</p>
   <div class="cover-actions">
-   <button id="coverQuick" class="primary">바로 1번 공항 시작 <span aria-hidden="true">▸</span></button>
+   <a id="coverSolo" href="?practice=1&amp;menu=1">공항별 단판 도전</a><button id="coverQuick" class="primary">바로 1번 공항 시작 <span aria-hidden="true">▸</span></button>
    <button id="coverContinue" class="cover-secondary">타이틀 · 공항 선택</button>
    <button id="coverLandscape" class="cover-secondary"><span aria-hidden="true">⛶</span> 가로보기</button>
   </div>
@@ -218,7 +218,7 @@ main[data-view=play] .hud{flex-wrap:wrap}
 <section id="title" class="intro"><div class="intro-inner">
 <p class="eyebrow" id="stageName">SGA / AIR TRAFFIC CONTROL</p><h1>서광 타워<span>착륙 허가!</span></h1>
 <p class="subtitle" id="stageSubtitle">교차하는 두 활주로. 마지막 순간까지 눈을 뗄 수 없는 3분.</p>
-<div class="intro-actions"><button id="start" disabled class="primary">시작하기 ▸</button><button id="landscape">⛶ 가로보기</button><button id="openBoard">순위와 기록</button><button id="newCampaign" hidden>1번 공항부터</button></div>
+<div class="intro-actions"><button id="start" disabled class="primary">시작하기 ▸</button><button id="landscape">⛶ 가로보기</button><button id="openBoard">순위와 기록</button><button id="openSolo">공항별 단판</button><button id="newCampaign" hidden>1번 공항부터</button></div>
 <p id="orientationTip" class="orientation" role="status"></p><p id="week" class="week"></p></div></section>
 <aside id="windHud" hidden aria-label="공항 풍향과 고객 만족도">
  <div class="wind-row"><svg viewBox="0 0 42 32" width="30" height="23" aria-hidden="true"><path d="M21 7v22m-5 0h10" fill="none" stroke="#c3d8da" stroke-width="2" stroke-linecap="round"/><g class="wind-sock"><path d="M21 7l-16 1 3 8 13-2z" fill="#ffae75"/><path d="M14 7.4l-3 .3 2 7 3-.5zM8 7.9l-3 .2 3 7.9 2-.5z" fill="#fff6dc"/></g></svg><div><b id="windLabel">풍향 · 서풍</b><small id="windHint">바람을 맞으며 이착륙</small></div></div>
@@ -230,7 +230,7 @@ main[data-view=play] .hud{flex-wrap:wrap}
 <div class="buttons"><button id="take" class="primary" hidden>이륙 허가</button><button id="lineup" hidden>활주로 진입</button><button id="wait" hidden>대기</button><button id="slow" hidden>감속</button><button id="normal" hidden>보통</button><button id="fast" hidden>가속</button><button id="around" class="amber" hidden>복행</button><button id="landA" class="primary" hidden>A 착륙 허가</button><button id="landB" class="primary" hidden>B 착륙 허가</button><button id="landC" class="primary" hidden>C 착륙 허가</button><button id="landD" class="primary" hidden>D 착륙 허가</button><button id="landE" hidden>E 착륙 허가</button><button id="landF" hidden>F 착륙 허가</button><button id="landG" hidden>G 착륙 허가</button><button id="landH" hidden>H 착륙 허가</button><button id="landI" hidden>I 착륙 허가</button><button id="landJ" hidden>J 착륙 허가</button><button id="landClear" class="primary" hidden>착륙 허가</button></div>
 <h3 id="flightHeading">항공편 <span>편명을 눌러 관제</span></h3><div id="flights" class="flights" aria-labelledby="flightHeading"></div></section></div>
 <section id="results" class="panel" hidden><p class="eyebrow">관제 리포트</p><h2 id="outcome"></h2><p id="totals"></p><div id="grade" hidden><b id="gradeLetter">A</b><p id="gradeNote"></p></div><p id="airportBest" hidden></p><p id="summary"></p><p id="satisResult"></p><p id="roundRule"></p><p id="status" role="status"></p><p id="nextHint" role="status" hidden></p><form id="publishScore" hidden><label for="nickname">공유 순위에 올릴 별명</label><input id="nickname" required minlength="2" maxlength="10" autocomplete="off" placeholder="한글·영문·숫자 2~10자"><button type="submit">순위 등록</button><p id="publishStatus" role="status"></p></form><div class="sta-actions"><button id="nextStage" class="primary" hidden>다음 공항 바로가기 ▸</button> <button id="retry" class="primary">다시 도전</button> <button id="resultBoard">순위와 기록</button> <button id="home">타이틀로</button></div></section>
-<section id="board" class="panel" hidden><p class="eyebrow" id="boardWeek"></p><h2 id="boardTitle">이번 주 누적 순위</h2><ol id="publicBoard" aria-label="공유 순위"></ol><p id="rankStatus" role="status"></p><p id="boardStatus" role="status"></p><button id="archiveBoard" hidden>이전 버전 순위</button> <button id="closeBoard">닫기</button></section>
+<section id="board" class="panel" hidden><p class="eyebrow" id="boardWeek"></p><h2 id="boardTitle">이번 주 누적 순위</h2><div id="soloNav" hidden><label for="soloAirport">공항 선택</label> <select id="soloAirport"></select> <a id="soloPlay">이 공항 단판 도전</a><p><button id="backCampaignBoard" type="button">5공항 누적 순위</button></p></div><ol id="publicBoard" aria-label="공유 순위"></ol><p id="rankStatus" role="status"></p><p id="boardStatus" role="status"></p><button id="archiveBoard" hidden>이전 버전 순위</button> <button id="closeBoard">닫기</button></section>
 </main><script>
 // Deterministic fixed-step simulation; rendering can use requestAnimationFrame.
 const FPS=30, HALF=180*FPS, VERSION='sta-crossing-v1', WIDTH=1200;
@@ -3250,17 +3250,18 @@ function anonymousDevice(){
   return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
  }catch{return '';}
 }
-let device='',pendingShare=null,starting=false;
+let device='',pendingShare=null,soloTicket=null,starting=false;
 try{device=localStorage.getItem('sta-campaign-device-v2')||'';}catch{}
 if(!device){
  device=anonymousDevice();
  try{if(device)localStorage.setItem('sta-campaign-device-v2',device);}catch{}
 }
-async function rankRequest(action,body,wait=6000,version=campaignVersion){
+async function rankRequest(action,body,wait=6000,version=campaignVersion,airport=0){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),wait);
  try{
-  const r=await fetch(API+version+'?action='+action,{method:body?'POST':'GET',cache:'no-store',signal:controller.signal,headers:{apikey:ANON,Authorization:'Bearer '+ANON,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
-  if(!r.ok)throw Error(String(r.status));
+  const endpoint=airport?API.replace(/-campaign-v$/,'-solo-v1')+'?action='+action+'&airport='+airport:API+version+'?action='+action;
+   const r=await fetch(endpoint,{method:body?'POST':'GET',cache:'no-store',signal:controller.signal,headers:{apikey:ANON,Authorization:'Bearer '+ANON,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
+  if(!r.ok)throw Object.assign(Error(String(r.status)),{status:r.status});
   return await r.json();
  }finally{clearTimeout(timer);}
 }
@@ -3746,6 +3747,12 @@ async function start(){
  terrain=entry.img;stopTransition();
  if(!practice&&STAGE<5)cacheMap(STAGE+1);
  try{if(!actx){const Audio=window.AudioContext||window.webkitAudioContext;if(Audio)actx=new Audio();}actx?.resume().catch(()=>{});initVoice();}catch{}
+ soloTicket=null;
+ if(publicRelease&&practice&&device){
+  starting=true;$('start').disabled=true;$('retry').disabled=true;
+  try{const ticket=await rankRequest('start',{device},6800,8,STAGE);if(/^\d{4}-W\d{2}$/.test(ticket.week)&&typeof ticket.token==='string')soloTicket={week:ticket.week,token:ticket.token};}catch{}
+  finally{starting=false;$('start').disabled=false;$('retry').disabled=false;if(terrain!==entry.img)return;}
+ }
  if(!practice&&!campaign.week){
   campaign.week=weekKey();
   if(publicRelease&&device&&STAGE===1){
@@ -3756,7 +3763,7 @@ async function start(){
   saveCampaign();
  }
  pendingShare=null;
- cancelAnimationFrame(raf);lastSatis=null;satisUntil=0;satisPraiseUntil=0;$('satisNote').hidden=true;comboCount=0;comboSeen={arrivals:0,departures:0,go:0};$('staToast').dataset.show='0';sim=new Sim(practice?weekKey():campaign.week||weekKey());selected=0;paused=false;radio.clear();before.clear();lag=0;last=performance.now();
+ cancelAnimationFrame(raf);lastSatis=null;satisUntil=0;satisPraiseUntil=0;$('satisNote').hidden=true;comboCount=0;comboSeen={arrivals:0,departures:0,go:0};$('staToast').dataset.show='0';sim=new Sim(practice?soloTicket?.week??weekKey():campaign.week||weekKey());selected=0;paused=false;radio.clear();before.clear();lag=0;last=performance.now();
  $('pause').textContent='Ⅱ';$('pause').setAttribute('aria-label','일시정지');view('play');resize();hud();actions();fitAirport();radioSpeech('start');raf=requestAnimationFrame(frame);
 }
 function action(act){if(paused||which!=='play')return false;if(approvalRules&&act==='wait')act='cancelTake';if(act==='wait'){const p=sim.air.find(x=>x.id===selected);if(p){radio.set(p.id,{text:'대기 유지합니다.',until:sim.tick+58});radioSpeech('wait');}return false;}
@@ -3847,6 +3854,7 @@ function finish(){
  const success=sim.done==='success',step=success&&!practice&&STAGE<5&&!replayOnly,finale=success&&!practice&&STAGE===5&&!replayOnly;
  if(step||finale){campaign.stageModes.push(campaign.taxiRevision);if(publicRelease&&campaign.token)campaign.logs.push(sim.log.map(row=>row.slice()));campaign.stage=finale?1:STAGE+1;campaign.score+=sim.score;campaign.clear+=sim.clear;if(finale){try{localStorage.removeItem(campaignKey());}catch{}}else saveCampaign();}
  if(finale&&publicRelease&&campaign.token&&campaign.logs.length===5)pendingShare={boardVersion:campaignVersion,device,token:campaign.token,taxiRevision:campaign.taxiRevision,stageModes:campaign.stageModes.slice(),logs:campaign.logs.map(stage=>stage.slice())};
+ if(publicRelease&&practice&&success&&soloTicket)pendingShare={airport:STAGE,device,token:soloTicket.token,log:sim.log.map(row=>row.slice())};
  $('publishScore').hidden=!pendingShare;$('nickname').value='';$('nickname').disabled=false;$('publishScore').querySelector?.('button')?.removeAttribute?.('disabled');$('publishStatus').textContent='';
  if(finale&&publicRelease){try{const best=JSON.parse(localStorage.getItem('sta-campaign-best-v'+campaignVersion)||'{}');best[sim.week]=Math.max(best[sim.week]||0,campaign.score);localStorage.setItem('sta-campaign-best-v'+campaignVersion,JSON.stringify(best));}catch{}}
  view('results');
@@ -3863,6 +3871,7 @@ function finish(){
  $('summary').textContent='이륙 완료 '+sim.departures+'대 · 착륙 및 입고 '+sim.arrivals+'대 · 미처리 '+sim.unfinished().length+'대 · 복행 '+sim.goArounds+'회. 처리 '+sim.points+'점 · 지연 −'+sim.penalty+'점'+(success?' · 무사고 +500점':'')+' · 승객 불만 '+sim.complaints+'건';
  $('roundRule').textContent='완료 조건: 무충돌·미처리 0대·활주로 비움. 제한 시간 이후 새 기체는 추가되지 않으며 최대 100초간 마무리할 수 있습니다. 막판 입고편의 후속 출발은 선택입니다.';
  $('status').textContent=publicRelease?(finale?(pendingShare?'원하면 별명으로 이번 주 누적 순위에 등록할 수 있어요.':'이번 누적 점수는 이 기기에만 저장됩니다.'):'모든 공항을 완료하면 누적 점수를 순위에 올릴 수 있어요.'):(saved?'검수판 기록은 이 기기에만 저장됩니다.':'이 브라우저에는 기록을 저장하지 못했어요.');
+ if(publicRelease&&practice)$('status').textContent=pendingShare?'별명으로 이 공항의 이번 주 단판 순위에 등록할 수 있어요.':success?'이번 판은 기기에만 저장됐어요. 공유 순위에 도전하려면 새 판을 시작해 주세요.':'무사고 관제를 마치면 이 공항의 단판 순위에 등록할 수 있어요.';
  $('nextStage').hidden=!step;$('nextHint').hidden=!step;
  $('retry').hidden=false;$('retry').textContent=step||finale?'이번 공항 다시하기':'다시 도전';
  lastStepSuccess=step;replayOnly=false;
@@ -3873,14 +3882,17 @@ $('publishScore').onsubmit=async e=>{
  if(!pendingShare)return;if(!nick){status.textContent='한글·영문·숫자 2~10자로 별명을 입력해 주세요.';return;}
  const submit=$('publishScore').querySelector('button');submit.disabled=true;status.textContent='관제 기록 검증 중…';
  try{
-  const result=await rankRequest('submit',{...pendingShare,nickname:nick},16000,pendingShare.boardVersion);pendingShare=null;
-  status.textContent=result.saved?'누적 '+Number(result.score||0).toLocaleString()+'점을 등록했어요.':'기존 최고 기록이 더 높아 그대로 유지했어요.';
+   const share=pendingShare,{airport,boardVersion,...payload}=share;
+   const result=airport?await rankRequest('submit',{...payload,nickname:nick},16000,8,airport):await rankRequest('submit',{...share,nickname:nick},16000,boardVersion);
+   if(pendingShare!==share)return;
+   pendingShare=null;
+   status.textContent=result.saved?(airport?'단판 ':'누적 ')+Number(result.score||0).toLocaleString()+'점을 등록했어요.':'기존 최고 기록을 그대로 유지했어요.';
   $('nickname').disabled=true;
- }catch{status.textContent='등록하지 못했어요. 연결을 확인하고 다시 눌러 주세요.';submit.disabled=false;}
+ }catch(error){status.textContent=pendingShare?.airport&&error.status===409?'이번 단판 도전이 만료됐거나 이미 등록됐어요. 순위를 확인하거나 새로 도전해 주세요.':pendingShare?.airport&&error.status===422?'관제 기록을 확인하지 못했어요. 새로 도전해 주세요.':'등록하지 못했어요. 연결을 확인하고 다시 눌러 주세요.';submit.disabled=false;}
 };
 let boardSerial=0,boardVersion=latestCampaignVersion;
 async function board(version=campaignVersion){
- if(which!=='board'){previousView=which;view('board');}boardVersion=version;
+ if(which!=='board'){previousView=which;view('board');}boardVersion=version;$('soloNav').hidden=true;
  $('archiveBoard').hidden=!publicRelease;$('archiveBoard').textContent=({8:'이전 버전 순위',7:'이전 6분 순위',6:'이전 3분 순위',5:'더 이전 순위',4:'더 이전 순위',3:'초기 버전 순위',2:'현재 버전 순위'})[boardVersion];
  $('boardTitle').textContent=({8:'이번 주 누적 순위 · 출발 관제',7:'이전 순위 · 다방향 관제',6:'이전 순위 · 전·후반 관제',5:'이전 순위 · 공항별 3분',4:'이전 버전 순위 · 강변 공항 개선판',3:'풍향 업데이트 버전 순위',2:'초기 버전 순위'})[boardVersion];const w=sim?.week??weekKey(),v=records(boardVersion)[w];$('boardWeek').textContent=weekLabel(w);
  const out=$('publicBoard'),status=$('rankStatus');out.textContent='';
@@ -3895,6 +3907,24 @@ async function board(version=campaignVersion){
   status.textContent=(board.entries||[]).length?'공항 5곳 무사고 완료 기록입니다.':'이번 주 등록된 기록이 아직 없어요.';
  }catch{if(req===boardSerial)status.textContent='공유 순위를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.';}
 }
+async function soloBoard(airport=STAGE){
+ if(!publicRelease)return;
+ if(which!=='board'){previousView=which;view('board');}
+ $('soloNav').hidden=false;$('archiveBoard').hidden=true;
+ $('soloAirport').value=String(airport);$('soloPlay').href='?practice='+airport+'&menu=1';
+ $('boardTitle').textContent=mapNames[airport-1]+' · 이번 주 단판 순위';
+ $('boardWeek').textContent=weekLabel(weekKey());$('boardStatus').textContent='';
+ const list=$('publicBoard'),status=$('rankStatus'),request=++boardSerial;
+ list.textContent='';status.textContent='이번 주 공유 순위를 불러오는 중…';
+ try{
+  const result=await rankRequest('board',undefined,6000,8,airport);if(request!==boardSerial||which!=='board')return;
+  $('boardWeek').textContent=weekLabel(result.week);
+  for(const e of result.entries){
+   const li=document.createElement('li');li.textContent=e.nickname+' · '+Number(e.score).toLocaleString()+'점 · '+e.clear+'대';list.append(li);
+  }
+  status.textContent=result.entries.length?'무사고로 마친 단판 기록이에요.':'아직 이 공항에 등록된 기록이 없어요.';
+ }catch{if(request===boardSerial&&which==='board')status.textContent='공유 순위를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.';}
+}
 function backToTitle(restart=false){
  stopTransition();stopVoice();sim=null;terrain=null;selected=0;radio.clear();before.clear();
  if(restart&&!practice){try{localStorage.removeItem(campaignKey());}catch{}campaignVersion=latestCampaignVersion;configureRules(26);Object.assign(campaign,{stage:1,score:0,clear:0,week:null,token:null,logs:[],stageModes:[],thresholdRules:true,taxiRevision:26,legacyStages:0,previousRevision:undefined});saveCampaign();}
@@ -3902,7 +3932,11 @@ function backToTitle(restart=false){
  describeStage();view('title');resize();
 }
 $('start').onclick=start;$('retry').onclick=()=>{replayOnly=lastStepSuccess;start();};$('home').onclick=()=>backToTitle(campaign.stage===1&&STAGE===5);$('newCampaign').onclick=()=>backToTitle(true);
-$('nextStage').onclick=advanceStage;$('resultBoard').onclick=()=>board();$('openBoard').onclick=()=>board();$('archiveBoard').onclick=()=>board(({8:7,7:6,6:5,5:4,4:3,3:2,2:8})[boardVersion]);
+$('nextStage').onclick=advanceStage;$('resultBoard').onclick=()=>publicRelease&&practice?soloBoard():board();$('openBoard').onclick=()=>publicRelease&&practice?soloBoard():board();
+$('coverSolo').hidden=!publicRelease;$('openSolo').hidden=!publicRelease;$('openSolo').onclick=()=>soloBoard();
+$('backCampaignBoard').onclick=()=>board();
+mapNames.forEach((name,i)=>$('soloAirport').add(new Option(name,String(i+1))));
+$('soloAirport').onchange=e=>soloBoard(Number(e.target.value));$('archiveBoard').onclick=()=>board(({8:7,7:6,6:5,5:4,4:3,3:2,2:8})[boardVersion]);
 $('closeBoard').onclick=()=>{view(previousView);if(previousView==='title')resize();};
 view(new URLSearchParams(location.search).get('menu')==='1'?'title':'cover');resize();
 })();

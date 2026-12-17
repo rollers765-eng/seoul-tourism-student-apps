@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import {round} from './check14.mjs';
+import {verifiedCampaign} from './verify.mjs';
+import {verifiedSolo} from '../verify-solo.mjs';
+import {PGlite} from '@electric-sql/pglite';
+import {readFileSync} from 'node:fs';
+const week='2026-W51';
+const outcomes=Array.from({length:5},(_,i)=>round(week,i+1,26).out);
+for(const [i,s] of outcomes.entries()){
+ assert.equal(s.done,'success');assert.deepEqual(verifiedSolo(week,i+1,s.log),{score:s.score,clear:s.clear,ticks:s.tick});
+ assert.equal(verifiedSolo(week,i+1,[]),null);
+}
+assert.deepEqual(verifiedCampaign(week,outcomes.map(s=>s.log),26),{score:outcomes.reduce((a,s)=>a+s.score,0),clear:outcomes.reduce((a,s)=>a+s.clear,0)});
+const db=new PGlite();
+await db.exec("create role anon; create role authenticated; create role service_role bypassrls;");
+await db.exec(readFileSync(new URL('../../../migrations/20261217230000_sta_solo_v1.sql',import.meta.url),'utf8'));
+const one=async(s,p=[])=>Object.values((await db.query(s,p)).rows[0])[0];
+const w=await one(`select to_char(timezone('Asia/Seoul',clock_timestamp()),'IYYY-"W"IW')`);
+const id='10000000-0000-4000-8000-000000000001';
+assert.equal(await one("select has_function_privilege('anon','public.sta_solo_save_v1(uuid,smallint,text,uuid,text,integer,integer,integer)','EXECUTE')"),false);
+assert.equal(await one("select has_table_privilege('anon','public.sta_solo_scores_v1','SELECT')"),false);
+await db.exec('set role service_role');
+const issue=stage=>one('select public.sta_solo_begin_v1($1,$2,$3)',[id,stage,w]);
+const t=await issue(1);assert(t.token); assert.equal(await issue(1),null);
+const s=outcomes[0];
+const save=(stage=1,week=w)=>one('select public.sta_solo_save_v1($1,$2,$3,$4,$5,$6,$7,$8)',[id,stage,week,t.token,'관제테스트',s.score,s.clear,s.tick]);
+assert.equal(await save(),null);
+await db.exec("update public.sta_solo_tickets_v1 set opened_at=clock_timestamp()-interval '8 minutes'");
+assert.equal(await save(2),null);assert.equal(await save(1,'2026-W01'),null);
+assert.deepEqual(await save(),{score:s.score,saved:true});
+assert.equal(await save(),null);
+assert.deepEqual(await one('select public.sta_solo_board_v1($1,1::smallint)',[w]),[{nickname:'관제테스트',score:s.score,clear:s.clear}]);
+assert.deepEqual(await one('select public.sta_solo_board_v1($1,2::smallint)',[w]),[]);
+await db.close();
+console.log('PASS 5 airports; campaign parity; role isolation; timing; stage/week binding; replay protection; persisted board',outcomes.map(s=>s.score));
