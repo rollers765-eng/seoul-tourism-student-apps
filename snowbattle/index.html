@@ -553,6 +553,91 @@
       .entry-actions .btn-primary {padding:7px 12px}
       .entry-actions .secondary-link {font-size:11px;padding:3px 6px}
     }
+
+    /* ---- 2026-12-18 7번 야간 점검: 시작 오버레이·HUD·결과 오버레이·첫 조작 안내 ---- */
+    /* 학과 3개를 한 줄로: 가로·소형 세로에서도 학과 선택이 스크롤 밖으로 밀리지 않게 한다. */
+    #start-form .dept-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:12px}
+    #start-form .start-cols {display:block}
+    #start-form .start-col {display:block}
+    #start-form .start-col + .start-col .dept-label {margin-top:2px}
+    #start-form .dept-btn {flex-direction:column;justify-content:center;gap:2px;min-height:58px;padding:7px 4px;font-size:13px;line-height:1.2;text-align:center}
+    #start-form .dept-icon {font-size:17px;line-height:1.1}
+    #start-form .dept-name {font-size:12px;font-weight:800;white-space:nowrap;letter-spacing:-0.03em}
+    #start-form .dept-btn .dept-check {font-size:10px;padding:1px 7px}
+    #start-form .dept-btn.selected .dept-check {padding:1px 7px}
+    #start-form .dept-label {margin-bottom:7px}
+    #start-form .sb-pick {margin-bottom:8px}
+    #start-form #start-best-score {margin:0 0 8px}
+    .entry-actions .secondary-link {min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:8px 10px}
+    .entry-actions {display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:6px}
+    .entry-actions .btn-primary {flex:1 1 100%}
+
+    /* HUD: 좁은 화면에서 팀 이름이 카드를 밀어내지 않고 두 줄로 접힌다. */
+    .hud-card {min-width:0;overflow:hidden}
+    .hud-team-label {min-width:0;max-width:100%}
+    .hud-team-label > span:last-child {min-width:0;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+    @media (max-width:380px) {
+      .hud-card {padding:4px 6px;border-radius:11px}
+      .hud-team-label {font-size:8.6px;gap:3px;line-height:1.25}
+      .hud-center {padding:4px 6px}
+      .hud-meta-line {font-size:9px}
+      .hud-score-line {font-size:9.6px}
+      .scarf-dot {width:7px;height:7px}
+      #start-form h1 {font-size:20px}
+      #start-form .subtitle {margin-bottom:10px}
+      #start-form .dept-name {font-size:11.4px}
+      #start-form .dept-icon {font-size:15px}
+    }
+
+    /* 낮은 가로 화면: 학년·학과를 2단으로 나란히 두어 스크롤 없이 선택·시작. */
+    @media (max-height:480px) {
+      #start-overlay .modal {max-width:700px}
+      #start-overlay .badge {display:none}
+      #start-form .subtitle:not(.subtitle-compact) {display:none}
+      #start-form .subtitle-compact {display:block;font-size:12px;margin-bottom:6px}
+      #start-form h1 {font-size:19px;margin-bottom:3px}
+      #start-form .start-cols {display:grid;grid-template-columns:0.9fr 1.1fr;gap:0 16px;align-items:start}
+      #start-form .start-col + .start-col .dept-label {margin-top:0}
+      #start-form .dept-btn {min-height:52px;font-size:12.5px}
+      #start-form .dept-name {font-size:11.4px}
+      #start-form .dept-icon {font-size:15px}
+      .entry-actions {flex-direction:row;flex-wrap:wrap;gap:6px}
+      .entry-actions .btn-primary {flex:1 1 100%}
+      .entry-actions .secondary-link {flex:1 0 auto;min-height:40px;margin-top:0}
+    }
+
+    /* 결과 오버레이: 가로·낮은 화면에서 「팀·모드 다시 선택」까지 한 화면에. */
+    @media (max-height:480px) {
+      #result-overlay .modal {padding:10px 14px 8px}
+      #result-overlay .badge {margin-bottom:5px}
+      #result-overlay .result-icon {font-size:26px;margin-bottom:0}
+      #result-overlay h1 {font-size:18px;margin-bottom:2px}
+      #result-overlay .subtitle {font-size:11.5px;margin-bottom:6px;line-height:1.35}
+      #result-overlay .result-stats {grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:6px 0 8px}
+      #result-overlay .stat-pill {padding:5px 4px;border-radius:9px}
+      #result-overlay .stat-label {font-size:9.5px;line-height:1.2;word-break:keep-all}
+      #result-overlay .stat-value {font-size:12.5px;margin-top:1px}
+      #result-overlay .bonus-breakdown {font-size:10.5px;padding:5px 7px;margin-bottom:8px}
+      #result-overlay .btn-primary {padding:10px 12px}
+      #result-overlay .secondary-link {margin-top:2px;padding:6px}
+      #result-new-best {font-size:11px;padding:3px 8px;margin-bottom:5px}
+    }
+    #result-new-best {display:inline-block;background:#fff4cf;border:1px solid #f0c14b;color:#8a5a06;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:900;margin-bottom:8px}
+    #result-new-best[hidden] {display:none}
+
+    /* 첫 조작 안내: 아군 머리 위 라벨+화살표(첫 투척 전까지). */
+    #ally-hint {position:fixed;z-index:12;transform:translate(-50%,-100%);pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:2px;transition:opacity .2s ease}
+    #ally-hint[hidden] {display:none}
+    #ally-hint b {background:#ffe066;color:#2b2104;border:2px solid #2b2104;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:900;white-space:nowrap;box-shadow:0 3px 10px rgba(20,30,45,.28)}
+    #ally-hint i {width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid #2b2104;margin-top:-2px}
+
+    /* 첫 투척 연습: 건너뛰기·계속하기 터치 타깃 44px. */
+    #snow-practice button {min-height:44px}
+    @media (max-height:480px) {
+      #snow-practice {top:max(58px,calc(env(safe-area-inset-top) + 52px));padding:6px 8px;font-size:11px}
+      #snow-practice strong {margin-bottom:2px}
+      #snow-practice button {min-height:40px;margin-top:3px}
+    }
   </style>
   <link rel="stylesheet" href="matchup.css?v=20261210-muse">
   <link rel="stylesheet" href="story.css?v=20261210-story">
@@ -564,6 +649,7 @@
   <div id="game-container"></div>
   <div id="damage-vignette"></div>
   <div id="victory-banner">카페경영과 승리!</div>
+  <div id="ally-hint" hidden aria-hidden="true"><b>내 캐릭터</b><i></i></div>
 
   <!-- HUD -->
   <div id="hud">
@@ -635,37 +721,44 @@
   </div>
 
   <!-- 시작 오버레이 (학과 선택 중심) -->
-  <div class="overlay" id="start-overlay">
+  <div class="overlay" id="start-overlay" role="dialog" aria-modal="true" aria-labelledby="start-title">
     <div class="modal">
       <div id="start-form">
       <span class="badge">서울관광고등학교 · 9개 팀 눈싸움 대항전</span>
-      <h1>서광고 오르막길 눈싸움 대전</h1>
-      <p class="subtitle">우리 팀의 학년과 학과를 선택하세요.<br>아군을 드래그해 움직이고 손을 떼면 던집니다.<br>눈덩이는 전방으로 날아가요. 직접 자리를 옮겨 초록 점선에 맞춰 던지세요.<br>PC: 방향키 이동 · 스페이스 누르고 떼기 · Shift 스킬</p>
+      <h1 id="start-title">서광고 오르막길 눈싸움 대전</h1>
+      <p class="subtitle">학년과 학과를 고르세요.<br>아군을 끌어 자리를 잡고, 손을 떼면 던집니다.<br>PC는 방향키·스페이스·Shift</p>
+      <p class="subtitle subtitle-compact" hidden>아군을 끌어 자리를 잡고, 손을 떼면 던집니다.</p>
       <p id="start-best-score"></p>
       <div class="sb-pick" id="mode-pick" role="group" aria-label="게임 모드">
         <button type="button" data-mode="solo" aria-pressed="true">싱글 · 5단계</button>
         <button type="button" data-mode="story" aria-pressed="false">스토리 · 토너먼트</button>
       </div>
+      <div class="start-cols">
+      <div class="start-col">
       <div class="dept-label">출전 학년 선택</div>
       <div class="sb-pick" id="grade-pick" role="group" aria-label="출전 학년">
         <button type="button" data-grade="1" aria-pressed="true">1학년</button>
         <button type="button" data-grade="2" aria-pressed="false">2학년</button>
         <button type="button" data-grade="3" aria-pressed="false">3학년</button>
       </div>
+      </div>
+      <div class="start-col">
       <div class="dept-label">출전 학과 선택</div>
       <div class="dept-grid" id="dept-grid">
         <button class="dept-btn selected" type="button" data-dept="cafe" aria-pressed="true">
-          <span>☕ 카페경영과</span>
+          <span class="dept-icon" aria-hidden="true">☕</span><span class="dept-name">카페경영과</span>
           <span class="dept-check">선택됨</span>
         </button>
         <button class="dept-btn" type="button" data-dept="tourism" aria-pressed="false">
-          <span>✈️ 관광서비스과</span>
+          <span class="dept-icon" aria-hidden="true">✈️</span><span class="dept-name">관광서비스과</span>
           <span class="dept-check">선택</span>
         </button>
         <button class="dept-btn" type="button" data-dept="culinary" aria-pressed="false">
-          <span>🍳 외식조리과</span>
+          <span class="dept-icon" aria-hidden="true">🍳</span><span class="dept-name">외식조리과</span>
           <span class="dept-check">선택</span>
         </button>
+      </div>
+      </div>
       </div>
       </div>
       <div class="entry-actions">
@@ -693,12 +786,13 @@
     <button id="award-skip" type="button">결과 보기</button>
   </section>
   <!-- 단계 / 최종 결과 오버레이 -->
-  <div class="overlay hidden" id="result-overlay">
+  <div class="overlay hidden" id="result-overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
     <div class="modal">
       <span class="badge" id="result-badge">1 / 5 단계 종료</span>
       <div class="result-icon" id="result-icon">❄️</div>
-      <h1 class="result-title" id="result-title">카페경영과 1단계 승리!</h1>
+      <h1 class="result-title" id="result-title" aria-live="polite">카페경영과 1단계 승리!</h1>
       <p class="subtitle" id="result-desc">상대 팀을 모두 쓰러뜨렸습니다!</p>
+      <p id="result-new-best" hidden>🎉 이 기기 최고 기록 갱신!</p>
       <div class="result-stats">
         <div class="stat-pill">
           <div class="stat-label">진행 단계</div>
@@ -744,6 +838,6 @@
   <script src="ko-gear.js?v=20261210-seat"></script>
   <script src="audio.js?v=20261210-muse"></script>
   <script src="celebration.js?v=20261210-championship"></script>
-  <script src="world3d.js?v=20261210-forward-practice"></script>
+  <script src="world3d.js?v=20261218-snow7"></script>
 </body>
 </html>

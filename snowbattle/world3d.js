@@ -1952,7 +1952,8 @@
     const rect = renderer.domElement.getBoundingClientRect();
     const touchX = e.clientX;
     const touchY = e.clientY;
-    const MAX_PICK_RADIUS_PX = 76;
+    // 터치 기기에서는 원근 화면의 작은 캐릭터를 잡기 쉽게 반경을 넓힌다(판정·물리 무관).
+    const MAX_PICK_RADIUS_PX = TOUCH_DISPLAY ? 96 : 76;
 
     let best = null;
     let bestDistPx = MAX_PICK_RADIUS_PX;
@@ -2232,6 +2233,34 @@
     countEl.textContent = `${alive}/${total}`;
   }
 
+  const allyHintEl = document.getElementById('ally-hint');
+  // 첫 투척 전까지 「내 캐릭터」 위치를 화면 좌표로 따라가며 알려 준다(판정·물리 무관).
+  function updateAllyHint() {
+    if (!allyHintEl) return;
+    const ch = game.getCharacter(game.selectedAllyId || activeAllyId) ||
+      game.characters.find(c => c.team === 'ally' && c.state !== 'ko') || game.characters[0];
+    const waiting = !hasThrownOnce || (practiceSession && practiceSession.step === 0);
+    const show = waiting && game.phase === 'playing' && !introActive && settingsPanel.hidden &&
+      !helpOpen() && !awardScene && document.documentElement.clientWidth > 0 &&
+      ch && ch.team === 'ally' && ch.state !== 'ko';
+    if (!show) {
+      if (!allyHintEl.hidden) allyHintEl.hidden = true;
+      return;
+    }
+    const rect = canvasEl.getBoundingClientRect();
+    projVec.set(ch.x, ch.y + 3.3, ch.z).project(camera);
+    if (projVec.z > 1 || Math.abs(projVec.x) > 1.1 || Math.abs(projVec.y) > 1.1) {
+      if (!allyHintEl.hidden) allyHintEl.hidden = true;
+      return;
+    }
+    const label = practiceSession ? '이 친구를 끌어 보세요' : '내 캐릭터';
+    const labelEl = allyHintEl.firstElementChild;
+    if (labelEl && labelEl.textContent !== label) labelEl.textContent = label;
+    allyHintEl.style.left = Math.round(rect.left + (projVec.x * 0.5 + 0.5) * rect.width) + 'px';
+    allyHintEl.style.top = Math.round(rect.top + (-projVec.y * 0.5 + 0.5) * rect.height) + 'px';
+    if (allyHintEl.hidden) allyHintEl.hidden = false;
+  }
+
   function updateThrowSkill() {
     const hidden = game.practice || game.phase !== 'playing' || introActive || !settingsPanel.hidden || helpOpen();
     if (skillButton.hidden !== hidden) skillButton.hidden = hidden;
@@ -2278,6 +2307,8 @@
   function writeStoryResult(summary) {
     const r=storyResult;
     const won=summary.result==='victory';
+    const newBestEl=document.getElementById('result-new-best');
+    if(newBestEl) newBestEl.hidden=true;
     resultBadge.textContent=`${r.name} · ${getAllyDept().label} vs ${r.opponent.label}`;
     const title={ongoing:won?'이번 경기 승리!':'이번 경기 패배',advanced:'다음 대진 진출!',champion:'서광고 토너먼트 우승!',eliminated:'토너먼트 도전 종료'};
     resultIcon.textContent=r.status==='champion'?'🏆':won?'🎉':'❄️';
@@ -2565,7 +2596,10 @@
 
     const totalScore = summary.score;
     const timeLeft = (summary && summary.timeLeft != null) ? summary.timeLeft : (game.timeLeft || 0);
+    const prevBest = loadBestScore();
     const bestScore = saveBestScore(totalScore);
+    const newBestEl = document.getElementById('result-new-best');
+    if (newBestEl) newBestEl.hidden = !(totalScore > prevBest && totalScore > 0);
     showPersonalBest(bestScore);
 
     if (resultBadge) {
@@ -3045,6 +3079,7 @@
     syncSnowmen(nowSec);
     syncSnowballs();
     syncAimIndicator(nowSec);
+    updateAllyHint();
 
     updateParticles(dt);
     updateSnowTrails(dt);
