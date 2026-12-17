@@ -152,3 +152,55 @@ body :is(input,textarea,[contenteditable]),body [contenteditable] *{-webkit-user
 #joystickDock:not([hidden]){grid-column:1;grid-row:1;display:flex;justify-content:flex-start;width:100%;padding:3px 0 6px}
 #joystickDock .direction-pad button{opacity:1}
 @media(orientation:landscape) and (max-height:520px){.stick-layout{grid-column:1/-1}}
+
+/* ---- 09번 야간 점검: 오락실 복귀 동선 · 가로 진입 · 터치 타깃 (2026-12-18) ---- */
+/* The arcade link rides inside the action rows, so it costs no extra height. */
+.arcade-back-inline{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:4px 9px;border:1px solid #5d776e;border-radius:10px;background:#1b302d;color:#e8cd87;font-size:clamp(11px,2.8vw,13px);font-weight:780;text-decoration:none;white-space:nowrap;touch-action:manipulation}
+.arcade-back-inline:hover{background:#25423c}
+.arcade-back-inline:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (pointer:coarse){.arcade-back-inline{min-height:44px}}
+/* Top sound/BGM/pause buttons were 25~29px tall — below the recommended 44px touch target. */
+@media (pointer:coarse){.top-actions button{min-height:40px;padding:6px 9px}}
+/* iOS zooms any focused field under 16px; the record save button was 30x20px. */
+#recordForm input{font-size:16px;min-height:36px;padding:5px 7px}
+#recordForm button{min-height:36px;padding:5px 10px;font-size:12px}
+@media (pointer:coarse){#recordForm button{min-height:44px;padding:6px 12px}}
+@media (max-width:420px){#recordForm{grid-template-columns:1fr;gap:3px}#recordForm div{gap:4px}}
+
+/* Inline eyebrow text could overlap the title line; give it its own line. */
+.mast .eyebrow,.panel>.eyebrow,.layer .eyebrow{display:block;line-height:1.45}
+
+/* Landscape phones: the entry panel was taller than the layer, so 「경기 시작」 fell off screen. */
+@media (orientation:landscape) and (max-height:540px){
+ #entry{padding:4px}
+ #entry .panel{width:min(100%,600px);padding:6px 12px;border-radius:12px}
+ #entry .panel>.eyebrow{font-size:9px;letter-spacing:.1em}
+ #entry .panel>h2{font-size:clamp(15px,4.6vh,21px);margin:1px 0 3px}
+ #entry .panel>p{font-size:11px;line-height:1.34;margin:2px 0 4px}
+ #entry .mode-picker{margin:3px 0;gap:4px}
+ #entry .mode-picker button{min-height:34px;padding:3px 4px;font-size:12px}
+ #entry .mode-picker button span{font-size:9px;line-height:1.15}
+ #entry .mode-desc{font-size:10px;line-height:1.3;margin:2px 0 4px}
+ #entry .weather-select{margin:2px 0 4px;font-size:11px;min-height:0}
+ #entry .weather-select select{min-height:28px;padding:2px 8px;font-size:12px}
+ #entry .weather-note{font-size:10px;margin:2px 0 4px}
+ #entry .actions{gap:4px;align-items:center}
+ #entry .actions button{min-height:34px;padding:4px 10px;font-size:12px}
+ #entry .arcade-back-inline{min-height:34px}
+ /* Result and pause panels keep every button on screen in the same landscape band. */
+ #result .panel,#pauseLayer .panel{max-height:calc(100dvh - 16px);overflow:auto}
+}
+
+/* Story match intro: 「대결 시작」 was clipped by 5px at 667×375 in landscape. */
+@media (orientation:landscape) and (max-height:540px){
+ #storyIntro{padding:4px}
+ #storyIntro .panel{width:min(100%,560px);padding:6px 12px;border-radius:12px}
+ #storyIntro .panel>.eyebrow{font-size:9px;letter-spacing:.1em}
+ #storyIntro h2{font-size:clamp(15px,4.4vh,20px);margin:1px 0 2px}
+ #storyIntro .field-versus{margin:3px 0;gap:5px}
+ #storyIntro .field-versus span{font-size:clamp(12px,3.6vh,18px)}
+ #storyIntro .field-versus strong{font-size:clamp(11px,3vh,15px);line-height:1.15}
+ #storyIntro #storyLine,#storyIntro #storyFormat{font-size:10.5px;line-height:1.32;margin:2px 0 3px}
+ #storyIntro .actions{gap:4px}
+ #storyIntro .actions button{min-height:32px;padding:4px 10px;font-size:12px}
+}
