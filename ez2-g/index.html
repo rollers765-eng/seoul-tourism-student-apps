@@ -17,7 +17,7 @@
     <meta property="og:image:height" content="675" />
     <meta property="og:image:alt" content="ez2서광비트 G에디션 리듬게임 포스터" />
     <link rel="stylesheet" href="./arcade/arcade-touch.css?v=1" />
-    <link rel="stylesheet" href="style.css?v=live-hold3" />
+    <link rel="stylesheet" href="style.css?v=bt-preset1" />
     <link rel="stylesheet" href="lobby.css?v=total-score1" />
     <link rel="stylesheet" href="coverflow.css?v=1" />
     <link rel="stylesheet" href="deck.css?v=stable12" />
@@ -144,14 +144,19 @@
               <input
                 type="range"
                 id="sync"
-                min="-200"
-                max="200"
+                min="-400"
+                max="400"
                 step="5"
                 value="0"
               /><output for="sync"></output>
               <button data-step="1" aria-label="싱크 늘리기">＋</button>
             </div>
           </div>
+          <div class="beat-row beat-bt-row">
+            <button type="button" id="btPreset" class="beat-bt-preset" aria-pressed="false">🎧 블루투스 이어폰 <b id="btPresetState">+150ms · 효과음 끄기</b></button>
+            <button type="button" id="btReset" class="beat-bt-reset" aria-label="싱크와 효과음을 기본값으로 되돌리기">0ms로</button>
+          </div>
+          <small class="beat-bt-help" id="btHelp">블루투스 이어폰은 소리가 늦게 들려 키음까지 어긋나요. 위 🎧 버튼 한 번이면 싱크 +150ms와 효과음 끄기가 함께 적용돼요. 그래도 늦으면 +200~300ms까지 올려 보세요.</small>
           <div class="beat-row more">
             <button id="words" aria-expanded="false">▸ 가사 보기</button
             ><button id="soundOptions" aria-expanded="false">
@@ -449,7 +454,7 @@
     <script src="projection.js?v=pyro2"></script>
     <script src="coverflow.js?v=duo1"></script>
     <script src="dj-audio.js?v=2"></script>
-    <script src="app.js?v=stable12"></script>
+    <script src="app.js?v=bt-preset1"></script>
     <script src="shared-rank.js?v=two-masters1"></script>
     <script src="rank-ui.js?v=total-score1"></script>
     <script src="studio.js"></script>

@@ -545,6 +545,7 @@ for (const b of document.querySelectorAll("[data-option]"))
     toggles[key] = !toggles[key];
     save(key, toggles[key] ? "1" : "0");
     syncToggles();
+    renderHeadphonePreset();
   };
 syncToggles();
 usePedal = read("pedal-mode") !== "0";
@@ -559,6 +560,7 @@ for (const d of Object.keys(levelNames))
     mode = d;
     refresh();
   };
+const HEADPHONE_SYNC = 150;
 for (const id of ["speed", "volume", "sync", "musicLevel", "fxLevel"]) {
   const el = $(id);
   el.value = read(id) ?? el.value;
@@ -573,9 +575,35 @@ for (const id of ["speed", "volume", "sync", "musicLevel", "fxLevel"]) {
     if (gain && id === "volume") gain.gain.setTargetAtTime(el.value/100,ctx.currentTime,.006);
     if (id.endsWith("Level")) syncToggles();
     save(id, el.value);
+    if (id === "sync") renderHeadphonePreset();
   };
   el.oninput();
 }
+/* 🎧 블루투스 이어폰 프리셋: 싱크 +150ms와 효과음 끄기를 한 번에 */
+function renderHeadphonePreset() {
+  const btn = $("btPreset");
+  if (!btn) return;
+  const on = +$("sync").value === HEADPHONE_SYNC && !toggles.sfx;
+  btn.setAttribute("aria-pressed", String(on));
+  $("btPresetState").textContent = on ? "+150ms 적용됨" : "+150ms · 효과음 끄기";
+}
+function setHeadphonePreset(on) {
+  $("sync").value = on ? HEADPHONE_SYNC : 0;
+  $("sync").oninput();
+  toggles.sfx = !on;
+  save("sfx", toggles.sfx ? "1" : "0");
+  syncToggles();
+  renderHeadphonePreset();
+  warn(
+    on
+      ? "🎧 싱크 +150ms · 효과음 꺼짐. 그래도 늦으면 싱크를 +200~300ms까지 올려 보세요."
+      : "싱크 0ms · 효과음 켜짐으로 되돌렸어요."
+  );
+}
+$("btPreset").onclick = () =>
+  setHeadphonePreset($("btPreset").getAttribute("aria-pressed") !== "true");
+$("btReset").onclick = () => setHeadphonePreset(false);
+renderHeadphonePreset();
 $("keySample").onclick = async () => {
   const status=$("keySampleStatus");
   if(!toggles.sfx || +$("fxLevel").value===0 || +$("volume").value===0){
@@ -698,7 +726,7 @@ function tapSync() {
   const median = [...samples].sort((a, b) => a - b)[
     Math.floor(samples.length / 2)
   ];
-  $("apply").value = Math.max(-200, Math.min(200, 5 * Math.round(median / 5)));
+  $("apply").value = Math.max(-400, Math.min(400, 5 * Math.round(median / 5)));
   $("suggest").textContent =
     samples.length + "회 · 추천 " + $("apply").value + " ms";
   $("apply").disabled = samples.length < 5;
