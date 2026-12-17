@@ -1127,10 +1127,15 @@
     }
 
     audioCall('playClear', totalLines, state.combo);
+    // Cue 전용 훅: audio.js에 playGem/playComboMilestone이 구현되면 자동으로 그 소리를 쓰고,
+    // 아직 없으면 기존 라운드 클리어음으로 대체한다(Cue는 game.js를 건드리지 않아도 된다).
+    const hasHook = (name) => Boolean(window.BlastAudio && typeof window.BlastAudio[name] === 'function');
     if (gemCount > 0) {
-      audioCall('playRoundClear', state.combo + gemCount);
+      if (hasHook('playGem')) audioCall('playGem', gemCount);
+      else audioCall('playRoundClear', state.combo + gemCount);
     } else if (comboMilestone) {
-      audioCall('playRoundClear', state.combo);
+      if (hasHook('playComboMilestone')) audioCall('playComboMilestone', state.combo);
+      else audioCall('playRoundClear', state.combo);
     }
     haptic(totalLines > 1 ? [20, 20, 35] : [18, 12, 22]);
     if (gemCount > 0) haptic([26, 18, 62]);
