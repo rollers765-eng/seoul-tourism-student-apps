@@ -478,6 +478,7 @@
   $('nick').value=nick;$('save').disabled=false;setText('saveStatus','별명을 저장하면 이 기기 최고 기록에 이름이 남아요');
   hud();
   if(progress==='champion'&&window.FieldCeremony){
+   stopClaimVoice();stopFieldSounds();
    mode='ceremony';resultOpen=false;modeLayer();
    ceremony=FieldCeremony.start({arena,teamLabel:story.team.label,sound:()=>sound&&store.bgm!==false,audioContext:audio,onDone:()=>{
     ceremony=null;mode='result';resultOpen=true;modeLayer();$('retry').focus({preventScroll:true});
