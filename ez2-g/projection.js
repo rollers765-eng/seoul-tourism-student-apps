@@ -61,6 +61,96 @@ const comboLooks = [
 function comboLook(combo) {
   return comboLooks[combo >= 100 ? 4 : combo >= 50 ? 3 : combo >= 25 ? 2 : combo >= 10 ? 1 : 0];
 }
+// Static gradients (same endpoints/colors every frame at a given board size) are
+// created once per resize instead of thousands of times per second.
+const _staticGrads = new Map();
+let _gradDims = "";
+let _cueSong = null, _cueIndex = -2, _cueResult = null;
+function stageCueCached(song, t, reduced) {
+  const lines = song.lyrics || [];
+  let idx = -1;
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].t > t) break;
+    if (lines[i].section) idx = i;
+  }
+  if (song === _cueSong && idx === _cueIndex && _cueResult && reduced === _cueResult.reduced) return _cueResult;
+  const r = stageCue(song, t, reduced);
+  _cueSong = song; _cueIndex = idx; _cueResult = Object.assign(r, { reduced });
+  return r;
+}
+// Pre-rendered judgment words, combo numbers and hold labels. Canvas text is
+// stroked and filled once per unique string/size instead of every frame.
+const _textSprites = new Map();
+const _labelSprites = new Map();
+const _wingSprites = new Map();
+const _noteSprites = new Map();
+function labelSprite(text, fontPx, scale) {
+  const key = text + "|" + fontPx.toFixed(1) + "|" + scale.toFixed(2);
+  let sp = _labelSprites.get(key);
+  if (sp) return sp;
+  if (!_measureCtx) { const c = document.createElement("canvas"); _measureCtx = c.getContext("2d"); }
+  const font = "900 " + fontPx + "px Noto Sans CJK KR, sans-serif";
+  _measureCtx.font = font;
+  const w0 = Math.ceil(_measureCtx.measureText(text).width) + 4, h0 = Math.ceil(fontPx * 1.3) + 2;
+  const cv = document.createElement("canvas");
+  cv.width = Math.max(1, Math.ceil(w0 * scale)); cv.height = Math.max(1, Math.ceil(h0 * scale));
+  const c = cv.getContext("2d");
+  c.setTransform(scale, 0, 0, scale, 0, 0);
+  c.font = font; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#452145";
+  c.fillText(text, w0 / 2, h0 / 2);
+  sp = { cv, w: w0, h: h0 };
+  if (_labelSprites.size > 60) _labelSprites.clear();
+  _labelSprites.set(key, sp);
+  return sp;
+}
+let _measureCtx = null;
+function noteSprite(color, band, scale) {
+  const key = color + "|" + (band || "") + "|" + scale.toFixed(2);
+  let sp = _noteSprites.get(key);
+  if (sp) return sp;
+  // Face shape: bottom edge 96 wide, top inset by 22 (matches inset/back ≈ .232).
+  const W = 96, H = 68, inset = 22;
+  const cv = document.createElement("canvas");
+  cv.width = Math.max(1, Math.ceil(W * scale)); cv.height = Math.max(1, Math.ceil(H * scale));
+  const c = cv.getContext("2d");
+  c.setTransform(scale, 0, 0, scale, 0, 0);
+  const fill = c.createLinearGradient(0, 0, 0, H);
+  fill.addColorStop(0, color); fill.addColorStop(1, "#fff");
+  c.fillStyle = fill;
+  c.beginPath(); c.moveTo(0, H); c.lineTo(inset, 0); c.lineTo(W - inset, 0); c.lineTo(W, H); c.closePath(); c.fill();
+  c.fillStyle = "#ffffffd6"; c.fillRect(0, H - 2.5, W, 3);
+  if (band) { c.fillStyle = band; c.fillRect(W * .19, H * .275, W * .62, H * .24); }
+  sp = { cv, w: W, h: H };
+  if (_noteSprites.size > 40) _noteSprites.clear();
+  _noteSprites.set(key, sp);
+  return sp;
+}
+function textSprite(text, unit, size, ink, maxWidth, scale) {
+  const fontSize = unit * size, lw = Math.max(3, unit * .17);
+  const key = text + "|" + fontSize.toFixed(1) + "|" + lw.toFixed(1) + "|" + ink + "|" + maxWidth.toFixed(1) + "|" + scale.toFixed(2);
+  let sp = _textSprites.get(key);
+  if (sp) return sp;
+  if (!_measureCtx) { const c = document.createElement("canvas"); _measureCtx = c.getContext("2d"); }
+  const font = "italic 1000 " + fontSize + "px Arial, sans-serif";
+  _measureCtx.font = font;
+  const natural = _measureCtx.measureText(text).width;
+  const squeeze = natural > maxWidth ? maxWidth / natural : 1;
+  const drawW = natural * squeeze;
+  const pad = lw / 2 + 2;
+  const cssW = Math.ceil(drawW + pad * 2), cssH = Math.ceil(fontSize * 1.28 + pad * 2);
+  const cv = document.createElement("canvas");
+  cv.width = Math.max(1, Math.ceil(cssW * scale)); cv.height = Math.max(1, Math.ceil(cssH * scale));
+  const c = cv.getContext("2d");
+  c.setTransform(scale, 0, 0, scale, 0, 0);
+  c.font = font; c.textAlign = "center"; c.textBaseline = "middle";
+  c.lineJoin = "round"; c.strokeStyle = "#100d2e"; c.lineWidth = lw;
+  c.translate(cssW / 2, cssH / 2); c.scale(squeeze, 1);
+  c.strokeText(text, 0, 0); c.fillStyle = ink; c.fillText(text, 0, 0);
+  sp = { cv, w: cssW, h: cssH };
+  if (_textSprites.size > 900) _textSprites.clear();
+  _textSprites.set(key, sp);
+  return sp;
+}
 function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t, bass=0, holds=0, holdPulses=[], wheelPulse=0) {
   if (!h || !w) return;
   const travel = 3.3 / speed,
@@ -78,6 +168,9 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
   const edge = i => i === 0 ? 0 : i === lanes ? w : (i + .55) * cell;
   const { phase, marks } = beatFrame(song, t, travel),
     pulse = reduced ? .5 : 1 - (phase - Math.floor(phase));
+  const dims = w + "x" + h + ":" + g.canvas.width + "x" + g.canvas.height;
+  if (dims !== _gradDims) { _gradDims = dims; _staticGrads.clear(); _textSprites.clear(); }
+  const pxScale = Math.max(1, Math.min(2, Math.abs(g.getTransform().a) || 1));
 
   function poly(color, ...a) {
     g.fillStyle = color;
@@ -100,7 +193,26 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
       row(near),
     );
   }
+  // Add a strip to the current path without filling (used for batching).
+  function stripPath(a, b, near, far) {
+    g.moveTo(px(a, near), row(near));
+    g.lineTo(px(a, far), row(far));
+    g.lineTo(px(b, far), row(far));
+    g.lineTo(px(b, near), row(near));
+    g.closePath();
+  }
   function grad(y1, y2, a, b) {
+    const key = y1.toFixed(1) + "|" + y2.toFixed(1) + "|" + a + "|" + b;
+    let v = _staticGrads.get(key);
+    if (!v) {
+      v = g.createLinearGradient(0, y1, 0, y2);
+      v.addColorStop(0, a);
+      v.addColorStop(1, b);
+      _staticGrads.set(key, v);
+    }
+    return v;
+  }
+  function gradNow(y1, y2, a, b) {
     const v = g.createLinearGradient(0, y1, 0, y2);
     v.addColorStop(0, a);
     v.addColorStop(1, b);
@@ -108,7 +220,7 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
   }
   g.clearRect(0, 0, w, h);
   // The two wings share the lane projection. Draw far hardware first.
-  const scene = stageCue(song, musicTime, reduced);
+  const scene = stageCueCached(song, musicTime, reduced);
   const comboState=run.stats(), holding=holds!==0;
   const holdPop=holding?Math.max(0,...holdPulses):0;
   const lookNow = comboLook(comboState.combo);
@@ -121,38 +233,67 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
     const rim = sign < 0 ? 0 : w;
     const ink = sign < 0 ? scene.left : scene.right;
     const X = (d,z) => px(rim + sign*d*w,z);
+    // The glowing lamp rig is baked once per board size and palette; each frame
+    // blends two sprites with the beat-scaled alpha instead of 40+ fills.
+    const wingKey = w + "x" + h + "|" + pxScale.toFixed(2) + "|" + ink;
+    let wing = _wingSprites.get(wingKey);
+    if (!wing) {
+      if (_wingSprites.size > 12) _wingSprites.clear();
+      const xMax = w*.5*(1-scale(1));
+      const rMax = Math.max(2.5, w*.014*scale(1));
+      const sprW = Math.ceil(xMax + w*.08 + rMax*4 + 6);
+      const cv = document.createElement("canvas");
+      cv.width = Math.max(1, Math.ceil(sprW*pxScale)); cv.height = Math.max(1, Math.ceil(h*pxScale));
+      const b = cv.getContext("2d");
+      b.setTransform(pxScale,0,0,pxScale,0,0);
+      for (let i=0;i<5;i++) {
+        const z=1-i*.205;
+        const y=row(z)+h*.035, x=w*.5*(1-scale(z));
+        const r=Math.max(2.5,w*.014*scale(z));
+        const reach=h*(.15+.16*scale(z));
+        const upRamp=b.createLinearGradient(0,y,0,y-reach);
+        upRamp.addColorStop(0,ink+"73");upRamp.addColorStop(1,ink+"00");
+        const downRamp=b.createLinearGradient(0,y,0,y+reach);
+        downRamp.addColorStop(0,ink+"5a");downRamp.addColorStop(1,ink+"00");
+        b.fillStyle=upRamp; b.beginPath();
+        for (let j=0;j<4;j++) {
+          const lamp=x*(j+.5)/4;
+          b.moveTo(lamp-r*.45,y);b.lineTo(lamp+r*.45,y);
+          b.lineTo(lamp+r*4,y-reach);b.lineTo(lamp-r*4,y-reach);b.closePath();
+        }
+        b.fill();
+        b.fillStyle=downRamp; b.beginPath();
+        for (let j=0;j<4;j++) {
+          const lamp=x*(j+.5)/4;
+          b.moveTo(lamp-r,y);b.lineTo(lamp+r,y);
+          b.lineTo(lamp+r*2-x*.35,y+reach);b.lineTo(lamp-r*2-x*.35,y+reach);b.closePath();
+        }
+        b.fill();
+        b.fillStyle=ink; b.beginPath();
+        for (let j=0;j<4;j++) { const lamp=x*(j+.5)/4; b.moveTo(lamp+r,y);b.ellipse(lamp,y,r,r*.68,0,0,Math.PI*2); }
+        b.fill();
+        b.fillStyle="#fff"; b.beginPath();
+        for (let j=0;j<4;j++) { const lamp=x*(j+.5)/4; b.rect(lamp-r*.55,y-r*.25,r*1.1,r*.48); }
+        b.fill();
+      }
+      wing = { cv, w: sprW, h };
+      _wingSprites.set(wingKey, wing);
+    }
     g.save();
     g.translate(sign<0 ? 0 : w,0);
     g.scale(-sign,1);
-    // Tiered light bridges and foreshortened floor reflections.
+    // Static tier bars (opaque, unaffected by the lamp alpha).
     for (let i=0;i<5;i++) {
       const z=1-i*.205;
       const y=row(z)+h*.035, x=w*.5*(1-scale(z));
       const r=Math.max(2.5,w*.014*scale(z));
-      g.fillStyle="#060c21";
-      g.fillRect(0,y,x,r*1.7);
-      g.fillStyle="#526089";
-      g.fillRect(0,y,x,1);
-      const reach=h*(.15+.16*scale(z));
-      const shift=w*.08*(reduced?0:Math.sin(musicTime*.95+i*.6));
-      const upRamp=grad(y,y-reach,ink+"73",ink+"00");
-      const downRamp=grad(y,y+reach,ink+"5a",ink+"00");
-      for (let j=0;j<4;j++) {
-        const lamp=x*(j+.5)/4;
-        g.globalAlpha=Math.min(1,energy*(.55+.34*beat)+.08);
-        poly(upRamp,lamp-r*.45,y,lamp+r*.45,y,
-          lamp+shift+r*4,y-reach,lamp+shift-r*4,y-reach);
-        poly(downRamp,lamp-r,y,lamp+r,y,lamp+r*2-x*.35,y+reach,lamp-r*2-x*.35,y+reach);
-        g.fillStyle=ink;
-        g.beginPath();g.ellipse(lamp,y,r,r*.68,0,0,Math.PI*2);g.fill();
-        g.fillStyle="#fff";
-        g.fillRect(lamp-r*.55,y-r*.25,r*1.1,r*.48);
-        g.globalAlpha=1;
-      }
+      g.fillStyle="#060c21"; g.fillRect(0,y,x,r*1.7);
+      g.fillStyle="#526089"; g.fillRect(0,y,x,1);
     }
+    g.globalAlpha=Math.min(1,energy*(.55+.34*beat)+.08);
+    g.drawImage(wing.cv,0,0,wing.w,wing.h);
+    g.globalAlpha=1;
     g.restore();
-    for (let j=0;j<3;j++)
-      strip(rim+sign*w*(.055+.08*j),rim+sign*w*(.058+.08*j),0,1,ink+"54");
     if(scene.chorus){
       g.save();
       for(let j=0;j<3;j++){
@@ -181,7 +322,15 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
       const tint = i === 0 ? "#59283b" : i === 6 ? "#482337" : i % 2 ? "#222144" : "#0f354d";
       strip(x, edge(i + 1), 0, 1, grad(0, h, "#100f2c", tint));
     }
-    strip(x - 1.2, x + 1.2, 0, 1, i === 1 ? "#ffa96799" : "#b9d7fe55");
+  }
+  // Lane separators: two colours, each drawn as one batched path.
+  for (const sep of ["#ffa96799", "#b9d7fe55"]) {
+    g.fillStyle = sep; g.beginPath();
+    for (let i = 0; i <= lanes; i++) {
+      if ((i === 1 ? "#ffa96799" : "#b9d7fe55") !== sep) continue;
+      const x = edge(i); stripPath(x - 1.2, x + 1.2, 0, 1);
+    }
+    g.fill();
   }
   for (const x of [0, w]) {
     const side = x === 0 ? -1 : 1;
@@ -204,16 +353,13 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
     strip(x+side*8,x+side*10,0,1,"#fff8");
     strip(x + side * 13, x + side * 16, 0, 1, "#b7a4fd80");
     strip(x + side * 21, x + side * 54, 0, 1, "#c0a7ff0f");
+    g.fillStyle = lookNow.tier ? lookNow.tint : ink+"aa";
+    g.beginPath();
     for (let j = 0; j < 14; j++) {
       const z = (j + pulse) / 14;
-      strip(
-        x + side * 24,
-        x + side * 49,
-        z,
-        z + 0.016,
-        lookNow.tier ? lookNow.tint : ink+"aa",
-      );
+      stripPath(x + side * 24, x + side * 49, z, z + 0.016);
     }
+    g.fill();
   }
   for (const [dt, downbeat] of marks) {
     const z = dt / travel;
@@ -228,8 +374,8 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
       const flash=reduced?0:holdPulses[i]||0;
       const left=edge(i)+1,right=edge(i+1)-1,mid=(left+right)*.5,span=right-left;
       const reach=.67+flash*.17;
-      const glow=grad(row(reach),h,color+"00",color+"e8");
-      const rail=grad(row(reach),h,color+"00","#fff9eb");
+      const glow=gradNow(row(reach),h,color+"00",color+"e8");
+      const rail=gradNow(row(reach),h,color+"00","#fff9eb");
       strip(left,right,0,reach,glow);
       strip(left,left+span*(.08+.05*flash),0,reach,rail);
       strip(right-span*(.08+.05*flash),right,0,reach,rail);
@@ -250,7 +396,7 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
   }
   lighting.track(g,w,h,show);
   drawKeyBeams(pressed,edge,h,reduced,strip,grad);
-  drawImpacts(g,hits,t,edge,w,h,reduced,poly,grad);
+  drawImpacts(g,hits,t,edge,w,h,reduced,poly,gradNow,grad);
   if(wheelPulse>.01){
     const left=edge(0)+2,right=edge(1)-2, reach=.55+.18*wheelPulse;
     g.globalAlpha=(reduced?.25:.55)*wheelPulse;
@@ -302,13 +448,10 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
     const colors={PERFECT:"#fff3a2",VERY_GOOD:"#7affeb",GOOD:"#9bd3ff",COOL:"#d9c3ff",BAD:"#ffbc86",MISS:"#ff859c"};
     const pop=reduced?1:holding?1+.12*holdPop:1+.095*Math.max(0,1-(t-lastGrade)/.14);
     g.save();g.translate(x,y);g.scale(pop,pop);
-    g.globalAlpha=opacity;g.textAlign="center";g.textBaseline="middle";
-    g.lineJoin="round";g.strokeStyle="#100d2e";
+    g.globalAlpha=opacity;
     function print(text,offset,size,ink){
-      g.font="italic 1000 "+unit*size+"px Arial, sans-serif";
-      g.lineWidth=Math.max(3,unit*.17);
-      g.strokeText(text,0,unit*offset,unit*6);
-      g.fillStyle=ink;g.fillText(text,0,unit*offset,unit*6);
+      const sp=textSprite(text,unit,size,ink,unit*6,pxScale);
+      g.drawImage(sp.cv,-sp.w/2,unit*offset-sp.h/2,sp.w,sp.h);
     }
     print(word,combo?-.53:0,1,holding?"#fff3a2":colors[judge.dataset.grade]||"#ffffff");
     if(combo){
@@ -366,7 +509,7 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
         b - 3,
         z,
         tail,
-        grad(
+        gradNow(
           row(tail),
           y,
           glowing ? "#64ffde" : "#be5d29",
@@ -390,38 +533,20 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
     g.fillRect(x+2,y-rise*.5,r-x, rise*1.3);
     g.fillStyle = side;
     g.fillRect(x, y - rise, r - x, rise);
-    poly(
-      grad(y - height, y - rise, color, "#fff"),
-      x,
-      y - rise,
-      x + inset,
-      y - rise - back,
-      r - inset,
-      y - height,
-      r,
-      y - rise,
-    );
-    g.fillStyle = "#ffffffd6";
-    g.fillRect(x, y - rise - 1, r - x, 2 * k);
-    if(l>0 && l<6 && !n.duration){
-      g.fillStyle=l%2 ? "#e12768" : "#1545ce";
-      g.fillRect(x+(r-x)*.19,y-height*.81,(r-x)*.62,height*.24);
-    }
+    const band = l>0 && l<6 && !n.duration ? (l%2 ? "#e12768" : "#1545ce") : null;
+    const face = noteSprite(color, band, pxScale);
+    g.drawImage(face.cv, x, y - height, r - x, back);
     if(glowing){
       g.fillStyle=grad(h-36,h,"#ffffff00","#ffefae85");
       g.fillRect(a,h-36,b-a,36);
     }
     if (!l || l === 6 || n.duration) {
-      g.font = "900 " + Math.max(8, height * 0.62) + "px Noto Sans CJK KR, sans-serif";
-      g.textAlign = "center";
-      g.textBaseline = "middle";
-      g.fillStyle = "#452145";
-      g.fillText(
-        l === 6 ? "P" : l ? "누르셔" : "↔",
-        (x + r) / 2,
-        y - height*.54,
-        r - x - 2,
-      );
+      const text = l === 6 ? "P" : l ? "누르셔" : "↔";
+      const sp = labelSprite(text, Math.max(8, height * 0.62), pxScale);
+      const maxW = r - x - 2;
+      let dw = sp.w, dh = sp.h;
+      if (dw > maxW) { dh = dh * maxW / dw; dw = maxW; }
+      g.drawImage(sp.cv, (x + r) / 2 - dw / 2, y - height * .54 - dh / 2, dw, dh);
     }
   }
 }

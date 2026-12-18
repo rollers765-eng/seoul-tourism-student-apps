@@ -450,6 +450,7 @@ body{min-height:100vh;background-repeat:no-repeat}
     <h2 id="ez2-seogwang-beat-g-title">ez2서광비트 G에디션</h2>
     <p>앨범 재킷을 돌려 곡을 고르고, 5건반과 턴테이블, 페달로 입체 무대에서 연주해 보세요.</p>
     <a class="str-release-play arcade-g-start" href="../ez2-g/">시작하기 <span aria-hidden="true">&nbsp;▶</span></a>
+    <p class="sta-lobby-tip"><b id="ez2gLobbyBest">첫 도전을 기다려요</b> · 한 판 1~2분 · 7곡 × 4난이도</p>
   </div>
 </article>
 </section>
@@ -1571,6 +1572,32 @@ report();
   refresh();
   window.addEventListener('pageshow', refresh);
   window.addEventListener('storage', e => { if (e.key === KEY) refresh(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+})();
+</script>
+<script>
+;(() => {
+  'use strict';
+  const el = document.getElementById('ez2gLobbyBest');
+  if (!el) return;
+  const format = new Intl.NumberFormat('ko-KR');
+  const PREFIX = 'sg11.v2.', TRIAL = 'ez2g.trial.v1.practice3.';
+  function refresh(){
+    let best = 0;
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key || !(key.startsWith(PREFIX) || key.startsWith(TRIAL))) continue;
+        const v = Number(localStorage.getItem(key));
+        if (Number.isFinite(v) && v > best) best = v;
+      }
+    } catch {}
+    const text = best > 0 ? '내 최고 ' + format.format(Math.round(best)) + '점' : '첫 도전을 기다려요';
+    if (el.textContent !== text) el.textContent = text;
+  }
+  refresh();
+  window.addEventListener('pageshow', refresh);
+  window.addEventListener('storage', e => { if (!e.key || e.key.startsWith(PREFIX) || e.key.startsWith(TRIAL)) refresh(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
 })();
 </script>
