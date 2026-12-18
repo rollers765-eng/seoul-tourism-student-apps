@@ -52,6 +52,16 @@
       #boardNameForm label{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;font-size:.85em;color:#afcfff}
       #boardNameForm #boardNickname{width:100%;min-width:0;font-size:16px;min-height:44px;padding:.45em;background:#091632;border:1px solid #6389c9;border-radius:8px;color:#fff}
       #boardNameForm button{flex:0 0 auto !important;min-width:86px;min-height:44px;padding-inline:12px;white-space:nowrap}
+      /* 결과 스코어링 3분할 막대: 일반/롱노트 틱/스핀 비중을 한 줄로 */
+      #result #scoreBar{display:flex;height:9px;margin:5px 0 2px;border-radius:5px;overflow:hidden;background:#1b2c52}
+      #result #scoreBar i{display:block;height:100%;min-width:0}
+      #result #scoreBar .sb-note{background:linear-gradient(90deg,#7affeb,#38bdf8)}
+      #result #scoreBar .sb-hold{background:linear-gradient(90deg,#ffd166,#f59e0b)}
+      #result #scoreBar .sb-spin{background:linear-gradient(90deg,#ff8fab,#e5484d)}
+      /* 페달 히트 구분 피드백: 페달 패드 킥 웨이브 */
+      #pedalPad.beat-pedal-hit{animation:beat-pedal-kick .32s ease-out}
+      @keyframes beat-pedal-kick{0%{transform:scale(1)}35%{transform:scale(1.07);filter:brightness(1.7)}100%{transform:scale(1)}}
+      @media(prefers-reduced-motion:reduce){#pedalPad.beat-pedal-hit{animation:none}}
       /* 결과 모달: 등급·요약을 8열 한 줄로 압축해 CTA가 첫 화면에 오도록 */
       @media (orientation:landscape) and (max-height:840px){
         #result .beat-modal{padding:12px 18px;font-size:14px}
@@ -79,10 +89,11 @@
       }
       @media (orientation:landscape) and (max-height:550px){
         #result:not([hidden]){padding:4px 10px}
-        #result .beat-modal{padding:6px 14px}
+        #result .beat-modal{padding:4px 14px}
         #result .eyebrow.beat-mascot-label{display:none}
         #result #summary{font-size:14px}
-        #result #points{font-size:25px;margin:2px 0;padding:1px 4px}
+        #result #points{font-size:23px;margin:1px 0;padding:1px 4px}
+        #result #scoreBar{height:7px;margin:3px 0 1px}
         #result #grades div,#result #grades div:nth-child(n+7){font-size:10px;padding:.14em .06em}
         #result #grades div b,#result #grades div:nth-child(n+7) b{font-size:1.2em}
         #result #holdBonus{display:inline-block;font-size:10px;margin:.05em 8px 0 0}
@@ -383,7 +394,7 @@
           <div id="cheer" hidden aria-hidden="true"></div>
         </div>
         <canvas id="lane"></canvas>
-        <div id="judge" aria-hidden="true"><small id="judge-hold"></small><strong id="judge-word"></strong><b id="judge-combo"></b></div>
+        <div id="judge" aria-hidden="true"><small id="judge-hold"></small><strong id="judge-word"></strong><b id="judge-combo"></b><i id="judge-timing"></i></div>
         <div id="keys">
           <div id="vinyl">
             <div class="beat-disc"></div>
@@ -432,6 +443,7 @@
         <div class="eyebrow beat-mascot-label"><img class="beat-mascot" src="campus.svg" alt="" width="600" height="540">STAGE RESULT</div><div id="result-sparks" aria-hidden="true"></div><div class="beat-tag" id="finish"></div>
         <div class="beat-tag" id="summary"></div>
         <h2 id="points"></h2>
+        <div id="scoreBar" role="img" aria-label=""></div>
         <div id="grades"></div>
         <small id="holdBonus"></small>
         <p id="best"></p>
@@ -585,10 +597,10 @@
     <script src="impact.js?v=perf1"></script>
     <script src="extra-levels.js?v=measured2"></script>
     <script src="mobile-chart.js?v=way-onsets1"></script>
-    <script src="projection.js?v=perf1"></script>
+    <script src="projection.js?v=copy1"></script>
     <script src="coverflow.js?v=duo1"></script>
     <script src="dj-audio.js?v=2"></script>
-    <script src="app.js?v=perf1"></script>
+    <script src="app.js?v=copy1"></script>
     <script src="shared-rank.js?v=two-masters1"></script>
     <script src="rank-ui.js?v=total-score1"></script>
     <script src="studio.js"></script>

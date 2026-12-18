@@ -211,6 +211,8 @@ button{font-family:inherit;touch-action:none;cursor:pointer}
 .beat-new-record.beat-on{display:block}
 .beat-best-line{display:none;margin:12px auto 0;width:fit-content;color:#ecd9b8;font-weight:900;font-variant-numeric:tabular-nums}
 .beat-best-line.beat-on{display:block}
+.beat-result-comment{display:none;margin:8px auto 0;width:fit-content;max-width:92%;text-align:center;color:#ffe9b8;font-weight:800;font-size:14px;line-height:1.35}
+.beat-result-comment.beat-on{display:block}
 .beat-result-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:20px 0 6px;text-align:center}
 .beat-result-grid div{background:#2e1c0f;border:1px solid #6b4423;border-radius:14px;padding:10px 4px}
 .beat-result-grid small{display:block;font-size:11px;font-weight:1000;color:#d9bd93}
@@ -868,18 +870,19 @@ html,body{height:100%}
 /* --- 결과 모달: 짧은 가로에서도 한 화면에 등수·버튼까지 --- */
 @media (orientation:landscape) and (max-height:540px){
   .beat-overlay{padding-top:var(--beat-topbar-h)}
-  #beat-result .beat-modal{padding:8px 18px}
-  #beat-result h2{font-size:21px;margin:0}
-  #beat-result .beat-result-grade{font-size:52px;margin:0;line-height:1}
-  #beat-result .beat-result-score{font-size:28px}
+  #beat-result .beat-modal{padding:6px 18px}
+  #beat-result h2{font-size:19px;margin:0}
+  #beat-result .beat-result-grade{font-size:42px;margin:0;line-height:1}
+  #beat-result .beat-result-score{font-size:25px;line-height:1.15}
   #beat-result .beat-result-sub,#beat-result #beat-result-share{margin:2px 0;font-size:12px}
   #beat-result .beat-new-record{margin:4px auto 0;padding:.22em 1em;font-size:13px}
-  #beat-result .beat-best-line{margin:4px auto 0;font-size:12px}
-  #beat-result .beat-result-grid{margin:6px 0 0;gap:5px}
-  #beat-result .beat-result-grid div{padding:4px 3px}
+  #beat-result .beat-best-line{margin:3px auto 0;font-size:12px}
+  #beat-result .beat-result-comment{margin:2px auto 0;font-size:12px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #beat-result .beat-result-grid{margin:4px 0 0;gap:5px}
+  #beat-result .beat-result-grid div{padding:3px}
   #beat-result .beat-result-grid b{font-size:16px}
   #beat-result .beat-result-grid small{font-size:10px}
-  #beat-result .beat-modal-btns{margin-top:8px;gap:8px}
+  #beat-result .beat-modal-btns{margin-top:6px;gap:8px}
   #beat-result .beat-modal-btns button{padding:.5em 1em;font-size:16px;min-height:40px}
 }
 /* --- 짧은 가로 플레이: 상단 가사를 하이웨이 위 오버레이로 올려 캔버스를 키운다 --- */
@@ -1080,6 +1083,7 @@ html,body{height:100%}
       <p id="beat-result-share" role="status" class="beat-result-sub"></p>
       <div class="beat-new-record" id="beat-new-record">🎉 최고 기록 갱신!</div>
       <div class="beat-best-line" id="beat-best-line"></div>
+      <div class="beat-result-comment" id="beat-result-comment" role="status"></div>
       <div class="beat-result-grid">
         <div><small>완벽</small><b class="beat-c-perfect" id="beat-res-perfect">0</b></div>
         <div><small>좋아</small><b class="beat-c-good" id="beat-res-good">0</b></div>
@@ -2029,11 +2033,22 @@ function bestOf(songId,diffKey){
   return r||null;
 }
 function fmtScore(n){return Math.round(n).toLocaleString('ko-KR')}
+// 오늘의 핫곡·이번 주 도전곡: 날짜로 정해지는 추천 표기만 담당한다(기록·랭킹과 무관).
+function dailyPicks(){
+  const pool=SONGS.filter(s=>!isLocked(s));
+  if(!pool.length)return{hot:null,week:null};
+  const now=new Date(),day=Math.floor((now-new Date(now.getFullYear(),0,0))/864e5);
+  const hot=pool[day%pool.length];
+  let week=pool[Math.floor(day/7)%pool.length];
+  if(week===hot)week=pool[(Math.floor(day/7)+1)%pool.length];
+  return{hot,week};
+}
 
 /* ---------- 메인 화면 ---------- */
 function initMain(){
   $('beat-live-song-count').textContent=SONGS.filter(s=>!isLocked(s)).length;
-  const bottom=SONGS.map((song,i)=>'★ '+(i+1)+'. '+song.title+(song.id==='smile'?' (타이틀곡)':song.bonus?' (보너스 트랙)':isLocked(song)?' (미출시 트랙)':'')).join('　')+' ★ 서광오락실 11번 ★ ';
+  const picks=dailyPicks();
+  const bottom=SONGS.map((song,i)=>'★ '+(i+1)+'. '+song.title+(song===picks.hot?' 🔥 오늘의 핫곡':song===picks.week?' 🏆 이번 주 도전곡':song.id==='smile'?' (타이틀곡)':song.bonus?' (보너스 트랙)':isLocked(song)?' (미출시 트랙)':'')).join('　')+' ★ 서광오락실 11번 ★ ';
   $('beat-ticker-bottom').innerHTML='<span>'+bottom+'</span><span>'+bottom+'</span>';
   const strip=$('beat-cover-strip');
   SONGS.forEach((song,i)=>{
@@ -2043,7 +2058,7 @@ function initMain(){
     const art=document.createElement('div');art.className='beat-cover-art';
     coverArt(art,song,false);
     art.textContent='🎵';
-    const label=document.createElement('small');label.textContent=String(i+1).padStart(2,'0')+' · '+(song.id==='smile'?'★ 타이틀곡 ':song.bonus?'★ 보너스 ':'')+song.title+(isLocked(song)?' · 미출시 트랙':'');
+    const label=document.createElement('small');label.textContent=String(i+1).padStart(2,'0')+' · '+(song===picks.hot?'🔥 오늘의 핫곡 ':song===picks.week?'🏆 이번 주 도전곡 ':song.id==='smile'?'★ 타이틀곡 ':song.bonus?'★ 보너스 ':'')+song.title+(isLocked(song)?' · 미출시 트랙':'');
     card.appendChild(art);card.appendChild(label);
     if(isLocked(song)){
       card.classList.add('beat-locked');card.setAttribute('aria-label',song.title+' 미출시 트랙');
@@ -2266,7 +2281,8 @@ function renderSelect(){
   $('beat-song-meta').textContent=song.genre+' · '+song.sub+' · '+song.theme+(isLocked(song)?' · 미출시 트랙':' · BPM '+song.bpm)+(song.id==='smile'?' · 타이틀곡':'')+(!isLocked(song)&&song.spinZones?.length?' · 휠 스핀 '+song.spinZones.length+'구간':'');
   $('beat-song-title').textContent=song.title;
   $('beat-bonus-badge').hidden=!song.bonus;
-  $('beat-song-intro').textContent=song.intro;
+  const picks=dailyPicks();
+  $('beat-song-intro').textContent=(song===picks.hot?'🔥 오늘의 핫곡 · ':song===picks.week?'🏆 이번 주 도전곡 · ':'')+song.intro;
   $('beat-demo-note').textContent=isLocked(song)?'🔒 미출시 트랙이에요. 정식 음원이 완성되면 열립니다.':((song.edition==='shared-release'?'🎵 해당 버전의 정식 음원 · 공유 순위에 반영돼요.':'🎵 정식 음원(Suno)으로 플레이해요.')+(song.bonus?' 보너스 트랙이에요.':''));
   $('beat-start-btn').disabled=isLocked(song);
   $('beat-start-btn').textContent=isLocked(song)?'미출시 트랙':'연주 시작';
@@ -2395,11 +2411,11 @@ function renderRanking(){
         '<td>'+e.stages+'/'+(totalSongs.length*DIFF_KEYS.length)+'판</td>'+
         '<td class="beat-num">'+fmtScore(e.total)+'</td></tr>';
     });
-    if(!trs)trs='<tr class="beat-dim"><td colspan="4">아직 기록이 없어요. 첫 연주를 마쳐 보세요!</td></tr>';
+    if(!trs)trs='<tr class="beat-dim"><td colspan="4">아직 아무도 없어요. 첫 연주를 마치면 명예의 전당 1호가 돼요!</td></tr>';
     body.innerHTML=
       '<div class="beat-rank-me"><span class="beat-rank-medal">'+(myIdx>=0?medal(myIdx+1):'🏅')+'</span>'+
       '<div><div class="beat-rank-name">'+escHtml(nickname)+'</div>'+
-      '<div class="beat-rank-sub">'+me.stages+'/'+(totalSongs.length*DIFF_KEYS.length)+' 스테이지 · '+(rankSource==='server'?'서버 누적':'이 기기 기록')+'</div></div>'+
+      '<div class="beat-rank-sub">'+(myIdx>=0?me.stages+'/'+(totalSongs.length*DIFF_KEYS.length)+' 스테이지 · '+(rankSource==='server'?'서버 누적':'이 기기 기록'):'첫 연주를 마치면 여기에 내 순위가 떠요')+'</div></div>'+
       '<div class="beat-rank-total">'+fmtScore(me.total)+'</div></div>'+
       '<table class="beat-rank-table"><thead><tr><th>순위</th><th>별명</th><th>판 수</th><th style="text-align:right">종합 점수</th></tr></thead><tbody>'+trs+'</tbody></table>';
   }else{
@@ -2425,7 +2441,7 @@ function renderRanking(){
         '<td class="beat-num">'+fmtScore(r.score)+'</td>'+
         '<td>'+escHtml(r.grade||'-')+' · 콤보 '+(r.max_combo||0)+'</td></tr>';
     });
-    if(!trs)trs='<tr class="beat-dim"><td colspan="5">이 곡 기록이 아직 없어요.</td></tr>';
+    if(!trs)trs='<tr class="beat-dim"><td colspan="5">이 곡은 아직 비어 있어요. 첫 기록의 주인공이 돼 보세요!</td></tr>';
     body.innerHTML='<div class="beat-rank-chips">'+chips+'</div><div class="beat-rank-chips">'+diffChips+'</div>'+
       '<table class="beat-rank-table"><thead><tr><th>순위</th><th>별명</th><th>난이도</th><th style="text-align:right">점수</th><th>등급</th></tr></thead><tbody>'+trs+'</tbody></table>';
     body.querySelectorAll('[data-song]').forEach(btn=>{
@@ -2780,7 +2796,7 @@ function addSpin(rotations){
     game.vinylVel+=rotations*22;
     if(zone.progress>=1){
       zone.done=true;
-      setJudge('스핀 성공!','#f4b23c','하이라이트 보너스 +'+SPIN_BONUS.toLocaleString('ko-KR'));
+      setJudge('삐끼삐끼 성공!','#f4b23c','하이라이트 보너스 +'+SPIN_BONUS.toLocaleString('ko-KR'));
       AudioEngine.sfx('scratch');setTimeout(()=>AudioEngine.sfx('perfect'),90);
       spawnBurst(5,'perfect');spawnParticles(5,30,1.3);spawnConfetti(60,1.1);spawnCo2Jet(1.25);
     }
@@ -2852,7 +2868,7 @@ function updateNotes(jp){
       if(jp>=endT){
         if(sustainRefs[n.lane]===n){sustainRefs[n.lane]=null;setSustainLight(n.lane,false)}
         n.state='done';
-        setJudge(game.judgeText,game.judgeColor,'롱노트 성공!');
+        setJudge(game.judgeText,game.judgeColor,'끝까지 꾹, 롱노트 성공!');
         game.gauge=clamp(game.gauge+1,0,100);
         spawnBurst(n.lane,'perfect');
         spawnParticles(n.lane,24,1.15);
@@ -2865,7 +2881,7 @@ function breakHold(n){
   n.state='done';
   game.combo=0;
   game.gauge=clamp(game.gauge-3,0,100);
-  setJudge('끊겼어요','#e8c98f','');
+  setJudge('끊겼어요','#e8c98f','다음 롱노트는 끝까지 꾹!');
 }
 function allResolved(){
   return game.notes.every(n=>n.state==='done'||n.state==='missed'||n.state==='spin'||n.state==='skipped');
@@ -2904,10 +2920,26 @@ function finishPlay(){
   $('beat-result-grade').textContent=grade;
   $('beat-result-score').textContent=fmtScore(score);
   $('beat-result-sub').textContent=game.song.title+' · '+DIFFS[game.diffKey].name+' Lv.'+DIFFS[game.diffKey].lv+' · '+nickname;
+  $('beat-new-record').textContent=isNew?(prev?'🎉 최고 기록 갱신!':'🌱 첫 기록 등록!'):'';
   $('beat-new-record').classList.toggle('beat-on',isNew);
+  // 다음 등급까지 남은 점수: 등급 컷(S 95,000 · A 88,000 · B 78,000)은 위 grade 계산과 같은 기준
+  const nextCut=grade==='S'?null:grade==='A'?95000:grade==='B'?88000:78000;
+  const nextGrade=grade==='A'?'S':grade==='B'?'A':'B';
+  const gapText=nextCut===null?'S등급 달성!':nextGrade+'등급까지 '+fmtScore(nextCut-score)+'점';
   const bestLine=$('beat-best-line');
-  bestLine.textContent=(!isNew&&prev)?('🏅 최고 기록 '+fmtScore(prev.score)+' · '+prev.grade+' (이번 연주 '+fmtScore(score)+')'):'';
-  bestLine.classList.toggle('beat-on',!isNew&&!!prev);
+  bestLine.textContent=isNew
+    ?(prev?('🏅 내 최고 +'+fmtScore(score-prev.score)+'점 경신 · '+gapText):('🏅 첫 기록 '+fmtScore(score)+'점 · '+gapText))
+    :('🏅 내 최고 '+fmtScore(prev.score)+'점 ('+prev.grade+') · '+(grade==='S'?'내 최고까지 −'+fmtScore(prev.score-score)+'점':gapText));
+  bestLine.classList.add('beat-on');
+  const c=game.counts,comment=$('beat-result-comment');
+  comment.textContent=!prev?'첫 기록이에요! 곡 선택에서 별명을 정하면 명예의 전당에 남아요.'
+    :c.miss===0&&grade==='S'?'MISS 없이 S등급! 무대를 완전히 장악했어요.'
+    :c.miss===0?'MISS 없이 완주! 콤보가 끝까지 살아 있었어요.'
+    :c.perfect>=c.good+c.ok?'완벽 판정이 제일 많아요. 박자가 몸에 붙었어요.'
+    :c.ok+c.miss>c.perfect?'아쉬운 판정이 많았어요. 노트 속도를 한 단계 낮춰 감을 잡아 봐요.'
+    :grade==='A'?'S등급이 코앞이에요. 후렴 구간만 더 붙잡아 봐요.'
+    :'한 판 더 하면 감이 와요. 같은 곡 재도전이 제일 빨라요.';
+  comment.classList.add('beat-on');
   $('beat-res-perfect').textContent=game.counts.perfect;
   $('beat-res-good').textContent=game.counts.good;
   $('beat-res-ok').textContent=game.counts.ok;
@@ -2967,8 +2999,9 @@ function updateFever(){
   const shouldFever=game.fever?(game.gauge>=65||game.combo>=15):(game.gauge>=80||game.combo>=30);
   if(shouldFever===game.fever)return;
   game.fever=shouldFever;
-  $('beat-fever-tag').classList.toggle('beat-on',game.fever);
-  if(game.fever){spawnConfetti(50,1.05);spawnCo2Jet(1.15)}
+  const feverTag=$('beat-fever-tag');
+  feverTag.classList.toggle('beat-on',game.fever);
+  if(game.fever){feverTag.textContent='★ FEVER 열정 폭발 ★';spawnConfetti(50,1.05);spawnCo2Jet(1.15)}
 }
 function updateHud(force){
   updateFever();
@@ -4532,7 +4565,7 @@ function drawJudgment(geo,now){
       ctx2d.globalAlpha=clamp(1-mAge,0,1);
       ctx2d.font='1000 '+mSize+'px system-ui,sans-serif';
       ctx2d.lineWidth=mSize*0.14;ctx2d.strokeStyle='rgba(36,20,8,0.9)';
-      const label=game.milestoneCombo+' COMBO!';
+      const label=game.milestoneCombo+' COMBO!'+(game.milestoneCombo===50?' 불붙었어요':game.milestoneCombo===100?' 무대 장악':'');
       ctx2d.strokeText(label,geo.cx,comboY-size*1.08);
       ctx2d.fillStyle='hsl('+hue+',96%,74%)';
       ctx2d.shadowColor='hsl('+hue+',96%,62%)';ctx2d.shadowBlur=0;
