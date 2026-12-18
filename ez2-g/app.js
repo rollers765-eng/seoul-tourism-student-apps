@@ -61,6 +61,9 @@ const effects = new Set();
 const djCues = DJAudio.cues();
 const recordCache = new Map();
 const hitFlashes = new Map();
+// Early/Late 표시용: 입력 시각과 노트 시각의 차이만 프론트에서 모은다(판정·점수 무관).
+const pressTiming = new WeakMap();
+let timingSum = 0, timingCount = 0, pedalHintShown = false;
 const motionReduced = matchMedia("(prefers-reduced-motion: reduce)");
 let wheelAngle = 0;
 function spinWheel(delta) {
@@ -774,7 +777,23 @@ function feedback(grade, n, cleanTail) {
   lastGrade = clock();
   const j = $("judge");
   j.dataset.grade = grade;
-  $("judge-hold").textContent = cleanTail ? "멋진데?" : n.duration && grade !== "MISS" ? "롱노트 성공!" : "";
+  const deltaMs = pressTiming.get(n);
+  if (grade !== "MISS" && deltaMs !== undefined) { timingSum += deltaMs; timingCount++; }
+  // 롱노트는 시작 오차를 평균에만 반영하고, 판정 순간에는 일반 노트만 화살표로 보여준다.
+  $("judge-timing").textContent =
+    grade !== "MISS" && !n.duration && deltaMs !== undefined && Math.abs(deltaMs) > 12
+      ? (deltaMs < 0 ? "◀ EARLY " + -deltaMs + "ms" : "LATE " + deltaMs + "ms ▶")
+      : "";
+  j.dataset.timing = grade !== "MISS" && !n.duration && deltaMs !== undefined ? deltaMs : "";
+  if (grade === "MISS" && n.lane === 6 && song.pedal && !pedalHintShown) {
+    pedalHintShown = true;
+    warn("🦶 페달 노트는 맨 오른쪽 페달 패드(키보드 " + keyName(keys[6]) + ")로 밟아요. 어려우면 곡 선택에서 페달을 끌 수 있어요.");
+  }
+  if (grade !== "MISS" && n.lane === 6) {
+    const pad = $("pedalPad");
+    pad.classList.remove("beat-pedal-hit"); void pad.offsetWidth; pad.classList.add("beat-pedal-hit");
+  }
+  $("judge-hold").textContent = cleanTail ? "멋진데?" : n.duration && grade !== "MISS" ? "롱노트 성공!" : grade !== "MISS" && n.lane === 6 ? "페달 킥!" : "";
   $("judge-word").textContent = grade === "PERFECT" ? "PERFECT!" : gradeLabels[grade];
   const combo = run.stats().combo;
   const look = comboLook(combo);
@@ -825,7 +844,21 @@ function feedback(grade, n, cleanTail) {
   if (grade !== "MISS" && n.duration && toggles.sfx) ping(ctx.currentTime,660,.023);
 }
 let wheelZone=null;
-function wheelTick(t) { return G12MobileChart.award(wheelZone,t,at=>run.awardSpin(at)); }
+function wheelTick(t) {
+  const before = wheelZone ? wheelZone.count : 0;
+  const hit = G12MobileChart.award(wheelZone,t,at=>run.awardSpin(at));
+  if (hit && wheelZone && wheelZone.count > before) {
+    const cheer = $("cheer");
+    cheer.textContent = wheelZone.count >= 4 ? "🌀 스핀 완료! 4/4" : "🌀 스핀 " + wheelZone.count + "/4";
+    cheer.hidden = false;
+    milestoneUntil = clock() + .98;
+    cheer.getAnimations().forEach(a => a.cancel());
+    if (!motionReduced.matches)
+      cheer.animate([{scale:".88",opacity:".2"}, {scale:"1.05",opacity:1,offset:.26},
+        {scale:"1",opacity:1,offset:.77}, {scale:"1",opacity:0}], {duration:980,easing:"ease-out"});
+  }
+  return hit;
+}
 async function start(s, resuming = false) {
   if (s.pending) return;
   show("stage");
@@ -859,6 +892,8 @@ async function start(s, resuming = false) {
     run=Beat.create(chart,feedback,30/s.bpm);
     run.wheelZone=wheelZone;
     rankingRunId = crypto.randomUUID?.() || null;
+    timingSum = 0; timingCount = 0;
+    $("judge-timing").textContent = ""; $("judge").dataset.timing = "";
     frozen = 0;
     lastGrade = -5;
     $("score").textContent = "0000000";
@@ -948,8 +983,19 @@ function results() {
     d = difficulty(),
     old = best(song, d);
   show("result");
+  // S등급 컷은 엔진 rank 기준(노트당 평균 95점)과 같은 값으로 남은 점수만 환산해 보여준다.
+  const notePoints = score - bonus, totalNotes = Math.max(1, run.notes.length);
+  const sGap = Math.max(0, Math.ceil(95 * totalNotes - notePoints));
   $("summary").textContent =
-    song.title + "　/　" + levelNames[d];
+    song.title + "　/　" + levelNames[d] +
+    (rank === "S" ? " · S등급 달성!" : " · S등급까지 " + sGap.toLocaleString() + "점(PER 약 " + Math.ceil(sGap / 100) + "개)");
+  const bar = $("scoreBar"), holdPts = bonus - spinBonus;
+  bar.replaceChildren(...[["sb-note", notePoints], ["sb-hold", holdPts], ["sb-spin", spinBonus]]
+    .filter(([, v]) => v > 0)
+    .map(([cls, v]) => { const seg = document.createElement("i"); seg.className = cls; seg.style.flexGrow = v; return seg; }));
+  bar.setAttribute("aria-label",
+    "점수 구성: 일반 " + notePoints.toLocaleString() + "점, 롱노트 틱 " + holdPts.toLocaleString() +
+    "점, 스핀 " + spinBonus.toLocaleString() + "점");
   const badge = document.createElement("span");
   badge.textContent = rank;
   $("points").replaceChildren(badge, score.toLocaleString() + " 점");
@@ -974,11 +1020,19 @@ function results() {
   if (!motionReduced.matches)
     [...$("grades").children].forEach((el,i)=>el.animate([{opacity:.2,transform:"translateY(7px)"},{opacity:1,transform:"translateY(0)"}],{duration:340,delay:i*40,fill:"backwards"}));
   const stored = score <= old || save(recordKey(song, d), score);
+  const avgMs = timingCount >= 8 ? Math.round(timingSum / timingCount) : null;
+  const timingText = avgMs === null ? ""
+    : Math.abs(avgMs) >= 15
+      ? " · 평균 " + (avgMs < 0 ? "−" + -avgMs : "+" + avgMs) + "ms " + (avgMs < 0 ? "빠름" : "느림") + " → 싱크 보정 추천"
+      : " · 평균 " + (avgMs < 0 ? "−" + -avgMs : "+" + avgMs) + "ms · 박자 안정적";
   $("best").textContent =
-    (score > old ? "새 기록!　" : "") +
+    (old > 0 && score > old ? "내 최고 +" + (score - old).toLocaleString() + "점 경신!　"
+      : old === 0 && score > 0 ? "첫 기록 등록!　"
+      : old > score ? "내 최고까지 −" + (old - score).toLocaleString() + "점　" : "") +
     "개인 최고 " +
     Math.max(score, old).toLocaleString() +
     " 점" +
+    timingText +
     (stored ? "" : " · 이번 창에서만 유지");
   document.querySelector("#result .beat-pick").textContent =
     song === lesson ? "곡 선택으로" : "다른 곡";
@@ -1180,7 +1234,17 @@ function input(id,l,eventTs) {
     if(typeof id==="string"?wheelTick(t):wheelZone&&t>=wheelZone.start&&t<wheelZone.end)return;
   }else if(l===6)pedalKick();
   else keyTick(l);
-  if(l!==6||song.pedal)run.press(l,t);
+  if(l!==6||song.pedal){
+    let cand=null,candDiff=Infinity;
+    for(let i=run.first;i<run.notes.length&&run.notes[i].time<=t+.135;i++){
+      const n=run.notes[i];
+      if(n.lane!==l||n.state!=="new")continue;
+      const d=Math.abs(n.time-t);
+      if(d<=.135&&d<candDiff){candDiff=d;cand=n;}
+    }
+    if(cand)pressTiming.set(cand,Math.round((t-cand.time)*1000));
+    run.press(l,t);
+  }
 }
 function lift(id,eventTs) {
   for(const [l,owners] of pressed){

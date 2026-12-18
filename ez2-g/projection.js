@@ -417,6 +417,8 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
     const word=holding?"누르셔":document.getElementById("judge-word").textContent;
     const combo=holding?comboState.combo+" COMBO":document.getElementById("judge-combo").textContent;
     const hold=holding?"":document.getElementById("judge-hold").textContent;
+    const timingText=holding?"":document.getElementById("judge-timing").textContent;
+    const timingMs=holding?NaN:Number(judge.dataset.timing);
     const label=paint.label;
     if(!label||label.run!==run||label.at!==lastGrade||label.holding!==holding||label.h!==h||label.w!==w){
       let best=Infinity,center;
@@ -424,6 +426,7 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
       const blocks=[[halfWord,combo?-1.22:-.67,combo?.08:.67]];
       if(combo)blocks.push([unit*1.25,-.1,1.7]);
       if(hold)blocks.push([unit*2,-1.85,-.6]);
+      if(timingText)blocks.push([unit*1.7,combo?1.55:.45,combo?2.3:1.2]);
       for(const dx of [0,-.1,.1,-.17,.17])for(const dy of [.43,.36,.5,.29,.57]){
         const x=w*(.5+dx),y=h*dy;
         let cost=Math.abs(dy-.43)*6+Math.abs(dx)*6;
@@ -459,6 +462,18 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
       print("COMBO",1.36,.46,"#ffb0da");
     }
     if(hold)print(hold,combo?-1.39:-.92,.5,"#ffffff");
+    if(timingText&&Number.isFinite(timingMs)){
+      // Early/Late 오차 바: 가운데가 정박, 마커가 ±135ms 범위에서 좌(빠름)/우(느림)로 이동
+      const barY=unit*(combo?1.78:.68),half=unit*1.55,ink=timingMs<0?"#7dd3fc":"#fda4af";
+      g.fillStyle="rgba(10,16,38,.72)";
+      g.fillRect(-half,barY-unit*.07,half*2,unit*.14);
+      g.fillStyle="rgba(255,255,255,.85)";
+      g.fillRect(-1,barY-unit*.13,2,unit*.26);
+      const mx=Math.max(-1,Math.min(1,timingMs/135))*half;
+      g.fillStyle=ink;
+      g.beginPath();g.arc(mx,barY,unit*.13,0,Math.PI*2);g.fill();
+      print(timingText,combo?2.12:1.02,.42,ink);
+    }
     g.restore();
   }
   // Show exact simultaneous taps without covering the next note.
