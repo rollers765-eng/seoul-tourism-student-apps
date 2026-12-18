@@ -3,7 +3,7 @@ const $ = (id) => document.getElementById(id);
 const defaultKeys = ["Space", "KeyS", "KeyD", "KeyF", "KeyJ", "KeyK", "ShiftRight"];
 let usePedal = true;
 const keys=defaultKeys.slice();
-let previewEnabled=false,previewTimer=0;
+let previewEnabled=false,previewTimer=0,previewJob=null;
 const sections = Array.from(document.querySelectorAll("section"));
 const pads = Array.from($("keys").children);
 const pointers = new Map(),
@@ -149,6 +149,7 @@ function silence() {
   speaking = null;
   lastScratch = wheelSparkAt = -Infinity;
   $("vinyl").style.removeProperty("--scratch-glow");
+  $("listen").setAttribute("aria-pressed",String(previewEnabled));
   $("listen").textContent = previewEnabled ? "■ 미리듣기 끄기" : "▷ 미리듣기 켜기";
 }
 function show(id) {
@@ -159,7 +160,7 @@ function show(id) {
   $("message").hidden = true;
 
   page = id;
-  if(id!=="select"){previewEnabled=false;$("listen").textContent="▷ 미리듣기 켜기";}
+  if(id!=="select"){previewEnabled=false;$("listen").setAttribute("aria-pressed","false");$("listen").textContent="▷ 미리듣기 켜기";}
   for (const el of sections) el.hidden = el.id !== id;
   $(id).scrollTop = 0;
   if (id === "select") refresh();
@@ -670,7 +671,11 @@ function scheduleAlbumPreview(wait=220){
   if(s.pending)return;
   previewTimer=setTimeout(async()=>{
     try{
-      const buf=await buffer(s);
+      while(previewJob)await previewJob.catch(()=>{});
+      if(mine!==token||page!=="select"||!previewEnabled||document.hidden||!toggles.music)return;
+      const job=previewJob=buffer(s);
+      let buf;
+      try{buf=await job;}finally{if(previewJob===job)previewJob=null;}
       if(mine!==token||page!=="select"||!previewEnabled||document.hidden||ctx.state!=="running"||!toggles.music)return;
       const length=Math.min(60,buf.duration);
       const chorus=s.lyrics?.find(line=>/후렴|chorus/i.test(line.section||""))?.t ?? s.seconds*.25;
@@ -690,6 +695,7 @@ $("listen").onclick=async()=>{
     await unlock();
     if(mine!==token||page!=="select")return;
     previewEnabled=true;
+    $("listen").setAttribute("aria-pressed","true");
     $("listen").textContent="■ 미리듣기 끄기";
     scheduleAlbumPreview(0);
   }catch{warn("음원과 소리 설정을 확인하고 다시 눌러 주세요.");}
