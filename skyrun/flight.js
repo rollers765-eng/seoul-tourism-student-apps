@@ -6,6 +6,8 @@ const coarse=matchMedia('(pointer:coarse)').matches;let useTouch=coarse;if(coars
 const keys=new Set(),stuntTaps=S.taps(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,boostCanvas=$('speed-lines'),fx=boostCanvas.getContext('2d');
 const choices=['start','solo','duel','squad'],names=['나','민트','살구','라벤더','골드','코랄'],liveries=[0x369575,0xe9886e,0x7858a2,0xd29d4a,0xa53a57];
 let race=null,lastChoice='start',introRemaining=0,gateViews=[],rivalModel=[],boostFx=0,soundAt=0,lastBoost=false,ringProjection;
+let soloRound=null;
+const soloRank=window.SkySoloRank;
 const bestKey='sts-best-3d-rings-v1';
 const keyGroup={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Space:'boost',ShiftLeft:'boost',ShiftRight:'boost'};
 const held=k=>[...keys].some(c=>keyGroup[c]===k);
@@ -160,6 +162,7 @@ function togglePause(){
  if(mode==='pause')Sound.stopAll();else playEngine(true);
 }
 function toMenu(){
+ soloRank?.reset();soloRound=null;
  clearInput();Sound.stopAll();smoke?.reset();race=null;setMode('title');lag=0;introRemaining=0;planeState=M.create();cameraReady=false;lastPhase='air';
  for(const id of ['hud','paused','race-hud','ring-direction','race-result','touch','flight-tools','toast','runway-marker'])$(id).hidden=true;
  $('intro').hidden=false;pauseButton.disabled=resetButton.disabled=true;pauseButton.textContent='일시정지';viewBtn.hidden=false;
@@ -173,6 +176,7 @@ function begin(which){
  $('intro').hidden=true;$('race-result').hidden=true;$('hud').hidden=false;$('touch').hidden=!useTouch;
  $('flight-tools').hidden=!!race;$('race-hud').hidden=!race;pauseButton.disabled=resetButton.disabled=false;document.activeElement?.blur();
  playEngine(true);if(!race)Sound.clip('start',.4);
+ soloRank?.reset();soloRound=which==='solo'?soloRank?.begin():null;
  hudAt=0;updateHUD(performance.now());toast(race?'금빛 링을 향해 날아가세요!':useTouch?'왼쪽 스틱으로 조종하고, 화면을 끌어 둘러보세요':'빈 화면을 끌어 주위를 둘러보세요',2000);
 }
 function launchResult(){
@@ -185,6 +189,7 @@ function launchResult(){
  $('race-summary').textContent='링 '+race.passed+'/13 · 정중앙 '+race.centers+'회 · 최고 콤보 ×'+race.best+' · '+race.score.toLocaleString()+'점'+(race.finish!==null?' · '+race.finish.toFixed(1)+'초':'')+(!race.rivals.length?(newRecord?' — 신기록이에요!':record>race.score?' — 최고까지 '+(record-race.score).toLocaleString()+'점!':' — 최고 기록과 같아요!'):'');
  const list=$('race-standings');list.replaceChildren();list.hidden=!race.rivals.length;
  if(race.rivals.length)rows.forEach((r,i)=>{const item=document.createElement('li');item.textContent=(i+1)+'위 '+(r.id?'AI '+names[r.id]:'나')+' · '+r.passed+'/13'+(r.finish!==null?' · '+r.finish.toFixed(1)+'초':'');if(!r.id)item.className='player';list.append(item);});
+ if(lastChoice==='solo')soloRank?.end(soloRound,race);
  Sound.clip(newRecord?'record':'end',.42);$('again').focus({preventScroll:true});
 }
 for(const choice of choices)$(choice).addEventListener('click',()=>begin(choice));
@@ -411,7 +416,9 @@ function frame(now){
      introRemaining=Math.max(0,introRemaining-STEP);
      if(!introRemaining){toast('조작 시작 · 금빛 링을 통과하세요!');Sound.clip('start',.4)||Sound.tone(660,.18,{to:990});Sound.startMusic();}
     }else if(race){
+     const nextBeforeTick=race.next;
      for(const e of R.tick(race,old,s,STEP,s.lifted)){
+      if(soloRound)soloRank.capture(soloRound.events,e,nextBeforeTick);
       if(e.type==='gate'){
        const r=R.RINGS[e.index];toast(e.center?'정중앙! 멋져요'+(e.combo>1?' · 콤보 ×'+e.combo:''):'링 통과 · '+R.STAGES[r.stage],930);
        if(e.center){Sound.clip('perfect',.35)||Sound.tone(1046,.25,{vol:.1});}
