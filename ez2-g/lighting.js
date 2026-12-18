@@ -11,6 +11,7 @@ const lighting = (() => {
   let skyHeight=0, mirrorStart, burstState={};
   let skyTime=-Infinity, skyHighlight, skyBall;
   let lastFrame=null, slow=0, light=false;
+  const shaftCaches=new WeakMap();
   function resetBudget() {
     lastFrame=null;slow=0;light=false;skyTime=-Infinity;
   }
@@ -88,7 +89,7 @@ const lighting = (() => {
       skyTime=time;skyHighlight=highlight;skyBall=!!ball;
       top.clearRect(0,0,W,H);
       top.save();top.scale(W/w,H/skyHeight);top.translate(0,skyHeight);
-      shafts(top,w,h,show);
+      shafts(top,w,h,show,true);
       top.restore();
       if(!highlight)for(const sign of [-1,1]){
         const ink=sign<0?scene.left:scene.right;
@@ -155,49 +156,61 @@ const lighting = (() => {
     return show;
   }
 
-  function shafts(c,w,h,{heat,gold,power,scene,reduced,swing,skyHeight,beat,brilliance,light}){
+  function shafts(c,w,h,{heat,gold,power,scene,reduced,swing,skyHeight,beat,brilliance,light},full=false){
     const y=-.698*skyHeight;
     const pulse=reduced?0:.5+.5*Math.cos(beat*Math.PI*2);
+    // One gradient per colour/depth per board size, reused across frames.
+    const key=w+"|"+h+"|"+skyHeight;
+    let box=shaftCaches.get(c);
+    if(!box||box.key!==key){box={key,map:new Map()};shaftCaches.set(c,box);}
+    const ramps=box.map;
+    function shade(color,depth){
+      const k=color+"|"+depth.toFixed(4);
+      let grad=ramps.get(k);
+      if(!grad){
+        const bottom=h*depth;
+        grad=c.createLinearGradient(0,y,0,bottom);
+        grad.addColorStop(0,color);
+        grad.addColorStop(.34,color+"bc");
+        grad.addColorStop(1,color+"00");
+        ramps.set(k,grad);
+      }
+      return grad;
+    }
     c.save();
     c.globalCompositeOperation="lighter";
-    // Different beam widths and endpoints share the same vertical ramp.
-    const ramps=new Map();
     for(const side of [-1,1]){
       const x=w*(.5+side*.425), ink=side<0?scene.left:scene.right;
       const reach=.76+side*swing*.15;
-      function ray(dx,depth,width,color,alpha){
-        const end=x-side*w*dx, bottom=h*depth;
-        const key=color+":"+depth;
-        let grad=ramps.get(key);
-        if(!grad){
-          grad=c.createLinearGradient(0,y,0,bottom);
-          grad.addColorStop(0,color);
-          grad.addColorStop(.34,color+"bc");
-          grad.addColorStop(1,color+"00");
-          ramps.set(key,grad);
-        }
+      // Rays sharing a gradient and alpha are drawn as one batched path.
+      function rays(list,depth,width,color,alpha){
+        const bottom=h*depth;
         c.globalAlpha=alpha*(reduced?.34:1);
-        c.fillStyle=grad;
-        c.beginPath();c.moveTo(x-1,y);c.lineTo(x+1,y);
-        c.lineTo(end+width,bottom);c.lineTo(end-width,bottom);c.fill();
+        c.fillStyle=shade(color,depth);
+        c.beginPath();
+        for(const dx of list){
+          const end=x-side*w*dx;
+          c.moveTo(x-1,y);c.lineTo(x+1,y);
+          c.lineTo(end+width,bottom);c.lineTo(end-width,bottom);c.closePath();
+        }
+        c.fill();
       }
       const intensity=.35+.15*scene.level+.06*pulse+.14*brilliance;
-      for(const dx of [reach,reach*.47]){
-        if(!light)ray(dx,.48,w*.116,ink,intensity*.45);
-        ray(dx,.48,w*.062,ink,intensity*.46);
-        ray(dx,.48,w*.022,"#eefaff",intensity*.38);
-      }
-      if(reduced)continue;
-      for(const dx of [1.08-side*swing*.14,.58+side*swing*.21]){
-        const depth=.62+brilliance*.1;
-        ray(dx,depth,w*(.010+.009*brilliance),ink,.32+.21*brilliance);
-        ray(dx,depth,1.35,ink,.96);
-        ray(dx,depth,.58,"#ffffff",.74);
-        if(!light&&brilliance>.35) ray(dx+.027,depth-.034,.72,side<0?"#ffd78f":"#a5f6ff",.67);
-      }
+      const near=[reach,reach*.47];
+      if(!light||full)rays(near,.48,w*.116,ink,intensity*.45);
+      rays(near,.48,w*.062,ink,intensity*.46);
+      rays(near,.48,w*.022,"#eefaff",intensity*.38);
+      if(reduced||(light&&!full))continue;
+      const depth=.62+brilliance*.1;
+      const far=[1.08-side*swing*.14,.58+side*swing*.21];
+      rays(far,depth,w*(.010+.009*brilliance),ink,.32+.21*brilliance);
+      rays(far,depth,1.35,ink,.96);
+      rays(far,depth,.58,"#ffffff",.74);
+      if((!light||full)&&brilliance>.35)
+        rays(far.map(dx=>dx+.027),depth-.034,.72,side<0?"#ffd78f":"#a5f6ff",.67);
       if(heat){
-        ray(reach*.8,.53,w*.09,gold,heat*(.14+.06*power));
-        ray(.92+side*swing*.22,.48,1.35,gold,.84*heat);
+        rays([reach*.8],.53,w*.09,gold,heat*(.14+.06*power));
+        rays([.92+side*swing*.22],.48,1.35,gold,.84*heat);
       }
     }
     c.restore();
@@ -206,8 +219,11 @@ const lighting = (() => {
   function track(g,w,h,show){
     shafts(g,w,h,show);
     const {heat,power,gold,time,scene,reduced,brilliance,beat,skyHeight,highlight,ball,mirrorStrength,kick,climax,flame,light}=show;
-    if(highlight)G12Festival.banks(g,w,h,skyHeight,beat,reduced,false);
-    if(ball)G12Festival.reflect(g,ball,w,h,skyHeight,beat,kick,mirrorStrength,reduced,false);
+    // On a slow device keep the beams but drop the extra stage-wide layers.
+    if(!light){
+      if(highlight)G12Festival.banks(g,w,h,skyHeight,beat,reduced,false);
+      if(ball)G12Festival.reflect(g,ball,w,h,skyHeight,beat,kick,mirrorStrength,reduced,false);
+    }
     G12Festival.flame(g,w,h,time,climax,flame);
     if(!brilliance||reduced)return;
     const compact=w<550||navigator.maxTouchPoints>0;
@@ -233,5 +249,5 @@ const lighting = (() => {
     }
     g.restore();
   }
-  return {resize,draw,track,resetBudget,observeFrame};
+  return {resize,draw,track,resetBudget,observeFrame,isLight:()=>light};
 })();

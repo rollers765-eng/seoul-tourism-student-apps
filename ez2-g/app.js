@@ -782,8 +782,8 @@ function feedback(grade, n, cleanTail) {
   const voiced = (cleanTail && speakCleanHold()) || (cue ? announceDJ(cue,grade==="MISS") : false);
   const streak = $("judge-combo");
   streak.textContent = combo > 1 ? combo + " COMBO" : "";
-  streak.getAnimations().forEach(a => a.cancel());
-  j.getAnimations().forEach(a => a.cancel());
+  // #judge is hidden in CSS; the canvas reads this text and draws it. DOM
+  // animations on the hidden node have no visual effect, so none are created.
   if (grade === "MISS") {
     hitFlashes.clear();
     resetComboEffects();
@@ -796,11 +796,6 @@ function feedback(grade, n, cleanTail) {
       if (navigator.maxTouchPoints && hitFlashes.size>3)
         hitFlashes.delete(hitFlashes.keys().next().value);
     } else hitFlashes.delete(n.lane);
-    if (grade === "PERFECT" && !motionReduced.matches)
-      j.animate([{scale:".92"}, {scale:"1.12",offset:.22}, {scale:"1"}], {duration:260,easing:"ease-out"});
-    if (combo > 1 && !motionReduced.matches)
-      streak.animate([{scale:".93"}, {scale:String(1.06+look.tier*.043),offset:.27}, {scale:"1"}],
-        {duration:200+look.tier*24,easing:"ease-out"});
     if (cue || comboMilestones.has(combo)) {
       if (toggles.sfx && !voiced) ping(ctx.currentTime+.036, 880 + 110*look.tier, .028);
       const cheer = $("cheer");
@@ -1041,11 +1036,15 @@ function readMusicKick(){
   return kickGlow;
 }
 // Avoid replacing unchanged text nodes on every animation frame.
+const hudEls = Object.create(null);
 function writeHud(id, value) {
-  const el = $(id), text = String(value);
+  const el = hudEls[id] || (hudEls[id] = $(id)), text = String(value);
   if (el.textContent !== text) el.textContent = text;
 }
 let renderedScore=-1;
+// Quantized last-written values so per-frame decoration updates do not touch
+// the DOM (style recalc / layout) on every frame.
+let hudPower=-99, hudSweep=-999, hudRotate=-999, hudJudgeOp=-1, hudFill=-1, hudProgress=-1;
 function frame(stamp) {
   if (!active) return;
   lighting.observeFrame(stamp);
@@ -1057,15 +1056,15 @@ function frame(stamp) {
   if (r > lengthSec() + 0.42) return results();
   const { score, combo, gauge, peak, counts } = run.stats();
   const { phase } = beatFrame(song, t);
-  $("sky").style.setProperty(
-    "--power",
-    0.34 + .065 * comboLook(combo).tier
-      + (motionReduced.matches ? 0 : .14 * Math.cos(phase * Math.PI * 2)),
-  );
-  $("vinyl").firstElementChild.style.rotate = motionReduced.matches ? "0deg" : Math.max(0,r)*96+"deg";
+  const power = Math.round((0.34 + .065 * comboLook(combo).tier +
+      (motionReduced.matches ? 0 : .14 * Math.cos(phase * Math.PI * 2))) * 25) / 25;
+  if (power !== hudPower) { hudPower = power; $("sky").style.setProperty("--power", power); }
+  const rotate = motionReduced.matches ? 0 : Math.round(Math.max(0,r)*96/6)*6;
+  if (rotate !== hudRotate) { hudRotate = rotate; $("vinyl").firstElementChild.style.rotate = rotate + "deg"; }
   writeHud("pk", "최대 " + peak);
   writeHud("miss-total", "MISS " + counts.MISS);
-  $("stage-fan").style.setProperty("--sweep", motionReduced.matches ? "0deg" : Math.sin(t*.93)*24 + "deg");
+  const sweep = motionReduced.matches ? 0 : Math.round(Math.sin(t*.93)*12)*2;
+  if (sweep !== hudSweep) { hudSweep = sweep; $("stage-fan").style.setProperty("--sweep", sweep + "deg"); }
   for (const label of countLabels) {
     const el = label.lastElementChild;
     const value = String(counts[label.dataset.count]);
@@ -1080,6 +1079,7 @@ function frame(stamp) {
     line?.text || (song === lesson ? "노란 선에 맞춰요" : song.title);
   if ($("lyric").textContent !== current) {
     $("lyric").textContent = current;
+    hudFill = -1;
     const verse = song.lyrics
       ?.slice(0, idx === -1 ? undefined : idx)
       .reverse()
@@ -1096,11 +1096,11 @@ function frame(stamp) {
         ),
       ) * 100
     : 0;
-  const fill=Math.round(percent)+"%", lyricEl=$("lyric");
-  if(lyricEl.style.getPropertyValue("--fill")!==fill)lyricEl.style.setProperty("--fill",fill);
+  const pct = Math.round(percent), lyricEl = $("lyric");
+  if (Math.abs(pct - hudFill) >= 3) { hudFill = pct; lyricEl.style.setProperty("--fill", pct + "%"); }
   writeHud("coming", next ? "다음  ·  " + next.text : "");
   const progress=$("elapsed"), nextProgress=Math.max(0,Math.min(1,r/lengthSec()));
-  if(Math.abs(progress.value-nextProgress)>=.003)progress.value=nextProgress;
+  if(Math.abs(nextProgress-hudProgress)>=.006){hudProgress=nextProgress;progress.value=nextProgress;}
   if(score!==renderedScore){renderedScore=score;writeHud("score", score.toLocaleString("ko-KR"));}
   writeHud("combo", combo + " COMBO");
   if (t >= milestoneUntil && !$("cheer").hidden) $("cheer").hidden = true;
@@ -1129,10 +1129,9 @@ function frame(stamp) {
     else if (t>=wheelZone.end&&t<wheelZone.end+.55) hint="스핀~~~ 끝 · "+wheelZone.count+"/4";
   }
   writeHud("hint", hint);
-  $("judge").style.opacity = Math.max(
-    0,
-    Math.min(1, (lastGrade + 0.42 - t) * 7),
-  );
+  const judgeEl = $("judge");
+  const judgeOpacity = Math.round(Math.max(0, Math.min(1, (lastGrade + 0.42 - t) * 7)) * 20) / 20;
+  if (judgeOpacity !== hudJudgeOp) { hudJudgeOp = judgeOpacity; judgeEl.style.opacity = judgeOpacity; }
   const contact=G12Festival.wheelContact(wheelZone,t,pressed);
   const wheelPulse=contact&&!motionReduced.matches?Math.max(0,1-(t-wheelSparkAt)/.25):0;
   const glow=contact?"1":"0", disc=$("vinyl");

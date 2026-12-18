@@ -26,6 +26,138 @@
       <style>
       #cards .beat-unreleased{position:absolute;inset:auto 6% 6%;padding:.36em .2em;border-radius:.4em;background:#101025ed;color:#fff;font:750 clamp(10px,2.3vw,15px)/1.15 system-ui,sans-serif;text-align:center;pointer-events:none}
     </style>
+    <style id="ez2-night-ux">
+      /* 12번 야간 점검: 터치 타깃·가로 잘림·진입 동선·성능 대응 UI */
+      #home{overflow-x:hidden}
+      .beat-head-left{display:flex;align-items:center;gap:8px;min-width:0}
+      .beat-head-left b{white-space:nowrap}
+      .beat-arcade-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 .8em;border-radius:7px;border:1px solid #5776ac;background:linear-gradient(#203967,#0f2144);color:#eaf6ff;font-weight:800;font-size:.86em;text-decoration:none;white-space:nowrap;box-shadow:inset 0 1px #b8deff32,0 3px #04091c;touch-action:manipulation}
+      .beat-arcade-link:hover{border-color:#8beaff;filter:brightness(1.14)}
+      .beat-arcade-link:focus-visible{outline:3px solid #ffde64;outline-offset:2px}
+      #select header .beat-arcade-link{font-size:.82em;padding-inline:.65em}
+      .beat-arcade-result{flex:0 0 auto;padding-inline:.75em;font-size:.92em}
+      /* 곡 선택: 연주 시작 행을 화면 하단에 고정해 360×640에서도 바로 시작 */
+      #select .beat-row.beat-start-row{position:sticky;bottom:6px;z-index:16;gap:8px;padding:6px;border-radius:12px;border:1px solid #3d5c94;background:linear-gradient(#122650f7,#081532f8);box-shadow:0 -8px 20px #02071a99}
+      #select .beat-row.beat-start-row #start{flex:1}
+      #select #cal{flex:0 0 auto;min-width:92px}
+      /* 터치 타깃 44px (짧은 가로 40px) */
+      #select header button.beat-back{min-height:44px}
+      #select #listen,#select #cal,#select .more button,#select .beat-bt-preset,#select .beat-bt-reset,#select details summary{min-height:44px}
+      #select details summary{display:flex;align-items:center;cursor:pointer}
+      #select .beat-adjust{grid-template-columns:44px minmax(0,1fr) 44px}
+      #select .beat-adjust button{min-height:44px;min-width:44px;padding:0}
+      #pause{min-height:44px;height:44px;width:46px}
+      #paused button{min-height:44px}
+      #boardNameForm{align-items:flex-end;gap:8px;flex-wrap:nowrap}
+      #boardNameForm label{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;font-size:.85em;color:#afcfff}
+      #boardNameForm #boardNickname{width:100%;min-width:0;font-size:16px;min-height:44px;padding:.45em;background:#091632;border:1px solid #6389c9;border-radius:8px;color:#fff}
+      #boardNameForm button{flex:0 0 auto !important;min-width:86px;min-height:44px;padding-inline:12px;white-space:nowrap}
+      /* 결과 모달: 등급·요약을 8열 한 줄로 압축해 CTA가 첫 화면에 오도록 */
+      @media (orientation:landscape) and (max-height:840px){
+        #result .beat-modal{padding:12px 18px;font-size:14px}
+        #result .eyebrow.beat-mascot-label{margin-bottom:2px}
+        #result #finish{display:none}
+        #result #summary{margin:.1em 0;font-size:15px}
+        #result #points{font-size:32px;margin:4px 0;padding:2px 6px}
+        #result #points span{font-size:1.05em}
+        #result #grades{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-bottom:4px}
+        #result #grades div,#result #grades div:nth-child(n+7){order:0;grid-column:auto;padding:.24em .1em;font-size:11px;line-height:1.15;border-radius:6px}
+        #result #grades div b,#result #grades div:nth-child(n+7) b{font-size:1.28em;margin-top:2px}
+        #result #grades div:nth-child(n+7){border:1px solid #3a62a8}
+        #result #holdBonus{font-size:11px;margin:.15em 0;line-height:1.3}
+        #result #best{margin:.22em 0;font-size:13px}
+        #result #rankForm{margin:4px 0;padding:6px 0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+        #rankForm label{font-size:11px;white-space:nowrap}
+        #rankForm>small{display:none}
+        #rankForm .beat-row{margin:0;flex:1 1 240px;flex-wrap:nowrap;gap:6px}
+        #rankForm #rankNickname{min-height:44px;padding:.45em}
+        #rankForm #rankSave{min-height:44px;flex:0 0 auto;padding-inline:12px}
+        #rankForm #rankSaveStatus{flex-basis:100%;margin:0;font-size:11px}
+        #rankFromResult{margin-bottom:6px;min-height:44px}
+        #result .beat-row>button{min-height:44px}
+        #result-sparks{display:none}
+      }
+      @media (orientation:landscape) and (max-height:550px){
+        #result:not([hidden]){padding:4px 10px}
+        #result .beat-modal{padding:6px 14px}
+        #result .eyebrow.beat-mascot-label{display:none}
+        #result #summary{font-size:14px}
+        #result #points{font-size:25px;margin:2px 0;padding:1px 4px}
+        #result #grades div,#result #grades div:nth-child(n+7){font-size:10px;padding:.14em .06em}
+        #result #grades div b,#result #grades div:nth-child(n+7) b{font-size:1.2em}
+        #result #holdBonus{display:inline-block;font-size:10px;margin:.05em 8px 0 0}
+        #result #best{display:inline-block;font-size:12px;margin:.05em 0}
+        #result #sharedSaveStatus{margin:.1em 0;font-size:10px}
+        #result #sharedRetry{min-height:36px !important;margin-bottom:2px}
+        #result #rankForm{padding:2px 0;margin:2px 0}
+        #result #rankFromResult{margin-bottom:4px}
+        #result .beat-row>button{min-height:44px}
+        #result .beat-row{gap:6px}
+      }
+      @media (orientation:portrait) and (max-height:720px){
+        #result:not([hidden]){padding:8px 4vw}
+        #result .beat-modal{padding:12px 14px}
+        #result .eyebrow.beat-mascot-label{display:none}
+        #result #finish{display:none}
+        #result #summary{margin:.15em 0;font-size:14px}
+        #result #points{font-size:34px;margin:6px 0;padding:3px}
+        #result #grades{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:4px}
+        #result #grades div{grid-column:span 2;padding:.22em .1em;font-size:11px;line-height:1.15}
+        #result #grades div:nth-child(n+7){order:0;grid-column:span 2}
+        #result #grades div b{font-size:1.3em}
+        #result #holdBonus{font-size:11px}
+        #result #best{margin:.2em 0;font-size:13px}
+        #result #rankForm{margin:4px 0;padding:6px 0}
+        #rankForm>small{display:none}
+        #rankForm .beat-row{margin:2px 0}
+        #rankFromResult{margin-bottom:6px}
+      }
+      /* 플레이: 하이웨이 확보 — 세로 sky 15%, 짧은 가로 헤더 44/sky 14%/키 17vh */
+      @media (orientation:portrait){
+        #board{--sky:15%}
+      }
+      @media (orientation:landscape) and (max-height:550px){
+        #stage{grid-template-rows:44px minmax(0,1fr)}
+        #stage header{min-height:0;padding-bottom:2px}
+        #board{--sky:14%}
+        #stage{--control:clamp(58px,17vh,84px)}
+        #keys>div:not(#vinyl){margin-top:2px;margin-bottom:calc(var(--depth) + 4px)}
+        #keys>#pedalPad:not([hidden]){margin-block:0 calc(var(--depth) + 1px)}
+        #board #hint{font-size:11px;line-height:1.25}
+        #pause{min-height:44px;height:44px}
+        #paused button{min-height:40px}
+        #paused .beat-row button{min-height:44px}
+        #select header button.beat-back,#select #listen,#select #cal,#select .more button,#select details summary{min-height:40px}
+        #select .beat-adjust{grid-template-columns:40px minmax(0,1fr) 40px}
+        #select .beat-adjust button{min-height:40px;min-width:40px;font-size:16px}
+        #select .beat-row.beat-start-row{bottom:4px;padding:4px 6px}
+      }
+      /* 홈: 짧은 가로(667×375·844×390)에서도 START가 첫 화면에 */
+      @media (orientation:landscape) and (max-height:430px){
+        #home{padding:6px 4vw 8px;gap:6px;justify-content:flex-start;overflow-x:hidden}
+        #home header{min-height:40px;padding-bottom:4px}
+        #home .beat-arcade-link{min-height:40px}
+        #home .platter{position:absolute;right:4%;top:50%;width:min(30vw,54dvh);margin:0;transform:translateY(-50%) rotate(-12deg);flex:none}
+        #home .beat-hero{width:56%;padding:0;margin:0;text-align:left}
+        #home .beat-hero h1{font-size:min(9.6vh,7.4vw);margin:.12em 0}
+        #home .beat-g-edition{justify-content:flex-start}
+        #home .beat-hero p{margin:.35em 0;font-size:13px}
+        #home #choose{margin-top:.15em;font-size:1rem;min-height:46px;width:min(340px,100%)}
+        #home #choose span{font-size:1.35em}
+        #home .beat-hero .beat-row{margin-top:8px;width:min(340px,100%);gap:8px}
+        #home .beat-row button{min-height:44px;font-size:.82em;padding-inline:.5em}
+        #home footer{padding:.28em .6em;font-size:11px;gap:8px;flex-wrap:nowrap}
+        #home footer small{display:none}
+      }
+      @media (orientation:portrait) and (max-height:680px){
+        #home footer small{display:none}
+        #home .platter{width:min(58vw,27dvh)}
+        #home footer{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:2px 10px;font-size:11px;padding:.3em .6em}
+      }
+      @media (max-height:435px) and (orientation:landscape){
+        #home header{font-size:13px}
+      }
+    </style>
 </head>
   <body>
     <button id="direction" type="button" aria-label="화면 방향 전환" title="화면 방향 전환">↻</button>
@@ -39,7 +171,7 @@
     </dialog>
     <section id="home">
       <header>
-        <b><span class="beat-mark">12</span> 서광오락실</b>
+        <div class="beat-head-left"><a class="beat-arcade-link" href="../arcade/#ez2-seogwang-beat-g" id="homeArcadeLink">‹ 오락실</a><b><span class="beat-mark">12</span> 서광오락실</b></div>
         <button id="fullHome" type="button">전체화면</button><button id="tools" hidden disabled>곡 도구</button>
       </header>
       <div class="platter"><div class="disc" aria-hidden="true"><i></i></div><div class="arm" aria-hidden="true"></div><img class="beat-mascot beat-mascot-hero" src="campus.svg" alt="턴테이블을 연주하는 서광비트 DJ 캐릭터" width="600" height="540"></div>
@@ -93,7 +225,7 @@
     </section>
     <section id="select" hidden>
       <header>
-        <button class="beat-back">‹ 처음</button><b>곡 선택</b
+        <button class="beat-back">‹ 처음</button><a class="beat-arcade-link" href="../arcade/#ez2-seogwang-beat-g" id="selectArcadeLink">오락실</a><b>곡 선택</b
         ><small>ez2서광비트G에디션　/　12</small>
       </header>
       <div class="beat-picker">
@@ -120,7 +252,7 @@
           <div class="beat-row">
             <small id="record"></small><button id="listen" aria-pressed="false">▷ 미리듣기 켜기</button>
           </div>
-          <div class="beat-row">
+          <div class="beat-row beat-start-row">
             <button id="cal">박자 맞추기</button
             ><button id="start" class="beat-hot">연주 시작 ▶</button>
           </div>
@@ -317,7 +449,8 @@
         <button id="rankFromResult" hidden>이 곡 순위표</button>
         <div class="beat-row">
           <button class="beat-pick">다른 곡</button
-          ><button id="retry" class="beat-hot">다시 도전 ↻</button>
+          ><button id="retry" class="beat-hot">다시 도전 ↻</button
+          ><a class="beat-arcade-link beat-arcade-result" href="../arcade/#ez2-seogwang-beat-g" id="resultArcadeLink">오락실</a>
         </div>
       </div>
     </section>
@@ -448,14 +581,14 @@
     <script src="bass-pedal-modes.js?v=two-masters1"></script>
     <script src="scenery.js?v=g12-pedal1"></script>
     <script src="festival-show.js?v=pyro2"></script>
-    <script src="lighting.js?v=stable12"></script>
-    <script src="impact.js?v=3"></script>
+    <script src="lighting.js?v=perf1"></script>
+    <script src="impact.js?v=perf1"></script>
     <script src="extra-levels.js?v=measured2"></script>
     <script src="mobile-chart.js?v=way-onsets1"></script>
-    <script src="projection.js?v=tail-cap1"></script>
+    <script src="projection.js?v=perf1"></script>
     <script src="coverflow.js?v=duo1"></script>
     <script src="dj-audio.js?v=2"></script>
-    <script src="app.js?v=student-feedback1"></script>
+    <script src="app.js?v=perf1"></script>
     <script src="shared-rank.js?v=two-masters1"></script>
     <script src="rank-ui.js?v=total-score1"></script>
     <script src="studio.js"></script>
