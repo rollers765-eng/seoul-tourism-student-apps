@@ -432,6 +432,7 @@ body{min-height:100vh;background-repeat:no-repeat}
     <h2 id="seogwang-skyrun-title">서광 스카이런</h2>
     <p>경비행기를 직접 몰고 서울관광고 상공을 날아 보세요. 운동장과 후문 붉은 벽돌길 위의 링을 통과해 최고 기록에 도전!</p>
     <a class="primary str-release-play" href="../skyrun/">플레이하기</a>
+    <p class="sta-lobby-tip"><b id="skyrunLobbyBest">첫 도전을 기다려요</b> · 한 판 60초 · 링 13개 · 자유비행·AI 경주</p>
   </div>
 </article>
 <div class="section"><h2>11번 오락기</h2><span class="lcd">CARTRIDGE 11</span></div>
@@ -1517,6 +1518,31 @@ report();
   refresh();
   window.addEventListener('pageshow', refresh);
   window.addEventListener('storage', e => { if (e.key === KEY) refresh(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+})();
+</script>
+<script>
+;(() => {
+  'use strict';
+  const el = document.getElementById('skyrunLobbyBest');
+  if (!el) return;
+  const format = new Intl.NumberFormat('ko-KR');
+  const KEY3D = 'sts-best-3d-rings-v1';
+  const KEY2D = 'sts-best-v1';
+  function refresh(){
+    let best = 0;
+    try { const v = Number(localStorage.getItem(KEY3D)); if (Number.isSafeInteger(v) && v > 0) best = v; } catch {}
+    try {
+      const c = JSON.parse(localStorage.getItem(KEY2D) || 'null');
+      const v = Number(c && c.score);
+      if (Number.isSafeInteger(v) && v > best) best = v;
+    } catch {}
+    const text = best > 0 ? '내 최고 ' + format.format(best) + '점' : '첫 도전을 기다려요';
+    if (el.textContent !== text) el.textContent = text;
+  }
+  refresh();
+  window.addEventListener('pageshow', refresh);
+  window.addEventListener('storage', e => { if (e.key === KEY3D || e.key === KEY2D) refresh(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
 })();
 </script>
