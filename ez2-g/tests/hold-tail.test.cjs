@@ -11,6 +11,8 @@ const check=(Beat)=>{
   events.length=0;r=create();r.press(1,1);r.release(1,1.5);r.press(1,1.6);r.tick(2.1);
   if(events.length!==1||events[0][2]===true)throw Error("recovered hold must not get clean cue");
   events.length=0;r=create();r.press(1,1);r.release(1,1.92);
+  if(r.notes[0].state!=="held"||events.length)throw Error("accepted release must retain tail until chart end");
+  r.tick(2);r.tick(2.1);
   if(events.length!==1||events[0][2]===true)throw Error("early release within leniency is not a clean cue");
   events.length=0;r=create();r.press(1,1);r.release(1,1.3);r.tick(1.48);
   if(events.length!==1||events[0][0]!=="MISS"||events[0][2]===true)throw Error("miss must not get clean cue");
@@ -62,4 +64,24 @@ test("temporary audio fetch failure retries using a reload, not a missing-file w
  assert.deepEqual(calls,["default","reload"]);
  c.fetch=async()=>({ok:false,status:404});
  await assert.rejects(c.fetchTrackBytes("songs/test.mp3"),/파일 주소/);
+});
+test("rapid carousel changes never start a stale preview",async()=>{
+  const assert=require("node:assert/strict"), vm=require("node:vm");
+  const a=require("node:fs").readFileSync(require("node:path").join(__dirname,"../app.js"),"utf8");
+  const starts=[], timers=new Map(), requests=new Map();let next=0;
+  const song=id=>({id,seconds:110,lyrics:[{section:"Chorus",t:34}]});
+  const c={previewTimer:0,token:0,page:"select",previewEnabled:true,document:{hidden:false},current:song("a"),
+    ctx:{state:"running",currentTime:0},toggles:{music:true},
+    selected:()=>c.current,
+    buffer:s=>new Promise(resolve=>requests.set(s.id,resolve)),
+    setTimeout:fn=>{timers.set(++next,fn);return next;},clearTimeout:id=>timers.delete(id),
+    play:(buf,now,start,length)=>{c.source={};starts.push([buf.id,start,length]);}
+  };
+  vm.runInNewContext(a.slice(a.indexOf("function scheduleAlbumPreview"),a.indexOf('$("listen").onclick')),c);
+  c.scheduleAlbumPreview();const first=timers.get(next)();
+  c.current=song("b");c.scheduleAlbumPreview();c.current=song("c");c.scheduleAlbumPreview();
+  assert.equal(timers.size,1);const last=timers.get(next)();
+  requests.get("a")({id:"a",duration:110});await first;
+  requests.get("c")({id:"c",duration:110});await last;
+  assert.deepEqual(starts,[["c",32,60]]);
 });
