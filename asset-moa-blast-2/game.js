@@ -1115,12 +1115,17 @@
     // 줄 클리어 점수: 100 * 줄수² * 콤보배수 (보석을 캤다면 그 턴 점수를 배로)
     const comboMult = comboMultiplier(state.combo);
     const lineScore = 100 * totalLines * totalLines * comboMult * gemMultiplier;
+    // 표시 전용: 점수 팝업에 콤보·보석 배율을 함께 보여 준다(점수식 변경 없음).
+    const popupDetail = [
+      comboMult > 1 ? `콤보×${comboMult}` : '',
+      gemCount > 0 ? `💎 보석×${gemMultiplier}` : ''
+    ].filter(Boolean).join(' · ');
     if (gemCount > 0) {
-      addScore(lineScore, gemMultiplier, 'gem');
+      addScore(lineScore, gemMultiplier, 'gem', popupDetail);
       addScore(GEM_TURN_BONUS * gemCount, 1, 'gem-bonus');
       state.gemsClearedThisGame += gemCount;
     } else {
-      addScore(lineScore, comboMult, comboMult > 1 ? 'combo' : '');
+      addScore(lineScore, comboMult, comboMult > 1 ? 'combo' : '', popupDetail);
     }
     if (comboMilestone) {
       addScore(COMBO_MILESTONE_BONUS[comboMilestone], 1, 'combo-bonus');
@@ -1243,16 +1248,16 @@
     saveStore();
   }
 
-  function addScore(points, multiplier = 1, kind = '') {
+  function addScore(points, multiplier = 1, kind = '', detail = '') {
     state.score += points;
     if (state.score > state.bestScore) {
       state.bestScore = state.score;
     }
     updateScoreUI();
-    showScorePopup(points, multiplier, kind);
+    showScorePopup(points, multiplier, kind, detail);
   }
 
-  function showScorePopup(points, multiplier = 1, kind = '') {
+  function showScorePopup(points, multiplier = 1, kind = '', detail = '') {
     const numericPoints = Number(points) || 0;
     if (numericPoints <= 0 || !dom.bannerLayer) return;
     const now = Date.now();
@@ -1265,7 +1270,8 @@
     el.className = classes.join(' ');
     el.setAttribute('aria-hidden', 'true');
     let suffix = '';
-    if (kind === 'gem') suffix = `  💎 ${multiplier}배!`;
+    if (detail) suffix = `  ${detail}`;
+    else if (kind === 'gem') suffix = `  💎 ${multiplier}배!`;
     else if (kind === 'gem-bonus') suffix = '  💎 보석 보너스';
     else if (kind === 'combo-bonus') suffix = '  🔥 콤보 보너스';
     else if (multiplier > 1) suffix = `  ×${multiplier} 배수`;
