@@ -438,7 +438,7 @@ body{min-height:100vh;background-repeat:no-repeat}
 <div class="section"><h2>11번 오락기</h2><span class="lcd">CARTRIDGE 11</span></div>
 <article class="pop-card str-release-card arcade-upcoming-card" id="seogwang-beat" data-spotlight-poster="./art/beat-muse-portrait-v1.webp" aria-labelledby="seogwang-beat-title">
   <div class="pop-poster str-release-poster"><img src="./art/beat-muse-v1.webp" width="960" height="540" loading="lazy" decoding="async" alt="서광비트 Muse에디션 — 곤색 체육복 학생들이 노트 하이웨이를 두드리는 리듬게임"><span class="str-release-badge">RHYTHM / 11</span></div>
-  <div class="pop-card-copy"><span class="pop-label">5건반 · 턴테이블 리듬 게임</span><h2 id="seogwang-beat-title">서광비트 Muse에디션</h2><p>내 꿈은 내가 정해! 진로 응원부터 면접 응원, 진학·취업 위로와 학교폭력 예방까지, 서광 오리지널 5곡에 맞춰 흰·파 건반과 턴테이블을 두드리는 리듬게임. 쉬움·보통·어려움 3단계, 롱노트와 스핀 구간, 레이저 무대와 FEVER 모드, 명예의 전당까지!</p><a class="str-release-play arcade-key-start" href="../beat/">시작하기</a></div>
+  <div class="pop-card-copy"><span class="pop-label">5건반 · 턴테이블 리듬 게임</span><h2 id="seogwang-beat-title">서광비트 Muse에디션</h2><p>내 꿈은 내가 정해! 진로 응원부터 면접 응원, 진학·취업 위로와 학교폭력 예방까지, 서광 오리지널 5곡에 맞춰 흰·파 건반과 턴테이블을 두드리는 리듬게임. 쉬움·보통·어려움 3단계, 롱노트와 스핀 구간, 레이저 무대와 FEVER 모드, 명예의 전당까지!</p><a class="str-release-play arcade-key-start" href="../beat/">시작하기</a><p class="sta-lobby-tip"><b id="beatLobbyBest">첫 도전을 기다려요</b> · 한 판 1~2분 · 7곡 × 3난이도</p></div>
 </article>
 <div class="section"><h2>12번 오락기</h2><span class="lcd">CARTRIDGE 12</span></div>
 <article class="pop-card str-release-card" id="ez2-seogwang-beat-g" aria-labelledby="ez2-seogwang-beat-g-title">
@@ -1543,6 +1543,34 @@ report();
   refresh();
   window.addEventListener('pageshow', refresh);
   window.addEventListener('storage', e => { if (e.key === KEY3D || e.key === KEY2D) refresh(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+})();
+</script>
+<script>
+;(() => {
+  'use strict';
+  const el = document.getElementById('beatLobbyBest');
+  if (!el) return;
+  const format = new Intl.NumberFormat('ko-KR');
+  const KEY = 'beat-records-v1';
+  function refresh(){
+    let best = 0, grade = '';
+    try {
+      const store = JSON.parse(localStorage.getItem(KEY) || '{}');
+      for (const song of Object.values(store || {})) {
+        if (!song || typeof song !== 'object') continue;
+        for (const row of Object.values(song)) {
+          const v = Number(row && row.score);
+          if (Number.isFinite(v) && v > best) { best = v; grade = String(row.grade || ''); }
+        }
+      }
+    } catch {}
+    const text = best > 0 ? '내 최고 ' + format.format(Math.round(best)) + '점' + (grade ? ' (' + grade + ')' : '') : '첫 도전을 기다려요';
+    if (el.textContent !== text) el.textContent = text;
+  }
+  refresh();
+  window.addEventListener('pageshow', refresh);
+  window.addEventListener('storage', e => { if (e.key === KEY) refresh(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
 })();
 </script>
