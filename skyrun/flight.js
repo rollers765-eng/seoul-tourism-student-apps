@@ -10,7 +10,7 @@ const bestKey='sts-best-3d-rings-v1';
 const keyGroup={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Space:'boost',ShiftLeft:'boost',ShiftRight:'boost'};
 const held=k=>[...keys].some(c=>keyGroup[c]===k);
 const stick=$('stick'),zone=$('stick-zone'),knob=$('knob'),boostButton=$('boost-button');
-let stickID=null,boostID=null,sx=0,sy=0,flick=null,smoke=null,mode='loading',planeState=M.create(),toastUntil=0,trafficTime=0;
+let stickID=null,boostID=null,sx=0,sy=0,flick=null,smoke=null,mode='loading',planeState=M.create(),toastUntil=0,trafficTime=0,stuntCount=0,landCount=0;
 let world=null,track=null,plane=null,frameID=0,last=0,pixelRatio=1,lastW=0,lastH=0,slowFor=0,slowGates=0,hudAt=0;
 let viewpoint,viewTarget,wantCam,wantLook,cameraReady=false,landscape,marker,lastPhase='air',wide=false,shadow,avoid=false;
 const obstacles=new Map(),cell=18;
@@ -146,7 +146,7 @@ function considerStunt(dir,at=performance.now(),window){
  if(mode!=='play'||introRemaining>0||planeState.phase!=='air'||planeState.stunt)return;
  if(!stuntTaps.hit(dir,at,window))return;
  if(S.start(planeState,dir,reservedFloor,solidFloor)){
-  toast(dir==='up'?'위로 한 바퀴!':dir==='left'?'왼쪽 롤!':'오른쪽 롤!',900);
+  stuntCount++;toast((dir==='up'?'위로 한 바퀴!':dir==='left'?'왼쪽 롤!':'오른쪽 롤!')+(stuntCount>1?' 묘기 '+stuntCount+'회째예요':''),1100);
   Sound.tone(330,.24,{to:580,vol:.06});
  }else if(planeState.t>=(planeState.stuntReadyAt||0))toast('고도를 조금 더 확보한 뒤 시도하세요.',1350);
 }
@@ -173,7 +173,7 @@ function begin(which){
  $('intro').hidden=true;$('race-result').hidden=true;$('hud').hidden=false;$('touch').hidden=!useTouch;
  $('flight-tools').hidden=!!race;$('race-hud').hidden=!race;pauseButton.disabled=resetButton.disabled=false;document.activeElement?.blur();
  playEngine(true);if(!race)Sound.clip('start',.4);
- hudAt=0;updateHUD(performance.now());toast('빈 화면을 끌어 주위를 둘러보세요',1800);
+ hudAt=0;updateHUD(performance.now());toast(race?'금빛 링을 향해 날아가세요!':useTouch?'왼쪽 스틱으로 조종하고, 화면을 끌어 둘러보세요':'빈 화면을 끌어 주위를 둘러보세요',2000);
 }
 function launchResult(){
  setMode('result');clearInput();Sound.stopAll();$('touch').hidden=true;pauseButton.disabled=true;
@@ -182,7 +182,7 @@ function launchResult(){
  if(!race.rivals.length){try{record=Number(localStorage.getItem(bestKey))||0;if(race.score>record){record=race.score;newRecord=true;localStorage.setItem(bestKey,String(record));}}catch{}}
  const rows=R.ranking(race),place=rows.findIndex(q=>q.id===0)+1;
  $('race-title').textContent=race.rivals.length?place+'위 · 비행 경주 종료':race.done==='finish'?'비행 코스 완료!':'60초 비행 종료';
- $('race-summary').textContent=race.passed+' / 13개 · 정중앙 '+race.centers+'회 · 최고 콤보 ×'+race.best+' · '+race.score+'점'+(race.finish!==null?' · '+race.finish.toFixed(1)+'초':'')+(!race.rivals.length?' · 최고 '+record+'점':'');
+ $('race-summary').textContent='링 '+race.passed+'/13 · 정중앙 '+race.centers+'회 · 최고 콤보 ×'+race.best+' · '+race.score.toLocaleString()+'점'+(race.finish!==null?' · '+race.finish.toFixed(1)+'초':'')+(!race.rivals.length?(newRecord?' — 신기록이에요!':record>race.score?' — 최고까지 '+(record-race.score).toLocaleString()+'점!':' — 최고 기록과 같아요!'):'');
  const list=$('race-standings');list.replaceChildren();list.hidden=!race.rivals.length;
  if(race.rivals.length)rows.forEach((r,i)=>{const item=document.createElement('li');item.textContent=(i+1)+'위 '+(r.id?'AI '+names[r.id]:'나')+' · '+r.passed+'/13'+(r.finish!==null?' · '+r.finish.toFixed(1)+'초':'');if(!r.id)item.className='player';list.append(item);});
  Sound.clip(newRecord?'record':'end',.42);$('again').focus({preventScroll:true});
@@ -393,7 +393,7 @@ function updateHUD(now){
  const guided=s.phase==='approach'||s.phase==='final';
  const label=s.phase==='parked'?'이륙':s.phase==='takeoff'?'이륙 중':s.phase==='rollout'?'활주 중':guided?'착륙 취소':'착륙 요청';
  if(runwayBtn.textContent!==label)runwayBtn.textContent=label;runwayBtn.disabled=s.phase==='takeoff'||s.phase==='rollout';
- if(s.phase!==lastPhase){if(s.phase==='parked')toast('착륙 완료! 이륙 버튼으로 다시 뜰 수 있어요.');if(lastPhase==='takeoff'&&s.phase==='air')toast('이륙 완료. 자유비행으로 돌아갑니다.');lastPhase=s.phase;}
+ if(s.phase!==lastPhase){if(s.phase==='parked'){landCount++;toast('착륙 완료! '+(landCount>=5?'서광 착륙왕 등극!':landCount>=3?'연속 착륙 '+landCount+'회, 착륙왕에 가까워요!':landCount>1?'오늘 '+landCount+'번째 착륙이에요.':'이륙 버튼으로 다시 뜰 수 있어요.'))}if(lastPhase==='takeoff'&&s.phase==='air')toast('이륙 완료. 자유비행으로 돌아갑니다.');lastPhase=s.phase;}
 
  if(now>=toastUntil)$('toast').hidden=true;
 }
@@ -413,10 +413,10 @@ function frame(now){
     }else if(race){
      for(const e of R.tick(race,old,s,STEP,s.lifted)){
       if(e.type==='gate'){
-       const r=R.RINGS[e.index];toast(e.center?'정중앙!'+(e.combo>1?' 콤보 ×'+e.combo:''):'링 통과 · '+R.STAGES[r.stage],930);
+       const r=R.RINGS[e.index];toast(e.center?'정중앙! 멋져요'+(e.combo>1?' · 콤보 ×'+e.combo:''):'링 통과 · '+R.STAGES[r.stage],930);
        if(e.center){Sound.clip('perfect',.35)||Sound.tone(1046,.25,{vol:.1});}
        else {Sound.tone(784,.16,{vol:.09});Sound.tone(1175,.22,{vol:.07,at:.08});}
-      }else if(e.type==='miss'){toast(race.rivals.length||race.next===12?'링을 놓쳤어요. 방향을 돌려 다시 통과하세요.':'링을 놓쳤어요. 다음 링으로!',950);Sound.tone(330,.25,{type:'triangle',vol:.07,to:250});}
+      }else if(e.type==='miss'){toast(race.rivals.length||race.next===12?'아깝다! 방향을 돌려 다시 통과해 보세요.':'괜찮아요, 다음 링으로 가요!',1300);Sound.tone(330,.25,{type:'triangle',vol:.07,to:250});}
       else if(e.type==='end')launchResult();
      }
     }
