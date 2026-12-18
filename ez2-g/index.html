@@ -59,7 +59,7 @@
           >판은 탭·밀기　｜　건반은 톡　｜　긴 막대는 꾹</span
         >
         <small>개인 비영리 팬 프로젝트 · 음악: <a href="https://suno.com/">Suno</a> · DJ 음성: <a href="https://elevenlabs.io/">ElevenLabs</a></small>
-        <span class="beat-pc">SPACE　+　S D F J K　　　 ENTER 시작</span>
+        <span class="beat-pc"><span id="gameKeySummary">SPACE · S · D · F · J · K · 오른쪽 Shift</span>　ENTER 시작</span>
       </footer>
     </section>
     <section id="records" hidden>
@@ -118,12 +118,13 @@
             <button id="easy"></button><button id="normal"></button><button id="hard"></button><button id="expert"></button>
           </div>
           <div class="beat-row">
-            <small id="record"></small><button id="listen">▷ 미리 듣기</button>
+            <small id="record"></small><button id="listen">▷ 미리듣기 켜기</button>
           </div>
           <div class="beat-row">
             <button id="cal">박자 맞추기</button
             ><button id="start" class="beat-hot">연주 시작 ▶</button>
           </div>
+          <details class="beat-row"><summary>키보드 설정</summary><div id="keyFields" style="display:flex;flex-wrap:wrap;gap:.5em"></div><button type="button" id="keysReset">기본 키 복원</button><output id="keyStatus" aria-live="polite"></output></details>
           <div class="knobs">
             <div class="beat-adjust">
               <label for="speed">노트 속도</label>
@@ -239,7 +240,7 @@
         <small class="beat-touch"
           >턴테이블은 탭 또는 밀기<br />긴 노트는 끝까지 꾹</small
         ><small class="beat-pc"
-          >SPACE　+　S D F J K<br />↑ ↓ 속도　·　ESC 정지</small
+          ><span id="stageKeySummary">SPACE · S · D · F · J · K · 오른쪽 Shift</span><br />↑ ↓ 속도　·　ESC 정지</small
         >
       </aside>
       <div id="board" data-pedal="on" data-arcade-drag>
@@ -435,7 +436,7 @@
       src="./arcade/arcade-touch.js?v=1"
       data-strong="#board,#pad"
     ></script>
-    <script src="engine.js?v=live-hold3"></script>
+    <script src="engine.js?v=hold-end1"></script>
 
     <script src="song4.js?v=g12-phrase1"></script>
     <script src="growing-editions.js?v=2"></script>
@@ -451,10 +452,10 @@
     <script src="impact.js?v=3"></script>
     <script src="extra-levels.js?v=measured2"></script>
     <script src="mobile-chart.js?v=way-onsets1"></script>
-    <script src="projection.js?v=pyro2"></script>
+    <script src="projection.js?v=tail-cap1"></script>
     <script src="coverflow.js?v=duo1"></script>
     <script src="dj-audio.js?v=2"></script>
-    <script src="app.js?v=bt-preset1"></script>
+    <script src="app.js?v=student-feedback1"></script>
     <script src="shared-rank.js?v=two-masters1"></script>
     <script src="rank-ui.js?v=total-score1"></script>
     <script src="studio.js"></script>
