@@ -70,7 +70,7 @@ test("rapid carousel changes never start a stale preview",async()=>{
   const a=require("node:fs").readFileSync(require("node:path").join(__dirname,"../app.js"),"utf8");
   const starts=[], timers=new Map(), requests=new Map();let next=0;
   const song=id=>({id,seconds:110,lyrics:[{section:"Chorus",t:34}]});
-  const c={previewTimer:0,token:0,page:"select",previewEnabled:true,document:{hidden:false},current:song("a"),
+  const c={previewTimer:0,previewJob:null,token:0,page:"select",previewEnabled:true,document:{hidden:false},current:song("a"),
     ctx:{state:"running",currentTime:0},toggles:{music:true},
     selected:()=>c.current,
     buffer:s=>new Promise(resolve=>requests.set(s.id,resolve)),
@@ -81,7 +81,8 @@ test("rapid carousel changes never start a stale preview",async()=>{
   c.scheduleAlbumPreview();const first=timers.get(next)();
   c.current=song("b");c.scheduleAlbumPreview();c.current=song("c");c.scheduleAlbumPreview();
   assert.equal(timers.size,1);const last=timers.get(next)();
-  requests.get("a")({id:"a",duration:110});await first;
+  assert.equal(requests.size,1);
+  requests.get("a")({id:"a",duration:110});await first;await Promise.resolve();
   requests.get("c")({id:"c",duration:110});await last;
   assert.deepEqual(starts,[["c",32,60]]);
 });
