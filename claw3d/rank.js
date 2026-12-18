@@ -103,6 +103,8 @@
   let board = null;
   let boardNote = '';
   let busy = false;
+  let retryTimer = null;
+  const RATE_LIMIT_RETRY_MS = 12_500;
   let statusText = '';
 
   function savePlayer() {
@@ -162,8 +164,19 @@
     savePlayer();
   }
 
+  function retryAfterRateLimit() {
+    if (retryTimer !== null) return;
+    retryTimer = setTimeout(() => {
+      retryTimer = null;
+      flush().then((completed) => {
+        render();
+        if (completed) loadBoard();
+      });
+    }, RATE_LIMIT_RETRY_MS);
+  }
+
   async function flush() {
-    if (busy || !DATA.nickname || !remoteAllowed() || !queue.length) return false;
+    if (busy || retryTimer !== null || !DATA.nickname || !remoteAllowed() || !queue.length) return false;
     const token = deviceToken();
     if (!token) {
       statusText = '이 브라우저에서는 서버에 올릴 수 없어요. 기록은 이 기기에만 남길게요.';
@@ -186,6 +199,11 @@
         // 지우면 그 판의 누적이 영영 서버에 남지 않는다.
         if (!out || out.ok !== true) {
           const reason = out && out.reason;
+          if (reason === 'too_fast') {
+            statusText = '기록을 차례대로 올리고 있어요.';
+            retryAfterRateLimit();
+            return false;
+          }
           if (reason === 'nickname_in_use') {
             statusText = '다른 친구가 쓰는 별명이라 기록을 올리지 못했어요. 별명을 바꿔 주세요.';
             return false;
@@ -215,7 +233,7 @@
       return false;
     } finally {
       busy = false;
-      if (sent) statusText = '';
+      if (sent && !queue.length) statusText = '';
     }
   }
 
