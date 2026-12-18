@@ -1134,6 +1134,33 @@ function frame(stamp) {
   paint(t, run, song, w, h, g, pressed, +$("speed").value, hitFlashes, motionReduced.matches, Math.max(frozen,r), readMusicKick(), sustained, holdPulses, Math.min(1,wheelPulse));
   raf = requestAnimationFrame(frame);
 }
+const allowedCodes=["Space","ShiftLeft","ShiftRight",..."ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(k=>"Key"+k),..."0123456789".split("").map(k=>"Digit"+k),..."0123456789".split("").map(k=>"Numpad"+k), "Comma","Period","Slash","Semicolon","Quote","BracketLeft","BracketRight","Minus","Equal"];
+const keyName=code=>({Space:"SPACE",ShiftLeft:"왼쪽 Shift",ShiftRight:"오른쪽 Shift",Comma:",",Period:".",Slash:"/",Semicolon:";",Quote:"'",BracketLeft:"[",BracketRight:"]",Minus:"-",Equal:"="}[code]||code.replace(/^(Key|Digit)/,"").replace(/^Numpad/,"숫자패드 "));
+const keyRoles=["휠","건반 1","건반 2","건반 3","건반 4","건반 5","페달"];
+function validKeys(list){return Array.isArray(list)&&list.length===7&&new Set(list).size===7&&list.every(code=>allowedCodes.includes(code));}
+function paintKeys(){
+  $("gameKeySummary").textContent=keys.map(keyName).join(" · ");
+  $("stageKeySummary").textContent=keys.map(keyName).join(" · ");
+  pads.forEach((pad,i)=>{const badge=pad.querySelector(".beat-pc");if(badge)badge.textContent=(i===0?"↔ ":"")+keyName(keys[i]);});
+  $("keyFields").querySelectorAll("select").forEach((field,i)=>field.value=keys[i]);
+}
+function initKeySettings(){
+  try{const saved=JSON.parse(read("key-map-v1")||"null");if(validKeys(saved))keys.splice(0,7,...saved);}catch{}
+  $("keyFields").replaceChildren(...keyRoles.map((role,i)=>{
+    const label=document.createElement("label"),field=document.createElement("select");
+    label.append(role+" ",field);
+    field.replaceChildren(...allowedCodes.map(code=>new Option(keyName(code),code)));
+    field.onchange=()=>{
+      const proposed=keys.slice();proposed[i]=field.value;
+      if(!validKeys(proposed)){$("keyStatus").textContent="이미 사용 중인 키예요. 다른 키를 선택해 주세요.";paintKeys();return;}
+      keys.splice(0,7,...proposed);paintKeys();$("keyStatus").textContent=save("key-map-v1",JSON.stringify(keys))?"키 설정을 저장했어요.":"이번 접속에서만 적용됐어요.";
+    };
+    return label;
+  }));
+  $("keysReset").onclick=()=>{keys.splice(0,7,...defaultKeys);paintKeys();save("key-map-v1",JSON.stringify(keys));$("keyStatus").textContent="기본 키로 되돌렸어요.";};
+  paintKeys();
+}
+initKeySettings();
 function input(id,l,eventTs) {
   if(!active)return;
   const owners=pressed.get(l);
@@ -1186,33 +1213,6 @@ board.onpointermove=(e)=>{
 board.onpointerup=board.onpointercancel=board.onlostpointercapture=(e)=>{
   if(pointers.delete(e.pointerId))lift(e.pointerId,e.timeStamp);
 };
-const allowedCodes=["Space","ShiftLeft","ShiftRight",..."ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(k=>"Key"+k),..."0123456789".split("").map(k=>"Digit"+k),..."0123456789".split("").map(k=>"Numpad"+k), "Comma","Period","Slash","Semicolon","Quote","BracketLeft","BracketRight","Minus","Equal"];
-const keyName=code=>({Space:"SPACE",ShiftLeft:"왼쪽 Shift",ShiftRight:"오른쪽 Shift",Comma:",",Period:".",Slash:"/",Semicolon:";",Quote:"'",BracketLeft:"[",BracketRight:"]",Minus:"-",Equal:"="}[code]||code.replace(/^(Key|Digit)/,"").replace(/^Numpad/,"숫자패드 "));
-const keyRoles=["휠","건반 1","건반 2","건반 3","건반 4","건반 5","페달"];
-function validKeys(list){return Array.isArray(list)&&list.length===7&&new Set(list).size===7&&list.every(code=>allowedCodes.includes(code));}
-function paintKeys(){
-  $("gameKeySummary").textContent=keys.map(keyName).join(" · ");
-  $("stageKeySummary").textContent=keys.map(keyName).join(" · ");
-  pads.forEach((pad,i)=>{const badge=pad.querySelector(".beat-pc");if(badge)badge.textContent=(i===0?"↔ ":"")+keyName(keys[i]);});
-  $("keyFields").querySelectorAll("select").forEach((field,i)=>field.value=keys[i]);
-}
-function initKeySettings(){
-  try{const saved=JSON.parse(read("key-map-v1")||"null");if(validKeys(saved))keys.splice(0,7,...saved);}catch{}
-  $("keyFields").replaceChildren(...keyRoles.map((role,i)=>{
-    const label=document.createElement("label"),field=document.createElement("select");
-    label.append(role+" ",field);
-    field.replaceChildren(...allowedCodes.map(code=>new Option(keyName(code),code)));
-    field.onchange=()=>{
-      const proposed=keys.slice();proposed[i]=field.value;
-      if(!validKeys(proposed)){$("keyStatus").textContent="이미 사용 중인 키예요. 다른 키를 선택해 주세요.";paintKeys();return;}
-      keys.splice(0,7,...proposed);paintKeys();$("keyStatus").textContent=save("key-map-v1",JSON.stringify(keys))?"키 설정을 저장했어요.":"이번 접속에서만 적용됐어요.";
-    };
-    return label;
-  }));
-  $("keysReset").onclick=()=>{keys.splice(0,7,...defaultKeys);paintKeys();save("key-map-v1",JSON.stringify(keys));$("keyStatus").textContent="기본 키로 되돌렸어요.";};
-  paintKeys();
-}
-initKeySettings();
 addEventListener("keydown", (e) => {
   if(e.target instanceof Element && e.target.closest("input, select, textarea, [contenteditable=true]")) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
