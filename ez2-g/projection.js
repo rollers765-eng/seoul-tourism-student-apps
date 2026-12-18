@@ -359,7 +359,8 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
           ? "#c72867"
           : "#103ec6";
     if (n.duration) {
-      const tail = Math.min(1, Math.max(z, (n.time + n.duration - t) / travel));
+      const remaining=(n.time + n.duration - t) / travel;
+      const tail = Math.min(1, Math.max(z, remaining));
       strip(
         a + 3,
         b - 3,
@@ -374,12 +375,12 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
       );
       strip(a + 8, b - 8, z, tail, glowing ? "#ffffffe0" : "#fff6");
       strip(a + 10, b - 10, z, tail, glowing ? "#33dad466" : "#ffa43499");
-      g.fillStyle = "#fffad6";
-      g.fillRect(
+      g.fillStyle = glowing ? "#fff" : "#fffad6";
+      if(remaining<=1)g.fillRect(
         px(a, tail),
         row(tail),
         (b - a) * scale(tail),
-        4 * scale(tail),
+        Math.max(3,7 * scale(tail)),
       );
     }
     const rise = height * 0.31,

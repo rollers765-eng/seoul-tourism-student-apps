@@ -1,8 +1,9 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
-const keys = ["Space", "KeyS", "KeyD", "KeyF", "KeyJ", "KeyK", "ShiftRight"];
+const defaultKeys = ["Space", "KeyS", "KeyD", "KeyF", "KeyJ", "KeyK", "ShiftRight"];
 let usePedal = true;
-const labels = ["SPACE", "S", "D", "F", "J", "K"];
+const keys=defaultKeys.slice();
+let previewEnabled=false,previewTimer=0,previewJob=null;
 const sections = Array.from(document.querySelectorAll("section"));
 const pads = Array.from($("keys").children);
 const pointers = new Map(),
@@ -131,6 +132,7 @@ function speakCleanHold(){
   }catch{holdVoice=null;return false;}
 }
 function silence() {
+  clearTimeout(previewTimer);previewTimer=0;
   if(holdVoice){holdVoice=null;globalThis.speechSynthesis?.cancel();}
   active = false;
   cancelAnimationFrame(raf);
@@ -147,7 +149,8 @@ function silence() {
   speaking = null;
   lastScratch = wheelSparkAt = -Infinity;
   $("vinyl").style.removeProperty("--scratch-glow");
-  $("listen").textContent = "▷ 미리 듣기";
+  $("listen").setAttribute("aria-pressed",String(previewEnabled));
+  $("listen").textContent = previewEnabled ? "■ 미리듣기 끄기" : "▷ 미리듣기 켜기";
 }
 function show(id) {
   token++;
@@ -157,6 +160,7 @@ function show(id) {
   $("message").hidden = true;
 
   page = id;
+  if(id!=="select"){previewEnabled=false;$("listen").setAttribute("aria-pressed","false");$("listen").textContent="▷ 미리듣기 켜기";}
   for (const el of sections) el.hidden = el.id !== id;
   $(id).scrollTop = 0;
   if (id === "select") refresh();
@@ -554,6 +558,7 @@ $("tracks").onchange = () => {
   token++;
   silence();
   refresh();
+  if(page==="select"&&previewEnabled)scheduleAlbumPreview();
 };
 for (const d of Object.keys(levelNames))
   $(d).onclick = () => {
@@ -660,30 +665,40 @@ for (const el of document.querySelectorAll(".beat-pick"))
   el.onclick = () => show("select");
 for (const el of document.querySelectorAll(".beat-back"))
   el.onclick = () => show("home");
-$("listen").onclick = async () => {
-  if (!toggles.music || !$("musicLevel").valueAsNumber || !$("volume").valueAsNumber)
+function scheduleAlbumPreview(wait=220){
+  clearTimeout(previewTimer);
+  const mine=++token,s=selected();
+  if(s.pending)return;
+  previewTimer=setTimeout(async()=>{
+    try{
+      while(previewJob)await previewJob.catch(()=>{});
+      if(mine!==token||page!=="select"||!previewEnabled||document.hidden||!toggles.music)return;
+      const job=previewJob=buffer(s);
+      let buf;
+      try{buf=await job;}finally{if(previewJob===job)previewJob=null;}
+      if(mine!==token||page!=="select"||!previewEnabled||document.hidden||ctx.state!=="running"||!toggles.music)return;
+      const length=Math.min(60,buf.duration);
+      const chorus=s.lyrics?.find(line=>/후렴|chorus/i.test(line.section||""))?.t ?? s.seconds*.25;
+      const start=Math.max(0,Math.min(chorus-2,buf.duration-length));
+      play(buf,ctx.currentTime,start,length);
+      const node=source;
+      node.onended=()=>{if(node===source)source=null;};
+    }catch{if(mine===token)warn("미리듣기를 불러오지 못했어요. 다시 시도해 주세요.");}
+  },wait);
+}
+$("listen").onclick=async()=>{
+  if(previewEnabled){previewEnabled=false;token++;silence();return;}
+  if(!toggles.music||!$("musicLevel").valueAsNumber||!$("volume").valueAsNumber)
     return warn("음악을 켜고 음량을 확인하세요.");
-  const mine = ++token;
-  if (source) {
-    silence();
-    return;
-  }
-  try {
+  try{
+    const mine=++token;
     await unlock();
-    const buf = await buffer(selected());
-    if (mine !== token) return;
-    play(buf, ctx.currentTime, 0, Math.min(12, buf.duration));
-    $("listen").textContent = "■ 정지";
-    source.onended = () => {
-      source = null;
-      $("listen").textContent = "▷ 미리 듣기";
-    };
-  } catch {
-    if (mine === token) {
-      silence();
-      warn("음원과 소리 설정을 확인하고 다시 눌러 주세요.");
-    }
-  }
+    if(mine!==token||page!=="select")return;
+    previewEnabled=true;
+    $("listen").setAttribute("aria-pressed","true");
+    $("listen").textContent="■ 미리듣기 끄기";
+    scheduleAlbumPreview(0);
+  }catch{warn("음원과 소리 설정을 확인하고 다시 눌러 주세요.");}
 };
 $("cal").onclick = async () => {
   if (!$("volume").valueAsNumber)
@@ -830,7 +845,7 @@ async function start(s, resuming = false) {
   $("verse").textContent = "";
   $("paused").hidden = true;
   $("now").textContent = s.title;
-  $("pedalPad").title = s.pedal ? "페달 노트 · 오른쪽 Shift" : "이 채보에는 페달 노트가 없어요";
+  $("pedalPad").title = s.pedal ? "페달 노트 · "+keyName(keys[6]) : "이 채보에는 페달 노트가 없어요";
   $("run-meta").textContent = [s.pedal ? "페달" : "", levelNames[difficulty()], "BPM " + s.bpm, s.genre].filter(Boolean).join(" · ");
   $("lyric").textContent = $("coming").textContent = "";
   $("count").textContent = "♪";
@@ -852,6 +867,7 @@ async function start(s, resuming = false) {
     frozen = 0;
     lastGrade = -5;
     $("score").textContent = "0000000";
+    renderedScore=-1;
     $("combo").textContent = "0 COMBO";
     $("elapsed").value = 0;
     $("lane").width = 1;
@@ -921,7 +937,7 @@ addEventListener("blur", () => {
 });
 addEventListener("pagehide", interrupt);
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) interrupt();
+  if (document.hidden){if(page==="select"){previewEnabled=false;token++;silence();}interrupt();}
 });
 addEventListener("orientationchange", interrupt);
 let sizeFrame=0;
@@ -1029,6 +1045,7 @@ function writeHud(id, value) {
   const el = $(id), text = String(value);
   if (el.textContent !== text) el.textContent = text;
 }
+let renderedScore=-1;
 function frame(stamp) {
   if (!active) return;
   lighting.observeFrame(stamp);
@@ -1084,7 +1101,7 @@ function frame(stamp) {
   writeHud("coming", next ? "다음  ·  " + next.text : "");
   const progress=$("elapsed"), nextProgress=Math.max(0,Math.min(1,r/lengthSec()));
   if(Math.abs(progress.value-nextProgress)>=.003)progress.value=nextProgress;
-  writeHud("score", score.toLocaleString("ko-KR"));
+  if(score!==renderedScore){renderedScore=score;writeHud("score", score.toLocaleString("ko-KR"));}
   writeHud("combo", combo + " COMBO");
   if (t >= milestoneUntil && !$("cheer").hidden) $("cheer").hidden = true;
   writeHud("count", wait > 0
@@ -1093,16 +1110,16 @@ function frame(stamp) {
   let hint =
     song === lesson
       ? t < 2.6
-        ? "선에 닿을 때 S → F 톡!"
+        ? "선에 닿을 때 "+keyName(keys[1])+" → "+keyName(keys[3])+" 톡!"
         : t < 4.85
-          ? "J를 끝까지 꾹"
+          ? keyName(keys[4])+" 키를 끝까지 꾹"
           : t < 6
-            ? "왼쪽 판을 밀어요 · SPACE"
+            ? "왼쪽 판을 밀어요 · "+keyName(keys[0])
             : t < 7
               ? "D와 K를 동시에"
               : "F를 누르며 판을 밀어요"
       : wait > 0
-        ? (song.pedal ? "맨 오른쪽은 페달 · 키보드는 오른쪽 Shift" : "왼쪽 판은 탭·밀기 · 긴 막대는 꾹")
+        ? (song.pedal ? "맨 오른쪽 페달 · 키보드 "+keyName(keys[6]) : "왼쪽 판은 탭·밀기 · 긴 막대는 꾹")
         : "";
   if (sustained)
     hint = "꾹!　끝까지 누르세요";
@@ -1123,6 +1140,34 @@ function frame(stamp) {
   paint(t, run, song, w, h, g, pressed, +$("speed").value, hitFlashes, motionReduced.matches, Math.max(frozen,r), readMusicKick(), sustained, holdPulses, Math.min(1,wheelPulse));
   raf = requestAnimationFrame(frame);
 }
+const allowedCodes=["Space","ShiftLeft","ShiftRight",..."ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(k=>"Key"+k),..."0123456789".split("").map(k=>"Digit"+k),..."0123456789".split("").map(k=>"Numpad"+k), "Comma","Period","Slash","Semicolon","Quote","BracketLeft","BracketRight","Minus","Equal"];
+const keyName=code=>({Space:"SPACE",ShiftLeft:"왼쪽 Shift",ShiftRight:"오른쪽 Shift",Comma:",",Period:".",Slash:"/",Semicolon:";",Quote:"'",BracketLeft:"[",BracketRight:"]",Minus:"-",Equal:"="}[code]||code.replace(/^(Key|Digit)/,"").replace(/^Numpad/,"숫자패드 "));
+const keyRoles=["휠","건반 1","건반 2","건반 3","건반 4","건반 5","페달"];
+function validKeys(list){return Array.isArray(list)&&list.length===7&&new Set(list).size===7&&list.every(code=>allowedCodes.includes(code));}
+function paintKeys(){
+  $("gameKeySummary").textContent=keys.map(keyName).join(" · ");
+  $("stageKeySummary").textContent=keys.map(keyName).join(" · ");
+  pads.forEach((pad,i)=>{const badge=pad.querySelector(".beat-pc, .cap");if(badge)badge.textContent=(i===0?"↔ ":"")+keyName(keys[i]);});
+  $("pedalPad").setAttribute("aria-label","페달 · "+keyName(keys[6]));
+  $("keyFields").querySelectorAll("select").forEach((field,i)=>field.value=keys[i]);
+}
+function initKeySettings(){
+  try{const saved=JSON.parse(read("key-map-v1")||"null");if(validKeys(saved))keys.splice(0,7,...saved);}catch{}
+  $("keyFields").replaceChildren(...keyRoles.map((role,i)=>{
+    const label=document.createElement("label"),field=document.createElement("select");
+    label.append(role+" ",field);
+    field.replaceChildren(...allowedCodes.map(code=>new Option(keyName(code),code)));
+    field.onchange=()=>{
+      const proposed=keys.slice();proposed[i]=field.value;
+      if(!validKeys(proposed)){$("keyStatus").textContent="이미 사용 중인 키예요. 다른 키를 선택해 주세요.";paintKeys();return;}
+      keys.splice(0,7,...proposed);paintKeys();$("keyStatus").textContent=save("key-map-v1",JSON.stringify(keys))?"키 설정을 저장했어요.":"이번 접속에서만 적용됐어요.";
+    };
+    return label;
+  }));
+  $("keysReset").onclick=()=>{keys.splice(0,7,...defaultKeys);paintKeys();save("key-map-v1",JSON.stringify(keys));$("keyStatus").textContent="기본 키로 되돌렸어요.";};
+  paintKeys();
+}
+initKeySettings();
 function input(id,l,eventTs) {
   if(!active)return;
   const owners=pressed.get(l);
@@ -1176,6 +1221,7 @@ board.onpointerup=board.onpointercancel=board.onlostpointercapture=(e)=>{
   if(pointers.delete(e.pointerId))lift(e.pointerId,e.timeStamp);
 };
 addEventListener("keydown", (e) => {
+  if(e.target instanceof Element && e.target.closest("input, select, textarea, [contenteditable=true]")) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const l = keys.indexOf(e.code);
   const direction = { ArrowUp: 1, ArrowDown: -1 }[e.code];
