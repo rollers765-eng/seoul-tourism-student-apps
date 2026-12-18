@@ -389,6 +389,8 @@
     muted = musicMuted && sfxMuted;
     saveMuteState(muted);
     saveStoredFlag(MUSIC_MUTE_STORAGE_KEY, musicMuted);
+    // Preserve the other channel when migrating from the legacy single flag.
+    saveStoredFlag(SFX_MUTE_STORAGE_KEY, sfxMuted);
     syncMasterGain();
     if (musicMuted) stopBgm();
     else { unlock(); startBgm(); }
@@ -400,6 +402,7 @@
     sfxMuted = Boolean(value);
     muted = musicMuted && sfxMuted;
     saveMuteState(muted);
+    saveStoredFlag(MUSIC_MUTE_STORAGE_KEY, musicMuted);
     saveStoredFlag(SFX_MUTE_STORAGE_KEY, sfxMuted);
     syncMasterGain();
     if (sfxMuted) {
