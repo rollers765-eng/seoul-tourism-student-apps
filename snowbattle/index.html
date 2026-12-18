@@ -541,10 +541,11 @@
     #snow-practice[hidden],#snow-help-open[hidden],#ally-picker[hidden] {display:none}
     #snow-help {z-index:26}
     #ally-picker {display:flex;justify-content:flex-end;gap:4px;margin-top:4px;pointer-events:auto}
-    #ally-picker button {padding:3px 7px;min-height:28px}
+    #ally-picker button {padding:3px 7px;min-height:44px;min-width:40px;display:inline-flex;align-items:center;justify-content:center}
     #ally-picker button[aria-pressed="true"] {color:#231a03;background:#ffe066;border-color:#262d40}
     #ally-picker button:disabled {opacity:.45}
     @media (max-height:480px) {
+      #ally-picker button {min-height:40px;padding:3px 9px}
       #start-overlay .modal {padding:8px 10px;max-width:460px}
       #start-form .dept-grid {margin-bottom:6px}
       #start-form .dept-btn {padding:4px 8px}
@@ -764,7 +765,7 @@
       <div class="entry-actions">
         <button class="btn-primary" id="btn-start" type="button">1단계 눈싸움 시작</button>
         <button class="secondary-link" id="btn-practice" type="button">조작 연습</button>
-        <a class="secondary-link" href="../arcade/">← 서광 오락실</a>
+        <a class="secondary-link" href="../arcade/#snowbattle-seogwang">← 서광 오락실</a>
       </div>
     </div>
   </div>
@@ -826,7 +827,7 @@
       <p class="subtitle">이 기기에서 3D 화면을 열지 못했어요.</p>
       <div class="error-detail" id="error-detail">다시 시도해도 안 되면 Safari나 Chrome에서 열어 보세요.</div>
       <button class="btn-primary" id="btn-reload" type="button" onclick="location.reload()">다시 시도</button>
-      <a class="secondary-link" href="../arcade/">← 서광 오락실로 돌아가기</a>
+      <a class="secondary-link" href="../arcade/#snowbattle-seogwang">← 서광 오락실로 돌아가기</a>
     </div>
   </div>
 

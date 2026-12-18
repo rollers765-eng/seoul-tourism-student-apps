@@ -3602,10 +3602,10 @@ function timingCue(sim,p){
  return null;
 }
 let comboCount=0,comboSeen={arrivals:0,departures:0,go:0};
-function showToast(text){
+function showToast(text,ms=1700){
  const el=$('staToast');if(!el)return;
  el.textContent=text;el.dataset.show='1';
- clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>{el.dataset.show='0';},1700);
+ clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>{el.dataset.show='0';},ms);
 }
 // 연속 5대·10대 무사고 처리마다 짧게 알려 주고, 지원 기기에서는 가볍게 울린다.
 function comboStep(){
@@ -3747,24 +3747,28 @@ async function start(){
  terrain=entry.img;stopTransition();
  if(!practice&&STAGE<5)cacheMap(STAGE+1);
  try{if(!actx){const Audio=window.AudioContext||window.webkitAudioContext;if(Audio)actx=new Audio();}actx?.resume().catch(()=>{});initVoice();}catch{}
- soloTicket=null;
- if(publicRelease&&practice&&device){
-  starting=true;$('start').disabled=true;$('retry').disabled=true;
-  try{const ticket=await rankRequest('start',{device},6800,8,STAGE);if(/^\d{4}-W\d{2}$/.test(ticket.week)&&typeof ticket.token==='string')soloTicket={week:ticket.week,token:ticket.token};}catch{}
-  finally{starting=false;$('start').disabled=false;$('retry').disabled=false;if(terrain!==entry.img)return;}
+ soloTicket=null;let startNotice='';
+ if(publicRelease&&practice){
+  if(device){
+   starting=true;$('start').disabled=true;$('retry').disabled=true;
+   try{const ticket=await rankRequest('start',{device},6800,8,STAGE);if(/^\d{4}-W\d{2}$/.test(ticket.week)&&typeof ticket.token==='string')soloTicket={week:ticket.week,token:ticket.token};else startNotice='단판 순위 등록 준비에 실패했어요 · 이번 판은 기기에만 저장돼요';}
+   catch(error){startNotice=(error?.status===429?'단판 순위 요청이 잠시 몰렸어요':'단판 순위 서버에 연결하지 못했어요')+' · 이번 판은 기기에만 저장돼요';}
+   finally{starting=false;$('start').disabled=false;$('retry').disabled=false;if(terrain!==entry.img)return;}
+  }else startNotice='단판 순위 등록 준비에 실패했어요 · 이번 판은 기기에만 저장돼요';
  }
  if(!practice&&!campaign.week){
   campaign.week=weekKey();
   if(publicRelease&&device&&STAGE===1){
    starting=true;$('start').disabled=true;$('start').textContent='관제 준비 중 ···';
-   try{const result=await rankRequest('start',{device},6800);if(/^\d{4}-W\d{2}$/.test(result.week)&&typeof result.token==='string'){campaign.week=result.week;campaign.token=result.token;}}catch{}
+   try{const result=await rankRequest('start',{device},6800);if(/^\d{4}-W\d{2}$/.test(result.week)&&typeof result.token==='string'){campaign.week=result.week;campaign.token=result.token;}else startNotice='누적 순위 등록 준비에 실패했어요 · 이번 주 기록은 기기에만 저장돼요';}
+   catch(error){startNotice=(error?.status===429?'누적 순위 요청이 잠시 몰렸어요':'누적 순위 서버에 연결하지 못했어요')+' · 이번 주 기록은 기기에만 저장돼요';}
    finally{starting=false;$('start').disabled=false;}
   }
   saveCampaign();
  }
  pendingShare=null;
  cancelAnimationFrame(raf);lastSatis=null;satisUntil=0;satisPraiseUntil=0;$('satisNote').hidden=true;comboCount=0;comboSeen={arrivals:0,departures:0,go:0};$('staToast').dataset.show='0';sim=new Sim(practice?soloTicket?.week??weekKey():campaign.week||weekKey());selected=0;paused=false;radio.clear();before.clear();lag=0;last=performance.now();
- $('pause').textContent='Ⅱ';$('pause').setAttribute('aria-label','일시정지');view('play');resize();hud();actions();fitAirport();radioSpeech('start');raf=requestAnimationFrame(frame);
+ $('pause').textContent='Ⅱ';$('pause').setAttribute('aria-label','일시정지');view('play');resize();hud();actions();fitAirport();radioSpeech('start');raf=requestAnimationFrame(frame);if(startNotice)showToast(startNotice,5200);
 }
 function action(act){if(paused||which!=='play')return false;if(approvalRules&&act==='wait')act='cancelTake';if(act==='wait'){const p=sim.air.find(x=>x.id===selected);if(p){radio.set(p.id,{text:'대기 유지합니다.',until:sim.tick+58});radioSpeech('wait');}return false;}
  if(sim.command(selected,act)){events();actions();return true;}else if(sim.wind==='pending')setText($('hint'),'풍향 전환 중입니다. 활주로가 비면 다시 지시하세요.');return false;}
@@ -3783,8 +3787,14 @@ function tapRunway(x,y){
  }
  return pick&&pick.dist<=pick.r.width/2+tol?pick.r:null;
 }
+let tapStart=null;
+cv.addEventListener('pointerdown',e=>{tapStart={id:e.pointerId,x:e.clientX,y:e.clientY};});
+cv.addEventListener('pointercancel',()=>{tapStart=null;});
 cv.addEventListener('pointerup',e=>{
  if(which!=='play'||paused)return;
+ const down=tapStart;tapStart=null;
+ // 10px 이상 움직였으면 드래그로 보고 탭(착륙 허가)으로 처리하지 않는다.
+ if(!down||down.id!==e.pointerId||Math.hypot(e.clientX-down.x,e.clientY-down.y)>=10)return;
  const r=cv.getBoundingClientRect();if(!r.width||!r.height)return;
  const scale=WIDTH/r.width,x=(e.clientX-r.left)*scale,y=(e.clientY-r.top)*HEIGHT/r.height;
  const radius=Math.max(32,26*scale);
@@ -3826,7 +3836,7 @@ function pauseCountdown(){
 document.addEventListener('pointerdown',()=>{if(which==='results')pauseCountdown();},{passive:true});
 document.addEventListener('keydown',()=>{if(which==='results')pauseCountdown();});
 const AIRPORT_BEST_KEY='sta-airport-best-v1';
-let replayOnly=false,lastStepSuccess=false;
+let campaignComplete=false;
 // 공항별 단판 등급: 처리 대수·만족도·복행 여부를 함께 본다.
 function gradeOf(state,success){
  const sat=Math.round(state.satisfaction??75),go=state.goArounds??0,left=state.unfinished().length,processed=(state.departures??0)+(state.arrivals??0);
@@ -3851,8 +3861,11 @@ function finish(){
  stopVoice();
  const r=records();r[sim.week]=Math.max(r[sim.week]||0,sim.score);let saved=true;
  try{localStorage.setItem(recordKey(),JSON.stringify(r));}catch{saved=false;}
- const success=sim.done==='success',step=success&&!practice&&STAGE<5&&!replayOnly,finale=success&&!practice&&STAGE===5&&!replayOnly;
- if(step||finale){campaign.stageModes.push(campaign.taxiRevision);if(publicRelease&&campaign.token)campaign.logs.push(sim.log.map(row=>row.slice()));campaign.stage=finale?1:STAGE+1;campaign.score+=sim.score;campaign.clear+=sim.clear;if(finale){try{localStorage.removeItem(campaignKey());}catch{}}else saveCampaign();}
+ const success=sim.done==='success';
+ // 이미 캠페인에 기록된 공항의 다시하기(또는 5공항 완주 뒤 재도전)인지는 저장된 진행 상태로 판단한다.
+ const counted=!practice&&(STAGE<campaign.stage||(STAGE===5&&campaignComplete));
+ const step=success&&!practice&&STAGE<5&&!counted,finale=success&&!practice&&STAGE===5&&!counted;
+ if(step||finale){campaign.stageModes.push(campaign.taxiRevision);if(publicRelease&&campaign.token)campaign.logs.push(sim.log.map(row=>row.slice()));campaign.stage=finale?1:STAGE+1;campaign.score+=sim.score;campaign.clear+=sim.clear;if(finale){campaignComplete=true;try{localStorage.removeItem(campaignKey());}catch{}}else saveCampaign();}
  if(finale&&publicRelease&&campaign.token&&campaign.logs.length===5)pendingShare={boardVersion:campaignVersion,device,token:campaign.token,taxiRevision:campaign.taxiRevision,stageModes:campaign.stageModes.slice(),logs:campaign.logs.map(stage=>stage.slice())};
  if(publicRelease&&practice&&success&&soloTicket)pendingShare={airport:STAGE,device,token:soloTicket.token,log:sim.log.map(row=>row.slice())};
  $('publishScore').hidden=!pendingShare;$('nickname').value='';$('nickname').disabled=false;$('publishScore').querySelector?.('button')?.removeAttribute?.('disabled');$('publishStatus').textContent='';
@@ -3870,12 +3883,13 @@ function finish(){
  $('summary').dataset.review='26';
  $('summary').textContent='이륙 완료 '+sim.departures+'대 · 착륙 및 입고 '+sim.arrivals+'대 · 미처리 '+sim.unfinished().length+'대 · 복행 '+sim.goArounds+'회. 처리 '+sim.points+'점 · 지연 −'+sim.penalty+'점'+(success?' · 무사고 +500점':'')+' · 승객 불만 '+sim.complaints+'건';
  $('roundRule').textContent='완료 조건: 무충돌·미처리 0대·활주로 비움. 제한 시간 이후 새 기체는 추가되지 않으며 최대 100초간 마무리할 수 있습니다. 막판 입고편의 후속 출발은 선택입니다.';
- $('status').textContent=publicRelease?(finale?(pendingShare?'원하면 별명으로 이번 주 누적 순위에 등록할 수 있어요.':'이번 누적 점수는 이 기기에만 저장됩니다.'):'모든 공항을 완료하면 누적 점수를 순위에 올릴 수 있어요.'):(saved?'검수판 기록은 이 기기에만 저장됩니다.':'이 브라우저에는 기록을 저장하지 못했어요.');
+ $('status').textContent=publicRelease?(finale?(pendingShare?'원하면 별명으로 이번 주 누적 순위에 등록할 수 있어요.':'이번 누적 점수는 이 기기에만 저장됩니다.'):campaignComplete&&STAGE===5?'5개 공항 누적 기록은 그대로예요. 이번 다시하기 판은 기기에만 저장됩니다.':'모든 공항을 완료하면 누적 점수를 순위에 올릴 수 있어요.'):(saved?'검수판 기록은 이 기기에만 저장됩니다.':'이 브라우저에는 기록을 저장하지 못했어요.');
  if(publicRelease&&practice)$('status').textContent=pendingShare?'별명으로 이 공항의 이번 주 단판 순위에 등록할 수 있어요.':success?'이번 판은 기기에만 저장됐어요. 공유 순위에 도전하려면 새 판을 시작해 주세요.':'무사고 관제를 마치면 이 공항의 단판 순위에 등록할 수 있어요.';
- $('nextStage').hidden=!step;$('nextHint').hidden=!step;
- $('retry').hidden=false;$('retry').textContent=step||finale?'이번 공항 다시하기':'다시 도전';
- lastStepSuccess=step;replayOnly=false;
- if(step)queueNext();
+ // 다시하기로 성공해도(이미 기록된 공항) [다음 공항 바로가기]는 사라지지 않는다.
+ const nextReady=step||(success&&!practice&&STAGE<5);
+ $('nextStage').hidden=!nextReady;$('nextHint').hidden=!nextReady;
+ $('retry').hidden=false;$('retry').textContent=success&&!practice?'이번 공항 다시하기':'다시 도전';
+ if(nextReady)queueNext();
 }
 $('publishScore').onsubmit=async e=>{
  e.preventDefault();const nick=nickname($('nickname').value),status=$('publishStatus');
@@ -3927,11 +3941,11 @@ async function soloBoard(airport=STAGE){
 }
 function backToTitle(restart=false){
  stopTransition();stopVoice();sim=null;terrain=null;selected=0;radio.clear();before.clear();
- if(restart&&!practice){try{localStorage.removeItem(campaignKey());}catch{}campaignVersion=latestCampaignVersion;configureRules(26);Object.assign(campaign,{stage:1,score:0,clear:0,week:null,token:null,logs:[],stageModes:[],thresholdRules:true,taxiRevision:26,legacyStages:0,previousRevision:undefined});saveCampaign();}
+ if(restart&&!practice){campaignComplete=false;try{localStorage.removeItem(campaignKey());}catch{}campaignVersion=latestCampaignVersion;configureRules(26);Object.assign(campaign,{stage:1,score:0,clear:0,week:null,token:null,logs:[],stageModes:[],thresholdRules:true,taxiRevision:26,legacyStages:0,previousRevision:undefined});saveCampaign();}
  if(!practice)configureStage(campaign.stage);
  describeStage();view('title');resize();
 }
-$('start').onclick=start;$('retry').onclick=()=>{replayOnly=lastStepSuccess;start();};$('home').onclick=()=>backToTitle(campaign.stage===1&&STAGE===5);$('newCampaign').onclick=()=>backToTitle(true);
+$('start').onclick=start;$('retry').onclick=start;$('home').onclick=()=>backToTitle(campaign.stage===1&&STAGE===5);$('newCampaign').onclick=()=>backToTitle(true);
 $('nextStage').onclick=advanceStage;$('resultBoard').onclick=()=>publicRelease&&practice?soloBoard():board();$('openBoard').onclick=()=>publicRelease&&practice?soloBoard():board();
 $('coverSolo').hidden=!publicRelease;$('openSolo').hidden=!publicRelease;$('openSolo').onclick=()=>soloBoard();
 $('backCampaignBoard').onclick=()=>board();
