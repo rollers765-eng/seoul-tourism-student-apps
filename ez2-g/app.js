@@ -1147,7 +1147,8 @@ function validKeys(list){return Array.isArray(list)&&list.length===7&&new Set(li
 function paintKeys(){
   $("gameKeySummary").textContent=keys.map(keyName).join(" · ");
   $("stageKeySummary").textContent=keys.map(keyName).join(" · ");
-  pads.forEach((pad,i)=>{const badge=pad.querySelector(".beat-pc");if(badge)badge.textContent=(i===0?"↔ ":"")+keyName(keys[i]);});
+  pads.forEach((pad,i)=>{const badge=pad.querySelector(".beat-pc, .cap");if(badge)badge.textContent=(i===0?"↔ ":"")+keyName(keys[i]);});
+  $("pedalPad").setAttribute("aria-label","페달 · "+keyName(keys[6]));
   $("keyFields").querySelectorAll("select").forEach((field,i)=>field.value=keys[i]);
 }
 function initKeySettings(){
