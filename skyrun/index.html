@@ -25,10 +25,10 @@
 <p>학교 너머 낮은 지붕과 초원, 산책하는 사람과 양 떼가 있는 하늘마을을 날아보세요. 다운힐 착륙장에서 내렸다가 다시 뜰 수 있어요.</p>
 <div class="controls"><span class="desktop">WASD · 방향키로 조종 <b>Space·Shift</b>로 부스트 · E 착륙/이륙</span><span class="mobile">왼쪽 스틱으로 조종 · 오른쪽 버튼으로 부스트 · 착륙 요청은 화면 버튼 · E 착륙/이륙</span></div>
 <div class="start-grid">
-<button id="solo" class="primary" disabled><span>싱글 링 도전</span><small>60초 · 13링 · 추천</small></button>
-<button id="start" disabled><span>자유비행</span><small>끝없음 · 착륙장</small></button>
-<button id="duel" disabled><span>AI 1대1 경주</span><small>60초 · 추격전</small></button>
-<button id="squad" disabled><span>AI 1대5 경주</span><small>60초 · 6인 경주</small></button>
+<button id="solo" class="primary" disabled><span>싱글 링 도전</span><small>60초 · 링 13개</small></button>
+<button id="start" disabled><span>자유비행</span><small>자유롭게 · 착륙</small></button>
+<button id="duel" disabled><span>AI 1대1 경주</span><small>60초 · 1대1</small></button>
+<button id="squad" disabled><span>AI 1대5 경주</span><small>60초 · 1대5</small></button>
 </div>
 <p class="note">링 코스: 60초 · 13개 · 정중앙 연속 통과 콤보. 경주 상대는 AI예요.</p>
 <div class="intro-links"><a href="../arcade/#seogwang-skyrun">‹ 오락실</a><a href="classic.html">가벼운 클래식 2D</a></div>
@@ -42,5 +42,5 @@
 <script>
 (()=>{const el=document.getElementById('introBest');if(!el)return;const fmt=new Intl.NumberFormat('ko-KR'),KEY='sts-best-3d-rings-v1';function refresh(){let v=0;try{v=Number(localStorage.getItem(KEY))||0;}catch{}if(!Number.isFinite(v)||v<0)v=0;el.textContent=fmt.format(v);}refresh();addEventListener('pageshow',refresh);addEventListener('storage',e=>{if(e.key===KEY)refresh();});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh();});const intro=document.getElementById('intro');if(intro)new MutationObserver(refresh).observe(intro,{attributes:true,attributeFilter:['hidden']});})();
 </script>
-<script src="vendor/three.min.js"></script><script src="str-campus.js"></script><script src="str-world.js?v=84e8ea1b46"></script><script src="flight-region.js?v=07e906d2ef"></script><script src="flight-landscape.js?v=2742f68176"></script><script src="flight-stunt.js?v=stunt1"></script><script src="flight-smoke.js?v=stunt1"></script><script src="flight-model.js?v=89d332c03a"></script><script src="flight-aircraft.js?v=14bd478f6c"></script><script src="flight-sound.js?v=bgm-cinema1"></script><script src="flight-race.js?v=stunt1"></script><script src="flight.js?v=41abf5b2d4"></script>
+<script src="vendor/three.min.js"></script><script src="str-campus.js"></script><script src="str-world.js?v=84e8ea1b46"></script><script src="flight-region.js?v=07e906d2ef"></script><script src="flight-landscape.js?v=2742f68176"></script><script src="flight-stunt.js?v=stunt1"></script><script src="flight-smoke.js?v=stunt1"></script><script src="flight-model.js?v=89d332c03a"></script><script src="flight-aircraft.js?v=14bd478f6c"></script><script src="flight-sound.js?v=bgm-cinema1"></script><script src="flight-race.js?v=stunt1"></script><script src="flight.js?v=sky-copy1218"></script>
 </body></html>
