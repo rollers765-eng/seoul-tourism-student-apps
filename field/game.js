@@ -500,7 +500,7 @@
    } else if(e.type==='cut'){
     views[e.id]=null;
     if(e.id===0){
-     resetMovement();message(!e.lives?'목숨을 다 썼어요 · 남은 경기는 지켜봐요':before[0].own?'내 땅 위에서 꼬리가 끊겼어요 · 내 땅에서 다시 시작해요':'밖에서 꼬리가 끊겼어요 · 작게 돌아와 선을 닫아 봐요',true);
+     resetMovement();message(!e.lives?'목숨을 다 썼어요 · 남은 경기는 지켜봐요':before[0].own?(before[0].trail.length>=15?'긴 꼬리 '+before[0].trail.length+'칸이 끊겼어요 · 다음엔 짧게 돌아와 선을 닫아 봐요':'짧은 꼬리가 끊겼어요 · 내 땅에서 다시 시작해요'):'밖에서 꼬리가 끊겼어요 · 작게 돌아와 선을 닫아 봐요',true);
      beep([[210,.1,0,.18],[142,.07,.085,.24]],'triangle');
     }else if(g.teams[e.by]?.faction===0){message('상대 꼬리 차단! · 상대 흐름을 끊었어요');beep([[570,.06,0,.21],[740,.055,.1,.18]]);}
    }
