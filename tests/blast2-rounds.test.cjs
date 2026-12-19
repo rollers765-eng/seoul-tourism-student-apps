@@ -5,14 +5,16 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 // 実行コードを変更せず、テスト専用コンテキストで内部ロジックを公開する。
-function loadEngine() {
+function loadEngine(options = {}) {
   const elements = new Map();
   const pending = [];
+  const rafQueue = [];
+  const storage = new Map(Object.entries(options.storage || {}));
   const traySlots = [0, 1, 2].map(() => element());
   function element(id = '') {
     const classes = new Set();
     return {
-      id, textContent: '', style: {}, dataset: {}, innerHTML: '', children: [],
+      id, textContent: '', value: '', style: {}, dataset: {}, attributes: {}, innerHTML: '', children: [], title: '',
       classList: {
         add(name) { classes.add(name); },
         remove(name) { classes.delete(name); },
@@ -23,8 +25,13 @@ function loadEngine() {
         },
         contains(name) { return classes.has(name); },
       },
-      appendChild(child) { this.children.push(child); }, setAttribute() {},
+      appendChild(child) { this.children.push(child); },
+      setAttribute(key, value) { this.attributes[key] = String(value); },
+      getAttribute(key) { return Object.prototype.hasOwnProperty.call(this.attributes, key) ? this.attributes[key] : null; },
       addEventListener(event, fn) { this[event] = fn; }, remove() {},
+      getBoundingClientRect() { return { left: 0, top: 0, width: 320, height: 320, right: 320, bottom: 320 }; },
+      getContext() { return null; },
+      focus() {}, hasPointerCapture() { return false; }, releasePointerCapture() {}, setPointerCapture() {},
     };
   }
   const missionMilestones = [5, 10, 20, 30].map((milestone) => {
@@ -43,17 +50,26 @@ function loadEngine() {
     createDocumentFragment() { return element(); },
     addEventListener() {},
   };
-  const window = { addEventListener() {} };
+  const window = {
+    addEventListener() {},
+    removeEventListener() {},
+    getComputedStyle() { return { columnGap: '4px', gap: '4px', animationDuration: '0s' }; },
+  };
   const filename = path.join(__dirname, '..', 'asset-moa-blast-2', 'game.js');
   const source = fs.readFileSync(filename, 'utf8').replace(
     "  if (document.readyState === 'loading') {",
-    "  window.__test = { state, advanceRounds, canPlace, createEmptyGrid, buildBoardDOM, executeLineClear, MOA_ROUND_MAP, MOA_MILESTONES, PIECE_POOL, spawnTray, submitGameoverRecord, updateComboUI, addScore, celebrateMoaMilestone, placePiece, triggerGameOver, bindEvents };\n  if (document.readyState === 'loading') {"
+    "  window.__test = { state, advanceRounds, canPlace, createEmptyGrid, buildBoardDOM, executeLineClear, MOA_ROUND_MAP, MOA_MILESTONES, PIECE_POOL, spawnTray, submitGameoverRecord, updateComboUI, addScore, celebrateMoaMilestone, placePiece, triggerGameOver, bindEvents, init, startNewGame, onPointerUp, onPointerCancel, updateBoardDanger, showBanner, startFxLoop, saveGameoverNickname, drag, fx, metrics };\n  if (document.readyState === 'loading') {"
   );
   const context = {
-    window, document, navigator: {}, console,
-    localStorage: { getItem() { return null; }, setItem() {} },
-    setTimeout(fn, delay = 0) { pending.push({ fn, delay }); },
-    clearTimeout() {}, requestAnimationFrame() { return 1; }, cancelAnimationFrame() {},
+    window, document, navigator: {}, console, getComputedStyle: window.getComputedStyle,
+    localStorage: {
+      getItem(key) { return storage.has(key) ? storage.get(key) : null; },
+      setItem(key, value) { storage.set(key, String(value)); },
+    },
+    setTimeout(fn, delay = 0) { pending.push({ fn, delay }); return pending.length; },
+    clearTimeout() {},
+    requestAnimationFrame(cb) { rafQueue.push(cb); return rafQueue.length; },
+    cancelAnimationFrame() {},
     performance: { now: () => 0 },
   };
   vm.runInNewContext(source, context, { filename });
@@ -64,7 +80,11 @@ function loadEngine() {
       pending.shift().fn();
     }
   }
-  return { ...window.__test, window, elements, runTimeouts, missionMilestones, traySlots };
+  function stepRaf(now) {
+    const cb = rafQueue.shift();
+    if (cb) cb(now);
+  }
+  return { ...window.__test, window, elements, storage, pending, rafQueue, runTimeouts, stepRaf, missionMilestones, traySlots };
 }
 
 test('2줄을 지우면 다음 라운드로 진행하고 게이지가 초기화된다', () => {
@@ -328,4 +348,285 @@ test('gem clear and combo milestone continue to stack under the released rules',
   runTimeouts();
   assert.equal(state.score, 2300); // 100 × 4 × 2 + 1000 gems + 500 milestone
   assert.equal(state.gemsClearedThisGame, 1);
+});
+
+/* ================= 2026-12-19 피클·네온 1차 감사 보완 ================= */
+
+test('opening nickname starts blank even with a saved name and blank start resets it to guest', () => {
+  const saved = JSON.stringify({ nickname: '앞친구', bestScore: 500 });
+  const { state, elements, init, triggerGameOver, runTimeouts, storage, window } = loadEngine({
+    storage: { 'blast2.board.v1': saved },
+  });
+  window.BlastRank = { submitScore: async () => ({ localSaved: true, remoteSaved: null }) };
+  init();
+  assert.equal(state.profile.nickname, '앞친구');
+  assert.equal(elements.get('input-opening-nickname').value, '', '이전 별명이 오프닝 칸에 미리 채워지지 않는다');
+  elements.get('btn-start').click();
+  assert.equal(state.profile.nickname, '게스트');
+  state.score = 700;
+  triggerGameOver();
+  runTimeouts();
+  assert.equal(state.lastGame.nickname, '게스트');
+  assert.equal(JSON.parse(storage.get('blast2.board.v1')).nickname, '게스트');
+});
+
+test('placement failure and danger warning sound hooks fire only on real transitions', () => {
+  const calls = [];
+  const { state, window, bindEvents, drag, onPointerUp, onPointerCancel, buildBoardDOM, updateBoardDanger, triggerGameOver } = loadEngine();
+  window.BlastAudio = new Proxy({}, {
+    get: (_, name) => {
+      if (name === 'isMuted') return () => false;
+      if (name === 'playRoundVoice') return () => false;
+      return () => { calls.push(String(name)); };
+    },
+  });
+  const names = () => calls;
+
+  bindEvents();
+  const piece = { id: 'p', shape: [[1]], color: 'c-cyan', cellCount: 1 };
+  state.tray = [piece, null, null];
+  drag.active = true;
+  drag.pointerId = 7;
+  drag.slotIndex = 0;
+  drag.piece = piece;
+  drag.snapRow = -1;
+  drag.snapCol = -1;
+  drag.el = null;
+  onPointerUp({ pointerId: 7, clientX: 5, clientY: 5, preventDefault() {} });
+  assert.equal(calls.filter((n) => n === 'playPlaceFailure').length, 1);
+
+  drag.active = true;
+  drag.pointerId = 8;
+  drag.slotIndex = 0;
+  drag.piece = piece;
+  onPointerCancel({ pointerId: 8 });
+  assert.equal(calls.filter((n) => n === 'playPlaceFailure').length, 1, 'pointercancel에는 실패음이 없다');
+
+  buildBoardDOM();
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) state.grid[r][c] = 'c-cyan';
+  state.grid[0][0] = null;
+  state.grid[0][1] = null;
+  state.isGameOver = false;
+  state.tray = [piece, null, null];
+  updateBoardDanger();
+  assert.equal(calls.filter((n) => n === 'playDangerWarning').length, 1);
+  updateBoardDanger();
+  assert.equal(calls.filter((n) => n === 'playDangerWarning').length, 1, '위기 상태가 이어지면 반복 재생하지 않는다');
+  for (let c = 2; c < 5; c++) state.grid[0][c] = null;
+  updateBoardDanger();
+  assert.equal(calls.filter((n) => n === 'playDangerWarning').length, 1);
+  for (let c = 2; c < 5; c++) state.grid[0][c] = 'c-cyan';
+  updateBoardDanger();
+  assert.equal(calls.filter((n) => n === 'playDangerWarning').length, 2, '다시 위기로 들어오면 한 번 울린다');
+  triggerGameOver();
+  state.isGameOver = false;
+  state.tray = [piece, null, null];
+  updateBoardDanger();
+  assert.equal(calls.filter((n) => n === 'playDangerWarning').length, 3, '게임오버에서 상태를 초기화한다');
+});
+
+test('moa milestone sound plays once before the round clear sound', () => {
+  const calls = [];
+  const { state, window, buildBoardDOM, executeLineClear, runTimeouts } = loadEngine();
+  window.BlastAudio = new Proxy({}, {
+    get: (_, name) => {
+      if (name === 'isMuted') return () => false;
+      if (name === 'playRoundVoice') return () => false;
+      return () => { calls.push(String(name)); };
+    },
+  });
+  buildBoardDOM();
+  state.round = 5;
+  state.roundLines = 1;
+  state.linesThisGame = 8;
+  state.grid[0].fill('c-cyan');
+  state.grid[1][0] = 'c-cyan';
+  state.tray = [{ id: 'one', shape: [[1]], color: 'c-cyan', cellCount: 1 }, null, null];
+  executeLineClear([0], []);
+  assert.equal(calls.includes('playMoaMilestone'), false);
+  runTimeouts();
+  const moaIndex = calls.indexOf('playMoaMilestone');
+  const roundIndex = calls.indexOf('playRoundClear');
+  assert.ok(moaIndex >= 0, '모아 조각상 기념음이 울린다');
+  assert.ok(roundIndex > moaIndex, '기념음이 라운드 클리어음보다 먼저 울린다');
+  assert.equal(calls.filter((n) => n === 'playMoaMilestone').length, 1);
+});
+
+test('new best and submit success sounds fire at most once per game and only for remote success', async () => {
+  {
+    const calls = [];
+    const { state, window, elements, bindEvents, triggerGameOver, runTimeouts, submitGameoverRecord } = loadEngine();
+    window.BlastAudio = new Proxy({}, {
+      get: (_, name) => {
+        if (name === 'isMuted') return () => false;
+        if (name === 'playRoundVoice') return () => false;
+        return () => { calls.push(String(name)); };
+      },
+    });
+    window.BlastRank = { submitScore: async () => ({ localSaved: true, remoteSaved: true }) };
+    bindEvents();
+    elements.get('input-opening-nickname').value = '새이름';
+    elements.get('btn-start').click();
+    state.bestAtStart = 0;
+    state.score = 900;
+    triggerGameOver();
+    triggerGameOver();
+    await new Promise((resolve) => setImmediate(resolve));
+    await submitGameoverRecord();
+    runTimeouts();
+    assert.equal(calls.filter((n) => n === 'playNewBest').length, 1);
+    assert.equal(calls.filter((n) => n === 'playSubmitSuccess').length, 1);
+  }
+  {
+    const calls = [];
+    const { state, window, elements, bindEvents, triggerGameOver, runTimeouts, saveGameoverNickname, submitGameoverRecord } = loadEngine();
+    window.BlastAudio = new Proxy({}, {
+      get: (_, name) => {
+        if (name === 'isMuted') return () => false;
+        if (name === 'playRoundVoice') return () => false;
+        return () => { calls.push(String(name)); };
+      },
+    });
+    let submitCount = 0;
+    window.BlastRank = {
+      validateNickname: (name) => ({ ok: true, value: name }),
+      submitScore: async ({ nickname }) => {
+        submitCount += 1;
+        if (nickname === '게스트') return { localSaved: true, remoteSaved: null };
+        if (submitCount === 2) return { localSaved: true, remoteSaved: false };
+        return { localSaved: true, remoteSaved: true };
+      },
+    };
+    bindEvents();
+    elements.get('input-opening-nickname').value = '';
+    elements.get('btn-start').click();
+    state.bestAtStart = 5000;
+    state.score = 100;
+    triggerGameOver();
+    await new Promise((resolve) => setImmediate(resolve));
+    runTimeouts();
+    assert.equal(calls.filter((n) => n === 'playNewBest').length, 0, '최고 기록을 못 넘으면 신기록음이 없다');
+    assert.equal(calls.filter((n) => n === 'playSubmitSuccess').length, 0, '게스트 기기 저장만으로는 제출 성공음이 없다');
+
+    elements.get('input-over-nickname').value = '학생1';
+    await saveGameoverNickname({ preventDefault() {} });
+    assert.equal(calls.filter((n) => n === 'playSubmitSuccess').length, 0, '원격 저장 실패에는 성공음이 없다');
+    await saveGameoverNickname({ preventDefault() {} });
+    assert.equal(calls.filter((n) => n === 'playSubmitSuccess').length, 1, '원격 저장이 처음 성공할 때 한 번 울린다');
+    await saveGameoverNickname({ preventDefault() {} });
+    await submitGameoverRecord();
+    assert.equal(calls.filter((n) => n === 'playSubmitSuccess').length, 1, '같은 판 재시도에는 다시 울리지 않는다');
+  }
+});
+
+test('gem, combo and ALL CLEAR banners show on round-completing clears and clear after their CSS time', () => {
+  {
+    const { state, buildBoardDOM, executeLineClear, elements, pending, runTimeouts } = loadEngine();
+    buildBoardDOM();
+    state.grid[0].fill('c-cyan');
+    state.grid[1][0] = 'c-cyan';
+    state.gems[0][0] = true;
+    state.roundLines = 1;
+    state.tray = [{ id: 'one', shape: [[1]], color: 'c-cyan', cellCount: 1 }, null, null];
+    executeLineClear([0], []);
+    const banner = elements.get('banner-layer').children.find((node) => node.className.includes('gem-burst'));
+    assert.ok(banner, '라운드가 끝나는 클리어에서도 보석 배너가 표시된다');
+    assert.match(banner.textContent, /보석/);
+    assert.ok(pending.some((timer) => timer.delay === 1050), '보석 배너는 980ms보다 긴 1050ms 유지');
+    assert.ok(pending.some((timer) => timer.delay === 850), '라운드 카드는 배너 뒤 850ms에 시작');
+    runTimeouts();
+    assert.equal(state.round, 2);
+    assert.ok(elements.get('banner-layer').children.some((node) => node.className.includes('round-celebration')));
+  }
+  {
+    const { state, buildBoardDOM, executeLineClear, elements, pending, runTimeouts } = loadEngine();
+    buildBoardDOM();
+    state.grid[0].fill('c-cyan');
+    state.grid[1][0] = 'c-cyan';
+    state.roundLines = 1;
+    state.combo = 4;
+    state.tray = [{ id: 'one', shape: [[1]], color: 'c-cyan', cellCount: 1 }, null, null];
+    executeLineClear([0], []);
+    const banner = elements.get('banner-layer').children.find((node) => node.className.includes('combo-milestone'));
+    assert.ok(banner, '라운드가 끝나는 클리어에서도 콤보 배너가 표시된다');
+    assert.ok(pending.some((timer) => timer.delay === 1150), '콤보 배너는 1150ms 유지');
+    runTimeouts();
+    assert.equal(state.round, 2);
+  }
+  {
+    const { state, buildBoardDOM, executeLineClear, elements, pending, runTimeouts } = loadEngine();
+    buildBoardDOM();
+    state.grid[0].fill('c-cyan');
+    state.roundLines = 1;
+    state.tray = [{ id: 'one', shape: [[1]], color: 'c-cyan', cellCount: 1 }, null, null];
+    executeLineClear([0], []);
+    assert.ok(pending.some((timer) => timer.delay === 850), 'ALL CLEAR가 있으면 라운드 카드를 늦춘다');
+    runTimeouts();
+    const allClear = elements.get('banner-layer').children.find((node) => node.className.includes('all-clear'));
+    assert.ok(allClear, '라운드 완료와 같은 클리어에서도 ALL CLEAR 배너가 표시된다');
+    assert.match(allClear.textContent, /ALL CLEAR/);
+  }
+});
+
+test('particle motion scales with frame time and clamps long frames', () => {
+  const { fx, startFxLoop, stepRaf } = loadEngine();
+  fx.ctx = {
+    clearRect() {}, save() {}, restore() {}, translate() {}, rotate() {}, beginPath() {},
+    ellipse() {}, arc() {}, moveTo() {}, lineTo() {}, closePath() {}, fill() {},
+    globalAlpha: 1, fillStyle: '',
+  };
+  fx.dpr = 1;
+  fx.particles.push({
+    x: 0, y: 0, vx: 10, vy: 0, spin: 0.1, rotation: 0, life: 1, decay: 0.01,
+    size: 3, color: '#fff', type: 'pollen',
+  });
+  startFxLoop();
+  stepRaf(1000); // 첫 프레임: step 1
+  assert.ok(Math.abs(fx.particles[0].x - 10) < 1e-6);
+  assert.ok(Math.abs(fx.particles[0].life - 0.99) < 1e-6);
+  stepRaf(1016.667); // 60fps 한 프레임: step ≈ 1
+  assert.ok(Math.abs(fx.particles[0].life - 0.98) < 1e-3);
+  stepRaf(1050); // dt 33.3ms: step ≈ 2
+  assert.ok(Math.abs(fx.particles[0].life - 0.96) < 2e-3);
+  stepRaf(1550); // dt 500ms: step은 3으로 제한
+  assert.ok(Math.abs(fx.particles[0].life - 0.93) < 2e-3);
+});
+
+test('music and sfx buttons use independent toggles when present and fall back to legacy mute safely', () => {
+  {
+    const calls = [];
+    const { elements, window, bindEvents } = loadEngine();
+    window.BlastAudio = {
+      unlock() {},
+      isMuted: () => false,
+      toggleSfx() { calls.push('toggleSfx'); return true; },
+      toggleMusic() { calls.push('toggleMusic'); return true; },
+    };
+    bindEvents();
+    elements.get('btn-sound').click();
+    elements.get('btn-music').click();
+    assert.deepEqual(calls, ['toggleSfx', 'toggleMusic']);
+    assert.equal(elements.get('btn-sound').getAttribute('aria-pressed'), 'false');
+    assert.equal(elements.get('btn-music').getAttribute('aria-pressed'), 'false');
+    assert.equal(elements.get('btn-music').textContent, '🎵̸');
+  }
+  {
+    const calls = [];
+    const { elements, window, bindEvents } = loadEngine();
+    window.BlastAudio = { unlock() {}, isMuted: () => false, toggleMute() { calls.push('toggleMute'); return true; } };
+    bindEvents();
+    elements.get('btn-music').click();
+    elements.get('btn-sound').click();
+    assert.deepEqual(calls, ['toggleMute', 'toggleMute']);
+    assert.equal(elements.get('btn-music').getAttribute('aria-pressed'), 'false');
+    assert.equal(elements.get('btn-sound').getAttribute('aria-pressed'), 'false');
+  }
+  {
+    const { elements, bindEvents } = loadEngine();
+    bindEvents();
+    assert.doesNotThrow(() => {
+      elements.get('btn-music').click();
+      elements.get('btn-sound').click();
+    });
+  }
 });
