@@ -3105,3 +3105,28 @@ body::before {
     animation-iteration-count: 1;
   }
 }
+
+/* ==========================================================================
+   피클·네온 1차 감사 보완 (2026-12-19): 음악/효과음 독립 음소거 버튼
+   ========================================================================== */
+.btn-sound,
+.btn-music { position: relative; }
+.btn-music { width: 38px; padding: 0; font-size: 1rem; }
+.btn-sound[aria-pressed="false"],
+.btn-music[aria-pressed="false"] {
+  opacity: .72;
+  border-color: rgba(255, 150, 170, .55);
+  box-shadow: 0 0 0 1px rgba(255, 150, 170, .22), inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+/* 보이는 크기는 단추 줄에 맞추고, 손가락 터치 영역만 44px로 넓힌다(가로 간격 6px와 맞물려 겹치지 않음). */
+@media (pointer: coarse) {
+  .btn-sound::after,
+  .btn-music::after { content: ""; position: absolute; inset: -4px -3px; }
+}
+/* 좁은 세로 화면(390·360)에서 상단 버튼 3개(순위·음악·효과음)가 한 줄에 들어가게 간격만 줄인다. */
+@media (max-width: 430px) {
+  .topbar { gap: 6px; }
+  .topbar .btn-icon { padding: 0 8px; white-space: nowrap; flex: 0 0 auto; }
+  .topbar .btn-sound,
+  .topbar .btn-music { width: 38px; padding: 0; }
+}
