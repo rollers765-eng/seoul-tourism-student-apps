@@ -1,8 +1,9 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
-const keys = ["Space", "KeyS", "KeyD", "KeyF", "KeyJ", "KeyK", "ShiftRight"];
+const defaultKeys = ["Space", "KeyS", "KeyD", "KeyF", "KeyJ", "KeyK", "ShiftRight"];
 let usePedal = true;
-const labels = ["SPACE", "S", "D", "F", "J", "K"];
+const keys=defaultKeys.slice();
+let previewEnabled=false,previewTimer=0,previewJob=null;
 const sections = Array.from(document.querySelectorAll("section"));
 const pads = Array.from($("keys").children);
 const pointers = new Map(),
@@ -60,6 +61,9 @@ const effects = new Set();
 const djCues = DJAudio.cues();
 const recordCache = new Map();
 const hitFlashes = new Map();
+// Early/Late 표시용: 입력 시각과 노트 시각의 차이만 프론트에서 모은다(판정·점수 무관).
+const pressTiming = new WeakMap();
+let timingSum = 0, timingCount = 0, pedalHintShown = false;
 const motionReduced = matchMedia("(prefers-reduced-motion: reduce)");
 let wheelAngle = 0;
 function spinWheel(delta) {
@@ -108,6 +112,36 @@ function best(s, d) {
   }catch{}
   return score;
 }
+// 로비(arcade/) 「내 최고」 요약. 채보가 바뀌면 기록 키의 해시도 바뀌므로
+// 현재 채보의 키만 골라 최고점을 다시 적는다(옛 해시 키의 기록은 세지 않음).
+const lobbyBestKey="sg11.lobby-best.v2";
+function lobbyRecordKeys() {
+  const keys=[];
+  const add=(chart)=>{
+    if(!chart||chart.pending)return;
+    for(const d of Object.keys(chart.charts)){
+      const key=recordKey(chart,d);
+      keys.push("sg11."+key);
+      keys.push("ez2g.trial.v1."+key.replace(/^v2\./,"practice3."));
+    }
+  };
+  for(const base of songs){
+    if(base.pending)continue;
+    add(extraLevels.get(base)||base);
+    const pedal=bassPedalSongs.get(base.id);
+    if(pedal)add(extraLevels.get(pedal)||pedal);
+  }
+  return keys;
+}
+function syncLobbyBest() {
+  let top=0;
+  for(const key of lobbyRecordKeys())try{
+    const v=Number(localStorage.getItem(key));
+    if(Number.isFinite(v)&&v>top)top=v;
+  }catch{}
+  try{localStorage.setItem(lobbyBestKey,String(Math.round(top)));}catch{}
+  return top;
+}
 function clearControls() {
   const captured = [...pointers.keys()];
   pointers.clear();
@@ -131,6 +165,7 @@ function speakCleanHold(){
   }catch{holdVoice=null;return false;}
 }
 function silence() {
+  clearTimeout(previewTimer);previewTimer=0;
   if(holdVoice){holdVoice=null;globalThis.speechSynthesis?.cancel();}
   active = false;
   cancelAnimationFrame(raf);
@@ -147,7 +182,8 @@ function silence() {
   speaking = null;
   lastScratch = wheelSparkAt = -Infinity;
   $("vinyl").style.removeProperty("--scratch-glow");
-  $("listen").textContent = "▷ 미리 듣기";
+  $("listen").setAttribute("aria-pressed",String(previewEnabled));
+  $("listen").textContent = previewEnabled ? "■ 미리듣기 끄기" : "▷ 미리듣기 켜기";
 }
 function show(id) {
   token++;
@@ -157,6 +193,7 @@ function show(id) {
   $("message").hidden = true;
 
   page = id;
+  if(id!=="select"){previewEnabled=false;$("listen").setAttribute("aria-pressed","false");$("listen").textContent="▷ 미리듣기 켜기";}
   for (const el of sections) el.hidden = el.id !== id;
   $(id).scrollTop = 0;
   if (id === "select") refresh();
@@ -550,10 +587,12 @@ for (const b of document.querySelectorAll("[data-option]"))
 syncToggles();
 usePedal = read("pedal-mode") !== "0";
 populate();
+syncLobbyBest();
 $("tracks").onchange = () => {
   token++;
   silence();
   refresh();
+  if(page==="select"&&previewEnabled)scheduleAlbumPreview();
 };
 for (const d of Object.keys(levelNames))
   $(d).onclick = () => {
@@ -660,30 +699,40 @@ for (const el of document.querySelectorAll(".beat-pick"))
   el.onclick = () => show("select");
 for (const el of document.querySelectorAll(".beat-back"))
   el.onclick = () => show("home");
-$("listen").onclick = async () => {
-  if (!toggles.music || !$("musicLevel").valueAsNumber || !$("volume").valueAsNumber)
+function scheduleAlbumPreview(wait=220){
+  clearTimeout(previewTimer);
+  const mine=++token,s=selected();
+  if(s.pending)return;
+  previewTimer=setTimeout(async()=>{
+    try{
+      while(previewJob)await previewJob.catch(()=>{});
+      if(mine!==token||page!=="select"||!previewEnabled||document.hidden||!toggles.music)return;
+      const job=previewJob=buffer(s);
+      let buf;
+      try{buf=await job;}finally{if(previewJob===job)previewJob=null;}
+      if(mine!==token||page!=="select"||!previewEnabled||document.hidden||ctx.state!=="running"||!toggles.music)return;
+      const length=Math.min(60,buf.duration);
+      const chorus=s.lyrics?.find(line=>/후렴|chorus/i.test(line.section||""))?.t ?? s.seconds*.25;
+      const start=Math.max(0,Math.min(chorus-2,buf.duration-length));
+      play(buf,ctx.currentTime,start,length);
+      const node=source;
+      node.onended=()=>{if(node===source)source=null;};
+    }catch{if(mine===token)warn("미리듣기를 불러오지 못했어요. 다시 시도해 주세요.");}
+  },wait);
+}
+$("listen").onclick=async()=>{
+  if(previewEnabled){previewEnabled=false;token++;silence();return;}
+  if(!toggles.music||!$("musicLevel").valueAsNumber||!$("volume").valueAsNumber)
     return warn("음악을 켜고 음량을 확인하세요.");
-  const mine = ++token;
-  if (source) {
-    silence();
-    return;
-  }
-  try {
+  try{
+    const mine=++token;
     await unlock();
-    const buf = await buffer(selected());
-    if (mine !== token) return;
-    play(buf, ctx.currentTime, 0, Math.min(12, buf.duration));
-    $("listen").textContent = "■ 정지";
-    source.onended = () => {
-      source = null;
-      $("listen").textContent = "▷ 미리 듣기";
-    };
-  } catch {
-    if (mine === token) {
-      silence();
-      warn("음원과 소리 설정을 확인하고 다시 눌러 주세요.");
-    }
-  }
+    if(mine!==token||page!=="select")return;
+    previewEnabled=true;
+    $("listen").setAttribute("aria-pressed","true");
+    $("listen").textContent="■ 미리듣기 끄기";
+    scheduleAlbumPreview(0);
+  }catch{warn("음원과 소리 설정을 확인하고 다시 눌러 주세요.");}
 };
 $("cal").onclick = async () => {
   if (!$("volume").valueAsNumber)
@@ -759,7 +808,23 @@ function feedback(grade, n, cleanTail) {
   lastGrade = clock();
   const j = $("judge");
   j.dataset.grade = grade;
-  $("judge-hold").textContent = cleanTail ? "멋진데?" : n.duration && grade !== "MISS" ? "롱노트 성공!" : "";
+  const deltaMs = pressTiming.get(n);
+  if (grade !== "MISS" && deltaMs !== undefined) { timingSum += deltaMs; timingCount++; }
+  // 롱노트는 시작 오차를 평균에만 반영하고, 판정 순간에는 일반 노트만 화살표로 보여준다.
+  $("judge-timing").textContent =
+    grade !== "MISS" && !n.duration && deltaMs !== undefined && Math.abs(deltaMs) > 12
+      ? (deltaMs < 0 ? "◀ EARLY " + -deltaMs + "ms" : "LATE " + deltaMs + "ms ▶")
+      : "";
+  j.dataset.timing = grade !== "MISS" && !n.duration && deltaMs !== undefined ? deltaMs : "";
+  if (grade === "MISS" && n.lane === 6 && song.pedal && !pedalHintShown) {
+    pedalHintShown = true;
+    warn("🦶 페달 노트는 맨 오른쪽 페달 패드(키보드 " + keyName(keys[6]) + ")로 밟아요. 어려우면 곡 선택에서 페달을 끌 수 있어요.");
+  }
+  if (grade !== "MISS" && n.lane === 6) {
+    const pad = $("pedalPad");
+    pad.classList.remove("beat-pedal-hit"); void pad.offsetWidth; pad.classList.add("beat-pedal-hit");
+  }
+  $("judge-hold").textContent = cleanTail ? "멋진데?" : n.duration && grade !== "MISS" ? "롱노트 성공!" : grade !== "MISS" && n.lane === 6 ? "페달 킥!" : "";
   $("judge-word").textContent = grade === "PERFECT" ? "PERFECT!" : gradeLabels[grade];
   const combo = run.stats().combo;
   const look = comboLook(combo);
@@ -767,8 +832,8 @@ function feedback(grade, n, cleanTail) {
   const voiced = (cleanTail && speakCleanHold()) || (cue ? announceDJ(cue,grade==="MISS") : false);
   const streak = $("judge-combo");
   streak.textContent = combo > 1 ? combo + " COMBO" : "";
-  streak.getAnimations().forEach(a => a.cancel());
-  j.getAnimations().forEach(a => a.cancel());
+  // #judge is hidden in CSS; the canvas reads this text and draws it. DOM
+  // animations on the hidden node have no visual effect, so none are created.
   if (grade === "MISS") {
     hitFlashes.clear();
     resetComboEffects();
@@ -781,11 +846,6 @@ function feedback(grade, n, cleanTail) {
       if (navigator.maxTouchPoints && hitFlashes.size>3)
         hitFlashes.delete(hitFlashes.keys().next().value);
     } else hitFlashes.delete(n.lane);
-    if (grade === "PERFECT" && !motionReduced.matches)
-      j.animate([{scale:".92"}, {scale:"1.12",offset:.22}, {scale:"1"}], {duration:260,easing:"ease-out"});
-    if (combo > 1 && !motionReduced.matches)
-      streak.animate([{scale:".93"}, {scale:String(1.06+look.tier*.043),offset:.27}, {scale:"1"}],
-        {duration:200+look.tier*24,easing:"ease-out"});
     if (cue || comboMilestones.has(combo)) {
       if (toggles.sfx && !voiced) ping(ctx.currentTime+.036, 880 + 110*look.tier, .028);
       const cheer = $("cheer");
@@ -815,7 +875,21 @@ function feedback(grade, n, cleanTail) {
   if (grade !== "MISS" && n.duration && toggles.sfx) ping(ctx.currentTime,660,.023);
 }
 let wheelZone=null;
-function wheelTick(t) { return G12MobileChart.award(wheelZone,t,at=>run.awardSpin(at)); }
+function wheelTick(t) {
+  const before = wheelZone ? wheelZone.count : 0;
+  const hit = G12MobileChart.award(wheelZone,t,at=>run.awardSpin(at));
+  if (hit && wheelZone && wheelZone.count > before) {
+    const cheer = $("cheer");
+    cheer.textContent = wheelZone.count >= 4 ? "🌀 스핀 완료! 4/4" : "🌀 스핀 " + wheelZone.count + "/4";
+    cheer.hidden = false;
+    milestoneUntil = clock() + .98;
+    cheer.getAnimations().forEach(a => a.cancel());
+    if (!motionReduced.matches)
+      cheer.animate([{scale:".88",opacity:".2"}, {scale:"1.05",opacity:1,offset:.26},
+        {scale:"1",opacity:1,offset:.77}, {scale:"1",opacity:0}], {duration:980,easing:"ease-out"});
+  }
+  return hit;
+}
 async function start(s, resuming = false) {
   if (s.pending) return;
   show("stage");
@@ -830,7 +904,7 @@ async function start(s, resuming = false) {
   $("verse").textContent = "";
   $("paused").hidden = true;
   $("now").textContent = s.title;
-  $("pedalPad").title = s.pedal ? "페달 노트 · 오른쪽 Shift" : "이 채보에는 페달 노트가 없어요";
+  $("pedalPad").title = s.pedal ? "페달 노트 · "+keyName(keys[6]) : "이 채보에는 페달 노트가 없어요";
   $("run-meta").textContent = [s.pedal ? "페달" : "", levelNames[difficulty()], "BPM " + s.bpm, s.genre].filter(Boolean).join(" · ");
   $("lyric").textContent = $("coming").textContent = "";
   $("count").textContent = "♪";
@@ -849,9 +923,12 @@ async function start(s, resuming = false) {
     run=Beat.create(chart,feedback,30/s.bpm);
     run.wheelZone=wheelZone;
     rankingRunId = crypto.randomUUID?.() || null;
+    timingSum = 0; timingCount = 0;
+    $("judge-timing").textContent = ""; $("judge").dataset.timing = "";
     frozen = 0;
     lastGrade = -5;
     $("score").textContent = "0000000";
+    renderedScore=-1;
     $("combo").textContent = "0 COMBO";
     $("elapsed").value = 0;
     $("lane").width = 1;
@@ -921,7 +998,7 @@ addEventListener("blur", () => {
 });
 addEventListener("pagehide", interrupt);
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) interrupt();
+  if (document.hidden){if(page==="select"){previewEnabled=false;token++;silence();}interrupt();}
 });
 addEventListener("orientationchange", interrupt);
 let sizeFrame=0;
@@ -937,8 +1014,19 @@ function results() {
     d = difficulty(),
     old = best(song, d);
   show("result");
+  // S등급 컷은 엔진 rank 기준(노트당 평균 95점)과 같은 값으로 남은 점수만 환산해 보여준다.
+  const notePoints = score - bonus, totalNotes = Math.max(1, run.notes.length);
+  const sGap = Math.max(0, Math.ceil(95 * totalNotes - notePoints));
   $("summary").textContent =
-    song.title + "　/　" + levelNames[d];
+    song.title + "　/　" + levelNames[d] +
+    (rank === "S" ? " · S등급 달성!" : " · S등급까지 " + sGap.toLocaleString() + "점(PER 약 " + Math.ceil(sGap / 100) + "개)");
+  const bar = $("scoreBar"), holdPts = bonus - spinBonus;
+  bar.replaceChildren(...[["sb-note", notePoints], ["sb-hold", holdPts], ["sb-spin", spinBonus]]
+    .filter(([, v]) => v > 0)
+    .map(([cls, v]) => { const seg = document.createElement("i"); seg.className = cls; seg.style.flexGrow = v; return seg; }));
+  bar.setAttribute("aria-label",
+    "점수 구성: 일반 " + notePoints.toLocaleString() + "점, 롱노트 틱 " + holdPts.toLocaleString() +
+    "점, 스핀 " + spinBonus.toLocaleString() + "점");
   const badge = document.createElement("span");
   badge.textContent = rank;
   $("points").replaceChildren(badge, score.toLocaleString() + " 점");
@@ -963,11 +1051,20 @@ function results() {
   if (!motionReduced.matches)
     [...$("grades").children].forEach((el,i)=>el.animate([{opacity:.2,transform:"translateY(7px)"},{opacity:1,transform:"translateY(0)"}],{duration:340,delay:i*40,fill:"backwards"}));
   const stored = score <= old || save(recordKey(song, d), score);
+  if (score > old) syncLobbyBest();
+  const avgMs = timingCount >= 8 ? Math.round(timingSum / timingCount) : null;
+  const timingText = avgMs === null ? ""
+    : Math.abs(avgMs) >= 15
+      ? " · 평균 " + (avgMs < 0 ? "−" + -avgMs : "+" + avgMs) + "ms " + (avgMs < 0 ? "빠름" : "느림") + " → 싱크 보정 추천"
+      : " · 평균 " + (avgMs < 0 ? "−" + -avgMs : "+" + avgMs) + "ms · 박자 안정적";
   $("best").textContent =
-    (score > old ? "새 기록!　" : "") +
+    (old > 0 && score > old ? "내 최고 +" + (score - old).toLocaleString() + "점 경신!　"
+      : old === 0 && score > 0 ? "첫 기록 등록!　"
+      : old > score ? "내 최고까지 −" + (old - score).toLocaleString() + "점　" : "") +
     "개인 최고 " +
     Math.max(score, old).toLocaleString() +
     " 점" +
+    timingText +
     (stored ? "" : " · 이번 창에서만 유지");
   document.querySelector("#result .beat-pick").textContent =
     song === lesson ? "곡 선택으로" : "다른 곡";
@@ -1025,10 +1122,15 @@ function readMusicKick(){
   return kickGlow;
 }
 // Avoid replacing unchanged text nodes on every animation frame.
+const hudEls = Object.create(null);
 function writeHud(id, value) {
-  const el = $(id), text = String(value);
+  const el = hudEls[id] || (hudEls[id] = $(id)), text = String(value);
   if (el.textContent !== text) el.textContent = text;
 }
+let renderedScore=-1;
+// Quantized last-written values so per-frame decoration updates do not touch
+// the DOM (style recalc / layout) on every frame.
+let hudPower=-99, hudSweep=-999, hudRotate=-999, hudJudgeOp=-1, hudFill=-1, hudProgress=-1;
 function frame(stamp) {
   if (!active) return;
   lighting.observeFrame(stamp);
@@ -1040,15 +1142,15 @@ function frame(stamp) {
   if (r > lengthSec() + 0.42) return results();
   const { score, combo, gauge, peak, counts } = run.stats();
   const { phase } = beatFrame(song, t);
-  $("sky").style.setProperty(
-    "--power",
-    0.34 + .065 * comboLook(combo).tier
-      + (motionReduced.matches ? 0 : .14 * Math.cos(phase * Math.PI * 2)),
-  );
-  $("vinyl").firstElementChild.style.rotate = motionReduced.matches ? "0deg" : Math.max(0,r)*96+"deg";
+  const power = Math.round((0.34 + .065 * comboLook(combo).tier +
+      (motionReduced.matches ? 0 : .14 * Math.cos(phase * Math.PI * 2))) * 25) / 25;
+  if (power !== hudPower) { hudPower = power; $("sky").style.setProperty("--power", power); }
+  const rotate = motionReduced.matches ? 0 : Math.round(Math.max(0,r)*96/6)*6;
+  if (rotate !== hudRotate) { hudRotate = rotate; $("vinyl").firstElementChild.style.rotate = rotate + "deg"; }
   writeHud("pk", "최대 " + peak);
   writeHud("miss-total", "MISS " + counts.MISS);
-  $("stage-fan").style.setProperty("--sweep", motionReduced.matches ? "0deg" : Math.sin(t*.93)*24 + "deg");
+  const sweep = motionReduced.matches ? 0 : Math.round(Math.sin(t*.93)*12)*2;
+  if (sweep !== hudSweep) { hudSweep = sweep; $("stage-fan").style.setProperty("--sweep", sweep + "deg"); }
   for (const label of countLabels) {
     const el = label.lastElementChild;
     const value = String(counts[label.dataset.count]);
@@ -1063,6 +1165,7 @@ function frame(stamp) {
     line?.text || (song === lesson ? "노란 선에 맞춰요" : song.title);
   if ($("lyric").textContent !== current) {
     $("lyric").textContent = current;
+    hudFill = -1;
     const verse = song.lyrics
       ?.slice(0, idx === -1 ? undefined : idx)
       .reverse()
@@ -1079,12 +1182,12 @@ function frame(stamp) {
         ),
       ) * 100
     : 0;
-  const fill=Math.round(percent)+"%", lyricEl=$("lyric");
-  if(lyricEl.style.getPropertyValue("--fill")!==fill)lyricEl.style.setProperty("--fill",fill);
+  const pct = Math.round(percent), lyricEl = $("lyric");
+  if (Math.abs(pct - hudFill) >= 3) { hudFill = pct; lyricEl.style.setProperty("--fill", pct + "%"); }
   writeHud("coming", next ? "다음  ·  " + next.text : "");
   const progress=$("elapsed"), nextProgress=Math.max(0,Math.min(1,r/lengthSec()));
-  if(Math.abs(progress.value-nextProgress)>=.003)progress.value=nextProgress;
-  writeHud("score", score.toLocaleString("ko-KR"));
+  if(Math.abs(nextProgress-hudProgress)>=.006){hudProgress=nextProgress;progress.value=nextProgress;}
+  if(score!==renderedScore){renderedScore=score;writeHud("score", score.toLocaleString("ko-KR"));}
   writeHud("combo", combo + " COMBO");
   if (t >= milestoneUntil && !$("cheer").hidden) $("cheer").hidden = true;
   writeHud("count", wait > 0
@@ -1093,16 +1196,16 @@ function frame(stamp) {
   let hint =
     song === lesson
       ? t < 2.6
-        ? "선에 닿을 때 S → F 톡!"
+        ? "선에 닿을 때 "+keyName(keys[1])+" → "+keyName(keys[3])+" 톡!"
         : t < 4.85
-          ? "J를 끝까지 꾹"
+          ? keyName(keys[4])+" 키를 끝까지 꾹"
           : t < 6
-            ? "왼쪽 판을 밀어요 · SPACE"
+            ? "왼쪽 판을 밀어요 · "+keyName(keys[0])
             : t < 7
               ? "D와 K를 동시에"
               : "F를 누르며 판을 밀어요"
       : wait > 0
-        ? (song.pedal ? "맨 오른쪽은 페달 · 키보드는 오른쪽 Shift" : "왼쪽 판은 탭·밀기 · 긴 막대는 꾹")
+        ? (song.pedal ? "맨 오른쪽 페달 · 키보드 "+keyName(keys[6]) : "왼쪽 판은 탭·밀기 · 긴 막대는 꾹")
         : "";
   if (sustained)
     hint = "꾹!　끝까지 누르세요";
@@ -1112,10 +1215,9 @@ function frame(stamp) {
     else if (t>=wheelZone.end&&t<wheelZone.end+.55) hint="스핀~~~ 끝 · "+wheelZone.count+"/4";
   }
   writeHud("hint", hint);
-  $("judge").style.opacity = Math.max(
-    0,
-    Math.min(1, (lastGrade + 0.42 - t) * 7),
-  );
+  const judgeEl = $("judge");
+  const judgeOpacity = Math.round(Math.max(0, Math.min(1, (lastGrade + 0.42 - t) * 7)) * 20) / 20;
+  if (judgeOpacity !== hudJudgeOp) { hudJudgeOp = judgeOpacity; judgeEl.style.opacity = judgeOpacity; }
   const contact=G12Festival.wheelContact(wheelZone,t,pressed);
   const wheelPulse=contact&&!motionReduced.matches?Math.max(0,1-(t-wheelSparkAt)/.25):0;
   const glow=contact?"1":"0", disc=$("vinyl");
@@ -1123,6 +1225,34 @@ function frame(stamp) {
   paint(t, run, song, w, h, g, pressed, +$("speed").value, hitFlashes, motionReduced.matches, Math.max(frozen,r), readMusicKick(), sustained, holdPulses, Math.min(1,wheelPulse));
   raf = requestAnimationFrame(frame);
 }
+const allowedCodes=["Space","ShiftLeft","ShiftRight",..."ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(k=>"Key"+k),..."0123456789".split("").map(k=>"Digit"+k),..."0123456789".split("").map(k=>"Numpad"+k), "Comma","Period","Slash","Semicolon","Quote","BracketLeft","BracketRight","Minus","Equal"];
+const keyName=code=>({Space:"SPACE",ShiftLeft:"왼쪽 Shift",ShiftRight:"오른쪽 Shift",Comma:",",Period:".",Slash:"/",Semicolon:";",Quote:"'",BracketLeft:"[",BracketRight:"]",Minus:"-",Equal:"="}[code]||code.replace(/^(Key|Digit)/,"").replace(/^Numpad/,"숫자패드 "));
+const keyRoles=["휠","건반 1","건반 2","건반 3","건반 4","건반 5","페달"];
+function validKeys(list){return Array.isArray(list)&&list.length===7&&new Set(list).size===7&&list.every(code=>allowedCodes.includes(code));}
+function paintKeys(){
+  $("gameKeySummary").textContent=keys.map(keyName).join(" · ");
+  $("stageKeySummary").textContent=keys.map(keyName).join(" · ");
+  pads.forEach((pad,i)=>{const badge=pad.querySelector(".beat-pc, .cap");if(badge)badge.textContent=(i===0?"↔ ":"")+keyName(keys[i]);});
+  $("pedalPad").setAttribute("aria-label","페달 · "+keyName(keys[6]));
+  $("keyFields").querySelectorAll("select").forEach((field,i)=>field.value=keys[i]);
+}
+function initKeySettings(){
+  try{const saved=JSON.parse(read("key-map-v1")||"null");if(validKeys(saved))keys.splice(0,7,...saved);}catch{}
+  $("keyFields").replaceChildren(...keyRoles.map((role,i)=>{
+    const label=document.createElement("label"),field=document.createElement("select");
+    label.append(role+" ",field);
+    field.replaceChildren(...allowedCodes.map(code=>new Option(keyName(code),code)));
+    field.onchange=()=>{
+      const proposed=keys.slice();proposed[i]=field.value;
+      if(!validKeys(proposed)){$("keyStatus").textContent="이미 사용 중인 키예요. 다른 키를 선택해 주세요.";paintKeys();return;}
+      keys.splice(0,7,...proposed);paintKeys();$("keyStatus").textContent=save("key-map-v1",JSON.stringify(keys))?"키 설정을 저장했어요.":"이번 접속에서만 적용됐어요.";
+    };
+    return label;
+  }));
+  $("keysReset").onclick=()=>{keys.splice(0,7,...defaultKeys);paintKeys();save("key-map-v1",JSON.stringify(keys));$("keyStatus").textContent="기본 키로 되돌렸어요.";};
+  paintKeys();
+}
+initKeySettings();
 function input(id,l,eventTs) {
   if(!active)return;
   const owners=pressed.get(l);
@@ -1136,7 +1266,17 @@ function input(id,l,eventTs) {
     if(typeof id==="string"?wheelTick(t):wheelZone&&t>=wheelZone.start&&t<wheelZone.end)return;
   }else if(l===6)pedalKick();
   else keyTick(l);
-  if(l!==6||song.pedal)run.press(l,t);
+  if(l!==6||song.pedal){
+    let cand=null,candDiff=Infinity;
+    for(let i=run.first;i<run.notes.length&&run.notes[i].time<=t+.135;i++){
+      const n=run.notes[i];
+      if(n.lane!==l||n.state!=="new")continue;
+      const d=Math.abs(n.time-t);
+      if(d<=.135&&d<candDiff){candDiff=d;cand=n;}
+    }
+    if(cand)pressTiming.set(cand,Math.round((t-cand.time)*1000));
+    run.press(l,t);
+  }
 }
 function lift(id,eventTs) {
   for(const [l,owners] of pressed){
@@ -1176,6 +1316,7 @@ board.onpointerup=board.onpointercancel=board.onlostpointercapture=(e)=>{
   if(pointers.delete(e.pointerId))lift(e.pointerId,e.timeStamp);
 };
 addEventListener("keydown", (e) => {
+  if(e.target instanceof Element && e.target.closest("input, select, textarea, [contenteditable=true]")) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const l = keys.indexOf(e.code);
   const direction = { ArrowUp: 1, ArrowDown: -1 }[e.code];

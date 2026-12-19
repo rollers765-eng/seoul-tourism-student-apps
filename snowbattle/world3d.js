@@ -2267,7 +2267,8 @@
     if (!allyHintEl) return;
     const ch = game.getCharacter(game.selectedAllyId || activeAllyId) ||
       game.characters.find(c => c.team === 'ally' && c.state !== 'ko') || game.characters[0];
-    const waiting = !hasThrownOnce || (practiceSession && practiceSession.step === 0);
+    // 연습은 1단계(자리 잡기)에서만 끌어 보기 힌트를 보이고, 2·3단계에서는 숨긴다.
+    const waiting = practiceSession ? practiceSession.step === 0 : !hasThrownOnce;
     const show = waiting && game.phase === 'playing' && !introActive && settingsPanel.hidden &&
       !helpOpen() && !awardScene && document.documentElement.clientWidth > 0 &&
       ch && ch.team === 'ally' && ch.state !== 'ko';
@@ -2609,10 +2610,11 @@
     }
 
     if (victoryBannerEl) {
-      const bannerCheer = ['승리!', '해냈어요!', '다음 단계로!', '멋진 한 판!'][(game.round || 1) - 1] || '승리!';
+      // 360px 폭에서도 잘리지 않게 학년·학과 아이콘을 빼고 짧게 쓴다(예: 🎉 관광서비스과 3단계 진출!).
+      const bannerCheer = ['승리!', '해냈어요!', '진출!', '멋져요!'][(game.round || 1) - 1] || '승리!';
       victoryBannerEl.textContent = isFinalWin
-        ? `🏆 ${allyDept.icon} ${allyDept.label} 최종 우승!`
-        : `🎉 ${allyDept.icon} ${allyDept.label} ${game.round}단계 ${bannerCheer}`;
+        ? `🏆 ${allyDept.name} 최종 우승!`
+        : `🎉 ${allyDept.name} ${game.round}단계 ${bannerCheer}`;
       if (!isFinalWin) victoryBannerEl.classList.add('active');
     }
 

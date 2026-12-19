@@ -195,7 +195,9 @@ const Beat = (() => {
         if (n.state === "new" && t > n.time + hitWindow)
           events.push({at:n.time+hitWindow, n, grade:"MISS"});
         if (n.state === "held") {
-          if (down.has(n.lane)) {
+          if(n.releaseAt!=null){
+            if(t>=n.time+n.duration)events.push({at:n.time+n.duration,n,grade:n.grade});
+          } else if (down.has(n.lane)) {
             award(n,t,events);
             if (t >= n.time+n.duration) events.push({at:n.time+n.duration,n,grade:n.grade,cleanTail:!n.interrupted});
           } else if(t>n.grace)events.push({at:n.grace,n,grade:"MISS"});
@@ -248,7 +250,7 @@ const Beat = (() => {
       down.delete(lane);
       const n = notes.find((n) => n.lane === lane && n.state === "held");
       if(!n)return;
-      if(t>=n.time+n.duration-.09)finish(n,n.grade);
+      if(t>=n.time+n.duration-.09){n.releaseAt=t;}
       else {n.grace=t+.17;n.pausedAt=t;n.interrupted=true;}
 
     }

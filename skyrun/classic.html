@@ -6,7 +6,7 @@
 <title>서광 스카이런 · 서광 오락실</title>
 <script src="bgm.js?v=cinema1"></script>
 <meta name="description" content="경비행기를 직접 몰고 서울관광고 상공의 링을 통과하는 60초 비행 아케이드">
-<link rel="stylesheet" href="style.css?v=20261211-sts1">
+<link rel="stylesheet" href="style.css?v=sky-ux1">
 <link rel="stylesheet" href="../arcade/arcade-touch.css?v=1">
 <script defer src="../arcade/arcade-touch.js?v=1" data-drag='#stickZone, #boostBtn' data-strong='#stickZone, #boostBtn'></script>
 </head>
@@ -50,17 +50,17 @@
      <li class="touch-only"><b>왼쪽 스틱</b> 선회·상승·하강</li>
      <li class="touch-only"><b>오른쪽 버튼</b> 누르는 동안 부스트</li>
     </ul>
-    <div class="actions"><button class="primary" id="start" type="button">▶ 이륙하기</button><p class="best">내 최고 <strong id="titleBest">0</strong>점</p></div>
+    <div class="actions"><button class="primary" id="start" type="button">▶ 이륙하기</button><p class="best" id="titleBestLine"><span id="titleBestValue">내 최고 <strong id="titleBest">0</strong>점</span><span id="titleBestEmpty" hidden>첫 도전을 기다려요</span></p></div>
     <small class="fine">기기 내 기록 · 온라인 대전 없음 · 효과음은 서광 오락실 공용 음원</small>
    </div>
   </div>
  </section>
  <section id="pauseLayer" class="layer" hidden aria-labelledby="pauseHeading">
   <div class="panel small"><span class="over">PAUSED</span><h2 id="pauseHeading">잠깐 멈춤</h2><p>타이머도 멈췄어요.</p>
-   <div class="actions"><button class="primary" id="resume" type="button">계속하기</button><button id="quit" type="button">처음으로</button></div></div>
+   <div class="actions"><button class="primary" id="resume" type="button">계속 날기</button><button id="quit" type="button">처음으로</button></div></div>
  </section>
  <section id="resultLayer" class="layer" hidden aria-labelledby="resultHeading">
-  <div class="panel small result"><span class="over" id="resultOver">FLIGHT REPORT</span><h2 id="resultHeading">비행 완료!</h2>
+  <div class="panel small result"><span class="over" id="resultOver">FLIGHT REPORT</span><h2 id="resultHeading">수고했어요, 비행 완료!</h2>
    <p class="big"><strong id="resultScore">0</strong>점 <span id="newBest" class="new-best" hidden>최고 기록!</span></p>
    <dl class="stats">
     <div><dt>통과한 링</dt><dd id="resultRings">0 / 13</dd></div>
@@ -69,10 +69,13 @@
     <div><dt>내 최고</dt><dd id="resultBest">0</dd></div>
    </dl>
    <p class="detail" id="resultDetail"></p>
-   <div class="actions"><button class="primary" id="retry" type="button">다시하기</button><a class="ghost" href="../arcade/#seogwang-skyrun">오락실로</a></div></div>
+   <div class="actions"><button class="primary" id="retry" type="button">다시 도전</button><a class="ghost" href="../arcade/#seogwang-skyrun">오락실로</a></div></div>
  </section>
 </div>
 </main>
 <script src="rules.js?v=20261211-sts2"></script><script src="game.js?v=bgm-cinema1"></script>
+<script>
+(()=>{const wrap=document.getElementById('titleBestValue'),b=document.getElementById('titleBest'),empty=document.getElementById('titleBestEmpty');if(!wrap||!b||!empty)return;function refresh(){const n=Number(b.textContent),has=Number.isFinite(n)&&n>0;wrap.hidden=!has;empty.hidden=has;}refresh();new MutationObserver(refresh).observe(b,{childList:true,characterData:true,subtree:true});addEventListener('pageshow',refresh);})();
+</script>
 </body>
 </html>

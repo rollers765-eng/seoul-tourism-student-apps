@@ -1,7 +1,7 @@
 import {FPS,MAX_POUR_TICKS,clamp,quantize} from './physics.mjs';
 import {makeShopAudio} from './shop-audio.mjs?v=1';
 import {scene,size,rendering,available} from './render.mjs?v=no-height-cap1';
-import {MonthlyCone,VERSION,cleanNickname} from './monthly-rules.mjs';
+import {MonthlyCone,VERSION,PRICE,cleanNickname} from './monthly-rules.mjs';
 import {MONTHLY_ENDPOINT,RANK_PUBLISHABLE_KEY} from './monthly-config.mjs';
 (()=>{
 'use strict';
@@ -96,6 +96,9 @@ function show(){
   $('shapeDetail').textContent=('좌우 균형 '+record.shape.balance+' · 층 간격 '+record.shape.spacing+
    ' · 테두리 채움 '+record.shape.rim+' · 흘림 억제 '+record.shape.clean).replace(/ (\d)/g,'\u00A0$1');
   $('price').textContent=won(record.price);
+  // 표시 전용 내역: 총액은 기존 record.price 그대로 두고, 형상 몫은 10원 반올림을 포함해 합이 총액과 맞게 보여 준다.
+  const heightWon=Math.round(record.height/10*PRICE.wonPerCm);
+  $('priceDetail').textContent='높이 '+won(heightWon)+' + 형상 '+won(record.price-heightWon);
   const gap=[];
   if(improved)gap.push('내 최고 기록! '+won(best));
   else if(before)gap.push('내 최고 '+won(before)+' · '+won(before-record.price)+' 차이');

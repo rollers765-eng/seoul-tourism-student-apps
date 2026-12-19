@@ -1,0 +1,13 @@
+#sky-solo-result-button[hidden],#sky-solo-form[hidden]{display:none}
+#sky-solo-open,#sky-solo-result-button,#sky-solo-dialog button,#sky-solo-nickname{min-height:44px}
+#sky-solo-dialog{width:min(540px,calc(100% - 24px));max-height:88dvh;overflow:auto;padding:16px;border:1px solid #71928b;border-radius:16px;background:#142831;color:#eff9f5;box-sizing:border-box;overscroll-behavior:contain}
+#sky-solo-dialog::backdrop{background:#06131cd0}
+.sky-solo-head,.sky-solo-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.sky-solo-head{justify-content:space-between}
+.sky-solo-head h2{margin:0;font-size:20px}
+#sky-solo-dialog input{font:inherit;color:#eff9f5;background:#0b1e27;border:1px solid #71928b;border-radius:8px;padding:0 10px;flex:1;min-width:120px}
+#sky-solo-form{margin:8px 0}
+#sky-solo-form label{display:block;margin-bottom:5px;font-size:13px}
+#sky-solo-notice{font-size:13px;margin:5px 0;color:#ffe6a2}
+#sky-solo-entries{list-style:none;margin:8px 0;padding:0}
+#sky-solo-entries li{font-size:13px;padding:8px 2px;border-top:1px solid #71928b55;overflow-wrap:anywhere}

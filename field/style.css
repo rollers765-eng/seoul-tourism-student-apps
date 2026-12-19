@@ -206,3 +206,15 @@ body :is(input,textarea,[contenteditable]),body [contenteditable] *{-webkit-user
 }
 /* First-visit one-liner copy (field copy pass). */
 .panel .first-visit-note{border-left:3px solid var(--accent);padding-left:8px;color:#eaffb1;font-weight:760}
+
+/* ---- 2026-12-18 감수 보완: 시작 버튼 터치 타깃 — 휴대폰 44px(가로 40px) ---- */
+@media (pointer:coarse){
+ #entry .actions button,#storyIntro .actions button,#result .actions button,#pauseLayer .actions button{min-height:44px}
+ #entry .mode-picker button{min-height:44px}
+ #entry .arcade-back-inline,#storyIntro .arcade-back-inline,#result .arcade-back-inline{min-height:44px}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:540px){
+ #entry .actions button,#storyIntro .actions button,#result .actions button,#pauseLayer .actions button{min-height:40px}
+ #entry .mode-picker button{min-height:40px}
+ #entry .arcade-back-inline,#storyIntro .arcade-back-inline,#result .arcade-back-inline{min-height:40px}
+}

@@ -3,8 +3,14 @@ const impactStrength = { PERFECT:1, VERY_GOOD:.72, GOOD:.48, COOL:.28 };
 function impactColor(lane){
   return lane===0 ? "#ffac41" : lane===6 ? "#ff809d" : lane%2 ? "#ff3884" : "#22cfff";
 }
+// Halo/ring gradients repeat at the same place for every hit on a lane; keep
+// them across frames (cleared when the board size changes).
+const _impactRads=new Map(), _impactRings=new Map();
+let _impactDims="";
 // A single light envelope per lane, under incoming notes and above the floor.
-function drawImpacts(g,hits,t,edge,w,h,reduced,poly,grad){
+function drawImpacts(g,hits,t,edge,w,h,reduced,poly,grad,gradStatic){
+  const dims=w+"x"+h+":"+g.canvas.width+"x"+g.canvas.height;
+  if(dims!==_impactDims){_impactDims=dims;_impactRads.clear();_impactRings.clear();}
   const small=w<550 || navigator.maxTouchPoints>0;
   for(const [lane,hit] of hits){
     const age=t-hit.at, intensity=impactStrength[hit.grade];
@@ -27,14 +33,17 @@ function drawImpacts(g,hits,t,edge,w,h,reduced,poly,grad){
     g.globalCompositeOperation="lighter";
     g.globalAlpha=power*.64;
     poly(grad(y-reach,y,ink+"00",ink),x-fan*.21,y,x-fan*1.3,y-reach,x+fan*1.3,y-reach,x+fan*.21,y);
-    const halo=g.createRadialGradient(x,y,0,x,y,r*1.36);
-    halo.addColorStop(0,"#ffffff");halo.addColorStop(.34,ink);halo.addColorStop(1,ink+"00");
+    const hkey=lane+"|"+r.toFixed(1)+"|"+ink;
+    let halo=_impactRads.get(hkey);
+    if(!halo){halo=g.createRadialGradient(x,y,0,x,y,r*1.36);
+      halo.addColorStop(0,"#ffffff");halo.addColorStop(.34,ink);halo.addColorStop(1,ink+"00");
+      _impactRads.set(hkey,halo);}
     g.globalAlpha=power*.84;
     g.fillStyle=halo;g.fillRect(x-r*1.4,y-r*1.4,r*2.8,r*1.65);
     g.save();
     g.translate(x,y-4);g.scale(1,.28);
     g.globalAlpha=power;
-    g.fillStyle=grad(-r,r,ink+"00",ink);
+    g.fillStyle=(gradStatic||grad)(-r,r,ink+"00",ink);
     g.beginPath();g.ellipse(0,0,fan*1.18,r*.86,0,0,Math.PI*2);g.fill();
     g.strokeStyle=ink;g.lineWidth=3;g.stroke();
     g.restore();

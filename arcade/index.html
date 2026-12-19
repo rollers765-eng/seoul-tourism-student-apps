@@ -208,7 +208,8 @@ body{min-height:100vh;background-repeat:no-repeat}
 #watdaga-soft-cone .lobby-card-actions .str-release-play{width:min(100%,122px);margin-top:0}
 #seoul-tour-airport .lobby-card-actions .str-release-play{width:min(100%,122px);margin-top:0}
 .sta-lobby-tip{margin:6px 0 0;font-size:.78rem;line-height:1.35;color:#d6e6f5}
-.sta-lobby-tip a{color:#a9f5d6;font-weight:800}
+.sta-lobby-tip a{color:#a9f5d6;font-weight:800;display:inline-flex;align-items:center;min-height:44px;min-width:40px;padding:0 4px;margin:-12px 0;vertical-align:middle;touch-action:manipulation}
+@media (orientation:landscape) and (max-height:540px){.sta-lobby-tip a{min-height:40px;margin:-10px 0}}
 .p-tile.c6{--base:#66c8b5;--edge:#1d6d67;--gloss:#dbfff4}
 .p-tile.c7{--base:#ffa995;--edge:#ad5548;--gloss:#ffe8da}
 .p-burst.c6:not(.ice-shards){--spark:#b4ffeb}
@@ -346,8 +347,8 @@ body{min-height:100vh;background-repeat:no-repeat}
     <span class="pop-label">실시간 비행기 관제 · 공항 5곳</span>
     <h2 id="sta-release-title">서광 타워: 착륙 허가! <small>(STA)</small></h2>
     <p>이륙과 착륙을 지시하고, 무사고로 5개 공항을 완주해 누적 점수에 도전!</p>
-    <div class="lobby-card-actions"><a class="primary str-release-play" href="../sta/?v=ux1">플레이하기</a><button type="button" class="lobby-rank" data-lobby-rank="sta" aria-label="서광 타워 착륙 허가 주간 누적 순위 1~20위" aria-haspopup="dialog"><span class="lobby-rank-top"><b>주간 순위</b><span>TOP 20 ›</span></span><span class="lobby-rank-medals"><span><span aria-label="1위 금메달">🥇</span><span data-name>…</span></span><span><span aria-label="2위 은메달">🥈</span><span data-name>…</span></span><span><span aria-label="3위 동메달">🥉</span><span data-name>…</span></span></span></button></div>
-    <p class="sta-lobby-tip">쉬는 시간엔 <a href="../sta/?practice=1&amp;v=ux1">1번 공항 3분 연습</a> · 5개 공항 무사고 완주는 주간 누적 순위!</p>
+    <div class="lobby-card-actions"><a class="primary str-release-play" href="../sta/?v=ux2">플레이하기</a><button type="button" class="lobby-rank" data-lobby-rank="sta" aria-label="서광 타워 착륙 허가 주간 누적 순위 1~20위" aria-haspopup="dialog"><span class="lobby-rank-top"><b>주간 순위</b><span>TOP 20 ›</span></span><span class="lobby-rank-medals"><span><span aria-label="1위 금메달">🥇</span><span data-name>…</span></span><span><span aria-label="2위 은메달">🥈</span><span data-name>…</span></span><span><span aria-label="3위 동메달">🥉</span><span data-name>…</span></span></span></button></div>
+    <p class="sta-lobby-tip">쉬는 시간엔 <a href="../sta/?practice=1&amp;v=ux2">1번 공항 3분 연습</a> · 5개 공항 무사고 완주는 주간 누적 순위!</p>
   </div>
 </article>
 <div class="section"><h2>5번 오락기</h2><span class="lcd">CARTRIDGE 05</span></div>
@@ -431,12 +432,13 @@ body{min-height:100vh;background-repeat:no-repeat}
     <h2 id="seogwang-skyrun-title">서광 스카이런</h2>
     <p>경비행기를 직접 몰고 서울관광고 상공을 날아 보세요. 운동장과 후문 붉은 벽돌길 위의 링을 통과해 최고 기록에 도전!</p>
     <a class="primary str-release-play" href="../skyrun/">플레이하기</a>
+    <p class="sta-lobby-tip"><b id="skyrunLobbyBest">첫 도전을 기다려요</b> · 한 판 60초 · 링 13개 · 자유비행·AI 경주</p>
   </div>
 </article>
 <div class="section"><h2>11번 오락기</h2><span class="lcd">CARTRIDGE 11</span></div>
 <article class="pop-card str-release-card arcade-upcoming-card" id="seogwang-beat" data-spotlight-poster="./art/beat-muse-portrait-v1.webp" aria-labelledby="seogwang-beat-title">
   <div class="pop-poster str-release-poster"><img src="./art/beat-muse-v1.webp" width="960" height="540" loading="lazy" decoding="async" alt="서광비트 Muse에디션 — 곤색 체육복 학생들이 노트 하이웨이를 두드리는 리듬게임"><span class="str-release-badge">RHYTHM / 11</span></div>
-  <div class="pop-card-copy"><span class="pop-label">5건반 · 턴테이블 리듬 게임</span><h2 id="seogwang-beat-title">서광비트 Muse에디션</h2><p>내 꿈은 내가 정해! 진로 응원부터 면접 응원, 진학·취업 위로와 학교폭력 예방까지, 서광 오리지널 5곡에 맞춰 흰·파 건반과 턴테이블을 두드리는 리듬게임. 쉬움·보통·어려움 3단계, 롱노트와 스핀 구간, 레이저 무대와 FEVER 모드, 명예의 전당까지!</p><a class="str-release-play arcade-key-start" href="../beat/">시작하기</a></div>
+  <div class="pop-card-copy"><span class="pop-label">5건반 · 턴테이블 리듬 게임</span><h2 id="seogwang-beat-title">서광비트 Muse에디션</h2><p>내 꿈은 내가 정해! 진로·면접 응원부터 진학·취업 위로, 학교폭력 예방까지 — 서광 오리지널 7곡에 맞춰 흰·빨 건반과 턴테이블을 두드리는 리듬게임. 쉬움·보통·어려움, 롱노트와 삐끼삐끼 스핀, 레이저 무대와 FEVER, 명예의 전당까지!</p><a class="str-release-play arcade-key-start" href="../beat/">시작하기</a><p class="sta-lobby-tip"><b id="beatLobbyBest">첫 도전, 명예의 전당 1호를 노려요</b> · 한 판 1~2분 · 7곡 × 3난이도</p></div>
 </article>
 <div class="section"><h2>12번 오락기</h2><span class="lcd">CARTRIDGE 12</span></div>
 <article class="pop-card str-release-card" id="ez2-seogwang-beat-g" aria-labelledby="ez2-seogwang-beat-g-title">
@@ -448,6 +450,7 @@ body{min-height:100vh;background-repeat:no-repeat}
     <h2 id="ez2-seogwang-beat-g-title">ez2서광비트 G에디션</h2>
     <p>앨범 재킷을 돌려 곡을 고르고, 5건반과 턴테이블, 페달로 입체 무대에서 연주해 보세요.</p>
     <a class="str-release-play arcade-g-start" href="../ez2-g/">시작하기 <span aria-hidden="true">&nbsp;▶</span></a>
+    <p class="sta-lobby-tip"><b id="ez2gLobbyBest">첫 도전을 기다려요</b> · 한 판 1~2분 · 7곡 × 4난이도</p>
   </div>
 </article>
 </section>
@@ -1516,6 +1519,82 @@ report();
   refresh();
   window.addEventListener('pageshow', refresh);
   window.addEventListener('storage', e => { if (e.key === KEY) refresh(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+})();
+</script>
+<script>
+;(() => {
+  'use strict';
+  const el = document.getElementById('skyrunLobbyBest');
+  if (!el) return;
+  const format = new Intl.NumberFormat('ko-KR');
+  const KEY3D = 'sts-best-3d-rings-v1';
+  const KEY2D = 'sts-best-v1';
+  function refresh(){
+    let best = 0;
+    try { const v = Number(localStorage.getItem(KEY3D)); if (Number.isSafeInteger(v) && v > 0) best = v; } catch {}
+    try {
+      const c = JSON.parse(localStorage.getItem(KEY2D) || 'null');
+      const v = Number(c && c.score);
+      if (Number.isSafeInteger(v) && v > best) best = v;
+    } catch {}
+    const text = best > 0 ? '내 최고 ' + format.format(best) + '점' : '첫 도전을 기다려요';
+    if (el.textContent !== text) el.textContent = text;
+  }
+  refresh();
+  window.addEventListener('pageshow', refresh);
+  window.addEventListener('storage', e => { if (e.key === KEY3D || e.key === KEY2D) refresh(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+})();
+</script>
+<script>
+;(() => {
+  'use strict';
+  const el = document.getElementById('beatLobbyBest');
+  if (!el) return;
+  const format = new Intl.NumberFormat('ko-KR');
+  const KEY = 'beat-records-v1';
+  function refresh(){
+    let best = 0, grade = '';
+    try {
+      const store = JSON.parse(localStorage.getItem(KEY) || '{}');
+      for (const song of Object.values(store || {})) {
+        if (!song || typeof song !== 'object') continue;
+        for (const row of Object.values(song)) {
+          const v = Number(row && row.score);
+          if (Number.isFinite(v) && v > best) { best = v; grade = String(row.grade || ''); }
+        }
+      }
+    } catch {}
+    const text = best > 0 ? '내 최고 ' + format.format(Math.round(best)) + '점' + (grade ? ' (' + grade + ')' : '') : '첫 도전, 명예의 전당 1호를 노려요';
+    if (el.textContent !== text) el.textContent = text;
+  }
+  refresh();
+  window.addEventListener('pageshow', refresh);
+  window.addEventListener('storage', e => { if (e.key === KEY) refresh(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+})();
+</script>
+<script>
+;(() => {
+  'use strict';
+  const el = document.getElementById('ez2gLobbyBest');
+  if (!el) return;
+  const format = new Intl.NumberFormat('ko-KR');
+  // ez2-g가 현재 채보의 기록 키로만 다시 계산해 둔 요약값(옛 채보 해시 키 기록은 세지 않음).
+  const BEST = 'sg11.lobby-best.v2';
+  function refresh(){
+    let best = 0;
+    try {
+      const v = Number(localStorage.getItem(BEST));
+      if (Number.isFinite(v) && v > 0) best = v;
+    } catch {}
+    const text = best > 0 ? '내 최고 ' + format.format(Math.round(best)) + '점' : '첫 도전을 기다려요';
+    if (el.textContent !== text) el.textContent = text;
+  }
+  refresh();
+  window.addEventListener('pageshow', refresh);
+  window.addEventListener('storage', e => { if (!e.key || e.key === BEST) refresh(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
 })();
 </script>
