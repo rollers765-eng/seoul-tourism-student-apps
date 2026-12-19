@@ -5,7 +5,7 @@ const start=$('start'),pauseButton=$('pause'),resetButton=$('reset'),M=SkyFree,C
 const coarse=matchMedia('(pointer:coarse)').matches;let useTouch=coarse;if(coarse)document.documentElement.classList.add('is-touch');
 const keys=new Set(),stuntTaps=S.taps(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,boostCanvas=$('speed-lines'),fx=boostCanvas.getContext('2d');
 const choices=['start','solo','duel','squad'],names=['나','민트','살구','라벤더','골드','코랄'],liveries=[0x369575,0xe9886e,0x7858a2,0xd29d4a,0xa53a57];
-let race=null,lastChoice='start',introRemaining=0,gateViews=[],rivalModel=[],boostFx=0,soundAt=0,lastBoost=false,ringProjection;
+let race=null,lastChoice='start',introRemaining=0,gateViews=[],rivalModel=[],boostFx=0,centerFovT=0,soundAt=0,lastBoost=false,ringProjection;
 let soloRound=null;
 const soloRank=window.SkySoloRank;
 const bestKey='sts-best-3d-rings-v1';
@@ -163,13 +163,13 @@ function togglePause(){
 }
 function toMenu(){
  soloRank?.reset();soloRound=null;
- clearInput();Sound.stopAll();smoke?.reset();race=null;setMode('title');lag=0;introRemaining=0;planeState=M.create();cameraReady=false;lastPhase='air';
+ clearInput();Sound.stopAll();smoke?.reset();race=null;setMode('title');lag=0;introRemaining=0;planeState=M.create();cameraReady=false;lastPhase='air';centerFovT=0;
  for(const id of ['hud','paused','race-hud','ring-direction','race-result','touch','flight-tools','toast','runway-marker'])$(id).hidden=true;
  $('intro').hidden=false;pauseButton.disabled=resetButton.disabled=true;pauseButton.textContent='일시정지';viewBtn.hidden=false;
 }
 function begin(which){
  if(mode!=='title'&&mode!=='result')return;
- lastChoice=which;setMode('play');clearInput();smoke?.reset();lastBoost=false;soundAt=0;cameraReady=false;planeState=M.create();lastPhase='air';lag=0;
+ lastChoice=which;setMode('play');clearInput();smoke?.reset();lastBoost=false;soundAt=0;cameraReady=false;planeState=M.create();lastPhase='air';lag=0;centerFovT=0;
  race=which==='start'?null:R.create(which==='duel'?1:which==='squad'?5:0);
  if(race)Object.assign(planeState,R.START);
  introRemaining=race?1.2:0;
@@ -370,7 +370,13 @@ function render(dt){
  if(!cameraReady){viewpoint.copy(wantCam);viewTarget.copy(wantLook);cameraReady=true;}
  else{viewpoint.lerp(wantCam,1-Math.exp(-dt*5.7));viewTarget.lerp(wantLook,1-Math.exp(-dt*6.5));}
  const cam=world.camera;cam.position.copy(viewpoint);cam.lookAt(viewTarget);orbitCamera(cam,s);if(!reduced)cam.rotateZ(-s.bank*.26);
- const fov=2*Math.atan(Math.tan((wide?60:51)*Math.PI/360)*(1+.20*boostFx))*180/Math.PI;
+ let centerFovAdd=0;
+ if(mode==='play'&&centerFovT>0){
+  centerFovT=Math.max(0,centerFovT-dt);
+  const k=centerFovT>.22?1:centerFovT/.22; // 앞 60ms 유지(1.0), 뒤 220ms 선형 복귀(1→0)
+  centerFovAdd=4*k;
+ }
+ const fov=2*Math.atan(Math.tan((wide?60:51)*Math.PI/360)*(1+.20*boostFx))*180/Math.PI+centerFovAdd;
  cam.updateMatrixWorld();nextRingMarker(cam);if(Math.abs(cam.fov-fov)>.08){cam.fov=fov;cam.updateProjectionMatrix();}
  const nav=$('runway-marker');
  if(mode==='play'&&!race&&s.phase!=='parked'){
@@ -421,7 +427,7 @@ function frame(now){
       if(soloRound)soloRank.capture(soloRound.events,e,nextBeforeTick);
       if(e.type==='gate'){
        const r=R.RINGS[e.index];toast(e.center?'정중앙! 멋져요'+(e.combo>1?' · 콤보 ×'+e.combo:''):'링 통과 · '+R.STAGES[r.stage],930);
-       if(e.center){Sound.clip('perfect',.35)||Sound.tone(1046,.25,{vol:.1});}
+       if(e.center){if(!reduced)centerFovT=.28;Sound.clip('perfect',.35)||Sound.tone(1046,.25,{vol:.1});}
        else {Sound.tone(784,.16,{vol:.09});Sound.tone(1175,.22,{vol:.07,at:.08});}
       }else if(e.type==='miss'){toast(race.rivals.length||race.next===12?'아깝다! 방향을 돌려 다시 통과해 보세요.':'괜찮아요, 다음 링으로 가요!',1300);Sound.tone(330,.25,{type:'triangle',vol:.07,to:250});}
       else if(e.type==='end')launchResult();

@@ -82,16 +82,146 @@ function stageCueCached(song, t, reduced) {
 // stroked and filled once per unique string/size instead of every frame.
 const _textSprites = new Map();
 const _labelSprites = new Map();
+// Wing sprites are packed per tier and capped; note faces use a normalized gradient
+// cache so the trapezoid, shine and band keep their original on-screen size.
 const _wingSprites = new Map();
-const _noteSprites = new Map();
+const _wingUpRamps = new Map();
+const _noteGrads = new WeakMap();
+const NOTE_GRAD_MAX = 32;
+const WING_CACHE_MAX = 4;
+const WING_MAX_PX = 1500000;
+let _measureCtx = null;
+let _wingSizeKey = "";
+let _wingCtx = null;
+function clearWingCache() {
+  for (const s of _wingSprites.values()) { s.cv.width = 0; s.cv.height = 0; }
+  _wingSprites.clear();
+  _wingUpRamps.clear();
+}
+function getWingSprite(w, h, pxScale, ink, row, scale) {
+  let sp = _wingSprites.get(ink);
+  if (sp) return sp;
+  const tiers = [];
+  let maxRight = 0;
+  for (let i = 0; i < 5; i++) {
+    const z = 1 - i * 0.205;
+    const y = row(z) + h * 0.035;
+    const x = w * 0.5 * (1 - scale(z));
+    const r = Math.max(2.5, w * 0.014 * scale(z));
+    const reach = h * (0.15 + 0.16 * scale(z));
+    const yTop = Math.max(0, Math.floor(y - r - 1));
+    const yBot = Math.min(h, Math.ceil(y + reach + 1));
+    const boxH = Math.max(0, yBot - yTop);
+    const right = Math.max(x * 0.875 + r, x * 0.875 + r * 2 - x * 0.35);
+    if (right > maxRight) maxRight = right;
+    tiers.push({ i, z, y, x, r, reach, yTop, yBot, boxH, sy: 0, shPx: 0, packY: 0 });
+  }
+  const PAD = 2;
+  const sprW = Math.max(1, Math.ceil(maxRight + 2));
+  const sumH = Math.max(1, tiers.reduce((acc, t) => acc + (t.boxH > 0 ? t.boxH + PAD : 0), 0));
+  const rawPx = sprW * sumH * pxScale * pxScale;
+  const s = rawPx > WING_MAX_PX
+    ? Math.max(0.5, pxScale * Math.sqrt(WING_MAX_PX / rawPx))
+    : pxScale;
+  const cw = Math.max(1, Math.ceil(sprW * s));
+  const padPx = Math.ceil(PAD * s);
+  let curPy = 0;
+  for (const t of tiers) {
+    if (t.boxH <= 0) continue;
+    t.sy = curPy;
+    t.shPx = Math.max(1, Math.ceil(t.boxH * s));
+    t.packY = t.sy / s;
+    curPy += t.shPx + padPx;
+  }
+  const ch = Math.max(1, curPy);
+  const cv = document.createElement("canvas");
+  cv.width = cw;
+  cv.height = ch;
+  const c = cv.getContext("2d");
+  c.setTransform(s, 0, 0, s, 0, 0);
+  for (const t of tiers) {
+    if (t.boxH <= 0) continue;
+    const ly = t.y - t.yTop + t.packY;
+    c.save();
+    c.beginPath();
+    c.rect(0, t.packY, sprW, t.shPx / s);
+    c.clip();
+    const downRamp = c.createLinearGradient(0, ly, 0, ly + t.reach);
+    downRamp.addColorStop(0, ink + "5a");
+    downRamp.addColorStop(1, ink + "00");
+    for (let j = 0; j < 4; j++) {
+      const lamp = t.x * (j + 0.5) / 4;
+      c.fillStyle = downRamp;
+      c.beginPath();
+      c.moveTo(lamp - t.r, ly);
+      c.lineTo(lamp + t.r, ly);
+      c.lineTo(lamp + t.r * 2 - t.x * 0.35, ly + t.reach);
+      c.lineTo(lamp - t.r * 2 - t.x * 0.35, ly + t.reach);
+      c.closePath();
+      c.fill();
+      c.fillStyle = ink;
+      c.beginPath();
+      c.ellipse(lamp, ly, t.r, t.r * 0.68, 0, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = "#fff";
+      c.fillRect(lamp - t.r * 0.55, ly - t.r * 0.25, t.r * 1.1, t.r * 0.48);
+    }
+    c.restore();
+  }
+  if (_wingSprites.size >= WING_CACHE_MAX) {
+    const oldKey = _wingSprites.keys().next().value;
+    const old = _wingSprites.get(oldKey);
+    if (old) {
+      old.cv.width = 0;
+      old.cv.height = 0;
+    }
+    _wingSprites.delete(oldKey);
+  }
+  sp = { cv, cw, s, tiers };
+  _wingSprites.set(ink, sp);
+  return sp;
+}
+function getWingUpRamps(g, ink, tiers) {
+  let arr = _wingUpRamps.get(ink);
+  if (!arr) {
+    if (_wingUpRamps.size >= WING_CACHE_MAX) {
+      _wingUpRamps.delete(_wingUpRamps.keys().next().value);
+    }
+    arr = tiers.map((t) => {
+      const gr = g.createLinearGradient(0, t.y, 0, t.y - t.reach);
+      gr.addColorStop(0, ink + "73");
+      gr.addColorStop(1, ink + "00");
+      return gr;
+    });
+    _wingUpRamps.set(ink, arr);
+  }
+  return arr;
+}
+function noteFaceGrad(ctx, color) {
+  let map = _noteGrads.get(ctx);
+  if (!map) {
+    map = new Map();
+    _noteGrads.set(ctx, map);
+  }
+  let gr = map.get(color);
+  if (!gr) {
+    if (map.size >= NOTE_GRAD_MAX) map.clear();
+    gr = ctx.createLinearGradient(0, 0, 0, 1);
+    gr.addColorStop(0, color);
+    gr.addColorStop(1, "#fff");
+    map.set(color, gr);
+  }
+  return gr;
+}
 function labelSprite(text, fontPx, scale) {
-  const key = text + "|" + fontPx.toFixed(1) + "|" + scale.toFixed(2);
+  const qFontPx = Math.max(0.5, Math.round(fontPx * 2) / 2);
+  const key = text + "|" + qFontPx.toFixed(1) + "|" + scale.toFixed(2);
   let sp = _labelSprites.get(key);
   if (sp) return sp;
   if (!_measureCtx) { const c = document.createElement("canvas"); _measureCtx = c.getContext("2d"); }
-  const font = "900 " + fontPx + "px Noto Sans CJK KR, sans-serif";
+  const font = "900 " + qFontPx + "px Noto Sans CJK KR, sans-serif";
   _measureCtx.font = font;
-  const w0 = Math.ceil(_measureCtx.measureText(text).width) + 4, h0 = Math.ceil(fontPx * 1.3) + 2;
+  const w0 = Math.ceil(_measureCtx.measureText(text).width) + 4, h0 = Math.ceil(qFontPx * 1.3) + 2;
   const cv = document.createElement("canvas");
   cv.width = Math.max(1, Math.ceil(w0 * scale)); cv.height = Math.max(1, Math.ceil(h0 * scale));
   const c = cv.getContext("2d");
@@ -99,30 +229,8 @@ function labelSprite(text, fontPx, scale) {
   c.font = font; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#452145";
   c.fillText(text, w0 / 2, h0 / 2);
   sp = { cv, w: w0, h: h0 };
-  if (_labelSprites.size > 60) _labelSprites.clear();
+  if (_labelSprites.size >= 60) _labelSprites.delete(_labelSprites.keys().next().value);
   _labelSprites.set(key, sp);
-  return sp;
-}
-let _measureCtx = null;
-function noteSprite(color, band, scale) {
-  const key = color + "|" + (band || "") + "|" + scale.toFixed(2);
-  let sp = _noteSprites.get(key);
-  if (sp) return sp;
-  // Face shape: bottom edge 96 wide, top inset by 22 (matches inset/back ≈ .232).
-  const W = 96, H = 68, inset = 22;
-  const cv = document.createElement("canvas");
-  cv.width = Math.max(1, Math.ceil(W * scale)); cv.height = Math.max(1, Math.ceil(H * scale));
-  const c = cv.getContext("2d");
-  c.setTransform(scale, 0, 0, scale, 0, 0);
-  const fill = c.createLinearGradient(0, 0, 0, H);
-  fill.addColorStop(0, color); fill.addColorStop(1, "#fff");
-  c.fillStyle = fill;
-  c.beginPath(); c.moveTo(0, H); c.lineTo(inset, 0); c.lineTo(W - inset, 0); c.lineTo(W, H); c.closePath(); c.fill();
-  c.fillStyle = "#ffffffd6"; c.fillRect(0, H - 2.5, W, 3);
-  if (band) { c.fillStyle = band; c.fillRect(W * .19, H * .275, W * .62, H * .24); }
-  sp = { cv, w: W, h: H };
-  if (_noteSprites.size > 40) _noteSprites.clear();
-  _noteSprites.set(key, sp);
   return sp;
 }
 function textSprite(text, unit, size, ink, maxWidth, scale) {
@@ -229,83 +337,64 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
   g.fillStyle = grad(0,h,scene.sky,"#05081a");
   g.fillRect(0,0,w,h);
   const quietWings = typeof sceneryWings === "function" && sceneryWings(g,w,h,song,musicTime,reduced,scene);
-  if (!quietWings) for (const sign of [-1,1]) {
-    const rim = sign < 0 ? 0 : w;
-    const ink = sign < 0 ? scene.left : scene.right;
-    const X = (d,z) => px(rim + sign*d*w,z);
-    // The glowing lamp rig is baked once per board size and palette; each frame
-    // blends two sprites with the beat-scaled alpha instead of 40+ fills.
-    const wingKey = w + "x" + h + "|" + pxScale.toFixed(2) + "|" + ink;
-    let wing = _wingSprites.get(wingKey);
-    if (!wing) {
-      if (_wingSprites.size > 12) _wingSprites.clear();
-      const xMax = w*.5*(1-scale(1));
-      const rMax = Math.max(2.5, w*.014*scale(1));
-      const sprW = Math.ceil(xMax + w*.08 + rMax*4 + 6);
-      const cv = document.createElement("canvas");
-      cv.width = Math.max(1, Math.ceil(sprW*pxScale)); cv.height = Math.max(1, Math.ceil(h*pxScale));
-      const b = cv.getContext("2d");
-      b.setTransform(pxScale,0,0,pxScale,0,0);
-      for (let i=0;i<5;i++) {
-        const z=1-i*.205;
-        const y=row(z)+h*.035, x=w*.5*(1-scale(z));
-        const r=Math.max(2.5,w*.014*scale(z));
-        const reach=h*(.15+.16*scale(z));
-        const upRamp=b.createLinearGradient(0,y,0,y-reach);
-        upRamp.addColorStop(0,ink+"73");upRamp.addColorStop(1,ink+"00");
-        const downRamp=b.createLinearGradient(0,y,0,y+reach);
-        downRamp.addColorStop(0,ink+"5a");downRamp.addColorStop(1,ink+"00");
-        b.fillStyle=upRamp; b.beginPath();
-        for (let j=0;j<4;j++) {
-          const lamp=x*(j+.5)/4;
-          b.moveTo(lamp-r*.45,y);b.lineTo(lamp+r*.45,y);
-          b.lineTo(lamp+r*4,y-reach);b.lineTo(lamp-r*4,y-reach);b.closePath();
-        }
-        b.fill();
-        b.fillStyle=downRamp; b.beginPath();
-        for (let j=0;j<4;j++) {
-          const lamp=x*(j+.5)/4;
-          b.moveTo(lamp-r,y);b.lineTo(lamp+r,y);
-          b.lineTo(lamp+r*2-x*.35,y+reach);b.lineTo(lamp-r*2-x*.35,y+reach);b.closePath();
-        }
-        b.fill();
-        b.fillStyle=ink; b.beginPath();
-        for (let j=0;j<4;j++) { const lamp=x*(j+.5)/4; b.moveTo(lamp+r,y);b.ellipse(lamp,y,r,r*.68,0,0,Math.PI*2); }
-        b.fill();
-        b.fillStyle="#fff"; b.beginPath();
-        for (let j=0;j<4;j++) { const lamp=x*(j+.5)/4; b.rect(lamp-r*.55,y-r*.25,r*1.1,r*.48); }
-        b.fill();
-      }
-      wing = { cv, w: sprW, h };
-      _wingSprites.set(wingKey, wing);
+  if (!quietWings) {
+    const sizeKey = `${w}x${h}|${pxScale.toFixed(2)}|${row(1).toFixed(1)}|${scale(1).toFixed(3)}`;
+    if (_wingSizeKey !== sizeKey || _wingCtx !== g) {
+      clearWingCache();
+      _wingSizeKey = sizeKey;
+      _wingCtx = g;
     }
-    g.save();
-    g.translate(sign<0 ? 0 : w,0);
-    g.scale(-sign,1);
-    // Static tier bars (opaque, unaffected by the lamp alpha).
-    for (let i=0;i<5;i++) {
-      const z=1-i*.205;
-      const y=row(z)+h*.035, x=w*.5*(1-scale(z));
-      const r=Math.max(2.5,w*.014*scale(z));
-      g.fillStyle="#060c21"; g.fillRect(0,y,x,r*1.7);
-      g.fillStyle="#526089"; g.fillRect(0,y,x,1);
-    }
-    g.globalAlpha=Math.min(1,energy*(.55+.34*beat)+.08);
-    g.drawImage(wing.cv,0,0,wing.w,wing.h);
-    g.globalAlpha=1;
-    g.restore();
-    if(scene.chorus){
+    for (const sign of [-1,1]) {
+      const rim = sign < 0 ? 0 : w;
+      const ink = sign < 0 ? scene.left : scene.right;
+      const X = (d,z) => px(rim + sign*d*w,z);
+      const wing = getWingSprite(w, h, pxScale, ink, row, scale);
+      const upRamps = getWingUpRamps(g, ink, wing.tiers);
+      const alpha = Math.min(1, energy * (0.55 + 0.34 * beat) + 0.08);
       g.save();
-      for(let j=0;j<3;j++){
-        const z=.96-((scene.sweep+j*.3)%1)*.88;
-        const y=row(z), x=X(.042,z);
-        g.strokeStyle=ink;
-        g.globalAlpha=.24+.46*(1-j/3);
-        g.lineWidth=2+scale(z)*4;
-        g.beginPath();g.ellipse(x,y,w*.36*scale(z),h*.22*scale(z),0,0,Math.PI*2);g.stroke();
-        g.strokeStyle="#fff";g.lineWidth=1;g.stroke();
+      g.translate(sign<0 ? 0 : w,0);
+      g.scale(-sign,1);
+      for (let i=0;i<5;i++) {
+        const t = wing.tiers[i];
+        g.fillStyle="#060c21"; g.fillRect(0,t.y,t.x,t.r*1.7);
+        g.fillStyle="#526089"; g.fillRect(0,t.y,t.x,1);
+        g.globalAlpha=alpha;
+        if (t.y > 0 && t.y - t.reach < h) {
+          const shift = w * 0.08 * (reduced ? 0 : Math.sin(musicTime * 0.95 + i * 0.6));
+          const topY = t.y - t.reach;
+          g.fillStyle = upRamps[i];
+          g.beginPath();
+          for (let j=0;j<4;j++) {
+            const lamp = t.x * (j + 0.5) / 4;
+            g.moveTo(lamp - t.r * 0.45, t.y);
+            g.lineTo(lamp + t.r * 0.45, t.y);
+            g.lineTo(lamp + shift + t.r * 4, topY);
+            g.lineTo(lamp + shift - t.r * 4, topY);
+            g.closePath();
+          }
+          g.fill();
+        }
+        if (t.boxH > 0) {
+          g.drawImage(wing.cv, 0, t.sy, wing.cw, t.shPx, 0, t.yTop, wing.cw / wing.s, t.shPx / wing.s);
+        }
+        g.globalAlpha = 1;
       }
       g.restore();
+      for (let j=0;j<3;j++)
+        strip(rim+sign*w*(.055+.08*j),rim+sign*w*(.058+.08*j),0,1,ink+"54");
+      if(scene.chorus){
+        g.save();
+        for(let j=0;j<3;j++){
+          const z=.96-((scene.sweep+j*.3)%1)*.88;
+          const y=row(z), x=X(.042,z);
+          g.strokeStyle=ink;
+          g.globalAlpha=.24+.46*(1-j/3);
+          g.lineWidth=2+scale(z)*4;
+          g.beginPath();g.ellipse(x,y,w*.36*scale(z),h*.22*scale(z),0,0,Math.PI*2);g.stroke();
+          g.strokeStyle="#fff";g.lineWidth=1;g.stroke();
+        }
+        g.restore();
+      }
     }
   }
 
@@ -543,14 +632,32 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
     }
     const rise = height * 0.31,
       back = height * 0.69,
-      inset = height * 0.16;
+      inset = height * 0.16,
+      noteW = r - x;
     g.fillStyle = "#020411a0";
-    g.fillRect(x+2,y-rise*.5,r-x, rise*1.3);
+    g.fillRect(x + 2, y - rise * 0.5, noteW, rise * 1.3);
     g.fillStyle = side;
-    g.fillRect(x, y - rise, r - x, rise);
-    const band = l>0 && l<6 && !n.duration ? (l%2 ? "#e12768" : "#1545ce") : null;
-    const face = noteSprite(color, band, pxScale);
-    g.drawImage(face.cv, x, y - height, r - x, back);
+    g.fillRect(x, y - rise, noteW, rise);
+    if (back > 0) {
+      g.save();
+      g.translate(x, y - height);
+      g.scale(1, back);
+      g.fillStyle = noteFaceGrad(g, color);
+      g.beginPath();
+      g.moveTo(0, 1);
+      g.lineTo(inset, 0);
+      g.lineTo(noteW - inset, 0);
+      g.lineTo(noteW, 1);
+      g.closePath();
+      g.fill();
+      g.restore();
+    }
+    g.fillStyle = "#ffffffd6";
+    g.fillRect(x, y - rise - 1, noteW, 2 * k);
+    if (l > 0 && l < 6 && !n.duration) {
+      g.fillStyle = l % 2 ? "#e12768" : "#1545ce";
+      g.fillRect(x + noteW * 0.19, y - height * 0.81, noteW * 0.62, height * 0.24);
+    }
     if(glowing){
       g.fillStyle=grad(h-36,h,"#ffffff00","#ffefae85");
       g.fillRect(a,h-36,b-a,36);
