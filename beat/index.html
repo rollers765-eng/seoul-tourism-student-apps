@@ -2507,7 +2507,7 @@ function approachTime(){return APPROACH_BASE/settings.speed}
 const game={
   active:false,paused:false,finished:false,
   song:null,diffKey:'easy',chart:null,notes:[],
-  combo:0,maxCombo:0,counts:{perfect:0,good:0,ok:0,miss:0},
+  combo:0,maxCombo:0,longBreaks:0,counts:{perfect:0,good:0,ok:0,miss:0},
   earned:0,gauge:50,raf:0,startPerf:0,
   judgeText:'',judgeColor:'#fff',judgeAt:0,subText:'',subAt:0,
   held:[false,false,false,false,false,false],
@@ -2651,7 +2651,7 @@ async function startPlay(){
   $('beat-play').dataset.theme=song.themeBg||'sunrise';
   $('beat-spin-meter').classList.remove('beat-on');
   $('beat-pad-turn').classList.remove('beat-spin-hot');
-  game.combo=0;game.maxCombo=0;
+  game.combo=0;game.maxCombo=0;game.longBreaks=0;
   game.counts={perfect:0,good:0,ok:0,miss:0};
   game.earned=0;game.gauge=50;game.particles=[];game.bursts=[];game.confetti=[];game.jets=[];game.pyro=[];game.pyroFlip=false;game.judgeTiming='';game.milestoneAt=0;game.milestoneCombo=0;game.lastFxBeat=-1;
   game.fever=false;game.lastSectionKind='';game.fxRenderEma=0;game.fxSlowFrames=0;game.fxFastFrames=0;game.fxLastNow=0;
@@ -2896,7 +2896,7 @@ function updateNotes(jp){
 function breakHold(n){
   if(sustainRefs[n.lane]===n){sustainRefs[n.lane]=null;setSustainLight(n.lane,false)}
   n.state='done';
-  game.combo=0;
+  game.combo=0;game.longBreaks++;
   game.gauge=clamp(game.gauge-3,0,100);
   setJudge('끊겼어요','#e8c98f','다음 롱노트는 끝까지 꾹!');
 }
@@ -2942,14 +2942,17 @@ function finishPlay(){
   // 다음 등급까지 남은 점수: 등급 컷(S 95,000 · A 88,000 · B 78,000)은 위 grade 계산과 같은 기준
   const nextCut=grade==='S'?null:grade==='A'?95000:grade==='B'?88000:78000;
   const nextGrade=grade==='A'?'S':grade==='B'?'A':'B';
-  const gapText=nextCut===null?'S등급 달성!':nextGrade+'등급까지 '+fmtScore(nextCut-score)+'점';
+  const gap=nextCut===null?0:nextCut-score;
+  const gapText=nextCut===null?'S등급 달성!':gap<=0?nextGrade+'등급까지 1점도 안 남았어요!':nextGrade+'등급까지 '+fmtScore(gap)+'점';
   const bestLine=$('beat-best-line');
   bestLine.textContent=isNew
     ?(prev?('🏅 내 최고 +'+fmtScore(score-prev.score)+'점 경신 · '+gapText):('🏅 첫 기록 '+fmtScore(score)+'점 · '+gapText))
-    :('🏅 내 최고 '+fmtScore(prev.score)+'점 ('+prev.grade+') · '+(grade==='S'?'내 최고까지 −'+fmtScore(prev.score-score)+'점':gapText));
+    :score===prev.score?('🏅 내 최고와 동점! ('+prev.grade+') · '+gapText)
+    :('🏅 내 최고 '+fmtScore(prev.score)+'점 ('+prev.grade+') · '+(grade==='S'?'내 최고까지 '+fmtScore(prev.score-score)+'점':gapText));
   bestLine.classList.add('beat-on');
   const c=game.counts,comment=$('beat-result-comment');
-  comment.textContent=!prev?'첫 기록이에요! 곡 선택에서 별명을 정하면 명예의 전당에 남아요.'
+  comment.textContent=!prev?(isLocked(game.song)?'첫 기록이에요! 이 기기에 저장했어요.':'첫 기록이에요! 별명 「'+nickname+'」으로 명예의 전당에 올라가요. 곡 선택에서 별명을 바꿀 수 있어요.')
+    :c.miss===0&&game.longBreaks>0?'MISS는 없었어요. 롱노트만 끝까지 붙잡으면 콤보도 완성돼요.'
     :c.miss===0&&grade==='S'?'MISS 없이 S등급! 무대를 완전히 장악했어요.'
     :c.miss===0?'MISS 없이 완주! 콤보가 끝까지 살아 있었어요.'
     :c.perfect>=c.good+c.ok?'완벽 판정이 제일 많아요. 박자가 몸에 붙었어요.'

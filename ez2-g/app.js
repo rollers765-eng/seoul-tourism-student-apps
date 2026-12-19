@@ -1021,7 +1021,7 @@ function results() {
   const sGap = Math.max(0, Math.ceil(95 * totalNotes - notePoints));
   $("summary").textContent =
     song.title + "　/　" + levelNames[d] +
-    (rank === "S" ? " · S등급 달성!" : " · S등급까지 " + sGap.toLocaleString() + "점(PER 약 " + Math.ceil(sGap / 100) + "개)");
+    (rank === "S" ? " · S등급 달성!" : sGap <= 0 ? " · S등급까지 1점도 안 남았어요!" : " · S등급까지 " + sGap.toLocaleString() + "점(PERFECT로 바꿔야 할 판정 약 " + Math.ceil(sGap / 100) + "개)");
   const bar = $("scoreBar"), holdPts = bonus - spinBonus;
   bar.replaceChildren(...[["sb-note", notePoints], ["sb-hold", holdPts], ["sb-spin", spinBonus]]
     .filter(([, v]) => v > 0)
