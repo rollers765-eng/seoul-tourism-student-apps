@@ -581,7 +581,8 @@
     try {
       const c = ensureContext();
       if (!c || sfxMuted) return;
-      const now = c.currentTime;
+      // Separate the new accent from the immediate line-clear sound.
+      const now = c.currentTime + 0.06;
       const notes = Number(count) >= 2 ? [1046.5, 1318.51, 1567.98] : [1046.5, 1318.51];
       notes.forEach((freq, idx) => playTone({ freq, type: 'sine', startTime: now + idx * 0.075, duration: 0.28, volume: 0.085, attack: 0.006 }));
     } catch (_) {}
@@ -591,7 +592,7 @@
     try {
       const c = ensureContext();
       if (!c || sfxMuted) return;
-      const now = c.currentTime;
+      const now = c.currentTime + 0.06;
       const notes = Number(combo) >= 8 ? [659.25, 783.99, 1046.5, 1318.51] : [523.25, 659.25, 783.99];
       notes.forEach((freq, idx) => playTone({ freq, type: 'triangle', startTime: now + idx * 0.085, duration: 0.31, volume: 0.075, attack: 0.008 }));
     } catch (_) {}

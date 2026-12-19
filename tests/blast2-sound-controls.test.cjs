@@ -31,7 +31,7 @@ function makeHarness(stored = new Map()) {
       return source;
     }
     createOscillator() {
-      const oscillator = { frequency: param(), stopCalls: [], connect() {}, disconnect() {}, start() {}, stop(...args) { this.stopCalls.push(args); } };
+      const oscillator = { frequency: param(), stopCalls: [], connect() {}, disconnect() {}, start(time) { this.startedAt = time; }, stop(...args) { this.stopCalls.push(args); } };
       oscillators.push(oscillator);
       return oscillator;
     }
@@ -76,6 +76,17 @@ test('Blast 2 keeps legacy audio methods and exposes the new independent sound h
     const before = oscillators.length;
     api[name](3);
     assert.ok(oscillators.length > before, `${name} schedules an effect`);
+  }
+});
+
+test('gem and combo accents start 60 ms after the line-clear sound', () => {
+  for (const name of ['playGem', 'playComboMilestone']) {
+    const { api, oscillators } = makeHarness();
+    api.playClear(1, 1);
+    const firstAccent = oscillators.length;
+    api[name](3);
+    assert.ok(Math.abs(oscillators[0].startedAt - 10) < 1e-9);
+    assert.ok(Math.abs(oscillators[firstAccent].startedAt - 10.06) < 1e-9, name);
   }
 });
 
