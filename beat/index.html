@@ -2332,20 +2332,27 @@ const RETIRED_RANK_SONGS=new Set(['stand-muse','bell-muse']);
 const isActiveRankSong=id=>!RETIRED_RANK_SONGS.has(id);
 function submitQueue(){return store.get('beat-submit-queue-v1',[])}
 function queueSubmit(entry){
-  const q=submitQueue().filter(e=>!(e.p_song_id===entry.p_song_id&&e.p_difficulty===entry.p_difficulty&&e.p_nickname===entry.p_nickname&&e.p_score>=entry.p_score));
-  q.push(entry);
-  store.set('beat-submit-queue-v1',q.slice(-50));
+  const q=submitQueue();
+  const sameRank=e=>e.p_song_id===entry.p_song_id&&e.p_difficulty===entry.p_difficulty&&e.p_nickname===entry.p_nickname;
+  if(q.some(e=>sameRank(e)&&e.p_score>=entry.p_score))return;
+  store.set('beat-submit-queue-v1',[...q.filter(e=>!sameRank(e)),entry]);
 }
-async function flushSubmitQueue(){
-  let q=submitQueue();
-  if(!q.length)return true;
-  const rest=[];
-  for(const e of q){
-    try{await supabaseRpc('beat_submit',e)}
-    catch(err){rest.push(e)}
-  }
-  store.set('beat-submit-queue-v1',rest);
-  return rest.length===0;
+let submitQueueFlight=null;
+function flushSubmitQueue(){
+  if(submitQueueFlight)return submitQueueFlight;
+  submitQueueFlight=(async()=>{
+    for(const entry of submitQueue()){
+      try{await supabaseRpc('beat_submit',entry)}
+      catch(err){continue}
+      // Re-read after the await: newer scores may have been queued meanwhile.
+      const sent=JSON.stringify(entry);
+      const current=submitQueue();
+      const remaining=current.filter(e=>JSON.stringify(e)!==sent);
+      if(remaining.length!==current.length)store.set('beat-submit-queue-v1',remaining);
+    }
+    return submitQueue().length===0;
+  })().finally(()=>{submitQueueFlight=null});
+  return submitQueueFlight;
 }
 async function submitScore(entry){
   try{
