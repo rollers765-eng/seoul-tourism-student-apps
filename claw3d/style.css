@@ -372,20 +372,22 @@ body.prestart #controls,body.prestart #timer{opacity:0;pointer-events:none;trans
 
 @media (orientation:landscape) and (max-height:480px){
   /* 낮은 가로 화면: 결과·도감·순위·도움말이 스크롤 없이 한 화면에 들어오도록 압축한다 */
-  .over-panel{width:min(560px,96vw);padding:12px 16px}
-  .over-panel h2{font-size:21px;margin-bottom:4px}
-  .over-panel .eyebrow{margin-bottom:4px}
-  .over-panel .lead{font-size:12px;line-height:1.4;margin-bottom:6px}
-  .over-book{gap:2px;margin:2px 0 7px}
+  .over-panel{width:min(560px,96vw);padding:8px 16px}
+  .over-panel h2{font-size:19px;margin-bottom:2px}
+  .over-panel .eyebrow{margin-bottom:2px;padding:1px 8px}
+  .over-panel .lead{font-size:11.5px;line-height:1.25;margin-bottom:3px}
+  .over-book{gap:2px;margin:0 0 4px}
   .over-book img{width:22px;height:22px;border-radius:6px}
-  .over-total{margin-bottom:7px;font-size:11.5px}
+  .over-total{margin-bottom:3px;font-size:11.5px}
   .over-total b{font-size:14px}
-  .over-panel .cta{min-height:42px;font-size:17px;margin-bottom:6px}
+  .over-panel .cta{min-height:40px;font-size:17px;margin-bottom:3px}
+  .over-actions{gap:6px;margin-bottom:3px}
   .over-actions .ghost{min-height:40px;font-size:13px}
-  .over-nick{margin-bottom:7px}
+  .over-nick{margin-bottom:3px}
   .over-nick input{padding:6px 9px}
   .over-nick .cta.small{min-height:38px;font-size:13px;padding:0 10px}
-  .over-rank-note{font-size:11px;margin-bottom:6px}
+  .over-rank-note{font-size:10.5px;line-height:1.3;margin-bottom:3px}
+  .over-panel .lobby-link{min-height:40px;font-size:12px}
   .book-panel{width:min(660px,96vw);padding:12px 16px}
   .book-sum{margin:5px 0 4px}
   .book-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:4px 0 5px}
