@@ -171,12 +171,14 @@
  fixSound();
  const fixMusic=()=>{$('bgm').setAttribute('aria-pressed',String(store.bgm!==false));$('bgm').textContent=store.bgm===false?'BGM 꺼짐':'BGM 켜짐';};
  fixMusic();$('bgm').addEventListener('click',()=>{store.bgm=store.bgm===false;put(key,store);fixMusic();ambience(mode==='play'&&!paused);});
- function savedBest(){$('record').textContent=store.best?'기기 최고 · '+store.best.nick+' · '+store.best.area.toFixed(1)+'%':'';}
+ const recordWins=(area,score,best)=>!best||area>best.area||(area===best.area&&score>best.score);
+ function savedBest(){const best=store.best;$('record').textContent=best?'기기 최고 · '+(best.nick?best.nick+' · ':'')+best.area.toFixed(1)+'%':'';}
  savedBest();
- let g=new Match({seed:9}),mode='entry',paused=false,acc=0,then=0,eventUntil=0,pulse=[],lastSecond=null,pointGuide=true,resultSaved=false;
+ let g=new Match({seed:9}),mode='entry',paused=false,acc=0,then=0,eventUntil=0,pulse=[],lastSecond=null,pointGuide=true,resultSaved=false,autoSavedBest=false;
  let first=!seen, autoPractice=false;
  // The first Start click runs a 12-second practice, so the label says that out loud.
- const fixStartLabel=()=>{const button=$('start');if(!button)return;button.textContent=first?'12초 연습부터':'경기 시작';button.title=first?'처음엔 12초만 연습하고 바로 본 경기가 이어져요':'90초 경기를 바로 시작해요.';const note=$('firstVisitNote');if(note)note.hidden=!first;};
+ // 첫 방문에도 스토리는 연습 없이 리그 첫 경기부터 시작한다. 라벨은 실제 동작(모드)에 맞춘다.
+ const fixStartLabel=()=>{const button=$('start');if(!button)return;const practiceFirst=first&&kind!=='story';button.textContent=practiceFirst?'12초 연습부터':first?'스토리 시작':'경기 시작';button.title=practiceFirst?'처음엔 12초만 연습하고 바로 본 경기가 이어져요':first?'스토리는 연습 없이 리그 첫 경기부터 바로 시작해요. 연습은 「12초 조작 연습」에서 할 수 있어요.':'90초 경기를 바로 시작해요.';const note=$('firstVisitNote');if(note)note.hidden=!practiceFirst;};
  let kind='single',stage=1,story=null,progress=null,ceremony=null;
  const levels=['기초 연습','영역 경쟁','결승 도전'];
  const nameFor={single:'싱글',team:'팀플',story:'스토리'};
@@ -385,6 +387,7 @@
   for(const button of document.querySelectorAll('.mode-picker [data-kind]'))button.setAttribute('aria-pressed',String(button.dataset.kind===kind));
   $('storyTeamPicker').hidden=kind!=='story';syncWeatherPicker();
   setText('modeDesc',kind==='story'?'9팀이 팀마다 다섯 경기를 치러요. 1위는 결승으로 바로 가고, 2·3위는 준결승에서 겨뤄요.':kind==='team'?'남학생과 여학생이 한 팀이에요. AI 단짝과 땅을 공유하고 1·2단계에서 2위 안에 들면 진출해요.':'작게 점령하는 데서 시작해 3단계까지 도전하세요. 1·2단계는 2위 안에 들면 진출해요.');
+  fixStartLabel();
  }
  function refreshBracket(expanded){
   if(!story)return;
@@ -416,7 +419,7 @@
    opts.labels=story.lineup.map(t=>t.label);opts.grades=story.lineup.map(t=>t.grade);
   }
   g=new Match(opts);pointGuide=practice;autoPractice=automatic;
-  views=[];heading=DIR.right;resetMovement();acc=0;pulse=[];lastSecond=null;paused=false;resultSaved=false;progress=null;
+  views=[];heading=DIR.right;resetMovement();acc=0;pulse=[];lastSecond=null;paused=false;resultSaved=false;autoSavedBest=false;progress=null;
   resultOpen=false;ambience(false);
   if(bgm)bgm.currentTime=0;if(rainAmbience)rainAmbience.currentTime=0;
   refreshWeather(FieldWeather.pick(kind,weatherChoice.value,practice));lastStep=-1;lastChalk=-1;soundCounts.steps=soundCounts.chalk=0;ambience(!practice);
@@ -445,6 +448,18 @@
   ambience(false);mode='result';resultOpen=true;paused=false;$('event').hidden=true;
   const rows=g.result.rank,p=rows.find(r=>r.id===0),draw=rows.filter(r=>r.rank===1).length>1,won=p.rank===1;
   const percentage=r=>r.area/g.size*100;
+  // 별명을 저장하지 않아도 이 기기 최고 점령률은 자동 저장한다(로비 「내 최고」에 반영, 이 기기 전용).
+  // 서버·원격 제출은 없고, 별명은 기존 규칙대로 「저장」을 눌렀을 때만 이름으로 붙는다.
+  const rk=recordKey(),myArea=percentage(p);
+  store.modeBests??={};
+  const prevBest=rk==='single'?store.best:store.modeBests[rk];
+  const autoBest=recordWins(myArea,p.score,prevBest);
+  if(autoBest){
+   const entry={nick:'',area:myArea,score:p.score,cuts:p.cuts,combo:p.combo,rank:p.rank};
+   if(rk==='single')store.best=entry;else store.modeBests[rk]=entry;
+   put(key,store);savedBest();
+  }
+  autoSavedBest=autoBest;
   let note='',resultCaption=stageCaption();
   if(kind==='story'){
    resultCaption=leagueLabel(story.current.label);
@@ -475,7 +490,8 @@
    n.textContent=r.rank+'위 '+r.name;v.textContent=percentage(r).toFixed(1)+'%';li.classList.toggle('mine',r.id===0);li.append(n,v);return li;
   }));
   const nick=[store.nick,...common.map(k=>get(k,{}).nick)].find(validName)||'';
-  $('nick').value=nick;$('save').disabled=false;setText('saveStatus','별명을 저장하면 이 기기 최고 기록에 이름이 남아요');
+  $('nick').value=nick;$('save').disabled=false;
+  setText('saveStatus',autoBest?'기기에 최고 점령률을 저장했어요 · 별명을 저장하면 이름도 남아요':'별명을 저장하면 이 기기 최고 기록에 이름이 남아요');
   hud();
   if(progress==='champion'&&window.FieldCeremony){
    stopClaimVoice();stopFieldSounds();
@@ -634,7 +650,9 @@
   const p=g.result.rank.find(x=>x.id===0),area=p.area/g.size*100;store.nick=name;
   const rk=recordKey();store.modeBests??={};
   const best=rk==='single'?store.best:store.modeBests[rk];
-  if(!best||area>best.area||(area===best.area&&p.score>best.score)){
+  // 별명 없이 자동 저장된 이번 판 최고 기록에는 이름만 붙인다. 아니면 기존처럼 새 최고 기록을 저장한다.
+  const attach=autoSavedBest&&best&&area===best.area&&p.score===best.score;
+  if(attach||recordWins(area,p.score,best)){
    const entry={nick:name,area,score:p.score,cuts:p.cuts,combo:p.combo,rank:p.rank};
    if(rk==='single')store.best=entry;else store.modeBests[rk]=entry;
    setText('saveStatus','이 기기에 새 '+nameFor[rk]+' 최고 기록을 저장했어요.');

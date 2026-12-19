@@ -2236,6 +2236,8 @@
   // HUD & 5단계 결과 오버레이 동기화 (학과명 표시 + 승리 세러머니)
   // ---------------------------------------------------------------------------
   let lastResultAction = 'next';
+  // 이번 판(1단계 시작) 전의 기기 최고 점수. 「최고 기록 갱신」 배지를 판이 끝날 때 한 번만 비교하려고 쓴다.
+  let runStartBest = 0;
 
   function formatTime(sec) {
     const s = Math.max(0, Math.ceil(sec));
@@ -2632,6 +2634,12 @@
     }, isFinalWin ? (game.storyStage ? 1800 : 4400) : Math.max(2000, knockoutRevealMs()));
   }
 
+  // 「최고 기록 갱신」 배지는 한 판이 끝나는 5단계 최종 우승 때 한 번만 띄운다.
+  // 단계마다 다시 띄우거나 패배 화면에 띄우지 않는다.
+  function shouldShowNewBestBadge(isFinalWin, totalScore, bestBeforeRun) {
+    return Boolean(isFinalWin && totalScore > 0 && totalScore > bestBeforeRun);
+  }
+
   function showResultOverlay(summary) {
     if(game.storyStage) {writeStoryResult(summary);return;}
     document.getElementById('story-results').hidden=true;
@@ -2646,15 +2654,17 @@
 
     const totalScore = summary.score;
     const timeLeft = (summary && summary.timeLeft != null) ? summary.timeLeft : (game.timeLeft || 0);
-    const prevBest = loadBestScore();
     const bestScore = saveBestScore(totalScore);
     const newBestEl = document.getElementById('result-new-best');
     if (newBestEl) {
-      newBestEl.hidden = !(totalScore > prevBest && totalScore > 0);
-      if (!newBestEl.hidden) newBestEl.textContent = prevBest > 0
-        ? `🎉 최고 기록 갱신! 이전 기록보다 ${(totalScore - prevBest).toLocaleString()}점 높아요`
+      // 「최고 기록 갱신」 배지는 한 판이 끝나는 5단계 최종 우승 때 한 번만 띄운다.
+      // 단계마다 다시 띄우거나 패배 화면에 띄우지 않는다. 비교 대상은 이번 판 시작 전의 기기 최고.
+      const newRecord = shouldShowNewBestBadge(isFinalWin, totalScore, runStartBest);
+      newBestEl.hidden = !newRecord;
+      if (newRecord) newBestEl.textContent = runStartBest > 0
+        ? `🎉 최고 기록 갱신! 이전 기록보다 ${(totalScore - runStartBest).toLocaleString()}점 높아요`
         : '🎉 첫 최고 기록을 세웠어요!';
-      if (!newBestEl.hidden) SoundFX.playPersonalBestFanfare();
+      if (newRecord) SoundFX.playPersonalBestFanfare();
     }
     showPersonalBest(bestScore);
 
@@ -2734,7 +2744,7 @@
       game.setTeamGrades(selectedGrade,getEnemyDept(action==='next'?game.round+1:action==='retry'?game.round:1).grade);
       if (action === 'next') game.startNextRound();
       else if (action === 'retry') game.retryCurrentRound();
-      else game.startMatch();
+      else { runStartBest = loadBestScore(); game.startMatch(); }
     }
     resetCopyStats();
     if(action === 'start' || action==='restart') {
