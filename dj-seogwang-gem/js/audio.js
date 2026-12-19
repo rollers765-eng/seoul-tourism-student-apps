@@ -1,0 +1,318 @@
+/* DJ서광비트Gem — js/audio.js
+ * WebAudio 데모곡 신시사이저 · 커스텀 오디오(AudioBuffer) 재생 · SFX · 온셋 검출(자동 채보)
+ * 전역: window.GEM_AUDIO
+ */
+(function () {
+  'use strict';
+
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var ctx = null, master = null, sfxGain = null, keyGain = null, noiseBuf = null;
+  var volumes = { master: 0.8, sfx: 1, keySfx: 0.7 };
+  var flags = { sfx: true, keySfx: true };
+
+  function ensure() {
+    if (ctx) return ctx;
+    if (!AC) return null;
+    ctx = new AC({ latencyHint: 'interactive' });
+    master = ctx.createGain(); master.gain.value = volumes.master * 0.9; master.connect(ctx.destination);
+    sfxGain = ctx.createGain(); sfxGain.gain.value = volumes.sfx; sfxGain.connect(master);
+    keyGain = ctx.createGain(); keyGain.gain.value = volumes.keySfx; keyGain.connect(master);
+    noiseBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 1.0), ctx.sampleRate);
+    var d = noiseBuf.getChannelData(0);
+    for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return ctx;
+  }
+  function resume() {
+    ensure();
+    if (!ctx) return Promise.resolve();
+    return (ctx.state !== 'running') ? ctx.resume().catch(function () {}) : Promise.resolve();
+  }
+  function mf(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+  function setVolumes(v) {
+    if (!v) return;
+    if (typeof v.master === 'number') volumes.master = v.master;
+    if (typeof v.sfx === 'number') volumes.sfx = v.sfx;
+    if (typeof v.keySfx === 'number') volumes.keySfx = v.keySfx;
+    if (typeof v.sfxOn === 'boolean') flags.sfx = v.sfxOn;
+    if (typeof v.keySfxOn === 'boolean') flags.keySfx = v.keySfxOn;
+    if (master) master.gain.value = volumes.master * 0.9;
+    if (sfxGain) sfxGain.gain.value = flags.sfx ? volumes.sfx : 0;
+    if (keyGain) keyGain.gain.value = flags.keySfx ? volumes.keySfx : 0;
+  }
+  function setFlags(f) {
+    if (!f) return;
+    if (typeof f.sfx === 'boolean') flags.sfx = f.sfx;
+    if (typeof f.keySfx === 'boolean') flags.keySfx = f.keySfx;
+    if (sfxGain) sfxGain.gain.value = flags.sfx ? volumes.sfx : 0;
+    if (keyGain) keyGain.gain.value = flags.keySfx ? volumes.keySfx : 0;
+  }
+
+  /* ---------------- 합성 악기 ---------------- */
+  function envGain(t, a, peak, dur, dest) {
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    if (dest) g.connect(dest);
+    return g;
+  }
+  function kick(t, dest, amt) {
+    var o = ctx.createOscillator(), g = envGain(t, 0.004, 0.95 * amt, 0.22, dest || master);
+    o.type = 'sine';
+    o.frequency.setValueAtTime(150, t);
+    o.frequency.exponentialRampToValueAtTime(44, t + 0.13);
+    o.connect(g); o.start(t); o.stop(t + 0.24);
+  }
+  function snare(t, dest, amt) {
+    var src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    var bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1900; bp.Q.value = 0.8;
+    var g = envGain(t, 0.003, 0.36 * amt, 0.16, dest || master);
+    src.connect(bp); bp.connect(g); src.start(t); src.stop(t + 0.18);
+    var o = ctx.createOscillator(), og = envGain(t, 0.003, 0.16 * amt, 0.09, dest || master);
+    o.type = 'triangle'; o.frequency.setValueAtTime(190, t);
+    o.connect(og); o.start(t); o.stop(t + 0.1);
+  }
+  function hat(t, dest, amt) {
+    var src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    var hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 7200;
+    var g = envGain(t, 0.002, 0.14 * amt, 0.045, dest || master);
+    src.connect(hp); hp.connect(g); src.start(t); src.stop(t + 0.06);
+  }
+  function bass(t, f, dur, dest, amt) {
+    var o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f;
+    var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(520, t); lp.frequency.exponentialRampToValueAtTime(160, t + dur);
+    var g = envGain(t, 0.01, 0.3 * (amt || 1), dur, dest || master);
+    o.connect(lp); lp.connect(g); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function arp(t, f, dur, dest, amt) {
+    var o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f;
+    var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400;
+    var g = envGain(t, 0.006, 0.15 * (amt || 1), dur, dest || master);
+    o.connect(lp); lp.connect(g); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function lead(t, f, dur, dest, amt) {
+    var o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = f;
+    var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500;
+    var g = envGain(t, 0.01, 0.085 * (amt || 1), dur, dest || master);
+    o.connect(lp); lp.connect(g); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function pad(t, freqs, dur, dest, amt) {
+    freqs.forEach(function (f, i) {
+      var o = ctx.createOscillator(); o.type = i % 2 ? 'triangle' : 'sawtooth'; o.frequency.value = f;
+      var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.055 * (amt || 1), t + 0.18);
+      g.gain.setValueAtTime(0.055 * (amt || 1), t + Math.max(0.2, dur - 0.3));
+      g.gain.linearRampToValueAtTime(0.0001, t + dur);
+      o.connect(lp); lp.connect(g); g.connect(dest || master);
+      o.start(t); o.stop(t + dur + 0.05);
+    });
+  }
+
+  /* ---------------- 효과음 ---------------- */
+  function blip(freqs, dur, peak, type, dest) {
+    if (!ctx) return;
+    var t = ctx.currentTime;
+    freqs.forEach(function (f, i) {
+      var o = ctx.createOscillator(), g = envGain(t + i * dur * 0.55, 0.004, peak, dur, dest || sfxGain);
+      o.type = type || 'sine'; o.frequency.value = f;
+      o.connect(g); o.start(t + i * dur * 0.55); o.stop(t + i * dur * 0.55 + dur + 0.02);
+    });
+  }
+  function playSfx(name) {
+    if (!ctx || ctx.state !== 'running') return;
+    if (name === 'tick') { if (flags.keySfx) blip([1320], 0.035, 0.05, 'triangle', keyGain); return; }
+    if (!flags.sfx) return;
+    switch (name) {
+      case 'hit100': blip([1568, 2349], 0.075, 0.13, 'sine'); break;
+      case 'hitGood': blip([988], 0.06, 0.085, 'sine'); break;
+      case 'break': blip([140, 90], 0.11, 0.12, 'sawtooth'); break;
+      case 'fever': blip([523, 659, 784, 1046], 0.085, 0.13, 'triangle'); break;
+      case 'feverUp': blip([659, 880, 1175], 0.08, 0.13, 'triangle'); break;
+      case 'ui': blip([880], 0.04, 0.07, 'sine'); break;
+      default: break;
+    }
+  }
+
+  /* ---------------- Transport ---------------- */
+  function createTransport(song, opts) {
+    ensure();
+    opts = opts || {};
+    var isBuffer = !!song.audioBuffer;
+    var bpm = song.bpm || 120;
+    var stepDur = 60 / bpm / 4;
+    var barDur = stepDur * 16;
+    var dur = song.durationSec || 60;
+    var music = song.music || null;
+    var offsetSec = (Number(opts.offsetMs) || 0) / 1000;
+    var out = null, src = null, timer = null;
+    var state = 'idle';
+    var origin = 0; // ctx time when song t=0
+    var nextStep = 0;
+    var finishOnce = false;
+    var onended = opts.onended || function () {};
+    if (ctx) { out = ctx.createGain(); out.gain.value = (opts.volume == null ? 1 : opts.volume); out.connect(master); }
+
+    function rawTime() {
+      if (!ctx) return 0;
+      if (state === 'idle') return 0;
+      return ctx.currentTime - origin;
+    }
+    function time() { return rawTime() - offsetSec; }
+    function setOffsetMs(ms) { offsetSec = (Number(ms) || 0) / 1000; }
+
+    function scheduleStep(i, t) {
+      var s = i % 16, bar = Math.floor(i / 16);
+      var section = (bar < 1) ? 0.55 : (bar % 8 === 7 ? 0.8 : 1);
+      var chords = music.chords, chord = chords[bar % chords.length];
+      var root = music.root;
+      var kickPat = (bar % 2 === 0) ? music.kickA : music.kickB;
+      if (kickPat[s]) kick(t, out, 1);
+      if (music.snare[s] && bar >= 1) snare(t, out, section);
+      if (music.hat[s]) hat(t, out, s % 4 === 0 ? 1 : 0.6);
+      if (music.bassPat[s] && s % 2 === 0) bass(t, mf(root + chord[0] - 24), stepDur * 1.8, out, 0.9);
+      var arpIdx = music.arpPat[s % music.arpPat.length];
+      var note = chord[arpIdx % chord.length];
+      arp(t, mf(root + 12 + note), stepDur * 0.95, out, 0.75 * section);
+      if (s === 0 && music.padOn[s]) pad(t, chord.map(function (c) { return mf(root + 12 + c); }), barDur, out, section);
+      if (bar % 4 === 3 && (s === 0 || s === 2 || s === 4 || s === 6 || s === 8 || s === 10 || s === 12 || s === 14)) {
+        lead(t, mf(root + 24 + chord[(s / 2) % chord.length]), stepDur * 1.8, out, 0.9);
+      }
+    }
+    function tickLoop() {
+      if (state !== 'playing') return;
+      var horizon = ctx.currentTime + 0.12;
+      if (!isBuffer) {
+        while (origin + nextStep * stepDur < horizon) {
+          var stepTime = origin + nextStep * stepDur;
+          if (nextStep * stepDur >= dur) break;
+          if (music && stepTime > ctx.currentTime - 0.02) scheduleStep(nextStep, Math.max(stepTime, ctx.currentTime));
+          nextStep++;
+        }
+      }
+      if (rawTime() >= dur - 0.02 && !finishOnce) {
+        finishOnce = true;
+        state = 'done';
+        clearInterval(timer); timer = null;
+        try { if (src) src.stop(); } catch (e) {}
+        onended();
+      }
+    }
+    function play(startAtSec) {
+      if (!ctx) return;
+      resume();
+      if (state === 'playing' || state === 'paused') return;
+      finishOnce = false;
+      state = 'playing';
+      var leadIn = 0.1;
+      origin = ctx.currentTime + leadIn - (startAtSec || 0);
+      nextStep = 0;
+      if (isBuffer) {
+        src = ctx.createBufferSource(); src.buffer = song.audioBuffer; src.connect(out);
+        src.start(Math.max(ctx.currentTime, origin));
+      }
+      timer = setInterval(tickLoop, 25);
+    }
+    function pause() {
+      if (state !== 'playing') return;
+      state = 'paused';
+      if (ctx && ctx.state === 'running') ctx.suspend().catch(function () {});
+    }
+    function resumePlay() {
+      if (state !== 'paused') return;
+      state = 'playing';
+      if (ctx) ctx.resume().catch(function () {});
+    }
+    function stop() {
+      state = 'stopped';
+      if (timer) { clearInterval(timer); timer = null; }
+      try { if (src) { src.onended = null; src.stop(); } } catch (e) {}
+      try { if (out) out.disconnect(); } catch (e) {}
+    }
+    return {
+      play: play, pause: pause, resume: resumePlay, stop: stop,
+      time: time, duration: function () { return dur; },
+      setOffsetMs: setOffsetMs, setVolume: function (v) { if (out) out.gain.value = v; },
+      getState: function () { return state; },
+      isBuffer: isBuffer
+    };
+  }
+
+  /* ---------------- 커스텀 오디오 디코드 ---------------- */
+  function decodeFile(file) {
+    ensure();
+    return new Promise(function (resolve, reject) {
+      if (!ctx) { reject(new Error('WebAudio를 사용할 수 없습니다.')); return; }
+      if (!file) { reject(new Error('파일이 없습니다.')); return; }
+      var fr = new FileReader();
+      fr.onerror = function () { reject(new Error('파일을 읽지 못했습니다.')); };
+      fr.onload = function () {
+        var buf = fr.result;
+        try {
+          var p = ctx.decodeAudioData(buf.slice ? buf.slice(0) : buf, function (b) { resolve(b); }, function (e) { reject(e || new Error('오디오 디코드 실패')); });
+          if (p && p.then) p.then(resolve).catch(function (e) { reject(e || new Error('오디오 디코드 실패')); });
+        } catch (e) { reject(e); }
+      };
+      fr.readAsArrayBuffer(file);
+    });
+  }
+
+  /* ---------------- 온셋 검출(자동 채보) ---------------- */
+  function analyzeOnsets(audioBuffer, bpm) {
+    var sr = audioBuffer.sampleRate;
+    var ch0 = audioBuffer.getChannelData(0);
+    var ch1 = audioBuffer.numberOfChannels > 1 ? audioBuffer.getChannelData(1) : null;
+    var frame = 512, hop = 256;
+    var n = Math.floor((ch0.length - frame) / hop);
+    var energy = new Float32Array(Math.max(0, n));
+    for (var i = 0; i < n; i++) {
+      var sum = 0, off = i * hop;
+      for (var j = 0; j < frame; j += 2) {
+        var v = ch0[off + j] + (ch1 ? ch1[off + j] : 0);
+        sum += v * v;
+      }
+      energy[i] = Math.sqrt(sum / (frame / 2));
+    }
+    var flux = new Float32Array(n);
+    var mean = 0;
+    for (var k = 8; k < n; k++) {
+      var prev = 0;
+      for (var p = 1; p <= 8; p++) prev += energy[k - p];
+      prev /= 8;
+      flux[k] = Math.max(0, energy[k] - prev * 1.25);
+      mean += flux[k];
+    }
+    mean /= Math.max(1, n);
+    var variance = 0;
+    for (var q = 0; q < n; q++) { var d = flux[q] - mean; variance += d * d; }
+    var std = Math.sqrt(variance / Math.max(1, n));
+    var thresh = mean + std * 0.9;
+    var minGapFrames = Math.max(1, Math.floor(0.12 * sr / hop));
+    var peaks = [];
+    var lastFrame = -9999;
+    for (var r = 1; r < n - 1; r++) {
+      if (flux[r] > thresh && flux[r] >= flux[r - 1] && flux[r] >= flux[r + 1]) {
+        if (r - lastFrame >= minGapFrames) {
+          peaks.push({ t: r * hop / sr, strength: flux[r] });
+          lastFrame = r;
+        } else if (peaks.length && flux[r] > peaks[peaks.length - 1].strength) {
+          peaks[peaks.length - 1] = { t: r * hop / sr, strength: flux[r] };
+          lastFrame = r;
+        }
+      }
+    }
+    var maxS = 0.0001;
+    peaks.forEach(function (pk) { if (pk.strength > maxS) maxS = pk.strength; });
+    peaks.forEach(function (pk) { pk.strength = Math.min(1, pk.strength / maxS); });
+    return peaks;
+  }
+
+  window.GEM_AUDIO = {
+    ensure: ensure, resume: resume, createTransport: createTransport,
+    playSfx: playSfx, setVolumes: setVolumes, setFlags: setFlags,
+    decodeFile: decodeFile, analyzeOnsets: analyzeOnsets,
+    getContext: function () { return ctx; },
+    isReady: function () { return !!ctx && ctx.state === 'running'; }
+  };
+})();
