@@ -57,6 +57,8 @@
     decodePromises: new Map(),
     voices: new Map(),
     lastPlayed: new Map(),
+    lastAimResult: null,
+    introCountdownTimers: new Set(),
 
     ensureContext() {
       if (this.ctx) return this.ctx;
@@ -340,12 +342,63 @@
       });
     },
 
+    cancelIntroCountdown() {
+      this.introCountdownTimers.forEach(timer => clearTimeout(timer));
+      this.introCountdownTimers.clear();
+    },
+
+    startIntroCountdown() {
+      this.cancelIntroCountdown();
+      if (this.muted || !this.ensureContext()) return;
+      const cues = [
+        [450, [392, 523.25], 0.16, 0.14],
+        [1100, [329.63, 440], 0.16, 0.14],
+        [1750, [261.63, 349.23], 0.16, 0.16]
+      ];
+      cues.forEach(([delay, notes, duration, peak]) => {
+        const timer = setTimeout(() => {
+          this.introCountdownTimers.delete(timer);
+          if (!this.muted) {
+            const ctx = this.ensureContext();
+            if (ctx) this._playChord(notes, ctx.currentTime, duration, peak);
+          }
+        }, delay);
+        this.introCountdownTimers.add(timer);
+      });
+    },
+
     playFightCue() {
+      this.cancelIntroCountdown();
       const ctx = this.ensureContext();
       if (!ctx || this.muted) return;
       const now = ctx.currentTime;
       this._playChord([196, 247, 294, 392], now, 0.16, 0.2);
       this._playChord([220, 277, 330, 440], now + 0.18, 0.22, 0.22);
+    },
+
+    playPersonalBestFanfare() {
+      const ctx = this.ensureContext();
+      if (!ctx || this.muted) return;
+      const now = ctx.currentTime;
+      this._playChord([523.25, 659.25], now, 0.18, 0.16);
+      this._playChord([659.25, 783.99, 1046.5], now + 0.15, 0.3, 0.18);
+    },
+
+    playAimResultTone(result) {
+      if (result !== 'hit' && result !== 'blocked') {
+        this.lastAimResult = null;
+        return;
+      }
+      if (this.lastAimResult === result) return;
+      const ctx = this.ensureContext();
+      if (!ctx || this.muted) return;
+      const now = ctx.currentTime;
+      if (result === 'hit') {
+        this._playChord([659.25, 783.99], now, 0.1, 0.09);
+      } else {
+        this._playChord([196, 155.56], now, 0.12, 0.075);
+      }
+      this.lastAimResult = result;
     },
 
     playVictoryFanfare() {

@@ -350,6 +350,32 @@ test('gem clear and combo milestone continue to stack under the released rules',
   assert.equal(state.gemsClearedThisGame, 1);
 });
 
+test('gem and combo accents do not double the round-clear sound', () => {
+  for (const kind of ['gem', 'combo']) {
+    const calls = [];
+    const { state, window, buildBoardDOM, executeLineClear, pending, runTimeouts } = loadEngine();
+    window.BlastAudio = new Proxy({}, {
+      get: (_, name) => {
+        if (name === 'isMuted' || name === 'playRoundVoice') return () => false;
+        return () => { calls.push(String(name)); };
+      },
+    });
+    buildBoardDOM();
+    state.grid[0].fill('c-cyan');
+    state.grid[1][0] = 'c-cyan';
+    state.roundLines = 1;
+    state.tray = [{ id: 'one', shape: [[1]], color: 'c-cyan', cellCount: 1 }, null, null];
+    if (kind === 'gem') state.gems[0][0] = true;
+    else state.combo = 2;
+    executeLineClear([0], []);
+    assert.equal(calls.filter((name) => name === (kind === 'gem' ? 'playGem' : 'playComboMilestone')).length, 1);
+    assert.equal(calls.filter((name) => name === 'playRoundClear').length, 0);
+    assert.ok(pending.some(({ delay }) => delay === 850), 'round announcement is separated by 850 ms');
+    runTimeouts();
+    assert.equal(calls.filter((name) => name === 'playRoundClear').length, 1);
+  }
+});
+
 /* ================= 2026-12-19 피클·네온 1차 감사 보완 ================= */
 
 test('opening nickname starts blank even with a saved name and blank start resets it to guest', () => {

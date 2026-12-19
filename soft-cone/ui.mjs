@@ -11,6 +11,7 @@ const s=new MonthlyCone(),controls={x:0,y:0},shopAudio=makeShopAudio($('sound'))
 let originX=0,originY=0,dragScale=1;
 let attempt=null;
 let pid=null,keyRun=false,keyAngle=0,loop=0,last=0,lag=0,keys=new Set(),hz=0,best=0,lastStatus='',frames=[],initial=[0,0],submitted=false,submitting=false,fedX=null,fedY=null;
+let settleCueTick=30,lastStackBand=0,loadWarning=false;
 const deviceStorage='watdaga-soft-public-device-v3', scoreStorage='watdaga-soft-public-best-v3', autoStorage='watdaga-soft-public-auto-v1';
 try{best=Number(localStorage.getItem(scoreStorage))||0;}catch{}
 let autoName=null,rankRevision=0;
@@ -43,6 +44,9 @@ function hud(){
  $('padGuideNote').dataset.miss=String(s.flowing&&!s.hit);
  meter.style.width=clamp(s.load/1.1)*100+'%';meter.className=s.load>.84?'danger':s.load>.58?'warn':'';
  const pouring=s.state==='pour',level=clamp(s.load/1.1),near=level>=.84;
+ if(pouring&&near&&!loadWarning)shopAudio.tone('warning');
+ loadWarning=pouring&&near;
+ if(s.state==='settle'){while(s.settled>=settleCueTick&&settleCueTick<=120){shopAudio.tone('settle');settleCueTick+=30;}}
  gauge.hidden=!pouring;
  if(pouring){
   gaugeFill.style.width=(level*100).toFixed(1)+'%';
@@ -68,7 +72,7 @@ function hud(){
 function closeShare(){if(dialog.open&&typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');}
 function reset(focus=false){
  if(submitting)return;
- shopAudio.clearRound();cancelAnimationFrame(loop);s.reset();pid=null;keys.clear();keyRun=false;frames=[];submitted=false;
+ shopAudio.clearRound();cancelAnimationFrame(loop);s.reset();pid=null;keys.clear();keyRun=false;frames=[];submitted=false;settleCueTick=30;lastStackBand=0;loadWarning=false;
  intro.hidden=false;pad.classList.remove('active');result.hidden=true;closeShare();challenge.textContent='도전장 복사';hud();rendering(s);if(focus)pad.focus({preventScroll:true});
 }
 $('retry').onclick=()=>reset(true);
@@ -87,7 +91,7 @@ function show(){
  const actions=result.querySelector('.result-actions');if(actions)actions.classList.toggle('single',share.hidden);
  if(s.state==='done'){
   const record=s.score(),before=best,improved=record.price>best;
-  if(improved){best=record.price;try{localStorage.setItem(scoreStorage,String(best));}catch{}}
+  if(improved){best=record.price;try{localStorage.setItem(scoreStorage,String(best));}catch{}shopAudio.fanfare();}
   $('recordType').textContent=(improved?'내 신기록! · ':'')+(autoName?'이전 별명으로 자동 등록을 확인해요.':'아직 공개 순위에는 없어요.');
   $('shapeDetail').textContent=('좌우 균형 '+record.shape.balance+' · 층 간격 '+record.shape.spacing+
    ' · 테두리 채움 '+record.shape.rim+' · 흘림 억제 '+record.shape.clean).replace(/ (\d)/g,'\u00A0$1');
@@ -113,7 +117,7 @@ function show(){
    rim<65?'다음엔 첫 층부터 테두리를 고르게 채워 보세요.':
    balance<80||s.load>=.85?'다음엔 윗단을 조금 작게 감으면 더 높이 버텨요.':
    spacing<78?'다음엔 층 사이 간격을 조금 더 고르게 맞춰 보세요.':'고르게 쌓였어요. 다음엔 높이에 도전해 보세요.';
-  shopAudio.complete();
+  shopAudio.complete();shopAudio.tone('success');
  }else{
   bestDelta.textContent='';
   // 붕괴 직전 높이는 s.tall 표시 전용이다. 점수·최고 기록·서버 등록에는 쓰지 않는다.
@@ -130,7 +134,7 @@ function show(){
 }
 function start(x,y){
  if(!available||rankDialog.open||!['idle','done','short','failed'].includes(s.state)||submitting||dialog.open)return false;
- shopAudio.unlock();shopAudio.clearRound();intro.hidden=true;result.hidden=true;frames=[];submitted=false;attempt=crypto.randomUUID();initial=quantize(x,y);s.start(...initial);
+ shopAudio.unlock();shopAudio.clearRound();settleCueTick=30;lastStackBand=0;loadWarning=false;intro.hidden=true;result.hidden=true;frames=[];submitted=false;attempt=crypto.randomUUID();initial=quantize(x,y);s.start(...initial);
  lag=0;last=performance.now();hz=0;fedX=null;fedY=null;pad.classList.add('active');cancelAnimationFrame(loop);loop=requestAnimationFrame(frame);return true;
 }
 function release(){
@@ -149,7 +153,7 @@ function frame(now){
    const radius=.58;controls.x=Math.cos(keyAngle)*radius;controls.y=Math.sin(keyAngle)*radius;}
   const was=s.state;
   if(was==='pour'){
-   const flowing=s.flowing,target=s.inputTicks?quantize(controls.x,controls.y):initial;
+   const flowing=s.flowing,missSerial=s.missSerial,target=s.inputTicks?quantize(controls.x,controls.y):initial;
    let q=target;
    if(frameTicks>1&&fedX!==null){
     // 프레임이 느리면 이번 프레임이 소화할 틱 수만큼 나누어 넣고,
@@ -162,6 +166,9 @@ function frame(now){
    fedX=q[0];fedY=q[1];
    packFrame(...q);s.step(...q);
    if(s.flowing&&!flowing)shopAudio.tone('start');
+   if(s.flowing&&!s.hit&&s.missSerial!==missSerial)shopAudio.tone('spill');
+   const stackBand=Math.floor(s.tall/10);
+   if(stackBand>lastStackBand){lastStackBand=stackBand;shopAudio.tone('stack');}
    if(s.state==='pour'&&s.inputTicks>=MAX_POUR_TICKS)release();
   }
   else s.step();
@@ -289,7 +296,7 @@ async function publishRecord(nickname,enableAuto){
    await new Promise(resolve=>setTimeout(resolve,450));
    j=await rankRequest('submit',submission);
   }
-  showRank(j);submitted=true;
+  showRank(j);submitted=true;shopAudio.fanfare();
   const minePrice=s.score()?.price,mine=(j.entries||[]).find(e=>e.price===minePrice&&e.nickname===nickname);
   let autoMessage='';
   if(enableAuto){
@@ -310,4 +317,3 @@ scene.addEventListener('stage-restored',()=>{size();rendering(s,true);});
 const ro=new ResizeObserver(()=>{size();rendering(s,true);});ro.observe(scene);
 size();hud();rendering(s);refreshRank();
 })();
-

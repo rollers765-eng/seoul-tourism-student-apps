@@ -165,7 +165,8 @@
   const SoundFX = global.SnowbattleAudio || {
     bgmRunning: false, unlock() {}, prepareStage() {}, startBgm() {}, stopBgmLoop() {},
     playThrow() {}, playSnowBreak() {}, playCharHit() {}, playCharacterKo() {}, playHeavyCollapse() {},
-    playFightCue() {}, playVictoryFanfare() {}
+    startIntroCountdown() {}, cancelIntroCountdown() {}, playFightCue() {},
+    playPersonalBestFanfare() {}, playAimResultTone() {}, playVictoryFanfare() {}
   };
 
   // ---------------------------------------------------------------------------
@@ -2217,6 +2218,7 @@
     SoundFX.bgmRunning = false;
     SoundFX.stopBgmLoop();
     global.SnowbattleMatchup.cancel();
+    SoundFX.cancelIntroCountdown();
     introActive = false;
     zoomControls.hidden = true;
     showInitError('그래픽 연결이 끊겼어요. 새로고침해 다시 시작해 주세요.');
@@ -2652,6 +2654,7 @@
       if (!newBestEl.hidden) newBestEl.textContent = prevBest > 0
         ? `🎉 최고 기록 갱신! 이전 기록보다 ${(totalScore - prevBest).toLocaleString()}점 높아요`
         : '🎉 첫 최고 기록을 세웠어요!';
+      if (!newBestEl.hidden) SoundFX.playPersonalBestFanfare();
     }
     showPersonalBest(bestScore);
 
@@ -2744,6 +2747,7 @@
     updateHUD();
     SoundFX.unlock();
     SoundFX.prepareStage(game.round);
+    SoundFX.startIntroCountdown();
     global.SnowbattleMatchup.play({
       round:game.round, maxRounds:game.maxRounds, teamSize:game.getStageConfig().teamSize,
       ally:getAllyDept(), enemy:getEnemyDept(game.round),
@@ -3061,6 +3065,7 @@
       }
       landingMarker.visible = false;
       aimStatus.hidden = true;
+      SoundFX.playAimResultTone(null);
       return;
     }
 
@@ -3073,7 +3078,9 @@
     const status = isBlocked ? '엄폐물에 막혀요' : isHit ? '명중 예상 · 지금 던지기!' : '투척 거리';
     if (aimReading.textContent !== status) aimReading.textContent = status;
     if (Number(aimGauge.value) !== pct) aimGauge.value = pct;
-    aimStatus.dataset.result = isBlocked ? 'blocked' : isHit ? 'hit' : 'clear';
+    const aimResult = isBlocked ? 'blocked' : isHit ? 'hit' : 'clear';
+    aimStatus.dataset.result = aimResult;
+    SoundFX.playAimResultTone(aimResult);
     aimStatus.hidden = false;
 
     for (let i = 0; i < arcDots.length; i++) {
