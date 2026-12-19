@@ -2196,7 +2196,8 @@
     }
   }
 
-  // 결과 화면의 순위 등록 안내 — 별명이 없으면 그 자리에서 바로 정하게 한다
+  // 결과 화면의 순위 등록 안내 — 별명이 없으면 그 자리에서 바로 정하게 하고,
+  // 문구는 실제 전송 상태(전송 중·등록 완료·재시도 대기·미등록 등)를 그대로 보여 준다.
   function updateOverRankUi() {
     const rank = window.ClawRank;
     if (!rank || !dom.overNickRow) return;
@@ -2204,10 +2205,11 @@
     const t = rank.totals ? rank.totals() : null;
     const askNow = !nick && state.caught > 0;
     dom.overNickRow.hidden = !askNow;
-    dom.overRankNote.hidden = askNow || !nick;
-    if (nick) {
-      dom.overRankNote.textContent = '별명 ' + nick + ' 님 · 누적 ' + (t ? t.dolls : 0) + '마리로 순위에 올라가요';
-    }
+    const note = rank.resultNote
+      ? rank.resultNote()
+      : (nick ? '별명 ' + nick + ' 님 · 누적 ' + (t ? t.dolls : 0) + '마리로 순위에 올라가요' : '');
+    dom.overRankNote.hidden = !note;
+    if (note && dom.overRankNote.textContent !== note) dom.overRankNote.textContent = note;
     if (askNow && dom.overNickname && document.activeElement !== dom.overNickname) dom.overNickname.value = '';
   }
 
@@ -2677,6 +2679,10 @@
     dom.soundBtn.addEventListener('click', toggleSound);
     dom.winNext.addEventListener('click', () => { Sound.click(); closeWin(); });
     dom.retryBtn.addEventListener('click', () => { Sound.click(); retryRound(); });
+    if (window.ClawRank && window.ClawRank.onChange) {
+      // 전송이 끝나거나 재시도 대기로 바뀌면 결과 화면의 순위 안내 문구를 다시 그린다
+      window.ClawRank.onChange(() => { if (!dom.overScreen.hidden) updateOverRankUi(); });
+    }
     if (dom.overNickSave && dom.overNickname) {
       dom.overNickSave.addEventListener('click', () => { Sound.click(); saveOverNickname(); });
       dom.overNickname.addEventListener('keydown', (e) => {
