@@ -3086,13 +3086,12 @@ function gameLoop(){
 const canvas=$('beat-canvas');
 const ctx2d=canvas.getContext('2d');
 const vinylEl=document.getElementById('beat-vinyl');
-let viewW=600,viewH=600,canvasRect=null;
+let viewW=600,viewH=600;
 function resizeCanvas(){
   const panel=$('beat-highway-panel');
   const w=panel.clientWidth||600,h=panel.clientHeight||600;
   const dpr=Math.min(1.15,window.devicePixelRatio||1); // iPad 버벅임 방지: 캔버스 해상도 상한
   const pxW=Math.round(w*dpr),pxH=Math.round(h*dpr);
-  canvasRect=canvas.getBoundingClientRect();
   if(viewW===w&&viewH===h&&canvas.width===pxW&&canvas.height===pxH)return;
   clearTextSprites();
   canvas.width=pxW;canvas.height=pxH;
@@ -4626,13 +4625,11 @@ function refreshHeld(lane,eventTs){
   // Close the previous interval at the input timestamp, even between slow frames.
   if(game.active&&!game.finished&&down!==game.held[lane]){
     const jp=game.paused?game.pausedJp:judgePos(eventTs);
-    for(let ni=firstVisibleIndex(game.notes,jp-2);ni<game.notes.length;ni++){
-      const n=game.notes[ni];
-      if(n.t>jp)break;
-      if(n.lane===lane&&n.state==='holding'){
-        stepHold(n,jp,game.held[lane]);
-        if(n.state==='holding')n.releaseAt=down?null:jp;
-      }
+    // Only this lane's active hold is relevant, regardless of its chart length.
+    const n=sustainRefs[lane];
+    if(n?.state==='holding'&&n.t<=jp){
+      stepHold(n,jp,game.held[lane]);
+      if(n.state==='holding')n.releaseAt=down?null:jp;
     }
   }
   game.held[lane]=down;
@@ -4692,9 +4689,10 @@ function initPads(){
 function initCanvasInput(){
   const pointers=new Map();
   function laneAt(e){
-    // 레이아웃에서 읽은 캐시 사각형을 쓴다(pointerdown마다 getBoundingClientRect 금지).
-    const r=canvasRect||canvas.getBoundingClientRect();
-    const x=e.clientX-r.left,y=e.clientY-r.top;
+    // Sample only on press: scrolling/transforms can move the canvas without a resize.
+    const r=canvas.getBoundingClientRect();
+    if(!r.width||!r.height)return null;
+    const x=(e.clientX-r.left)*viewW/r.width,y=(e.clientY-r.top)*viewH/r.height;
     const geo=highwayGeo();
     const ratio=clamp((y-geo.vpY)/(geo.judgeY-geo.vpY),0,1.08);
     const p=Math.pow(ratio,1/2.05);
@@ -4703,9 +4701,10 @@ function initCanvasInput(){
   }
   canvas.addEventListener('pointerdown',e=>{
     if(!game.active||game.paused||game.finished)return;
+    const lane=laneAt(e);
+    if(lane===null)return;
     e.preventDefault();AudioEngine.ensure();
     try{canvas.setPointerCapture(e.pointerId)}catch(err){}
-    const lane=laneAt(e);
     pointers.set(e.pointerId,{lane,x:e.clientX,y:e.clientY,accum:0});
     game.padPointers[lane].add('canvas:'+e.pointerId);refreshHeld(lane,e.timeStamp);
     if(lane===5)pressTurntable(e.timeStamp);else pressLane(lane,e.timeStamp);
