@@ -357,29 +357,33 @@ async function fetchTrackBytes(file){
   throw Error(notFound===2?"음원 파일 주소를 찾지 못했어요.":"음원 연결이 잠시 끊겼어요.");
 }
 const bufferJobs=new Map();
+// Chart variants that use the same MP3 should not download or decode it twice.
+const trackCacheKey=s=>s.file&&!s.audio?"file:"+s.file:s;
 async function buffer(s) {
   if(s===lesson)return buffer(releaseLessonAudio);
-  if(buffers.has(s)){
-    const hit=buffers.get(s);buffers.delete(s);buffers.set(s,hit);return hit;
+  const key=trackCacheKey(s);
+  let track=buffers.get(key);
+  if(!track){
+    let job=bufferJobs.get(key);
+    if(!job){
+      job=(async()=>s.audio
+        ?decode(s.audio)
+        :ctx.decodeAudioData(await fetchTrackBytes(s.file)))()
+        .finally(()=>bufferJobs.delete(key));
+      bufferJobs.set(key,job);
+    }
+    track=await job;
   }
-  if(bufferJobs.has(s))return bufferJobs.get(s);
-  const job=(async()=>{
-    let track;
-    if(s.audio)track=await decode(s.audio);
-    else {
-      track=await ctx.decodeAudioData(await fetchTrackBytes(s.file));
-      if(Math.abs(track.duration-s.seconds)>.7)throw Error("음원 길이를 확인하세요.");
-    }
-    buffers.set(s,track);
-    for(const old of buffers.keys()){
-      if(buffers.size<=2)break;
-      if(old===s||(page==="stage"&&old===(song===lesson?releaseLessonAudio:song)))continue;
-      buffers.delete(old);
-    }
-    return track;
-  })().finally(()=>bufferJobs.delete(s));
-  bufferJobs.set(s,job);
-  return job;
+  if(!s.audio&&Math.abs(track.duration-s.seconds)>.7)throw Error("음원 길이를 확인하세요.");
+  buffers.delete(key);
+  buffers.set(key,track);
+  const playing=page==="stage"?trackCacheKey(song===lesson?releaseLessonAudio:song):null;
+  for(const old of buffers.keys()){
+    if(buffers.size<=2)break;
+    if(old===key||old===playing)continue;
+    buffers.delete(old);
+  }
+  return track;
 }
 function play(buf, at, offset, length) {
   source = ctx.createBufferSource();
@@ -792,7 +796,7 @@ const clock = (eventTs) => {
   return Beat.time(raw()-(eventTs>0&&age>=0&&age<=250?age/1000:0), +$("sync").value);
 };
 const difficulty = () => (song === lesson ? "easy" : mode);
-const lengthSec = () => (song === lesson ? 9.25 : buffers.get(song).duration);
+const lengthSec = () => (song === lesson ? 9.25 : buffers.get(trackCacheKey(song)).duration);
 const gradeLabels = { PERFECT: "Perfect", VERY_GOOD: "Very Good", GOOD: "Good", COOL: "Cool", BAD: "Bad", MISS: "Miss" };
 const countLabels = [...$("counts").querySelectorAll("[data-count]")];
 const comboMilestones = new Set([10, 25, 50, 100, 150, 200, 250, 300]);
