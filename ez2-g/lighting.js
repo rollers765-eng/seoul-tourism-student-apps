@@ -161,14 +161,17 @@ const lighting = (() => {
     const pulse=reduced?0:.5+.5*Math.cos(beat*Math.PI*2);
     // One gradient per colour/depth per board size, reused across frames.
     const key=w+"|"+h+"|"+skyHeight;
+    const RAMP_CACHE_MAX = 200;
     let box=shaftCaches.get(c);
     if(!box||box.key!==key){box={key,map:new Map()};shaftCaches.set(c,box);}
     const ramps=box.map;
     function shade(color,depth){
-      const k=color+"|"+depth.toFixed(4);
+      const qDepth=Math.round(depth*50)/50; // 0.02 단위 반올림
+      const k=color+"|"+qDepth.toFixed(2);
       let grad=ramps.get(k);
       if(!grad){
-        const bottom=h*depth;
+        if(ramps.size>=RAMP_CACHE_MAX)ramps.delete(ramps.keys().next().value);
+        const bottom=h*qDepth;
         grad=c.createLinearGradient(0,y,0,bottom);
         grad.addColorStop(0,color);
         grad.addColorStop(.34,color+"bc");
