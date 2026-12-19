@@ -36,15 +36,15 @@
   }
   const dialog=$('sky-solo-dialog'),form=$('sky-solo-form'),nickname=$('sky-solo-nickname'),notice=$('sky-solo-notice'),
         entries=$('sky-solo-entries'),save=$('sky-solo-save'),resultButton=$('sky-solo-result-button');
-  let round=null,flightResult=null,revision=0,lastFocus=null,saving=false;
+  let round=null,flightResult=null,revision=0,lastFocus=null,saving=false,submitted=false;
   function begin(){
     if(!owner)return null;
     const current={events:[],ticket:rpc('skyrun_start_round',{p_owner:owner.token}).catch(()=>null)};
     return current;
   }
-  function reset(){round=null;flightResult=null;++revision;resultButton.hidden=true;if(dialog.open)dialog.close();}
+  function reset(){round=null;flightResult=null;submitted=false;++revision;resultButton.hidden=true;if(dialog.open)dialog.close();}
   function end(current,race){
-    round=current;flightResult=report(current?.events||[],race);resultButton.hidden=false;
+    round=current;flightResult=report(current?.events||[],race);submitted=false;resultButton.hidden=false;
   }
   async function refresh(id=revision, quiet=false){
     if(!quiet){entries.replaceChildren();entries.setAttribute('aria-busy','true');}
@@ -66,8 +66,9 @@
   }
   function show(fromResult,source){
     ++revision;lastFocus=source;
-    form.hidden=!fromResult||!round||!flightResult?.p_score;
-    notice.textContent=fromResult&&form.hidden?'이 판은 순위에 등록할 수 없어요. 기기 기록은 그대로입니다.':'';
+    const canSave=!!(fromResult&&round&&flightResult?.p_score&&!submitted);
+    form.hidden=!canSave;
+    notice.textContent=fromResult&&submitted?'이 판의 기록은 이미 순위에 등록했어요.':fromResult&&form.hidden?'이 판은 순위에 등록할 수 없어요. 기기 기록은 그대로입니다.':'';
     if(owner)nickname.value=owner.nickname;
     if(!dialog.open)dialog.showModal();
     refresh();
@@ -90,6 +91,7 @@
       if(round!==current)return;
       const data=await rpc('skyrun_submit_round',{p_owner:owner.token,p_ticket:start.ticket,p_nickname:name,...stats});
       if(data?.ok){owner.nickname=data.nickname;remember();if(id===revision){
+        submitted=true;form.hidden=true;
         notice.textContent='등록 완료 · 내 최고 '+Number(data.score).toLocaleString('ko-KR')+'점 · '+data.place+'위';await refresh(id,true);
       }}
       else if(id===revision)notice.textContent=data?.reason==='nickname_in_use'?'이미 쓰는 별명이에요. 다른 별명을 입력해 주세요.':data?.reason==='nickname_invalid'?'다른 별명을 입력해 주세요. 실명·학번은 쓰지 마세요.':'이 판은 온라인 순위에 올리지 못했어요. 기기 기록은 유지됩니다.';

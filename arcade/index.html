@@ -1581,23 +1581,20 @@ report();
   const el = document.getElementById('ez2gLobbyBest');
   if (!el) return;
   const format = new Intl.NumberFormat('ko-KR');
-  const PREFIX = 'sg11.v2.', TRIAL = 'ez2g.trial.v1.practice3.';
+  // ez2-g가 현재 채보의 기록 키로만 다시 계산해 둔 요약값(옛 채보 해시 키 기록은 세지 않음).
+  const BEST = 'sg11.lobby-best.v2';
   function refresh(){
     let best = 0;
     try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (!key || !(key.startsWith(PREFIX) || key.startsWith(TRIAL))) continue;
-        const v = Number(localStorage.getItem(key));
-        if (Number.isFinite(v) && v > best) best = v;
-      }
+      const v = Number(localStorage.getItem(BEST));
+      if (Number.isFinite(v) && v > 0) best = v;
     } catch {}
     const text = best > 0 ? '내 최고 ' + format.format(Math.round(best)) + '점' : '첫 도전을 기다려요';
     if (el.textContent !== text) el.textContent = text;
   }
   refresh();
   window.addEventListener('pageshow', refresh);
-  window.addEventListener('storage', e => { if (!e.key || e.key.startsWith(PREFIX) || e.key.startsWith(TRIAL)) refresh(); });
+  window.addEventListener('storage', e => { if (!e.key || e.key === BEST) refresh(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
 })();
 </script>

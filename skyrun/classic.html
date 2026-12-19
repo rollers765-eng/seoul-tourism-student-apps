@@ -50,7 +50,7 @@
      <li class="touch-only"><b>왼쪽 스틱</b> 선회·상승·하강</li>
      <li class="touch-only"><b>오른쪽 버튼</b> 누르는 동안 부스트</li>
     </ul>
-    <div class="actions"><button class="primary" id="start" type="button">▶ 이륙하기</button><p class="best">내 최고 <strong id="titleBest">0</strong>점</p></div>
+    <div class="actions"><button class="primary" id="start" type="button">▶ 이륙하기</button><p class="best" id="titleBestLine"><span id="titleBestValue">내 최고 <strong id="titleBest">0</strong>점</span><span id="titleBestEmpty" hidden>첫 도전을 기다려요</span></p></div>
     <small class="fine">기기 내 기록 · 온라인 대전 없음 · 효과음은 서광 오락실 공용 음원</small>
    </div>
   </div>
@@ -74,5 +74,8 @@
 </div>
 </main>
 <script src="rules.js?v=20261211-sts2"></script><script src="game.js?v=bgm-cinema1"></script>
+<script>
+(()=>{const wrap=document.getElementById('titleBestValue'),b=document.getElementById('titleBest'),empty=document.getElementById('titleBestEmpty');if(!wrap||!b||!empty)return;function refresh(){const n=Number(b.textContent),has=Number.isFinite(n)&&n>0;wrap.hidden=!has;empty.hidden=has;}refresh();new MutationObserver(refresh).observe(b,{childList:true,characterData:true,subtree:true});addEventListener('pageshow',refresh);})();
+</script>
 </body>
 </html>

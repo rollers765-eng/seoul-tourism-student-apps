@@ -112,6 +112,36 @@ function best(s, d) {
   }catch{}
   return score;
 }
+// 로비(arcade/) 「내 최고」 요약. 채보가 바뀌면 기록 키의 해시도 바뀌므로
+// 현재 채보의 키만 골라 최고점을 다시 적는다(옛 해시 키의 기록은 세지 않음).
+const lobbyBestKey="sg11.lobby-best.v2";
+function lobbyRecordKeys() {
+  const keys=[];
+  const add=(chart)=>{
+    if(!chart||chart.pending)return;
+    for(const d of Object.keys(chart.charts)){
+      const key=recordKey(chart,d);
+      keys.push("sg11."+key);
+      keys.push("ez2g.trial.v1."+key.replace(/^v2\./,"practice3."));
+    }
+  };
+  for(const base of songs){
+    if(base.pending)continue;
+    add(extraLevels.get(base)||base);
+    const pedal=bassPedalSongs.get(base.id);
+    if(pedal)add(extraLevels.get(pedal)||pedal);
+  }
+  return keys;
+}
+function syncLobbyBest() {
+  let top=0;
+  for(const key of lobbyRecordKeys())try{
+    const v=Number(localStorage.getItem(key));
+    if(Number.isFinite(v)&&v>top)top=v;
+  }catch{}
+  try{localStorage.setItem(lobbyBestKey,String(Math.round(top)));}catch{}
+  return top;
+}
 function clearControls() {
   const captured = [...pointers.keys()];
   pointers.clear();
@@ -557,6 +587,7 @@ for (const b of document.querySelectorAll("[data-option]"))
 syncToggles();
 usePedal = read("pedal-mode") !== "0";
 populate();
+syncLobbyBest();
 $("tracks").onchange = () => {
   token++;
   silence();
@@ -1020,6 +1051,7 @@ function results() {
   if (!motionReduced.matches)
     [...$("grades").children].forEach((el,i)=>el.animate([{opacity:.2,transform:"translateY(7px)"},{opacity:1,transform:"translateY(0)"}],{duration:340,delay:i*40,fill:"backwards"}));
   const stored = score <= old || save(recordKey(song, d), score);
+  if (score > old) syncLobbyBest();
   const avgMs = timingCount >= 8 ? Math.round(timingSum / timingCount) : null;
   const timingText = avgMs === null ? ""
     : Math.abs(avgMs) >= 15

@@ -885,10 +885,11 @@ html,body{height:100%}
   #beat-result .beat-modal-btns{margin-top:6px;gap:8px}
   #beat-result .beat-modal-btns button{padding:.5em 1em;font-size:16px;min-height:40px}
 }
-/* --- 짧은 가로 플레이: 상단 가사를 하이웨이 위 오버레이로 올려 캔버스를 키운다 --- */
+/* --- 짧은 가로 플레이: 상단 가사를 하이웨이 위 오버레이로 올려 캔버스를 키운다 ---
+   COMBO·MISS 태그가 있는 첫 줄(4px~24px) 아래로 가사·진행 바를 내려 서로 겹치지 않게 한다. */
 @media (orientation:landscape) and (max-height:520px){
   #beat-play.beat-on{display:block}
-  .beat-play-top{position:absolute;z-index:7;top:calc(3px + env(safe-area-inset-top,0px));
+  .beat-play-top{position:absolute;z-index:7;top:calc(30px + env(safe-area-inset-top,0px));
     left:calc(max(clamp(10px,2vw,28px),env(safe-area-inset-left,0px)) + 58px);
     right:calc(max(clamp(10px,2vw,28px),env(safe-area-inset-right,0px)) + clamp(196px,23vw,272px) + 12px + 58px);
     padding:0;min-height:0;pointer-events:none;text-align:center}
@@ -898,7 +899,7 @@ html,body{height:100%}
   .beat-play-body{height:100%;padding-top:2px;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}
   .beat-combo-tag{top:4px;left:68px;font-size:13px;padding:.1em .45em}
   .beat-miss-tag{top:4px;right:122px;font-size:13px;padding:.1em .45em}
-  .beat-fever-tag{top:2px}
+  .beat-fever-tag{top:2px;font-size:12px;padding:.1em .45em}
   .beat-main-inner{padding-bottom:196px}
 }
 </style>
@@ -2121,6 +2122,15 @@ function initTopBar(){
     stopToSelect();
     if(action==='main')showScreen('main');
     if(action==='exit')location.assign('../arcade/#seogwang-beat');
+  });
+  const arcadeLink=$('beat-arcade-link');
+  if(arcadeLink)arcadeLink.addEventListener('click',e=>{
+    if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    if(game.active&&!game.paused&&!game.finished){
+      e.preventDefault();
+      openPause();
+      status('일시정지했어요 · 다시 누르면 오락실로 나가요.');
+    }
   });
   document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!rail.contains(e.target))closeTopMenu()});
   document.addEventListener('keydown',e=>{

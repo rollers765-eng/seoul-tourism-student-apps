@@ -48,3 +48,13 @@ footer a{display:inline-flex;align-items:center;min-height:44px;padding-inline:6
 }
 .flight-playing #stage,.flight-playing #stick-zone,.flight-playing #boost-button{touch-action:none;overscroll-behavior:none}
 .flight-playing #stick-zone,.flight-playing #boost-button{-webkit-tap-highlight-color:transparent}
+/* 세로 화면에서 footer 터치 타깃(44px)이 비행 화면을 줄이지 않도록 비행 중에만 숨긴다. 타이틀·결과·일시정지 화면에는 그대로 보인다. */
+.flight-playing footer{display:none}
+/* 짧은 가로(667×375·844×390) 결과 패널: 6인 경주 순위까지 한 화면에 여유 있게 */
+@media(max-height:490px) and (orientation:landscape){
+ .notice{padding:8px 14px;gap:5px;align-content:safe center}
+ .notice #race-summary{font-size:12px}
+ .notice #race-standings{margin:0;font-size:11px}
+ .notice #race-standings li{padding:2px 6px}
+ .result-actions{gap:5px}
+}
