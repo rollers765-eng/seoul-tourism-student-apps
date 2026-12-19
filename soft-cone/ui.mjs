@@ -10,10 +10,21 @@ const gauge=$('gauge'),gaugeFill=$('gaugeFill'),gaugeLabel=$('gaugeLabel'),settl
 const s=new MonthlyCone(),controls={x:0,y:0},shopAudio=makeShopAudio($('sound'));
 let originX=0,originY=0,dragScale=1;
 let attempt=null;
-let pid=null,keyRun=false,keyAngle=0,loop=0,last=0,lag=0,keys=new Set(),hz=0,best=0,lastStatus='',frames=[],initial=[0,0],submitted=false,submitting=false,fedX=null,fedY=null;
+let pid=null,keyRun=false,keyAngle=0,loop=0,last=0,lag=0,keys=new Set(),hz=0,lastStatus='',frames=[],initial=[0,0],submitted=false,submitting=false,fedX=null,fedY=null;
 let settleCueTick=30,lastStackBand=0,loadWarning=false;
-const deviceStorage='watdaga-soft-public-device-v3', scoreStorage='watdaga-soft-public-best-v3', autoStorage='watdaga-soft-public-auto-v1';
-try{best=Number(localStorage.getItem(scoreStorage))||0;}catch{}
+const deviceStorage='watdaga-soft-public-device-v3', scoreStorage='watdaga-soft-public-best-v4', legacyScoreStorage='watdaga-soft-public-best-v3', autoStorage='watdaga-soft-public-auto-v1';
+// 기기 「내 최고」 — 규칙 기준 분리(2026-12-20). 2026-12-18 형상 비중 상향(형상 만점 500→1,500원) 전후로 같은 플레이의
+// 금액 눈금이 달라졌다. 옛 기준 기록(best-v3)은 지우지 않고 그대로 보존만 하고, 새 기준 기록(best-v4)과는 금액을
+// 직접 비교하지 않는다. 신기록 문구는 같은 기준끼리만 띄운다.
+const deviceBest=value=>{const n=Number(value);return Number.isFinite(n)&&n>0?n:0;};
+let best=0,legacyBest=0;
+try{best=deviceBest(localStorage.getItem(scoreStorage));}catch{}
+try{legacyBest=deviceBest(localStorage.getItem(legacyScoreStorage));}catch{}
+function judgeBest(price,current=best,legacy=legacyBest){
+ const p=deviceBest(price);
+ if(p>current)return {improved:true,firstUnderNewRule:current===0&&legacy>0,next:p};
+ return {improved:false,firstUnderNewRule:false,next:current};
+}
 let autoName=null,rankRevision=0;
 try{autoName=cleanNickname(localStorage.getItem(autoStorage));}catch{}
 $('stopAuto').hidden=!autoName;
@@ -30,14 +41,14 @@ const scoreMm=x=>(x/10).toFixed(1)+' cm';
 const won=x=>x.toLocaleString('ko-KR')+'원';
 function announce(text){if(text!==lastStatus){lastStatus=text;$('message').textContent=text;}}
 function paintBest(){
- const mine=best?'내 최고 '+won(best):'첫 도전!',board=best?'내 최고 '+won(best):'첫 도전';
+ const mine=best?'내 최고 '+won(best):legacyBest?'이전 기준 내 최고 '+won(legacyBest):'첫 도전!',board=best?'내 최고 '+won(best):legacyBest?'이전 기준 '+won(legacyBest):'첫 도전';
  const line=topPrice?mine+' · 이달 1위 '+won(topPrice):mine;
  if(bestLine.textContent!==line)bestLine.textContent=line;
  if(miniBest.textContent!==board)miniBest.textContent=board;
 }
 function hud(){
  $('height').textContent=scoreMm(s.state==='done'?s.result:Math.floor(s.tall*10));
- $('best').textContent=best?won(best):'—';
+ $('best').textContent=best?won(best):legacyBest?'이전 기준 '+won(legacyBest):'—';
  paintBest();
  $('padGuide').hidden=!s.guideVisible;
  $('guideHint').textContent=s.state==='settle'?'2초 균형 확인 중':s.guideVisible?'링을 따라 첫 층을 감아요':'누른 채 자유롭게 돌리기';
@@ -90,9 +101,9 @@ function show(){
  challenge.hidden=s.state!=='done';
  const actions=result.querySelector('.result-actions');if(actions)actions.classList.toggle('single',share.hidden);
  if(s.state==='done'){
-  const record=s.score(),before=best,improved=record.price>best;
-  if(improved){best=record.price;try{localStorage.setItem(scoreStorage,String(best));}catch{}shopAudio.fanfare();}
-  $('recordType').textContent=(improved?'내 신기록! · ':'')+(autoName?'이전 별명으로 자동 등록을 확인해요.':'아직 공개 순위에는 없어요.');
+  const record=s.score(),before=best,verdict=judgeBest(record.price),improved=verdict.improved,firstUnderNewRule=verdict.firstUnderNewRule;
+  if(improved){best=verdict.next;try{localStorage.setItem(scoreStorage,String(best));}catch{}shopAudio.fanfare();}
+  $('recordType').textContent=(improved?(firstUnderNewRule?'새 기준 첫 기록! · ':'내 신기록! · '):'')+(autoName?'이전 별명으로 자동 등록을 확인해요.':'아직 공개 순위에는 없어요.');
   $('shapeDetail').textContent=('좌우 균형 '+record.shape.balance+' · 층 간격 '+record.shape.spacing+
    ' · 테두리 채움 '+record.shape.rim+' · 흘림 억제 '+record.shape.clean).replace(/ (\d)/g,'\u00A0$1');
   $('price').textContent=won(record.price);
@@ -100,7 +111,7 @@ function show(){
   const heightWon=Math.round(record.height/10*PRICE.wonPerCm);
   $('priceDetail').textContent='높이 '+won(heightWon)+' + 형상 '+won(record.price-heightWon);
   const gap=[];
-  if(improved)gap.push('내 최고 기록! '+won(best));
+  if(improved)gap.push((firstUnderNewRule?'새 기준 내 최고 기록! ':'내 최고 기록! ')+won(best));
   else if(before)gap.push('내 최고 '+won(before)+' · '+won(before-record.price)+' 차이');
   if(topPrice>record.price)gap.push('이달 1위 '+won(topPrice)+' · '+won(topPrice-record.price)+' 차이');
   bestDelta.textContent=gap.join(' · ');
@@ -110,7 +121,7 @@ function show(){
   // 칭호·배지는 표시 전용이다. before는 기존 최고 가격이라, 이전 최고가 없을 때만 '첫'이라고 쓴다.
   const heightCm=s.result/10,badges=[];
   if(heightCm>=50)badges.push('50cm 클럽');
-  else if(heightCm>=30)badges.push(before===0?'첫 30cm 돌파':'30cm 클럽');
+  else if(heightCm>=30)badges.push(before===0&&!legacyBest?'첫 30cm 돌파':'30cm 클럽');
   if(record.shapeScore>=100)badges.push('형상 만점');
   $('sale').textContent=(sellable?'가격표 도장 쾅! 판매 가능':'가격표는 잠깐 보류 · 다시 만들기')+(badges.length?' · '+badges.join(' · '):'');
   $('detail').textContent=clean<90?'다음엔 입구를 벗어나지 않게 감아 보세요.':
@@ -296,8 +307,13 @@ async function publishRecord(nickname,enableAuto){
    await new Promise(resolve=>setTimeout(resolve,450));
    j=await rankRequest('submit',submission);
   }
-  showRank(j);submitted=true;shopAudio.fanfare();
-  const minePrice=s.score()?.price,mine=(j.entries||[]).find(e=>e.price===minePrice&&e.nickname===nickname);
+  showRank(j);submitted=true;
+  try{shopAudio.fanfare();}catch{}
+  let mine=null;
+  try{
+   const minePrice=s.score()?.price;
+   mine=(j.entries||[]).find(e=>e.price===minePrice&&e.nickname===nickname)||null;
+  }catch{}
   let autoMessage='';
   if(enableAuto){
    autoName=nickname;$('stopAuto').hidden=false;
