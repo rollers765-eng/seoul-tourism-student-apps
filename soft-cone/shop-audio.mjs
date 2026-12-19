@@ -101,6 +101,7 @@ export function makeShopAudio(button){
   else if(kind==='spill'){type='triangle';from=115;to=68;duration=.18;peak=.045;}
   else if(kind==='settle'){from=620;to=760;duration=.14;peak=.042;}
   else if(kind==='stack'){type='triangle';from=390;to=610;duration=.18;peak=.052;}
+  else if(kind==='stamp'){type='triangle';from=120;to=75;duration=.05;peak=.045;}
   else if(kind==='warning'){type='square';from=180;to=145;duration=.12;peak=.035;}
   else if(kind==='success'){from=740;to=1180;duration=.32;peak=.07;}
   o.type=type;o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+duration*.72);
