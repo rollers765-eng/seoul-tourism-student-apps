@@ -1,5 +1,5 @@
 import {FPS,MAX_POUR_TICKS,clamp,quantize} from './physics.mjs';
-import {makeShopAudio} from './shop-audio.mjs?v=1';
+import {makeShopAudio} from './shop-audio.mjs?v=20261220-stamp1';
 import {scene,size,rendering,available} from './render.mjs?v=no-height-cap1';
 import {MonthlyCone,VERSION,PRICE,cleanNickname} from './monthly-rules.mjs';
 import {MONTHLY_ENDPOINT,RANK_PUBLISHABLE_KEY} from './monthly-config.mjs';
@@ -12,6 +12,21 @@ let originX=0,originY=0,dragScale=1;
 let attempt=null;
 let pid=null,keyRun=false,keyAngle=0,loop=0,last=0,lag=0,keys=new Set(),hz=0,lastStatus='',frames=[],initial=[0,0],submitted=false,submitting=false,fedX=null,fedY=null;
 let settleCueTick=30,lastStackBand=0,loadWarning=false;
+// sale-stamp reaches its 60% impact keyframe at 192ms (0.32s × 0.6).
+const STAMP_IMPACT_MS=192;
+let stampTimer=null,stampPending=false;
+function clearStampCue(){if(stampTimer!==null)clearTimeout(stampTimer);stampTimer=null;stampPending=false;}
+function playStampCue(){
+ if(!stampPending)return;
+ stampPending=false;stampTimer=null;
+ if(!result.hidden&&s.state==='done')shopAudio.tone('stamp');
+}
+$('sale').addEventListener('animationstart',event=>{
+ if(event.target!==$('sale')||event.animationName!=='sale-stamp'||!stampPending||stampTimer!==null)return;
+ const elapsed=Number.isFinite(event.elapsedTime)?event.elapsedTime*1000:0;
+ stampTimer=setTimeout(playStampCue,Math.max(0,STAMP_IMPACT_MS-elapsed));
+});
+$('sale').addEventListener('animationcancel',event=>{if(event.target===$('sale')&&event.animationName==='sale-stamp')clearStampCue();});
 const deviceStorage='watdaga-soft-public-device-v3', scoreStorage='watdaga-soft-public-best-v4', legacyScoreStorage='watdaga-soft-public-best-v3', autoStorage='watdaga-soft-public-auto-v1';
 // 기기 「내 최고」 — 규칙 기준 분리(2026-12-20). 2026-12-18 형상 비중 상향(형상 만점 500→1,500원) 전후로 같은 플레이의
 // 금액 눈금이 달라졌다. 옛 기준 기록(best-v3)은 지우지 않고 그대로 보존만 하고, 새 기준 기록(best-v4)과는 금액을
@@ -83,6 +98,7 @@ function hud(){
 function closeShare(){if(dialog.open&&typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');}
 function reset(focus=false){
  if(submitting)return;
+ clearStampCue();
  shopAudio.clearRound();cancelAnimationFrame(loop);s.reset();pid=null;keys.clear();keyRun=false;frames=[];submitted=false;settleCueTick=30;lastStackBand=0;loadWarning=false;
  intro.hidden=false;pad.classList.remove('active');result.hidden=true;closeShare();challenge.textContent='도전장 복사';hud();rendering(s);if(focus)pad.focus({preventScroll:true});
 }
@@ -95,6 +111,7 @@ challenge.onclick=async()=>{
  setTimeout(()=>{challenge.textContent='도전장 복사';},2200);
 };
 function show(){
+ clearStampCue();
  pad.classList.remove('active');keyRun=false;pid=null;result.hidden=false;
  result.classList.toggle('is-failed',s.state!=='done');
  const share=$('share');share.hidden=!(s.state==='done'&&MONTHLY_ENDPOINT);share.disabled=submitted;share.textContent=submitted?'등록 확인 완료':'순위 등록';
@@ -128,7 +145,10 @@ function show(){
    rim<65?'다음엔 첫 층부터 테두리를 고르게 채워 보세요.':
    balance<80||s.load>=.85?'다음엔 윗단을 조금 작게 감으면 더 높이 버텨요.':
    spacing<78?'다음엔 층 사이 간격을 조금 더 고르게 맞춰 보세요.':'고르게 쌓였어요. 다음엔 높이에 도전해 보세요.';
+  stampPending=true;
   shopAudio.complete();shopAudio.tone('success');
+  // Reduced motion has no stamp animation; the visible result appears immediately.
+  if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)playStampCue();
  }else{
   bestDelta.textContent='';
   // 붕괴 직전 높이는 s.tall 표시 전용이다. 점수·최고 기록·서버 등록에는 쓰지 않는다.
@@ -145,6 +165,7 @@ function show(){
 }
 function start(x,y){
  if(!available||rankDialog.open||!['idle','done','short','failed'].includes(s.state)||submitting||dialog.open)return false;
+ clearStampCue();
  shopAudio.unlock();shopAudio.clearRound();settleCueTick=30;lastStackBand=0;loadWarning=false;intro.hidden=true;result.hidden=true;frames=[];submitted=false;attempt=crypto.randomUUID();initial=quantize(x,y);s.start(...initial);
  lag=0;last=performance.now();hz=0;fedX=null;fedY=null;pad.classList.add('active');cancelAnimationFrame(loop);loop=requestAnimationFrame(frame);return true;
 }
@@ -213,7 +234,7 @@ document.addEventListener('keydown',e=>{if(!keyRun&&e.target!==pad)return;
  else if(['ArrowLeft','ArrowRight'].includes(e.key)&&keyRun){e.preventDefault();keys.add(e.key);}});
 document.addEventListener('keyup',e=>{keys.delete(e.key);if(e.code==='Space'&&keyRun){keyRun=false;keys.clear();release();e.preventDefault();}});
 window.addEventListener('blur',()=>{keys.clear();cancel();});
-document.addEventListener('visibilitychange',()=>{shopAudio.setVisible(!document.hidden);if(document.hidden)cancel();});
+document.addEventListener('visibilitychange',()=>{shopAudio.setVisible(!document.hidden);if(document.hidden){clearStampCue();cancel();}});
 
 async function rankRequest(action,extra={}){
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
