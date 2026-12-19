@@ -8,6 +8,7 @@ const vm = require('node:vm');
 function loadEngine() {
   const elements = new Map();
   const pending = [];
+  const traySlots = [0, 1, 2].map(() => element());
   function element(id = '') {
     const classes = new Set();
     return {
@@ -22,7 +23,8 @@ function loadEngine() {
         },
         contains(name) { return classes.has(name); },
       },
-      appendChild(child) { this.children.push(child); }, setAttribute() {}, addEventListener() {}, remove() {},
+      appendChild(child) { this.children.push(child); }, setAttribute() {},
+      addEventListener(event, fn) { this[event] = fn; }, remove() {},
     };
   }
   const missionMilestones = [5, 10, 20, 30].map((milestone) => {
@@ -36,19 +38,20 @@ function loadEngine() {
       if (!elements.has(id)) elements.set(id, element(id));
       return elements.get(id);
     },
-    querySelectorAll(selector) { return selector === '.mission-milestone' ? missionMilestones : []; },
+    querySelectorAll(selector) { return selector === '.mission-milestone' ? missionMilestones : selector === '.tray-slot' ? traySlots : []; },
     createElement() { return element(); },
     createDocumentFragment() { return element(); },
     addEventListener() {},
   };
-  const window = {};
+  const window = { addEventListener() {} };
   const filename = path.join(__dirname, '..', 'asset-moa-blast-2', 'game.js');
   const source = fs.readFileSync(filename, 'utf8').replace(
     "  if (document.readyState === 'loading') {",
-    "  window.__test = { state, advanceRounds, canPlace, createEmptyGrid, buildBoardDOM, executeLineClear, MOA_ROUND_MAP, MOA_MILESTONES, PIECE_POOL, spawnTray, submitGameoverRecord, updateComboUI, addScore, celebrateMoaMilestone };\n  if (document.readyState === 'loading') {"
+    "  window.__test = { state, advanceRounds, canPlace, createEmptyGrid, buildBoardDOM, executeLineClear, MOA_ROUND_MAP, MOA_MILESTONES, PIECE_POOL, spawnTray, submitGameoverRecord, updateComboUI, addScore, celebrateMoaMilestone, placePiece, triggerGameOver, bindEvents };\n  if (document.readyState === 'loading') {"
   );
   const context = {
     window, document, navigator: {}, console,
+    localStorage: { getItem() { return null; }, setItem() {} },
     setTimeout(fn, delay = 0) { pending.push({ fn, delay }); },
     clearTimeout() {}, requestAnimationFrame() { return 1; }, cancelAnimationFrame() {},
     performance: { now: () => 0 },
@@ -61,7 +64,7 @@ function loadEngine() {
       pending.shift().fn();
     }
   }
-  return { ...window.__test, window, elements, runTimeouts, missionMilestones };
+  return { ...window.__test, window, elements, runTimeouts, missionMilestones, traySlots };
 }
 
 test('2줄을 지우면 다음 라운드로 진행하고 게이지가 초기화된다', () => {
@@ -180,14 +183,14 @@ test('점수판에 콤보 배수가 보이고 점수를 얻으면 +점수 팝업
   const { state, elements, updateComboUI, addScore } = loadEngine();
   state.combo = 4;
   updateComboUI();
-  assert.equal(elements.get('combo-count').textContent, '×4');
+  assert.equal(elements.get('combo-count').textContent, '×5');
   assert.equal(elements.get('combo-badge').dataset.active, 'true');
-  addScore(3200, 4);
+  addScore(3200, 5);
   assert.equal(state.score, 3200);
   const popup = elements.get('banner-layer').children.find((node) => node.className.includes('score-pop'));
   assert.ok(popup);
   assert.match(popup.textContent, /\+3,200/);
-  assert.match(popup.textContent, /×4 배수/);
+  assert.match(popup.textContent, /×5 배수/);
 });
 
 test('5·10·20·30 조각 milestone마다 모아 축하 배너가 나온다', () => {
@@ -248,4 +251,81 @@ test('공개 순위 저장이 실패하면 같은 별명으로 다시 시도할 
   assert.equal((await submitGameoverRecord()).remoteSaved, false);
   assert.equal((await submitGameoverRecord()).remoteSaved, true);
   assert.equal(count, 2);
+});
+
+test('named finish submits exactly once without waiting for a button', async () => {
+  const { state, window, elements, bindEvents, triggerGameOver, runTimeouts, submitGameoverRecord } = loadEngine();
+  const calls = [];
+  window.BlastRank = { submitScore: async (record) => {
+    calls.push(record.nickname);
+    return { localSaved: true, remoteSaved: true };
+  } };
+  bindEvents();
+  elements.get('input-opening-nickname').value = '새이름';
+  elements.get('btn-start').click();
+  state.score = 800;
+  triggerGameOver();
+  triggerGameOver();
+  runTimeouts();
+  assert.deepEqual(calls, ['새이름']);
+  await submitGameoverRecord();
+  assert.deepEqual(calls, ['새이름']);
+});
+
+test('blank opening keeps a prior name off this game result', () => {
+  const { state, window, elements, bindEvents, triggerGameOver, runTimeouts } = loadEngine();
+  const calls = [];
+  window.BlastRank = { submitScore: async ({ nickname }) => {
+    calls.push(nickname);
+    return { localSaved: true, remoteSaved: null };
+  } };
+  state.profile.nickname = '앞친구';
+  bindEvents();
+  elements.get('input-opening-nickname').value = '';
+  elements.get('btn-start').click();
+  state.score = 810;
+  triggerGameOver();
+  runTimeouts();
+  assert.equal(state.lastGame.nickname, '게스트');
+  assert.deepEqual(calls, ['게스트']);
+});
+
+test('clear hints are computed against cleared board, not already completed rows', () => {
+  const { state, buildBoardDOM, placePiece, runTimeouts, traySlots } = loadEngine();
+  buildBoardDOM();
+  const piece = { id: 'one', shape: [[1]], color: 'c-cyan', cellCount: 1 };
+  state.tray = [piece, piece, null];
+  state.grid[0].fill(piece.color, 0, 7);
+  placePiece(0, piece, 0, 7);
+  assert.equal(traySlots[1].classList.contains('is-clearable'), false);
+  assert.equal(traySlots[0].classList.contains('is-empty'), true);
+  runTimeouts();
+  assert.equal(traySlots[1].classList.contains('is-clearable'), false);
+});
+
+test('automatic remote failure leaves a visible local-save and retry message', async () => {
+  const { state, window, elements, bindEvents, triggerGameOver, runTimeouts } = loadEngine();
+  window.BlastRank = { submitScore: async () => ({ localSaved: true, remoteSaved: false }) };
+  bindEvents();
+  elements.get('input-opening-nickname').value = '테스트별명';
+  elements.get('btn-start').click();
+  state.score = 810;
+  triggerGameOver();
+  runTimeouts();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.match(elements.get('over-nickname-feedback').textContent, /이 기기에는 저장했어요.*다시 저장/);
+});
+
+test('gem clear and combo milestone continue to stack under the released rules', () => {
+  const { state, buildBoardDOM, executeLineClear, runTimeouts } = loadEngine();
+  buildBoardDOM();
+  state.grid[0].fill('c-cyan');
+  state.grid[1][0] = 'c-cyan'; // not an all-clear bonus
+  state.gems[0][0] = true;
+  state.tray = [{ id: 'one', shape: [[1]], color: 'c-cyan', cellCount: 1 }, null, null];
+  state.combo = 2;
+  executeLineClear([0], []);
+  runTimeouts();
+  assert.equal(state.score, 2300); // 100 × 4 × 2 + 1000 gems + 500 milestone
+  assert.equal(state.gemsClearedThisGame, 1);
 });

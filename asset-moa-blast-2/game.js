@@ -223,6 +223,7 @@
   };
 
   let scoreAnimRaf = 0;
+  let openingRankNickname = '';
   let gameoverScoreSubmitted = false;
   let gameoverSubmitPromise = null;
   let gameoverSubmitResult = null;
@@ -1048,8 +1049,13 @@
 
     // 트레이에서 제거
     state.tray[slotIndex] = null;
-    // 소비한 조각은 클리어 연출이 끝날 때까지 기다리지 않고 바로 트레이에 반영한다.
-    renderTray();
+    // 줄이 지워지기 전에는 남은 조각의 배치 가능 여부를 다시 계산하지 않는다.
+    const usedSlot = dom.traySlots[slotIndex];
+    if (usedSlot) {
+      usedSlot.innerHTML = '';
+      usedSlot.classList.remove('is-clearable', 'is-unplaceable');
+      usedSlot.classList.add('is-empty');
+    }
 
     // 배치 점수 (칸 수 × 10)
     addScore(piece.cellCount * 10);
@@ -1535,8 +1541,10 @@
     const prevBest = state.bestAtStart;
     const isNewBest = state.score > 0 && state.score > prevBest;
 
+    // 시작 화면에서 이번 플레이에 동의한 별명만 자동 공개한다.
+    const rankNickname = openingRankNickname === state.profile.nickname ? openingRankNickname : '';
     const record = {
-      nickname: state.profile.nickname || '플레이어',
+      nickname: rankNickname || '게스트',
       dept: state.profile.dept || '일반',
       score: state.score,
       maxCombo: state.maxComboThisGame,
@@ -1568,14 +1576,39 @@
     dom.overCombo.textContent = String(state.maxComboThisGame);
     dom.overLines.textContent = String(state.linesThisGame);
     dom.overNewBest.classList.toggle('hidden', !isNewBest);
-    dom.overNicknameInput.value = state.profile.nickname || '플레이어';
-    dom.overNicknameFeedback.textContent = '';
+    dom.overNicknameInput.value = rankNickname;
+    dom.overNicknameFeedback.textContent = rankNickname && record.score > 0 ? '순위 기록을 저장하고 있어요…' : '';
     if (dom.btnSaveOverNickname) dom.btnSaveOverNickname.disabled = false;
 
     setTimeout(() => {
+      if (state.lastGame !== record || !state.isGameOver) return;
       openModal(dom.modalGameover);
-      refreshGameOverLeaderboard(false);
+      refreshGameOverLeaderboard(gameoverSubmitResult?.remoteSaved === true &&
+        gameoverSubmittedNickname === record.nickname);
     }, 380);
+
+    const submittedName = record.nickname;
+    const stillCurrent = () => state.lastGame === record && state.isGameOver &&
+      record.nickname === submittedName;
+    void submitGameoverRecord().then((result) => {
+      if (!stillCurrent()) return;
+      if (!result?.localSaved) {
+        dom.overNicknameFeedback.textContent = '저장하지 못했어요. 다시 시도해 주세요.';
+      } else if (result.remoteSaved === true) {
+        dom.overNicknameFeedback.textContent = '전체 순위에 기록했어요.';
+      } else if (result.remoteSaved === false) {
+        dom.overNicknameFeedback.textContent = result.reason === 'nickname_in_use'
+          ? '이 별명은 사용 중이에요. 다른 별명으로 다시 저장해 주세요.'
+          : '이 기기에는 저장했어요. 전체 순위에는 다시 저장해 주세요.';
+      } else {
+        dom.overNicknameFeedback.textContent = '이 기기에 기록했어요.';
+      }
+      if (!dom.modalGameover.classList.contains('hidden')) {
+        return refreshGameOverLeaderboard(result?.remoteSaved === true);
+      }
+    }).catch(() => {
+      if (stillCurrent()) dom.overNicknameFeedback.textContent = '저장하지 못했어요. 다시 시도해 주세요.';
+    });
   }
 
   async function submitGameoverRecord() {
@@ -1609,7 +1642,7 @@
   }
 
   function refreshGameOverLeaderboard(submitted = gameoverScoreSubmitted) {
-    return rankCall('renderGameOverLeaderboard', state.lastGame, state.profile.nickname, { submitted });
+    return rankCall('renderGameOverLeaderboard', state.lastGame, state.lastGame?.nickname, { submitted });
   }
 
   async function saveGameoverNickname(e) {
@@ -1755,10 +1788,13 @@
             return;
           }
           const nickname = (validated && validated.value) || raw;
+          openingRankNickname = nickname;
           if (nickname !== state.profile.nickname) {
             state.profile.nickname = nickname;
             saveStore();
           }
+        } else {
+          openingRankNickname = '';
         }
       }
       closeModal(dom.modalOpening);
