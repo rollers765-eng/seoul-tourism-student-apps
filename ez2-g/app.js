@@ -1268,7 +1268,7 @@ function input(id,l,eventTs) {
   else keyTick(l);
   if(l!==6||song.pedal){
     let cand=null,candDiff=Infinity;
-    for(let i=run.first;i<run.notes.length&&run.notes[i].time<=t+.135;i++){
+    for(let i=run.first||0;i<(run.notes?.length||0)&&run.notes[i].time<=t+.135;i++){
       const n=run.notes[i];
       if(n.lane!==l||n.state!=="new")continue;
       const d=Math.abs(n.time-t);
