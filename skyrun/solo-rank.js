@@ -10,7 +10,18 @@
     return {p_events:events.join(''),p_remaining:completed?race.clock:0,p_completed:completed,
       p_score:race.score,p_passed:race.passed,p_centers:race.centers,p_combo:race.best};
   }
-  if (typeof module === 'object') {module.exports={capture,report};return;}
+  async function requestStartTicket(start, isCurrent, now, wait) {
+    const started=now();
+    try { return await start(); }
+    catch (error) { if (error?.noRetry) return null; }
+    // The second request may only start early in the 1.2 s flight countdown.
+    const retryDelay=180,retryBudget=500;
+    if(!isCurrent()||now()-started+retryDelay>650)return null;
+    await wait(retryDelay);
+    if(!isCurrent()||now()-started>650)return null;
+    try { return await start(retryBudget); } catch { return null; }
+  }
+  if (typeof module === 'object') {module.exports={capture,report,requestStartTicket};return;}
   const endpoint='https://tstjreubarmklckjhelv.supabase.co/rest/v1/rpc/';
   const apiKey='sb_publishable_F3v2CpBvmOtrrHJkWe-fRw_Ia6hc1cN';
   const doc=root.document;
@@ -26,25 +37,32 @@
   }
   let owner;try{owner=identity();remember();}catch{}
   function remember(){try{root.localStorage.setItem(identityKey,JSON.stringify(owner));}catch{}}
-  async function rpc(name,body) {
-    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7500);
+  async function rpc(name,body,timeout=7500) {
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);
     try {
       const r=await fetch(endpoint+name,{method:'POST',headers:{apikey:apiKey,'Content-Type':'application/json'},body:JSON.stringify(body),signal:controller.signal});
-      if(!r.ok)throw new Error('network');
+      if(!r.ok)throw Object.assign(new Error('network'),{noRetry:r.status>=400&&r.status<500});
       return await r.json();
     } finally {clearTimeout(timer);}
   }
   const dialog=$('sky-solo-dialog'),form=$('sky-solo-form'),nickname=$('sky-solo-nickname'),notice=$('sky-solo-notice'),
         entries=$('sky-solo-entries'),save=$('sky-solo-save'),resultButton=$('sky-solo-result-button');
   let round=null,flightResult=null,revision=0,lastFocus=null,saving=false,submitted=false;
+  let takingOff=null;
   function begin(){
     if(!owner)return null;
-    const current={events:[],ticket:rpc('skyrun_start_round',{p_owner:owner.token}).catch(()=>null)};
+    const current={events:[],ticket:null};
+    takingOff=current;
+    current.ticket=requestStartTicket(
+      timeout=>rpc('skyrun_start_round',{p_owner:owner.token},timeout),
+      ()=>takingOff===current,()=>root.performance.now(),
+      ms=>new Promise(resolve=>setTimeout(resolve,ms))
+    );
     return current;
   }
-  function reset(){round=null;flightResult=null;submitted=false;++revision;resultButton.hidden=true;if(dialog.open)dialog.close();}
+  function reset(){takingOff=null;round=null;flightResult=null;submitted=false;++revision;resultButton.hidden=true;if(dialog.open)dialog.close();}
   function end(current,race){
-    round=current;flightResult=report(current?.events||[],race);submitted=false;resultButton.hidden=false;
+    takingOff=null;round=current;flightResult=report(current?.events||[],race);submitted=false;resultButton.hidden=false;
   }
   async function refresh(id=revision, quiet=false){
     if(!quiet){entries.replaceChildren();entries.setAttribute('aria-busy','true');}

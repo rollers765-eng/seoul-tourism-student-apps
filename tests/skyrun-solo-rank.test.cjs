@@ -19,3 +19,32 @@ test('report preserves the original race stats and finish-time bonus input',()=>
   race.finish=31.009;race.clock=28.991;
   assert.equal(F.report(t,race).p_remaining,28.991);
 });
+
+const {requestStartTicket}=require('../skyrun/solo-rank.js');
+function ticketHarness({stale=false, slow=false, denied=false, rejected=false, failAgain=false}={}){
+ let now=0;
+ const calls=[];
+ let active=true;
+ const start=async timeout=>{
+  calls.push(timeout);
+  if(denied)return {ok:false,reason:'busy'};
+  if(rejected)throw Object.assign(Error('rejected'),{noRetry:true});
+  if(calls.length===1 || failAgain){ if(slow)now=900; throw Error('offline'); }
+  return {ticket:'ticket'};
+ };
+ return {calls,result:()=>requestStartTicket(start,()=>active,()=>now,async ms=>{now+=ms;if(stale)active=false;})};
+}
+test('quick network failure is retried once before takeoff',async()=>{
+ const h=ticketHarness();assert.deepEqual(await h.result(),{ticket:'ticket'});
+ assert.deepEqual(h.calls,[undefined,500]);
+});
+test('no late retry, aborted round, or retry after an explicit server denial',async()=>{
+ for(const opts of [{slow:true},{stale:true},{denied:true},{rejected:true}]){
+  const h=ticketHarness(opts);assert.equal((await h.result())?.ticket,undefined);
+  assert.equal(h.calls.length,1);
+ }
+});
+test('second connection failure ends the reconnect attempt',async()=>{
+ const h=ticketHarness({failAgain:true});assert.equal(await h.result(),null);
+ assert.equal(h.calls.length,2);
+});
