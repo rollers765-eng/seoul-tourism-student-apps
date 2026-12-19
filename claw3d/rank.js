@@ -99,11 +99,34 @@
     };
   })();
   let queue = (readJson(KEY.queue, []) || []).filter((r) => r && r.id);
+  // 별명 없이 플레이한 판은 이제 대기열에 쌓지 않는다. 업데이트 전에 남아 있던
+  // 별명 없는 대기열은 누구의 판인지 알 수 없으므로 다음에 정한 별명으로 올리지 않는다.
+  if (!DATA.nickname && queue.length) {
+    queue = [];
+    saveQueue();
+  }
   let serverPlayer = null;     // claw3d_profile / submit 응답의 player
   let board = null;
   let boardNote = '';
   let busy = false;
+  let retryTimer = null;
+  const RATE_LIMIT_RETRY_MS = 12_500;
   let statusText = '';
+  let lastRoundId = '';         // 결과 화면에 보여 줄 가장 최근 한 판
+  let lastRoundOutcome = '';    // 'sent' | 'failed' | ''
+  let lastFailReason = '';      // '' | 'token' | 'nickname_in_use' | 'offline' | 'error'
+  let heldRound = null;         // 별명 없이 끝난 이번 판 — 결과 화면에서 그 자리 별명을 정할 때만 올린다
+  const listeners = [];
+
+  function emit() {
+    for (const fn of listeners) {
+      try { fn(); } catch (_) {}
+    }
+  }
+
+  function onChange(fn) {
+    if (typeof fn === 'function') listeners.push(fn);
+  }
 
   function savePlayer() {
     DATA.updatedAt = Date.now();
@@ -162,14 +185,27 @@
     savePlayer();
   }
 
+  function retryAfterRateLimit() {
+    if (retryTimer !== null) return;
+    retryTimer = setTimeout(() => {
+      retryTimer = null;
+      flush().then((completed) => {
+        render();
+        if (completed) loadBoard();
+      });
+    }, RATE_LIMIT_RETRY_MS);
+  }
+
   async function flush() {
-    if (busy || !DATA.nickname || !remoteAllowed() || !queue.length) return false;
+    if (busy || retryTimer !== null || !DATA.nickname || !remoteAllowed() || !queue.length) return false;
     const token = deviceToken();
     if (!token) {
+      lastFailReason = 'token';
       statusText = '이 브라우저에서는 서버에 올릴 수 없어요. 기록은 이 기기에만 남길게요.';
       return false;
     }
     busy = true;
+    lastFailReason = '';
     let sent = 0;
     try {
       while (queue.length) {
@@ -186,7 +222,13 @@
         // 지우면 그 판의 누적이 영영 서버에 남지 않는다.
         if (!out || out.ok !== true) {
           const reason = out && out.reason;
+          if (reason === 'too_fast') {
+            statusText = '기록을 차례대로 올리고 있어요.';
+            retryAfterRateLimit();
+            return false;
+          }
           if (reason === 'nickname_in_use') {
+            lastFailReason = 'nickname_in_use';
             statusText = '다른 친구가 쓰는 별명이라 기록을 올리지 못했어요. 별명을 바꿔 주세요.';
             return false;
           }
@@ -194,28 +236,32 @@
             // 다시 올려도 결과가 같은 기록만 대기열에서 버린다(무한 재시도 방지)
             queue.shift();
             saveQueue();
+            if (r.id === lastRoundId) lastRoundOutcome = 'failed';
             statusText = '확인할 수 없는 판 하나는 올리지 않고 넘어갔어요.';
             continue;
           }
+          lastFailReason = 'error';
           statusText = '서버가 기록을 받지 못했어요. 다음에 다시 올려 볼게요.';
           return false;
         }
         if (out.player) applyServerPlayer(out.player);
         queue.shift();
         saveQueue();
+        if (r.id === lastRoundId) lastRoundOutcome = 'sent';
         sent += 1;
       }
       return true;
     } catch (e) {
       // 서버에 함수가 아직 없으면(PGRST202) 순위표 쪽 안내가 같은 말을 이미 한다 —
       // 상태 줄에 또 쓰지 않고, 그 밖의 연결 실패만 알려 준다.
-      if (!e || e.code !== 'PGRST202') {
+      lastFailReason = e && e.code === 'PGRST202' ? 'error' : 'offline';
+      if (lastFailReason === 'offline') {
         statusText = '서버에 연결하지 못했어요. 기록은 이 기기에 남아 있다가 다음에 올라가요.';
       }
       return false;
     } finally {
       busy = false;
-      if (sent) statusText = '';
+      if (sent && !queue.length) statusText = '';
     }
   }
 
@@ -232,7 +278,10 @@
     return { ok: true, value };
   }
 
-  async function saveNickname(raw) {
+  async function saveNickname(raw, opts) {
+    // 결과 화면(game.js)에서 부른 경우에는 방금 끝난 별명 없는 한 판만 이 별명으로 올린다.
+    // 순위 화면에서 부르면 앞선 익명 판은 버리고 다음 판부터 올린다.
+    const includeHeld = opts == null ? true : !!(opts && opts.includeHeld);
     const v = validateNickname(raw);
     if (!v.ok) {
       statusText = v.message;
@@ -243,9 +292,20 @@
     DATA.nickname = v.value;
     savePlayer();
     statusText = '별명을 저장했어요.';
+    const claimHeldRound = () => {
+      const claimed = includeHeld ? heldRound : null;
+      heldRound = null;
+      if (!claimed) return;
+      lastRoundId = claimed.id;
+      lastRoundOutcome = '';
+      lastFailReason = '';
+      queue.push(claimed);
+      saveQueue();
+    };
     if (remoteAllowed()) {
       const token = deviceToken();
       if (!token) {
+        claimHeldRound();
         statusText = '이 브라우저에서는 서버에 올릴 수 없어요. 별명은 이 기기에만 저장했어요.';
         render();
         return true;
@@ -273,6 +333,7 @@
     } else {
       statusText = '별명을 이 기기에 저장했어요.';
     }
+    claimHeldRound();
     await flush();
     render();
     loadBoard();
@@ -289,10 +350,24 @@
     DATA.totals.attempts += attempts;
     DATA.totals.best = Math.max(DATA.totals.best, caught);
     savePlayer();
-    queue.push({ id: newRoundId(), caught, attempts, kinds, at: Date.now() });
-    saveQueue();
-    render();
-    flush().then(() => render());
+    const round = { id: newRoundId(), caught, attempts, kinds, at: Date.now() };
+    lastRoundId = round.id;
+    lastRoundOutcome = '';
+    lastFailReason = '';
+    if (DATA.nickname) {
+      heldRound = null;
+      queue.push(round);
+      saveQueue();
+      const pending = flush();
+      render();
+      pending.then(() => render());
+    } else {
+      // 별명이 없으면 대기열에 올리지 않는다 — 공용 태블릿에서 나중에 정한 별명으로
+      // 앞선 다른 학생의 판이 함께 올라가지 않게. 이번 판은 결과 화면에서 그 자리
+      // 별명을 정할 때만 그 한 판을 올린다(기억에만 두므로 새로고침하면 사라진다).
+      heldRound = round;
+      render();
+    }
     return totals();
   }
 
@@ -310,6 +385,61 @@
       return `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
     } catch (_) {
       return '';
+    }
+  }
+
+  /* ── 결과 화면 문구 — 실제 전송 상태를 그대로 보여 준다 ── */
+  function roundState() {
+    if (!DATA.nickname) return 'no-nickname';
+    if (!remoteAllowed()) return 'local';
+    if (!lastRoundId) return 'idle';
+    if (lastRoundOutcome === 'sent') return 'sent';
+    if (lastRoundOutcome === 'failed') return 'failed';
+    if (!queue.some((r) => r.id === lastRoundId)) return 'idle';
+    if (retryTimer !== null) return 'retry';
+    if (busy) return 'sending';
+    if (lastFailReason === 'nickname_in_use') return 'nickname_in_use';
+    if (lastFailReason === 'token') return 'local';
+    if (lastFailReason === 'offline') return 'offline';
+    if (lastFailReason === 'error') return 'error';
+    return 'pending';
+  }
+
+  function resultNote() {
+    const st = roundState();
+    if (st === 'no-nickname') {
+      return heldRound && heldRound.caught > 0
+        ? '별명을 정하고 「기록 올리기」를 누르면 이번 판부터 누적 순위에 올라가요'
+        : '';
+    }
+    const nick = DATA.nickname;
+    if (st === 'local') {
+      return nick ? '지금은 이 기기에만 남아요. 서광 오락실에서 열면 누적 순위에 올라가요' : '';
+    }
+    if (!nick) return '';
+    const sDolls = serverPlayer && Number.isFinite(Number(serverPlayer.dollsTotal)) ? Number(serverPlayer.dollsTotal) : null;
+    const lDolls = DATA.totals.dolls;
+    switch (st) {
+      case 'sending':
+        return `별명 ${nick} 님 · 누적 기록을 순위 서버에 올리는 중이에요`;
+      case 'sent': {
+        const rank = serverPlayer && Number(serverPlayer.rank) ? ` (현재 ${Number(serverPlayer.rank)}위)` : '';
+        return `별명 ${nick} 님 · 누적 ${sDolls != null ? sDolls : lDolls}마리로 누적 순위에 등록했어요${rank}`;
+      }
+      case 'retry':
+        return `별명 ${nick} 님 · 기록을 차례대로 올리고 있어요. 잠시 뒤 누적 순위에 반영돼요`;
+      case 'pending':
+        return `별명 ${nick} 님 · 이번 판은 전송 대기 중이에요. 연결되면 누적 순위에 올라가요`;
+      case 'offline':
+        return `별명 ${nick} 님 · 지금은 서버에 연결하지 못해 이 기기에 남아 있어요. 다음에 연결되면 누적 순위에 올라가요`;
+      case 'nickname_in_use':
+        return `별명 ${nick} 님 · 다른 친구가 쓰는 별명이라 이번 판은 누적 순위에 올리지 못했어요`;
+      case 'error':
+        return `별명 ${nick} 님 · 서버가 기록을 받지 못해 이 기기에 남아 있어요. 다음에 다시 올려 볼게요`;
+      case 'failed':
+        return `별명 ${nick} 님 · 이번 판은 기록 형식이 맞지 않아 누적 순위에 올리지 못했어요`;
+      default:
+        return `별명 ${nick} 님 · 누적 ${lDolls}마리 기록이 이 기기에 남아 있어요`;
     }
   }
 
@@ -350,6 +480,7 @@
         list.innerHTML = `<li class="rank-empty">${esc(empty)}</li>`;
       }
     }
+    emit();
   }
 
   async function loadBoard() {
@@ -390,7 +521,7 @@
     if (save && input) {
       const submit = () => {
         save.disabled = true;
-        saveNickname(input.value).finally(() => { save.disabled = false; });
+        saveNickname(input.value, { includeHeld: false }).finally(() => { save.disabled = false; });
       };
       save.addEventListener('click', submit);
       input.addEventListener('keydown', (e) => {
@@ -411,6 +542,9 @@
     validateNickname,
     saveNickname,          // 결과 화면에서도 같은 규칙으로 별명을 저장한다(검수판 v11)
     remoteAllowed,
+    roundState,            // 결과 화면 전송 상태: no-nickname·local·sending·sent·retry·pending·offline·error·failed
+    resultNote,            // 결과 화면 순위 안내 문구(실제 전송 상태 반영)
+    onChange,              // 전송 상태가 바뀔 때 결과 화면 문구를 다시 그리게 알린다
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { bind(); render(); });

@@ -404,7 +404,7 @@ function updateHUD(now){
  const guided=s.phase==='approach'||s.phase==='final';
  const label=s.phase==='parked'?'이륙':s.phase==='takeoff'?'이륙 중':s.phase==='rollout'?'활주 중':guided?'착륙 취소':'착륙 요청';
  if(runwayBtn.textContent!==label)runwayBtn.textContent=label;runwayBtn.disabled=s.phase==='takeoff'||s.phase==='rollout';
- if(s.phase!==lastPhase){if(s.phase==='parked'){landCount++;toast('착륙 완료! '+(landCount>=5?'서광 착륙왕 등극!':landCount>=3?'연속 착륙 '+landCount+'회, 착륙왕에 가까워요!':landCount>1?'오늘 '+landCount+'번째 착륙이에요.':'이륙 버튼으로 다시 뜰 수 있어요.'))}if(lastPhase==='takeoff'&&s.phase==='air')toast('이륙 완료. 자유비행으로 돌아갑니다.');lastPhase=s.phase;}
+ if(s.phase!==lastPhase){if(s.phase==='parked'){landCount++;toast('착륙 완료! '+(landCount>=5?'서광 착륙왕 등극!':landCount>=3?'오늘 '+landCount+'번째 착륙! 착륙왕에 가까워요!':landCount>1?'오늘 '+landCount+'번째 착륙이에요.':'이륙 버튼으로 다시 뜰 수 있어요.'))}if(lastPhase==='takeoff'&&s.phase==='air')toast('이륙 완료. 자유비행으로 돌아갑니다.');lastPhase=s.phase;}
 
  if(now>=toastUntil)$('toast').hidden=true;
 }

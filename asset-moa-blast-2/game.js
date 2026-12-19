@@ -118,6 +118,7 @@
     moaMap: document.getElementById('moa-map'),
     btnRank: document.getElementById('btn-rank'),
     btnSound: document.getElementById('btn-sound'),
+    btnMusic: document.getElementById('btn-music'),
     // 모달
     modalOpening: document.getElementById('modal-opening'),
     btnStart: document.getElementById('btn-start'),
@@ -223,6 +224,7 @@
   };
 
   let scoreAnimRaf = 0;
+  let openingRankNickname = '';
   let gameoverScoreSubmitted = false;
   let gameoverSubmitPromise = null;
   let gameoverSubmitResult = null;
@@ -230,6 +232,8 @@
   let scorePopupStack = 0;
   let scorePopupTimestamp = 0;
   let lastComboShown = -1;
+  let boardDangerActive = false;
+  let gameoverSubmitSoundPlayed = false;
 
   /* ================= 유틸 & 스토리지 ================= */
 
@@ -295,6 +299,37 @@
       } catch (_) {}
     }
     return undefined;
+  }
+
+  // Cue의 audio.js 버전과 무관하게 새 사운드 훅·독립 음소거 API 유무를 확인한다.
+  function hasAudioMethod(method) {
+    return Boolean(window.BlastAudio && typeof window.BlastAudio[method] === 'function');
+  }
+
+  function applySfxButtonState(sfxMuted) {
+    const btn = dom.btnSound;
+    if (!btn) return;
+    btn.textContent = sfxMuted ? '🔇' : '🔊';
+    btn.setAttribute('aria-pressed', String(!sfxMuted));
+    if (dom.btnMusic) btn.setAttribute('aria-label', sfxMuted ? '효과음 켜기' : '효과음 끄기');
+  }
+
+  function applyMusicButtonState(musicMuted) {
+    const btn = dom.btnMusic;
+    if (!btn) return;
+    btn.textContent = musicMuted ? '🎵̸' : '🎵';
+    btn.setAttribute('aria-pressed', String(!musicMuted));
+    btn.setAttribute('aria-label', musicMuted ? '배경음악 켜기' : '배경음악 끄기');
+  }
+
+  // 독립 음소거 API가 없는 audio.js(이전 버전)에서는 두 버튼이 기존 전체 음소거를 함께 토글한다.
+  function applyLegacySoundButtonState(muted) {
+    applySfxButtonState(muted);
+    const btn = dom.btnMusic;
+    if (!btn) return;
+    btn.textContent = muted ? '🔇' : '🎵';
+    btn.setAttribute('aria-pressed', String(!muted));
+    btn.setAttribute('aria-label', muted ? '배경음악 켜기' : '배경음악 끄기');
   }
 
   function haptic(pattern) {
@@ -540,7 +575,11 @@
     const placements = state.isGameOver
       ? 0
       : activePieces.reduce((sum, piece) => sum + findValidPlacements(piece).length, 0);
-    dom.boardWrap.classList.toggle('is-danger', placements > 0 && placements <= 3);
+    const danger = placements > 0 && placements <= 3;
+    dom.boardWrap.classList.toggle('is-danger', danger);
+    // 꺼짐→켜짐 전환 순간에만 한 번 알린다(켜져 있는 동안 매 턴 반복 금지).
+    if (danger && !boardDangerActive) audioCall('playDangerWarning');
+    boardDangerActive = danger;
   }
 
   /* ================= 렌더링 ================= */
@@ -985,6 +1024,9 @@
 
     if (snapRow >= 0 && snapCol >= 0 && canPlace(piece, snapRow, snapCol)) {
       placePiece(slotIndex, piece, snapRow, snapCol);
+    } else {
+      // 놓을 수 없는 곳에 놓아 조각이 트레이로 돌아갈 때만 실패음을 낸다(취소·blur는 무음).
+      audioCall('playPlaceFailure');
     }
   }
 
@@ -1048,8 +1090,13 @@
 
     // 트레이에서 제거
     state.tray[slotIndex] = null;
-    // 소비한 조각은 클리어 연출이 끝날 때까지 기다리지 않고 바로 트레이에 반영한다.
-    renderTray();
+    // 줄이 지워지기 전에는 남은 조각의 배치 가능 여부를 다시 계산하지 않는다.
+    const usedSlot = dom.traySlots[slotIndex];
+    if (usedSlot) {
+      usedSlot.innerHTML = '';
+      usedSlot.classList.remove('is-clearable', 'is-unplaceable');
+      usedSlot.classList.add('is-empty');
+    }
 
     // 배치 점수 (칸 수 × 10)
     addScore(piece.cellCount * 10);
@@ -1134,12 +1181,11 @@
     audioCall('playClear', totalLines, state.combo);
     // Cue 전용 훅: audio.js에 playGem/playComboMilestone이 구현되면 자동으로 그 소리를 쓰고,
     // 아직 없으면 기존 라운드 클리어음으로 대체한다(Cue는 game.js를 건드리지 않아도 된다).
-    const hasHook = (name) => Boolean(window.BlastAudio && typeof window.BlastAudio[name] === 'function');
     if (gemCount > 0) {
-      if (hasHook('playGem')) audioCall('playGem', gemCount);
+      if (hasAudioMethod('playGem')) audioCall('playGem', gemCount);
       else audioCall('playRoundClear', state.combo + gemCount);
     } else if (comboMilestone) {
-      if (hasHook('playComboMilestone')) audioCall('playComboMilestone', state.combo);
+      if (hasAudioMethod('playComboMilestone')) audioCall('playComboMilestone', state.combo);
       else audioCall('playRoundClear', state.combo);
     }
     haptic(totalLines > 1 ? [20, 20, 35] : [18, 12, 22]);
@@ -1160,19 +1206,47 @@
       }
     };
 
+    // 보석·콤보·일반 클리어 배너는 라운드 완료 여부와 무관하게 즉시 표시한다.
+    let hasClearBanner = true;
+    if (gemCount > 0) {
+      showBanner(
+        gemCount === 1 ? '💎 보석 2배!' : `💎 보석 ${gemCount}개 ×${gemMultiplier}!`,
+        false,
+        'gem-burst'
+      );
+    } else if (comboMilestone) {
+      showBanner(`${COMBO_MILESTONE_MESSAGES[comboMilestone]} ×${comboMult}`, false, 'combo-milestone');
+    } else if (totalLines >= 4 || comboMult >= 5) {
+      showBanner('UNBELIEVABLE!');
+    } else if (totalLines === 3 || state.combo >= 3) {
+      showBanner('AMAZING!');
+    } else if (totalLines === 2 || state.combo === 2) {
+      showBanner('GREAT!');
+    } else {
+      hasClearBanner = false;
+    }
+
+    // 배너나 ALL CLEAR를 먼저 보여 준 뒤 라운드 카드를 띄우도록 카드 시작만 잠깐 미룬다.
+    const ROUND_LEAD_MS = 850;
+    const willAllClear = countFilledCells() === clearList.length;
+    const roundStartDelay = (hasClearBanner || willAllClear) ? ROUND_LEAD_MS : 0;
+
     // 한 번에 여러 라운드를 달성해도 각 라운드의 성취를 순서대로 보여준다.
     completedRounds.forEach((roundNumber, index) => {
       setTimeout(() => {
+        const milestone = MOA_MILESTONES.includes(roundNumber);
+        // 모아 조각상 기념음은 라운드 카드·playRoundClear보다 먼저(+60ms 이내) 울린다.
+        if (milestone) celebrateMoaMilestone(roundNumber);
         showRoundCelebration(roundNumber);
-        if (MOA_MILESTONES.includes(roundNumber)) celebrateMoaMilestone(roundNumber);
         spawnRoundClearBurst();
-        audioCall('playRoundClear', roundNumber);
+        if (milestone) setTimeout(() => audioCall('playRoundClear', roundNumber), 60);
+        else audioCall('playRoundClear', roundNumber);
         speakRoundClear();
         setTimeout(() => {
           announcementsFinished += 1;
           finishTurnIfReady();
         }, ROUND_CELEBRATION_MS);
-      }, index * ROUND_CELEBRATION_MS);
+      }, roundStartDelay + index * ROUND_CELEBRATION_MS);
     });
 
     // 순차 팝 애니메이션 + 파티클
@@ -1191,23 +1265,6 @@
     if (totalLines >= 2 || state.combo >= 3) {
       triggerBoardShake();
     }
-    if (completedRounds.length === 0) {
-      if (gemCount > 0) {
-        showBanner(
-          gemCount === 1 ? '💎 보석 2배!' : `💎 보석 ${gemCount}개 ×${gemMultiplier}!`,
-          false,
-          'gem-burst'
-        );
-      } else if (comboMilestone) {
-        showBanner(`${COMBO_MILESTONE_MESSAGES[comboMilestone]} ×${comboMult}`, false, 'combo-milestone');
-      } else if (totalLines >= 4 || comboMult >= 5) {
-        showBanner('UNBELIEVABLE!');
-      } else if (totalLines === 3 || state.combo >= 3) {
-        showBanner('AMAZING!');
-      } else if (totalLines === 2 || state.combo === 2) {
-        showBanner('GREAT!');
-      }
-    }
 
     updateComboUI();
     updateMoaMood();
@@ -1220,10 +1277,10 @@
         cells[r][c].className = 'cell';
       });
 
-      // ALL CLEAR 체크
+      // ALL CLEAR 체크(라운드 완료와 함께여도 배너를 숨기지 않는다)
       if (countFilledCells() === 0) {
         addScore(1500);
-        if (completedRounds.length === 0) showBanner('ALL CLEAR! +1500', true);
+        showBanner('ALL CLEAR! +1500', true);
         triggerBoardShake();
         audioCall('playAllClear');
         spawnAllClearBurst();
@@ -1286,17 +1343,51 @@
     dom.boardWrap.classList.add('shake');
   }
 
+  // 배너 제거 시각은 실제 CSS 애니메이션 길이에 맞춘다(짧은 980ms에 잘리지 않게).
+  const BANNER_FALLBACK_MS = {
+    'moa-milestone': 1300,
+    'combo-milestone': 1150,
+    'gem-burst': 1050,
+    'all-clear': 1100,
+    default: 950,
+  };
+
+  function getBannerDurationMs(el, extraClass = '', isAllClear = false) {
+    const reduced = typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) return 800;
+    let maxMs = 0;
+    if (typeof window.getComputedStyle === 'function') {
+      try {
+        const raw = window.getComputedStyle(el).animationDuration || '';
+        maxMs = raw.split(',').reduce((acc, part) => {
+          const t = part.trim();
+          const val = parseFloat(t);
+          if (!Number.isFinite(val) || val <= 0) return acc;
+          return Math.max(acc, t.endsWith('ms') ? val : val * 1000);
+        }, 0);
+      } catch (_) {}
+    }
+    if (maxMs > 0) return Math.ceil(maxMs) + 40;
+    if (extraClass.includes('moa-milestone')) return BANNER_FALLBACK_MS['moa-milestone'];
+    if (extraClass.includes('combo-milestone')) return BANNER_FALLBACK_MS['combo-milestone'];
+    if (extraClass.includes('gem-burst')) return BANNER_FALLBACK_MS['gem-burst'];
+    if (isAllClear) return BANNER_FALLBACK_MS['all-clear'];
+    return BANNER_FALLBACK_MS.default;
+  }
+
   function showBanner(text, isAllClear = false, extraClass = '') {
     const el = document.createElement('div');
     el.className = `float-banner${isAllClear ? ' all-clear' : ''}${extraClass ? ` ${extraClass}` : ''}`;
     el.textContent = text;
     dom.bannerLayer.appendChild(el);
-    setTimeout(() => el.remove(), extraClass.includes('moa-milestone') ? 1300 : 980);
+    setTimeout(() => el.remove(), getBannerDurationMs(el, extraClass, isAllClear));
   }
 
   function celebrateMoaMilestone(fragments) {
     const message = MOA_MILESTONE_MESSAGES[fragments];
     if (!message) return;
+    audioCall('playMoaMilestone');
     showBanner(message, false, 'moa-milestone');
     triggerBoardShake();
     haptic(fragments === 30 ? [35, 30, 65, 30, 100] : [24, 24, 45]);
@@ -1458,19 +1549,28 @@
 
   function startFxLoop() {
     if (fx.rafId || !fx.ctx) return;
-    const tick = () => {
+    let lastTime = 0;
+    const tick = (now) => {
+      // 60fps(16.667ms/frame) 기준 배수로 보정한다. 첫 프레임과 탭 복귀의 큰 dt는 제한한다.
+      let step = 1;
+      if (lastTime > 0) {
+        const dt = Math.max(0, now - lastTime);
+        step = Math.min(dt / 16.667, 3);
+      }
+      lastTime = now;
       const w = dom.fxCanvas.width / fx.dpr;
       const h = dom.fxCanvas.height / fx.dpr;
       fx.ctx.clearRect(0, 0, w, h);
 
+      const drag = Math.pow(0.992, step);
       for (let i = fx.particles.length - 1; i >= 0; i--) {
         const p = fx.particles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vx *= 0.992;
-        p.vy += 0.13;
-        p.rotation = (p.rotation || 0) + (p.spin || 0);
-        p.life -= p.decay;
+        p.x += p.vx * step;
+        p.y += p.vy * step;
+        p.vx *= drag;
+        p.vy += 0.13 * step;
+        p.rotation = (p.rotation || 0) + (p.spin || 0) * step;
+        p.life -= p.decay * step;
         if (p.life <= 0) {
           fx.particles.splice(i, 1);
           continue;
@@ -1529,14 +1629,18 @@
     if (state.isGameOver) return;
     state.isGameOver = true;
     if (dom.boardWrap) dom.boardWrap.classList.remove('is-danger');
+    boardDangerActive = false;
     updateMoaMood();
     audioCall(state.isWin ? 'playAllClear' : 'playGameOver');
 
     const prevBest = state.bestAtStart;
     const isNewBest = state.score > 0 && state.score > prevBest;
+    if (isNewBest) audioCall('playNewBest');
 
+    // 시작 화면에서 이번 플레이에 동의한 별명만 자동 공개한다.
+    const rankNickname = openingRankNickname === state.profile.nickname ? openingRankNickname : '';
     const record = {
-      nickname: state.profile.nickname || '플레이어',
+      nickname: rankNickname || '게스트',
       dept: state.profile.dept || '일반',
       score: state.score,
       maxCombo: state.maxComboThisGame,
@@ -1549,6 +1653,7 @@
     gameoverSubmitPromise = null;
     gameoverSubmitResult = null;
     gameoverSubmittedNickname = '';
+    gameoverSubmitSoundPlayed = false;
     saveStore();
 
     dom.overTitle.textContent = state.isWin ? '🎉 30라운드 클리어!' : 'GAME OVER';
@@ -1568,14 +1673,39 @@
     dom.overCombo.textContent = String(state.maxComboThisGame);
     dom.overLines.textContent = String(state.linesThisGame);
     dom.overNewBest.classList.toggle('hidden', !isNewBest);
-    dom.overNicknameInput.value = state.profile.nickname || '플레이어';
-    dom.overNicknameFeedback.textContent = '';
+    dom.overNicknameInput.value = rankNickname;
+    dom.overNicknameFeedback.textContent = rankNickname && record.score > 0 ? '순위 기록을 저장하고 있어요…' : '';
     if (dom.btnSaveOverNickname) dom.btnSaveOverNickname.disabled = false;
 
     setTimeout(() => {
+      if (state.lastGame !== record || !state.isGameOver) return;
       openModal(dom.modalGameover);
-      refreshGameOverLeaderboard(false);
+      refreshGameOverLeaderboard(gameoverSubmitResult?.remoteSaved === true &&
+        gameoverSubmittedNickname === record.nickname);
     }, 380);
+
+    const submittedName = record.nickname;
+    const stillCurrent = () => state.lastGame === record && state.isGameOver &&
+      record.nickname === submittedName;
+    void submitGameoverRecord().then((result) => {
+      if (!stillCurrent()) return;
+      if (!result?.localSaved) {
+        dom.overNicknameFeedback.textContent = '저장하지 못했어요. 다시 시도해 주세요.';
+      } else if (result.remoteSaved === true) {
+        dom.overNicknameFeedback.textContent = '전체 순위에 기록했어요.';
+      } else if (result.remoteSaved === false) {
+        dom.overNicknameFeedback.textContent = result.reason === 'nickname_in_use'
+          ? '이 별명은 사용 중이에요. 다른 별명으로 다시 저장해 주세요.'
+          : '이 기기에는 저장했어요. 전체 순위에는 다시 저장해 주세요.';
+      } else {
+        dom.overNicknameFeedback.textContent = '이 기기에 기록했어요.';
+      }
+      if (!dom.modalGameover.classList.contains('hidden')) {
+        return refreshGameOverLeaderboard(result?.remoteSaved === true);
+      }
+    }).catch(() => {
+      if (stillCurrent()) dom.overNicknameFeedback.textContent = '저장하지 못했어요. 다시 시도해 주세요.';
+    });
   }
 
   async function submitGameoverRecord() {
@@ -1597,6 +1727,11 @@
         gameoverScoreSubmitted = true;
         gameoverSubmittedNickname = record.nickname;
         gameoverSubmitResult = result;
+        // 원격 순위 등록 성공만, 판당 한 번만 울린다(기기 저장만·실패·재시도·화면 갱신은 무음).
+        if (result.remoteSaved === true && !gameoverSubmitSoundPlayed) {
+          gameoverSubmitSoundPlayed = true;
+          audioCall('playSubmitSuccess');
+        }
       }
       return result;
     })();
@@ -1609,7 +1744,7 @@
   }
 
   function refreshGameOverLeaderboard(submitted = gameoverScoreSubmitted) {
-    return rankCall('renderGameOverLeaderboard', state.lastGame, state.profile.nickname, { submitted });
+    return rankCall('renderGameOverLeaderboard', state.lastGame, state.lastGame?.nickname, { submitted });
   }
 
   async function saveGameoverNickname(e) {
@@ -1676,6 +1811,7 @@
     state.isWin = false;
     state.isGameOver = false;
     state.isAnimating = false;
+    boardDangerActive = false;
     lastComboShown = -1;
 
     closeAllModals();
@@ -1755,8 +1891,16 @@
             return;
           }
           const nickname = (validated && validated.value) || raw;
+          openingRankNickname = nickname;
           if (nickname !== state.profile.nickname) {
             state.profile.nickname = nickname;
+            saveStore();
+          }
+        } else {
+          openingRankNickname = '';
+          // 공용 기기에서 앞 학생 별명이 남아 다음 학생 점수에 붙지 않도록 프로필 별명도 비운다.
+          if (state.profile.nickname && state.profile.nickname !== '게스트') {
+            state.profile.nickname = '게스트';
             saveStore();
           }
         }
@@ -1785,12 +1929,31 @@
 
     dom.btnSound.addEventListener('click', () => {
       audioCall('unlock');
-      const muted = audioCall('toggleMute');
-      const isMuted = Boolean(muted);
-      if (isMuted && window.speechSynthesis) window.speechSynthesis.cancel();
-      dom.btnSound.textContent = isMuted ? '🔇' : '🔊';
-      dom.btnSound.setAttribute('aria-pressed', String(!isMuted));
+      if (hasAudioMethod('toggleSfx')) {
+        const sfxMuted = Boolean(audioCall('toggleSfx'));
+        if (sfxMuted && window.speechSynthesis) window.speechSynthesis.cancel();
+        applySfxButtonState(sfxMuted);
+      } else {
+        const muted = Boolean(audioCall('toggleMute'));
+        if (muted && window.speechSynthesis) window.speechSynthesis.cancel();
+        applyLegacySoundButtonState(muted);
+      }
     });
+
+    if (dom.btnMusic) {
+      dom.btnMusic.addEventListener('click', () => {
+        audioCall('unlock');
+        if (hasAudioMethod('toggleMusic')) {
+          const musicMuted = Boolean(audioCall('toggleMusic'));
+          applyMusicButtonState(musicMuted);
+        } else {
+          // 독립 음악 음소거 API가 없으면 기존 전체 음소거로 동작한다(오류 없이).
+          const muted = Boolean(audioCall('toggleMute'));
+          if (muted && window.speechSynthesis) window.speechSynthesis.cancel();
+          applyLegacySoundButtonState(muted);
+        }
+      });
+    }
 
     // 별명 폼 제출
     dom.nicknameForm.addEventListener('submit', (e) => {
@@ -1908,9 +2071,11 @@
     updateScoreUI();
     spawnTray();
     openModal(dom.modalOpening);
-    if (dom.inputOpeningNickname) {
-      const saved = state.profile.nickname && state.profile.nickname !== '게스트' ? state.profile.nickname : '';
-      if (saved) dom.inputOpeningNickname.value = saved;
+    // 공용 기기에서 앞 학생 별명이 오프닝 입력칸에 남지 않도록 매번 빈 값으로 시작한다.
+    if (dom.inputOpeningNickname) dom.inputOpeningNickname.value = '';
+    // 독립 음소거 API가 없는 audio.js면 두 음소거 버튼의 아이콘을 저장 상태에 맞춘다.
+    if (!hasAudioMethod('toggleSfx') || !hasAudioMethod('toggleMusic')) {
+      applyLegacySoundButtonState(Boolean(audioCall('isMuted')));
     }
     rankCall('renderOpeningTop3');
 

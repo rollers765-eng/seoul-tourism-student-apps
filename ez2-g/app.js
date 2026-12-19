@@ -911,6 +911,7 @@ async function start(s, resuming = false) {
   $("hint").textContent = "소리 준비 중";
   for (const id of ["judge-word","judge-combo","judge-hold"]) $(id).textContent = "";
   $("judge").style.opacity = "0";
+  hudJudgeOp = -1;
   hitFlashes.clear();
   resetComboEffects();
   if (resuming) $("board").dataset.comboTier = comboLook(run.stats().combo).tier;
@@ -927,10 +928,7 @@ async function start(s, resuming = false) {
     $("judge-timing").textContent = ""; $("judge").dataset.timing = "";
     frozen = 0;
     lastGrade = -5;
-    $("score").textContent = "0000000";
-    renderedScore=-1;
-    $("combo").textContent = "0 COMBO";
-    $("elapsed").value = 0;
+    resetStageHud(run.stats());
     $("lane").width = 1;
   }
 
@@ -1131,6 +1129,26 @@ let renderedScore=-1;
 // Quantized last-written values so per-frame decoration updates do not touch
 // the DOM (style recalc / layout) on every frame.
 let hudPower=-99, hudSweep=-999, hudRotate=-999, hudJudgeOp=-1, hudFill=-1, hudProgress=-1;
+function resetStageHud({gauge, peak, counts}) {
+  // Reset before the audio loads; resume keeps the same song's HUD.
+  hudPower = -99;
+  hudSweep = hudRotate = -999;
+  hudFill = hudProgress = -1;
+  renderedScore = -1;
+  $("sky").style.removeProperty("--power");
+  $("stage-fan").style.removeProperty("--sweep");
+  $("vinyl").firstElementChild.style.rotate = "0deg";
+  $("lyric").style.setProperty("--fill", "0%");
+  $("elapsed").value = 0;
+  $("meter").value = gauge;
+  writeHud("score", "0000000");
+  writeHud("combo", "0 COMBO");
+  writeHud("energy", gauge + "%");
+  writeHud("pk", "최대 " + peak);
+  writeHud("miss-total", "MISS " + counts.MISS);
+  for (const label of countLabels)
+    label.lastElementChild.textContent = String(counts[label.dataset.count]);
+}
 function frame(stamp) {
   if (!active) return;
   lighting.observeFrame(stamp);
@@ -1268,7 +1286,7 @@ function input(id,l,eventTs) {
   else keyTick(l);
   if(l!==6||song.pedal){
     let cand=null,candDiff=Infinity;
-    for(let i=run.first;i<run.notes.length&&run.notes[i].time<=t+.135;i++){
+    for(let i=run.first||0;i<(run.notes?.length||0)&&run.notes[i].time<=t+.135;i++){
       const n=run.notes[i];
       if(n.lane!==l||n.state!=="new")continue;
       const d=Math.abs(n.time-t);
