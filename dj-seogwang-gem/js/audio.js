@@ -149,12 +149,14 @@
     if (name === 'tick') { if (flags.keySfx) blip([1320], 0.035, 0.05, 'triangle', keyGain); return; }
     if (!flags.sfx) return;
     switch (name) {
-      case 'hit100': blip([1568, 2349], 0.075, 0.13, 'sine'); break;
-      case 'hitGood': blip([988], 0.06, 0.085, 'sine'); break;
-      case 'break': blip([140, 90], 0.11, 0.12, 'sawtooth'); break;
-      case 'fever': blip([523, 659, 784, 1046], 0.085, 0.13, 'triangle'); break;
-      case 'feverUp': blip([659, 880, 1175], 0.08, 0.13, 'triangle'); break;
-      case 'ui': blip([880], 0.04, 0.07, 'sine'); break;
+      case 'hit100': blip([1568, 2349], 0.075, 0.105, 'sine'); break;
+      case 'hitGood': blip([988], 0.06, 0.07, 'sine'); break;
+      case 'break': blip([140, 90], 0.11, 0.095, 'sawtooth'); break;
+      case 'fever': blip([523, 659, 784, 1046], 0.085, 0.105, 'triangle'); break;
+      case 'feverUp': blip([659, 880, 1175], 0.08, 0.105, 'triangle'); break;
+      case 'sideWarning': blip([440, 330], 0.055, 0.055, 'triangle'); break;
+      case 'result': blip([523, 659, 784], 0.065, 0.075, 'sine'); break;
+      case 'ui': blip([880], 0.04, 0.055, 'sine'); break;
       default: break;
     }
   }
@@ -182,6 +184,9 @@
     var finishOnce = false;
     var startToken = 0, startPromise = null;
     var onended = opts.onended || function () {};
+    /* Small identity-specific voicing differences keep the three demos from
+       sounding like one loop, without changing their grid or tempo. */
+    var arrangement = song.id || '';
     if (ctx) { out = ctx.createGain(); out.gain.value = (opts.volume == null ? 1 : opts.volume); out.connect(master); }
 
     function rawTime() {
@@ -208,6 +213,16 @@
       if (s === 0 && music.padOn[s]) pad(t, chord.map(function (c) { return mf(root + 12 + c); }), barDur, out, section);
       if (bar % 4 === 3 && (s === 0 || s === 2 || s === 4 || s === 6 || s === 8 || s === 10 || s === 12 || s === 14)) {
         lead(t, mf(root + 24 + chord[(s / 2) % chord.length]), stepDur * 1.8, out, 0.9);
+      }
+      /* GEM SIGNAL: a warm, restrained octave sparkle on the syncopated
+         offbeats; PRISM RUSH: short low fifth pickups for forward motion;
+         NEON CATHEDRAL: sparse high responses, keeping the fast track airy. */
+      if (bar >= 1 && arrangement === 'gem-signal' && s % 4 === 2) {
+        arp(t, mf(root + 24 + chord[(s / 2) % chord.length]), stepDur * 0.55, out, 0.32 * section);
+      } else if (bar >= 1 && arrangement === 'prism-rush' && (s === 3 || s === 11)) {
+        bass(t, mf(root + chord[0] - 12), stepDur * 0.65, out, 0.42 * section);
+      } else if (bar >= 1 && arrangement === 'neon-cathedral' && s % 4 === 3) {
+        lead(t, mf(root + 36 + chord[(s + bar) % chord.length]), stepDur * 0.65, out, 0.28 * section);
       }
     }
     function tickLoop() {

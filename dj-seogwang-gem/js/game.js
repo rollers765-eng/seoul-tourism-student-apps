@@ -295,6 +295,7 @@
   var geom = { w: 300, h: 400, judgeY: 336, dpr: 1 };
   var effects = []; // {type, lane|side, t0, col}
   var flash = { t0: 0, lane: -1 };
+  var sideAlarmL = false, sideAlarmR = false;
   var popupTimer = null, fastTimer = null, slowTimer = null, bannerTimer = null, msTimer = null, comboPopTimer = null;
   var lastHud = {};
 
@@ -347,7 +348,7 @@
     $('#hud-combo').textContent = '0'; $('#hud-rate').textContent = '100.00%'; $('#hud-score').textContent = '0';
     $('#hud-combo').classList.remove('is-break');
     $('#judge-popup').classList.remove('show'); $('#judge-popup').textContent = '';
-    $('#side-alarm-L').classList.remove('is-on'); $('#side-alarm-R').classList.remove('is-on');
+    resetSideAlarmVisual();
     $('#fever-banner').classList.remove('show'); $('#combo-ms').classList.remove('show');
     $('#judge-fast').classList.remove('show'); $('#judge-slow').classList.remove('show');
     effects = []; flash = { t0: 0, lane: -1 };
@@ -389,6 +390,7 @@
     if (play && play.transport) { try { play.transport.stop(); } catch (e) {} play.transport = null; }
     if (play && play.playing) play.playing = false;
     if (play && play.autoTimers) { play.autoTimers.forEach(clearTimeout); play.autoTimers = []; }
+    resetSideAlarmVisual();
     if (AUDIO.getContext && AUDIO.getContext() && AUDIO.getContext().state === 'suspended') AUDIO.resume();
   }
   function zeroCounts() {
@@ -716,12 +718,25 @@
         if (sn.t > now + 1.3) break;
       }
     }
+    var activated = (showL && !sideAlarmL) || (showR && !sideAlarmR);
+    sideAlarmL = showL; sideAlarmR = showR;
+    if (activated) AUDIO.playSfx('sideWarning');
     var elL = $('#side-alarm-L'), elR = $('#side-alarm-R');
     if (elL) elL.classList.toggle('is-on', showL);
     if (elR) elR.classList.toggle('is-on', showR);
     var padL = $('#side-L'), padR = $('#side-R');
     if (padL) padL.classList.toggle('is-armed', showL);
     if (padR) padR.classList.toggle('is-armed', showR);
+  }
+
+  function resetSideAlarmVisual() {
+    sideAlarmL = false; sideAlarmR = false;
+    var elL = $('#side-alarm-L'), elR = $('#side-alarm-R');
+    if (elL) elL.classList.remove('is-on');
+    if (elR) elR.classList.remove('is-on');
+    var padL = $('#side-L'), padR = $('#side-R');
+    if (padL) padL.classList.remove('is-armed');
+    if (padR) padR.classList.remove('is-armed');
   }
 
   /* ======================================================================
@@ -974,6 +989,7 @@
     if (play.autoTimers) { play.autoTimers.forEach(clearTimeout); play.autoTimers = []; }
     releaseAllKeys();
     paused = false; $('#pause-overlay').hidden = true;
+    resetSideAlarmVisual();
 
     var total = play.totalJudge || 1;
     var rate = play.judged ? (play.sum / total) : 0; // 미판정 노트는 0점 처리(각 노트는 100점 만점)
@@ -1038,7 +1054,7 @@
     rows.push('<div class="res-judge-row"><span>SLOW</span><b>' + play.slow + '</b></div>');
     $('#result-judges').innerHTML = rows.join('');
     showScreen('result');
-    AUDIO.playSfx('fever');
+    AUDIO.playSfx('result');
   }
 
   /* ---------------- 키보드 / 포인터 ---------------- */
