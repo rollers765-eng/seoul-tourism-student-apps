@@ -668,8 +668,9 @@ input:focus-visible {
   line-height: 1;
   font-weight: 900;
   letter-spacing: 0.06em;
-  color: #14213d;
-  text-shadow: 0 0 4px rgba(255, 255, 255, 0.75);
+  color: #fff6e5;
+  text-shadow: 0 1px 2px rgba(10, 16, 32, 0.85);
+  pointer-events: none;
 }
 
 .hud-tray-stat {
