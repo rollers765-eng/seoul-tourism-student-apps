@@ -523,6 +523,45 @@
   function keyIdForLane(lane) { return 'L' + lane; }
   function keyIdSide(side) { return side === 'L' ? 'SL' : 'SR'; }
 
+  // A system pause forgets physical presses. Allow only the interrupted
+  // holds to be re-grabbed; no score or hold ticks accrue while unclaimed.
+  function armHoldRecovery(currentPlay) {
+    var at = currentPlay.transport.time();
+    var armed = false;
+    currentPlay.lanes.concat([currentPlay.sides]).forEach(function (q) {
+      q.forEach(function (it) {
+        if (it.state !== 'holding') return;
+        if (it.recoverUntil == null) it.recoverAt = at;
+        it.recoverUntil = Math.min(it.recoverAt + 0.45, it.end + 0.17);
+        armed = true;
+      });
+    });
+    if (armed) toast('누르던 롱노트·SIDE를 다시 눌러 이어가세요.');
+  }
+  function holdRecoveryPending(it, now) {
+    if (it.recoverUntil == null) return false;
+    if (now > it.recoverUntil) {
+      var at = it.recoverAt;
+      it.recoverUntil = null;
+      if (it.type === 'side') releaseSide(it.side, at);
+      else releaseLane(it.lane, at);
+    }
+    return true;
+  }
+  function reclaimHold(keyId, now) {
+    var side = keyId === 'SL' ? 'L' : keyId === 'SR' ? 'R' : null;
+    var q = side ? play.sides : play.lanes[Number(keyId.slice(1))];
+    if (!q) return false;
+    for (var i = 0; i < q.length; i++) {
+      var it = q[i];
+      if (it.state !== 'holding' || it.recoverUntil == null || (side && it.side !== side)) continue;
+      if (now > it.recoverUntil) { holdRecoveryPending(it, now); return false; }
+      it.recoverUntil = null;
+      it.nextTick = Math.max(it.nextTick, now + 0.25);
+      return true;
+    }
+    return false;
+  }
   function pressKey(keyId) {
     if (!play || !play.playing || paused) return;
     var now = play.transport ? play.transport.time() : 0;
@@ -531,6 +570,7 @@
     var isSide = keyId === 'SL' || keyId === 'SR';
     /* 패드/키 발광 */
     setPadDown(keyId, true);
+    if (reclaimHold(keyId, now)) { AUDIO.playSfx('tick'); return; }
     if (isSide) {
       pressSide(keyId === 'SL' ? 'L' : 'R', now);
       return;
@@ -588,6 +628,7 @@
     for (var i = 0; i < q.length; i++) {
       var it = q[i];
       if (it.state !== 'holding') continue;
+      if (it.recoverUntil != null) return;
       if (now <= it.end + 0.17) {
         if (now >= it.end - 0.17) {
           it.state = 'done';
@@ -606,7 +647,7 @@
     var arr = play.sides;
     for (var i = 0; i < arr.length; i++) {
       var it = arr[i];
-      if (it.state === 'done') continue;
+      if (it.state !== 'pending') continue;
       if (it.side !== side) { if (it.t > now + 0.2) break; continue; }
       if (it.t > now + 0.191) break;
       if (it.t < now - 0.191) continue;
@@ -626,6 +667,7 @@
     for (var i = 0; i < arr.length; i++) {
       var it = arr[i];
       if (it.state !== 'holding' || it.side !== side) continue;
+      if (it.recoverUntil != null) return;
       it.state = 'done';
       if (now >= it.end - 0.17 && now <= it.end + 0.17) {
         applyJudge(it.headVal, it.dt, { silent: true });
@@ -665,6 +707,7 @@
             else { it.state = 'done'; applyJudge(0, 0, {}); applyJudge(0, 0, { silent: true }); flash = { t0: performance.now() / 1000, lane: lane }; }
           } else if (it.t > now + 0.2) break;
         } else if (it.state === 'holding') {
+          if (holdRecoveryPending(it, now)) continue;
           while (now >= it.nextTick && now < it.end) { play.combo += play.feverLevel; if (play.combo > play.maxCombo) play.maxCombo = play.combo; it.nextTick += 0.25; }
           if (now >= it.end + 0.17) {
             it.state = 'done';
@@ -680,6 +723,7 @@
         if (now - sn.t > 0.190) { sn.state = 'done'; applyJudge(1, 0, {}); applyJudge(1, 0, { silent: true }); }
         else if (sn.t > now + 0.3) break;
       } else if (sn.state === 'holding') {
+        if (holdRecoveryPending(sn, now)) continue;
         while (now >= sn.nextTick && now < sn.end) { play.combo += play.feverLevel; if (play.combo > play.maxCombo) play.maxCombo = play.combo; sn.nextTick += 0.25; }
         if (now >= sn.end + 0.17) { sn.state = 'done'; applyJudge(1, 0, { silent: true }); }
       }
@@ -965,6 +1009,7 @@
     $('#pause-overlay').hidden = false;
     pauseRequest.then(function (ok) {
       if (!ok && play === currentPlay && paused) {
+        armHoldRecovery(currentPlay);
         paused = false; $('#pause-overlay').hidden = true;
         toast('오디오를 일시정지하지 못했습니다. 다시 시도해 주세요.');
       }
@@ -978,6 +1023,7 @@
       if (!ok) { toast('오디오를 다시 시작하지 못했습니다. 계속 일시정지 상태입니다.'); return; }
       /* 실제 DJMAX 규칙: 일시정지 재개 시 FEVER 해제 */
       currentPlay.feverLevel = 1; currentPlay.feverGauge = 0; applyFeverVisual();
+      armHoldRecovery(currentPlay);
       paused = false;
       $('#pause-overlay').hidden = true;
     });
@@ -1060,7 +1106,12 @@
   /* ---------------- 키보드 / 포인터 ---------------- */
   function releaseAllKeys() {
     Object.keys(pressCounts).forEach(function (k) { pressCounts[k] = 0; setPadDown(k, false); });
+    Object.keys(pointerCounts).forEach(function (k) { setPadDown(k, false); });
     pointerKeys = {}; pointerCounts = {};
+  }
+  function interruptInput() {
+    if (play && play.playing && !paused) pauseGame();
+    else releaseAllKeys();
   }
   function handleKeyDown(e) {
     if (e.repeat) return;
@@ -1103,6 +1154,7 @@
     var padBtns = $$('.pad-btn', pad);
     padBtns.forEach(function (btn) {
       btn.addEventListener('pointerdown', function (e) {
+        if (!play || !play.playing || paused) return;
         e.preventDefault();
         var keyId = btn.id === 'side-L' ? 'SL' : btn.id === 'side-R' ? 'SR' : 'L' + btn.getAttribute('data-lane');
         if (pointerKeys[e.pointerId]) return;
@@ -1147,6 +1199,7 @@
       };
       gs.addEventListener('pointerup', gup);
       gs.addEventListener('pointercancel', gup);
+      gs.addEventListener('lostpointercapture', gup);
       gs.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     }
   }
@@ -1459,9 +1512,9 @@
     });
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
-    window.addEventListener('blur', releaseAllKeys);
+    window.addEventListener('blur', interruptInput);
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden) { releaseAllKeys(); if (play && play.playing && !paused) pauseGame(); }
+      if (document.hidden) interruptInput();
     });
     window.addEventListener('resize', function () { if (screenName === 'play') resizeGear(); });
     document.addEventListener('pointerup', function (e) {
