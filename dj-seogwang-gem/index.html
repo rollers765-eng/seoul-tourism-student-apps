@@ -7,10 +7,10 @@
 <meta name="theme-color" content="#120a24">
 <meta name="description" content="DJ서광비트Gem — 서울관광고 서광오락실 13번 세로형 리듬게임 (비공개 테스트)">
 <title>DJ서광비트Gem · 서광오락실 13번</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=muse1">
 <script src="js/charts.js" defer></script>
 <script src="js/audio.js" defer></script>
-<script src="js/game.js" defer></script>
+<script src="js/game.js?v=muse1" defer></script>
 </head>
 <body>
 <canvas id="bg-canvas" class="bg-canvas" aria-hidden="true"></canvas>
@@ -116,6 +116,7 @@
         <div class="detail-cta">
           <button id="btn-play" type="button" class="btn-prism btn-play" data-testid="btn-play" aria-label="선택한 곡 플레이 시작"><span class="play-icon" aria-hidden="true">▶</span><span>PLAY</span></button>
         </div>
+        <p class="play-hint">노트가 판정선에 닿을 때 같은 색 패드를 누르세요. 긴 노트는 끝까지 꾹, 파란 SIDE 바는 양쪽 SIDE 패드를 눌러 유지하면 됩니다. 놓쳐도 콤보는 이어져요.</p>
       </aside>
     </main>
 
@@ -259,6 +260,7 @@
         </div>
         <div id="result-judges" class="res-judges"></div>
         <div id="result-newbest" class="res-newbest" hidden>NEW BEST!</div>
+        <p id="result-next" class="res-next" data-testid="result-next"></p>
       </div>
       <div class="res-actions">
         <button id="btn-retry" type="button" class="btn-prism" data-testid="btn-retry">다시 도전</button>
@@ -272,6 +274,7 @@
 <div id="pause-overlay" class="overlay" hidden>
   <div class="overlay-card glass-panel">
     <h3>일시정지</h3>
+    <p class="pause-hint">다시 시작하면 FEVER 배율은 ×1부터 다시 쌓여요.</p>
     <div class="overlay-actions">
       <button id="btn-resume" type="button" class="btn-prism" data-testid="btn-resume">계속하기</button>
       <button id="btn-restart" type="button" class="btn-ghost" data-testid="btn-restart">처음부터</button>
@@ -295,6 +298,11 @@
       <label class="set-check"><input id="set-fastslow" type="checkbox" checked><span>FAST / SLOW 표시</span></label>
       <label class="set-check"><input id="set-sidealarm" type="checkbox" checked><span>SIDE 트랙 경고등</span></label>
       <label class="set-check"><input id="set-haptic" type="checkbox"><span>진동 (모바일)</span></label>
+      <div class="set-presets" aria-label="빠른 프리셋">
+        <button id="btn-preset-bt" type="button" class="btn-ghost preset-btn" data-testid="btn-preset-bt">🎧 블루투스 이어폰 (+150ms)</button>
+        <button id="btn-preset-reset" type="button" class="btn-ghost preset-btn" data-testid="btn-preset-reset">오프셋·속도 기본값</button>
+      </div>
+      <p class="set-help">블루투스 이어폰은 소리가 늦게 들려 판정이 밀릴 수 있어요. 프리셋을 누른 뒤 한 판 해 보고, 그래도 어긋나면 오프셋을 조금씩 조절해 보세요.</p>
     </div>
   </div>
 </div>
