@@ -1074,6 +1074,11 @@ footer {
   pointer-events: none;
   bottom: auto;
   top: 10%;
+  /* 2026-12-20: 플레이 중 안내는 레인 바로 위(스카이 띠)에 붙이도록 JS가 위치를 계산한다.
+     기본값(top 10%)은 JS 계산 전·폴백이며, 폭·글자를 줄여 레인·판정 시야와 HUD를 덜 가린다. */
+  font-size: 0.82rem;
+  line-height: 1.35;
+  padding: 0.6em 0.8em;
 }
 @media (orientation: portrait) {
   #home {

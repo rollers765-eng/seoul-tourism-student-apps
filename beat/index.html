@@ -902,6 +902,17 @@ html,body{height:100%}
   .beat-fever-tag{top:2px;font-size:12px;padding:.1em .45em}
   .beat-main-inner{padding-bottom:196px}
 }
+/* ---- 2026-12-20 감수 보완: FEVER 배너가 좁은 화면에서 COMBO·MISS 태그를 가리지 않게 ---- */
+.beat-fever-tag{white-space:nowrap}
+/* 좁은 세로: COMBO·MISS 줄 바로 아래로 내려 겹치지 않게 한다. */
+@media (orientation:portrait) and (max-width:430px){
+  #beat-app:not(.beat-force-landscape) .beat-fever-tag{top:calc(124px + env(safe-area-inset-top,0px));max-width:calc(100% - 20px)}
+}
+/* 짧은 가로: MISS 태그 오른쪽(남는 124px)에 짧은 문구(★ FEVER ★)로 붙인다. */
+@media (orientation:landscape) and (max-height:520px){
+  #beat-app:not(.beat-force-portrait) .beat-fever-tag{left:auto;right:8px;transform:none}
+  #beat-app:not(.beat-force-portrait) .beat-fever-tag.beat-on{transform:none}
+}
 </style>
 </head>
 <body>
@@ -2106,10 +2117,10 @@ function initTopBar(){
         if(!await enterFullscreen())status('이 브라우저에서는 전체화면이 제한돼요.');
       }
     }catch(e){status('전체화면을 전환하지 못했어요.')}
-    finally{fsBusy=false;syncFull();fitViewport();}
+    finally{fsBusy=false;syncFull();fitViewport();fs.blur();}
   });
   toggle.addEventListener('click',()=>{
-    if(!menu.hidden){closeTopMenu();return;}
+    if(!menu.hidden){closeTopMenu();toggle.blur();return;}
     if(game.active&&!game.paused&&!game.finished)openPause();
     menu.querySelector('[data-action="restart"]').disabled=isLocked(SONGS[ui.songIdx]);
     menu.hidden=false;toggle.setAttribute('aria-expanded','true');
@@ -2118,6 +2129,8 @@ function initTopBar(){
     const action=e.target.closest('button[data-action]')?.dataset.action;
     if(!action)return;
     closeTopMenu();closeRanking();
+    // 메뉴 버튼은 상단 바 안에 있어 포커스가 남으면 게임 키 입력이 막힌다. 누른 뒤 포커스를 뺀다.
+    if(rail.contains(document.activeElement)&&document.activeElement.blur)document.activeElement.blur();
     if(action==='restart'){startPlay();return;}
     stopToSelect();
     if(action==='main')showScreen('main');
@@ -2131,11 +2144,13 @@ function initTopBar(){
       openPause();
       status('일시정지했어요 · 다시 누르면 오락실로 나가요.');
     }
+    arcadeLink.blur();
   });
   document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!rail.contains(e.target))closeTopMenu()});
   document.addEventListener('keydown',e=>{
     if(!menu.hidden&&e.key==='Escape'){
-      e.preventDefault();e.stopImmediatePropagation();closeTopMenu();toggle.focus();return;
+      e.preventDefault();e.stopImmediatePropagation();closeTopMenu();
+      if(ui.screen==='play'&&game.active)toggle.blur();else toggle.focus();return;
     }
     if(rail.contains(e.target))e.stopImmediatePropagation();
   },true);
@@ -3021,7 +3036,11 @@ function updateFever(){
   game.fever=shouldFever;
   const feverTag=$('beat-fever-tag');
   feverTag.classList.toggle('beat-on',game.fever);
-  if(game.fever){feverTag.textContent='★ FEVER 열정 폭발 ★';spawnConfetti(50,1.05);spawnCo2Jet(1.15)}
+  if(game.fever){feverTag.textContent=feverLabel();spawnConfetti(50,1.05);spawnCo2Jet(1.15)}
+}
+// 짧은 가로에서는 MISS 태그 오른쪽에 들어가는 짧은 배너 문구를 쓴다.
+function feverLabel(){
+  try{return matchMedia('(orientation:landscape) and (max-height:520px)').matches?'★ FEVER ★':'★ FEVER 열정 폭발 ★';}catch{return '★ FEVER 열정 폭발 ★';}
 }
 function updateHud(force){
   updateFever();
@@ -3040,6 +3059,8 @@ function updateHud(force){
   if(force||c.comboTag!==comboTag){c.comboTag=comboTag;$('beat-combo-tag').textContent=comboTag}
   const missTag='MISS '+game.counts.miss;
   if(force||c.missTag!==missTag){c.missTag=missTag;$('beat-miss-tag').textContent=missTag}
+  const fLabel=feverLabel();
+  if(c.feverLabel!==fLabel){c.feverLabel=fLabel;$('beat-fever-tag').textContent=fLabel}
   for(const k of['perfect','good','ok','miss']){
     if(force||c[k]!==game.counts[k]){c[k]=game.counts[k];$('beat-cnt-'+k).textContent=game.counts[k]}
   }

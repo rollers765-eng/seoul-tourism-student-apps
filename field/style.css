@@ -218,3 +218,52 @@ body :is(input,textarea,[contenteditable]),body [contenteditable] *{-webkit-user
  #entry .mode-picker button{min-height:40px}
  #entry .arcade-back-inline,#storyIntro .arcade-back-inline,#result .arcade-back-inline{min-height:40px}
 }
+
+/* ---- 2026-12-20 클로드 듀엣 감수 보완: 가로 레이아웃 · 결과 버튼 sticky · 터치 타깃 44/40px ---- */
+/* Landscape phones: a flex column fills 100dvh, so the arena takes the real remaining height after the header
+   and HUD. Nothing (arena bottom, under row, 「결과 보기」) is pushed below the screen. The stick dock is portrait only. */
+@media (orientation:landscape){
+ .stick-layout{display:none}
+}
+@media (orientation:landscape) and (max-height:540px){
+ .shell{display:flex;flex-direction:column;height:100dvh;width:100%;max-width:none;position:relative}
+ .mast,.hud,.under{flex:none}
+ .arena{flex:1 1 auto;height:auto;min-height:150px;width:100%}
+ /* The league board stays below the phone screen (page scroll) instead of shrinking the arena. */
+ .field-story-board{position:absolute;top:100%;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));margin:6px 0 12px}
+}
+/* Result panel: the panel itself scrolls inside the layer (block flow, so sticky works in WebKit too)
+   and the action row (다시하기 · 처음으로 · ‹ 오락실) stays pinned to the visible bottom. */
+#result{grid-template-rows:minmax(0,1fr)}
+#result .panel.results{max-height:100%;overflow:auto;overscroll-behavior:contain}
+.results .actions{position:sticky;bottom:0;z-index:2;margin-top:2px;padding:6px 0 3px;background:#132221}
+.results h2,.results #resultLabel{margin-right:48px}
+.results #dismissResult{right:4px;top:4px;width:44px;height:44px;font-size:23px}
+/* Touch targets: 44px by default, 40px in short landscape (existing standard). */
+.top-actions button{min-height:44px;padding:6px 8px}
+.weather-select select{min-height:44px;padding:4px 10px}
+#showResult{min-height:44px;padding:6px 12px}
+#skip{min-height:44px;padding:6px 12px;font-size:11px}
+@media (orientation:landscape) and (max-height:540px){
+ .top-actions button{min-height:40px}
+ .results #dismissResult{width:40px;height:40px}
+ #showResult,#skip{min-height:40px;padding:4px 10px}
+ #entry .weather-select select{min-height:40px;padding:2px 8px;font-size:12px}
+}
+/* Narrow portrait entry: compensate the taller 44px weather control so 「경기 시작」 stays visible without scrolling. */
+@media (orientation:portrait) and (max-width:600px){
+ #entry .panel{padding:7px 12px}
+ #entry .panel>h2{margin:1px 0 3px;font-size:clamp(20px,5.5vw,40px)}
+ #entry p,#entry .mode-desc{margin:2px 0 4px;font-size:11.5px;line-height:1.34}
+ #entry .mode-picker{margin:3px 0}
+ #entry .weather-select{margin:1px 0 2px}
+ #entry .panel .first-visit-note{margin:1px 0 3px;font-size:11px;line-height:1.3}
+ #storyIntro .panel{padding:8px 12px}
+ #storyIntro .field-versus{margin:6px 0}
+ #storyIntro h2{margin:2px 0 4px}
+}
+@media (orientation:portrait) and (max-width:380px){
+ #entry .panel{padding:6px 12px}
+ #entry .panel>.eyebrow{display:none}
+ .arena{height:clamp(290px,82vw,449px)}
+}

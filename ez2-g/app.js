@@ -71,11 +71,35 @@ function spinWheel(delta) {
   wheelAngle += delta;
   $("vinyl").firstElementChild.style.transform = "rotate(" + wheelAngle + "deg)";
 }
+function hideMessage() {
+  $("message").hidden = true;
+  $("message").style.top = "";
+  $("message").style.bottom = "";
+}
+// 플레이 중 안내 메시지(페달 첫 MISS 등)는 노트가 들어오는 레인 상단과 판정 시야를 가리지 않도록
+// 레인 바로 위(스카이 띠)에 맞춰 붙인다.
+function placeStageMessage() {
+  const msg = $("message"), lane = $("lane"), stage = $("stage"), board = $("board");
+  if (!msg) return;
+  const reset = () => { msg.style.top = ""; msg.style.bottom = ""; msg.style.left = ""; msg.style.maxWidth = ""; };
+  if (msg.hidden || !lane || !stage || stage.hidden) { reset(); return; }
+  const laneTop = lane.getBoundingClientRect().top;
+  if (laneTop > 0) { msg.style.top = "auto"; msg.style.bottom = Math.max(4, innerHeight - laneTop + 6) + "px"; }
+  if (board) {
+    const b = board.getBoundingClientRect();
+    // 가로(옆에 정보 패널)에서는 레인 보드 폭 안에서 가운데 정렬해 상단 버튼·정보 패널을 가리지 않는다.
+    if (b.width > 0 && b.width < innerWidth - 40) {
+      msg.style.left = b.left + b.width / 2 + "px";
+      msg.style.maxWidth = Math.max(180, b.width - 14) + "px";
+    } else { msg.style.left = ""; msg.style.maxWidth = ""; }
+  }
+}
 function warn(message) {
   $("message").textContent = message;
   $("message").hidden = false;
+  placeStageMessage();
   clearTimeout(timeout);
-  timeout = setTimeout(() => ($("message").hidden = true), 4500);
+  timeout = setTimeout(hideMessage, 4500);
 }
 function read(key) {
   try {
@@ -1006,7 +1030,7 @@ addEventListener("orientationchange", interrupt);
 let sizeFrame=0;
 function queueStageResize(){
   if(page!=="stage"||sizeFrame)return;
-  sizeFrame=requestAnimationFrame(()=>{sizeFrame=0;if(page==="stage")resizeCanvas()});
+  sizeFrame=requestAnimationFrame(()=>{sizeFrame=0;if(page==="stage"){resizeCanvas();placeStageMessage();}});
 }
 addEventListener("resize",queueStageResize);
 // Observe actual board geometry, not every address-bar/visual-viewport scroll.
@@ -1370,7 +1394,7 @@ addEventListener("keydown", (e) => {
       adjust($("speed"), direction);
       warn($("pausedSpeed").textContent);
       clearTimeout(timeout);
-      timeout = setTimeout(() => ($("message").hidden = true), 700);
+      timeout = setTimeout(hideMessage, 700);
     }
   } else if (page === "stage" && active && (l >= 0 || e.code === "Escape")) {
     e.preventDefault();

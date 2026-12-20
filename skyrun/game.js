@@ -565,15 +565,19 @@ function handle(ev){
 }
 function finish(){
  mode='result';resetAllInput();Sound.stopAll();
- const res=R.result(state),saved=R.saveBest(storage,res);
+ const res=R.result(state);
+ // 「내 최고」 와 신기록 기준은 3D(sts-best-3d-rings-v1)와 클래식(sts-best-v1)을 합친 최댓값 하나로 통일한다.
+ const prevOverall=R.overallBestScore(storage);
+ R.saveBest(storage,res);
+ const overall=R.overallBestScore(storage),isNew=res.score>prevOverall&&res.score>0;
  $('resultHeading').textContent=res.reason==='course'?'코스 완주!':'시간 종료!';
- $('resultScore').textContent=String(res.score);$('newBest').hidden=!saved.isNew;
+ $('resultScore').textContent=String(res.score);$('newBest').hidden=!isNew;
  $('resultRings').textContent=`${res.passed} / ${res.total}`;$('resultCenters').textContent=String(res.centers);
- $('resultCombo').textContent=String(res.bestCombo);$('resultBest').textContent=String(saved.best.score);
+ $('resultCombo').textContent=String(res.bestCombo);$('resultBest').textContent=String(overall);
  const bits=[];if(res.timeBonus)bits.push(`남은 시간 보너스 +${res.timeBonus}`);if(res.itemPts)bits.push(`아이템 +${res.itemPts}`);if(res.respawns)bits.push(`복귀 ${res.respawns}번`);if(res.clouds)bits.push(`구름 ${res.clouds}번`);
  $('resultDetail').textContent=bits.join(' · ');
- $('titleBest').textContent=String(saved.best.score);
- setTimeout(()=>{if(saved.isNew)Sound.clip('record',.45);else Sound.clip('end',.4);},150);
+ $('titleBest').textContent=String(overall);
+ setTimeout(()=>{if(isNew)Sound.clip('record',.45);else Sound.clip('end',.4);},150);
  $('hud').hidden=true;$('touch').hidden=true;$('pause').disabled=true;$('banner').hidden=true;$('hint').hidden=true;
  showLayer('resultLayer');$('retry').focus({preventScroll:true});
 }
@@ -585,7 +589,7 @@ $('retry').addEventListener('click',start);
 $('resume').addEventListener('click',resume);
 $('quit').addEventListener('click',toTitle);
 $('pause').addEventListener('click',()=>{if(mode==='play')pause();else if(mode==='paused')resume();});
-$('titleBest').textContent=String((R.readBest(storage)||{score:0}).score);
+$('titleBest').textContent=String(R.overallBestScore(storage));
 
 /* ---------- 루프 ---------- */
 function frame(now){
