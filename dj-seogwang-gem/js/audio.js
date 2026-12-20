@@ -6,26 +6,50 @@
   'use strict';
 
   var AC = window.AudioContext || window.webkitAudioContext;
-  var ctx = null, master = null, sfxGain = null, keyGain = null, noiseBuf = null;
+  var ctx = null, master = null, sfxGain = null, keyGain = null, noiseBuf = null, resumePromise = null;
   var volumes = { master: 0.8, sfx: 1, keySfx: 0.7 };
   var flags = { sfx: true, keySfx: true };
 
   function ensure() {
-    if (ctx) return ctx;
+    if (ctx && ctx.state !== 'closed') return ctx;
+    ctx = master = sfxGain = keyGain = noiseBuf = null;
+    resumePromise = null;
     if (!AC) return null;
-    ctx = new AC({ latencyHint: 'interactive' });
-    master = ctx.createGain(); master.gain.value = volumes.master * 0.9; master.connect(ctx.destination);
-    sfxGain = ctx.createGain(); sfxGain.gain.value = volumes.sfx; sfxGain.connect(master);
-    keyGain = ctx.createGain(); keyGain.gain.value = volumes.keySfx; keyGain.connect(master);
-    noiseBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 1.0), ctx.sampleRate);
-    var d = noiseBuf.getChannelData(0);
-    for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    try {
+      ctx = new AC({ latencyHint: 'interactive' });
+      master = ctx.createGain(); master.gain.value = volumes.master * 0.9; master.connect(ctx.destination);
+      sfxGain = ctx.createGain(); sfxGain.gain.value = flags.sfx ? volumes.sfx : 0; sfxGain.connect(master);
+      keyGain = ctx.createGain(); keyGain.gain.value = flags.keySfx ? volumes.keySfx : 0; keyGain.connect(master);
+      noiseBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 1.0), ctx.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    } catch (e) {
+      try { if (ctx && ctx.close) ctx.close(); } catch (ignore) {}
+      ctx = master = sfxGain = keyGain = noiseBuf = null;
+      resumePromise = null;
+      return null;
+    }
     return ctx;
   }
   function resume() {
-    ensure();
-    if (!ctx) return Promise.resolve();
-    return (ctx.state !== 'running') ? ctx.resume().catch(function () {}) : Promise.resolve();
+    if (!ensure()) return Promise.resolve(false);
+    if (ctx.state === 'running') return Promise.resolve(true);
+    if (resumePromise) return resumePromise;
+    var current = ctx;
+    try {
+      resumePromise = Promise.resolve(current.resume()).then(function () {
+        return current === ctx && current.state === 'running';
+      }).catch(function () {
+        return false;
+      }).then(function (ok) {
+        if (current === ctx) resumePromise = null;
+        return ok;
+      });
+    } catch (e) {
+      resumePromise = null;
+      return Promise.resolve(false);
+    }
+    return resumePromise;
   }
   function mf(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
   function setVolumes(v) {
@@ -120,24 +144,31 @@
       o.connect(g); o.start(t + i * dur * 0.55); o.stop(t + i * dur * 0.55 + dur + 0.02);
     });
   }
-  function playSfx(name) {
-    if (!ctx || ctx.state !== 'running') return;
+  function playSfxNow(name) {
+    if (!ctx) return;
     if (name === 'tick') { if (flags.keySfx) blip([1320], 0.035, 0.05, 'triangle', keyGain); return; }
     if (!flags.sfx) return;
     switch (name) {
-      case 'hit100': blip([1568, 2349], 0.075, 0.13, 'sine'); break;
-      case 'hitGood': blip([988], 0.06, 0.085, 'sine'); break;
-      case 'break': blip([140, 90], 0.11, 0.12, 'sawtooth'); break;
-      case 'fever': blip([523, 659, 784, 1046], 0.085, 0.13, 'triangle'); break;
-      case 'feverUp': blip([659, 880, 1175], 0.08, 0.13, 'triangle'); break;
-      case 'ui': blip([880], 0.04, 0.07, 'sine'); break;
+      case 'hit100': blip([1568, 2349], 0.075, 0.105, 'sine'); break;
+      case 'hitGood': blip([988], 0.06, 0.07, 'sine'); break;
+      case 'break': blip([140, 90], 0.11, 0.095, 'sawtooth'); break;
+      case 'fever': blip([523, 659, 784, 1046], 0.085, 0.105, 'triangle'); break;
+      case 'feverUp': blip([659, 880, 1175], 0.08, 0.105, 'triangle'); break;
+      case 'sideWarning': blip([440, 330], 0.055, 0.055, 'triangle'); break;
+      case 'result': blip([523, 659, 784], 0.065, 0.075, 'sine'); break;
+      case 'ui': blip([880], 0.04, 0.055, 'sine'); break;
       default: break;
     }
+  }
+  function playSfx(name) {
+    if (!ensure()) return;
+    if (ctx.state === 'running') { playSfxNow(name); return; }
+    resume().then(function (ok) { if (ok) playSfxNow(name); });
   }
 
   /* ---------------- Transport ---------------- */
   function createTransport(song, opts) {
-    ensure();
+    if (!ensure()) return null;
     opts = opts || {};
     var isBuffer = !!song.audioBuffer;
     var bpm = song.bpm || 120;
@@ -151,7 +182,11 @@
     var origin = 0; // ctx time when song t=0
     var nextStep = 0;
     var finishOnce = false;
+    var startToken = 0, startPromise = null;
     var onended = opts.onended || function () {};
+    /* Small identity-specific voicing differences keep the three demos from
+       sounding like one loop, without changing their grid or tempo. */
+    var arrangement = song.id || '';
     if (ctx) { out = ctx.createGain(); out.gain.value = (opts.volume == null ? 1 : opts.volume); out.connect(master); }
 
     function rawTime() {
@@ -179,6 +214,16 @@
       if (bar % 4 === 3 && (s === 0 || s === 2 || s === 4 || s === 6 || s === 8 || s === 10 || s === 12 || s === 14)) {
         lead(t, mf(root + 24 + chord[(s / 2) % chord.length]), stepDur * 1.8, out, 0.9);
       }
+      /* GEM SIGNAL: a warm, restrained octave sparkle on the syncopated
+         offbeats; PRISM RUSH: short low fifth pickups for forward motion;
+         NEON CATHEDRAL: sparse high responses, keeping the fast track airy. */
+      if (bar >= 1 && arrangement === 'gem-signal' && s % 4 === 2) {
+        arp(t, mf(root + 24 + chord[(s / 2) % chord.length]), stepDur * 0.55, out, 0.32 * section);
+      } else if (bar >= 1 && arrangement === 'prism-rush' && (s === 3 || s === 11)) {
+        bass(t, mf(root + chord[0] - 12), stepDur * 0.65, out, 0.42 * section);
+      } else if (bar >= 1 && arrangement === 'neon-cathedral' && s % 4 === 3) {
+        lead(t, mf(root + 36 + chord[(s + bar) % chord.length]), stepDur * 0.65, out, 0.28 * section);
+      }
     }
     function tickLoop() {
       if (state !== 'playing') return;
@@ -200,31 +245,67 @@
       }
     }
     function play(startAtSec) {
-      if (!ctx) return;
-      resume();
-      if (state === 'playing' || state === 'paused') return;
+      if (!ctx) return Promise.resolve(false);
+      if (state === 'playing' || state === 'paused') return Promise.resolve(true);
+      if (state === 'starting') return startPromise || Promise.resolve(false);
       finishOnce = false;
-      state = 'playing';
-      var leadIn = 0.1;
-      origin = ctx.currentTime + leadIn - (startAtSec || 0);
-      nextStep = 0;
-      if (isBuffer) {
-        src = ctx.createBufferSource(); src.buffer = song.audioBuffer; src.connect(out);
-        src.start(Math.max(ctx.currentTime, origin));
-      }
-      timer = setInterval(tickLoop, 25);
+      var requestedStart = Number(startAtSec);
+      if (!isFinite(requestedStart) || requestedStart < 0) requestedStart = 0;
+      requestedStart = Math.min(requestedStart, dur);
+      var token = ++startToken;
+      state = 'starting';
+      origin = ctx.currentTime + 0.1 - requestedStart;
+      nextStep = Math.floor(requestedStart / stepDur);
+      startPromise = resume().then(function (ok) {
+        if (token !== startToken || state !== 'starting') return false;
+        if (!ok) { state = 'idle'; return false; }
+        if (requestedStart >= dur) {
+          state = 'done'; finishOnce = true; onended(); return true;
+        }
+        var startTime = ctx.currentTime + 0.1;
+        origin = startTime - requestedStart;
+        if (isBuffer) {
+          src = ctx.createBufferSource(); src.buffer = song.audioBuffer; src.connect(out);
+          src.start(startTime, requestedStart);
+        }
+        state = 'playing';
+        timer = setInterval(tickLoop, 25);
+        return true;
+      }).catch(function () {
+        if (token === startToken && state === 'starting') state = 'idle';
+        try { if (src) src.stop(); } catch (ignore) {}
+        return false;
+      }).then(function (ok) {
+        if (token === startToken) startPromise = null;
+        return ok;
+      });
+      return startPromise;
     }
     function pause() {
-      if (state !== 'playing') return;
-      state = 'paused';
-      if (ctx && ctx.state === 'running') ctx.suspend().catch(function () {});
+      if (state !== 'playing' || !ctx) return Promise.resolve(false);
+      state = 'pausing';
+      var suspended;
+      try { suspended = ctx.suspend(); }
+      catch (e) { state = 'playing'; return Promise.resolve(false); }
+      return Promise.resolve(suspended).then(function () {
+        if (state === 'pausing') state = 'paused';
+        return state === 'paused';
+      }).catch(function () {
+        if (state === 'pausing') state = 'playing';
+        return false;
+      });
     }
     function resumePlay() {
-      if (state !== 'paused') return;
-      state = 'playing';
-      if (ctx) ctx.resume().catch(function () {});
+      if (state !== 'paused') return Promise.resolve(false);
+      return resume().then(function (ok) {
+        if (!ok || state !== 'paused') return false;
+        state = 'playing';
+        return true;
+      });
     }
     function stop() {
+      startToken++;
+      startPromise = null;
       state = 'stopped';
       if (timer) { clearInterval(timer); timer = null; }
       try { if (src) { src.onended = null; src.stop(); } } catch (e) {}

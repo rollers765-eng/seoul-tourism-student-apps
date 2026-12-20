@@ -40,6 +40,7 @@
   var lobby = { songId: 'gem-signal', mode: '4B', diff: 'NORMAL' };
   var paused = false;
   var customDraft = { buffer: null, title: '', artist: 'Suno AI', bpm: 0, durationSec: 0, charts: null, songMeta: null, jsonCharts: null, fileName: '' };
+  var customAudioRequest = 0, customJsonRequest = 0, customChartRequest = 0;
 
   var play = null; // 게임 진행 상태
   var pointerKeys = {}; // pointerId -> key string
@@ -294,6 +295,7 @@
   var geom = { w: 300, h: 400, judgeY: 336, dpr: 1 };
   var effects = []; // {type, lane|side, t0, col}
   var flash = { t0: 0, lane: -1 };
+  var sideAlarmL = false, sideAlarmR = false;
   var popupTimer = null, fastTimer = null, slowTimer = null, bannerTimer = null, msTimer = null, comboPopTimer = null;
   var lastHud = {};
 
@@ -302,6 +304,12 @@
     if (!song) { toast('곡을 찾을 수 없습니다.'); return; }
     var chart = CHARTS.getChart(song, mode, diff);
     if (!chart) { toast('해당 모드/난이도 채보가 없습니다.'); return; }
+    var transport = AUDIO.createTransport(song, {
+      offsetMs: (Number(song.offsetMs) || 0) + Number(settings.offsetMs || 0),
+      volume: 1,
+      onended: function () { if (play && play.playing) finishSong(); }
+    });
+    if (!transport) { toast('이 브라우저에서 Web Audio를 사용할 수 없어 곡을 시작하지 못했습니다.'); return; }
     stopTransport();
     paused = false; $('#pause-overlay').hidden = true;
     hideModal('#settings-modal'); hideModal('#custom-modal');
@@ -327,7 +335,7 @@
       lanes: lanes, sides: sides, totalJudge: totalJudge, judged: 0, sum: 0, score: 0, rate: 100,
       combo: 0, maxCombo: 0, maxFever: 1, feverLevel: 1, feverGauge: 0,
       counts: zeroCounts(), fast: 0, slow: 0, breaks: 0,
-      transport: null, playing: false, time: 0, lastJudgment: '', lastJudgeAt: 0,
+      transport: transport, playing: false, time: 0, lastJudgment: '', lastJudgeAt: 0,
       trackNotes: chart.notes, scheduled: {}, autoTimers: []
     };
     /* UI 초기화 */
@@ -340,7 +348,7 @@
     $('#hud-combo').textContent = '0'; $('#hud-rate').textContent = '100.00%'; $('#hud-score').textContent = '0';
     $('#hud-combo').classList.remove('is-break');
     $('#judge-popup').classList.remove('show'); $('#judge-popup').textContent = '';
-    $('#side-alarm-L').classList.remove('is-on'); $('#side-alarm-R').classList.remove('is-on');
+    resetSideAlarmVisual();
     $('#fever-banner').classList.remove('show'); $('#combo-ms').classList.remove('show');
     $('#judge-fast').classList.remove('show'); $('#judge-slow').classList.remove('show');
     effects = []; flash = { t0: 0, lane: -1 };
@@ -362,22 +370,28 @@
     updateLiveCounts();
     showScreen('play');
     requestAnimationFrame(function () { resizeGear(); });
-    /* 전송 시작 */
-    play.transport = AUDIO.createTransport(song, {
-      offsetMs: (Number(song.offsetMs) || 0) + Number(settings.offsetMs || 0),
-      volume: 1,
-      onended: function () { if (play && play.playing) finishSong(); }
-    });
-    AUDIO.resume();
-    play.transport.play(0);
-    play.playing = true;
-    play.startWall = performance.now();
+    /* 오디오 잠금 해제가 완료된 뒤 판정 시계를 시작합니다. */
+    var startingPlay = play;
+    function failAudioStart() {
+      if (play !== startingPlay) return;
+      stopTransport();
+      paused = false; $('#pause-overlay').hidden = true;
+      showScreen('lobby');
+      toast('오디오를 시작하지 못했습니다. 브라우저에서 소리 재생을 허용한 뒤 다시 시도해 주세요.');
+    }
+    transport.play(0).then(function (started) {
+      if (play !== startingPlay || startingPlay.transport !== transport) { transport.stop(); return; }
+      if (!started) { failAudioStart(); return; }
+      startingPlay.playing = true;
+      startingPlay.startWall = performance.now();
+    }).catch(failAudioStart);
   }
   function stopTransport() {
     if (play && play.transport) { try { play.transport.stop(); } catch (e) {} play.transport = null; }
     if (play && play.playing) play.playing = false;
     if (play && play.autoTimers) { play.autoTimers.forEach(clearTimeout); play.autoTimers = []; }
-    if (AUDIO.getContext && AUDIO.getContext() && AUDIO.getContext().state === 'suspended') { try { AUDIO.getContext().resume(); } catch (e) {} }
+    resetSideAlarmVisual();
+    if (AUDIO.getContext && AUDIO.getContext() && AUDIO.getContext().state === 'suspended') AUDIO.resume();
   }
   function zeroCounts() {
     var o = {}; JUDGE_VALUES.forEach(function (v) { o[String(v)] = 0; }); o['BREAK'] = 0; return o;
@@ -627,7 +641,7 @@
     var t0 = performance.now() / 1000;
     if (kind === 'side') effects.push({ type: 'side', side: laneOrSide, t0: t0 });
     else effects.push({ type: 'flare', lane: laneOrSide, t0: t0, val: val, col: val === 100 ? '#ffe27a' : val >= 60 ? '#ffc35c' : '#cfd3e6' });
-    effects.push({ type: 'beam', lane: laneOrSide, t0: t0, col: LANE_COLORS[laneOrSide], val: val });
+    if (kind !== 'side') effects.push({ type: 'beam', lane: laneOrSide, t0: t0, col: LANE_COLORS[laneOrSide], val: val });
     if (effects.length > 60) effects.splice(0, effects.length - 60);
   }
 
@@ -704,12 +718,25 @@
         if (sn.t > now + 1.3) break;
       }
     }
+    var activated = (showL && !sideAlarmL) || (showR && !sideAlarmR);
+    sideAlarmL = showL; sideAlarmR = showR;
+    if (activated) AUDIO.playSfx('sideWarning');
     var elL = $('#side-alarm-L'), elR = $('#side-alarm-R');
     if (elL) elL.classList.toggle('is-on', showL);
     if (elR) elR.classList.toggle('is-on', showR);
     var padL = $('#side-L'), padR = $('#side-R');
     if (padL) padL.classList.toggle('is-armed', showL);
     if (padR) padR.classList.toggle('is-armed', showR);
+  }
+
+  function resetSideAlarmVisual() {
+    sideAlarmL = false; sideAlarmR = false;
+    var elL = $('#side-alarm-L'), elR = $('#side-alarm-R');
+    if (elL) elL.classList.remove('is-on');
+    if (elR) elR.classList.remove('is-on');
+    var padL = $('#side-L'), padR = $('#side-R');
+    if (padL) padL.classList.remove('is-armed');
+    if (padR) padR.classList.remove('is-armed');
   }
 
   /* ======================================================================
@@ -931,18 +958,29 @@
   /* ---------------- 일시정지 / 종료 ---------------- */
   function pauseGame() {
     if (!play || !play.playing || paused) return;
+    var currentPlay = play;
     paused = true;
-    play.transport.pause();
+    var pauseRequest = currentPlay.transport.pause();
     releaseAllKeys();
     $('#pause-overlay').hidden = false;
+    pauseRequest.then(function (ok) {
+      if (!ok && play === currentPlay && paused) {
+        paused = false; $('#pause-overlay').hidden = true;
+        toast('오디오를 일시정지하지 못했습니다. 다시 시도해 주세요.');
+      }
+    });
   }
   function resumeGame() {
     if (!play || !paused) return;
-    /* 실제 DJMAX 규칙: 일시정지 재개 시 FEVER 해제 */
-    play.feverLevel = 1; play.feverGauge = 0; applyFeverVisual();
-    paused = false;
-    $('#pause-overlay').hidden = true;
-    play.transport.resume();
+    var currentPlay = play;
+    currentPlay.transport.resume().then(function (ok) {
+      if (play !== currentPlay || !paused) return;
+      if (!ok) { toast('오디오를 다시 시작하지 못했습니다. 계속 일시정지 상태입니다.'); return; }
+      /* 실제 DJMAX 규칙: 일시정지 재개 시 FEVER 해제 */
+      currentPlay.feverLevel = 1; currentPlay.feverGauge = 0; applyFeverVisual();
+      paused = false;
+      $('#pause-overlay').hidden = true;
+    });
   }
   function finishSong() {
     if (!play || !play.playing) return;
@@ -951,6 +989,7 @@
     if (play.autoTimers) { play.autoTimers.forEach(clearTimeout); play.autoTimers = []; }
     releaseAllKeys();
     paused = false; $('#pause-overlay').hidden = true;
+    resetSideAlarmVisual();
 
     var total = play.totalJudge || 1;
     var rate = play.judged ? (play.sum / total) : 0; // 미판정 노트는 0점 처리(각 노트는 100점 만점)
@@ -1015,7 +1054,7 @@
     rows.push('<div class="res-judge-row"><span>SLOW</span><b>' + play.slow + '</b></div>');
     $('#result-judges').innerHTML = rows.join('');
     showScreen('result');
-    AUDIO.playSfx('fever');
+    AUDIO.playSfx('result');
   }
 
   /* ---------------- 키보드 / 포인터 ---------------- */
@@ -1127,32 +1166,45 @@
   }
   function handleCustomAudio(file) {
     if (!file) return;
+    var request = ++customAudioRequest;
+    customJsonRequest++; customChartRequest++;
     customDraft.fileName = file.name || '';
+    customDraft.buffer = null; customDraft.durationSec = 0;
+    customDraft.charts = null; customDraft.jsonCharts = null; customDraft.songMeta = null;
+    customDraft.title = ''; customDraft.artist = 'Suno AI'; customDraft.bpm = 0;
+    var tEl = $('#custom-title'); if (tEl) tEl.value = '';
+    var aEl = $('#custom-artist'); if (aEl) aEl.value = 'Suno AI';
+    var bEl = $('#custom-bpm'); if (bEl) bEl.value = '';
     setCustomStatus('오디오를 분석하는 중…', '');
     AUDIO.decodeFile(file).then(function (buffer) {
+      if (request !== customAudioRequest) return;
       customDraft.buffer = buffer;
       customDraft.durationSec = Math.round(buffer.duration * 100) / 100;
       var base = (file.name || 'SUNO TRACK').replace(/\.[^.]+$/, '');
       var bpmMatch = base.match(/(\d{2,3})\s*bpm/i) || base.match(/bpm\s*(\d{2,3})/i);
-      if (!customDraft.bpm) customDraft.bpm = bpmMatch ? Number(bpmMatch[1]) : 0;
+      customDraft.bpm = bpmMatch ? Number(bpmMatch[1]) : 0;
       var tEl = $('#custom-title'); if (tEl && !tEl.value.trim()) tEl.value = base.slice(0, 60);
       var bEl = $('#custom-bpm'); if (bEl && !bEl.value && customDraft.bpm) bEl.value = customDraft.bpm;
       customDraft.title = (tEl && tEl.value.trim()) || base;
       setCustomStatus('오디오 준비 완료 · ' + fmtTime(buffer.duration) + ' · ' + (customDraft.bpm || 'BPM 미입력') + (customDraft.bpm ? ' BPM' : '') + '. 자동 채보 생성을 누르세요.', 'ok');
     }).catch(function (err) {
+      if (request !== customAudioRequest) return;
       customDraft.buffer = null;
       setCustomStatus('오디오를 읽지 못했습니다: ' + (err && err.message ? err.message : '지원하지 않는 형식'), 'err');
     });
   }
   function handleCustomJson(file) {
     if (!file) return;
+    var request = ++customJsonRequest, audioRequest = customAudioRequest;
+    customChartRequest++;
+    customDraft.jsonCharts = null; customDraft.songMeta = null; customDraft.charts = null;
     var fr = new FileReader();
     fr.onload = function () {
+      if (request !== customJsonRequest || audioRequest !== customAudioRequest) return;
       try {
         var json = JSON.parse(String(fr.result));
         var res = CHARTS.validateSunoChart(json);
         if (!res.ok) {
-          customDraft.jsonCharts = null;
           setCustomStatus('채보 JSON 오류: ' + res.errors.slice(0, 2).join(' / '), 'err');
           return;
         }
@@ -1163,9 +1215,11 @@
         var tEl = $('#custom-title'); if (tEl && !tEl.value.trim()) tEl.value = res.song.title;
         setCustomStatus('채보 JSON 확인 완료: ' + res.charts.length + '개 차트 (' + res.charts.map(function (c) { return c.mode + ' ' + c.difficulty; }).join(', ') + ')', 'ok');
       } catch (err) {
-        customDraft.jsonCharts = null;
         setCustomStatus('JSON을 해석하지 못했습니다: ' + (err && err.message ? err.message : '형식 오류'), 'err');
       }
+    };
+    fr.onerror = function () {
+      if (request === customJsonRequest && audioRequest === customAudioRequest) setCustomStatus('채보 JSON 파일을 읽지 못했습니다.', 'err');
     };
     fr.readAsText(file);
   }
@@ -1253,11 +1307,14 @@
     customDraft.bpm = bpm;
     var tEl = $('#custom-title'); customDraft.title = (tEl && tEl.value.trim()) || customDraft.fileName.replace(/\.[^.]+$/, '') || 'SUNO TRACK';
     var aEl = $('#custom-artist'); customDraft.artist = (aEl && aEl.value.trim()) || 'Suno AI';
+    var request = ++customChartRequest, audioRequest = customAudioRequest;
+    var buffer = customDraft.buffer, durationSec = customDraft.durationSec;
     setCustomStatus('온셋을 분석하는 중…', '');
     setTimeout(function () {
+      if (request !== customChartRequest || audioRequest !== customAudioRequest) return;
       try {
-        var peaks = AUDIO.analyzeOnsets(customDraft.buffer, bpm);
-        var charts = autoBuildCharts(peaks, bpm, customDraft.durationSec, 4242);
+        var peaks = AUDIO.analyzeOnsets(buffer, bpm);
+        var charts = autoBuildCharts(peaks, bpm, durationSec, 4242);
         customDraft.jsonCharts = null; customDraft.songMeta = null;
         customDraft.charts = charts;
         var totalNotes = charts.reduce(function (a, c) { return a + c.notes.length; }, 0);
@@ -1338,7 +1395,6 @@
       });
     });
     $('#btn-play').addEventListener('click', function () {
-      AUDIO.resume();
       syncLobbySelection();
       startPlay(lobby.songId, lobby.mode, lobby.diff);
     });
