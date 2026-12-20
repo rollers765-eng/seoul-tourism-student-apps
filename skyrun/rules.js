@@ -268,9 +268,19 @@
  }
 
  // 기기 최고 기록(localStorage). storage 를 넘기면 테스트에서도 씁니다.
+ // 클래식 2D 는 sts-best-v1(JSON), 3D 는 sts-best-3d-rings-v1(정수)에 각자의 최고를 남기고,
+ // 화면에 보여 주는 「내 최고」 는 두 기록 중 큰 값(overallBestScore) 하나로 통일합니다.
  const BEST_KEY='sts-best-v1';
+ const BEST_KEY_3D='sts-best-3d-rings-v1';
  function readBest(storage){
   try{const v=JSON.parse(storage.getItem(BEST_KEY)||'null');return v&&Number.isFinite(v.score)?v:null;}catch{return null;}
+ }
+ function read3dBest(storage){
+  try{const v=Number(storage.getItem(BEST_KEY_3D));return Number.isSafeInteger(v)&&v>0?v:0;}catch{return 0;}
+ }
+ function overallBestScore(storage){
+  const classic=readBest(storage),c=classic&&classic.score>0?classic.score:0;
+  return Math.max(c,read3dBest(storage));
  }
  function saveBest(storage,res,now=Date.now()){
   const prev=readBest(storage);
@@ -281,5 +291,5 @@
  }
 
  return {C,STAGES,BUILDINGS,BRICK_ROAD,COURSE,groundHeight,hitBuilding,forward,wrap,clamp,
-  createFlight,setInput,resetInput,step,result,readBest,saveBest,BEST_KEY};
+  createFlight,setInput,resetInput,step,result,readBest,saveBest,BEST_KEY,BEST_KEY_3D,read3dBest,overallBestScore};
 });

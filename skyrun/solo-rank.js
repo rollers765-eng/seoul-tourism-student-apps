@@ -48,7 +48,7 @@
   const dialog=$('sky-solo-dialog'),form=$('sky-solo-form'),nickname=$('sky-solo-nickname'),notice=$('sky-solo-notice'),
         entries=$('sky-solo-entries'),save=$('sky-solo-save'),resultButton=$('sky-solo-result-button');
   let round=null,flightResult=null,revision=0,lastFocus=null,saving=false,submitted=false;
-  let takingOff=null;
+  let takingOff=null,shownFromResult=false;
   function begin(){
     if(!owner)return null;
     const current={events:[],ticket:null};
@@ -60,9 +60,33 @@
     );
     return current;
   }
-  function reset(){takingOff=null;round=null;flightResult=null;submitted=false;++revision;resultButton.hidden=true;if(dialog.open)dialog.close();}
+  function reset(){takingOff=null;round=null;flightResult=null;submitted=false;shownFromResult=false;++revision;resultButton.hidden=true;if(dialog.open)dialog.close();}
+  // Remember whether the start ticket arrived. A round without a ticket cannot be registered,
+  // so the result dialog says so up front instead of showing the form and failing on submit.
+  function watchTicket(current){
+    if(!current||current.ticketReady!==undefined)return;
+    current.ticketReady=false;current.ticketStart=null;
+    const settle=start=>{current.ticketReady=true;current.ticketStart=start&&start.ticket?start:null;
+      if(round===current&&dialog.open&&shownFromResult)syncForm();};
+    Promise.resolve(current.ticket).then(settle,()=>settle(null));
+  }
+  function syncForm(){
+    const fromResult=shownFromResult;
+    const pending=!!(round&&round.ticketReady===false);
+    const noTicket=!!(round&&round.ticketReady&&!round.ticketStart);
+    const scored=!!flightResult?.p_score;
+    const canSave=!!(fromResult&&round&&scored&&!submitted&&!noTicket&&!pending);
+    form.hidden=!canSave;
+    notice.textContent=!fromResult?'':submitted?'이 판의 기록은 이미 순위에 등록했어요.':
+      !scored?'0점인 판은 순위에 등록할 수 없어요. 기기 기록은 그대로입니다.':
+      pending?'온라인 연결을 확인하고 있어요…':
+      noTicket?'이 판은 온라인 연결을 시작하지 못해 순위에 등록할 수 없어요. 기기 기록은 그대로예요.':'';
+  }
   function end(current,race){
-    takingOff=null;round=current;flightResult=report(current?.events||[],race);submitted=false;resultButton.hidden=false;
+    takingOff=null;round=current;flightResult=report(current?.events||[],race);submitted=false;shownFromResult=false;
+    // 0점인 판에는 「순위 등록」 버튼 자체를 보여 주지 않는다.
+    resultButton.hidden=!(flightResult.p_score>0);
+    watchTicket(current);
   }
   async function refresh(id=revision, quiet=false){
     if(!quiet){entries.replaceChildren();entries.setAttribute('aria-busy','true');}
@@ -83,10 +107,9 @@
     }finally{if(id===revision)entries.removeAttribute('aria-busy');}
   }
   function show(fromResult,source){
-    ++revision;lastFocus=source;
-    const canSave=!!(fromResult&&round&&flightResult?.p_score&&!submitted);
-    form.hidden=!canSave;
-    notice.textContent=fromResult&&submitted?'이 판의 기록은 이미 순위에 등록했어요.':fromResult&&form.hidden?'이 판은 순위에 등록할 수 없어요. 기기 기록은 그대로입니다.':'';
+    ++revision;lastFocus=source;shownFromResult=!!fromResult;
+    if(fromResult&&round)watchTicket(round);
+    syncForm();
     if(owner)nickname.value=owner.nickname;
     if(!dialog.open)dialog.showModal();
     refresh();

@@ -588,13 +588,17 @@
   if(runner.trail.length&&runner.dir!==null&&(runner.dir+2)%4===dir)return;
   heading=dir;showHeading();
  }
+ // The dock is portrait-only: in landscape the direction pad always floats inside the arena,
+ // and rotating/resizing re-parents it so the pad is never left outside the visible field.
+ function stickDockAllowed(){return !window.matchMedia('(orientation:landscape)').matches;}
  function syncStickDock(){
-  const destination=dockWanted?dock:arena;
+  const useDock=dockWanted&&stickDockAllowed();
+  const destination=useDock?dock:arena;
   if(joystick.parentElement!==destination){
    resetMovement();
-   if(dockWanted)dock.append(joystick);else arena.insertBefore(joystick,$('countdown'));
+   if(useDock)dock.append(joystick);else arena.insertBefore(joystick,$('countdown'));
   }
-  dock.hidden=!dockWanted||joystick.hidden;
+  dock.hidden=!useDock||joystick.hidden;
   dockToggle.setAttribute('aria-pressed',String(dockWanted));
   dockToggle.textContent=dockWanted?'방향키 위로 ↑':'방향키 아래로 ↓';
   showHeading();
@@ -617,7 +621,9 @@
  for(const type of ['selectstart','contextmenu','dragstart'])document.addEventListener(type,e=>{
   if(!(e.target.nodeType===1?e.target:e.target.parentElement)?.closest('input,textarea,select,[contenteditable]')&&e.cancelable)e.preventDefault();
  },true);
- window.addEventListener('blur',resetMovement);window.addEventListener('orientationchange',resetMovement);
+ window.addEventListener('blur',resetMovement);
+ const resyncStickDock=()=>{resetMovement();syncStickDock();};
+ window.addEventListener('orientationchange',resyncStickDock);window.addEventListener('resize',syncStickDock);
  $('sound').addEventListener('click',()=>{sound=!sound;if(!sound){stopClaimVoice();stopFieldSounds();}store.sound=sound;put(key,store);fixSound();unlock();ambience(mode==='play'&&!paused);});
  $('storyTeam').replaceChildren(...FieldStory.TEAMS.map(t=>new Option(t.label,t.key)));
  for(const button of document.querySelectorAll('.mode-picker [data-kind]'))button.addEventListener('click',()=>selectKind(button.dataset.kind));

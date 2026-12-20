@@ -186,9 +186,13 @@ function launchResult(){
  let recordNote='',newRecord=false;
  if(!race.rivals.length){
   try{
-   const record=Number(localStorage.getItem(bestKey))||0;
+   const record3d=Number(localStorage.getItem(bestKey))||0;
+   let recordClassic=0;
+   try{const c=JSON.parse(localStorage.getItem('sts-best-v1')||'null'),v=Number(c&&c.score);if(Number.isSafeInteger(v)&&v>0)recordClassic=v;}catch{}
+   // 「내 최고」 기준: 3D(sts-best-3d-rings-v1)와 클래식(sts-best-v1) 중 큰 값 하나.
+   const record=Math.max(record3d,recordClassic);
+   if(race.score>record3d&&race.score>0)localStorage.setItem(bestKey,String(race.score));
    if(race.score>record&&race.score>0){
-    localStorage.setItem(bestKey,String(race.score));
     newRecord=true;recordNote=' — 신기록이에요!';
    }else if(record>race.score){
     recordNote=' — 최고까지 '+(record-race.score).toLocaleString()+'점!';
