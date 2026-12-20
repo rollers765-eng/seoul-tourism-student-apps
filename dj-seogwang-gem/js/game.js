@@ -202,7 +202,7 @@
         '<span class="sc-gem" aria-hidden="true">◆</span>' +
         '<span class="sc-info"><span class="sc-title">' + escapeHtml(song.title) + (song.custom ? ' <span class="sc-custom-tag">SUNO</span>' : '') + '</span>' +
         '<span class="sc-sub">' + escapeHtml(song.artist || '') + ' · ' + song.bpm + ' BPM · ' + modeTxt + '</span></span>' +
-        '<span class="sc-best">' + (b ? '<span class="rank">' + b.rank + '</span><br>' + Number(b.rate).toFixed(2) + '%' : '<span class="rank" style="color:var(--ink-mute)">-</span><br>기록 없음') + '</span>';
+        '<span class="sc-best">' + (b ? '<span class="rank">' + b.rank + '</span><br>' + Number(b.rate).toFixed(2) + '%' : '<span class="first">첫 도전!</span><br>기록을 남겨 보세요') + '</span>';
       btn.addEventListener('click', function () {
         lobby.songId = song.id;
         syncLobbySelection();
@@ -238,8 +238,8 @@
     $('#detail-custom-badge').hidden = !song.custom;
     var b = getBest(song.id, lobby.mode, lobby.diff);
     $('#detail-best-rank').textContent = b ? b.rank : '-';
-    $('#detail-best-rate').textContent = b ? Number(b.rate).toFixed(2) + '%' : '0.00%';
-    $('#detail-best-score').textContent = b ? fmtScore(b.score) : '0';
+    $('#detail-best-rate').textContent = b ? Number(b.rate).toFixed(2) + '%' : '기록 없음';
+    $('#detail-best-score').textContent = b ? fmtScore(b.score) : '-';
     /* 모드 버튼 */
     $$('.mode-tab').forEach(function (el) {
       var m = el.getAttribute('data-mode');
@@ -707,6 +707,9 @@
     var elL = $('#side-alarm-L'), elR = $('#side-alarm-R');
     if (elL) elL.classList.toggle('is-on', showL);
     if (elR) elR.classList.toggle('is-on', showR);
+    var padL = $('#side-L'), padR = $('#side-R');
+    if (padL) padL.classList.toggle('is-armed', showL);
+    if (padR) padR.classList.toggle('is-armed', showR);
   }
 
   /* ======================================================================
@@ -983,6 +986,27 @@
     $('#result-fast').textContent = play.fast;
     $('#result-slow').textContent = play.slow;
     $('#result-newbest').hidden = !isNew;
+    /* 다음 목표 한 줄 (표시 전용) */
+    var nextEl = $('#result-next');
+    if (nextEl) {
+      var msg;
+      if (pp) msg = 'PERFECT PLAY! 모든 노트 MAX 100%예요. 💎';
+      else if (rank === 'S') msg = 'S등급 달성! 이제 BREAK 0으로 MAX COMBO에 도전해 보세요.';
+      else {
+        var target = rank === 'A' ? 97 : rank === 'B' ? 90 : 80;
+        var targetRank = rank === 'A' ? 'S' : rank === 'B' ? 'A' : 'B';
+        var gap = target - rate;
+        msg = gap < 0.01 ? (targetRank + '등급까지 0.01%도 안 남았어요! 한 번만 더!')
+          : (targetRank + '등급까지 ' + gap.toFixed(2) + '% 남았어요.');
+      }
+      if (!prev) msg += ' 첫 기록이 저장됐어요.';
+      else if (isNew) msg += ' 내 최고 기록을 경신했어요!';
+      if (play.fast + play.slow >= 8) {
+        if (play.fast >= play.slow * 2) msg += ' 조금 빠르게 누르는 편이에요. 판정선을 보고 한 박자 여유를 둬 보세요.';
+        else if (play.slow >= play.fast * 2) msg += ' 조금 늦게 누르는 편이에요. 노트가 닿기 직전에 미리 눌러 보세요.';
+      }
+      nextEl.textContent = msg;
+    }
     var rows = JUDGE_VALUES.map(function (v) {
       return '<div class="res-judge-row' + (v === 100 ? ' j100' : '') + '"><span>MAX ' + v + '%</span><b>' + (play.counts[String(v)] || 0) + '</b></div>';
     });
@@ -1346,6 +1370,16 @@
     bindRange('#set-opacity', function (v) { settings.gearOpacity = Number(v); }, function (v) { return Math.round(v) + '%'; });
     bindRange('#set-brightness', function (v) { settings.bgBrightness = Number(v) / 100; }, function (v) { return Math.round(v) + '%'; });
     bindRange('#set-volume', function (v) { settings.volume = Number(v) / 100; }, function (v) { return Math.round(v) + '%'; });
+    var presetBt = $('#btn-preset-bt');
+    if (presetBt) presetBt.addEventListener('click', function () {
+      settings.offsetMs = 150; applySettings(); syncQuickControls();
+      toast('블루투스 이어폰 프리셋: 오프셋 +150ms로 맞췄어요.', 2400);
+    });
+    var presetReset = $('#btn-preset-reset');
+    if (presetReset) presetReset.addEventListener('click', function () {
+      settings.offsetMs = 0; settings.speed = 4.0; applySettings(); syncQuickControls();
+      toast('오프셋 0ms · 속도 4.0 기본값으로 되돌렸어요.', 2400);
+    });
     bindCheck('#set-sfx', 'sfx'); bindCheck('#set-keysfx', 'keySfx'); bindCheck('#set-fastslow', 'showFastSlow');
     bindCheck('#set-sidealarm', 'showSideAlarm'); bindCheck('#set-haptic', 'haptic');
     /* 플레이 컨트롤 */
@@ -1379,6 +1413,14 @@
       if (keyId) { delete pointerKeys[e.pointerId]; pointerCounts[keyId] = Math.max(0, (pointerCounts[keyId] || 0) - 1); if (pointerCounts[keyId] === 0) releaseKey(keyId); }
     });
     bindPadEvents();
+    /* iPad 드래그 글자 선택 방지 (입력창 제외) */
+    ['selectstart', 'contextmenu'].forEach(function (type) {
+      document.addEventListener(type, function (e) {
+        var t = e.target;
+        if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+        e.preventDefault();
+      });
+    });
   }
   function bindRange(sel, setter, fmt) {
     var el = $(sel); if (!el) return;
