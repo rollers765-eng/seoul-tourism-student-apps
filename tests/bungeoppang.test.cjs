@@ -115,7 +115,7 @@ test('14번 밸런스: 1일차 6,000원·하루 +2,500원(10일 28,500원), 하�
   assert.match(gameJs, /combo\)\*\.05|combo\*\.05|\*\.05/, '콤보 5% 배율 유지');
   assert.match(gameJs, /run\.fever=8|fever=8/, '피버 8초 유지');
   assert.match(gameJs, />=82&&m\.progress<=88/, '완벽 구간 82~88%');
-  assert.match(gameJs, /p<=90|m\.progress<=90/, '황금빛 구간 ~90%');
+  assert.match(gameJs, /m\.progress>=82&&m\.progress<=94/, '황금빛 구간 82~94%');
 });
 
 test('14번 저장 호환: 1차 버전 records({nickname,sales,...})와 savedTenDay 진행을 이어받는다', () => {
@@ -343,4 +343,28 @@ test('14번 오디오 공개 API: perfect 효과와 게임 조리 상태 연결(
   assert.equal(typeof h.audio.setCooking, 'function');
   assert.match(gameJs, /audio\.setCooking\s*\(/, '게임이 조리 상태를 오디오에 전달');
   assert.match(gameJs, /audio\.perfect\s*\(/, '게임이 완벽 판정을 오디오에 전달');
+});
+
+test('independent front/rear clocks and nonstacking gold premium',()=>{
+  const vm=require('node:vm');
+  const sandbox={};
+  const cooking=gameJs.slice(gameJs.indexOf('function tapMold'),gameJs.indexOf('function markup('));
+  vm.runInNewContext(`
+  const prices=[0,500], levels=[0,0,0,0], names=['','팥'], audio=new Proxy({},{get:()=>()=>{}}), data={visits:[0],cash:0};
+  const store={records:{tenDay:[],endless:[]}}, empty=()=>({state:'empty',progress:0,flavor:0}), capacity=()=>8, $=()=>null;
+  const run={mode:'tenDay',day:1,time:60,molds:[empty()],customers:[],tray:[],served:0,best:0,combo:0,fever:0,perfect:0,hearts:3,next:100,tool:1,sales:0,total:0,goal:6000};
+  let screen='play',elapsed=0;
+  const money=n=>n,toast=()=>{},render=()=>{},save=()=>{},spawn=()=>{},openScreen=n=>screen=n;
+  ${cooking}
+  globalThis.api={run,tapMold,tick,serveCustomer,finishDayNow,data,store,screen:()=>screen};
+  `,sandbox);
+  const {run,tapMold,tick,serveCustomer,finishDayNow,data,store,screen}=sandbox.api;
+  tapMold(0);tapMold(0);tick(2);assert.equal(run.molds[0].state,'topping');assert.equal(run.molds[0].progress,0);
+  tapMold(0);tick(6);tapMold(0);assert.equal(run.molds[0].state,'flipped');assert.equal(run.molds[0].progress,0);
+  tapMold(0);assert.equal(run.tray.length,0);
+  tick(7);tapMold(0);assert.equal(run.tray[0].quality,1.1);
+  run.customers.push({id:1,flavor:1,count:1,person:0});serveCustomer(1);
+  assert.equal(run.sales,575);
+  tapMold(0);tapMold(0);tapMold(0);tick(6);tapMold(0);tick(11);tapMold(0);assert.equal(run.tray.length,0);
+  data.run=run;finishDayNow();assert.equal(screen(),'final');assert.equal(data.run,null);assert.equal(store.records.tenDay.length,0);
 });
