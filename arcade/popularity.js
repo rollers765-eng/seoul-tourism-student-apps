@@ -15,11 +15,12 @@ if(typeof document!=="undefined") (() => {
  if(!shelf) return;
  const key="sb_publishable_F3v2CpBvmOtrrHJkWe-fRw_Ia6hc1cN";
  const endpoint="https://tstjreubarmklckjhelv.supabase.co/rest/v1/rpc/arcade_";
- const sourceIds=["featured-block-tower-2","anipangpanggo","seoul-tour-racing","seoul-tour-airport","watdaga-soft-cone","asset-moa-blast-2","snowbattle-seogwang","claw-machine-3d","playground-territory","seogwang-skyrun","seogwang-beat","ez2-seogwang-beat-g"];
+ // 정식 플레이 카드만 집계한다. 13번(DJ서광비트Gem)은 출시예정 티저라 제외.
+ const sourceCards=[[1,"featured-block-tower-2"],[2,"anipangpanggo"],[3,"seoul-tour-racing"],[4,"seoul-tour-airport"],[5,"watdaga-soft-cone"],[6,"asset-moa-blast-2"],[7,"snowbattle-seogwang"],[8,"claw-machine-3d"],[9,"playground-territory"],[10,"seogwang-skyrun"],[11,"seogwang-beat"],[12,"ez2-seogwang-beat-g"],[14,"seogwang-bungeoppang-tycoon"]];
  const cards = new Map(), seen = new Map();
  let loading=false, initial=true;
- for(const [i,id] of sourceIds.entries()){
-  const game=i+1, card=document.getElementById(id);
+ for(const [game,id] of sourceCards){
+  const card=document.getElementById(id);
   const target=card?.querySelector(game===1?"a.primary":game===2?"#popEnter":"a.str-release-play[href]");
   const title=card?.querySelector("h2")?.textContent?.trim();
   const poster=card?.dataset.spotlightPoster || card?.querySelector("img")?.getAttribute("src");
