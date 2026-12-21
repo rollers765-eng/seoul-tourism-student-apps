@@ -7,10 +7,10 @@
 <meta name="theme-color" content="#120a24">
 <meta name="description" content="DJ서광비트Gem — 서울관광고 서광오락실 13번 세로형 리듬게임 (비공개 테스트)">
 <title>DJ서광비트Gem · 서광오락실 13번</title>
-<link rel="stylesheet" href="style.css?v=muse1">
+<link rel="stylesheet" href="style.css?v=dot-pair1">
 <script src="js/charts.js" defer></script>
 <script src="js/audio.js?v=cue-audio-20261220b" defer></script>
-<script src="js/game.js?v=dot-hold-recovery1" defer></script>
+<script src="js/game.js?v=dot-pair1" defer></script>
 </head>
 <body>
 <canvas id="bg-canvas" class="bg-canvas" aria-hidden="true"></canvas>
@@ -116,7 +116,7 @@
         <div class="detail-cta">
           <button id="btn-play" type="button" class="btn-prism btn-play" data-testid="btn-play" aria-label="선택한 곡 플레이 시작"><span class="play-icon" aria-hidden="true">▶</span><span>PLAY</span></button>
         </div>
-        <p class="play-hint">노트가 판정선에 닿을 때 같은 색 패드를 누르세요. 긴 노트는 끝까지 꾹, 파란 SIDE 바는 양쪽 SIDE 패드를 눌러 유지하면 됩니다. 놓쳐도 콤보는 이어져요.</p>
+        <p class="play-hint">노트가 판정선에 닿을 때 같은 색 패드를 누르세요. 긴 노트는 끝까지 꾹, 파란 SIDE 바는 표시된 쪽 끝 두 키를 함께 눌러 유지하세요. 놓쳐도 콤보는 이어져요.</p>
       </aside>
     </main>
 
@@ -216,14 +216,14 @@
         </div>
         <div class="side-panel-block">
           <span class="side-kicker">CONTROLS</span>
-          <p id="side-keyguide" class="desk-key-guide">D · F · J · K / Shift (SIDE)</p>
+          <p id="side-keyguide" class="desk-key-guide">D · F · J · K / 양끝 두 키 (SIDE)</p>
           <p class="desk-key-sub">ESC: 일시정지</p>
         </div>
       </aside>
     </div>
 
     <div id="touch-pad" class="touch-pad" data-mode="4B" role="group" aria-label="리듬게임 터치 패드">
-      <button id="side-L" type="button" class="pad-btn pad-side" data-side="L" data-testid="side-L" aria-label="왼쪽 사이드 트랙"><span class="pad-main">L</span><span class="pad-sub">SIDE</span></button>
+      <button id="side-L" hidden aria-hidden="true" type="button" class="pad-btn pad-side" data-side="L" data-testid="side-L" aria-label="왼쪽 사이드 트랙"><span class="pad-main">L</span><span class="pad-sub">SIDE</span></button>
       <div id="pad-lanes" class="pad-lanes">
         <button id="key-0" type="button" class="pad-btn pad-lane lane-0" data-lane="0" data-testid="key-0" aria-label="1번 레인 키"><span class="kl">D</span></button>
         <button id="key-1" type="button" class="pad-btn pad-lane lane-1" data-lane="1" data-testid="key-1" aria-label="2번 레인 키"><span class="kl">F</span></button>
@@ -232,7 +232,7 @@
         <button id="key-4" type="button" class="pad-btn pad-lane lane-4" data-lane="4" data-testid="key-4" aria-label="5번 레인 키" hidden><span class="kl">G</span></button>
         <button id="key-5" type="button" class="pad-btn pad-lane lane-5" data-lane="5" data-testid="key-5" aria-label="6번 레인 키" hidden><span class="kl">L</span></button>
       </div>
-      <button id="side-R" type="button" class="pad-btn pad-side" data-side="R" data-testid="side-R" aria-label="오른쪽 사이드 트랙"><span class="pad-main">R</span><span class="pad-sub">SIDE</span></button>
+      <button id="side-R" hidden aria-hidden="true" type="button" class="pad-btn pad-side" data-side="R" data-testid="side-R" aria-label="오른쪽 사이드 트랙"><span class="pad-main">R</span><span class="pad-sub">SIDE</span></button>
     </div>
   </section>
 
