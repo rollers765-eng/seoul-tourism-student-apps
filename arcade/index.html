@@ -185,6 +185,8 @@ body{min-height:100vh;background-repeat:no-repeat}
 #watdaga-soft-cone .str-release-poster>img{object-position:center 7%}
 #watdaga-soft-cone .str-release-badge{top:auto;bottom:10px}
 #seoul-tour-airport .str-release-poster>img{object-position:53% 46%}
+#seogwang-bungeoppang-tycoon .pop-label{display:inline-flex;align-items:center;gap:6px}
+#seogwang-bungeoppang-tycoon .bungeo-label-icon{width:26px;height:auto;filter:drop-shadow(0 2px 2px #2b132088)}
 
 .arcade-upcoming-card .str-release-poster>img{object-position:center 52%}
 #claw-machine-3d .str-release-poster>img{object-position:center 47%}
@@ -467,16 +469,17 @@ body{min-height:100vh;background-repeat:no-repeat}
   </div>
 </article>
 <div class="section"><h2>14번 오락기</h2><span class="lcd">CARTRIDGE 14</span></div>
-<article class="pop-card str-release-card sta-coming-card" id="seogwang-bungeoppang-tycoon-teaser" aria-labelledby="seogwang-bungeoppang-tycoon-teaser-title">
+<article class="pop-card str-release-card" id="seogwang-bungeoppang-tycoon" aria-labelledby="seogwang-bungeoppang-tycoon-title">
   <div class="pop-poster str-release-poster">
     <img src="./art/seogwang-bungeoppang-tycoon-teaser.webp" width="960" height="540" loading="lazy" decoding="async" alt="눈 내리는 겨울 포장마차에서 따뜻한 붕어빵을 굽는 모습">
     <span class="str-release-badge">TYCOON / 14</span>
   </div>
   <div class="pop-card-copy">
-    <span class="pop-label">겨울 골목 장사 게임</span>
-    <h2 id="seogwang-bungeoppang-tycoon-teaser-title">서광 붕어빵 타이쿤</h2>
-    <p>반죽을 붓고, 타이밍에 맞춰 뒤집고, 갓 구운 붕어빵으로 겨울 골목을 채워요.</p>
-    <span class="sta-coming-label">출시예정</span>
+    <span class="pop-label"><img class="bungeo-label-icon" src="../bungeoppang/assets/bungeo-icon.png" width="26" height="19" alt="" loading="lazy" decoding="async">겨울 골목 장사 게임 · 전교생 순위</span>
+    <h2 id="seogwang-bungeoppang-tycoon-title">서광 붕어빵 타이쿤</h2>
+    <p>반죽을 붓고, 타이밍에 맞춰 뒤집고, 갓 구운 붕어빵으로 겨울 골목을 채워요. 서울관광고 후문 앞 노점에서 10일 장사와 무한 도전, 전교생 순위표에 도전!</p>
+    <a class="primary str-release-play" href="../bungeoppang/">플레이하기</a>
+    <p class="sta-lobby-tip"><b id="bungeoLobbyBest">첫 도전을 기다려요</b> · 하루 60초 · 10일 장사·무한 장사 · 전교생 순위</p>
   </div>
 </article>
 </section>
@@ -1621,6 +1624,34 @@ report();
   refresh();
   window.addEventListener('pageshow', refresh);
   window.addEventListener('storage', e => { if (!e.key || e.key === BEST) refresh(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+})();
+</script>
+<script>
+;(() => {
+  'use strict';
+  const el = document.getElementById('bungeoLobbyBest');
+  if (!el) return;
+  const format = new Intl.NumberFormat('ko-KR');
+  const KEY = 'seogwang_bungeoppang_v1';
+  function refresh(){
+    let best = 0;
+    try {
+      const store = JSON.parse(localStorage.getItem(KEY) || '{}');
+      for (const list of [store && store.records && store.records.tenDay, store && store.records && store.records.endless]) {
+        if (!Array.isArray(list)) continue;
+        for (const row of list) {
+          const v = Number(row && (row.sales ?? row.score ?? row.total));
+          if (Number.isFinite(v) && v > best) best = v;
+        }
+      }
+    } catch {}
+    const text = best > 0 ? '내 최고 ' + format.format(Math.round(best)) + '원' : '첫 도전을 기다려요';
+    if (el.textContent !== text) el.textContent = text;
+  }
+  refresh();
+  window.addEventListener('pageshow', refresh);
+  window.addEventListener('storage', e => { if (e.key === KEY) refresh(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
 })();
 </script>

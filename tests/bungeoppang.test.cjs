@@ -10,8 +10,10 @@ const dir = join(__dirname, '../bungeoppang');
 const html = readFileSync(join(dir, 'index.html'), 'utf8');
 const css = readFileSync(join(dir, 'style.css'), 'utf8');
 const audioJs = readFileSync(join(dir, 'js/audio.js'), 'utf8');
+const rankJs = readFileSync(join(dir, 'js/rank.js'), 'utf8');
 const gameJs = readFileSync(join(dir, 'js/game.js'), 'utf8');
 const readme = readFileSync(join(dir, 'README.md'), 'utf8');
+const migrationSql = readFileSync(join(__dirname, '../supabase/migrations/20261221124500_bungeoppang_leaderboard.sql'), 'utf8');
 
 const ASSETS = [
   'bg-alley.png', 'grill-base.png', 'tray-warmer.png', 'trash-bin.png', 'bungeo-icon.png', 'tool-batter.png',
@@ -30,8 +32,10 @@ test('14번 파일 구조: 4파일+README+자체 에셋 20종이 있고 index.ht
   }
   assert.match(html, /<link rel="stylesheet" href="style\.css">/);
   const ai = html.indexOf('<script src="js/audio.js"></script>');
+  const ri = html.indexOf('<script src="js/rank.js"></script>');
   const gi = html.indexOf('<script src="js/game.js"></script>');
   assert.ok(ai > 0 && gi > ai, 'audio.js → game.js 순서로 로드');
+  assert.ok(ri > 0 && gi > ri, 'rank.js → game.js 순서로 로드');
   for (const name of ASSETS) {
     const p = join(dir, 'assets', name);
     assert.ok(existsSync(p), 'assets/' + name + ' 없음');
@@ -45,8 +49,8 @@ test('14번 파일 구조: 4파일+README+자체 에셋 20종이 있고 index.ht
   assert.match(gameJs, /assets\/customer-\$\{c\.person\+1\}\.png/, '손님 5종(customer-1~5) 템플릿 참조');
 });
 
-test('14번 비공개 테스트 규칙: noindex, 오락실 공통 모듈, ../arcade/ 복귀 링크 3곳 이상, 외부 CDN 없음, 원작 문구 없음', () => {
-  assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
+test('14번 정식 오픈 규칙: 비공개 테스트용 noindex 제거, 오락실 공통 모듈, ../arcade/ 복귀 링크 3곳 이상, 외부 CDN 없음, 원작 문구 없음', () => {
+  assert.doesNotMatch(html, /<meta name="robots"[^>]*noindex/i, '정식 오픈: 비공개 테스트용 noindex 제거');
   assert.match(html, /<html lang="ko">/);
   assert.match(html, /viewport-fit=cover/);
   assert.match(html, /<link rel="stylesheet" href="\.\.\/arcade\/arcade-touch\.css">/);
@@ -56,6 +60,10 @@ test('14번 비공개 테스트 규칙: noindex, 오락실 공통 모듈, ../arc
     assert.doesNotMatch(src, /https?:\/\/(?!www\.w3\.org)|@import|cdn\./i, '외부 CDN·폰트·이미지 금지');
     assert.doesNotMatch(src, /onionmania/i, '원작(라이선스 없는) 코드·에셋 참조 금지');
   }
+  assert.doesNotThrow(() => new vm.Script(rankJs, { filename: 'bungeoppang/js/rank.js' }));
+  assert.doesNotMatch(rankJs, /onionmania|@import|cdn\.|fonts\.googleapis|unpkg|jsdelivr/i, '순위 모듈 외부 CDN 금지');
+  assert.match(rankJs, /'https:\/\/tstjreubarmklckjhelv\.supabase\.co'/);
+  assert.match(rankJs, /'\/rest\/v1\/rpc\/'/);
 });
 
 test('14번 CSS: 터치 44px, 세로 1열·가로 2단·2×2/3×2 틀, 동작 줄이기, 작은 화면 미디어쿼리', () => {
@@ -216,11 +224,12 @@ test('14번 4차 후문 앞 배경 교체: 서울관광고 후문 배경 2종·�
   assert.match(readme, /후문 앞/);
 });
 
-test('14번 README: 플레이 방법·상점·저장·에셋·비공개 테스트 안내가 있다', () => {
+test('14번 README: 플레이 방법·상점·저장·에셋·정식 오픈·공동 순위표 안내가 있다', () => {
   assert.match(readme, /bungeoppang\//);
   assert.match(readme, /assets/);
   assert.match(readme, /storage|저장|localStorage/i);
-  assert.match(readme, /noindex|비공개|오락실/);
+  assert.match(readme, /정식 오픈|오락실/);
+  assert.match(readme, /전교생 공동 순위표|bungeoppang_private/);
   assert.match(readme, /Astra|아스트라|6\.3/);
 });
 
@@ -764,6 +773,126 @@ test('14번 6차 특별 손님 4명: 랜덤 방문·대량주문 5개·줄 때�
   assert.equal(api.run.served, 1); assert.equal(api.run.combo, 4);
   assert.equal(api.run.sales, 4200);
   assert.match(api.toasts.at(-1), /특별 손님 이준엽 조리과 선생님 만족! \+4200 · 보너스 1000 포함/);
+});
+
+test('14번 공동 순위표 마이그레이션: 기기 토큰(해시)별 최고 매출 · 10일/무한 모드 · RPC 3종 · anon 실행 권한', () => {
+  assert.match(migrationSql, /create schema if not exists bungeoppang_private/);
+  assert.match(migrationSql, /create table if not exists bungeoppang_private\.scores/);
+  assert.match(migrationSql, /check \(mode in \('tenDay','endless'\)\)/);
+  assert.match(migrationSql, /primary key \(owner_hash, mode\)/);
+  assert.match(migrationSql, /extensions\.digest\(p_token, 'sha256'\)/);
+  assert.match(migrationSql, /create or replace function public\.bungeoppang_submit_score\(/);
+  assert.match(migrationSql, /create or replace function public\.bungeoppang_leaderboard\(/);
+  assert.match(migrationSql, /create or replace function public\.bungeoppang_my_rank\(/);
+  assert.match(migrationSql, /grant execute on function public\.bungeoppang_submit_score[^;]+ to anon, authenticated;/);
+  assert.match(migrationSql, /grant execute on function public\.bungeoppang_leaderboard[^;]+ to anon, authenticated;/);
+  assert.match(migrationSql, /grant execute on function public\.bungeoppang_my_rank[^;]+ to anon, authenticated;/);
+  assert.match(migrationSql, /revoke all on all tables in schema bungeoppang_private from public, anon, authenticated;/);
+});
+
+function rankHarness({ hostname = 'rollers765-eng.github.io', search = '', fetchImpl = null } = {}) {
+  const store = new Map();
+  const calls = [];
+  const localStorage = {
+    getItem(k) { return store.has(k) ? store.get(k) : null; },
+    setItem(k, v) { store.set(k, String(v)); },
+    removeItem(k) { store.delete(k); }
+  };
+  const location = { hostname, search };
+  const fetch = async (url, opts = {}) => {
+    const body = opts.body ? JSON.parse(opts.body) : null;
+    calls.push({ url, body });
+    if (fetchImpl) return fetchImpl(url, opts, calls);
+    const fn = String(url).split('/rpc/')[1] || '';
+    if (fn === 'bungeoppang_submit_score') {
+      return { ok: true, status: 200, json: async () => ({ ok: true, mode: body.p_mode, nickname: body.p_nickname, sales: body.p_sales, days: body.p_days, served: body.p_served, max_combo: body.p_max_combo, place: 1 }) };
+    }
+    if (fn === 'bungeoppang_leaderboard') {
+      return { ok: true, status: 200, json: async () => [{ place: 1, nickname: '붕어왕', sales: 150000, days: 10, served: 40, max_combo: 12 }] };
+    }
+    if (fn === 'bungeoppang_my_rank') {
+      return { ok: true, status: 200, json: async () => [{ mode: 'tenDay', nickname: '붕어왕', sales: 150000, days: 10, served: 40, max_combo: 12, place: 1 }] };
+    }
+    return { ok: false, status: 404, json: async () => ({ message: 'not found', code: 'PGRST202' }) };
+  };
+  const crypto = { getRandomValues(arr) { for (let i = 0; i < arr.length; i++) arr[i] = (i * 7 + 13) % 256; return arr; } };
+  const sandbox = { localStorage, location, fetch, crypto, console };
+  sandbox.window = sandbox;
+  vm.runInNewContext(rankJs, sandbox, { filename: 'bungeoppang/js/rank.js' });
+  return { rank: sandbox.BungeoRank, calls, store, sandbox };
+}
+
+test('14번 공동 순위표: BungeoRank가 기기 토큰·제출·조회·내 순위 RPC 계약을 지킨다', async () => {
+  const h = rankHarness();
+  assert.equal(h.rank.allowed(), true);
+  const token = h.rank.deviceToken();
+  assert.match(token, /^[a-f0-9]{64}$/);
+  assert.equal(h.rank.deviceToken(), token, '같은 기기 토큰 재사용');
+  const out = await h.rank.submitRecord({ mode: 'tenDay', nickname: '  붕어왕  ', sales: 150000, days: 10, served: 40, maxCombo: 12 });
+  assert.equal(out.ok, true);
+  assert.equal(out.state, 'sent');
+  assert.equal(out.place, 1);
+  assert.equal(h.calls[0].url, 'https://tstjreubarmklckjhelv.supabase.co/rest/v1/rpc/bungeoppang_submit_score');
+  assert.deepEqual(h.calls[0].body, { p_token: token, p_mode: 'tenDay', p_nickname: '붕어왕', p_sales: 150000, p_days: 10, p_served: 40, p_max_combo: 12 });
+  assert.equal(h.rank.pending().length, 0, '성공한 기록은 대기열에서 제거');
+  const board = await h.rank.loadBoard('endless');
+  assert.equal(board.ok, true);
+  assert.equal(board.rows[0].nickname, '붕어왕');
+  assert.deepEqual(h.calls.at(-1).body, { p_mode: 'endless', p_limit: 20 });
+  const mine = await h.rank.myRank();
+  assert.equal(mine.ok, true);
+  assert.equal(mine.ranks.tenDay.place, 1);
+  assert.equal(h.calls.at(-1).url.endsWith('/bungeoppang_my_rank'), true);
+  assert.deepEqual(h.calls.at(-1).body, { p_token: token });
+});
+
+test('14번 공동 순위표 오프라인 대기열: 실패해도 대기열에 남고 다음 연결에 다시 올린다 (+ 로컬 미리보기 보호)', async () => {
+  let fail = true;
+  const h = rankHarness({ fetchImpl: async (url, opts) => {
+    if (fail) throw new Error('network');
+    const body = JSON.parse(opts.body);
+    return { ok: true, status: 200, json: async () => ({ ok: true, mode: body.p_mode, nickname: body.p_nickname, sales: body.p_sales, days: body.p_days, served: body.p_served, max_combo: body.p_max_combo, place: 2 }) };
+  } });
+  const first = await h.rank.submitRecord({ mode: 'endless', nickname: '야간붕어', sales: 50000, days: 3, served: 20, maxCombo: 5 });
+  assert.equal(first.ok, false);
+  assert.equal(first.state, 'offline');
+  assert.equal(h.rank.pending().length, 1, '오프라인이면 대기열에 보관');
+  assert.equal(JSON.parse(h.store.get('seogwang.bungeoppang.rank.queue.v1')).length, 1, '대기열 localStorage 저장');
+  fail = false;
+  const second = await h.rank.flush();
+  assert.equal(second.ok, true);
+  assert.equal(second.state, 'sent');
+  assert.equal(second.place, 2);
+  assert.equal(h.rank.pending().length, 0, '다음 연결에 올라가면 대기열 비움');
+  assert.equal(h.calls.filter(c => c.url.endsWith('/bungeoppang_submit_score')).length, 2);
+
+  const local = rankHarness({ hostname: 'localhost' });
+  assert.equal(local.rank.allowed(), false);
+  const localOut = await local.rank.submitRecord({ mode: 'tenDay', nickname: '붕어왕', sales: 1000, days: 10, served: 1, maxCombo: 1 });
+  assert.equal(localOut.state, 'local');
+  assert.equal(local.rank.pending().length, 0, '로컬 미리보기 기록은 서버 대기열에 넣지 않음');
+  assert.equal(local.calls.length, 0, '로컬 미리보기에서는 서버 호출 없음');
+  const remote = rankHarness({ hostname: 'localhost', search: '?rank=remote' });
+  assert.equal(remote.rank.allowed(), true, '?rank=remote 검수 스위치');
+});
+
+test('14번 게임 연동: 기록 화면 전교생/내 기기 탭 · 개인 기록 먼저 저장 후 공동 순위표 업로드', () => {
+  assert.match(html, /<script src="js\/rank\.js"><\/script>/);
+  assert.match(gameJs, /globalThis\.BungeoRank/);
+  assert.match(gameJs, /data-ranksource="remote"/);
+  assert.match(gameJs, /data-ranksource="local"/);
+  assert.match(gameJs, /data-rankrefresh="1"/);
+  assert.match(gameJs, /전교생 순위/);
+  assert.match(gameJs, /내 기기 기록/);
+  assert.match(gameJs, /class="rank-board"/);
+  assert.match(gameJs, /async function submitRunToRank\(r\)/);
+  const commit = gameJs.slice(gameJs.indexOf('function commitRecord'), gameJs.indexOf('function finishDayNow'));
+  const saveAt = commit.indexOf('save();');
+  const openAt = commit.indexOf("openScreen('records');");
+  const submitAt = commit.indexOf('submitRunToRank(run);');
+  assert.ok(saveAt > 0 && openAt > saveAt && submitAt > openAt, '개인 기록 저장 → 기록 화면 → 공동 순위표 업로드 순서');
+  assert.match(css, /#content \.rank-sources\{/);
+  assert.match(css, /#content \.rank-board li\.is-mine\{/);
 });
 
 test('14번 6차 순위표: 10일 장사·무한 장사 분리 탭 + 두 모드 모두 별명 입력 저장(빈칸 기본값)', () => {
