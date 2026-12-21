@@ -175,8 +175,17 @@
     for (var i = 0; i < arr.length; i++) if (arr[i].id === id) return arr[i];
     return null;
   }
-  function bestKey(songId, mode, diff) { return songId + '|' + mode + '|' + diff; }
-  function getBest(songId, mode, diff) { return best[bestKey(songId, mode, diff)] || null; }
+  function legacyBestKey(songId, mode, diff) { return songId + '|' + mode + '|' + diff; }
+  function bestKey(songId, mode, diff) {
+    var key = legacyBestKey(songId, mode, diff);
+    var song = findSong(songId), chart = song && CHARTS.getChart(song, mode, diff);
+    return chart && chart.notes.some(function (n) { return !!n.side; }) ? key + '|pair1' : key;
+  }
+  function getBest(songId, mode, diff) {
+    var key = bestKey(songId, mode, diff), oldKey = legacyBestKey(songId, mode, diff);
+    if (best[key]) return best[key];
+    return key !== oldKey && best[oldKey] ? Object.assign({ previousRules: true }, best[oldKey]) : null;
+  }
 
   function renderLobby() {
     renderSongList();
@@ -203,7 +212,7 @@
         '<span class="sc-gem" aria-hidden="true">◆</span>' +
         '<span class="sc-info"><span class="sc-title">' + escapeHtml(song.title) + (song.custom ? ' <span class="sc-custom-tag">SUNO</span>' : '') + '</span>' +
         '<span class="sc-sub">' + escapeHtml(song.artist || '') + ' · ' + song.bpm + ' BPM · ' + modeTxt + '</span></span>' +
-        '<span class="sc-best">' + (b ? '<span class="rank">' + b.rank + '</span><br>' + Number(b.rate).toFixed(2) + '%' : '<span class="first">첫 도전!</span><br>기록을 남겨 보세요') + '</span>';
+        '<span class="sc-best">' + (b ? '<span class="rank">' + b.rank + '</span><br>' + Number(b.rate).toFixed(2) + '%' + (b.previousRules ? ' · 이전 채보' : '') : '<span class="first">첫 도전!</span><br>기록을 남겨 보세요') + '</span>';
       btn.addEventListener('click', function () {
         lobby.songId = song.id;
         syncLobbySelection();
@@ -239,7 +248,7 @@
     $('#detail-custom-badge').hidden = !song.custom;
     var b = getBest(song.id, lobby.mode, lobby.diff);
     $('#detail-best-rank').textContent = b ? b.rank : '-';
-    $('#detail-best-rate').textContent = b ? Number(b.rate).toFixed(2) + '%' : '기록 없음';
+    $('#detail-best-rate').textContent = b ? Number(b.rate).toFixed(2) + '%' + (b.previousRules ? ' · 이전 채보' : '') : '기록 없음';
     $('#detail-best-score').textContent = b ? fmtScore(b.score) : '-';
     /* 모드 버튼 */
     $$('.mode-tab').forEach(function (el) {
@@ -299,6 +308,48 @@
   var popupTimer = null, fastTimer = null, slowTimer = null, bannerTimer = null, msTimer = null, comboPopTimer = null;
   var lastHud = {};
 
+  /* Reserve the whole playfield during two-key holds, including hit windows. */
+  function reserveChordChart(notes) {
+    var range = 0.38;
+    var ordered = notes.slice().sort(function (a,b) { return a.t - b.t; });
+    var sides = [];
+    ordered.forEach(function (n) {
+      if (!n.side) return;
+      var prev = sides[sides.length - 1];
+      if (!prev || n.t > prev.t + prev.hold + range) sides.push(n);
+    });
+    var next = 0;
+    return ordered.filter(function (n) {
+      if (n.side) return sides.indexOf(n) !== -1;
+      while (next < sides.length && sides[next].t + sides[next].hold + range < n.t) next++;
+      return next === sides.length || n.t + (n.hold || 0) + range < sides[next].t;
+    });
+  }
+
+  function pairLanes(side, n) {
+    return side === 'L' ? [0, 1] : [n - 2, n - 1];
+  }
+  function heldKey(id) {
+    return (pressCounts[id] || 0) + (pointerCounts[id] || 0) > 0;
+  }
+  var laneDownTimes = {};
+  function pairOnLaneDown(lane, now) {
+    laneDownTimes[lane] = now;
+    var side = lane < 2 ? 'L' : lane >= play.laneCount - 2 ? 'R' : null;
+    if (side === null) return false;
+    var pair = pairLanes(side, play.laneCount);
+    var other = pair[0] === lane ? pair[1] : pair[0];
+    if (!heldKey('L' + other) || Math.abs(now - laneDownTimes[other]) > 0.15) return false;
+    var key = keyIdSide(side);
+    if (reclaimHold(key, now)) { AUDIO.playSfx('tick'); return true; }
+    return pressSide(side, now);
+  }
+
+  function holdBodyBottom(note, headY, judgeY, now, pps) {
+    if (note.state !== 'holding') return headY;
+    return Math.min(headY, judgeY + (note.recoverUntil == null ? 0 : Math.max(0, now - note.recoverAt) * pps));
+  }
+
   function startPlay(songId, mode, diff) {
     var song = findSong(songId);
     if (!song) { toast('곡을 찾을 수 없습니다.'); return; }
@@ -317,7 +368,8 @@
     /* 판정 가능 큐 구성 */
     var lanes = [], sides = [];
     for (var i = 0; i < laneCount; i++) lanes.push([]);
-    chart.notes.forEach(function (n) {
+    var playableNotes = reserveChordChart(chart.notes);
+    playableNotes.forEach(function (n) {
       if (n.side) {
         sides.push({ type: 'side', side: n.side, t: n.t, end: n.t + n.hold, state: 'pending', headVal: 0, nextTick: 0 });
       } else if (n.hold && n.hold > 0) {
@@ -336,7 +388,7 @@
       combo: 0, maxCombo: 0, maxFever: 1, feverLevel: 1, feverGauge: 0,
       counts: zeroCounts(), fast: 0, slow: 0, breaks: 0,
       transport: transport, playing: false, time: 0, lastJudgment: '', lastJudgeAt: 0,
-      trackNotes: chart.notes, scheduled: {}, autoTimers: []
+      trackNotes: playableNotes, scheduled: {}, autoTimers: []
     };
     /* UI 초기화 */
     $('#hud-title').textContent = song.title;
@@ -344,7 +396,7 @@
     $('#side-title').textContent = song.title; $('#side-artist').textContent = song.artist || '';
     $('#side-mode').textContent = mode; $('#side-diff').textContent = diff + ' Lv.' + chart.level;
     $('#side-bpm').textContent = song.bpm + ' BPM';
-    $('#side-keyguide').textContent = MODE_LABELS[mode].join(' · ') + ' / Shift (SIDE)';
+    $('#side-keyguide').textContent = MODE_LABELS[mode].join(' · ') + ' / 양끝 두 키 (SIDE)';
     $('#hud-combo').textContent = '0'; $('#hud-rate').textContent = '100.00%'; $('#hud-score').textContent = '0';
     $('#hud-combo').classList.remove('is-break');
     $('#judge-popup').classList.remove('show'); $('#judge-popup').textContent = '';
@@ -576,7 +628,7 @@
       return;
     }
     var lane = Number(keyId.slice(1));
-    pressLane(lane, now);
+    if (!pairOnLaneDown(lane, now)) pressLane(lane, now);
   }
   function releaseKey(keyId) {
     if (!play) { setPadDown(keyId, false); return; }
@@ -585,7 +637,13 @@
     var now = play.transport ? play.transport.time() : 0;
     var isSide = keyId === 'SL' || keyId === 'SR';
     if (isSide) releaseSide(keyId === 'SL' ? 'L' : 'R', now);
-    else releaseLane(Number(keyId.slice(1)), now);
+    else {
+      var lane = Number(keyId.slice(1));
+      delete laneDownTimes[lane];
+      if (lane < 2) releaseSide('L', now);
+      else if (lane >= play.laneCount - 2) releaseSide('R', now);
+      releaseLane(lane, now);
+    }
   }
   function setPadDown(keyId, down) {
     var el = null;
@@ -658,9 +716,9 @@
       applyJudge(val, dt, {});
       addHitEffect('side', side, val);
       AUDIO.playSfx('tick');
-      return;
+      return true;
     }
-    AUDIO.playSfx('tick');
+    return false;
   }
   function releaseSide(side, now) {
     var arr = play.sides;
@@ -768,9 +826,9 @@
     var elL = $('#side-alarm-L'), elR = $('#side-alarm-R');
     if (elL) elL.classList.toggle('is-on', showL);
     if (elR) elR.classList.toggle('is-on', showR);
-    var padL = $('#side-L'), padR = $('#side-R');
-    if (padL) padL.classList.toggle('is-armed', showL);
-    if (padR) padR.classList.toggle('is-armed', showR);
+    for (var k = 0; k < play.laneCount; k++) {
+      $('#key-' + k).classList.toggle('is-armed', (k < 2 && showL) || (k >= play.laneCount - 2 && showR));
+    }
   }
 
   function resetSideAlarmVisual() {
@@ -778,9 +836,7 @@
     var elL = $('#side-alarm-L'), elR = $('#side-alarm-R');
     if (elL) elL.classList.remove('is-on');
     if (elR) elR.classList.remove('is-on');
-    var padL = $('#side-L'), padR = $('#side-R');
-    if (padL) padL.classList.remove('is-armed');
-    if (padR) padR.classList.remove('is-armed');
+    for (var k = 0; k < 6; k++) { var pad = $('#key-' + k); if (pad) pad.classList.remove('is-armed'); }
   }
 
   /* ======================================================================
@@ -850,9 +906,9 @@
       var yTail = judgeY - (sn.end - now) * pps;
       if (yTail > h + 20) break;
       if (yHead < -40) continue;
-      var sx = sn.side === 'L' ? 3 : w / 2 + 1.5;
-      var sw = w / 2 - 4.5;
-      var top = Math.max(-20, yTail), bot = Math.min(h + 20, yHead);
+      var sx = pairLanes(sn.side, n)[0] * laneW + 3;
+      var sw = 2 * laneW - 6;
+      var top = Math.max(-20, yTail), bot = Math.min(h + 20, holdBodyBottom(sn, yHead, judgeY, now, pps));
       if (bot <= top) continue;
       var holding = sn.state === 'holding';
       gctx.save();
@@ -866,8 +922,10 @@
       gctx.globalAlpha = 0.35; gctx.strokeStyle = '#d8feff'; gctx.lineWidth = 1;
       for (var ly = top + ((now * 90) % 18); ly < bot; ly += 18) { gctx.beginPath(); gctx.moveTo(sx + 3, ly); gctx.lineTo(sx + sw - 3, ly); gctx.stroke(); }
       gctx.restore();
-      /* 헤드 캡 */
-      gctx.fillStyle = 'rgba(190,250,255,0.95)'; roundRect(gctx, sx, Math.max(-10, yHead - 9), sw, 10, 5); gctx.fill();
+      /* A visible tail and bridge identify the chord as a two-key hold. */
+      gctx.fillStyle = '#bafaff';
+      roundRect(gctx, sx, top - 3, sw, 6, 3); gctx.fill();
+      roundRect(gctx, sx, bot - 7, sw, 7, 3); gctx.fill();
     }
 
     /* 일반 노트 + 롱노트 */
@@ -878,7 +936,7 @@
       var nw = laneW * 0.78, nx = cx + (laneW - nw) / 2;
       for (var k = 0; k < q.length; k++) {
         var it = q[k];
-        if (it.state === 'done') continue;
+        if (it.state === 'done' && !(it.type === 'hold' && it.end > now && it.end - now <= .17)) continue;
         if (it.type === 'tap') {
           var y = judgeY - (it.t - now) * pps;
           if (y < -30) continue;
@@ -898,8 +956,9 @@
           var yT = judgeY - (it.end - now) * pps;
           if (yT > h + 30) break;
           if (yH < -40 && it.state !== 'holding') continue;
-          var bodyTop = Math.max(-10, yT), bodyBot = Math.min(h + 10, yH);
+          var bodyTop = Math.max(-10, yT), bodyBot = Math.min(h + 10, holdBodyBottom(it, yH, judgeY, now, pps));
           var holding2 = (it.state === 'holding');
+          if (it.state !== 'done' && bodyBot > bodyTop) {
           gctx.save();
           var hg = gctx.createLinearGradient(nx, 0, nx + nw, 0);
           hg.addColorStop(0, hexToRgba(col, holding2 ? 0.55 : 0.26)); hg.addColorStop(0.5, hexToRgba(col, holding2 ? 0.4 : 0.18)); hg.addColorStop(1, hexToRgba(col, holding2 ? 0.55 : 0.26));
@@ -912,6 +971,7 @@
             var hgd = gctx.createLinearGradient(0, yH - 20, 0, yH);
             hgd.addColorStop(0, '#ffffff'); hgd.addColorStop(0.3, col); hgd.addColorStop(1, hexToRgba(col, 0.9));
             gctx.fillStyle = hgd; roundRect(gctx, nx, Math.max(-10, yH - 20), nw, 20, 6); gctx.fill(); gctx.restore();
+          }
           }
           /* 테일 캡 */
           gctx.fillStyle = 'rgba(255,255,255,0.85)'; roundRect(gctx, nx, Math.max(-12, yT - 5), nw, 10, 5); gctx.fill();
@@ -1107,7 +1167,7 @@
   function releaseAllKeys() {
     Object.keys(pressCounts).forEach(function (k) { pressCounts[k] = 0; setPadDown(k, false); });
     Object.keys(pointerCounts).forEach(function (k) { setPadDown(k, false); });
-    pointerKeys = {}; pointerCounts = {};
+    pointerKeys = {}; pointerCounts = {}; laneDownTimes = {};
   }
   function interruptInput() {
     if (play && play.playing && !paused) pauseGame();
@@ -1129,24 +1189,20 @@
     if (screenName !== 'play' || !play || !play.playing || paused) return;
     var map = CODE_TO_MODE[play.mode] || {};
     var keyId = null;
-    if (e.code === 'ShiftLeft') keyId = 'SL';
-    else if (e.code === 'ShiftRight') keyId = 'SR';
-    else if (map[e.code] !== undefined) keyId = 'L' + map[e.code];
+    if (map[e.code] !== undefined) keyId = 'L' + map[e.code];
     if (keyId === null) return;
     e.preventDefault();
     pressCounts[keyId] = (pressCounts[keyId] || 0) + 1;
-    if (pressCounts[keyId] === 1) pressKey(keyId);
+    if (pressCounts[keyId] === 1 && !pointerCounts[keyId]) pressKey(keyId);
   }
   function handleKeyUp(e) {
     if (screenName !== 'play' || !play) return;
     var map = CODE_TO_MODE[play.mode] || {};
     var keyId = null;
-    if (e.code === 'ShiftLeft') keyId = 'SL';
-    else if (e.code === 'ShiftRight') keyId = 'SR';
-    else if (map[e.code] !== undefined) keyId = 'L' + map[e.code];
+    if (map[e.code] !== undefined) keyId = 'L' + map[e.code];
     if (keyId === null) return;
     pressCounts[keyId] = Math.max(0, (pressCounts[keyId] || 0) - 1);
-    if (pressCounts[keyId] === 0) releaseKey(keyId);
+    if (!heldKey(keyId)) releaseKey(keyId);
   }
 
   function bindPadEvents() {
@@ -1161,13 +1217,13 @@
         pointerKeys[e.pointerId] = keyId;
         pointerCounts[keyId] = (pointerCounts[keyId] || 0) + 1;
         try { btn.setPointerCapture(e.pointerId); } catch (err) {}
-        if (pointerCounts[keyId] === 1) pressKey(keyId);
+        if (pointerCounts[keyId] === 1 && !pressCounts[keyId]) pressKey(keyId);
       });
       var up = function (e) {
         var keyId = pointerKeys[e.pointerId]; if (!keyId) return;
         delete pointerKeys[e.pointerId];
         pointerCounts[keyId] = Math.max(0, (pointerCounts[keyId] || 0) - 1);
-        if (pointerCounts[keyId] === 0) releaseKey(keyId);
+        if (!heldKey(keyId)) releaseKey(keyId);
       };
       btn.addEventListener('pointerup', up);
       btn.addEventListener('pointercancel', up);
@@ -1189,13 +1245,13 @@
         pointerKeys[e.pointerId] = keyId;
         pointerCounts[keyId] = (pointerCounts[keyId] || 0) + 1;
         try { gs.setPointerCapture(e.pointerId); } catch (err) {}
-        if (pointerCounts[keyId] === 1) pressKey(keyId);
+        if (pointerCounts[keyId] === 1 && !pressCounts[keyId]) pressKey(keyId);
       });
       var gup = function (e) {
         var keyId = pointerKeys[e.pointerId]; if (!keyId) return;
         delete pointerKeys[e.pointerId];
         pointerCounts[keyId] = Math.max(0, (pointerCounts[keyId] || 0) - 1);
-        if (pointerCounts[keyId] === 0) releaseKey(keyId);
+        if (!heldKey(keyId)) releaseKey(keyId);
       };
       gs.addEventListener('pointerup', gup);
       gs.addEventListener('pointercancel', gup);
@@ -1519,7 +1575,7 @@
     window.addEventListener('resize', function () { if (screenName === 'play') resizeGear(); });
     document.addEventListener('pointerup', function (e) {
       var keyId = pointerKeys[e.pointerId];
-      if (keyId) { delete pointerKeys[e.pointerId]; pointerCounts[keyId] = Math.max(0, (pointerCounts[keyId] || 0) - 1); if (pointerCounts[keyId] === 0) releaseKey(keyId); }
+      if (keyId) { delete pointerKeys[e.pointerId]; pointerCounts[keyId] = Math.max(0, (pointerCounts[keyId] || 0) - 1); if (!heldKey(keyId)) releaseKey(keyId); }
     });
     bindPadEvents();
     /* iPad 드래그 글자 선택 방지 (입력창 제외) */
@@ -1570,12 +1626,12 @@
     keyDown: function (k) {
       var keyId = (k === 'L' || k === 'R') ? ('S' + k) : ('L' + k);
       pressCounts[keyId] = (pressCounts[keyId] || 0) + 1;
-      if (pressCounts[keyId] === 1) pressKey(keyId);
+      if (pressCounts[keyId] === 1 && !pointerCounts[keyId]) pressKey(keyId);
     },
     keyUp: function (k) {
       var keyId = (k === 'L' || k === 'R') ? ('S' + k) : ('L' + k);
       pressCounts[keyId] = Math.max(0, (pressCounts[keyId] || 0) - 1);
-      if (pressCounts[keyId] === 0) releaseKey(keyId);
+      if (!heldKey(keyId)) releaseKey(keyId);
     },
     /* 다가오는 노트들을 실제 타이밍으로 자동 입력(검증용) */
     autoPlay: function (ms) {
