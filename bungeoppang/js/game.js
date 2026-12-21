@@ -173,10 +173,14 @@ function render(){
   const endless=run.mode==='endless';
   $('day').textContent=endless?'♥'.repeat(run.hearts):run.day+'일차';
   $('timer').textContent=(endless?Math.floor(run.time-90):Math.ceil(run.time))+'초';
+  $('timer').classList.toggle('urgent',!endless&&run.time<=10);
   $('goal').firstElementChild.textContent=money(run.sales)+(endless?'':' / '+money(run.goal));
   $('goal').lastElementChild.style.width=Math.min(100,100*run.sales/run.goal)+'%';
   $('combo').innerText=run.fever>0?'×2 🔥\n'+Math.ceil(run.fever)+'초':run.combo+'\n콤보';
+  $('combo').classList.toggle('hot',run.combo>=5||run.fever>0);
   $('play').classList.toggle('fever',run.fever>0);
+  $('play').classList.toggle('dusk',!endless&&run.time<daySeconds(run.day)*.55);
+  $('play').classList.toggle('night',!endless&&run.time<daySeconds(run.day)*.25);
   for(const el of [...$('queue').children]){
     if(!el.disabled&&!run.customers.some(c=>'guest'+c.id===el.id))el.remove();
   }
@@ -184,14 +188,16 @@ function render(){
     let el=$('guest'+c.id);
     if(!el){
       el=document.createElement('button');el.id='guest'+c.id;el.dataset.serve=c.id;
-      el.innerHTML=`<strong>${c.regular?'♥ ':''}${names[c.flavor]} ×${c.count}</strong><img loading="lazy" src="assets/customer-${c.person+1}.png" alt="${['여학생','목도리 여성','남학생','직장인','어르신'][c.person]}"><i></i>`;
+      el.innerHTML=`<strong data-flavor="${flavorKeys[c.flavor]}">${c.regular?'♥ ':''}${names[c.flavor]} ×${c.count}</strong><img loading="lazy" src="assets/customer-${c.person+1}.png" alt="${['여학생','목도리 여성','남학생','직장인','어르신'][c.person]}"><i></i>`;
       $('queue').append(el);
     }
     el.lastChild.style.width=85*c.patience/c.max+'%';
     el.lastChild.style.background=c.patience<5?'#ff5942':'#83de80';
     el.classList.toggle('available',run.tray.filter(x=>x.flavor===c.flavor).length>=c.count);
+    el.classList.toggle('urgent',c.patience<5);
   }
-  markup($('tray'),`<b>보관 ${run.tray.length}/${capacity()}</b>`+run.tray.map(x=>`<span>${names[x.flavor]}</span>`).join(''));
+  $('tray').className=run.tray.length>=capacity()?'full':'';
+  markup($('tray'),`<b>보관 ${run.tray.length}/${capacity()}</b>`+run.tray.map(x=>`<span data-flavor="${flavorKeys[x.flavor]}">${names[x.flavor]}</span>`).join(''));
   const grid=$('molds');
   grid.className='mold-grid--'+(run.molds.length/2)+'x2';
   if(grid.children.length!==run.molds.length)grid.innerHTML=run.molds.map((_,i)=>`<button data-mold="${i}"></button>`).join('');
@@ -201,7 +207,7 @@ function render(){
     const phase=m.state==='flipped'?'golden':m.state;
     el.className=phase+(p>90&&phase!=='burnt'?' danger':p>=70&&phase==='golden'?' ready':'');
     el.dataset.flavor=phase==='filling'&&m.flavor?flavorKeys[m.flavor]:'';
-    markup(el,`<b>${m.flavor&&phase!=='burnt'?names[m.flavor]+' · ':''}${label}</b><i></i><small></small>`);
+    markup(el,`<b>${m.flavor&&phase!=='burnt'?names[m.flavor]+' · ':''}${label}</b><i></i><u></u><small></small>`);
     el.children[1].style.width=Math.min(100,p)*.84+'%';
     el.lastChild.textContent=p&&phase!=='burnt'?Math.floor(p)+'%':'';
   });
