@@ -18,6 +18,7 @@ const ASSETS = [
   'mold-empty.png', 'mold-batter.png', 'mold-filling.png', 'mold-filling-custard.png', 'mold-filling-sweetpotato.png', 'mold-filling-pizza.png', 'mold-golden.png', 'mold-burnt.png',
   'ing-redbean.png', 'ing-custard.png', 'ing-sweetpotato.png', 'ing-pizza.png',
   'customer-1.png', 'customer-2.png', 'customer-3.png', 'customer-4.png', 'customer-5.png',
+  'customer-6.png', 'customer-7.png', 'customer-8.png', 'customer-9.png', 'customer-10.png', 'customer-11.png', 'customer-12.png', 'customer-13.png',
   'bg-alley-portrait.png', 'sign-stall.png'
 ];
 
@@ -115,8 +116,10 @@ test('14번 밸런스: 1일차 6,000원·하루 +2,500원(10일 28,500원), 하�
   assert.match(gameJs, /\['화력 강화',\[4000,7500,12000\]\],\['트레이 \+2',\[3500,7000\]\]/);
   assert.match(gameJs, /combo\)\*\.05|combo\*\.05|\*\.05/, '콤보 5% 배율 유지');
   assert.match(gameJs, /run\.fever=8|fever=8/, '피버 8초 유지');
-  assert.match(gameJs, />=82&&m\.progress<=88/, '완벽 구간 82~88%');
-  assert.match(gameJs, /p<=90|m\.progress<=90/, '황금빛 구간 ~90%');
+  // 5차 양면 게이지: 완성(황금) 50~90%(폭 40 = 기존 70~90 폭 20의 2배), 완벽 74~86%(폭 12 = 기존 82~88 폭 6의 2배)
+  assert.match(gameJs, /const COOK=\{max:112,frontFlip:40,doneMin:50,doneMax:90,perfectMin:74,perfectMax:86,scaleMax:100\};/);
+  assert.ok(90 - 50 === 2 * (90 - 70), '완성 구간 2배');
+  assert.ok(86 - 74 === 2 * (88 - 82), '완벽 구간 2배');
 });
 
 test('14번 저장 호환: 1차 버전 records({nickname,sales,...})와 savedTenDay 진행을 이어받는다', () => {
@@ -372,4 +375,203 @@ test('14번 오디오 공개 API: perfect 효과와 게임 조리 상태 연결(
   assert.equal(typeof h.audio.setCooking, 'function');
   assert.match(gameJs, /audio\.setCooking\s*\(/, '게임이 조리 상태를 오디오에 전달');
   assert.match(gameJs, /audio\.perfect\s*\(/, '게임이 완벽 판정을 오디오에 전달');
+});
+
+// 5차 검증용: 게임의 상수·조리·손님 로직을 Node VM에서 그대로 실행한다.
+function bungeoCoreHarness() {
+  const sandbox = {};
+  const consts = gameJs.slice(gameJs.indexOf('const COOK='), gameJs.indexOf('function getDayGoal'));
+  const helpers = gameJs.slice(gameJs.indexOf('function patienceFor'), gameJs.indexOf('function spawn()'));
+  const cooking = gameJs.slice(gameJs.indexOf('function tapMold'), gameJs.indexOf('function markup('));
+  vm.runInNewContext(`
+    ${consts}
+    const prices=[0,500,500,700,800], levels=[0,0,0,0,0], names=['반죽','팥','슈크림','고구마','피자'], flavorKeys=['','redbean','custard','sweetpotato','pizza'], icons=[], goods=[];
+    const audio=new Proxy({},{get:()=>()=>{}});
+    const data={visits:[0,0,0,0,0],cash:0};
+    const store={records:{tenDay:[],endless:[]},winter:data};
+    const empty=()=>({state:'empty',progress:0,flavor:0});
+    const capacity=()=>8;
+    const toasts=[];
+    const run={mode:'tenDay',day:1,total:0,goal:6000,sales:0,time:999,hearts:3,combo:0,best:0,fever:0,served:0,missed:0,perfect:0,tool:1,customers:[],tray:[],molds:[empty()],first:false,next:999};
+    let screen='play',elapsed=0;
+    const money=n=>n,toast=m=>toasts.push(m),render=()=>{},save=()=>{},spawn=()=>{},openScreen=n=>screen=n,$=()=>null;
+    ${helpers}
+    ${cooking}
+    globalThis.api={run,tapMold,tick,serveCustomer,finishDayNow,toasts,data,store,screen:()=>screen,COOK,MOOD,patienceFor,moodOf,moldInfo,empty,levels};
+  `, sandbox);
+  return sandbox.api;
+}
+
+test('14번 양면 게이지: 앞면 40% 뒤집기 → 뒷면 0%부터, 완성 50~90%·완벽 74~86%로 2배 확장', () => {
+  const api = bungeoCoreHarness();
+  const { run, tapMold, tick, toasts, COOK } = api;
+  assert.equal(COOK.doneMax - COOK.doneMin, 40, '완성 구간 폭 40(기존 20의 2배)');
+  assert.equal(COOK.perfectMax - COOK.perfectMin, 12, '완벽 구간 폭 12(기존 6의 2배)');
+  assert.equal(COOK.max, 112, '탐 기준 유지');
+
+  // 앞면 게이지: 반죽 → 속 → 0%부터 앞면 굽기, 40% 전에는 뒤집기 불가
+  tapMold(0); tapMold(0);
+  assert.equal(run.molds[0].state, 'filling');
+  assert.equal(run.molds[0].progress, 0, '앞면 게이지 0% 시작');
+  run.time = 999; tick(2); // 24%
+  tapMold(0);
+  assert.equal(run.molds[0].state, 'filling', '40% 전 뒤집기 거부');
+  run.time = 999; tick(1.5); // 42%
+  const frontPct = run.molds[0].progress;
+  assert.ok(frontPct >= 40);
+  tapMold(0);
+  assert.equal(run.molds[0].state, 'flipped', '40% 이후 뒤집기');
+  assert.equal(run.molds[0].progress, 0, '뒤집으면 뒷면 게이지는 0%부터');
+  assert.equal(run.molds[0].front, Math.round(frontPct), '앞면 결과 유지');
+
+  // 뒷면 게이지: 50% 전에는 꺼내기 불가
+  tapMold(0); assert.equal(run.tray.length, 0, '뒷면 50% 전 꺼내기 거부');
+  run.time = 999; tick(4); // 48%
+  tapMold(0); assert.equal(run.tray.length, 0);
+  run.time = 999; tick(0.25); // 51%
+  tapMold(0);
+  assert.equal(run.tray.length, 1, '50%부터 꺼내기');
+  assert.match(toasts.at(-1), /황금빛!/, '50~90%는 황금빛');
+
+  // 뒷면 구간별 판정 (heat 12/s)
+  const cookBack = pct => {
+    run.molds[0] = api.empty();
+    run.time = 999;
+    tapMold(0); tapMold(0);
+    tick(4); tapMold(0); // 앞면 48%에서 뒤집기 → 뒷면 0%
+    assert.equal(run.molds[0].state, 'flipped');
+    tick(pct / 12);
+    return run.molds[0].progress;
+  };
+  const judge = pct => {
+    const p = cookBack(pct);
+    assert.ok(Math.abs(p - pct) < 1e-6, '게이지 ' + pct + '%');
+    run.tray.length = 0; run.time = 999;
+    const perfectBefore = run.perfect;
+    tapMold(0);
+    assert.equal(run.tray.length, 1, pct + '% 꺼내기');
+    return { perfect: run.perfect > perfectBefore, toast: toasts.at(-1) };
+  };
+  const j60 = judge(60);
+  assert.deepEqual([j60.perfect, /황금빛!/.test(j60.toast)], [false, true], '60% 황금빛');
+  assert.equal(judge(73.5).perfect, false, '73.5%는 완벽 아님');
+  assert.equal(judge(74.5).perfect, true, '74%부터 완벽');
+  assert.equal(judge(80).perfect, true, '80% 완벽');
+  assert.equal(judge(85.9).perfect, true, '86%까지 완벽');
+  assert.equal(judge(86.5).perfect, false, '86% 초과는 완벽 아님');
+  assert.match(judge(89.5).toast, /황금빛!/, '90%까지 황금빛');
+  assert.match(judge(90.5).toast, /완성$/, '90% 초과는 완성');
+  // 탐
+  run.molds[0] = api.empty(); run.time = 999;
+  tapMold(0); tapMold(0); tick(4); tapMold(0); tick(112 / 12 + 0.01);
+  assert.equal(run.molds[0].state, 'burnt', '112%에서 탐');
+  const beforeTray = run.tray.length;
+  tapMold(0); assert.equal(run.tray.length, beforeTray, '탄 빵은 트레이로 가지 않음');
+
+  // 게이지 UI(moldInfo)가 같은 상수로 앞/뒷면과 구간을 그린다
+  const front = api.moldInfo({ state: 'filling', progress: 45, flavor: 1 });
+  assert.equal(front.side, 'front'); assert.equal(front.label, '뒤집기!'); assert.equal(front.ready, true);
+  assert.match(front.gradient, /40%/); assert.match(front.gradient, /90%/);
+  assert.match(front.zones, /앞면/); assert.match(front.zones, /뒤집기/);
+  const rear = api.moldInfo({ state: 'flipped', progress: 80, flavor: 1, front: 48 });
+  assert.equal(rear.side, 'rear'); assert.equal(rear.label, '완벽!'); assert.equal(rear.perfect, true);
+  assert.match(rear.gradient, /50%/); assert.match(rear.gradient, /74%/); assert.match(rear.gradient, /86%/); assert.match(rear.gradient, /90%/);
+  assert.match(rear.zones, /뒷면/); assert.match(rear.zones, /완성/); assert.match(rear.zones, /완벽/);
+  assert.match(api.moldInfo({ state: 'flipped', progress: 95 }).gradient, /linear-gradient/);
+  const gold = api.moldInfo({ state: 'flipped', progress: 60 });
+  assert.equal(gold.perfect, false); assert.equal(gold.label, '꺼내기');
+  const hurry = api.moldInfo({ state: 'flipped', progress: 95 });
+  assert.equal(hurry.danger, true); assert.equal(hurry.label, '빨리 꺼내기');
+});
+
+test('14번 손님 대기: 인내심 2배 이상 확장 + 웃음→무표정→시계/화남→그냥 갈게요 4단계', () => {
+  const api = bungeoCoreHarness();
+  const { run, tick, serveCustomer, patienceFor, moodOf, MOOD, toasts } = api;
+  const oldDay1 = Math.max(6.5, 10.5 - 1 * .35) + 1 * 1.8;
+  assert.ok(patienceFor(1, 1) >= oldDay1 * 2, '1일차 1개 인내심 기존 대비 2배 이상');
+  assert.equal(patienceFor(1, 1), 25.7);
+  assert.equal(patienceFor(10, 1), 21.2);
+  assert.equal(patienceFor(20, 3), 16 + 3 * 2.2, '최소 16초 + 주문 수 보정');
+  assert.ok(patienceFor(1, 3) >= (Math.max(6.5, 10.5 - 1 * .35) + 3 * 1.8) * 1.8);
+
+  const max = patienceFor(1, 1);
+  run.customers.push({ id: 7, person: 0, flavor: 1, count: 1, regular: false, patience: max, max, mood: 'happy' });
+  run.next = 999; run.time = 999;
+  assert.equal(moodOf(run.customers[0]), 'happy');
+  tick(max * 0.2); // 남은 80%
+  assert.equal(run.customers[0].mood, 'happy', '1단계 웃으며 대기');
+  tick(max * 0.15); // 남은 65%
+  assert.equal(moodOf(run.customers[0]), 'neutral', '2단계 웃음이 사라짐');
+  tick(max * 0.4); // 남은 25%
+  assert.equal(moodOf(run.customers[0]), 'angry', '3단계 시계 보며 화남');
+  assert.equal(run.missed, 0, '대기 중에는 놓침 아님');
+  tick(max * 0.3); // 시간 초과
+  const leaving = run.customers[0];
+  assert.ok(leaving && leaving.leaving, '4단계 그냥 갈게요 퇴장 상태');
+  assert.equal(moodOf(leaving), 'leave');
+  assert.equal(run.missed, 1, '놓친 손님 1');
+  assert.equal(run.combo, 0, '콤보 초기화');
+  assert.equal(MOOD.leaveTime, 1, '퇴장 연출 1초');
+  // 떠나는 중에는 서빙되지 않는다
+  run.tray.push({ flavor: 1, quality: 1 });
+  serveCustomer(7);
+  assert.equal(run.tray.length, 1, '떠나는 손님은 서빙 불가');
+  // 퇴장 연출이 끝나면 대기열에서 제거
+  run.time = 999; tick(0.5);
+  assert.equal(run.customers.length, 1, '퇴장 연출 유지');
+  run.time = 999; tick(0.6);
+  assert.equal(run.customers.length, 0, '연출 뒤 제거');
+
+  // 화면 문구·클래스가 game.js와 CSS에 연결
+  assert.match(gameJs, /'그냥 갈게요'/);
+  assert.match(gameJs, /el\.classList\.toggle\('mood-happy',mood==='happy'\)/);
+  assert.match(gameJs, /el\.classList\.toggle\('mood-neutral',mood==='neutral'\)/);
+  assert.match(gameJs, /el\.classList\.toggle\('mood-angry',mood==='angry'\)/);
+  assert.match(gameJs, /el\.classList\.toggle\('mood-leave',mood==='leave'\)/);
+  assert.match(gameJs, /class="clockprop" data-kind="\$\{prop\}"/);
+  assert.match(gameJs, /const CUSTOMER_CLOCK=\['phone','phone','phone','watch','watch','phone','watch','phone','watch','phone','watch','watch','phone'\];/);
+  assert.match(css, /#queue \.mood\{/);
+  assert.match(css, /#queue \.clockprop\[data-kind=watch\]/);
+  assert.match(css, /#queue \.clockprop\[data-kind=phone\]/);
+  assert.match(css, /#queue button\.leaving\{animation:leaveOut/);
+});
+
+test('14번 신규 손님 캐릭터 8종 추가: 학생·아이·아주머니·회사원·대학생·할아버지·할머니·아저씨(총 13종)', () => {
+  assert.match(gameJs, /const CUSTOMER_NAMES=\['여학생','목도리 여성','남학생','직장인','어르신','고등학생','아이','아주머니','회사원','대학생','할아버지','할머니','아저씨'\];/);
+  const namesLine = gameJs.match(/const CUSTOMER_NAMES=\[([^\]]+)\]/)[1];
+  for (const word of ['학생', '아이', '아주머니', '회사원', '대학생', '할아버지', '할머니', '아저씨']) {
+    assert.ok(namesLine.includes(word), '손님 유형 누락: ' + word);
+  }
+  for (let i = 6; i <= 13; i++) {
+    const p = join(dir, 'assets', 'customer-' + i + '.png');
+    assert.ok(existsSync(p), 'assets/customer-' + i + '.png 없음');
+    const buf = readFileSync(p);
+    assert.deepEqual([...buf.subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47], 'PNG 시그니처');
+    assert.equal(buf[25], 6, 'RGBA(PNG color type 6)');
+    const w = buf.readUInt32BE(16), h = buf.readUInt32BE(20);
+    assert.ok(w >= 250 && w <= 384, 'customer-' + i + ' 너비 ' + w);
+    assert.ok(h >= 500 && h <= 512, 'customer-' + i + ' 높이 ' + h);
+    const size = statSync(p).size;
+    assert.ok(size > 20 * 1024 && size < 400 * 1024, 'customer-' + i + ' 용량 ' + size);
+  }
+  // 기존 5종 인덱스(0~4) 유지, 저장된 visits 배열은 13명으로 확장
+  assert.match(gameJs, /while\(data\.visits\.length<CUSTOMER_NAMES\.length\)data\.visits\.push\(0\);/);
+  assert.match(gameJs, /Math\.floor\(Math\.random\(\)\*CUSTOMER_NAMES\.length\)/);
+  // 손님 이미지 템플릿은 13종 모두 customer-1~13.png를 가리킨다
+  assert.match(gameJs, /src="assets\/customer-\$\{c\.person\+1\}\.png" alt="\$\{CUSTOMER_NAMES\[c\.person\]\}"/);
+});
+
+test('14번 양면 게이지 UI: moldInfo 구간·방향 배지·설정 문구가 판정 상수와 연결된다', () => {
+  assert.match(gameJs, /el\.dataset\.side=info\.side;/);
+  assert.match(gameJs, /el\.dataset\.front=m\.state==='flipped'/);
+  assert.match(gameJs, /el\.querySelector\('u'\)\.style\.background=info\.gradient;/);
+  assert.match(gameJs, /el\.querySelector\('small'\)\.textContent=p&&phase!=='burnt'\?Math\.floor\(p\)\+'%':'';/);
+  assert.match(css, /#molds \.zones \.side,#molds \.zones \.zone\{/);
+  assert.match(css, /#molds \[data-side=rear\] \.zones \.side\{/);
+  assert.match(css, /#molds \.zones \.zone-perfect\{/);
+  // 칩 클래스가 틀의 .perfect(✦ 반짝임) 규칙과 겹치지 않는다
+  assert.doesNotMatch(gameJs, /class="zone perfect"/);
+  assert.match(gameJs, /class="zone zone-perfect"/);
+  assert.match(gameJs, /앞면 \$\{COOK\.frontFlip\}%부터 뒤집고, 뒷면 \$\{COOK\.doneMin\}~\$\{COOK\.doneMax\}%에 꺼내세요/);
+  assert.match(gameJs, /\$\{COOK\.perfectMin\}~\$\{COOK\.perfectMax\}%는 완벽!/);
 });
