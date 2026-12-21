@@ -8,6 +8,11 @@
 - `arcade/index.html` 오락실 로비에는 아직 노출하지 않습니다.
 - **100% 자체 제작**: 원작(`onionmania/tycoon`)의 코드·이미지·사운드·문구·에셋은 일절 쓰지 않았습니다. 플레이 문법(2×2 틀 → 손님 서빙 → 10일/무한 도전)과 구도만 레퍼런스로 참고했고, 그림은 모두 이 저장소를 위해 새로 생성한 PNG(`assets/`), 소리는 자체 WebAudio 합성입니다. 외부 CDN·폰트·라이브러리 없이 오프라인으로 동작합니다.
 
+## 속재료별 틀 이미지 (2026-12-21)
+
+- 속 넣기(`filling`) 상태에서 선택한 속재료에 맞는 틀이 보이도록 슈크림·고구마·피자 틀 이미지 3종을 추가했습니다.
+- 팥은 기존 `mold-filling.png`를 그대로 씁니다. 뒤집은 뒤(`golden`)·탐(`burnt`) 이미지는 속재료와 관계없이 기존과 같습니다.
+
 ## 2차 리뉴얼 (2026-12-21)
 
 - **자체 일러스트 20종**을 새로 제작해 1차 버전의 단순 SVG 도형 화면을 실제 노점 플레이 화면으로 바꿨습니다(아래 에셋 목록).
@@ -20,7 +25,8 @@
 | --- | --- | --- |
 | `bg-alley.png` | 1152×648 | 눈 내리는 겨울 저녁 골목 배경(타이틀·손님 영역) |
 | `grill-base.png` | 896×504 | 이글거리는 숯불 화구(무쇠 틀 뒤 배경) |
-| `mold-empty.png` / `mold-batter.png` / `mold-filling.png` / `mold-golden.png` / `mold-burnt.png` | 384×384 투명 | 무쇠 붕어빵 틀 5상태(빈 틀·반죽·속·황금 완성·탐) |
+| `mold-empty.png` / `mold-batter.png` / `mold-filling.png` / `mold-golden.png` / `mold-burnt.png` | 384×384 투명 | 무쇠 붕어빵 틀 5상태(빈 틀·반죽·속·황금 완성·탐). `mold-filling.png`는 팥 속(및 대체용) |
+| `mold-filling-custard.png` / `mold-filling-sweetpotato.png` / `mold-filling-pizza.png` | 384×384 투명 | 속 넣기 상태의 슈크림·고구마·피자 속재료 틀 이미지(같은 구도·화풍, `data-flavor`로 전환) |
 | `tray-warmer.png` | 1024×417 투명 | 종이 깔린 나무 보온 트레이 |
 | `trash-bin.png` | 222×256 투명 | 양동이 쓰레기통(가장 오래된 빵 버리기) |
 | `tool-batter.png` | 256×202 투명 | 반죽 주전자 |
@@ -63,13 +69,13 @@ bungeoppang/
   style.css       디자인 토큰·레이아웃(세로 1단 / 가로 2단)·조리 효과·접근성
   js/audio.js     WebAudio 자체 합성 효과음·겨울 노점 BGM (window.BungeoAudio)
   js/game.js      상태기계·조리/뒤집기/회수·트레이·손님·피버·상점·저장·window.BUNGEO_APP
-  assets/         자체 생성 PNG 20종
+  assets/         자체 생성 PNG 23종
   README.md       이 문서
 ```
 
 - 오락실 공통: `../arcade/arcade-touch.css`, `../arcade/arcade-touch.js`, `../arcade/` 복귀 링크(타이틀·최종·기록).
 - 검증·테스트 훅: `window.BUNGEO_APP.getState()`, `tick(dt)`, `tapMold(i)`, `serveCustomer(id)`, `finishDayNow()`, `openScreen(name)`.
-- 회귀 테스트: `tests/bungeoppang.test.cjs` (node --test, 9항목).
+- 회귀 테스트: `tests/bungeoppang.test.cjs` (node --test, 18항목).
 
 ## 해상도·접근성
 
@@ -82,4 +88,5 @@ bungeoppang/
 
 - 2026-12-20: 구글 제미나이 네온(Neon) 1차 제작 → 피클 보완(목표 매출 곡선·토스트 3개 제한)·비공개 테스트 배포(PR #168·#169).
 - 2026-12-21: 피클 2차 — 자체 일러스트 에셋 20종 생성, GPT-6.3 Astra(ChatGPT Codex) 전면 리뉴얼 코드 반영, 1차 호환·밸런스 패치, 회귀 테스트 갱신, 실플레이 검증·배포.
+- 2026-12-21: 피클 후속 — 속재료별 틀 이미지 3종(슈크림·고구마·피자) 추가·`data-flavor` 전환 반영.
 - 회의실 후속 순서(`references/14-seogwang-bungeoppang/dev-spec.md`): ① Cue(사운드 고도화) → ② Muse(UI·비주얼·터치 손맛) → ③ 닷츠(밸런스·게임성·Supabase 공동 순위표 설계·최종 검수).

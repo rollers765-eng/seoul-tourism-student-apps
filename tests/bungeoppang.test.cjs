@@ -15,7 +15,7 @@ const readme = readFileSync(join(dir, 'README.md'), 'utf8');
 
 const ASSETS = [
   'bg-alley.png', 'grill-base.png', 'tray-warmer.png', 'trash-bin.png', 'bungeo-icon.png', 'tool-batter.png',
-  'mold-empty.png', 'mold-batter.png', 'mold-filling.png', 'mold-golden.png', 'mold-burnt.png',
+  'mold-empty.png', 'mold-batter.png', 'mold-filling.png', 'mold-filling-custard.png', 'mold-filling-sweetpotato.png', 'mold-filling-pizza.png', 'mold-golden.png', 'mold-burnt.png',
   'ing-redbean.png', 'ing-custard.png', 'ing-sweetpotato.png', 'ing-pizza.png',
   'customer-1.png', 'customer-2.png', 'customer-3.png', 'customer-4.png', 'customer-5.png'
 ];
@@ -159,6 +159,25 @@ test('14번 game.js가 호출하는 BungeoAudio API가 모두 audio.js에 공개
   assert.match(audioJs, /document\.addEventListener\('visibilitychange'/);
   assert.match(gameJs, /visibilitychange/);
   assert.match(gameJs, /audio\.configure\(data\)/);
+});
+
+test('14번 속재료별 틀 이미지: filling 상태는 고른 속재료 4종 이미지를 쓰고 팥·fallback은 mold-filling.png', () => {
+  // 속재료 번호(1~4) → CSS data-flavor 키
+  assert.match(gameJs, /const flavorKeys=\['','redbean','custard','sweetpotato','pizza'\];/);
+  assert.match(gameJs, /el\.dataset\.flavor=phase==='filling'&&m\.flavor\?flavorKeys\[m\.flavor\]:'';/);
+  // 팥·fallback은 기존 mold-filling.png, 나머지 3종은 속재료별 이미지
+  assert.match(css, /\.filling\{background-image:url\(assets\/mold-filling\.png\)/);
+  for (const key of ['custard', 'sweetpotato', 'pizza']) {
+    assert.match(css, new RegExp('\\.filling\\[data-flavor=' + key + '\\]\\{background-image:url\\(assets\\/mold-filling-' + key + '\\.png\\)\\}'), key);
+    const img = readFileSync(join(dir, 'assets', 'mold-filling-' + key + '.png'));
+    assert.equal(img.readUInt32BE(16), 384, key + ' 너비 384');
+    assert.equal(img.readUInt32BE(20), 384, key + ' 높이 384');
+    assert.equal(img[25], 6, key + ' RGBA(PNG color type 6)');
+  }
+  // 다른 상태(golden·burnt 등)는 data-flavor와 무관하게 기존 이미지를 쓴다
+  for (const key of ['custard', 'sweetpotato', 'pizza']) {
+    assert.doesNotMatch(css, new RegExp('\\.golden\\[data-flavor=' + key + '\\]'), key + ' golden 덮어쓰기 금지');
+  }
 });
 
 test('14번 README: 플레이 방법·상점·저장·에셋·비공개 테스트 안내가 있다', () => {
