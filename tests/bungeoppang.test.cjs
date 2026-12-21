@@ -17,7 +17,8 @@ const ASSETS = [
   'bg-alley.png', 'grill-base.png', 'tray-warmer.png', 'trash-bin.png', 'bungeo-icon.png', 'tool-batter.png',
   'mold-empty.png', 'mold-batter.png', 'mold-filling.png', 'mold-filling-custard.png', 'mold-filling-sweetpotato.png', 'mold-filling-pizza.png', 'mold-golden.png', 'mold-burnt.png',
   'ing-redbean.png', 'ing-custard.png', 'ing-sweetpotato.png', 'ing-pizza.png',
-  'customer-1.png', 'customer-2.png', 'customer-3.png', 'customer-4.png', 'customer-5.png'
+  'customer-1.png', 'customer-2.png', 'customer-3.png', 'customer-4.png', 'customer-5.png',
+  'bg-alley-portrait.png', 'sign-stall.png'
 ];
 
 test('14번 파일 구조: 4파일+README+자체 에셋 20종이 있고 index.html이 순서대로 불러온다', () => {
@@ -178,6 +179,34 @@ test('14번 속재료별 틀 이미지: filling 상태는 고른 속재료 4종 
   for (const key of ['custard', 'sweetpotato', 'pizza']) {
     assert.doesNotMatch(css, new RegExp('\\.golden\\[data-flavor=' + key + '\\]'), key + ' golden 덮어쓰기 금지');
   }
+});
+
+test('14번 4차 후문 앞 배경 교체: 서울관광고 후문 배경 2종·간판 에셋, 세로 배경 전환과 정산 패널 대비가 반영됐다', () => {
+  // 새/교체 배경 PNG 규격(서울광관고 오타 금지)
+  for (const [name, w, h] of [['bg-alley.png', 1152, 648], ['bg-alley-portrait.png', 720, 1280], ['sign-stall.png', 680, 416]]) {
+    const buf = readFileSync(join(dir, 'assets', name));
+    assert.deepEqual([...buf.subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47], name + ' PNG');
+    assert.equal(buf.readUInt32BE(16), w, name + ' 너비');
+    assert.equal(buf.readUInt32BE(20), h, name + ' 높이');
+  }
+  // index.html: 후문 앞 브랜드·세로 배경/간판 데이터 속성
+  assert.match(html, /<main data-portrait="bg-alley-portrait\.png">/);
+  assert.match(html, /data-art="sign-stall\.png"/);
+  assert.match(html, /서울관광고 후문 앞/);
+  assert.match(html, /meta name="description"[^>]*후문 앞/);
+  // 교명 철자(서울관광고)와 후문 컨셉 — 정문 아님
+  assert.doesNotMatch(html + css + gameJs + readme, /서울광관고|정문 앞/);
+  // game.js: 세로 배경·간판 경로 연결과 영업 시작 문구
+  assert.match(gameJs, /sign\.src=artwork\(sign\.dataset\.art\)/);
+  assert.match(gameJs, /stage\.style\.setProperty\('--portrait'/);
+  assert.match(gameJs, /서울관광고 후문 앞 · 영업 시작!/);
+  // style.css: 세로 배경이 화면 전체를 덮도록(하단 빈 띠 방지) 134% 확대, 정산 패널 가독성 규칙
+  assert.match(css, /@media \(orientation:portrait\)\{\s*main\{[^}]*var\(--portrait\)[^}]*background-size:cover,auto 134%/);
+  assert.match(css, /#panel\[data-screen=summary\] #content p,#panel\[data-screen=final\] #content p\{background:#fff0cf;color:#633421/);
+  // README: 새 에셋·후문 앞 기록
+  assert.match(readme, /bg-alley-portrait\.png/);
+  assert.match(readme, /sign-stall\.png/);
+  assert.match(readme, /후문 앞/);
 });
 
 test('14번 README: 플레이 방법·상점·저장·에셋·비공개 테스트 안내가 있다', () => {

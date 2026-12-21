@@ -3,6 +3,14 @@
 const STORAGE_KEY = 'seogwang_bungeoppang_v1';
 const audio=global.BungeoAudio;
 const $=id=>document.getElementById(id);
+// Artwork shared by the title and responsive backdrop.
+const artwork=file=>'assets/'+file;
+const stage=document.querySelector('main');
+const sign=document.querySelector('.hero');
+if(stage?.dataset?.portrait && sign?.dataset?.art){
+  sign.src=artwork(sign.dataset.art);
+  stage.style.setProperty('--portrait','url('+artwork(stage.dataset.portrait)+')');
+}
 const dom={toastLayer:$('toastLayer')};
 const money=n=>Number(n).toLocaleString('ko-KR')+'원';
 const names=['반죽','팥','슈크림','고구마','피자'];
@@ -45,6 +53,8 @@ let run=data.run,screen='title',back='title',serial=0,elapsed=0;
 function toast(message){
   while (dom.toastLayer.children.length >= 3) { dom.toastLayer.removeChild(dom.toastLayer.firstChild); }
   const el=document.createElement('div');
+  if(message.startsWith('+'))el.className='reward';
+  if(/완벽!|황금빛!/.test(message))el.className='spark';
   el.textContent=message;dom.toastLayer.append(el);
   setTimeout(()=>el.remove(),1700);
 }
@@ -74,6 +84,7 @@ function start(mode,day=1,total=0){
     served:0,missed:0,perfect:0,tool:1,customers:[],tray:[],molds:Array.from({length:levels[0]?6:4},empty),first:day===1,next:3};
   if(mode==='tenDay')data.run=run;
   spawn();openScreen('play');save();
+  toast('서울관광고 후문 앞 · 영업 시작!');
   toast('빈 틀 → 속 넣기 → 뒤집기 → 꺼내기');
 }
 function tapMold(i){
@@ -120,7 +131,15 @@ function serveCustomer(id){
   audio.serve();if(run.combo>1)audio.combo();
   const el=$('guest'+c.id);
   if(el){
-    el.classList.add('happy');el.disabled=true;
+    el.classList.add('happy');
+    for(const [index,symbol] of ['♥','₩','✦','₩','♥'].entries()){
+      const particle=document.createElement('span');
+      particle.className='tip';
+      particle.setAttribute('aria-hidden','true');
+      particle.style.setProperty('--drift',(index-2)*19+'px');
+      particle.textContent=symbol;
+      el.append(particle);
+    }el.disabled=true;
     el.querySelector('strong').textContent='♥ +'+money(gain);
     setTimeout(()=>el.remove(),620);
   }
@@ -187,7 +206,7 @@ function render(){
   for(const c of run.customers){
     let el=$('guest'+c.id);
     if(!el){
-      el=document.createElement('button');el.id='guest'+c.id;el.dataset.serve=c.id;
+      el=document.createElement('button');el.id='guest'+c.id;el.dataset.serve=c.id;el.classList.toggle('regular',!!c.regular);
       el.innerHTML=`<strong data-flavor="${flavorKeys[c.flavor]}">${c.regular?'♥ ':''}${names[c.flavor]} ×${c.count}</strong><u class="patience" aria-hidden="true"><i></i></u><img loading="lazy" src="assets/customer-${c.person+1}.png" alt="${['여학생','목도리 여성','남학생','직장인','어르신'][c.person]}">`;
       $('queue').append(el);
     }
@@ -197,7 +216,7 @@ function render(){
     el.classList.toggle('urgent',c.patience<5);
   }
   $('tray').className=run.tray.length>=capacity()?'full':'';
-  markup($('tray'),`<b>보관 ${run.tray.length}/${capacity()}</b>`+run.tray.map(x=>`<span data-flavor="${flavorKeys[x.flavor]}">${names[x.flavor]}</span>`).join(''));
+  markup($('tray'),`<b>보온 ${run.tray.length}/${capacity()}</b>`+run.tray.map(x=>`<span data-flavor="${flavorKeys[x.flavor]}">${names[x.flavor]}</span>`).join(''));
   const grid=$('molds');
   grid.className='mold-grid--'+(run.molds.length/2)+'x2';
   if(grid.children.length!==run.molds.length)grid.innerHTML=run.molds.map((_,i)=>`<button data-mold="${i}"></button>`).join('');
@@ -206,8 +225,9 @@ function render(){
     const label={empty:'반죽',batter:'속 넣기',filling:p>=40?'뒤집기':'굽는 중',flipped:p<70?'굽는 중':p>=82&&p<=88?'완벽!':p>90?'빨리 꺼내기':'꺼내기',burnt:'탐 · 버리기'}[m.state];
     const phase=m.state==='flipped'?'golden':m.state;
     el.className=phase+(p>90&&phase!=='burnt'?' danger':p>=70&&phase==='golden'?' ready':'');
+    el.classList.toggle('perfect',phase==='golden'&&p>=82&&p<=88);
     el.dataset.flavor=phase==='filling'&&m.flavor?flavorKeys[m.flavor]:'';
-    markup(el,`<b>${m.flavor&&phase!=='burnt'?names[m.flavor]+' · ':''}${label}</b><i></i><u></u><s class="zones" aria-hidden="true"><span style="left:76%">황금</span><span style="left:85%">완벽</span><span style="left:95%">탐</span></s><small></small>`);
+    markup(el,`<b>${m.flavor&&phase!=='burnt'?names[m.flavor]+' · ':''}${label}</b><i></i><u></u><s class="zones" aria-hidden="true"><span>황금</span><span>완벽</span><span>탐</span></s><small></small>`);
     el.children[1].style.width=Math.min(100,p)*.84+'%';
     el.lastChild.textContent=p&&phase!=='burnt'?Math.floor(p)+'%':'';
   });
@@ -238,9 +258,10 @@ function openScreen(name){
         (name==='pause'?btn('play','계속하기'):'')+(name==='pause'&&run.mode==='endless'?btn('end','무한 도전 종료'):home);break;
     case 'shop':
       heading='상점 · '+money(data.cash);
+      const products=['assets/mold-empty.png',icons[3],icons[4],icons[0],'assets/tray-warmer.png'];
       html=goods.map(([label,costs],i)=>{
         const cost=costs[levels[i]];
-        return `<button data-buy="${i}" ${!cost||cost>data.cash?'disabled':''}>${label} ${costs.length>1?levels[i]+'/'+costs.length:''}　${cost?money(cost):'보유'}</button>`;
+        return `<button data-buy="${i}" ${!cost||cost>data.cash?'disabled':''}><img alt="" src="${products[i]}"><span>${label} ${costs.length>1?levels[i]+'/'+costs.length:''}</span><b>${cost?money(cost):'보유'}</b></button>`;
       }).join('')+btn(back,'돌아가기');break;
     case 'records':
       heading='내 기록';
@@ -249,7 +270,7 @@ function openScreen(name){
         html+=[...store.records[key]].sort((a,b)=>((b?.sales??b?.score??b?.total??0)-(a?.sales??a?.score??a?.total??0))).slice(0,10).map((r,i)=>{
           const val=r?.sales??r?.score??r?.total??r;
           const sub=[r?.nickname,r?.days?r.days+'일차':null,r?.date].filter(Boolean).join(' · ');
-          return `<p>${i+1}　${money(val)}${sub?'<br><small>'+sub+'</small>':''}</p>`;
+          return `<p class="rank"><b>${i+1}</b> ${money(val)}${sub?'<br><small>'+sub+'</small>':''}</p>`;
         }).join('')||'<p>첫 기록을 기다려요</p>';
       }
       html+=home;break;
@@ -260,6 +281,7 @@ function openScreen(name){
   }
   $('panel').querySelector('h2').textContent=heading;
   $('content').innerHTML=html;
+  $('panel').dataset.screen=name;
 }
 document.addEventListener('click',event=>{
   const button=event.target.closest('button');
