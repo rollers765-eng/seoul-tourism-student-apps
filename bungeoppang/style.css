@@ -181,3 +181,43 @@ main{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #molds .zones span:empty{display:none}
 #molds [data-doneness=normal]{outline:2px solid #efb66a}
 #molds [data-doneness=gold]{outline:3px solid #ffd94d;box-shadow:0 0 16px #ffd94d99}
+
+/* Local action feedback: the tile and its meter stay fixed and tappable. */
+#molds :is(.batter[data-side=""],.filling[data-side="front"])::before{
+  content:"";position:absolute;z-index:4;pointer-events:none;left:16%;top:9%;width:44%;height:43%;
+  background:url(assets/tool-batter.png) center/contain no-repeat;transform-origin:78% 58%;
+  animation:seogwang-pitcher-pour .56s ease-in-out both;
+}
+#molds :is(.batter[data-side=""],.filling[data-side="front"])::after{
+  content:"";position:absolute;z-index:4;pointer-events:none;left:48%;top:36%;width:4%;height:27%;
+  border-radius:65% 30% 55% 55%;transform-origin:top;background:#ffe1a2;box-shadow:0 0 3px #fff3c2;
+  animation:seogwang-batter-stream .56s ease-in-out both;
+}
+#molds [data-side="rear"]{animation:none;isolation:isolate;background-size:0}
+#molds [data-side="rear"]::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;
+  background:url(assets/mold-golden.png) center/contain no-repeat;transform-origin:50% 54%;
+  animation:seogwang-iron-flip .38s cubic-bezier(.45,.05,.45,.95) both;
+}
+#molds [data-side="rear"][data-doneness="pale"]::before{background-image:url(assets/mold-batter.png);filter:saturate(.78) brightness(.96)}
+#molds [data-side="rear"][data-doneness="gold"]::before{filter:saturate(1.18) brightness(1.12)}
+@keyframes seogwang-pitcher-pour{
+  0%{opacity:0;transform:translate(-22%,-23%) rotate(12deg)}
+  23%{opacity:1;transform:translate(0,0) rotate(12deg)}
+  42%,65%{opacity:1;transform:translate(0,0) rotate(55deg)}
+  100%{opacity:0;transform:translate(-18%,-18%) rotate(12deg)}
+}
+@keyframes seogwang-batter-stream{
+  0%,29%{opacity:0;transform:rotate(-13deg) scaleY(.08)}
+  48%,67%{opacity:1;transform:rotate(-13deg) scaleY(1)}
+  100%{opacity:0;transform:translateY(14%) rotate(-13deg) scaleY(.13)}
+}
+@keyframes seogwang-iron-flip{
+  0%{transform:perspective(320px) rotateX(-85deg) translateY(-9%) scaleX(-1)}
+  80%{transform:perspective(320px) rotateX(8deg) scaleX(-1)}
+  100%{transform:scaleX(-1)}
+}
+@media(prefers-reduced-motion:reduce){
+  #molds :is(.batter[data-side=""],.filling[data-side="front"])::before,#molds :is(.batter[data-side=""],.filling[data-side="front"])::after{display:none}
+  #molds [data-side="rear"]::before{animation:none;transform:scaleX(-1)}
+}
