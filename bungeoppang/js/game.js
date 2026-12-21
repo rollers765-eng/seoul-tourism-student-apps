@@ -188,11 +188,11 @@ function render(){
     let el=$('guest'+c.id);
     if(!el){
       el=document.createElement('button');el.id='guest'+c.id;el.dataset.serve=c.id;
-      el.innerHTML=`<strong data-flavor="${flavorKeys[c.flavor]}">${c.regular?'♥ ':''}${names[c.flavor]} ×${c.count}</strong><img loading="lazy" src="assets/customer-${c.person+1}.png" alt="${['여학생','목도리 여성','남학생','직장인','어르신'][c.person]}"><i></i>`;
+      el.innerHTML=`<strong data-flavor="${flavorKeys[c.flavor]}">${c.regular?'♥ ':''}${names[c.flavor]} ×${c.count}</strong><u class="patience" aria-hidden="true"><i></i></u><img loading="lazy" src="assets/customer-${c.person+1}.png" alt="${['여학생','목도리 여성','남학생','직장인','어르신'][c.person]}">`;
       $('queue').append(el);
     }
-    el.lastChild.style.width=85*c.patience/c.max+'%';
-    el.lastChild.style.background=c.patience<5?'#ff5942':'#83de80';
+    el.children[1].firstChild.style.width=100*c.patience/c.max+'%';
+    el.children[1].firstChild.style.background=c.patience<5?'#ff5942':'#3fae4a';
     el.classList.toggle('available',run.tray.filter(x=>x.flavor===c.flavor).length>=c.count);
     el.classList.toggle('urgent',c.patience<5);
   }
@@ -207,7 +207,7 @@ function render(){
     const phase=m.state==='flipped'?'golden':m.state;
     el.className=phase+(p>90&&phase!=='burnt'?' danger':p>=70&&phase==='golden'?' ready':'');
     el.dataset.flavor=phase==='filling'&&m.flavor?flavorKeys[m.flavor]:'';
-    markup(el,`<b>${m.flavor&&phase!=='burnt'?names[m.flavor]+' · ':''}${label}</b><i></i><u></u><small></small>`);
+    markup(el,`<b>${m.flavor&&phase!=='burnt'?names[m.flavor]+' · ':''}${label}</b><i></i><u></u><s class="zones" aria-hidden="true"><span style="left:76%">황금</span><span style="left:85%">완벽</span><span style="left:95%">탐</span></s><small></small>`);
     el.children[1].style.width=Math.min(100,p)*.84+'%';
     el.lastChild.textContent=p&&phase!=='burnt'?Math.floor(p)+'%':'';
   });
