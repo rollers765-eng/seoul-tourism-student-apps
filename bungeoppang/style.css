@@ -102,3 +102,59 @@ i{display:block;height:6px;border-radius:8px;background:#ffc54a;box-shadow:0 0 0
   #toastLayer{top:48%;left:25%}
 }
 @media (prefers-reduced-motion: reduce){*,:before,:after{animation:none!important;transition:none!important}.danger{outline:3px solid red}}
+
+/* Muse 2차: UI·애니메이션·터치 손맛 (muse-bungeo1) */
+main{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#molds button,#queue button,#tools button,.counter button{touch-action:none}
+#title{position:relative}
+#title:before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.75;background-image:radial-gradient(circle,#fff 1.6px,transparent 2.2px),radial-gradient(circle,#ffeec9 1.2px,transparent 1.8px),radial-gradient(circle,#fff 1px,transparent 1.6px);background-size:120px 120px,90px 90px,64px 64px;background-position:0 -20px,34px -40px,12px -10px;animation:snowfall 9s linear infinite}
+@keyframes snowfall{to{background-position:26px 220px,-12px 200px,30px 180px}}
+.primary{animation:primaryPulse 1.6s ease-in-out infinite alternate}
+@keyframes primaryPulse{to{box-shadow:inset 0 0 0 2px #fff4cc88,0 4px #783920,0 0 22px #ffb623aa}}
+#queue button{animation:guestIn .38s cubic-bezier(.2,1.4,.4,1)}
+@keyframes guestIn{from{transform:translateY(26px) scale(.92);opacity:0}}
+#queue strong{border-bottom:4px solid #b08968}
+#queue strong[data-flavor=redbean]{border-bottom-color:#8e3b46}
+#queue strong[data-flavor=custard]{border-bottom-color:#e9b949}
+#queue strong[data-flavor=sweetpotato]{border-bottom-color:#9b5de5}
+#queue strong[data-flavor=pizza]{border-bottom-color:#e4572e}
+.available strong{animation:orderBounce .55s ease-in-out infinite alternate}
+@keyframes orderBounce{to{transform:translateY(-5px) scale(1.06)}}
+#queue .urgent img{animation:urgentShake .3s ease-in-out infinite alternate}
+@keyframes urgentShake{to{transform:rotate(-2.5deg) translateX(-2px)}}
+#queue .urgent strong{background:#ffe1d6;color:#8c2418}
+#tray.full{outline:3px solid #ff5942;animation:trayFull .45s ease-in-out infinite alternate}
+@keyframes trayFull{to{box-shadow:0 0 18px #ff5942cc}}
+#tray span{border-radius:9px;padding-bottom:2px;background-color:#fff3d499}
+#tray span[data-flavor=redbean]{box-shadow:inset 0 -4px #8e3b46}
+#tray span[data-flavor=custard]{box-shadow:inset 0 -4px #e9b949}
+#tray span[data-flavor=sweetpotato]{box-shadow:inset 0 -4px #9b5de5}
+#tray span[data-flavor=pizza]{box-shadow:inset 0 -4px #e4572e}
+#molds button:active{scale:.96}
+#molds .empty{animation:emptyHint 1.5s ease-in-out infinite alternate}
+@keyframes emptyHint{to{box-shadow:0 3px 6px #170906,inset 0 0 0 3px #ffd47a88}}
+#molds b,#molds small{z-index:3}
+#molds u{position:absolute;bottom:6%;left:8%;width:84%;height:6px;border-radius:8px;z-index:1;background:linear-gradient(90deg,#4a3527 0 70%,#ffb623 70% 82%,#37d67a 82% 88%,#ffb623 88% 90%,#e23b2e 90% 100%);opacity:.9}
+#molds i{z-index:2;transition:width .12s linear}
+#molds .ready{animation:readyPulse .5s ease-in-out infinite alternate}
+@keyframes readyPulse{to{outline:4px solid #ffe870;box-shadow:0 0 30px #ffbc33}}
+#molds .ready b{background:#ffcf4d;color:#5b2b10}
+#molds .danger b{background:#c62f1d;color:#fff}
+#tools button{transition:transform .12s,box-shadow .12s}
+#tools [aria-pressed=true]{transform:translateY(-5px) scale(1.04);box-shadow:inset 0 0 0 2px #fff4cc88,0 8px #783920,0 0 16px #ffb62399}
+#tools button:disabled{filter:grayscale(.85) brightness(.72)}
+#combo.hot{color:#ffd23e;text-shadow:0 0 12px #ff8a32;animation:comboPulse .5s ease-in-out infinite alternate}
+@keyframes comboPulse{to{scale:1.12}}
+#timer.urgent{color:#ff6b57;animation:timerPulse .4s ease-in-out infinite alternate}
+@keyframes timerPulse{to{scale:1.18}}
+#goal i{transition:width .35s ease}
+#toastLayer div{font-size:15px;box-shadow:0 6px 16px #17090688;border:1px solid #ffdc7688}
+#queue .happy{animation:happyLeave .62s ease-in forwards}
+@keyframes happyLeave{35%{transform:translateY(-10px) scale(1.05)}100%{transform:translateY(-16px);opacity:.25}}
+@media (prefers-reduced-motion: reduce){#title:before,.primary,.available strong,#queue .urgent img,#molds .empty,#molds .ready,#combo.hot,#timer.urgent{animation:none!important}}
+
+#play.dusk #queue{box-shadow:inset 0 0 0 999px #ff7b3333}
+#play.night #queue{box-shadow:inset 0 0 0 999px #1d2b5c55}
+#play.dusk header{background:linear-gradient(#a34a24,#5c2418)}
+#play.night header{background:linear-gradient(#4a2c4e,#2c1a33)}
+#panel #content p{background:#ffffff14;border:1px solid #ffdc7644;border-radius:14px;padding:10px 12px;line-height:1.9}
