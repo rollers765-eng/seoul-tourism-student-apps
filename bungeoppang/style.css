@@ -51,6 +51,9 @@ i{display:block;height:6px;border-radius:8px;background:#ffc54a;box-shadow:0 0 0
 .empty{background-image:url(assets/mold-empty.png)}
 .batter{background-image:url(assets/mold-batter.png)}
 .filling{background-image:url(assets/mold-filling.png);animation:pop .25s}
+.filling[data-flavor=custard]{background-image:url(assets/mold-filling-custard.png)}
+.filling[data-flavor=sweetpotato]{background-image:url(assets/mold-filling-sweetpotato.png)}
+.filling[data-flavor=pizza]{background-image:url(assets/mold-filling-pizza.png)}
 .golden{background-image:url(assets/mold-golden.png);animation:flip .35s}
 .burnt{background-image:url(assets/mold-burnt.png)}
 #molds b,#molds small{position:absolute;background:#271712cc;padding:2px 5px;border-radius:8px;top:4%}

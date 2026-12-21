@@ -7,6 +7,7 @@ const dom={toastLayer:$('toastLayer')};
 const money=n=>Number(n).toLocaleString('ko-KR')+'원';
 const names=['반죽','팥','슈크림','고구마','피자'];
 const icons=['assets/tool-batter.png','assets/ing-redbean.png','assets/ing-custard.png','assets/ing-sweetpotato.png','assets/ing-pizza.png'];
+const flavorKeys=['','redbean','custard','sweetpotato','pizza'];
 const prices=[0,500,500,700,800];
 const goods=[
  ['틀 확장 3×2',[8000]],['고구마',[6000]],['피자',[10000]],
@@ -199,6 +200,7 @@ function render(){
     const label={empty:'반죽',batter:'속 넣기',filling:p>=40?'뒤집기':'굽는 중',flipped:p<70?'굽는 중':p>=82&&p<=88?'완벽!':p>90?'빨리 꺼내기':'꺼내기',burnt:'탐 · 버리기'}[m.state];
     const phase=m.state==='flipped'?'golden':m.state;
     el.className=phase+(p>90&&phase!=='burnt'?' danger':p>=70&&phase==='golden'?' ready':'');
+    el.dataset.flavor=phase==='filling'&&m.flavor?flavorKeys[m.flavor]:'';
     markup(el,`<b>${m.flavor&&phase!=='burnt'?names[m.flavor]+' · ':''}${label}</b><i></i><small></small>`);
     el.children[1].style.width=Math.min(100,p)*.84+'%';
     el.lastChild.textContent=p&&phase!=='burnt'?Math.floor(p)+'%':'';
