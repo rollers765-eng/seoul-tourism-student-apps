@@ -1,53 +1,329 @@
 (function(global){
   'use strict';
-  let ctx, loop, playing=false, music=true, sound=true, beat=0;
+
+  let ctx = null;
+  let musicBus = null;
+  let sfxBus = null;
+  let loop = null;
+  let cookingTimer = null;
+  let resumePromise = null;
+  let resumeGeneration = 0;
+  let playing = false;
+  let music = true;
+  let sound = true;
+  let beat = 0;
+  let musicNodes = [];
+  let cookingNodes = [];
+  let sfxNodes = [];
+  let cooking = { count: 0, heat: 0 };
+  let unlockBound = false;
+  let musicGeneration = 0;
+
+  const root = global.document;
+  const AudioContextCtor = global.AudioContext || global.webkitAudioContext;
+
+  function now(){ return ctx ? ctx.currentTime : 0; }
+  function visible(){ return !root || !root.hidden; }
+  function running(){ return !!ctx && ctx.state === 'running'; }
+
+  function connectBuses(){
+    if(!ctx || musicBus) return;
+    musicBus = ctx.createGain();
+    sfxBus = ctx.createGain();
+    musicBus.gain.value = 0;
+    sfxBus.gain.value = sound ? 1 : 0;
+    musicBus.connect(ctx.destination);
+    sfxBus.connect(ctx.destination);
+  }
+
+  function setBusGain(bus, value){
+    if(!bus || !ctx) return;
+    try { bus.gain.cancelScheduledValues(now()); bus.gain.setValueAtTime(value, now()); }
+    catch(ignore) { try { bus.gain.value = value; } catch(ignore2) {} }
+  }
+
+  function musicAllowed(){ return running() && playing && music && visible(); }
+
+  function disconnectNode(item){
+    if(!item) return;
+    try { (item.source || item.osc).disconnect(); } catch(ignore) {}
+    try { if(item.filter) item.filter.disconnect(); } catch(ignore2) {}
+    try { item.gain.disconnect(); } catch(ignore3) {}
+  }
+
+  function removeNode(item){
+    if(!item || !item.list) return;
+    const list = item.list, index = list.indexOf(item);
+    if(index !== -1) list.splice(index, 1);
+    if(item.endedHandler){
+      const source = item.source || item.osc;
+      try {
+        if(source && typeof source.removeEventListener === 'function') source.removeEventListener('ended', item.endedHandler);
+        else if(source && source.onended === item.endedHandler) source.onended = null;
+      } catch(ignore) {}
+      item.endedHandler = null;
+    }
+    item.list = null;
+  }
+
+  function stopNode(item){
+    if(!item) return;
+    try { (item.source || item.osc).stop(Math.max(now(), item.stopAt || now())); } catch(ignore) {}
+    removeNode(item);
+    disconnectNode(item);
+  }
+
+  function stopNodes(nodes){
+    nodes.slice().forEach(stopNode);
+    nodes.length = 0;
+  }
+
+  function closeMusic(){
+    musicGeneration++;
+    if(loop !== null){ global.clearInterval(loop); loop = null; }
+    stopNodes(musicNodes);
+    setBusGain(musicBus, 0);
+  }
+
+  function resume(){
+    if(!ctx || running() || typeof ctx.resume !== 'function') return running();
+    if(resumePromise) return false;
+    const generation = ++resumeGeneration;
+    try {
+      const result = ctx.resume();
+      if(result && typeof result.then === 'function'){
+        const pending = Promise.resolve(result);
+        resumePromise = pending;
+        pending.then(function(){
+          if(resumePromise !== pending || resumeGeneration !== generation) return;
+          resumePromise = null;
+          if(!visible()) return;
+          if(running() && musicAllowed()) syncMusic();
+          if(running() && playing && sound && cooking.count) startCooking();
+        }, function(){
+          if(resumePromise === pending && resumeGeneration === generation) resumePromise = null;
+        });
+      } else if(running()) {
+        if(musicAllowed()) syncMusic();
+      }
+    } catch(ignore) { if(resumeGeneration === generation) resumePromise = null; }
+    return running();
+  }
+
   function unlock(){
-    const Audio=global.AudioContext || global.webkitAudioContext;
-    if(!Audio)return;
-    const fresh=!ctx;
-    ctx ||= new Audio();
-    if(ctx.state==='suspended')ctx.resume().catch(()=>{});
-    if(fresh)sync();
+    if(!AudioContextCtor) return false;
+    try {
+      const created = !ctx;
+      const wasRunning = running();
+      if(created) ctx = new AudioContextCtor();
+      connectBuses();
+      if(!running()) resume();
+      if((created || !wasRunning) && running()){
+        if(musicAllowed()) syncMusic();
+        if(playing && sound && visible() && cooking.count) startCooking();
+      }
+      return true;
+    } catch(ignore) {
+      ctx = null; musicBus = null; sfxBus = null; resumePromise = null; resumeGeneration++;
+      return false;
+    }
   }
-  function note(hz,delay,length,volume,wave='sine',bend=1){
-    if(!ctx || document.hidden)return;
-    const osc=ctx.createOscillator(), gain=ctx.createGain(), t=ctx.currentTime+delay;
-    osc.type=wave;
-    osc.frequency.setValueAtTime(hz,t);
-    osc.frequency.exponentialRampToValueAtTime(hz*bend,t+length);
-    gain.gain.setValueAtTime(.0001,t);
-    gain.gain.exponentialRampToValueAtTime(volume,t+.012);
-    gain.gain.exponentialRampToValueAtTime(.0001,t+length);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(t); osc.stop(t+length+.01);
+
+  function bindGestureUnlock(){
+    if(unlockBound || !root || !root.addEventListener) return;
+    unlockBound = true;
+    const onGesture = function(){
+      unlock();
+      root.removeEventListener('pointerdown', onGesture);
+      root.removeEventListener('touchstart', onGesture);
+      root.removeEventListener('keydown', onGesture);
+    };
+    root.addEventListener('pointerdown', onGesture, { passive: true });
+    root.addEventListener('touchstart', onGesture, { passive: true });
+    root.addEventListener('keydown', onGesture, { passive: true });
   }
-  function motif(notes,wave,bend){
-    return ()=>{if(sound)notes.forEach((hz,i)=>note(hz,i*.075,.24,.08,wave,bend))};
+
+  function envelope(gain, start, end, volume, attack){
+    gain.gain.cancelScheduledValues(start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, volume), start + attack);
+    gain.gain.exponentialRampToValueAtTime(0.0001, end);
   }
-  function sync(){
-    clearInterval(loop);
-    if(!ctx || !playing || !music || document.hidden)return;
-    const tune=[392,494,587,0,659,587,494,0,440,523,659,784,659,523,440,0];
-    loop=setInterval(()=>{
-      const i=beat++%16;
-      if(tune[i])note(tune[i],0,.45,.024);
-      if(i%4===0)note([196,165,147,175][i/4],0,.9,.035,'triangle');
-    },340);
+
+  function addNode(item, list){
+    if(!item) return null;
+    item.list = list;
+    const source = item.source || item.osc;
+    if(source){
+      item.endedHandler = function(){
+        removeNode(item);
+        disconnectNode(item);
+      };
+      try {
+        if(typeof source.addEventListener === 'function') source.addEventListener('ended', item.endedHandler);
+        else source.onended = item.endedHandler;
+      } catch(ignore) { item.endedHandler = null; }
+    }
+    list.push(item);
+    return item;
   }
-  document.addEventListener('visibilitychange',()=>{
-    if(document.hidden)ctx?.suspend().catch(()=>{});
-    else ctx?.resume().catch(()=>{});
-    sync();
-  });
+
+  function note(hz, delay, length, volume, wave, bend, bus, list){
+    if(!ctx || !running() || !visible() || !bus || !hz || length <= 0) return null;
+    const start = now() + Math.max(0, delay || 0);
+    const end = start + length;
+    let osc, gain;
+    try {
+      osc = ctx.createOscillator(); gain = ctx.createGain();
+      osc.type = wave || 'sine';
+      osc.frequency.setValueAtTime(Math.max(1, hz), start);
+      if(bend && bend !== 1) osc.frequency.exponentialRampToValueAtTime(Math.max(1, hz * bend), end);
+      envelope(gain, start, end, volume || 0.03, Math.min(0.02, length / 4));
+      osc.connect(gain).connect(bus); osc.start(start); osc.stop(end + 0.025);
+      return addNode({ osc: osc, gain: gain, stopAt: end + 0.025 }, list || sfxNodes);
+    } catch(ignore) {
+      if(osc) try { osc.disconnect(); } catch(ignore2) {}
+      if(gain) try { gain.disconnect(); } catch(ignore3) {}
+      return null;
+    }
+  }
+
+  function noiseBurst(delay, length, volume, heat, bus, list){
+    if(!ctx || !running() || !visible() || !bus) return null;
+    const start = now() + Math.max(0, delay || 0), end = start + length;
+    let source, gain, filter;
+    try {
+      if(typeof ctx.createBuffer !== 'function' || typeof ctx.createBufferSource !== 'function' || typeof ctx.createBiquadFilter !== 'function') return null;
+      const rate = ctx.sampleRate || 22050;
+      const buffer = ctx.createBuffer(1, Math.max(1, Math.floor(rate * length)), rate);
+      const data = buffer.getChannelData(0);
+      for(let i = 0; i < data.length; i++){
+        const white = Math.random() * 2 - 1;
+        data[i] = white * (0.65 + Math.random() * 0.35);
+      }
+      source = ctx.createBufferSource(); filter = ctx.createBiquadFilter(); gain = ctx.createGain();
+      source.buffer = buffer; filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(650 + heat * 220 + Math.random() * 500, start);
+      filter.Q.setValueAtTime(0.7 + Math.random() * 1.8, start);
+      envelope(gain, start, end, volume, Math.min(0.008, length / 5));
+      source.connect(filter).connect(gain).connect(bus); source.start(start); source.stop(end + 0.01);
+      return addNode({ source: source, filter: filter, gain: gain, stopAt: end + 0.01 }, list);
+    } catch(ignore) {
+      if(source) try { source.disconnect(); } catch(ignore2) {}
+      if(filter) try { filter.disconnect(); } catch(ignore3) {}
+      if(gain) try { gain.disconnect(); } catch(ignore4) {}
+      return null;
+    }
+  }
+
+  function effect(notes, wave, bend){
+    return function(){
+      if(!sound || !visible() || !unlock() || !running()) return;
+      notes.forEach(function(hz, i){ note(hz, i * 0.075, 0.24, 0.065, wave, bend, sfxBus, sfxNodes); });
+    };
+  }
+
+  function musicStep(){
+    if(!musicAllowed()) return;
+    const progression = [[196,247,294,370],[175,220,262,330],[147,185,220,294],[165,208,247,330]];
+    const melody = [392,494,587,659,587,494,440,523,659,784,659,523,440,523,587,0];
+    const i = beat++ % 16, chord = progression[Math.floor(i / 4)], generation = musicGeneration;
+    chord.forEach(function(hz, index){ if(index === 0 || i % 2 === index % 2) note(hz, 0, 0.52, index === 0 ? 0.021 : 0.012, 'triangle', 1, musicBus, musicNodes); });
+    if(melody[i]) note(melody[i], 0.01, 0.30, 0.026, 'sine', i % 4 === 3 ? 1.015 : 1, musicBus, musicNodes);
+    if(i % 4 === 0) note(chord[0] / 2, 0, 0.82, 0.028, 'triangle', 1, musicBus, musicNodes);
+    if(generation !== musicGeneration) closeMusic();
+  }
+
+  function syncMusic(){
+    if(!musicAllowed()) { closeMusic(); return; }
+    if(loop !== null) return;
+    setBusGain(musicBus, 1);
+    loop = global.setInterval(musicStep, 300);
+    musicStep();
+  }
+
+  function cookingStep(){
+    cookingNodes = cookingNodes.filter(function(item){ return item && item.stopAt > now(); });
+    if(!ctx || !running() || !playing || !sound || !visible() || !cooking.count) return;
+    const count = Math.min(6, cooking.count), heat = cooking.heat;
+    for(let i = 0; i < count && cookingNodes.length < 24; i++){
+      const length = 0.045 + Math.random() * 0.095;
+      const volume = 0.018 + heat * 0.009 + Math.random() * 0.012;
+      const item = noiseBurst(Math.random() * 0.035, length, volume, heat, sfxBus, cookingNodes);
+      if(!item) note(260 + heat * 140 + Math.random() * 900, 0, length, volume * 0.7, 'triangle', 0.82 + Math.random() * 0.3, sfxBus, cookingNodes);
+    }
+  }
+
+  function scheduleCooking(){
+    if(cookingTimer !== null) global.clearTimeout(cookingTimer);
+    cookingTimer = null;
+    if(ctx && running() && playing && sound && visible() && cooking.count){
+      cookingTimer = global.setTimeout(function(){ cookingTimer = null; cookingStep(); scheduleCooking(); }, 160);
+    }
+  }
+
+  function stopCooking(){
+    if(cookingTimer !== null){ global.clearTimeout(cookingTimer); cookingTimer = null; }
+    stopNodes(cookingNodes);
+  }
+
+  function startCooking(){
+    if(!ctx || !running() || !playing || !sound || !visible() || !cooking.count){ stopCooking(); return; }
+    if(cookingTimer !== null) return;
+    scheduleCooking();
+  }
+  function restartCooking(){ if(cooking.count && playing && sound && visible() && running()) startCooking(); else stopCooking(); }
+
+  function setCooking(count, heat){
+    const nextCount = Math.max(0, Math.min(6, Math.floor(Number(count) || 0)));
+    const nextHeat = Math.max(0, Math.min(3, Math.floor(Number(heat) || 0)));
+    if(nextCount === cooking.count && nextHeat === cooking.heat) return;
+    cooking.count = nextCount; cooking.heat = nextHeat;
+    if(!nextCount || !playing || !sound || !visible()) stopCooking();
+    else { unlock(); restartCooking(); }
+  }
+
+  function configure(options){
+    options = options || {};
+    if(typeof options.music === 'boolean') music = options.music;
+    if(typeof options.sound === 'boolean') sound = options.sound;
+    if(ctx) { connectBuses(); setBusGain(sfxBus, sound ? 1 : 0); }
+    if(!music || !playing || !visible()) closeMusic(); else if(running()) syncMusic();
+    if(!sound){ stopCooking(); stopNodes(sfxNodes); }
+    else if(playing && cooking.count && visible() && running()) restartCooking();
+  }
+
+  if(root && root.addEventListener){
+    document.addEventListener('visibilitychange', function(){
+      if(root.hidden){
+        closeMusic(); stopCooking(); stopNodes(sfxNodes);
+        // A pending resume belongs to the hidden generation and must not block return.
+        resumePromise = null;
+        resumeGeneration++;
+        if(ctx && typeof ctx.suspend === 'function'){
+          try { const result = ctx.suspend(); if(result && result.catch) result.catch(function(){}); } catch(ignore) {}
+        }
+      } else {
+        // Resume the context if the browser suspended it, but do not resume gameplay/music.
+        closeMusic(); stopCooking(); stopNodes(sfxNodes);
+        if(ctx) resume();
+        playing = false;
+      }
+    });
+  }
+
+  bindGestureUnlock();
   global.BungeoAudio = {
-    unlock, start(){playing=true;sync()}, stop(){playing=false;sync()},
-    configure(options){music=options.music;sound=options.sound;sync()},
-    click:motif([560]), pour:motif([310,390,440],'sine',1.6),
-    fill:motif([200,320],'triangle',1.3), flip:motif([250],'triangle',3),
-    ready:motif([660,880]), burn:motif([190,130],'sawtooth',.6),
-    collect:motif([523,784]), serve:motif([784,988,1318]), combo:motif([1047,1568]),
-    fever:motif([523,659,784,1047,1318]), leave:motif([350,262,196]),
-    buy:motif([659,988,1318]), trash:motif([170],'triangle',.4),
-    win:motif([392,523,659,784,1047]), lose:motif([440,392,330,220])
+    unlock: unlock,
+    start: function(){ playing = true; unlock(); if(running()) { syncMusic(); restartCooking(); } },
+    stop: function(){ playing = false; closeMusic(); stopCooking(); stopNodes(sfxNodes); },
+    configure: configure,
+    setCooking: setCooking,
+    click: effect([560]), pour: effect([310,390,440], 'sine', 1.6), fill: effect([200,320], 'triangle', 1.3),
+    flip: effect([250], 'triangle', 3), ready: effect([660,880]), perfect: effect([784,988,1175,1568], 'sine', 1.03),
+    burn: effect([190,130], 'sawtooth', 0.6), collect: effect([523,784]), serve: effect([784,988,1318]),
+    combo: effect([1047,1568]), fever: effect([523,659,784,1047,1318]), leave: effect([350,262,196]),
+    buy: effect([659,988,1318]), trash: effect([170], 'triangle', 0.4), win: effect([392,523,659,784,1047]),
+    lose: effect([440,392,330,220])
   };
 })(window);
