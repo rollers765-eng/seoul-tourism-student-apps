@@ -168,3 +168,160 @@ test('14번 README: 플레이 방법·상점·저장·에셋·비공개 테스�
   assert.match(readme, /noindex|비공개|오락실/);
   assert.match(readme, /Astra|아스트라|6\.3/);
 });
+
+// 오디오 구현의 내부 변수 대신 공개 호출, 생성된 노드, 모의 시간만 관찰한다.
+function audioHarness({ resumeReject = false, ctorThrow = false } = {}) {
+  const listeners = {};
+  const intervals = new Map();
+  const timeouts = new Map();
+  let nextTimer = 1;
+  let now = 0;
+  const calls = { contexts: 0, resumes: 0, suspends: 0, oscillators: [], gains: [] };
+  const document = {
+    hidden: false,
+    addEventListener(type, fn) { (listeners[type] ||= []).push(fn); },
+    dispatch(type) { for (const fn of listeners[type] || []) fn(); }
+  };
+  function clockSetInterval(fn, ms) { const id = nextTimer++; intervals.set(id, { fn, ms }); return id; }
+  function clockClearInterval(id) { intervals.delete(id); }
+  function clockSetTimeout(fn, ms) { const id = nextTimer++; timeouts.set(id, { fn, ms }); return id; }
+  function clockClearTimeout(id) { timeouts.delete(id); }
+  function advanceTimers() {
+    for (const item of [...intervals.values()]) item.fn();
+    for (const [id, item] of [...timeouts]) { timeouts.delete(id); item.fn(); }
+  }
+  function makeContext() {
+    if (ctorThrow) throw new Error('AudioContext unavailable');
+    const context = {
+      state: 'suspended', currentTime: now, destination: {},
+      resume() { calls.resumes++; if (resumeReject) return Promise.reject(new Error('blocked')); context.state = 'running'; return Promise.resolve(); },
+      suspend() { calls.suspends++; context.state = 'suspended'; return Promise.resolve(); },
+      createOscillator() {
+        const osc = { type: '', frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect(node) { this.connected = node; return node; }, disconnect() { this.disconnected = true; }, start(t) { this.started = t; }, stop(t) { this.stopped = t; } };
+        calls.oscillators.push(osc); return osc;
+      },
+      createGain() {
+        const gain = { values: [], gain: { value: 1, cancelScheduledValues() {}, setValueAtTime(v, t) { gain.values.push(v); }, exponentialRampToValueAtTime(v, t) { gain.values.push(v); }, linearRampToValueAtTime(v, t) { gain.values.push(v); } }, connect(node) { this.connected = node; return node; }, disconnect() {} };
+        calls.gains.push(gain); return gain;
+      }
+    };
+    calls.contexts++;
+    return context;
+  }
+  const window = {
+    AudioContext: makeContext,
+    webkitAudioContext: makeContext,
+    document,
+    setInterval: clockSetInterval,
+    clearInterval: clockClearInterval,
+    setTimeout: clockSetTimeout,
+    clearTimeout: clockClearTimeout,
+    Promise
+  };
+  window.window = window;
+  const context = vm.createContext(window);
+  vm.runInContext(audioJs, context, { filename: 'bungeoppang/js/audio.js' });
+  return { audio: context.BungeoAudio, document, calls, context, advanceTimers, activeIntervals: () => intervals.size, intervalIds: () => [...intervals.keys()] };
+}
+
+test('14번 오디오 unlock: 사용자 제스처마다 AudioContext를 하나만 만들고 resume하며 생성자·resume 거부를 방어한다', async () => {
+  const h = audioHarness();
+  h.audio.unlock(); h.audio.unlock();
+  assert.equal(h.calls.contexts, 1, 'unlock 반복 시 context 하나');
+  assert.ok(h.calls.resumes >= 1, 'suspended context resume');
+  assert.doesNotThrow(() => audioHarness({ ctorThrow: true }).audio.unlock());
+  const rejected = audioHarness({ resumeReject: true });
+  assert.doesNotThrow(() => rejected.audio.unlock());
+  await new Promise(resolve => setImmediate(resolve));
+});
+
+test('14번 오디오 설정: 음악과 효과음은 독립적으로 즉시 mute/unmute 된다', () => {
+  const h = audioHarness();
+  h.audio.unlock();
+  h.audio.configure({ music: true, sound: true });
+  h.audio.start(); h.advanceTimers();
+  const musicNotes = h.calls.oscillators.length;
+  h.audio.configure({ music: false, sound: true });
+  assert.equal(h.activeIntervals(), 0, 'music off 즉시 타이머 해제');
+  h.audio.click();
+  assert.ok(h.calls.oscillators.length > musicNotes, 'SFX는 music off에도 동작');
+  h.audio.configure({ music: false, sound: false });
+  const before = h.calls.oscillators.length;
+  h.audio.click();
+  assert.equal(h.calls.oscillators.length, before, 'sound off 즉시 효과음 차단');
+});
+
+test('14번 오디오 start/stop: 중복 호출에도 음악 타이머가 하나이고 stop 후 누수가 없다', () => {
+  const h = audioHarness();
+  h.audio.unlock();
+  h.audio.start(); h.audio.start(); h.audio.start();
+  assert.equal(h.activeIntervals(), 1);
+  const beforeStop = h.calls.oscillators.length;
+  h.audio.stop(); h.audio.stop();
+  assert.equal(h.activeIntervals(), 0);
+  h.advanceTimers();
+  assert.equal(h.calls.oscillators.length, beforeStop, 'stop 뒤 신규 음악 없음');
+});
+
+test('14번 오디오 visibility: 숨김 중 무음, 복귀 시 일시정지 유지 후 사용자 재개', () => {
+  const h = audioHarness();
+  h.audio.unlock(); h.audio.start();
+  h.document.hidden = true; h.document.dispatch('visibilitychange');
+  const hiddenCount = h.calls.oscillators.length;
+  h.advanceTimers();
+  assert.equal(h.calls.oscillators.length, hiddenCount, 'hidden 중 note 생성 금지');
+  assert.equal(h.calls.suspends, 1);
+  h.document.hidden = false; h.document.dispatch('visibilitychange');
+  assert.ok(h.calls.resumes >= 2, 'unlock 및 visibility 복귀 resume');
+  assert.equal(h.activeIntervals(), 0, '복귀 시 게임은 일시정지 상태');
+  h.audio.start();
+  assert.equal(h.activeIntervals(), 1, '사용자 재개 후 음악 시작');
+});
+
+test('14번 효과음 반복 입력은 진행 중인 배경음악을 재시작하지 않는다', () => {
+  const h = audioHarness();
+  h.audio.unlock(); h.audio.start();
+  const timers = h.intervalIds();
+  h.audio.click(); h.audio.flip(); h.audio.pour();
+  assert.deepEqual(h.intervalIds(), timers, '게임 조작에도 기존 음악 타이머 유지');
+});
+
+test('14번 효과음 off는 이미 예약된 효과음 노드를 즉시 분리한다', () => {
+  const h = audioHarness();
+  h.audio.unlock(); h.audio.configure({music: false, sound: true});
+  h.audio.serve();
+  const notes = [...h.calls.oscillators];
+  assert.ok(notes.length > 0);
+  h.audio.configure({music: false, sound: false});
+  assert.ok(notes.every(n => n.disconnected), '꺼진 효과음은 다시 켜도 과거 음이 재생되지 않음');
+});
+
+test('14번 오디오 조리 지글: count·heat에 따라 강도가 변하고 0/정지/숨김/SFX off에서 멈춘다', () => {
+  const h = audioHarness();
+  h.audio.unlock();
+  h.audio.start();
+  h.audio.configure({ music: false, sound: true });
+  assert.equal(typeof h.audio.setCooking, 'function');
+  h.audio.setCooking(1, 0); h.advanceTimers();
+  const low = h.calls.gains.flatMap(g => g.values);
+  h.audio.setCooking(3, 3); h.advanceTimers();
+  const high = h.calls.gains.flatMap(g => g.values);
+  assert.ok(high.length > low.length || Math.max(...high, 0) > Math.max(...low, 0), 'count/heat 증가 시 지글 강도 증가');
+  h.audio.setCooking(0, 3);
+  const stopped = h.calls.oscillators.length;
+  h.advanceTimers();
+  assert.equal(h.calls.oscillators.length, stopped, '조리 수 0에서 지글 중단');
+  h.audio.start(); h.audio.setCooking(2, 2); h.document.hidden = true; h.document.dispatch('visibilitychange');
+  const before = h.calls.oscillators.length; h.advanceTimers(); assert.equal(h.calls.oscillators.length, before);
+  h.audio.configure({ music: false, sound: false }); h.document.hidden = false; h.document.dispatch('visibilitychange');
+  h.audio.setCooking(2, 2); h.advanceTimers(); assert.equal(h.calls.oscillators.length, before, 'SFX off에서 지글 중단');
+  h.audio.stop(); assert.equal(h.activeIntervals(), 0);
+});
+
+test('14번 오디오 공개 API: perfect 효과와 게임 조리 상태 연결(setCooking)을 제공한다', () => {
+  const h = audioHarness();
+  assert.equal(typeof h.audio.perfect, 'function');
+  assert.equal(typeof h.audio.setCooking, 'function');
+  assert.match(gameJs, /audio\.setCooking\s*\(/, '게임이 조리 상태를 오디오에 전달');
+  assert.match(gameJs, /audio\.perfect\s*\(/, '게임이 완벽 판정을 오디오에 전달');
+});

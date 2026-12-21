@@ -95,7 +95,7 @@ function tapMold(i){
       if(perfect)run.perfect++;
       run.tray.push({flavor:m.flavor,quality:1});
       toast(names[m.flavor]+' · '+(perfect?'완벽!':golden?'황금빛!':'완성'));
-      run.molds[i]=empty();audio.collect();break;
+      run.molds[i]=empty();if(perfect)audio.perfect();else audio.collect();break;
     }
     case 'burnt':run.molds[i]=empty();audio.trash();break;
   }
@@ -168,6 +168,7 @@ function markup(el,html){
   if(el._markup!==html){el.innerHTML=html;el._markup=html}
 }
 function render(){
+  audio.setCooking(run.molds.filter(m=>m.state==='filling'||m.state==='flipped').length,levels[3]);
   const endless=run.mode==='endless';
   $('day').textContent=endless?'♥'.repeat(run.hearts):run.day+'일차';
   $('timer').textContent=(endless?Math.floor(run.time-90):Math.ceil(run.time))+'초';
