@@ -86,6 +86,7 @@ const data=store.winter, levels=data.levels;
 if(!Array.isArray(data.visits))data.visits=[];
 while(data.visits.length<CUSTOMER_NAMES.length)data.visits.push(0);
 let run=data.run,screen='title',back='title',serial=0,elapsed=0,rankTab='tenDay';
+let rankSource='remote',rankData={tenDay:{state:'idle',rows:[],at:0},endless:{state:'idle',rows:[],at:0}},myRanks={tenDay:null,endless:null},rankSubmit={mode:'',state:'idle',ok:false,place:null,nickname:'',sales:0,reason:''};
 function toast(message){
   while (dom.toastLayer.children.length >= 3) { dom.toastLayer.removeChild(dom.toastLayer.firstChild); }
   const el=document.createElement('div');
@@ -300,6 +301,7 @@ function commitRecord(nickname){
   rankTab=run.mode;
   toast('★ '+clean+' · '+money(run.total)+' 순위표 저장!');
   openScreen('records');
+  if(typeof submitRunToRank==='function')submitRunToRank(run);
 }
 function finishDayNow(){
   if(screen!=='play')return;
@@ -443,6 +445,118 @@ function render(){
   markup($('tools'),names.map((name,i)=>`<button data-tool="${i}" style="background-image:url(${icons[i]})" aria-pressed="${run.tool===i}" ${unlocked(i)?'':'disabled'}>${unlocked(i)?'':'🔒'}${name}</button>`).join(''));
 }
 const btn=(action,label)=>`<button data-action="${action}">${label}</button>`;
+const RANK_MODES={tenDay:'10일 장사',endless:'무한 장사'};
+function rankCanUse(){try{return !!(globalThis.BungeoRank&&globalThis.BungeoRank.allowed&&globalThis.BungeoRank.allowed())}catch{return false}}
+function ensureRankBoard(mode,force){
+  const rank=globalThis.BungeoRank;
+  if(!rank||!rankCanUse()){rankData[mode]={state:'local',rows:[],at:Date.now()};return}
+  const d=rankData[mode]||{state:'idle',rows:[],at:0};
+  if(!force&&(d.state==='loading'||(d.state==='ready'&&Date.now()-(d.at||0)<15000)))return;
+  rankData[mode]={state:'loading',rows:d.rows||[],at:Date.now()};
+  Promise.resolve().then(()=>rank.loadBoard(mode,20)).then(out=>{
+    if(out&&out.ok)rankData[mode]={state:'ready',rows:out.rows||[],at:Date.now()};
+    else rankData[mode]={state:(out&&out.state)||'offline',rows:[],at:Date.now()};
+    if(screen==='records')redrawRecords();
+  }).catch(()=>{rankData[mode]={state:'offline',rows:[],at:Date.now()};if(screen==='records')redrawRecords()});
+  if(rank.myRank)Promise.resolve().then(()=>rank.myRank()).then(out=>{
+    if(out&&out.ok&&out.ranks){myRanks=Object.assign({tenDay:null,endless:null},out.ranks);if(screen==='records')redrawRecords()}
+  }).catch(()=>{});
+}
+function retryPendingRank(){
+  const rank=globalThis.BungeoRank;
+  if(!rank||!rankCanUse()||!rank.pending)return;
+  const q=rank.pending();
+  if(!q.length)return;
+  const item=q[0];
+  Promise.resolve().then(()=>rank.flush()).then(out=>{
+    if(out&&out.ok){
+      const mode=out.mode||(item&&item.mode)||rankTab;
+      rankSubmit={mode,state:'sent',ok:true,place:out.place!=null?out.place:null,nickname:out.nickname||(item&&item.nickname)||'',sales:out.sales||(item&&item.sales)||0,reason:''};
+      rankData[mode]={state:'idle',rows:[],at:0};
+      if(screen==='records'){if(rankTab===mode)ensureRankBoard(rankTab,true);redrawRecords();}
+    }
+  }).catch(()=>{});
+}
+function redrawRecords(){if(screen!=='records')return;const c=$('content');if(c)c.innerHTML=recordsMarkup()}
+function rankNotice(mode){
+  if(rankSubmit.mode===mode&&rankSubmit.state!=='idle'){
+    if(rankSubmit.state==='sending')return '별명 '+rankSubmit.nickname+' 님의 기록을 전교생 순위표에 올리는 중이에요…';
+    if(rankSubmit.ok)return '전교생 순위표에 등록 완료 · '+rankSubmit.nickname+' · '+money(rankSubmit.sales)+(rankSubmit.place?' · 현재 '+rankSubmit.place+'위':'');
+    if(rankSubmit.state==='rejected')return rankSubmit.reason==='invalid_nickname'?'쓸 수 없는 별명이에요. 다른 별명으로 다시 저장해 주세요. 기기 기록은 저장됐어요.':'이 기록은 전교생 순위표에 올리지 못했어요. 기기 기록은 저장됐어요.';
+    if(rankSubmit.state==='empty')return '매출 0원 기록은 기기에만 저장했어요.';
+    if(rankSubmit.state==='local')return '기기 기록으로 저장했어요. 서광 오락실에서 열면 전교생 순위표에 올라가요.';
+    return '지금은 서버에 연결하지 못했어요. 기기 기록은 저장됐고, 연결되면 순위표에 올라가요.';
+  }
+  if(!rankCanUse())return '지금은 이 기기 기록만 볼 수 있어요. 서광 오락실에서 열면 전교생 순위표가 보여요.';
+  if(myRanks[mode])return '내 최고 '+money(Number(myRanks[mode].sales)||0)+' · 전교생 '+(Number(myRanks[mode].place)||'?')+'위';
+  return '';
+}
+function recordsMarkup(){
+  const mode=rankTab;
+  const tabs=`<div class="rank-tabs" role="tablist">`+
+    `<button data-ranktab="tenDay" role="tab" aria-selected="${rankTab==='tenDay'}" aria-pressed="${rankTab==='tenDay'}">10일 장사</button>`+
+    `<button data-ranktab="endless" role="tab" aria-selected="${rankTab==='endless'}" aria-pressed="${rankTab==='endless'}">무한 장사</button></div>`;
+  const sources=`<div class="rank-sources" role="tablist" aria-label="순위표 종류">`+
+    `<button type="button" data-ranksource="remote" role="tab" aria-selected="${rankSource==='remote'}" aria-pressed="${rankSource==='remote'}">전교생 순위</button>`+
+    `<button type="button" data-ranksource="local" role="tab" aria-selected="${rankSource==='local'}" aria-pressed="${rankSource==='local'}">내 기기 기록</button></div>`;
+  const local=[...(store.records[mode]||[])].sort((a,b)=>((b?.sales??b?.score??b?.total??0)-(a?.sales??a?.score??a?.total??0)));
+  let body='';
+  if(rankSource==='local'){
+    body=`<h3>${mode==='tenDay'?'10일 장사 순위':'무한 장사 순위'} <small>${local.length}건</small></h3>`+(local.slice(0,10).map((r,i)=>{
+      const val=r?.sales??r?.score??r?.total??r;
+      const sub=[r?.nickname,r?.days?r.days+'일차':null,r?.date].filter(Boolean).join(' · ');
+      return `<p class="rank"><b>${i+1}</b> ${money(val)}${sub?'<br><small>'+sub+'</small>':''}</p>`;
+    }).join('')||'<p>첫 기록을 기다려요</p>');
+  }else{
+    const board=rankData[mode]||{state:'idle',rows:[]};
+    const rows=Array.isArray(board.rows)?board.rows:[];
+    const notice=rankNotice(mode);
+    let list='';
+    if(board.state==='loading')list='<p class="rank-status" role="status">전교생 순위를 불러오는 중이에요…</p>';
+    else if(board.state==='ready'){
+      if(rows.length){
+        list='<ol class="rank-board" aria-label="'+RANK_MODES[mode]+' 전교생 순위">'+rows.map(row=>{
+          const nick=String(row.nickname==null?'':row.nickname);
+          const mine=store.nickname&&nick.toLowerCase()===String(store.nickname).toLowerCase();
+          const detail=[row.days?row.days+'일차':null,row.served!=null?'서빙 '+row.served+'명':null,row.max_combo!=null?'최고 '+row.max_combo+'콤보':null].filter(Boolean).join(' · ');
+          return `<li class="${mine?'is-mine':''}"><b>${Number(row.place)||''}위</b><span class="rank-nick">${esc(nick)}${mine?' <small>(나)</small>':''}</span><strong>${money(Number(row.sales)||0)}</strong>${detail?'<small>'+detail+'</small>':''}</li>`;
+        }).join('')+'</ol>';
+      }else list=`<p class="rank-status" role="status">아직 ${RANK_MODES[mode]} 전교생 순위에 오른 친구가 없어요. 첫 기록을 남겨 보세요!</p>`;
+    }else if(board.state==='local')list=notice?'':'<p class="rank-status" role="status">지금은 이 기기 기록만 볼 수 있어요. 서광 오락실에서 열면 전교생 순위표가 보여요.</p>';
+    else if(board.state==='not_ready')list='<p class="rank-status" role="status">전교생 순위표를 준비 중이에요. 기기 기록은 그대로 남아 있어요.</p>';
+    else if(board.state==='offline')list=notice?'':'<p class="rank-status" role="status">순위표에 연결하지 못했어요. 기기 기록은 그대로 남아 있어요.</p>';
+    else list='<p class="rank-status" role="status">전교생 순위를 불러오려면 새로고침을 눌러 주세요.</p>';
+    const localBest=local[0]?(local[0]?.sales??local[0]?.score??local[0]?.total??0):0;
+    body=`<h3>${RANK_MODES[mode]} 전교생 순위 <small>${rows.length?'TOP '+rows.length:'전교생 공동'}</small></h3>`+
+      (notice?`<p class="rank-status" role="status">${notice}</p>`:'')+
+      list+
+      `<p class="sta-rank-summary">내 기기 기록 ${local.length}건 · 내 최고 ${money(Number(localBest)||0)}</p>`+
+      `<div class="rank-actions"><button type="button" data-rankrefresh="1">새로고침</button><button type="button" data-ranksource="local">내 기기 기록 보기</button></div>`;
+  }
+  return tabs+sources+body;
+}
+async function submitRunToRank(r){
+  if(!r)return;
+  const rank=globalThis.BungeoRank;
+  rankSource='remote';
+  const mode=r.mode==='endless'?'endless':'tenDay';
+  const payload={mode,nickname:r.record?.nickname||store.nickname||'서광사장님',sales:r.total,days:r.day,served:r.served,maxCombo:r.best};
+  if(!rank||typeof rank.submitRecord!=='function'){
+    rankSubmit={mode,state:'local',ok:false,place:null,nickname:payload.nickname,sales:payload.sales,reason:'local'};
+    if(screen==='records')redrawRecords();
+    return;
+  }
+  rankSubmit={mode,state:'sending',ok:false,place:null,nickname:payload.nickname,sales:payload.sales,reason:''};
+  if(screen==='records')redrawRecords();
+  let out=null;
+  try{out=await rank.submitRecord(payload);}catch{out={ok:false,state:'offline',reason:'offline'};}
+  rankSubmit={mode,state:(out&&out.state)||'error',ok:!!(out&&out.ok),place:out&&out.place!=null?out.place:null,nickname:payload.nickname,sales:payload.sales,reason:(out&&out.reason)||''};
+  if(screen==='records')redrawRecords();
+  if(rankSubmit.ok)ensureRankBoard(mode,true);
+  else if(rank.myRank)Promise.resolve().then(()=>rank.myRank()).then(my=>{
+    if(my&&my.ok&&my.ranks){myRanks=Object.assign({tenDay:null,endless:null},my.ranks);if(screen==='records')redrawRecords()}
+  }).catch(()=>{});
+}
 function openScreen(name){
   if(name==='play'&&!run)return;
   screen=name;
@@ -476,18 +590,10 @@ function openScreen(name){
       `<p class="shop-note">판매단가 · 팥 500 · 슈크림 600 · 고구마 800 · 피자 1,000원<br>불판 ${moldCount()}칸 · 굽는 속도 ${(12+levels[3]*1.5).toFixed(1)}%/초 · 트레이 ${capacity()}칸</p>`+btn(back,'돌아가기');break;
     }
     case 'records':{
-      heading='내 기록';
-      const tabs=`<div class="rank-tabs" role="tablist">`+
-        `<button data-ranktab="tenDay" role="tab" aria-selected="${rankTab==='tenDay'}" aria-pressed="${rankTab==='tenDay'}">10일 장사</button>`+
-        `<button data-ranktab="endless" role="tab" aria-selected="${rankTab==='endless'}" aria-pressed="${rankTab==='endless'}">무한 장사</button></div>`;
-      const key=rankTab;
-      const list=[...(store.records[key]||[])].sort((a,b)=>((b?.sales??b?.score??b?.total??0)-(a?.sales??a?.score??a?.total??0)));
-      html=tabs+'<h3>'+(key==='tenDay'?'10일 장사 순위':'무한 장사 순위')+' <small>'+list.length+'건</small></h3>'+(list.slice(0,10).map((r,i)=>{
-        const val=r?.sales??r?.score??r?.total??r;
-        const sub=[r?.nickname,r?.days?r.days+'일차':null,r?.date].filter(Boolean).join(' · ');
-        return `<p class="rank"><b>${i+1}</b> ${money(val)}${sub?'<br><small>'+sub+'</small>':''}</p>`;
-      }).join('')||'<p>첫 기록을 기다려요</p>');
-      html+=home;break;
+      heading='순위표';
+      retryPendingRank();
+      ensureRankBoard(rankTab);
+      html=recordsMarkup()+home;break;
     }
     case 'summary':
       heading=run.day+'일차 '+(run.won?'성공!':'마감');
@@ -497,7 +603,7 @@ function openScreen(name){
       heading=run.mode==='endless'?'무한 장사 종료!':'10일 장사 완주!';
       const def=run.record?.nickname||store.nickname||'서광사장님';
       html=`<p>하루 매출 ${money(run.sales)}<br>누적 매출 ${money(run.total)}<br>서빙 ${run.served}명 · 놓친 손님 ${run.missed}명<br>완벽 ${run.perfect}개 · 최고 ${run.best}콤보</p>`+
-        `<div class="nick-form"><label for="nickInput">${run.mode==='tenDay'?'10일 장사':'무한 장사'} 순위표에 올릴 별명</label><input id="nickInput" name="nickname" type="text" maxlength="12" value="${esc(def)}" placeholder="서광사장님" autocomplete="off"><small>비워 두면 '서광사장님'으로 저장됩니다.</small></div>`+
+        `<div class="nick-form"><label for="nickInput">${run.mode==='tenDay'?'10일 장사':'무한 장사'} 순위표에 올릴 별명</label><input id="nickInput" name="nickname" type="text" maxlength="12" value="${esc(def)}" placeholder="서광사장님" autocomplete="off"><small>비워 두면 '서광사장님'으로 저장됩니다.</small><small>저장하면 기기 기록과 전교생 공동 순위표에 함께 올라가요.</small></div>`+
         btn('saveRecord','별명 저장하고 순위표 보기')+home;break;
     }
   }
@@ -509,11 +615,13 @@ document.addEventListener('click',event=>{
   const button=event.target.closest('button');
   if(!button||button.disabled)return;
   audio.unlock();
-  const {action,mold,tool,serve,buy,ranktab}=button.dataset;
+  const {action,mold,tool,serve,buy,ranktab,ranksource,rankrefresh}=button.dataset;
   if(mold!=null)return tapMold(+mold);
   if(serve!=null)return serveCustomer(serve);
   audio.click();
   if(ranktab){rankTab=ranktab;openScreen('records');return}
+  if(ranksource){rankSource=ranksource;if(rankSource==='remote')ensureRankBoard(rankTab);redrawRecords();return}
+  if(rankrefresh){retryPendingRank();ensureRankBoard(rankTab,true);redrawRecords();return}
   if(tool!=null){run.tool=+tool;render();return}
   if(buy!=null){
     const cost=goods[buy][1][levels[buy]];
@@ -551,6 +659,7 @@ function pause(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 global.addEventListener('pagehide',pause);
+global.addEventListener('pageshow',()=>{const rank=globalThis.BungeoRank;if(rank&&rankCanUse()&&rank.pending&&rank.pending().length)retryPendingRank()});
 global.BUNGEO_APP = {
   getState:()=>JSON.parse(JSON.stringify({...run,screen,run,store})),
   tick,tapMold,serveCustomer,finishDayNow,openScreen,commitRecord,addVip,moldCount,unlocked,capacity,bakeStage,timePhase,dayFraction,orderHtml,
