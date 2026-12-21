@@ -41,6 +41,10 @@ try{
   }
 }catch{writable=false}
 const data=store.winter, levels=data.levels;
+if(data.run&&!data.run.twoSides){
+  if(data.run.closed&&!data.run.won){data.run=null;store.savedTenDay=null;}
+  else {for(const m of data.run.molds){if(m.state==='filling'||m.state==='flipped')m.progress=0;}data.run.twoSides=true;}
+}
 let run=data.run,screen='title',back='title',serial=0,elapsed=0;
 function toast(message){
   while (dom.toastLayer.children.length >= 3) { dom.toastLayer.removeChild(dom.toastLayer.firstChild); }
@@ -65,13 +69,13 @@ function spawn(){
   const flavors=[1,2,3,4].filter(unlocked);
   const flavor=run.first?1:flavors[Math.floor(Math.random()*flavors.length)];
   const count=run.first?1:1+Math.floor(Math.random()*(run.day>4?3:2));
-  const patience=Math.max(6.5,10.5-run.day*.35)+count*1.8;
+  const patience=Math.max(12,19-run.day*.42)+count*1.8;
   run.customers.push({id:++serial,person,flavor,count,regular:data.visits[person]>=2,patience,max:patience});
   run.first=false;
 }
 function start(mode,day=1,total=0){
   run={mode,day,total,goal:getDayGoal(day),sales:0,time:mode==='endless'?90:daySeconds(day),hearts:3,combo:0,best:0,fever:0,
-    served:0,missed:0,perfect:0,tool:1,customers:[],tray:[],molds:Array.from({length:levels[0]?6:4},empty),first:day===1,next:3};
+    served:0,missed:0,perfect:0,tool:1,customers:[],tray:[],molds:Array.from({length:levels[0]?6:4},empty),first:day===1,next:day===1?8:5,twoSides:true};
   if(mode==='tenDay')data.run=run;
   spawn();openScreen('play');save();
   toast('빈 틀 → 속 넣기 → 뒤집기 → 꺼내기');
@@ -84,17 +88,18 @@ function tapMold(i){
     case 'empty':m.state='batter';audio.pour();break;
     case 'batter':
       if(!run.tool)return toast('속재료를 선택하세요');
-      m.flavor=run.tool;m.state='filling';audio.fill();break;
+      m.flavor=run.tool;m.state='topping';audio.fill();break;
+    case 'topping':m.state='filling';m.progress=0;audio.pour();break;
     case 'filling':
-      if(m.progress<40)return toast('40%부터 뒤집어요');
-      m.state='flipped';audio.flip();break;
+      if(m.progress<70)return toast('앞면이 익으면 뒤집어요');
+      m.state='flipped';m.progress=0;audio.flip();break;
     case 'flipped':{
       if(m.progress<70)return toast('70%부터 꺼내요');
       if(run.tray.length>=capacity())return toast('트레이가 가득 찼어요');
       const perfect=m.progress>=82&&m.progress<=88;
-      const golden=m.progress<=90;
+      const golden=m.progress>=82&&m.progress<=94;
       if(perfect)run.perfect++;
-      run.tray.push({flavor:m.flavor,quality:1});
+      run.tray.push({flavor:m.flavor,quality:golden?1.1:1});
       toast(names[m.flavor]+' · '+(perfect?'완벽!':golden?'황금빛!':'완성'));
       run.molds[i]=empty();if(perfect)audio.perfect();else audio.collect();break;
     }
@@ -115,7 +120,9 @@ function serveCustomer(id){
   data.visits[c.person]++;run.served++;run.combo++;run.best=Math.max(run.best,run.combo);
   if(run.combo%5===0){run.fever=8;audio.fever()}
   const base=items.reduce((s,x)=>s+prices[x.flavor]*x.quality,0);
-  const gain=Math.round(base*(1+Math.min(20,run.combo)*.05)*(run.fever>0?2:1))+(c.regular?300:0);
+  const regularBase=items.reduce((s,x)=>s+prices[x.flavor],0);
+  const goldBonus=Math.round(base-regularBase);
+  const gain=Math.round(regularBase*(1+Math.min(20,run.combo)*.05)*(run.fever>0?2:1))+goldBonus+(c.regular?300:0);
   run.sales+=gain;data.cash+=gain;
   audio.serve();if(run.combo>1)audio.combo();
   const el=$('guest'+c.id);
@@ -124,8 +131,8 @@ function serveCustomer(id){
     el.querySelector('strong').textContent='♥ +'+money(gain);
     setTimeout(()=>el.remove(),620);
   }
-  toast('+'+money(gain)+' · '+run.combo+'콤보'+(c.regular?' · 팁 +300원 포함':''));
-  run.next=Math.min(run.next,1.3);render();save();
+  toast('+'+money(gain)+' · '+run.combo+'콤보'+(goldBonus?' · 황금 +'+money(goldBonus):'')+(c.regular?' · 팁 +300원 포함':''));
+  run.next=Math.min(run.next,2.2);render();save();
 }
 function finishDayNow(){
   if(screen!=='play')return;
@@ -134,9 +141,10 @@ function finishDayNow(){
   if(run.mode==='endless'||(run.won&&run.day===10)){
     store.records[run.mode].unshift({nickname:store.nickname||'서광사장님',sales:run.total,days:run.day,served:run.served,maxCombo:run.best,date:new Date().toLocaleDateString('ko-KR')});
     store.records[run.mode].sort((a,b)=>((b?.sales??b?.score??b?.total??0)-(a?.sales??a?.score??a?.total??0)));
-    if(run.mode==='tenDay')data.run=null;
+    if(run.mode==='tenDay'){data.run=null;store.savedTenDay=null;}
     openScreen('final');
-  }else{run.closed=true;openScreen('summary')}
+  }else if(!run.won){data.run=null;store.savedTenDay=null;openScreen('final')}
+  else{run.closed=true;openScreen('summary')}
   if(run.won&&run.mode==='tenDay')audio.win();else audio.lose();
   save();
 }
@@ -149,7 +157,7 @@ function tick(dt){
     if(!['filling','flipped'].includes(m.state))continue;
     const old=m.progress;
     m.progress+=dt*(12+levels[3]*1.5);
-    if(m.progress>=112){m.state='burnt';audio.burn()}
+    if(m.progress>=125){m.state='burnt';audio.burn()}
     else if(old<70&&m.progress>=70)audio.ready();
   }
   run.customers=run.customers.filter(c=>{
@@ -197,18 +205,20 @@ function render(){
     el.classList.toggle('urgent',c.patience<5);
   }
   $('tray').className=run.tray.length>=capacity()?'full':'';
-  markup($('tray'),`<b>보관 ${run.tray.length}/${capacity()}</b>`+run.tray.map(x=>`<span data-flavor="${flavorKeys[x.flavor]}">${names[x.flavor]}</span>`).join(''));
+  markup($('tray'),`<b>보관 ${run.tray.length}/${capacity()}</b>`+run.tray.map(x=>`<span data-flavor="${flavorKeys[x.flavor]}">${x.quality>1?'★ ':''}${names[x.flavor]}</span>`).join(''));
   const grid=$('molds');
   grid.className='mold-grid--'+(run.molds.length/2)+'x2';
   if(grid.children.length!==run.molds.length)grid.innerHTML=run.molds.map((_,i)=>`<button data-mold="${i}"></button>`).join('');
   run.molds.forEach((m,i)=>{
     const el=grid.children[i],p=m.progress;
-    const label={empty:'반죽',batter:'속 넣기',filling:p>=40?'뒤집기':'굽는 중',flipped:p<70?'굽는 중':p>=82&&p<=88?'완벽!':p>90?'빨리 꺼내기':'꺼내기',burnt:'탐 · 버리기'}[m.state];
-    const phase=m.state==='flipped'?'golden':m.state;
-    el.className=phase+(p>90&&phase!=='burnt'?' danger':p>=70&&phase==='golden'?' ready':'');
+    const label={empty:'반죽',batter:'속 넣기',topping:'덮는 반죽',filling:p>=70?'뒤집기!':'앞면 굽는 중',flipped:p<70?'뒷면 굽는 중':p>=82&&p<=94?'황금!':p>94?'빨리 꺼내기':'꺼내기',burnt:'탐 · 버리기'}[m.state];
+    const phase=m.state==='flipped'?(p<70?'batter':'golden'):m.state==='topping'?'filling':m.state;
+    el.dataset.side=m.state==='flipped'?'rear':m.state==='filling'?'front':'';
+    el.dataset.doneness=m.state==='burnt'?'burnt':m.state==='flipped'?(p<70?'pale':p>=82&&p<=94?'gold':'normal'):'';
+    el.className=phase+(p>101&&phase!=='burnt'?' danger':p>=70&&phase==='golden'?' ready':'');
     el.dataset.flavor=phase==='filling'&&m.flavor?flavorKeys[m.flavor]:'';
-    markup(el,`<b>${m.flavor&&phase!=='burnt'?names[m.flavor]+' · ':''}${label}</b><i></i><u></u><s class="zones" aria-hidden="true"><span style="left:76%">황금</span><span style="left:85%">완벽</span><span style="left:95%">탐</span></s><small></small>`);
-    el.children[1].style.width=Math.min(100,p)*.84+'%';
+    markup(el,`<b>${m.flavor&&phase!=='burnt'?names[m.flavor]+' · ':''}${label}</b><i></i><u></u><s class="zones" aria-hidden="true"><span style="left:56%">${m.state==='flipped'?'꺼내기':'뒤집기'}</span><span style="left:70%">${m.state==='flipped'?'황금':''}</span><span style="left:97%">탐</span></s><small></small>`);
+    el.children[1].style.width=Math.min(125,p)*.672+'%';
     el.lastChild.textContent=p&&phase!=='burnt'?Math.floor(p)+'%':'';
   });
   markup($('tools'),names.map((name,i)=>`<button data-tool="${i}" style="background-image:url(${icons[i]})" aria-pressed="${run.tool===i}" ${unlocked(i)?'':'disabled'}>${unlocked(i)?'':'🔒'}${name}</button>`).join(''));
@@ -234,7 +244,7 @@ function openScreen(name){
     case 'pause':case 'settings':
       heading=name==='pause'?'잠시 쉬는 중':'설정';
       html=btn('sound','효과음 '+(data.sound?'켜짐':'꺼짐'))+btn('music','배경음 '+(data.music?'켜짐':'꺼짐'))+
-        '<p>40%부터 뒤집고 70~90%에 꺼내세요. 82~88%는 완벽! 주문이 준비되면 손님을 눌러요.</p>'+
+        '<p>반죽 → 소 → 덮는 반죽. 앞면 70%부터 뒤집고, 뒷면 70%부터 꺼내세요. 82~94%는 황금! 주문이 준비되면 손님을 눌러요.</p>'+
         (name==='pause'?btn('play','계속하기'):'')+(name==='pause'&&run.mode==='endless'?btn('end','무한 도전 종료'):home);break;
     case 'shop':
       heading='상점 · '+money(data.cash);
@@ -254,9 +264,9 @@ function openScreen(name){
       }
       html+=home;break;
     case 'summary':case 'final':
-      heading=run.mode==='endless'?'무한 도전 종료':run.day+'일차 '+(run.won?'성공!':'마감');
+      heading=run.mode==='endless'?'무한 도전 종료':run.day+'일차 '+(run.won?'성공!':'목표 미달 · 폐업');
       html=`<p>하루 매출 ${money(run.sales)}<br>누적 매출 ${money(run.total)}<br>서빙 ${run.served}명 · 놓친 손님 ${run.missed}명<br>완벽 ${run.perfect}개 · 최고 ${run.best}콤보</p>`+
-        (name==='summary'?btn('next',run.won?'다음 날':'같은 날 재도전')+btn('shop','상점'):btn('records','기록'))+home;break;
+        (name==='summary'?btn('next','다음 날')+btn('shop','상점'):btn('records','기록'))+home;break;
   }
   $('panel').querySelector('h2').textContent=heading;
   $('content').innerHTML=html;
@@ -284,7 +294,7 @@ document.addEventListener('click',event=>{
     case 'continue':
       run=data.run;serial=Math.max(serial,...run.customers.map(c=>c.id));
       return openScreen(run.closed?'summary':'play');
-    case 'next':return start('tenDay',run.day+Number(run.won),run.total-(run.won?0:run.sales));
+    case 'next':if(screen==='summary'&&run.won)return start('tenDay',run.day+1,run.total);return;
     case 'end':screen='play';return finishDayNow();
     case 'trash':if(run.tray.length){run.tray.shift();audio.trash();render();save()}return;
     case 'sound':case 'music':data[action]=!data[action];audio.configure(data);save();return openScreen(screen);
