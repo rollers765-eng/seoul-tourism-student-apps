@@ -13,6 +13,7 @@ const audioJs = readFileSync(join(dir, 'js/audio.js'), 'utf8');
 const rankJs = readFileSync(join(dir, 'js/rank.js'), 'utf8');
 const gameJs = readFileSync(join(dir, 'js/game.js'), 'utf8');
 const readme = readFileSync(join(dir, 'README.md'), 'utf8');
+const audioCredits = readFileSync(join(dir, 'assets/audio/CREDITS.md'), 'utf8');
 const migrationSql = readFileSync(join(__dirname, '../supabase/migrations/20261221124500_bungeoppang_leaderboard.sql'), 'utf8');
 
 const ASSETS = [
@@ -57,9 +58,11 @@ test('14번 정식 오픈 규칙: 비공개 테스트용 noindex 제거, 오락�
   assert.match(html, /<script src="\.\.\/arcade\/arcade-touch\.js"><\/script>/);
   assert.ok((html.match(/href="\.\.\/arcade\/"/g) || []).length >= 3, '타이틀·최종·기록 화면에 오락실 복귀 링크');
   for (const src of [html, css, audioJs, gameJs]) {
-    assert.doesNotMatch(src, /https?:\/\/(?!www\.w3\.org)|@import|cdn\./i, '외부 CDN·폰트·이미지 금지');
+    assert.doesNotMatch(src, /@import|cdn\./i, '외부 CDN·폰트 금지');
     assert.doesNotMatch(src, /onionmania/i, '원작(라이선스 없는) 코드·에셋 참조 금지');
   }
+  for (const src of [html, css, audioJs]) assert.doesNotMatch(src, /https?:\/\/(?!www\.w3\.org)/i, '오디오 외부 스트리밍·이미지 링크 금지');
+  assert.doesNotMatch(gameJs, /https?:\/\/(?!www\.w3\.org|incompetech\.com\/music\/royalty-free\/index\.html\?isrc=USUAN(?:2300002|2300003|2300012|2500003)|creativecommons\.org\/licenses\/by\/4\.0\/)/i, '곡 출처·라이선스 링크 외 외부 URL 금지');
   assert.doesNotThrow(() => new vm.Script(rankJs, { filename: 'bungeoppang/js/rank.js' }));
   assert.doesNotMatch(rankJs, /onionmania|@import|cdn\.|fonts\.googleapis|unpkg|jsdelivr/i, '순위 모듈 외부 CDN 금지');
   assert.match(rankJs, /'https:\/\/tstjreubarmklckjhelv\.supabase\.co'/);
@@ -234,16 +237,18 @@ test('14번 README: 플레이 방법·상점·저장·에셋·정식 오픈·공
 });
 
 // 오디오 구현의 내부 변수 대신 공개 호출, 생성된 노드, 모의 시간만 관찰한다.
-function audioHarness({ resumeReject = false, ctorThrow = false } = {}) {
+function audioHarness({ resumeReject = false, resumePending = false, resumePendingCount = 0, ctorThrow = false, withAudio = false, withMediaSource = false } = {}) {
   const listeners = {};
   const intervals = new Map();
   const timeouts = new Map();
   let nextTimer = 1;
   let now = 0;
-  const calls = { contexts: 0, resumes: 0, suspends: 0, oscillators: [], gains: [] };
+  const calls = { contexts: 0, resumes: 0, suspends: 0, oscillators: [], gains: [], mediaSources: [], audioPlays: [], context: null };
+  const audioElements = [];
   const document = {
     hidden: false,
     addEventListener(type, fn) { (listeners[type] ||= []).push(fn); },
+    removeEventListener(type, fn) { listeners[type] = (listeners[type] || []).filter(item => item !== fn); },
     dispatch(type) { for (const fn of listeners[type] || []) fn(); }
   };
   function clockSetInterval(fn, ms) { const id = nextTimer++; intervals.set(id, { fn, ms }); return id; }
@@ -258,7 +263,7 @@ function audioHarness({ resumeReject = false, ctorThrow = false } = {}) {
     if (ctorThrow) throw new Error('AudioContext unavailable');
     const context = {
       state: 'suspended', currentTime: now, destination: {},
-      resume() { calls.resumes++; if (resumeReject) return Promise.reject(new Error('blocked')); context.state = 'running'; return Promise.resolve(); },
+      resume() { calls.resumes++; if (resumeReject) return Promise.reject(new Error('blocked')); if ((resumePending && calls.resumes === 1) || calls.resumes <= resumePendingCount) return new Promise(() => {}); context.state = 'running'; return Promise.resolve(); },
       suspend() { calls.suspends++; context.state = 'suspended'; return Promise.resolve(); },
       createOscillator() {
         const osc = { type: '', frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect(node) { this.connected = node; return node; }, disconnect() { this.disconnected = true; }, start(t) { this.started = t; }, stop(t) { this.stopped = t; } };
@@ -267,12 +272,26 @@ function audioHarness({ resumeReject = false, ctorThrow = false } = {}) {
       createGain() {
         const gain = { values: [], gain: { value: 1, cancelScheduledValues() {}, setValueAtTime(v, t) { gain.values.push(v); }, exponentialRampToValueAtTime(v, t) { gain.values.push(v); }, linearRampToValueAtTime(v, t) { gain.values.push(v); } }, connect(node) { this.connected = node; return node; }, disconnect() {} };
         calls.gains.push(gain); return gain;
+      },
+      createMediaElementSource(element) {
+        if (!withMediaSource) throw new Error('createMediaElementSource unavailable');
+        const source = { element, connect(node) { this.connected = node; return node; }, disconnect() { this.disconnected = true; } };
+        calls.mediaSources.push(source); return source;
       }
     };
-    calls.contexts++;
+    calls.contexts++; calls.context = context;
     return context;
   }
   const window = {
+    Audio: withAudio ? function(src) {
+      const element = {
+        src, preload: '', loop: false, playsInline: false, volume: 1, currentTime: 0, paused: true, allowPlay: false,
+        play() { calls.audioPlays.push(src); if (!this.allowPlay) return Promise.reject(new Error('blocked')); this.paused = false; return Promise.resolve(); },
+        pause() { this.paused = true; }
+      };
+      audioElements.push(element);
+      return element;
+    } : undefined,
     AudioContext: makeContext,
     webkitAudioContext: makeContext,
     document,
@@ -285,7 +304,7 @@ function audioHarness({ resumeReject = false, ctorThrow = false } = {}) {
   window.window = window;
   const context = vm.createContext(window);
   vm.runInContext(audioJs, context, { filename: 'bungeoppang/js/audio.js' });
-  return { audio: context.BungeoAudio, document, calls, context, advanceTimers, activeIntervals: () => intervals.size, intervalIds: () => [...intervals.keys()] };
+  return { audio: context.BungeoAudio, document, calls, context, audioElements, advanceTimers, activeIntervals: () => intervals.size, intervalIds: () => [...intervals.keys()] };
 }
 
 test('14번 오디오 unlock: 사용자 제스처마다 AudioContext를 하나만 만들고 resume하며 생성자·resume 거부를 방어한다', async () => {
@@ -297,6 +316,60 @@ test('14번 오디오 unlock: 사용자 제스처마다 AudioContext를 하나�
   const rejected = audioHarness({ resumeReject: true });
   assert.doesNotThrow(() => rejected.audio.unlock());
   await new Promise(resolve => setImmediate(resolve));
+});
+
+test('14번 오디오 unlock 회귀: 첫 resume이 pending이어도 다음 제스처에서 실제 resume을 재시도한다', () => {
+  const h = audioHarness({ resumePending: true, withAudio: true });
+  h.audio.configure({ music: true, sound: true });
+  h.audio.startTitle();
+  h.audioElements[0].allowPlay = true;
+  h.audio.unlock();
+  assert.equal(h.calls.resumes, 1, '첫 resume은 pending 상태');
+  assert.equal(h.calls.context.state, 'suspended', 'pending 중에는 suspended 유지');
+
+  h.document.dispatch('pointerdown');
+  assert.ok(h.calls.resumes >= 2, '다음 사용자 제스처에서 resume 재시도');
+  assert.equal(h.calls.context.state, 'running', '재시도 성공 후 running 전환');
+  assert.equal(h.audioElements[0].paused, false, '같은 제스처에서 타이틀 곡 재생');
+  assert.ok(h.audioElements[0].volume > 0, '재생 중 타이틀 곡 gain(volume)이 0이 아님');
+});
+
+test('14번 오디오 unlock 회귀: 첫 제스처도 pending이면 다음 제스처를 계속 받아 재개한다', () => {
+  const h = audioHarness({ resumePendingCount: 2, withAudio: true });
+  h.audio.startTitle();
+  h.audioElements[0].allowPlay = true;
+  h.document.dispatch('keydown');
+  assert.equal(h.calls.context.state, 'suspended', '첫 입력의 resume도 pending');
+  h.document.dispatch('pointerdown');
+  assert.equal(h.calls.resumes, 3, '다음 입력에서 다시 resume');
+  assert.equal(h.calls.context.state, 'running', '후속 입력으로 오디오 재개');
+});
+
+test('14번 타이틀 BGM: 브라우저 자동재생이 막혀도 첫 제스처에서 타이틀 곡을 재시도한다', () => {
+  const h = audioHarness({ withAudio: true });
+  h.audio.configure({ music: true, sound: true });
+  h.audio.startTitle();
+  const blockedAttempts = h.calls.audioPlays.length;
+  assert.ok(blockedAttempts >= 1, '타이틀 진입 시 재생 시도');
+  assert.equal(h.audioElements[0].paused, true, '자동재생 차단 상태');
+  h.audioElements[0].allowPlay = true;
+  h.document.dispatch('pointerdown');
+  assert.equal(h.calls.audioPlays.length, blockedAttempts + 1, '사용자 제스처에서 재시도');
+  assert.equal(h.audioElements[0].paused, false, '타이틀 트랙 재생 시작');
+  assert.ok(h.audioElements[0].volume > 0, '재생 중 타이틀 곡 gain(volume)이 0이 아님');
+});
+
+test('14번 파일 BGM 회귀: 초기 fallback mute 뒤 미디어 그래프 연결 시 element volume을 1로 복원한다', () => {
+  const h = audioHarness({ withAudio: true, withMediaSource: true });
+  h.audio.stop();
+  assert.equal(h.audioElements[0].volume, 0, '그래프 연결 전 fallback mute');
+
+  h.audio.unlock();
+  assert.equal(h.audioElements[0].volume, 1, '미디어 그래프 연결 직후 volume 복원');
+  const musicSource = h.calls.mediaSources.find(source => source.element === h.audioElements[0]);
+  assert.ok(musicSource, 'BGM createMediaElementSource 호출');
+  assert.equal(musicSource.connected, h.calls.gains[2], '미디어 소스가 gain 노드에 연결');
+  assert.ok(musicSource.connected.connected, 'gain 노드가 BGM bus에 연결');
 });
 
 test('14번 오디오 설정: 음악과 효과음은 독립적으로 즉시 mute/unmute 된다', () => {
@@ -400,7 +473,8 @@ function bungeoCoreHarness() {
     ${consts}
     const prices=[0,500,600,800,1000], levels=[0,0,0,0,0], names=['반죽','팥','슈크림','고구마','피자'], flavorKeys=['','redbean','custard','sweetpotato','pizza'], icons=[], goods=[], MOLD_COUNTS=[4,6,9];
     const VIP={count:5,chance:0.18,bonus:1000,wait:'줄 때까지 기다림'}, VIP_NAMES=['인플루언서','이준엽 조리과 선생님','조원철 목사님','이충언 체육 선생님'], VIP_KEYS=['influencer','chef','pastor','pe'];
-    const audio=new Proxy({},{get:()=>()=>{}});
+    const audioCalls=[];
+    const audio=new Proxy({},{get:(_,name)=>()=>audioCalls.push(name)});
     const data={visits:[0,0,0,0,0],cash:0};
     const store={records:{tenDay:[],endless:[]},winter:data};
     const toasts=[];
@@ -409,10 +483,21 @@ function bungeoCoreHarness() {
     const money=n=>n,toast=m=>toasts.push(m),render=()=>{},save=()=>{},spawn=()=>{},openScreen=n=>screen=n,$=()=>null;
     ${helpers}
     ${cooking}
-    globalThis.api={run,tapMold,tick,serveCustomer,finishDayNow,commitRecord,addVip,openScreen,toasts,data,store,screen:()=>screen,COOK,MOOD,patienceFor,moodOf,moldInfo,bakeStage,timePhase,empty,levels,capacity,moldCount,unlocked,VIP,VIP_NAMES,VIP_KEYS,MOLD_COUNTS,prices};
+    globalThis.api={run,tapMold,tick,serveCustomer,finishDayNow,commitRecord,addVip,openScreen,toasts,audioCalls,data,store,screen:()=>screen,COOK,MOOD,patienceFor,moodOf,moldInfo,bakeStage,timePhase,empty,levels,capacity,moldCount,unlocked,VIP,VIP_NAMES,VIP_KEYS,MOLD_COUNTS,prices};
   `, sandbox);
   return sandbox.api;
 }
+
+test('14번 완성 붕어빵 수거: 일반 및 완벽 판정에서 모두 트레이 효과음을 재생한다', () => {
+  for (const [progress, perfect] of [[60, false], [80, true]]) {
+    const api = bungeoCoreHarness();
+    api.run.molds[0] = { state: 'flipped', progress, flavor: 1 };
+    api.tapMold(0);
+    assert.equal(api.run.tray.length, 1);
+    assert.ok(api.audioCalls.includes('collect'), progress + '% 트레이 효과음');
+    assert.equal(api.audioCalls.includes('perfect'), perfect, progress + '% 완벽 효과음');
+  }
+});
 
 test('14번 양면 게이지: 앞면 40% 뒤집기 → 뒷면 0%부터, 완성 50~90%·완벽 74~86%로 2배 확장', () => {
   const api = bungeoCoreHarness();
@@ -937,4 +1022,38 @@ test('14번 6차 순위표: 10일 장사·무한 장사 분리 탭 + 두 모드 
   // 한 번에 한 탭만 표시, 기존 1차 기록 필드(sales/score/total) 읽기 호환
   assert.match(gameJs, /const val=r\?\.sales\?\?r\?\.score\?\?r\?\.total\?\?r;/);
   assert.doesNotMatch(gameJs, /for\(const key of \['tenDay','endless'\]\)/);
+});
+
+test('14번 오디오: 타이틀·진행 BGM, 조리 효과음·만족도 음성, 라이선스 출처가 연결된다', () => {
+  const audioDir = join(dir, 'assets/audio');
+  const files = [
+    'Dentaneosuchus-Hunt.mp3', 'Morning.mp3', 'Sergios-Magic-Dustbin.mp3', 'Evening.mp3',
+    'sfx-batter-pour.mp3', 'sfx-grill-sizzle.mp3', 'sfx-filling.mp3', 'sfx-flip.mp3',
+    'sfx-place-tray.mp3', 'sfx-sale.mp3', 'voice-happy.mp3', 'voice-thanks.mp3'
+  ];
+  for (const file of files) {
+    const p = join(audioDir, file);
+    assert.ok(existsSync(p), '오디오 파일 없음: ' + file);
+    assert.ok(statSync(p).size > 1_000, '오디오 파일 크기 이상: ' + file);
+  }
+  assert.match(audioJs, /assets\/audio\/Dentaneosuchus-Hunt\.mp3/);
+  assert.match(audioJs, /assets\/audio\/Morning\.mp3/);
+  assert.match(audioJs, /assets\/audio\/Sergios-Magic-Dustbin\.mp3/);
+  assert.match(audioJs, /assets\/audio\/Evening\.mp3/);
+  assert.match(audioJs, /sizzle: 'assets\/audio\/sfx-grill-sizzle\.mp3'/);
+  assert.match(audioJs, /love: 'assets\/audio\/voice-happy\.mp3'/);
+  assert.match(audioJs, /thanks: 'assets\/audio\/voice-thanks\.mp3'/);
+  assert.equal((audioJs.match(/function musicAllowed\(/g) || []).length, 1, '음악 허용 함수 중복 없음');
+  assert.match(gameJs, /function musicTrackForRun\(\)\{ if\(!run\)return 1; return run\.day<=3\?1:run\.day<=7\?2:3; \}/);
+  assert.match(gameJs, /if\(name==='title'\)\{audio\.startTitle\(\);return\}/);
+  assert.match(gameJs, /satisfaction==='happy'\)audio\.love\(\);else if\(satisfaction==='neutral'\)audio\.thanks\(\)/);
+  assert.match(gameJs, /audio-credits[^]*USUAN2500003[^]*USUAN2300003[^]*USUAN2300012[^]*USUAN2300002/);
+  assert.match(css, /\.audio-credits summary\{/);
+  assert.match(readme, /배경음악·효과음/);
+  assert.match(readme, /assets\/audio\/CREDITS\.md/);
+  for (const isrc of ['USUAN2500003', 'USUAN2300003', 'USUAN2300012', 'USUAN2300002']) {
+    assert.ok(audioCredits.includes(isrc), '곡 출처 ISRC 누락: ' + isrc);
+  }
+  assert.match(audioCredits, /Creative Commons Attribution 4\.0/);
+  assert.match(audioCredits, /불만족해 떠날 때에는 대사 음성을 재생하지 않습니다/);
 });

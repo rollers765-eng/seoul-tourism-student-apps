@@ -55,6 +55,7 @@ function dayFraction(){
   const total=daySeconds(run.day);
   return Math.min(1,Math.max(0,1-run.time/total));
 }
+function musicTrackForRun(){ if(!run)return 1; return run.day<=3?1:run.day<=7?2:3; }
 function getDayGoal(day) { return 6000 + (day - 1) * 2500; }
 function daySeconds(day) { return Math.min(90, 60 + (day - 1) * 3); }
 function defaultStore(){
@@ -205,7 +206,7 @@ function tapMold(i){
       if(perfect)run.perfect++;
       run.tray.push({flavor:m.flavor,quality:1});
       toast(names[m.flavor]+' · '+(perfect?'완벽!':golden?'황금빛!':'완성'));
-      run.molds[i]=empty();if(perfect)audio.perfect();else audio.collect();break;
+      run.molds[i]=empty();audio.collect();if(perfect)audio.perfect();break;
     }
     case 'burnt':run.molds[i]=empty();audio.trash();break;
   }
@@ -215,6 +216,7 @@ function serveCustomer(id){
   if(screen!=='play')return;
   const c=run.customers.find(x=>x.id===Number(id));
   if(!c||c.leaving)return;
+  const satisfaction=moodOf(c);
   if(c.vip!=null){
     const need=needOf(c);
     const have=run.tray.filter(x=>x.flavor===c.flavor);
@@ -233,7 +235,7 @@ function serveCustomer(id){
     const base=prices[c.flavor]*c.sold+VIP.bonus;
     const gain=Math.round(base*(1+Math.min(20,run.combo)*.05)*(run.fever>0?2:1));
     run.sales+=gain;data.cash+=gain;
-    audio.serve();audio.perfect();if(run.combo>1)audio.combo();
+    audio.serve();audio.sale();audio.love();audio.perfect();if(run.combo>1)audio.combo();
     const el=$('guest'+c.id);
     if(el){
       el.classList.add('happy');
@@ -262,7 +264,9 @@ function serveCustomer(id){
   const base=items.reduce((s,x)=>s+prices[x.flavor]*x.quality,0);
   const gain=Math.round(base*(1+Math.min(20,run.combo)*.05)*(run.fever>0?2:1))+(c.regular?300:0);
   run.sales+=gain;data.cash+=gain;
-  audio.serve();if(run.combo>1)audio.combo();
+  audio.serve();audio.sale();
+  if(satisfaction==='happy')audio.love();else if(satisfaction==='neutral')audio.thanks();
+  if(run.combo>1)audio.combo();
   const el=$('guest'+c.id);
   if(el){
     el.classList.add('happy');
@@ -377,6 +381,7 @@ function render(){
   $('timer').textContent=(endless?Math.floor(run.time-90):Math.ceil(run.time))+'초';
   $('timer').classList.toggle('urgent',!endless&&run.time<=10);
   $('goal').firstElementChild.textContent=money(run.sales)+(endless?'':' / '+money(run.goal));
+  audio.setTrack(musicTrackForRun());
   $('goal').lastElementChild.style.width=Math.min(100,100*run.sales/run.goal)+'%';
   $('combo').innerText=run.fever>0?'×2 🔥\n'+Math.ceil(run.fever)+'초':run.combo+'\n콤보';
   $('combo').classList.toggle('hot',run.combo>=5||run.fever>0);
@@ -567,9 +572,9 @@ function openScreen(name){
   $('continue').disabled=!data.run;
   $('finalLink').hidden=name!=='final';
   $('recordLink').hidden=name!=='records';
-  if(name==='play'){audio.start();render();return}
+  if(name==='play'){audio.setTrack(musicTrackForRun());audio.start();render();return}
   audio.stop();
-  if(name==='title')return;
+  if(name==='title'){audio.startTitle();return}
   let heading='',html='';
   const home=btn('title','타이틀로');
   switch(name){
@@ -577,6 +582,12 @@ function openScreen(name){
     case 'pause':case 'settings':
       heading=name==='pause'?'잠시 쉬는 중':'설정';
       html=btn('sound','효과음 '+(data.sound?'켜짐':'꺼짐'))+btn('music','배경음 '+(data.music?'켜짐':'꺼짐'))+
+        `<details class="audio-credits"><summary>배경음악 출처 · CC BY 4.0</summary>`+
+        `<p><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2500003" target="_blank" rel="noopener noreferrer">“Dentaneosuchus Hunt” — Kevin MacLeod</a> (incompetech.com). Licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">Creative Commons: By Attribution 4.0 License</a>.</p>`+
+        `<p><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2300003" target="_blank" rel="noopener noreferrer">“Morning” — Kevin MacLeod</a> (incompetech.com). Licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">Creative Commons: By Attribution 4.0 License</a>.</p>`+
+        `<p><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2300012" target="_blank" rel="noopener noreferrer">“Sergio's Magic Dustbin” — Kevin MacLeod</a> (incompetech.com). Licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">Creative Commons: By Attribution 4.0 License</a>.</p>`+
+        `<p><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2300002" target="_blank" rel="noopener noreferrer">“Evening” — Kevin MacLeod</a> (incompetech.com). Licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">Creative Commons: By Attribution 4.0 License</a>.</p>`+
+        `<p>원본 음원은 수정 없이 사용합니다. 1~3일차 Morning · 4~7일차 Sergio's Magic Dustbin · 8일차 이후 Evening.</p></details>`+
         `<p>앞면 ${COOK.frontFlip}%부터 뒤집고, 뒷면 ${COOK.doneMin}~${COOK.doneMax}%에 꺼내세요. ${COOK.perfectMin}~${COOK.perfectMax}%는 완벽! 하루는 아침→낮→노을→저녁→밤으로 흘러요.</p>`+
         (name==='pause'?btn('play','계속하기')+btn('shop','상점'):'')+(name==='pause'&&run.mode==='endless'?btn('end','무한 도전 종료'):home);break;
     case 'shop':{

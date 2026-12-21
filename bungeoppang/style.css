@@ -525,3 +525,9 @@ h3+.rank+.rank+.rank b{background:#d48250;color:#351c16}
   #content .rank-board li{padding:4px 8px}
   #content .rank-board .rank-nick,#content .rank-board strong{font-size:13px}
 }
+
+/* 배경음악 출처와 CC BY 4.0 표기 */
+.audio-credits{grid-column:1/-1;width:100%;margin:0;text-align:left;background:#ffffff10;border:1px solid #ffdc7644;border-radius:12px;padding:7px 10px;color:#ffe9c0}
+.audio-credits summary{display:flex;align-items:center;justify-content:center;min-height:44px;color:#ffd47a;cursor:pointer;text-align:center}
+.audio-credits p{margin:7px 0;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+.audio-credits a{display:inline;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:#ffe7b2;text-decoration:underline}

@@ -47,7 +47,15 @@
 
 - 정식 오픈 경로는 서광오락실 로비의 14번 오락기 카드(`../bungeoppang/`)이며, `bungeoppang/` 폴더를 직접 열어도 됩니다.
 - `arcade/index.html` 오락실 로비에 정식 카드로 등록되어 있습니다(2026-12-21).
-- 그림은 로컬 PNG로, 소리는 WebAudio 합성으로 제공합니다. 외부 폰트나 CDN을 사용하지 않습니다.
+- 그림과 오디오는 로컬 파일로 재생하며, 외부 폰트·CDN·오디오 스트리밍 요청은 사용하지 않습니다. WebAudio는 효과음 폴백으로 유지합니다.
+
+## 배경음악·효과음 (2026-12-21)
+
+- 타이틀 첫 화면부터 게임을 시작하기 전까지 **“Dentaneosuchus Hunt”**를 재생합니다.
+- 게임 진행 BGM은 **1~3일차 “Morning” → 4~7일차 “Sergio's Magic Dustbin” → 8일차 이후 “Evening”** 순서입니다. 화면·진행 단계가 바뀌면 곡도 전환됩니다.
+- 네 곡 모두 Kevin MacLeod의 Incompetech 음악이며 CC BY 4.0입니다. 게임 설정의 **배경음악 출처**와 [`assets/audio/CREDITS.md`](assets/audio/CREDITS.md)에 곡별 공식 페이지, 작곡자, 라이선스 표기를 수록했습니다.
+- 조작 음향은 반죽 붓기·철판 지글거림·속 넣기·뒤집기·트레이에 놓기·판매 대금 수령을 포함합니다. 만족 손님은 “사랑합니다”, 보통 만족 손님은 “감사합니다”라고 말하고, 불만족 손님은 음성 대사 없이 떠납니다.
+- 배경음악/효과음은 설정에서 각각 켜고 끌 수 있습니다. MP3 파일이 재생 불가한 환경에는 기존 WebAudio 합성 효과음이 폴백으로 동작합니다.
 
 ## 속재료별 틀 이미지 (2026-12-21)
 
@@ -112,14 +120,15 @@
 ## 파일 구조
 
 ```
-bungeoppang/
-  index.html      화면 마크업(타이틀·영업·패널), 오락실 공통 모듈·rank.js·audio.js·game.js 로드
-  style.css       디자인 토큰·레이아웃(세로 1단 / 가로 2단)·조리 효과·접근성·순위표 UI
-  js/rank.js      전교생 공동 순위표(Supabase) 연동·오프라인 대기열 (window.BungeoRank)
-  js/audio.js     WebAudio 자체 합성 효과음·겨울 노점 BGM (window.BungeoAudio)
-  js/game.js      상태기계·조리/뒤집기/회수·트레이·손님·피버·상점·저장·순위표·window.BUNGEO_APP
-  assets/         자체 생성 PNG 40종
-  README.md       이 문서
+  bungeoppang/
+    index.html      화면 마크업(타이틀·영업·패널), 오락실 공통 모듈·rank.js·audio.js·game.js 로드
+    style.css       디자인 토큰·레이아웃(세로 1단 / 가로 2단)·조리 효과·접근성·순위표 UI
+    js/rank.js      전교생 공동 순위표(Supabase) 연동·오프라인 대기열 (window.BungeoRank)
+    js/audio.js     로컬 MP3 배경음악·효과음/음성, WebAudio 폴백 (window.BungeoAudio)
+    js/game.js      상태기계·조리/뒤집기/회수·트레이·손님·피버·상점·저장·순위표·window.BUNGEO_APP
+    assets/audio/   BGM 4곡·효과음 6종·손님 음성 2종·출처/라이선스
+    assets/         자체 생성 PNG 40종
+    README.md       이 문서
 ```
 
 - 오락실 공통: `../arcade/arcade-touch.css`, `../arcade/arcade-touch.js`, `../arcade/` 복귀 링크(타이틀·최종·기록).
