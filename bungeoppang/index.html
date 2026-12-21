@@ -24,13 +24,24 @@
 </nav>
 </section>
 <section id="play" hidden>
-<header><b id="day"></b><strong id="timer"></strong><div id="goal"><span></span><i></i></div><b id="combo"></b><button data-action="pause" aria-label="일시정지 및 설정">Ⅱ</button></header>
+<header><b id="day"></b><strong id="timer"></strong><div id="goal"><span></span><i></i></div><b id="combo"></b>
+<div id="dayClock" role="img" aria-label="하루 장사 시간 아날로그 시계"><svg viewBox="0 0 100 100" aria-hidden="true">
+<circle class="clock-face" cx="50" cy="50" r="47"></circle>
+<circle class="clock-arc" id="clockArc" cx="50" cy="50" r="42" pathLength="100"></circle>
+<circle class="clock-mark" cx="50" cy="10" r="2.6"></circle><circle class="clock-mark" cx="90" cy="50" r="2.6"></circle><circle class="clock-mark" cx="10" cy="50" r="2.6"></circle>
+<line class="clock-hand clock-hour" id="clockHour" x1="50" y1="50" x2="50" y2="29"></line>
+<line class="clock-hand clock-minute" id="clockMinute" x1="50" y1="50" x2="50" y2="17"></line>
+<circle class="clock-pin" cx="50" cy="50" r="4.5"></circle>
+<text class="clock-phase" id="clockPhase" x="50" y="83" text-anchor="middle">아침</text>
+</svg></div>
+<button data-action="pause" aria-label="일시정지 및 설정">Ⅱ</button></header>
 <div class="play-grid">
-<div id="queue"></div>
+<div id="queue"><div id="queueBg" aria-hidden="true"></div><div id="queueFx" aria-hidden="true"><i class="q-wash w-morning"></i><i class="q-wash w-day"></i><i class="q-wash w-sunset"></i><i class="q-wash w-evening"></i><i class="q-wash w-night"></i><i class="q-sun"></i><i class="q-moon"></i><i class="q-stars"></i><i class="q-lamp q-lamp-l"></i><i class="q-lamp q-lamp-r"></i></div></div>
 <div class="counter"><div id="tray"></div><button data-action="trash" aria-label="가장 오래된 빵 버리기">버리기</button></div>
 <div class="grill"><div id="molds"></div></div>
 <div id="tools"></div>
 </div>
+<div id="timeFx" aria-hidden="true"><i class="fx-amb amb-morning"></i><i class="fx-amb amb-day"></i><i class="fx-amb amb-sunset"></i><i class="fx-amb amb-evening"></i><i class="fx-amb amb-night"></i></div>
 </section>
 <section id="panel" hidden><article>
 <h2></h2><div id="content"></div>
