@@ -159,3 +159,19 @@ test('3: easySide toggle is persisted in settings', async ()=>{
   const box=h.$('#set-easyside');box.checked=false;box.listeners.change.forEach(f=>f());
   a.equal(JSON.parse(h.storage.get(KEY)).settings.easySide,false);
 });
+
+/* ---------- 4. 판정 기준점 통일(노트 세로 중심) ---------- */
+test('4: tap, hold head and SIDE head all put their visual centre on the judge line at the note time', ()=>{
+  const c={};vm.createContext(c);vm.runInContext(fnSrc('noteHeadRect')+'\n'+fnSrc('tapHighlightY')+'\n'+fnSrc('noteRefY'),c);
+  for(const laneW of [60,90,105]) for(const kind of ['tap','hold','side']){
+    const judgeY=400, pps=380, t=12.5, now=12.5;
+    const y=c.noteRefY(t,now,judgeY,pps);a.equal(y,judgeY);
+    const r=c.noteHeadRect(kind,y,laneW);
+    a.ok(Math.abs(r.y+r.h/2-judgeY)<1e-9,kind+' centre on judge line');
+  }
+  const r=c.noteHeadRect('tap',400,90);
+  const hl=c.tapHighlightY(400,r.h);
+  a.equal(hl,400-r.h/2+2);a.ok(hl>=r.y&&hl<r.y+r.h,'highlight sits inside the note');
+  const g=fnSrc('renderGear');
+  for(const kind of ['tap','hold','side'])a.match(g,new RegExp("noteHeadRect\\('"+kind+"'"),'renderGear draws '+kind+' with the shared rect');
+});

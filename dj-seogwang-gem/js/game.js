@@ -943,6 +943,14 @@
     var n = parseInt(h, 16);
     return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
   }
+  /* 판정 기준점(하나로 통일): 탭 노트·롱노트 머리·SIDE 머리 모두 "노트 그림의 세로 중심"이
+   * 판정선(judgeY)에 닿는 순간이 MAX 100%입니다. 노트 시각 t의 기준 y는 noteRefY, 그림 사각형은 noteHeadRect. */
+  function noteRefY(t, now, judgeY, pps) { return judgeY - (t - now) * pps; }
+  function noteHeadRect(kind, yRef, laneW) {
+    var h = kind === 'side' ? 8 : Math.min(20, laneW * 0.46);
+    return { y: yRef - h / 2, h: h };
+  }
+  function tapHighlightY(y, nh) { return y - nh / 2 + 2; }
   function renderGear() {
     if (!gctx || !play) return;
     var w = geom.w, h = geom.h, judgeY = geom.judgeY, n = play.laneCount;
@@ -975,9 +983,9 @@
     for (var s = 0; s < play.sides.length; s++) {
       var sn = play.sides[s];
       if (sn.state === 'done') continue;
-      var yHead = judgeY - (sn.t - now) * pps;
-      var yTail = judgeY - (sn.end - now) * pps;
-      if (yTail > h + 20) break;
+      var yHead = noteRefY(sn.t, now, judgeY, pps);
+      var yTail = noteRefY(sn.end, now, judgeY, pps);
+      if (yTail > h + 20) continue;
       if (yHead < -40) continue;
       var sx = pairLanes(sn.side, n)[0] * laneW + 3;
       var sw = 2 * laneW - 6;
@@ -998,7 +1006,8 @@
       /* A visible tail and bridge identify the chord as a two-key hold. */
       gctx.fillStyle = '#bafaff';
       roundRect(gctx, sx, top - 3, sw, 6, 3); gctx.fill();
-      roundRect(gctx, sx, bot - 7, sw, 7, 3); gctx.fill();
+      var shr = noteHeadRect('side', bot, laneW);
+      roundRect(gctx, sx, shr.y, sw, shr.h, 3); gctx.fill();
     }
 
     /* 일반 노트 + 롱노트 */
@@ -1011,23 +1020,22 @@
         var it = q[k];
         if (it.state === 'done' && !(it.type === 'hold' && it.end > now && it.end - now <= .17)) continue;
         if (it.type === 'tap') {
-          var y = judgeY - (it.t - now) * pps;
+          var y = noteRefY(it.t, now, judgeY, pps);
           if (y < -30) continue;
-          if (y > h + 30) break;
-          var nh = Math.min(20, laneW * 0.46);
+          if (y > h + 30) continue; /* 판정선 아래로 지나간 노트: 뒤 노트는 계속 그림 */
+          var tr = noteHeadRect('tap', y, laneW), nh = tr.h;
           gctx.save();
           gctx.shadowColor = col; gctx.shadowBlur = 10;
-          var ng = gctx.createLinearGradient(0, y - nh, 0, y);
+          var ng = gctx.createLinearGradient(0, tr.y, 0, tr.y + nh);
           ng.addColorStop(0, '#ffffff'); ng.addColorStop(0.3, col); ng.addColorStop(1, hexToRgba(col, 0.85));
           gctx.fillStyle = ng;
-          roundRect(gctx, nx, y - nh / 2 - nh / 2 + nh / 2, nw, nh, 6); gctx.fill();
+          roundRect(gctx, nx, tr.y, nw, nh, 6); gctx.fill();
           gctx.restore();
-          gctx.fillStyle = 'rgba(255,255,255,0.85)'; gctx.fillRect(nx + 3, y - nh + 2.5, nw - 6, 2);
-          if (y < judgeY + 30) { /* hit zone 체크 무시 */ }
+          gctx.fillStyle = 'rgba(255,255,255,0.85)'; gctx.fillRect(nx + 3, tapHighlightY(y, nh), nw - 6, 2);
         } else { /* hold */
-          var yH = judgeY - (it.t - now) * pps;
-          var yT = judgeY - (it.end - now) * pps;
-          if (yT > h + 30) break;
+          var yH = noteRefY(it.t, now, judgeY, pps);
+          var yT = noteRefY(it.end, now, judgeY, pps);
+          if (yT > h + 30) continue;
           if (yH < -40 && it.state !== 'holding') continue;
           var bodyTop = Math.max(-10, yT), bodyBot = Math.min(h + 10, holdBodyBottom(it, yH, judgeY, now, pps));
           var holding2 = (it.state === 'holding');
@@ -1041,9 +1049,10 @@
           gctx.restore();
           if (it.state === 'pending') {
             gctx.save(); gctx.shadowColor = col; gctx.shadowBlur = 10;
-            var hgd = gctx.createLinearGradient(0, yH - 20, 0, yH);
+            var hhr = noteHeadRect('hold', yH, laneW);
+            var hgd = gctx.createLinearGradient(0, hhr.y, 0, hhr.y + hhr.h);
             hgd.addColorStop(0, '#ffffff'); hgd.addColorStop(0.3, col); hgd.addColorStop(1, hexToRgba(col, 0.9));
-            gctx.fillStyle = hgd; roundRect(gctx, nx, Math.max(-10, yH - 20), nw, 20, 6); gctx.fill(); gctx.restore();
+            gctx.fillStyle = hgd; roundRect(gctx, nx, Math.max(-10, hhr.y), nw, hhr.h, 6); gctx.fill(); gctx.restore();
           }
           }
           /* 테일 캡 */
