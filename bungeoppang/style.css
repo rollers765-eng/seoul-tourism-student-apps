@@ -410,6 +410,10 @@ h3+.rank+.rank+.rank b{background:#d48250;color:#351c16}
 #tray span[data-flavor=custard] em{color:#4a2b05}
 #tray span[data-flavor=sweetpotato]{--fc:#8a4fd8}
 #tray span[data-flavor=pizza]{--fc:#e4522a}
+/* 2026-12-22 품질 표시: 완벽(✦·금빛 테두리)과 진한 갈색(어둡게)을 트레이에서 바로 구분 */
+#tray span[data-q=perfect]{filter:drop-shadow(0 0 4px #ffd75e) drop-shadow(0 0 1px #fff3b0)}
+#tray span[data-q=plain]{filter:brightness(.72) sepia(.35)}
+#tray .tray-labels em[data-q=perfect]{box-shadow:0 0 6px #ffd75e,0 1px 3px #2a120acc,inset 0 0 0 1px #fff3b0}
 @keyframes trayPop{from{opacity:0;scale:.7}}
 
 /* 특별 손님(VIP) 4명: 금색·보라색 VIP 배지와 이름표, 줄 때까지 기다림 */

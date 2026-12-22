@@ -38,6 +38,10 @@ const VIP={count:5,chance:0.18,bonus:1000,wait:'줄 때까지 기다림'};
 // 앞면·뒷면 별도 굽기 게이지. 완성(황금)과 완벽 구간은 기존 폭의 정확히 2배다.
 // 기존: 완성 70~90%(폭 20), 완벽 82~88%(폭 6) → 확장: 완성 50~90%(폭 40), 완벽 74~86%(폭 12).
 const COOK={max:112,frontFlip:40,doneMin:50,doneMax:90,perfectMin:74,perfectMax:86,scaleMax:100};
+// 2026-12-22 개편: 굽기 실력이 매출로 이어진다. 뒷면 완벽 1.2배 · 황금빛 1배 · 진한 갈색 0.8배,
+// 앞면을 90% 넘겨 뒤집었으면 한 단계 낮춘다. 품질 값이 없는 옛 저장 빵은 1배(황금빛)로 본다.
+const QUALITY={perfect:1.2,golden:1,plain:.8};
+const QUALITY_ORDER=['plain','golden','perfect'];
 // 손님 대기 반응 4단계: 남은 인내심 비율 기준 (웃으며 대기 → 웃음 사라짐 → 시계 보며 화남 → 그냥 갈게요)
 const MOOD={happy:2/3,neutral:1/3,leaveTime:1};
 // 6차 하루 시간대 5단계: 아침 → 낮 → 노을 → 저녁 → 밤
@@ -106,6 +110,17 @@ function save(){
   }catch{writable=false;toast('저장 중단 · 기존 데이터는 유지됩니다')}
 }
 const empty=()=>({state:'empty',progress:0,flavor:0});
+function bakeQuality(front,back){
+  let i=back>=COOK.perfectMin&&back<=COOK.perfectMax?2:back<=COOK.doneMax?1:0;
+  if(Number(front)>COOK.doneMax)i=Math.max(0,i-1);
+  const key=QUALITY_ORDER[i];return {key,value:QUALITY[key]};
+}
+const qualityOf=x=>Number(x&&x.quality)||1;
+const qualityKey=x=>{const v=qualityOf(x);return v>=QUALITY.perfect?'perfect':v<QUALITY.golden?'plain':'golden';};
+const bestFirst=items=>items.slice().sort((a,b)=>qualityOf(b)-qualityOf(a));
+function lowestQualityIndex(tray){let k=-1,min=Infinity;(tray||[]).forEach((x,i)=>{const v=qualityOf(x);if(v<min){min=v;k=i}});return k;}
+const itemsValue=items=>items.reduce((s,x)=>s+prices[x.flavor]*qualityOf(x),0);
+const comboRate=()=>(1+Math.min(20,run.combo)*.05)*(run.fever>0?2:1);
 const capacity=()=>8+levels[4]*2;
 const moldCount=()=>MOLD_COUNTS[Math.min(MOLD_COUNTS.length-1,Math.max(0,levels[0]||0))];
 const unlocked=i=>i<3||levels[i-2]>0;
@@ -140,9 +155,10 @@ function moldInfo(m){
     label=p>=COOK.doneMax?'빨리 뒤집기':p>=COOK.frontFlip?'뒤집기!':'앞면 굽는 중';
     ready=p>=COOK.frontFlip&&p<=COOK.doneMax;danger=p>COOK.doneMax;
   }else if(m.state==='flipped'){
-    label=p<COOK.doneMin?'뒷면 굽는 중':p>=COOK.perfectMin&&p<=COOK.perfectMax?'완벽!':p>COOK.doneMax?'빨리 꺼내기':'꺼내기';
+    const frontOver=Number(m.front)>COOK.doneMax;
+    label=p<COOK.doneMin?'뒷면 굽는 중':p>=COOK.perfectMin&&p<=COOK.perfectMax?(frontOver?'황금빛':'완벽!'):p>COOK.doneMax?'빨리 꺼내기':'꺼내기';
     ready=p>=COOK.doneMin&&p<=COOK.doneMax;
-    perfect=p>=COOK.perfectMin&&p<=COOK.perfectMax;
+    perfect=!frontOver&&p>=COOK.perfectMin&&p<=COOK.perfectMax;
     danger=p>COOK.doneMax;
   }
   const gradient=side==='front'
@@ -201,11 +217,12 @@ function tapMold(i){
     case 'flipped':{
       if(m.progress<COOK.doneMin)return toast(COOK.doneMin+'%부터 꺼내요');
       if(run.tray.length>=capacity())return toast('트레이가 가득 찼어요');
-      const perfect=m.progress>=COOK.perfectMin&&m.progress<=COOK.perfectMax;
-      const golden=m.progress<=COOK.doneMax;
+      const q=bakeQuality(m.front||0,m.progress);
+      const perfect=q.key==='perfect';
       if(perfect)run.perfect++;
-      run.tray.push({flavor:m.flavor,quality:1});
-      toast(names[m.flavor]+' · '+(perfect?'완벽!':golden?'황금빛!':'완성'));
+      if(q.key==='plain')run.overcooked=(run.overcooked||0)+1;
+      run.tray.push({flavor:m.flavor,quality:q.value});
+      toast(names[m.flavor]+' · '+(perfect?'완벽!':q.key==='golden'?'황금빛!':'완성'));
       run.molds[i]=empty();audio.collect();if(perfect)audio.perfect();break;
     }
     case 'burnt':run.molds[i]=empty();audio.trash();break;
@@ -219,21 +236,29 @@ function serveCustomer(id){
   const satisfaction=moodOf(c);
   if(c.vip!=null){
     const need=needOf(c);
-    const have=run.tray.filter(x=>x.flavor===c.flavor);
+    const have=bestFirst(run.tray.filter(x=>x.flavor===c.flavor));
     if(!have.length){run.tool=c.flavor;render();return toast(names[c.flavor]+' '+need+'개 더 필요해요 · 기다려 줄게요');}
     const items=have.slice(0,need);
     run.tray=run.tray.filter(x=>!items.includes(x));
+    // 이전 버전 저장에서 넘어온 미지급 빵(sold만 있고 paidCount 없음)은 완료 때 1배로 함께 정산한다.
+    const backlog=Math.max(0,(c.sold||0)-(c.paidCount||0));
     c.sold=(c.sold||0)+items.length;
     c.remaining=need-items.length;
     if(c.remaining>0){
-      toast('특별 손님 '+names[c.flavor]+' '+items.length+'개 서빙 · '+c.remaining+'개 남았어요');
+      // 부분 서빙한 빵 값은 바로 받는다(하루가 끝나도 날아가지 않음). 보너스는 다 채웠을 때.
+      const part=Math.round(itemsValue(items)*comboRate());
+      c.paidCount=(c.paidCount||0)+backlog+items.length;
+      const late=Math.round(backlog*prices[c.flavor]*comboRate());
+      run.sales+=part+late;data.cash+=part+late;
+      toast('특별 손님 '+names[c.flavor]+' '+items.length+'개 서빙 · '+c.remaining+'개 남았어요 · +'+money(part+late));
       audio.serve();render();save();return;
     }
     run.customers.splice(run.customers.indexOf(c),1);
     run.served++;run.combo++;run.best=Math.max(run.best,run.combo);
     if(run.combo%5===0){run.fever=8;audio.fever()}
-    const base=prices[c.flavor]*c.sold+VIP.bonus;
-    const gain=Math.round(base*(1+Math.min(20,run.combo)*.05)*(run.fever>0?2:1));
+    c.paidCount=(c.paidCount||0)+backlog+items.length;
+    const base=itemsValue(items)+backlog*prices[c.flavor]+VIP.bonus;
+    const gain=Math.round(base*comboRate());
     run.sales+=gain;data.cash+=gain;
     audio.serve();audio.sale();audio.love();audio.perfect();if(run.combo>1)audio.combo();
     const el=$('guest'+c.id);
@@ -253,7 +278,7 @@ function serveCustomer(id){
     toast('★ 특별 손님 '+VIP_NAMES[c.vip]+' 만족! +'+money(gain)+' · 보너스 '+money(VIP.bonus)+' 포함');
     run.next=Math.min(run.next,1.3);render();save();return;
   }
-  const items=run.tray.filter(x=>x.flavor===c.flavor).slice(0,c.count);
+  const items=bestFirst(run.tray.filter(x=>x.flavor===c.flavor)).slice(0,c.count);
   if(items.length<c.count){
     run.tool=c.flavor;render();return toast(names[c.flavor]+' '+(c.count-items.length)+'개 더 필요해요');
   }
@@ -261,8 +286,7 @@ function serveCustomer(id){
   run.customers.splice(run.customers.indexOf(c),1);
   data.visits[c.person]++;run.served++;run.combo++;run.best=Math.max(run.best,run.combo);
   if(run.combo%5===0){run.fever=8;audio.fever()}
-  const base=items.reduce((s,x)=>s+prices[x.flavor]*x.quality,0);
-  const gain=Math.round(base*(1+Math.min(20,run.combo)*.05)*(run.fever>0?2:1))+(c.regular?300:0);
+  const gain=Math.round(itemsValue(items)*comboRate())+(c.regular?300:0);
   run.sales+=gain;data.cash+=gain;
   audio.serve();audio.sale();
   if(satisfaction==='happy')audio.love();else if(satisfaction==='neutral')audio.thanks();
@@ -426,7 +450,7 @@ function render(){
     const lift=[0,3,-2,2,-3][i%5];
     return {x,i,left,rot,lift};
   });
-  const trayHtml=`<b>보온 ${tn}/${tcap}</b>`+(tn?`<div class="tray-stack">`+trayItems.map(({x,i,left,rot,lift})=>`<span data-flavor="${flavorKeys[x.flavor]}" style="--x:${left.toFixed(1)}%;--rot:${rot}deg;--lift:${lift}px;z-index:${i+1}"></span>`).join('')+`</div><div class="tray-labels">`+trayItems.map(({x,i,left})=>`<em data-flavor="${flavorKeys[x.flavor]}" style="--x:${left.toFixed(1)}%;--row:${i%2}">${names[x.flavor]}</em>`).join('')+`</div>`:'');
+  const trayHtml=`<b>보온 ${tn}/${tcap}</b>`+(tn?`<div class="tray-stack">`+trayItems.map(({x,i,left,rot,lift})=>`<span data-flavor="${flavorKeys[x.flavor]}" data-q="${qualityKey(x)}" style="--x:${left.toFixed(1)}%;--rot:${rot}deg;--lift:${lift}px;z-index:${i+1}"></span>`).join('')+`</div><div class="tray-labels">`+trayItems.map(({x,i,left})=>`<em data-flavor="${flavorKeys[x.flavor]}" data-q="${qualityKey(x)}" style="--x:${left.toFixed(1)}%;--row:${i%2}">${qualityKey(x)==='perfect'?'✦':''}${names[x.flavor]}</em>`).join('')+`</div>`:'');
   markup(tray,trayHtml);
   const grid=$('molds');
   const gridClass='mold-grid--'+(run.molds.length===4?'2x2':run.molds.length===6?'3x2':'3x3');
@@ -588,7 +612,7 @@ function openScreen(name){
         `<p><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2300012" target="_blank" rel="noopener noreferrer">“Sergio's Magic Dustbin” — Kevin MacLeod</a> (incompetech.com). Licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">Creative Commons: By Attribution 4.0 License</a>.</p>`+
         `<p><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2300002" target="_blank" rel="noopener noreferrer">“Evening” — Kevin MacLeod</a> (incompetech.com). Licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">Creative Commons: By Attribution 4.0 License</a>.</p>`+
         `<p>원본 음원은 수정 없이 사용합니다. 1~3일차 Morning · 4~7일차 Sergio's Magic Dustbin · 8일차 이후 Evening.</p></details>`+
-        `<p>앞면 ${COOK.frontFlip}%부터 뒤집고, 뒷면 ${COOK.doneMin}~${COOK.doneMax}%에 꺼내세요. ${COOK.perfectMin}~${COOK.perfectMax}%는 완벽! 하루는 아침→낮→노을→저녁→밤으로 흘러요.</p>`+
+        `<p>앞면 ${COOK.frontFlip}%부터 뒤집고, 뒷면 ${COOK.doneMin}~${COOK.doneMax}%에 꺼내세요. ${COOK.perfectMin}~${COOK.perfectMax}%는 완벽!(값 1.2배) 90%를 넘기면 진한 갈색(0.8배), 앞면도 90% 전에 뒤집어야 제값이에요. 하루는 아침→낮→노을→저녁→밤으로 흘러요.</p>`+
         (name==='pause'?btn('play','계속하기')+btn('shop','상점'):'')+(name==='pause'&&run.mode==='endless'?btn('end','무한 도전 종료'):home);break;
     case 'shop':{
       heading='상점 · '+money(data.cash);
@@ -608,12 +632,12 @@ function openScreen(name){
     }
     case 'summary':
       heading=run.day+'일차 '+(run.won?'성공!':'마감');
-      html=`<p>하루 매출 ${money(run.sales)}<br>누적 매출 ${money(run.total)}<br>서빙 ${run.served}명 · 놓친 손님 ${run.missed}명<br>완벽 ${run.perfect}개 · 최고 ${run.best}콤보</p>`+
+      html=`<p>하루 매출 ${money(run.sales)}<br>누적 매출 ${money(run.total)}<br>서빙 ${run.served}명 · 놓친 손님 ${run.missed}명<br>완벽 ${run.perfect}개 · 진한 갈색 ${run.overcooked||0}개 · 최고 ${run.best}콤보</p>`+
         btn('next',run.won?'다음 날':'같은 날 재도전')+btn('shop','상점')+home;break;
     case 'final':{
       heading=run.mode==='endless'?'무한 장사 종료!':'10일 장사 완주!';
       const def=run.record?.nickname||store.nickname||'서광사장님';
-      html=`<p>하루 매출 ${money(run.sales)}<br>누적 매출 ${money(run.total)}<br>서빙 ${run.served}명 · 놓친 손님 ${run.missed}명<br>완벽 ${run.perfect}개 · 최고 ${run.best}콤보</p>`+
+      html=`<p>하루 매출 ${money(run.sales)}<br>누적 매출 ${money(run.total)}<br>서빙 ${run.served}명 · 놓친 손님 ${run.missed}명<br>완벽 ${run.perfect}개 · 진한 갈색 ${run.overcooked||0}개 · 최고 ${run.best}콤보</p>`+
         `<div class="nick-form"><label for="nickInput">${run.mode==='tenDay'?'10일 장사':'무한 장사'} 순위표에 올릴 별명</label><input id="nickInput" name="nickname" type="text" maxlength="12" value="${esc(def)}" placeholder="서광사장님" autocomplete="off"><small>비워 두면 '서광사장님'으로 저장됩니다.</small><small>저장하면 기기 기록과 전교생 공동 순위표에 함께 올라가요.</small></div>`+
         btn('saveRecord','별명 저장하고 순위표 보기')+home;break;
     }
@@ -655,7 +679,7 @@ document.addEventListener('click',event=>{
       return openScreen(run.closed?'summary':'play');
     case 'next':return start('tenDay',run.day+Number(run.won),run.total-(run.won?0:run.sales));
     case 'end':screen='play';return finishDayNow();
-    case 'trash':if(run.tray.length){run.tray.shift();audio.trash();render();save()}return;
+    case 'trash':if(run.tray.length){run.tray.splice(lowestQualityIndex(run.tray),1);audio.trash();render();save()}return;
     case 'sound':case 'music':data[action]=!data[action];audio.configure(data);save();return openScreen(screen);
     case 'shop':if(screen!=='shop')back=screen;break;
     case 'title':case 'pause':save();break;
