@@ -44,18 +44,18 @@
   /* 저사양 자동 완화: 오디오 시계 기준으로 프레임 간격이 계속 넓으면(≈20fps 미만) 갱신 상한을
    * 30fps에서 14fps로 낮춘다. 새 판을 시작할 때마다 다시 측정한다. */
   const NORMAL_INTERVAL = 1/30 - .004, LOW_INTERVAL = 1/14, SLOW_GAP = .045, SLOW_STRIKES = 20;
-  function layout(width,height,viewport,band,right) {
-    const panels = !band && viewport>=900 && height>=520*width/((viewport-424)/2);
-    const room = panels ? Math.max(width*.32,width*(1-440/(viewport-424))) : width;
-    return {x:band ? width*.43 : right ? width-room*.48 : room*.48,
-      room, unit:Math.min(height, width), band, right};
+  // 세로는 두 인물을 한 화면에, 가로는 기존 좌우 구도를 중앙까지 확장한다.
+  function layout(width,height,viewport,single,right) {
+    const panels = !single && viewport>=900 && height>=1040*width/viewport;
+    const room = panels ? Math.max(width*.32,width*(1-860/viewport)) : width;
+    return {x:right ? width-room*.48 : room*.48, room, unit:Math.min(height,width)};
   }
 
   // 반복되는 벡터 윤곽은 한 번만 파싱한다.
   const shapes = new Map();
-  function paint(c,w,h,scene,cut,time,still,right,band) {
+  function paint(c,w,h,scene,cut,time,still,right,single) {
     const {t,phase,pulse,bridge,travel,sway,step,fast} = motion(scene,cut,time,still);
-    const {unit:u,x:anchor,room} = layout(w,h,window.innerWidth,band,right);
+    const {unit:u,x:anchor,room} = layout(w,h,window.innerWidth,single,right);
     const id = cut.id, train = scene.theme==='train', climax = id==='D';
     const seed = right ? 97 : 2;
     const navy='#192043', cream='#fff5d5', pink='#ff6e89';
@@ -93,12 +93,12 @@
       g.addColorStop(0,color+'aa'); g.addColorStop(1,color+'00');
       rect(x-r,y-r,r*2,r*2,g);
     }
-    const horizon=h*(band?.68:.55);
+    const horizon=h*.55;
     rect(0,0,w,h,gradient(0,horizon,cut.sky[0],cut.middle,cut.sky[1]));
-    const sx=w*(band?(train?.8:climax?.32:.16):right?.73:climax?.42:.29)+u*.022*Math.sin(t*.11);
-    const sy=h*(band?.31:climax?.255:.295);
-    if((!train && (!right || climax)) || (train && fast && (right || band || climax))) {
-      const r=u*(band?.19:climax?.19:.114);
+    const sx=w*(single?(train?.8:climax?.32:.16):right?.73:climax?.42:.29)+u*.022*Math.sin(t*.11);
+    const sy=h*(climax?.255:.295);
+    if((!train && (!right || climax)) || (train && fast && (right || single || climax))) {
+      const r=u*(climax?.19:.114);
       glow(sx,sy,r*3.6,'#ffdf8b');
       if(!train) for(let i=0;i<15;i++) {
         const a=t*.027+i*tau/15, b=a+.045+noise(i)*.17, l=h+w;
@@ -107,7 +107,7 @@
       oval(sx,sy,r,r,gradient(sy-r,sy+r,'#ffffed',train?'#ffc457':'#fff1ac'));
     }
     if(!train) {
-      for(let i=0;i<(band?7:4);i++) {
+      for(let i=0;i<(single?7:4);i++) {
         const size=u*(.065+.09*noise(seed+i));
         c.save();
         c.translate(fract(noise(i+seed+7)+t*.014)*(w+size*4)-size*2,h*(.14+noise(i+seed)*.2));
@@ -131,13 +131,13 @@
       c.restore();
     }
     function campus() {
-      const y=h*(band?.42:id==='A'?.34:id==='B'?.48:.41);
-      const block=u*(band?.38:.23);
+      const y=h*(id==='A'?.34:id==='B'?.48:.41);
+      const block=u*.23;
       const drift=u*.033*Math.sin(t*.35+seed);
-      const base=h*(band?.8:.63);
-      if(!right && !(band && id==='C')) {
+      const base=h*.63;
+      if(!right && !(single && id==='C')) {
         rect(0,y,w,base-y,'#ffc593');
-        const rows=band?2:3;
+        const rows=3;
         const dh=(base-y)/rows;
         for(let j=0;j<rows;j++) {
           const top=y+dh*j;
@@ -151,7 +151,7 @@
             rect(x-block*.03,top+dh*.84,block*.86,dh*.06,cream);
           }
         }
-        const tower=(band?.26:right?.16:.68)*w+drift, r=block*.39;
+        const tower=(single?.26:right?.16:.68)*w+drift, r=block*.39;
         rect(tower-r,y-r*1.35,r*2,base-y+r*1.35,'#fa945f');
         poly('#314961',tower-r*1.35,y-r*1.26,tower,y-r*2.1,tower+r*1.35,y-r*1.26);
         oval(tower,y-r*.55,r*.59,r*.59,navy);
@@ -187,12 +187,12 @@
         }
       }
       tree(right?w*.82:w*.06,base-u*.08,u*(right?.0026:.0018),climax||right);
-      if(band || right) tree(w*.965,base-u*.05,u*.0032,id==='B');
-      if(!right && !(band && id==='C')) {
-        const bw=u*(band?.108:.129);
-        const gx=band?w*.34:w*.09;
+      if(single || right) tree(w*.965,base-u*.05,u*.0032,id==='B');
+      if(!right && !(single && id==='C')) {
+        const bw=u*(single?.108:.129);
+        const gx=single?w*.34:w*.09;
         const gy=base-u*.39;
-        for(const x of [gx,band?w*.68:w*.92]) {
+        for(const x of [gx,single?w*.68:w*.92]) {
           rect(x-bw*.5,gy,bw,u*.46,'#a95650');
           for(let i=0;i<9;i++) {
             rect(x-bw*.5,gy+i*u*.05,bw,u*.006,'#ffc297');
@@ -210,7 +210,7 @@
       c.save(); c.translate(x,floor); c.scale(friend?-s:s,s);
       const hair=friend?'#492e50':'#192044', dark=friend?'#321f42':'#151736';
       const jacket=friend?'#334a76':'#29305b', skin='#ffcca6';
-      const wave=id==='B'||climax||(band && id==='A' && !friend);
+      const wave=id==='B'||climax||(single && id==='A' && !friend);
       const walk=id==='C'||(friend&&id==='A');
       const stride=walk?step*(friend?-21:21):3;
       const bob=(walk?5:2)*pulse;
@@ -271,7 +271,7 @@
     }
     function city() {
       for(let j=0;j<2;j++) {
-        const n=band?30:13, pitch=w/n;
+        const n=13, pitch=w/n;
         const offset=(t*(id==='A'?.002:.018)+travel*.014)*(1+j*1.7);
         for(let i=0;i<=n;i++) {
           const x=fract(i/(n+1)+offset)*(w+pitch)-pitch;
@@ -305,7 +305,7 @@
       path('#16132e','M-8 0 H160 Q133 264 48 402 L100 713 L-8 730Z');
       path('#382652','M30 0 H106 Q92 229 34 387 Q62 173 30 0 M40 414 L78 675 L42 681Z');
       rect(0,396,56,12,'#c58067'); c.restore();
-      if(right||band) {
+      if(right||single) {
         const x=w*.72,y=h*.68;
         rect(x-u*.059,y-u*.11,u*.12,u*.11,'#100f24');
         for(let i=-2;i<=2;i++) oval(x+i*u*.019,y-u*.146,u*.024,u*.088,'#10152c',i*.52);
@@ -315,7 +315,7 @@
         line(w*.36,h*.68-u*.068,w*.36,h*.68-u*.11,3,navy);
         line(w*.36,h*.68-u*.068,w*.39,h*.68-u*.05,3,navy);
       }
-      if(band) {
+      if(single) {
         rect(w*.82,0,w*.18,h,'#17162e');
         oval(w*.22,h*.61,u*.092,u*.092,'#e18084');
         oval(w*.22,h*.61,u*.069,u*.069,'#ffdfaa');
@@ -326,12 +326,12 @@
       rect(0,0,w,lid,'#10122c');rect(0,h-lid,w,lid,'#10122c');
     }
     function railway() {
-      const vx=w*(band?(fast?.52:.71):right?.29:.79)+sway*u;
-      const vy=h*(band?.57:right?.46:.52)+u*.007*Math.cos(phase);
+      const vx=w*(single?(fast?.52:.71):right?.29:.79)+sway*u;
+      const vy=h*(right?.46:.52)+u*.007*Math.cos(phase);
 
       rect(0,vy,w,h-vy,gradient(vy,h,'#48294e','#0e1028'));
       if(id==='C' && !right) {
-        const tunnelSize=band?h*1.28:Math.max(w,h)*.94;
+        const tunnelSize=single?h*1.28:Math.max(w,h)*.94;
         for(let i=0;i<7;i++) {
           const d=fract((i+travel*.55)/7)**1.6;
           const radius=d*tunnelSize;
@@ -356,7 +356,7 @@
         line(vx,vy,w*(s<0?0:1),h*.12,1.5,'#4b2c47');
       }
       if(!right && !fast) {
-        const left=band?w*.02:0;
+        const left=single?w*.02:0;
         poly('#84718a',left,vy,vx,vy,left,h*1.22);
         poly('#ffcb67',vx,vy,left,h*1.12,left,h*1.2);
         if(id==='B') {
@@ -375,13 +375,13 @@
         }
       }
       // 전동차 외벽과 창틀은 선로와 같은 소실점을 쓴다.
-      const edge=band?(fast?w:0):right?w:0;
-      const roof=vy-h*(band?.38:right?.32:.24);
+      const edge=single?(fast?w:0):right?w:0;
+      const roof=vy-h*(right?.32:.24);
       const bottom=vy+h*(right?.22:.16);
 
       const X=d=>vx+(edge-vx)*d, Y=(d,y)=>vy+(y-vy)*d;
-      if(right || climax || band || id==='B') {
-        const max=right?1:band?(fast?1:.48):.58;
+      if(right || climax || single || id==='B') {
+        const max=right?1:single?(fast?1:.48):.58;
         poly(climax?'#201a3d':'#e6bdaf',vx,vy,X(max),Y(max,roof),X(max),Y(max,bottom));
         for(let i=0;i<13;i++) {
           const d=fract((i+travel*.68)/13);
@@ -409,12 +409,12 @@
       if(id==='A') roomView(); else railway();
     } else {
       campus();
-      const size=Math.min(room/(id==='B'?112:id==='A'?201:144),h/(band?213:climax?305:360));
-      const ground=h*(band?.97:id==='B'?.76:.71);
-      if(band) {
+      const size=Math.min(room/(id==='B'?112:id==='A'?201:144),h/(climax?305:360));
+      const ground=h*(id==='B'?.76:.71);
+      if(single) {
         const positions={
-          A:[.46,.57,.77,.91], B:[.407,.593,1.39,1.25],
-          C:[.32,.52,1,.95], D:[.54,.753,1.57,1.4]
+          A:[.32,.69,.86,.71], B:[.25,.75,1,.79],
+          C:[.30,.68,.94,.72], D:[.26,.74,1.08,.76]
         }[id];
         const [leftX,rightX,scale,base]=positions;
         student(w*leftX,h*base,size*scale,false);
@@ -446,7 +446,7 @@
     const ctx = canvas.getContext('2d');
     const buffer = document.createElement('canvas');
     const layer = buffer.getContext('2d');
-    let scene, clock, options, frozen, last, current, dirty, band;
+    let scene, clock, options, frozen, last, current, dirty;
     let slowStrikes = 0, lowPower = false, startedAt = null;
     function stop() {
       canvas.hidden = caption.hidden = true;
@@ -476,14 +476,27 @@
     }
     function draw(cut, t, alpha) {
       const w = canvas.width, h = canvas.height;
-      const panel = band ? w : Math.floor((w - 424*w/window.innerWidth)/2);
+      const single = w <= h;
+      const overlap = single ? 0 : Math.round(w*.04);
+      const panel = single ? w : Math.ceil(w/2) + overlap;
       if (panel <= 0) return;
-      for (let side=0;side<(band ? 1 : 2);side++) {
+      for (let side=0;side<(single ? 1 : 2);side++) {
         if (buffer.width !== panel || buffer.height !== h) {
           buffer.width = panel;
           buffer.height = h;
         }
-        paint(layer,panel,h,scene,cut,t,options.reduced,side===1,band);
+        paint(layer,panel,h,scene,cut,t,options.reduced,side===1,single);
+        // 양쪽 원화의 경계가 기어 중앙에서 잘리지 않게 겹치는 부분만 합성한다.
+        if (side && overlap) {
+          const fade = layer.createLinearGradient(0,0,2*panel-w,0);
+          fade.addColorStop(0,'#000');
+          fade.addColorStop(1,'transparent');
+          layer.save();
+          layer.globalCompositeOperation = 'destination-out';
+          layer.fillStyle = fade;
+          layer.fillRect(0,0,2*panel-w,h);
+          layer.restore();
+        }
         ctx.globalAlpha = alpha;
         ctx.drawImage(buffer,side ? w-panel : 0,0);
       }
@@ -509,7 +522,6 @@
       if (dirty || canvas.hidden) {
         canvas.hidden = false;
         const box = canvas.getBoundingClientRect();
-        band = box.height < window.innerHeight*.35;
         const ratio = Math.min(1.5,window.devicePixelRatio||1,1600/Math.max(box.width,box.height));
         canvas.width = Math.round(box.width*ratio);
         canvas.height = Math.round(box.height*ratio);

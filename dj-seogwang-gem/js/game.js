@@ -165,11 +165,7 @@
   var reduceMotionMQ = null;
   function motionReduced() { return !!settings.reduceMotion || !!(reduceMotionMQ && reduceMotionMQ.matches); }
   function applyMotionClass() {
-    if (bga) {
-      var visible = bga.state().active;
-      bga.configure(settings, motionReduced());
-      if (screenName === 'play' && visible !== bga.state().active) resizeGear();
-    }
+    if (bga) bga.configure(settings, motionReduced());
     if (document.body && document.body.classList) document.body.classList.toggle('reduce-motion', motionReduced());
   }
   function initBg() {
@@ -431,10 +427,15 @@
     if (el && Number(el.value) !== Number(val)) el.value = val;
     if (lab) lab.textContent = fmt(val);
   }
+  function updateGlass(stage) {
+    var level = settings.gearOpacity / 100;
+    stage.style.setProperty('--base-glass', 'rgba(12,7,30,' + (.14 + level * .72).toFixed(2) + ')');
+    stage.style.setProperty('--bga-glass', 'rgba(10,8,28,' + (.16 + level * .08).toFixed(2) + ')');
+  }
   function applySettings() {
     AUDIO.setVolumes({ master: settings.muted ? 0 : settings.volume, sfx: 1, keySfx: 0.7, sfxOn: settings.sfx, keySfxOn: settings.keySfx });
     applyMotionClass();
-    if (gearStageEl) gearStageEl.style.setProperty('--gear-glass', 'rgba(12,7,30,' + (0.14 + (settings.gearOpacity / 100) * 0.72).toFixed(2) + ')');
+    if (gearStageEl) updateGlass(gearStageEl);
     saveStore();
     if (ALBUM && screenName === 'lobby') refreshPreview();
   }
@@ -611,7 +612,7 @@
     $('#mini-fever').textContent = '×1'; $('#side-fever').textContent = '×1'; $('#mini-breaks').textContent = '0'; $('#side-breaks').textContent = '0';
     $('#side-maxcombo').textContent = '0';
     applyFeverVisual();
-    $('#gear-stage').style.setProperty('--gear-glass', 'rgba(12,7,30,' + (0.14 + (settings.gearOpacity / 100) * 0.72).toFixed(2) + ')');
+    updateGlass($('#gear-stage'));
     updateLiveCounts();
     showScreen('play');
     requestAnimationFrame(function () { resizeGear(); });
@@ -856,6 +857,13 @@
     var el = null;
     if (keyId === 'SL') el = $('#side-L'); else if (keyId === 'SR') el = $('#side-R'); else el = $('#key-' + keyId.slice(1));
     if (el) el.classList.toggle('is-down', !!down);
+    if (!play) return;
+    var lights = play.lights || (play.lights = {});
+    if (down) lights[keyId] = { down: true };
+    else if (lights[keyId]) {
+      lights[keyId].down = false;
+      lights[keyId].releasedAt = performance.now() / 1000;
+    }
   }
 
   function pressLane(lane, now) {
@@ -886,7 +894,6 @@
     }
     /* 판정 없음: 키음만 */
     AUDIO.playSfx('tick');
-    effects.push({ type: 'beam', lane: lane, t0: performance.now() / 1000, col: LANE_COLORS[lane] });
   }
   function releaseLane(lane, now) {
     var q = play.lanes[lane]; if (!q) return;
@@ -922,7 +929,7 @@
       if (val === 0) continue;
       it.state = 'holding'; it.headVal = val; it.nextTick = now + 0.25; it.dt = dt;
       applyJudge(val, dt, { hit: true });
-      addHitEffect('side', side, val);
+      addHitEffect('side', side, val).val = val;
       AUDIO.playSfx('tick');
       return true;
     }
@@ -947,10 +954,12 @@
 
   function addHitEffect(kind, laneOrSide, val) {
     var t0 = performance.now() / 1000;
-    if (kind === 'side') effects.push({ type: 'side', side: laneOrSide, t0: t0 });
-    else effects.push({ type: 'flare', lane: laneOrSide, t0: t0, val: val, col: val === 100 ? '#ffe27a' : val >= 60 ? '#ffc35c' : '#cfd3e6' });
+    var hit = kind === 'side' ? { type: 'side', side: laneOrSide, t0: t0 }
+      : { type: 'flare', lane: laneOrSide, t0: t0, val: val };
+    effects.push(hit);
     if (kind !== 'side') effects.push({ type: 'beam', lane: laneOrSide, t0: t0, col: LANE_COLORS[laneOrSide], val: val });
     if (effects.length > 60) effects.splice(0, effects.length - 60);
+    return hit;
   }
 
   /* ---------------- 프레임 업데이트 ---------------- */
@@ -1086,6 +1095,119 @@
     return { y: yRef - h / 2, h: h };
   }
   function tapHighlightY(y, nh) { return y - nh / 2 + 2; }
+  // 노트보다 먼저 그려서 밝은 빔 위에서도 다음 헤드가 보인다.
+  var SPARK_LIMIT = 90, BEAM_RELEASE = .16, HIT_LIFE = .32;
+  function activeHold(note) { return note.state === 'holding' && note.recoverUntil == null; }
+
+  function drawBeams(wall, w, y, n, reduced) {
+    var lights = play.lights || (play.lights = {});
+    for (var i = 0; i < n + 2; i++) {
+      var side = i >= n, id = side ? (i === n ? 'SL' : 'SR') : 'L' + i;
+      var light = lights[id];
+      var hold = side ? play.sides.find(function (it) {
+        return activeHold(it) && it.side === id[1];
+      }) : light && play.lanes[i].find(activeHold);
+      if (!light && !hold) continue;
+      if (!light) light = lights[id] = { down: false };
+      light.holding = !!hold;
+      if (hold || light.down) light.releasedAt = wall;
+      var fade = Math.min(1, 1 - (wall - light.releasedAt) / BEAM_RELEASE);
+      if (!(fade > 0) || (reduced && !hold && !light.down)) { delete lights[id]; continue; }
+      var width = side ? w / 2 : w / n;
+      var x = side ? (i - n) * width : i * width;
+      var color = side ? '#52efff' : LANE_COLORS[i];
+      var h = y * (reduced ? .12 : hold ? .62 : .43);
+      var beam = gctx.createLinearGradient(0, y, 0, y - h);
+      beam.addColorStop(0, hexToRgba(color, hold ? .82 : .55));
+      beam.addColorStop(.35, hexToRgba(color, hold ? .36 : .2));
+      beam.addColorStop(1, hexToRgba(color, 0));
+      gctx.save();
+      gctx.globalAlpha = fade;
+      gctx.fillStyle = beam;
+      gctx.fillRect(x + 2, y - h, width - 4, h);
+      gctx.fillRect(x + 2, y - h, 2, h);
+      gctx.fillRect(x + width - 4, y - h, 2, h);
+      gctx.fillStyle = '#edffff';
+      gctx.fillRect(x + 2, y - 2, width - 4, hold ? 6 : 4);
+      gctx.restore();
+    }
+  }
+
+  function drawCore(x, y, r, color, alpha) {
+    var core = gctx.createRadialGradient(x, y, 0, x, y, r);
+    core.addColorStop(0, '#fff');
+    core.addColorStop(.24, color);
+    core.addColorStop(1, hexToRgba(color, 0));
+    gctx.globalAlpha = alpha;
+    gctx.fillStyle = core;
+    gctx.fillRect(x - r, y - r, 2*r, 2*r);
+    gctx.fillStyle = '#fff';
+    gctx.fillRect(x - r, y - 1.5, 2*r, 3);
+  }
+
+  function drawImpacts(wall, w, y, n, reduced) {
+    var left = reduced ? 0 : SPARK_LIMIT;
+    var radius = Math.min(62, w / n * .79, y * .18);
+    gctx.save();
+    gctx.globalCompositeOperation = 'lighter';
+    // 홀드 입자는 경과 시간으로 재사용하며 별도 타이머나 DOM을 만들지 않는다.
+    for (var i = 0; i < n + 2; i++) {
+      var side = i >= n;
+      var light = play.lights[side ? (i === n ? 'SL' : 'SR') : 'L' + i];
+      if (!light || !light.holding) continue;
+      var x = side ? w * (i === n ? .25 : .75) : (i + .5) * w / n;
+      var color = side ? '#46eaff' : LANE_COLORS[i];
+      drawCore(x, y, radius * .54, color, reduced ? .24 : .68);
+      for (var k = 0; k < 5 && left > 0; k++, left--) {
+        var t = (wall * 3 + k * .2) % 1;
+        gctx.globalAlpha = 1 - t;
+        drawStar(gctx, x + Math.sin(k * 9 + i + t) * radius * .55, y - radius*t, 4, 4, 1);
+      }
+    }
+    // 최근 타격부터 입자를 배분한다. 빔 이벤트는 짧은 탭에도 잔광을 남긴다.
+    for (var e = effects.length - 1; e >= 0; e--) {
+      var fx = effects[e], age = wall - fx.t0;
+      if (age >= (reduced ? .09 : HIT_LIFE)) { effects.splice(e, 1); continue; }
+      if (fx.type === 'beam') {
+        if (!reduced && age < .11) {
+          gctx.globalAlpha = (1 - age / .11) * (fx.val >= 80 ? .42 : .16);
+          gctx.fillStyle = fx.col;
+          gctx.fillRect(fx.lane * w/n + 3, y - 7, w/n - 6, 14);
+        }
+        continue;
+      }
+      var wide = fx.type === 'side';
+      var cx = wide ? w * (fx.side === 'L' ? .25 : .75) : (fx.lane + .5) * w / n;
+      var perfect = fx.val === 100, mid = fx.val >= 80;
+      var ink = perfect ? '#46efff' : mid ? '#ffb546' : '#b9c4df';
+      var p = age / HIT_LIFE, a = 1 - p;
+      var r = radius * (perfect ? 1 : mid ? .78 : .48);
+      drawCore(cx, y, reduced ? 12 : r * (.48 + .4*a), ink, reduced ? .32 : a*a);
+      if (reduced) continue;
+      gctx.globalAlpha = a * (mid ? .92 : .55);
+      gctx.strokeStyle = perfect ? '#ffe07c' : ink;
+      gctx.lineWidth = 1 + 2*a;
+      gctx.beginPath(); gctx.arc(cx, y, r * (1 - .86*a*a), 0, 2*Math.PI); gctx.stroke();
+      var count = perfect ? 22 : mid ? 12 : 4;
+      for (var j = 0; j < count && left > 0; j++, left--) {
+        var angle = j * 2.4 + fx.t0, dx = Math.cos(angle), dy = Math.sin(angle);
+        var dist = r * (.12 + (1 - a*a) * (.65 + j%5 * .15));
+        var px = cx + dx*dist, py = y + dy*dist;
+        gctx.fillStyle = gctx.strokeStyle = !mid ? ink : j%3 === 0 ? '#fff' : j%3 === 1 ? '#ffd35a' : '#49eeff';
+        if (j%4 === 0) drawStar(gctx, px, py, 4, 6*a, 1.6*a);
+        else {
+          gctx.beginPath(); gctx.moveTo(px,py); gctx.lineTo(px - dx*10*a,py - dy*10*a); gctx.stroke();
+        }
+      }
+    }
+    gctx.restore();
+  }
+
+  function fillHead(overlay) {
+    if (overlay) { gctx.strokeStyle = '#100e2d'; gctx.lineWidth = 3; gctx.stroke(); }
+    gctx.fill();
+  }
+
   function renderGear() {
     if (!gctx || !play) return;
     var w = geom.w, h = geom.h, judgeY = geom.judgeY, n = play.laneCount;
@@ -1097,9 +1219,10 @@
     now = play.transport ? Math.max(0, play.transport.time()) : now;
 
     gctx.clearRect(0, 0, w, h);
+    var overlay = bga && bga.state().active, reduced = motionReduced();
     /* 기어 내부 배경 */
     var bgGrad = gctx.createLinearGradient(0, 0, 0, h);
-    bgGrad.addColorStop(0, 'rgba(10,6,26,0.55)'); bgGrad.addColorStop(0.7, 'rgba(18,10,44,0.32)'); bgGrad.addColorStop(1, 'rgba(24,14,56,0.5)');
+    bgGrad.addColorStop(0, overlay ? 'rgba(10,6,26,0.24)' : 'rgba(10,6,26,0.55)'); bgGrad.addColorStop(0.7, overlay ? 'rgba(18,10,44,0.16)' : 'rgba(18,10,44,0.32)'); bgGrad.addColorStop(1, overlay ? 'rgba(24,14,56,0.28)' : 'rgba(24,14,56,0.5)');
     gctx.fillStyle = bgGrad; gctx.fillRect(0, 0, w, h);
 
     /* 레인 */
@@ -1107,13 +1230,14 @@
       var lx = i * laneW;
       gctx.fillStyle = (i % 2 === 0) ? 'rgba(255,255,255,0.025)' : 'rgba(255,255,255,0.045)';
       gctx.fillRect(lx, 0, laneW, h);
-      if (i > 0) { gctx.fillStyle = 'rgba(255,255,255,0.08)'; gctx.fillRect(lx - 0.5, 0, 1, h); }
+      if (i > 0) { gctx.fillStyle = overlay ? 'rgba(224,245,255,0.36)' : 'rgba(255,255,255,0.08)'; gctx.fillRect(lx - 0.5, 0, 1, h); }
     }
     /* 판정선 위쪽 페이드 그라데이션 */
     var topFade = gctx.createLinearGradient(0, 0, 0, 70);
-    topFade.addColorStop(0, 'rgba(7,5,18,0.85)'); topFade.addColorStop(1, 'rgba(7,5,18,0)');
+    topFade.addColorStop(0, overlay ? 'rgba(7,5,18,0.36)' : 'rgba(7,5,18,0.85)'); topFade.addColorStop(1, 'rgba(7,5,18,0)');
     gctx.fillStyle = topFade; gctx.fillRect(0, 0, w, 70);
 
+    drawBeams(wall, w, judgeY, n, reduced);
     /* 사이드 노트 */
     for (var s = 0; s < play.sides.length; s++) {
       var sn = play.sides[s];
@@ -1142,7 +1266,8 @@
       gctx.fillStyle = '#bafaff';
       roundRect(gctx, sx, top - 3, sw, 6, 3); gctx.fill();
       var shr = noteHeadRect('side', bot, laneW);
-      roundRect(gctx, sx, shr.y, sw, shr.h, 3); gctx.fill();
+      roundRect(gctx, sx, shr.y, sw, shr.h, 3);
+      fillHead(overlay);
     }
 
     /* 일반 노트 + 롱노트 */
@@ -1160,11 +1285,12 @@
           if (y > h + 30) continue; /* 판정선 아래로 지나간 노트: 뒤 노트는 계속 그림 */
           var tr = noteHeadRect('tap', y, laneW), nh = tr.h;
           gctx.save();
-          gctx.shadowColor = col; gctx.shadowBlur = 10;
+          gctx.shadowColor = col; gctx.shadowBlur = overlay ? 14 : 10;
           var ng = gctx.createLinearGradient(0, tr.y, 0, tr.y + nh);
           ng.addColorStop(0, '#ffffff'); ng.addColorStop(0.3, col); ng.addColorStop(1, hexToRgba(col, 0.85));
           gctx.fillStyle = ng;
-          roundRect(gctx, nx, tr.y, nw, nh, 6); gctx.fill();
+          roundRect(gctx, nx, tr.y, nw, nh, 6);
+          fillHead(overlay);
           gctx.restore();
           gctx.fillStyle = 'rgba(255,255,255,0.85)'; gctx.fillRect(nx + 3, tapHighlightY(y, nh), nw - 6, 2);
         } else { /* hold */
@@ -1183,11 +1309,12 @@
           gctx.strokeStyle = hexToRgba(col, 0.9); gctx.lineWidth = holding2 ? 2.2 : 1.6; gctx.stroke();
           gctx.restore();
           if (it.state === 'pending') {
-            gctx.save(); gctx.shadowColor = col; gctx.shadowBlur = 10;
+            gctx.save(); gctx.shadowColor = col; gctx.shadowBlur = overlay ? 14 : 10;
             var hhr = noteHeadRect('hold', yH, laneW);
             var hgd = gctx.createLinearGradient(0, hhr.y, 0, hhr.y + hhr.h);
             hgd.addColorStop(0, '#ffffff'); hgd.addColorStop(0.3, col); hgd.addColorStop(1, hexToRgba(col, 0.9));
-            gctx.fillStyle = hgd; roundRect(gctx, nx, Math.max(-10, hhr.y), nw, hhr.h, 6); gctx.fill(); gctx.restore();
+            gctx.fillStyle = hgd; roundRect(gctx, nx, Math.max(-10, hhr.y), nw, hhr.h, 6);
+            fillHead(overlay); gctx.restore();
           }
           }
           /* 테일 캡 */
@@ -1217,42 +1344,7 @@
       gctx.fillRect(flash.lane * laneW, 0, laneW, h);
     }
 
-    /* 타격 이펙트 */
-    var kept = [];
-    for (var e = 0; e < effects.length; e++) {
-      var fx = effects[e];
-      var age = wall - fx.t0;
-      if (fx.type === 'flare') {
-        if (age > 0.3) continue;
-        kept.push(fx);
-        var fcx = fx.lane * laneW + laneW / 2, a = Math.max(0, 1 - age / 0.3);
-        var rad = 10 + age * 190;
-        gctx.save();
-        gctx.globalAlpha = a;
-        gctx.strokeStyle = fx.col; gctx.lineWidth = 2.5; gctx.shadowColor = fx.col; gctx.shadowBlur = 14;
-        gctx.beginPath(); gctx.arc(fcx, judgeY, rad, 0, Math.PI * 2); gctx.stroke();
-        gctx.fillStyle = fx.col;
-        drawStar(gctx, fcx, judgeY, 4, 6 + age * 70, 2.5 + age * 28);
-        gctx.restore();
-      } else if (fx.type === 'beam') {
-        if (age > 0.2) continue;
-        kept.push(fx);
-        var bx = fx.lane * laneW + laneW / 2, ba = Math.max(0, 1 - age / 0.2);
-        var bh = (geom.judgeY * 0.55) * (0.6 + age * 3);
-        var bgr = gctx.createLinearGradient(0, judgeY, 0, judgeY - bh);
-        bgr.addColorStop(0, hexToRgba(fx.col, 0.55 * ba)); bgr.addColorStop(1, hexToRgba(fx.col, 0));
-        gctx.fillStyle = bgr; gctx.fillRect(fx.lane * laneW + 3, judgeY - bh, laneW - 6, bh);
-      } else if (fx.type === 'side') {
-        if (age > 0.32) continue;
-        kept.push(fx);
-        var sa = Math.max(0, 1 - age / 0.32);
-        var sx0 = fx.side === 'L' ? 3 : w / 2 + 1.5, sw0 = w / 2 - 4.5;
-        gctx.save(); gctx.globalAlpha = sa; gctx.fillStyle = 'rgba(120,240,255,0.28)';
-        roundRect(gctx, sx0, judgeY - 40 - age * 60, sw0, 80 + age * 60, 10); gctx.fill();
-        gctx.strokeStyle = '#bff8ff'; gctx.lineWidth = 2.5; gctx.stroke(); gctx.restore();
-      }
-    }
-    effects = kept;
+    drawImpacts(wall, w, judgeY, n, reduced);
   }
   function drawStar(ctx, cx, cy, spikes, outer, inner) {
     var rot = Math.PI / 2 * 3, step = Math.PI / spikes;

@@ -100,7 +100,7 @@ dj-seogwang-gem/
   js/charts.js 곡 카탈로그 · 데모 채보 생성기 · Suno JSON 검증
   js/audio.js  WebAudio 데모곡 신시사이저 · 커스텀 오디오 · SFX · 온셋 검출
   js/game.js   상태기계 · 입력 · 판정 · FEVER · 캔버스 렌더 · 결과/설정/커스텀 곡
-  bga.css      곡별 배경 연출(BGA) 레이어·가사 안전영역 (BGA 켤 때만 표시)
+  bga.css      곡별 배경 연출(BGA) 전 해상도 풀스크린 오버레이 레이어·가사 안전영역 (BGA 켤 때만 표시)
   js/bga.js    공통 BGA 엔진 — raw 오디오 시각 동기화 · Canvas 레이어 · 크로스페이드 · 30fps 상한(저사양 14fps 완화)
   js/bga-scenes.js  시범곡 2곡(먼저 인사해·첫차보다 빠른 발걸음) 잠정 컷 타임라인 · 검수 전 가사 빈 상태
   songs/sample-suno-chart.json  Suno 채보 예시
@@ -112,6 +112,8 @@ dj-seogwang-gem/
 - 컷 경계는 BPM 마디·구간 기준의 **잠정 타임라인**(A/B/C/D)이고, 원본 가사를 대조하기 전이라 `lyricsVerified:false`·`lyrics:[]`로 **가사는 표시하지 않습니다**(비주얼만). 가사 큐 `{start,end,text}`를 검수해 넣을 때만 표시됩니다.
 - 설정의 `곡별 배경 연출 (BGA)`·`검수된 가사 표시`로 각각 켜고 끌 수 있고, 배경 밝기·움직임 줄이기가 함께 반영됩니다. BGA는 `pointer-events:none`이라 터치·판정 입력에 관여하지 않습니다.
 - 시각 동기화는 판정 오프셋을 뺀 `transport.time()`이 아니라 **raw 오디오 재생 시각**(`transport.time() + (song.offsetMs + effectiveOffset)/1000`)을 씁니다.
+- **전 해상도 풀스크린 오버레이**: BGA는 `position:absolute; inset:0; z-index:0`으로 플레이 화면 전체(모바일 세로 포함)를 덮고 레이아웃 높이를 차지하지 않습니다. 노트 기어·HUD·진행바·미니바·터치 패드는 그 위(`z-index:1`)에 원래 크기·위치 그대로 올라가며, BGA ON/OFF에서 기어 높이와 정보 배치가 같습니다. BGA가 실제로 보일 때만 기어 유리를 낮춰(기본 설정에서 알파 0.21) 뒤의 장면이 비치고, BGA OFF·미지원 곡·렌더링 중단 시에는 기존의 어두운 기어 스타일로 돌아갑니다.
+- **건반·판정선 발광**: 건반을 누르면 키캡이 눌리며 레인 색으로 발광하고, 누르는 동안 판정선 위로 반투명 빔(홀드는 더 길고 밝게)이 유지되다가 떼면 부드럽게 사라집니다. 노트가 판정선에 닿으면 판정값별로 코어 플래시·충격파 링·별/스파크 입자가 터집니다(MAX 100%가 가장 화려, BREAK는 기존 붉은 플래시). 입자는 한 프레임 90개 상한이고 `움직임 줄이기`에서는 반짝임을 끄고 약한 코어만 남깁니다.
 
 - 외부 라이브러리·CDN·폰트를 쓰지 않는 순수 HTML/CSS/JS이며, `file://`로 열어도 동작합니다.
 - 테스트용 훅: `window.GEM_APP.getState()`는 항상 있습니다. `GEM_APP.debug`(keyDown·keyUp·autoPlay·complete·finish·hitAt)와 `_internal`은 주소에 `?debug=1`을 붙이거나 테스트가 `window.GEM_DEBUG = true`를 먼저 넣었을 때만 생기며, 디버그 훅을 쓴 판은 기록으로 저장하지 않습니다.
