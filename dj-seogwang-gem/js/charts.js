@@ -342,6 +342,15 @@
     }));
   }
 
+  // The second album track uses externally calibrated three-beat bar positions.
+  if (window.GEM_FIRST_TRAIN_A) {
+    var train = validateSunoChart(window.GEM_FIRST_TRAIN_A);
+    if (train.ok) DEMO_SONGS.push(Object.assign(train.song, {
+      hue2: '#ff7ac4', style: '청춘의 8비트 · 브레이크왈츠 3/4', custom: true,
+      audioBuffer: null, music: null, charts: train.charts
+    }));
+  }
+
   function getSong(id) {
     for (var i = 0; i < DEMO_SONGS.length; i++) if (DEMO_SONGS[i].id === id) return DEMO_SONGS[i];
     return null;
