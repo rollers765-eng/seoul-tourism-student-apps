@@ -16,7 +16,7 @@
 <script src="songs/first-travel.js?v=dot1222travel" defer></script>
 <script src="js/charts.js?v=dot1223touch2" defer></script>
 <script src="js/audio.js?v=cue-audio-20261220b" defer></script>
-<link rel="stylesheet" href="album-select.css?v=dot1222album">
+<link rel="stylesheet" href="album-select.css?v=dot1223layout">
 <script src="js/album-select.js?v=dot1222travel" defer></script>
 <link rel="stylesheet" href="sync-calibration.css?v=dot1222sync">
 <script src="js/sync-calibration.js?v=dot1222sync" defer></script>
@@ -90,7 +90,7 @@
       </div>
 
       <aside id="detail-panel" class="song-detail-panel glass-panel" aria-label="선택된 곡 정보 및 시작">
-        <div class="detail-head">
+        <div class="detail-head" hidden>
           <div id="detail-gem" class="detail-gem-icon" aria-hidden="true">◆</div>
           <div class="detail-meta">
             <div class="detail-title-row">
@@ -105,8 +105,14 @@
             </div>
           </div>
         </div>
-        <div class="album-preview-row"><button type="button" id="btn-preview" class="album-preview-toggle" aria-pressed="true">♫ 미리듣기 ON</button><p class="album-preview-tip">위아래로 밀어 곡 선택 · 최대 60초</p></div>
-        <div class="sync-entry"><button type="button" id="btn-sync-cal">🎧 박자 맞추기</button><button type="button" id="btn-sync-clear" hidden>이어폰 보정 해제</button><span id="sync-session-status" class="album-preview-tip" aria-live="polite"></span></div>
+        <div class="detail-controls">
+          <div class="album-control-row sync-entry album-preview-row">
+            <button type="button" id="btn-preview" class="album-preview-toggle" aria-pressed="true">♫ 미리듣기 ON</button>
+            <button type="button" id="btn-sync-cal">🎧 박자 맞추기</button>
+            <button type="button" id="btn-sync-clear" hidden>이어폰 보정 해제</button>
+            <span id="sync-session-status" class="album-preview-tip" aria-live="polite"></span>
+          </div>
+          <p class="album-preview-tip album-control-hint">위아래로 밀어 곡 선택 · 최대 60초</p>
         <div class="detail-best" aria-label="최고 기록">
           <div class="best-item"><span class="best-label">BEST RANK</span><strong id="detail-best-rank" class="best-value num">-</strong><span id="detail-best-plays" class="best-sub"></span></div>
           <div class="best-item"><span class="best-label">RATE</span><strong id="detail-best-rate" class="best-value num">0.00%</strong><span id="detail-best-prev" class="best-sub best-prev" hidden>이전 채보</span></div>
@@ -128,10 +134,11 @@
             <button type="button" class="diff-tab diff-maximum" data-diff="MAXIMUM" data-testid="diff-MAXIMUM" role="tab" aria-selected="false" aria-label="맥시멈 난이도"><span class="diff-name">MAXIMUM</span><span id="diff-lv-MAXIMUM" class="diff-lv num">-</span></button>
           </div>
         </div>
+          <p class="play-hint">노트가 판정선에 닿을 때 같은 색 패드를 누르세요. 긴 노트는 끝까지 꾹, 파란 SIDE 바는 그쪽 끝 두 키를 함께 눌러 유지하세요(터치는 그쪽 한 칸만 눌러도 돼요). 놓쳐도 콤보는 이어져요.</p>
+        </div>
         <div class="detail-cta">
           <button id="btn-play" type="button" class="btn-prism btn-play" data-testid="btn-play" aria-label="선택한 곡 플레이 시작"><span class="play-icon" aria-hidden="true">▶</span><span>PLAY</span></button>
         </div>
-        <p class="play-hint">노트가 판정선에 닿을 때 같은 색 패드를 누르세요. 긴 노트는 끝까지 꾹, 파란 SIDE 바는 그쪽 끝 두 키를 함께 눌러 유지하세요(터치는 그쪽 한 칸만 눌러도 돼요). 놓쳐도 콤보는 이어져요.</p>
       </aside>
     </main>
 
