@@ -8,9 +8,10 @@
     'first-greeting-b': 'art/first-greeting-b.webp',
     'first-train-a': 'art/first-train-a.webp',
     'one-kind-word-b': '../beat/art/cover-one-kind-word.webp',
-    'smokefree-a': '../beat/art/cover-smokefree-a.webp'
+    'smokefree-a': '../beat/art/cover-smokefree-a.webp',
+    'first-travel': 'art/first-travel.webp'
   };
-  var starts = {'first-greeting-b':39,'first-train-a':35,'one-kind-word-b':41.4,'smokefree-a':41.5};
+  var starts = {'first-greeting-b':39,'first-train-a':35,'one-kind-word-b':41.4,'smokefree-a':41.5,'first-travel':39};
   function coverFor(song) { return song && (song.cover || covers[song.id] || (/오늘의 한 잔/.test(song.title || '') ? 'art/coffee-smile.svg' : 'art/custom.svg')); }
   function coverElement(el, song) {
     if (!el) return;
