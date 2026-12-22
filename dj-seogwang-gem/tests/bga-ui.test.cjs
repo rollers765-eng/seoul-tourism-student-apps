@@ -24,11 +24,13 @@ test('index.html keeps noindex and original module scripts while loading BGA bef
   assert.ok(html.indexOf('id="bga-canvas"') < html.indexOf('class="play-stage"'));
 });
 
-test('bga.css keeps layers out of pointer input and provides mobile band + readable panels', () => {
+test('bga.css keeps layers out of pointer input, overlays the full play screen and lifts the touch pad', () => {
   const css = read('bga.css');
   assert.match(css, /#bga-canvas, #bga-lyrics \{[^}]*pointer-events:none/);
-  assert.match(css, /@media \(max-width:599px\)/);
-  assert.match(css, /height:min\(11vh,96px\)/);
+  assert.match(css, /#bga-canvas \{[^}]*position:absolute;[^}]*inset:0;[^}]*width:100%;[^}]*height:100%;[^}]*z-index:0;/);
+  assert.doesNotMatch(css, /11vh|max-width:599px/, '모바일 상단 띠 규칙은 제거됐다');
+  assert.match(css, /\.screen-play > :is\([^)]*\.touch-pad\)[^{]*\{[^}]*z-index:1/);
+  assert.match(css, /#bga-canvas:not\(\[hidden\]\) ~ \.play-stage \.gear-stage \{[^}]*background:var\(--gear-glass\)/);
   assert.match(css, /#bga-canvas:not\(\[hidden\]\) ~ \.play-stage \.play-side-panel/);
   assert.ok(!/mp4|<video/i.test(css));
 });
