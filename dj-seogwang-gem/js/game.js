@@ -134,6 +134,7 @@
 
   /* ---------------- 화면 전환 ---------------- */
   function showScreen(name) {
+    if (screenName !== name) packagedLoadToken++;
     screenName = name;
     ['title', 'lobby', 'play', 'result'].forEach(function (n) {
       var el = $('#screen-' + n);
@@ -312,6 +313,7 @@
         '<span class="sc-sub">' + escapeHtml(song.artist || '') + ' · ' + song.bpm + ' BPM · ' + modeTxt + '</span></span>' +
         '<span class="sc-best">' + (b ? '<span class="rank">' + b.rank + '</span><br>' + b.rate.toFixed(2) + '%' + (b.previousRules ? ' · 이전 채보' : '') : '<span class="first">첫 도전!</span><br>기록을 남겨 보세요') + '</span>';
       btn.addEventListener('click', function () {
+        packagedLoadToken++;
         lobby.songId = song.id;
         syncLobbySelection();
         renderSongList(); renderDetail();
@@ -463,11 +465,49 @@
     return Math.min(headY, judgeY + (note.recoverUntil == null ? 0 : Math.max(0, now - note.recoverAt) * pps));
   }
 
+  var packagedLoadToken = 0;
+  function loadPackagedAudio(song) {
+    if (song.audioBuffer) return Promise.resolve(song.audioBuffer);
+    if (song.audioLoading) return song.audioLoading;
+    var controller = new AbortController();
+    var timeout = setTimeout(function () { controller.abort(); }, 25000);
+    song.audioLoading = fetch(song.audio, { signal: controller.signal }).then(function (response) {
+      if (!response.ok) throw new Error('음원 HTTP ' + response.status);
+      return response.blob();
+    }).then(function (blob) {
+      return AUDIO.decodeFile(blob);
+    }).then(function (buffer) {
+      if (!buffer || Math.abs(buffer.duration - song.durationSec) > 0.35) throw new Error('음원 길이가 채보와 다릅니다');
+      song.audioBuffer = buffer;
+      return buffer;
+    }).finally(function () { clearTimeout(timeout); song.audioLoading = null; });
+    return song.audioLoading;
+  }
+
   function startPlay(songId, mode, diff) {
     var song = findSong(songId);
     if (!song) { toast('곡을 찾을 수 없습니다.'); return; }
     var chart = CHARTS.getChart(song, mode, diff);
     if (!chart) { toast('해당 모드/난이도 채보가 없습니다.'); return; }
+    var loadToken = ++packagedLoadToken;
+    if (song.audio && !song.audioBuffer) {
+      // Unlock audio while still in the user's click gesture (iOS Safari).
+      AUDIO.resume();
+      var originScreen = screenName;
+      var btn = $('#btn-play'); if (btn) btn.disabled = true;
+      toast('음원 불러오는 중…', 2500);
+      loadPackagedAudio(song).then(function () {
+        if (loadToken !== packagedLoadToken || screenName !== originScreen ||
+            (screenName === 'lobby' && (lobby.songId !== songId || lobby.mode !== mode || lobby.diff !== diff))) return;
+        if (btn) btn.disabled = false;
+        startPlay(songId, mode, diff);
+      }).catch(function () {
+        if (loadToken !== packagedLoadToken || screenName !== originScreen) return;
+        if (btn) btn.disabled = false;
+        toast('음원을 불러오지 못했습니다. 연결을 확인하고 다시 시작해 주세요.', 3500);
+      });
+      return;
+    }
     var transport = AUDIO.createTransport(song, {
       offsetMs: (Number(song.offsetMs) || 0) + Number(settings.offsetMs || 0),
       volume: 1,
@@ -1666,13 +1706,13 @@
     $$('.mode-tab').forEach(function (el) {
       el.addEventListener('click', function () {
         if (el.disabled) return;
-        lobby.mode = el.getAttribute('data-mode'); syncLobbySelection(); renderDetail(); AUDIO.playSfx('ui');
+        packagedLoadToken++; lobby.mode = el.getAttribute('data-mode'); syncLobbySelection(); renderDetail(); AUDIO.playSfx('ui');
       });
     });
     $$('.diff-tab').forEach(function (el) {
       el.addEventListener('click', function () {
         if (el.disabled) return;
-        lobby.diff = el.getAttribute('data-diff'); renderDetail(); AUDIO.playSfx('ui');
+        packagedLoadToken++; lobby.diff = el.getAttribute('data-diff'); renderDetail(); AUDIO.playSfx('ui');
       });
     });
     $('#btn-play').addEventListener('click', function () {
