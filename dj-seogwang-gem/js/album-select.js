@@ -58,29 +58,94 @@
     function setVolume(v){if(player)player.volume=Math.min(.65,Math.max(0,v)*.65);if(transport&&transport.setVolume)transport.setVolume(.42);}
     return {start:start,stop:stop,setVolume:setVolume,getStatus:function(){return status;}};
   }
+  /* Signed distance in card rows. Keep layout/scroll coordinates untransformed. */
+  function wheelPose(distance) {
+    var depth=Math.min(2.7,Math.abs(Number(distance)||0));
+    return {scale:Math.max(.76,1.04-.155*depth),
+      tilt:Math.max(-34,Math.min(34,-distance*23)),
+      z:12-20*depth, opacity:Math.max(.48,1-.22*depth),
+      layer:Math.max(1,100-Math.round(depth*24))};
+  }
   function bindList(section,wrap,onSelect) {
-    var scrollTimer=null, ignoreScroll=false, lastInput=0;
+    var scrollTimer=null, userScrolling=false, frame=0;
+    var raf=window.requestAnimationFrame ? window.requestAnimationFrame.bind(window) : function(fn){return setTimeout(fn,16);};
     function cards(){return Array.prototype.slice.call(wrap.querySelectorAll('.song-card'));}
-    function settle(){
-      if(ignoreScroll||Date.now()-lastInput>1600)return;
-      var list=cards();if(!list.length)return;
-      var max=Math.max(0,section.scrollHeight-section.clientHeight);if(max<=2)return;
-      var middle=section.getBoundingClientRect().top+section.clientHeight/2;
-      var active=section.scrollTop<=2?list[0]:section.scrollTop>=max-2?list[list.length-1]:list.reduce(function(a,b){var ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();return Math.abs(ra.top+ra.height/2-middle)<=Math.abs(rb.top+rb.height/2-middle)?a:b;});
-      var id=active.getAttribute('data-song-id');if(id&&active.getAttribute('aria-selected')!=='true')onSelect(id);
+    function selected(list){return list.find(function(el){return el.getAttribute('aria-selected')==='true';});}
+    function middle(card){return wrap.offsetTop+card.offsetTop+card.offsetHeight/2;}
+    function paint(){
+      frame=0;
+      if(!section.clientHeight)return;
+      var list=cards(),focus=section.scrollTop+section.clientHeight/2;
+      var stride=list.length>1 ? Math.abs(list[1].offsetTop-list[0].offsetTop) : 80;
+      var poses=list.map(function(card){return wheelPose((middle(card)-focus)/Math.max(1,stride));});
+      list.forEach(function(card,i){
+        var pose=poses[i],style=card.style;
+        style.setProperty('--wheel-scale',pose.scale.toFixed(3));
+        style.setProperty('--wheel-tilt',pose.tilt.toFixed(2)+'deg');
+        style.setProperty('--wheel-z',pose.z.toFixed(1)+'px');
+        style.setProperty('--wheel-opacity',pose.opacity.toFixed(3));
+        style.setProperty('--wheel-layer',String(pose.layer));
+      });
     }
-    function userScroll(){lastInput=Date.now();ignoreScroll=false;}
+    function queuePaint(){if(!frame)frame=raf(paint);}
+    function reduced(){return (window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches) ||
+      (document.body&&document.body.classList.contains('reduce-motion'));}
+    function cancelScroll(){userScrolling=false;clearTimeout(scrollTimer);scrollTimer=null;}
+    function centerCard(card,smooth){
+      if(!card||!section.clientHeight)return;
+      cancelScroll();
+      var top=Math.max(0,Math.min(section.scrollHeight-section.clientHeight,middle(card)-section.clientHeight/2));
+      if(Math.abs(section.scrollTop-top)>.5){
+        if(smooth&&!reduced()&&section.scrollTo)section.scrollTo({top:top,behavior:'smooth'});
+        else section.scrollTop=top;
+      }
+      queuePaint();
+    }
+    function reflow(){
+      var list=cards(),h=section.clientHeight;
+      if(!list.length||!h)return;
+      // End spacers allow even the first and last track to reach the focus line.
+      wrap.style.paddingTop=Math.max(0,(h-list[0].offsetHeight)/2-wrap.offsetTop)+'px';
+      wrap.style.paddingBottom=Math.max(0,(h-list[list.length-1].offsetHeight)/2-2)+'px';
+      centerCard(selected(list)||list[0],false);
+      queuePaint();
+    }
+    function settle(){
+      if(!userScrolling||!section.clientHeight)return;
+      var list=cards();if(!list.length)return;
+      var focus=section.scrollTop+section.clientHeight/2;
+      var active=list.reduce(function(a,b){return Math.abs(middle(a)-focus)<=Math.abs(middle(b)-focus)?a:b;});
+      var id=active.getAttribute('data-song-id');
+      if(id&&active.getAttribute('aria-selected')!=='true')onSelect(id);
+      centerCard(active,true);
+    }
+    function userScroll(){userScrolling=true;clearTimeout(scrollTimer);}
     ['pointerdown','touchstart','wheel'].forEach(function(evt){section.addEventListener(evt,userScroll,{passive:true});});
-    section.addEventListener('scroll',function(){if (!lastInput || Date.now()-lastInput>3000 || ignoreScroll) return; lastInput=Date.now();clearTimeout(scrollTimer);scrollTimer=setTimeout(settle,140);},{passive:true});
+    section.addEventListener('scroll',function(){
+      queuePaint();
+      if(userScrolling){clearTimeout(scrollTimer);scrollTimer=setTimeout(settle,150);}
+    },{passive:true});
+    // The existing click handler selects the song and starts its preview.
+    // This listener only moves that exact card to the visual focus line.
+    section.addEventListener('click',function(e){
+      var card=e.target.closest&&e.target.closest('.song-card');
+      if(card&&wrap.contains(card))centerCard(card,true);
+    });
     section.addEventListener('keydown',function(e){
       if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;
       var list=cards(),index=list.findIndex(function(el){return el.getAttribute('aria-selected')==='true';});
       if(index<0||!list.length)return;
       var next=list[Math.max(0,Math.min(list.length-1,index+(e.key==='ArrowDown'?1:-1)))];
-      e.preventDefault();ignoreScroll=true;clearTimeout(scrollTimer);onSelect(next.getAttribute('data-song-id'));next.focus({preventScroll:true});next.scrollIntoView({block:'nearest',behavior:'smooth'});setTimeout(function(){ignoreScroll=false;},450);
+      e.preventDefault();cancelScroll();
+      onSelect(next.getAttribute('data-song-id'));next.focus({preventScroll:true});centerCard(next,true);
     });
-    return {cancel:function(){clearTimeout(scrollTimer);ignoreScroll=true;setTimeout(function(){ignoreScroll=false;},450);}};
+    // Selection persists on return to the lobby and after rotation/resize.
+    if(window.ResizeObserver){var ro=new window.ResizeObserver(reflow);ro.observe(section);}
+    else window.addEventListener('resize',reflow,{passive:true});
+    if(window.MutationObserver){var mo=new window.MutationObserver(reflow);mo.observe(wrap,{childList:true});}
+    reflow();
+    return {cancel:cancelScroll};
   }
   var preview=createPreview(window.GEM_AUDIO,function(){return new Audio();},window);
-  window.GEM_ALBUM={coverFor:coverFor,coverElement:coverElement,createPreview:createPreview,preview:preview,bindList:bindList};
+  window.GEM_ALBUM={coverFor:coverFor,coverElement:coverElement,createPreview:createPreview,preview:preview,bindList:bindList,wheelPose:wheelPose};
 })();
