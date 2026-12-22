@@ -50,3 +50,16 @@ test('runtime mobile shaping preserves nested charts, all keys, two short spins 
   for(const note of stages[i-1])assert.ok(stages[i].has(note),'preserves base note '+note);
  }
 });
+test('the eight-song carousel wraps correctly and hides distant cards instead of covering controls',()=>{
+ const start=html.indexOf('function layoutCarousel()');
+ const end=html.indexOf('function renderSelect()',start);
+ const cards=Array.from({length:8},()=>({style:{}}));
+ const ui={songIdx:7};
+ vm.runInNewContext(html.slice(start,end)+'\nlayoutCarousel()', {carouselCards:cards,SONGS:data.SONGS,ui,$:()=>({})});
+ for(const i of [2,3,4]) {
+  assert.equal(cards[i].style.visibility,'hidden','distant card '+i);
+  assert.equal(cards[i].style.pointerEvents,'none');
+ }
+ for(const i of [5,6,7,0,1]) assert.equal(cards[i].style.visibility,'visible');
+ assert.match(html,/\.beat-carousel\{[^}]*overflow:hidden/);
+});

@@ -86,7 +86,7 @@ button{font-family:inherit;touch-action:none;cursor:pointer}
 .beat-nick-pill b{color:#f4b23c}
 .beat-select-body{position:relative;z-index:5;height:100%;display:grid;grid-template-columns:minmax(300px,1.05fr) minmax(360px,1fr);gap:clamp(10px,2.5vw,34px);padding:104px clamp(14px,3vw,44px) 30px;align-items:center}
 .beat-carousel-wrap{position:relative;height:min(62vh,560px);min-height:340px}
-.beat-carousel{position:absolute;inset:0;touch-action:none}
+.beat-carousel{position:absolute;inset:0;touch-action:none;overflow:hidden}
 .beat-cover-card{position:absolute;left:50%;top:46%;width:min(46%,300px);aspect-ratio:1;border-radius:20px;overflow:hidden;border:3px solid #ffffff2e;box-shadow:0 24px 50px #000c;transform:translate(-50%,-50%);transition:transform .38s cubic-bezier(.2,.8,.25,1),opacity .38s,filter .38s;background:#3a2415;padding:0}
 .beat-cover-card .beat-cover-art{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:14px;font-weight:1000;font-size:clamp(19px,2.6vw,28px);line-height:1.25;color:#fff;text-shadow:0 3px 12px #000c;background-size:cover;background-position:center}
 .beat-cover-card .beat-cover-art small{display:block;font-size:.52em;font-weight:900;color:#ffe9b8;margin-top:.4em;letter-spacing:.06em}
@@ -2292,14 +2292,15 @@ function renderSettings(){
 function layoutCarousel(){
   carouselCards.forEach((card,i)=>{
     let raw=i-ui.songIdx;
-    if(raw>2)raw-=SONGS.length;
-    if(raw<-2)raw+=SONGS.length;
+    if(raw>SONGS.length/2)raw-=SONGS.length;
+    if(raw< -SONGS.length/2)raw+=SONGS.length;
     const abs=Math.abs(raw);
     const scale=abs===0?1:abs===1?0.76:0.58;
     card.style.transform='translate(-50%,-50%) translateX('+(raw*64)+'%) scale('+scale+')';
     card.style.opacity=abs===0?1:abs===1?0.78:0.42;
     card.style.filter=abs===0?'none':'brightness('+(abs===1?0.68:0.5)+')';
     card.style.zIndex=String(10-abs);
+    card.style.visibility=abs>2?'hidden':'visible';
     card.style.pointerEvents=abs>2?'none':'auto';
   });
   $('beat-car-idx').textContent=ui.songIdx+1;
