@@ -333,6 +333,15 @@
     return out;
   }
 
+  // Packaged album track: chart is validated once; MP3 is decoded only on play.
+  if (window.GEM_FIRST_GREETING_B) {
+    var album = validateSunoChart(window.GEM_FIRST_GREETING_B);
+    if (album.ok) DEMO_SONGS.push(Object.assign(album.song, {
+      hue2: '#ffde81', style: '청춘의 8비트 · 먼저 인사해 B', custom: true,
+      audioBuffer: null, music: null, charts: album.charts
+    }));
+  }
+
   function getSong(id) {
     for (var i = 0; i < DEMO_SONGS.length; i++) if (DEMO_SONGS[i].id === id) return DEMO_SONGS[i];
     return null;
