@@ -331,3 +331,20 @@ test('11: the in-game "움직임 줄이기" setting also reduces motion and is p
   a.equal(JSON.parse(h.storage.get(KEY)).settings.reduceMotion,true);
   a.equal(h.ctx.document.body.classList.contains('reduce-motion'),true);
 });
+
+/* ---------- 1(추가). 다른 탭·새 버전이 그 사이 쓴 기록도 지우지 않음 ---------- */
+test('1: a save keeps records and fields written by another tab after this page loaded', ()=>{
+  const h=load({storage:{[KEY]:JSON.stringify({settings:{},best:{'a|4B|NORMAL':{rate:90,score:900000,rank:'A',playCount:2}},v:1})}});
+  const other=JSON.parse(h.storage.get(KEY));other.best['b|5B|HARD']={rate:80,score:800000,rank:'B',playCount:1};other.later={x:1};
+  h.storage.set(KEY,JSON.stringify(other));
+  const box=h.$('#set-haptic');box.checked=true;box.listeners.change.forEach(f=>f());
+  const out=JSON.parse(h.storage.get(KEY));
+  a.equal(out.settings.haptic,true);a.deepEqual(out.later,{x:1});
+  a.equal(out.best['b|5B|HARD'].rate,80);a.equal(out.best['a|4B|NORMAL'].rate,90);
+});
+test('1: if the stored value became unreadable after load, it is backed up before being overwritten', ()=>{
+  const h=load({storage:{[KEY]:JSON.stringify({settings:{},best:{}})}});
+  h.storage.set(KEY,'{broken');
+  const box=h.$('#set-haptic');box.checked=true;box.listeners.change.forEach(f=>f());
+  a.ok([...h.storage.entries()].some(([k,v])=>k.startsWith(KEY+'_backup_')&&v==='{broken'));
+});

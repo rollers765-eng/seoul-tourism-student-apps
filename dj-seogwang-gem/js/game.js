@@ -60,11 +60,15 @@
   var storeOriginal = null;   // 마지막으로 읽은(파싱된) 원본 객체
   var saveBlocked = false;    // true면 이 세션은 저장하지 않음
   var storeNotice = '';       // init 후 한 번 보여 줄 안내
+  var backedUpRaw = null;     // 이미 백업한 원문(같은 원문을 두 번 백업하지 않음)
   function backupRawStore(raw) {
+    if (backedUpRaw !== null && raw === backedUpRaw) return true;
     var key = STORAGE_KEY + '_backup_' + Date.now();
     try {
+      for (var n = 2; localStorage.getItem(key) !== null; n++) key = STORAGE_KEY + '_backup_' + Date.now() + '_' + n; /* 기존 백업은 덮어쓰지 않음 */
       localStorage.setItem(key, raw);
       if (localStorage.getItem(key) !== raw) throw new Error('backup mismatch');
+      backedUpRaw = raw;
       return key;
     } catch (e) { return null; }
   }
@@ -86,14 +90,25 @@
   function saveStore() {
     if (saveBlocked) return false;
     try {
+      /* 저장 직전에 다시 읽어, 그 사이 다른 탭·새 버전이 쓴 필드와 베스트 항목도 남깁니다. */
       var orig = storeOriginal || {};
+      var nowRaw = localStorage.getItem(STORAGE_KEY);
+      if (nowRaw) {
+        var nowData = null;
+        try { nowData = JSON.parse(nowRaw); } catch (e) { nowData = null; }
+        if (nowData && typeof nowData === 'object' && !Array.isArray(nowData)) orig = nowData;
+        else if (!backupRawStore(nowRaw)) return false;
+      }
       var origSettings = (orig.settings && typeof orig.settings === 'object') ? orig.settings : {};
+      var origBest = (orig.best && typeof orig.best === 'object' && !Array.isArray(orig.best)) ? orig.best : {};
+      Object.keys(origBest).forEach(function (k) { if (!(k in best)) best[k] = origBest[k]; });
       var out = Object.assign({}, orig, {
         settings: Object.assign({}, origSettings, settings),
         best: best,
         v: (typeof orig.v === 'number' && orig.v > 1) ? orig.v : 1
       });
       localStorage.setItem(STORAGE_KEY, JSON.stringify(out));
+      storeOriginal = out;
       return true;
     } catch (e) { return false; }
   }
