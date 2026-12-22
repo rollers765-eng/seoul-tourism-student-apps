@@ -234,3 +234,17 @@ test('7: a debug-completed play is never saved as a record', async ()=>{
   await playTo(h,95,'neon-cathedral','6B','MAXIMUM');
   a.equal(JSON.parse(h.storage.get(KEY)).best['neon-cathedral|6B|MAXIMUM|pair1'].rate,95);
 });
+
+/* ---------- 8. HUD 누적 점수 ---------- */
+test('8: running HUD score climbs from 0 and ends exactly at the final SCORE, with thousands separators', ()=>{
+  const c={};vm.createContext(c);vm.runInContext(fnSrc('runningScore')+'\n'+fnSrc('fmtScore'),c);
+  a.equal(c.runningScore(0,40),0);
+  a.equal(c.runningScore(100,40),25000,'one MAX 100% of 40 notes');
+  for(const [sum,total] of [[4000,40],[3333,37],[12345,180],[1,3],[99999,1001]]){
+    const rate=Math.max(0,Math.min(100,sum/total));
+    a.equal(c.runningScore(sum,total),Math.round(rate*10000),'same as final SCORE');
+  }
+  let prev=0,sum=0;for(let i=0;i<50;i++){sum+=[100,90,1,0][i%4];const v=c.runningScore(sum,50);a.ok(v>=prev);prev=v;}
+  a.equal(c.fmtScore(1000000),'1,000,000');a.equal(c.fmtScore(985000),'985,000');a.equal(c.fmtScore(0),'0');a.equal(c.fmtScore(999.6),'1,000');
+  a.match(fnSrc('updatePlay'),/runningScore\(play\.sum, play\.totalJudge\)/);
+});

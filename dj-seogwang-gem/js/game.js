@@ -108,7 +108,14 @@
     var m = Math.floor(sec / 60), s = Math.floor(sec % 60);
     return m + ':' + (s < 10 ? '0' : '') + s;
   }
-  function fmtScore(n) { return Math.round(n).toString(); }
+  function fmtScore(n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  /* HUD용 누적 점수: 지금까지 받은 판정값 합 ÷ 전체 판정 수 × 10,000. 0에서 올라가 마지막에
+   * 결과 SCORE(finishSong: round(sum/total×10000))와 정확히 같아집니다. 최종 계산은 바꾸지 않음. */
+  function runningScore(sum, totalJudge) {
+    if (!(totalJudge > 0)) return 0;
+    var rate = Math.max(0, Math.min(100, sum / totalJudge));
+    return Math.round(rate * 10000);
+  }
 
   /* ---------------- 화면 전환 ---------------- */
   function showScreen(name) {
@@ -873,7 +880,7 @@
     var comboEl = $('#hud-combo');
     if (comboEl && comboEl.textContent !== String(play.combo) && !comboEl.classList.contains('pop')) comboEl.textContent = play.combo;
     var rateEl = $('#hud-rate'); if (rateEl) rateEl.textContent = play.rate.toFixed(2) + '%';
-    var scoreEl = $('#hud-score'); if (scoreEl) scoreEl.textContent = fmtScore(play.score);
+    var scoreEl = $('#hud-score'); if (scoreEl) scoreEl.textContent = fmtScore(runningScore(play.sum, play.totalJudge));
     var fill = $('#fever-fill'); if (fill) fill.style.width = Math.max(0, Math.min(100, play.feverGauge)) + '%';
     var badge = $('#fever-badge'); var lvTxt = '×' + play.feverLevel;
     if (badge && badge.textContent !== lvTxt) { applyFeverVisual(); }
