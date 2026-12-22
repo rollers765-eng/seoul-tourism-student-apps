@@ -351,6 +351,15 @@
     }));
   }
 
+  // Fixed charts use the original B recording and its measured 4/4 beat map.
+  if (window.GEM_ONE_KIND_WORD_B) {
+    var kindWord = validateSunoChart(window.GEM_ONE_KIND_WORD_B);
+    if (kindWord.ok) DEMO_SONGS.push(Object.assign(kindWord.song, {
+      hue2: '#79e4ff', style: '청춘의 8비트 · 뒷말 대신 한마디 B', custom: true,
+      audioBuffer: null, music: null, charts: kindWord.charts
+    }));
+  }
+
   function getSong(id) {
     for (var i = 0; i < DEMO_SONGS.length; i++) if (DEMO_SONGS[i].id === id) return DEMO_SONGS[i];
     return null;
