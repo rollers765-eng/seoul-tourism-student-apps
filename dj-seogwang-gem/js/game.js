@@ -230,10 +230,16 @@
   function rankForRate(rate) { return rate >= 97 ? 'S' : rate >= 90 ? 'A' : rate >= 80 ? 'B' : 'C'; }
   function getBest(songId, mode, diff) {
     var key = bestKey(songId, mode, diff), oldKey = legacyBestKey(songId, mode, diff);
+    /* 표시 전용: 옛 키(|pair1 없음)와 새 키 중 높은 기록을 보여 주고, 플레이 횟수는 합쳐서 보여 줍니다.
+     * 저장 데이터는 합치거나 다시 계산하지 않습니다. */
     var cur = cleanBest(best[key]);
-    if (cur) return cur;
     var old = key !== oldKey ? cleanBest(best[oldKey]) : null;
-    return old ? Object.assign(old, { previousRules: true }) : null;
+    if (!old) return cur;
+    var plays = (cur ? cur.playCount : 0) + old.playCount;
+    var useOld = !cur || old.rate > cur.rate || (old.rate === cur.rate && old.score > cur.score);
+    var shown = useOld ? Object.assign(old, { previousRules: true }) : cur;
+    shown.playCount = plays;
+    return shown;
   }
 
   function renderLobby() {
@@ -261,7 +267,7 @@
         '<span class="sc-gem" aria-hidden="true">◆</span>' +
         '<span class="sc-info"><span class="sc-title">' + escapeHtml(song.title) + (song.custom ? ' <span class="sc-custom-tag">SUNO</span>' : '') + '</span>' +
         '<span class="sc-sub">' + escapeHtml(song.artist || '') + ' · ' + song.bpm + ' BPM · ' + modeTxt + '</span></span>' +
-        '<span class="sc-best">' + (b ? '<span class="rank">' + b.rank + '</span><br>' + Number(b.rate).toFixed(2) + '%' + (b.previousRules ? ' · 이전 채보' : '') : '<span class="first">첫 도전!</span><br>기록을 남겨 보세요') + '</span>';
+        '<span class="sc-best">' + (b ? '<span class="rank">' + b.rank + '</span><br>' + b.rate.toFixed(2) + '%' + (b.previousRules ? ' · 이전 채보' : '') : '<span class="first">첫 도전!</span><br>기록을 남겨 보세요') + '</span>';
       btn.addEventListener('click', function () {
         lobby.songId = song.id;
         syncLobbySelection();
@@ -297,8 +303,10 @@
     $('#detail-custom-badge').hidden = !song.custom;
     var b = getBest(song.id, lobby.mode, lobby.diff);
     $('#detail-best-rank').textContent = b ? b.rank : '-';
-    $('#detail-best-rate').textContent = b ? Number(b.rate).toFixed(2) + '%' + (b.previousRules ? ' · 이전 채보' : '') : '기록 없음';
+    $('#detail-best-rate').textContent = b ? b.rate.toFixed(2) + '%' : '기록 없음';
     $('#detail-best-score').textContent = b ? fmtScore(b.score) : '-';
+    var playsEl = $('#detail-best-plays'); if (playsEl) playsEl.textContent = b && b.playCount ? b.playCount + '회 플레이' : '';
+    var prevEl = $('#detail-best-prev'); if (prevEl) prevEl.hidden = !(b && b.previousRules);
     /* 모드 버튼 */
     $$('.mode-tab').forEach(function (el) {
       var m = el.getAttribute('data-mode');
@@ -1156,7 +1164,9 @@
     var key = bestKey(play.song.id, play.mode, play.diff);
     var rawPrev = best[key];
     var prev = cleanBest(rawPrev);
-    var isNew = !prev || rate > prev.rate + 0.001 || score > prev.score;
+    /* NEW BEST·첫 기록은 옛 채보 기록까지 포함한 표시 기록과 비교합니다. 저장은 새 키에만. */
+    var shownPrev = getBest(play.song.id, play.mode, play.diff);
+    var isNew = !shownPrev || rate > shownPrev.rate + 0.001 || score > shownPrev.score;
     /* 기존 항목의 모르는 필드는 남기고, 숫자는 큰 값만 올립니다. */
     best[key] = Object.assign({}, (rawPrev && typeof rawPrev === 'object') ? rawPrev : {}, {
       score: Math.max(score, prev ? prev.score : 0),
@@ -1196,7 +1206,8 @@
           : (targetRank + '등급까지 ' + gap.toFixed(2) + '% 남았어요.');
       }
       if (!saved) msg += ' 이 기기에 기록을 저장하지 못했어요.';
-      else if (!prev) msg += ' 첫 기록이 저장됐어요.';
+      else if (!shownPrev) msg += ' 첫 기록이 저장됐어요.';
+      else if (!isNew && shownPrev.previousRules) msg += ' 이전 채보 최고 기록(' + shownPrev.rate.toFixed(2) + '%)은 그대로 남아 있어요.';
       else if (isNew) msg += ' 내 최고 기록을 경신했어요!';
       if (play.fast + play.slow >= 8) {
         if (play.fast >= play.slow * 2) msg += ' 조금 빠르게 누르는 편이에요. 판정선을 보고 한 박자 여유를 둬 보세요.';

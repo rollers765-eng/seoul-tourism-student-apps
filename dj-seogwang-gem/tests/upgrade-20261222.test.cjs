@@ -86,3 +86,37 @@ test('1: malformed best entries are shown as no record, never undefined or NaN',
   a.doesNotMatch(texts,/undefined|NaN/);
   a.equal(h.$('#detail-best-rate').textContent,'기록 없음');
 });
+
+/* ---------- 2. 이전 채보(pair1 이전) 기록 ---------- */
+const OLD={score:985000,rate:98.5,rank:'S',maxCombo:500,breaks:0,fc:true,pp:false,maxFever:5,playCount:37};
+async function playTo(h,rate,song='gem-signal',mode='4B',diff='NORMAL'){
+  h.app.startPlay(song,mode,diff);await h.flush();
+  const p=h.play;a.equal(p.playing,true);
+  p.sum=rate*p.totalJudge;p.judged=p.totalJudge;p.rate=rate;
+  h.end();
+}
+test('2: old-key S 98.5% stays the best after a 60% play on the new key; plays shown as 38; old entry untouched', async ()=>{
+  const h=load({debug:true,storage:{[KEY]:JSON.stringify({settings:{},best:{'gem-signal|4B|NORMAL':OLD},v:1})}});
+  await playTo(h,60);
+  a.equal(h.$('#result-newbest').hidden,true,'no NEW BEST');
+  a.doesNotMatch(h.$('#result-next').textContent,/첫 기록|경신/);
+  const saved=JSON.parse(h.storage.get(KEY)).best;
+  a.deepEqual(saved['gem-signal|4B|NORMAL'],OLD,'old key never modified');
+  a.equal(saved['gem-signal|4B|NORMAL|pair1'].rate,60,'write goes to the new key');
+  a.equal(saved['gem-signal|4B|NORMAL|pair1'].playCount,1);
+  h.app.showScreen('lobby');
+  a.match(h.$('#detail-best-rate').textContent,/^98\.50%/);
+  a.equal(h.$('#detail-best-rank').textContent,'S');
+  a.match(h.$('#detail-best-plays').textContent,/38/);
+  a.equal(h.$('#detail-best-prev').hidden,false,'이전 채보 label shown');
+});
+test('2: beating the old-key record is NEW BEST and the label disappears', async ()=>{
+  const h=load({debug:true,storage:{[KEY]:JSON.stringify({best:{'gem-signal|4B|NORMAL':OLD}})}});
+  await playTo(h,99);
+  a.equal(h.$('#result-newbest').hidden,false);
+  h.app.showScreen('lobby');
+  a.match(h.$('#detail-best-rate').textContent,/^99\.00%/);
+  a.equal(h.$('#detail-best-prev').hidden,true);
+  a.match(h.$('#detail-best-plays').textContent,/38/);
+  a.deepEqual(JSON.parse(h.storage.get(KEY)).best['gem-signal|4B|NORMAL'],OLD);
+});
