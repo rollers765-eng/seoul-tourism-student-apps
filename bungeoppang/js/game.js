@@ -127,6 +127,26 @@ const buzzLevel=b=>Math.min(BUZZ.maxLevel,Math.floor((Number(b)||0)/BUZZ.step));
 const maxGuests=(day)=>day<=1?2:3;
 const orderMax=(day,buzz)=>day<=1?1:day>4?(buzzLevel(buzz)>=4?4:3):(buzzLevel(buzz)>=3?3:2);
 const spawnGap=(day,buzz)=>day<=1?7.5:Math.max(1.2,Math.max(1.6,5-day*.32)*(1-.1*buzzLevel(buzz)));
+// 2026-12-22 시작 화면에서 게임 그림을 미리 받아 둔다(틀·불판은 처음 쓸 때 늦게 뜨던 문제). 손님 그림은 조금 뒤에.
+function preloadArt(){
+  if(typeof Image==='undefined')return;
+  const core=['grill-base','mold-empty','mold-batter','mold-filling','mold-filling-custard','mold-filling-sweetpotato','mold-filling-pizza','mold-flour','mold-cooked','mold-golden','mold-overcooked','mold-burnt','tray-warmer','trash-bin','bungeo-icon','tool-batter','ing-redbean','ing-custard','ing-sweetpotato','ing-pizza'];
+  const guests=CUSTOMER_NAMES.map((_,i)=>'customer-'+(i+1)).concat(VIP_KEYS.map(k=>'customer-vip-'+k));
+  const load=list=>list.forEach(n=>{try{const im=new Image();im.decoding='async';im.src='assets/'+n+'.png';}catch{}});
+  load(core);setTimeout(()=>load(guests),1200);
+}
+// 2026-12-22 주전자로 반죽 붓기 연출. 틀 버튼 안은 render()가 다시 그리므로 불판 위에 따로 띄운다.
+function pourFx(i){
+  if(typeof document==='undefined'||!document.getElementById)return;
+  const grid=document.getElementById('molds'),el=grid&&grid.children[i],grill=grid&&grid.parentElement;
+  if(!el||!grill||!el.getBoundingClientRect)return;
+  const r=el.getBoundingClientRect(),g=grill.getBoundingClientRect();
+  const fx=document.createElement('span');
+  fx.className='pour-fx';fx.setAttribute('aria-hidden','true');
+  fx.style.left=(r.left-g.left)+'px';fx.style.top=(r.top-g.top)+'px';fx.style.width=r.width+'px';fx.style.height=r.height+'px';
+  fx.innerHTML='<i class="stream"></i><i class="kettle"></i>';
+  grill.append(fx);setTimeout(()=>fx.remove(),760);
+}
 const comboRate=()=>(1+Math.min(20,run.combo)*.05)*(run.fever>0?2:1);
 const capacity=()=>8+levels[4]*2;
 const moldCount=()=>MOLD_COUNTS[Math.min(MOLD_COUNTS.length-1,Math.max(0,levels[0]||0))];
@@ -215,7 +235,7 @@ function tapMold(i){
   const m=run.molds[i];
   if(!m)return;
   switch(m.state){
-    case 'empty':m.state='batter';audio.pour();break;
+    case 'empty':m.state='batter';audio.pour();pourFx(i);break;
     case 'batter':
       if(!run.tool)return toast('속재료를 선택하세요');
       m.flavor=run.tool;m.state='filling';m.progress=0;m.front=0;audio.fill();break;
@@ -430,7 +450,7 @@ function render(){
     if(!el){
       el=document.createElement('button');el.id='guest'+c.id;el.dataset.serve=c.id;el.classList.toggle('regular',!!c.regular);el.classList.toggle('vip',vip);
       const prop=CUSTOMER_CLOCK[c.person]||'watch';
-      const imgTag=vip?`<img loading="lazy" src="assets/customer-vip-${VIP_KEYS[c.vip]}.png" alt="${VIP_NAMES[c.vip]}">`:`<img loading="lazy" src="assets/customer-${c.person+1}.png" alt="${CUSTOMER_NAMES[c.person]}">`;
+      const imgTag=vip?`<img decoding="async" src="assets/customer-vip-${VIP_KEYS[c.vip]}.png" alt="${VIP_NAMES[c.vip]}">`:`<img decoding="async" src="assets/customer-${c.person+1}.png" alt="${CUSTOMER_NAMES[c.person]}">`;
       el.innerHTML=`<strong data-flavor="${flavorKeys[c.flavor]}">${orderHtml(c)}</strong><span class="mood-bubble" aria-hidden="true"></span><span class="clockprop" data-kind="${prop}" aria-hidden="true"><span></span></span>${vip?`<span class="vip-wait">∞ 줄 때까지 기다림</span>`:`<u class="patience" aria-hidden="true"><i></i></u>`}${imgTag}`;
       $('queue').append(el);
     }
@@ -712,6 +732,7 @@ global.BUNGEO_APP = {
   COOK,MOOD,CUSTOMER_NAMES,CUSTOMER_CLOCK,VIP,VIP_NAMES,VIP_KEYS,MOLD_COUNTS,TIME_PHASES,goods,prices,patienceFor,moodOf,moldInfo
 };
 audio.configure(data);openScreen('title');
+preloadArt();
 if(!writable)toast('기존 저장 보호 중 · 이번 플레이는 임시입니다');
 let last=performance.now();
 function frame(now){

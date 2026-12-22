@@ -43,7 +43,7 @@ i{display:block;height:6px;border-radius:8px;background:#ffc54a;box-shadow:0 0 0
 .counter button,#tools button{background-repeat:no-repeat;background-position:center 12%;background-size:auto 67%;align-items:end;font-size:clamp(12px,3vw,16px)}
 .counter button{width:16%;background-color:transparent;background-image:url(assets/trash-bin.png);box-shadow:none;color:white}
 .grill{display:grid;place-items:center;container-type:size;background:url(assets/grill-base.png) center/cover,radial-gradient(#e96825,#301611);box-shadow:inset 0 0 0 5px #472820;border-radius:12px}
-#molds{display:grid;grid-template-rows:repeat(2,1fr);gap:4px;height:min(94cqh,94cqw);aspect-ratio:1}
+#molds{display:grid;grid-template-rows:repeat(2,1fr);gap:4px;height:94%;height:min(94cqh,94cqw);aspect-ratio:1}
 .mold-grid--2x2 { grid-template-columns: repeat(2, 1fr) }
 .mold-grid--3x2 { grid-template-columns: repeat(3, 1fr) }
 #molds.mold-grid--3x2{height:min(94cqh,63cqw);aspect-ratio:1.5}
@@ -535,3 +535,24 @@ h3+.rank+.rank+.rank b{background:#d48250;color:#351c16}
 .audio-credits summary{display:flex;align-items:center;justify-content:center;min-height:44px;color:#ffd47a;cursor:pointer;text-align:center}
 .audio-credits p{margin:7px 0;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
 .audio-credits a{display:inline;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:#ffe7b2;text-decoration:underline}
+
+/* 2026-12-22 구형 안드로이드(크롬 105 미만·옛 삼성 인터넷 등): 컨테이너 단위(cqh/cqw)를 모르면 불판 높이가 0이 되어
+   틀과 붕어빵이 안 보였다. 단위를 모르는 브라우저는 불판 칸의 94% 높이를 쓰고, aspect-ratio도 모르면 가로세로 94%로 채운다. */
+@supports not (height:1cqh){
+  #molds{height:94%;max-width:94%}
+  #molds.mold-grid--3x2{height:94%;max-width:94%}
+  #molds.mold-grid--3x3{height:94%;max-width:94%}
+  #molds button{min-height:0;min-width:0}
+}
+@supports not (aspect-ratio:1){
+  #molds,#molds.mold-grid--3x2,#molds.mold-grid--3x3{width:94%;height:94%}
+}
+
+/* 2026-12-22 주전자로 반죽 붓기 */
+.grill{position:relative}
+.pour-fx{position:absolute;pointer-events:none;z-index:4}
+.pour-fx .kettle{position:absolute;right:-8%;top:-38%;width:62%;aspect-ratio:256/202;background:url(assets/tool-batter.png) center/contain no-repeat;transform-origin:30% 70%;filter:drop-shadow(0 3px 4px #000a);animation:kettlePour .72s ease-in-out forwards}
+.pour-fx .stream{position:absolute;left:33%;top:-8%;width:8%;height:0;border-radius:6px;background:linear-gradient(#fff8e2,#f0d9a2);box-shadow:0 0 4px #fff3;opacity:0;animation:batterStream .72s ease-in forwards}
+@keyframes kettlePour{0%{opacity:0;transform:translate(18%,-14%) rotate(0deg)}20%{opacity:1;transform:translate(0,0) rotate(-12deg)}42%,74%{opacity:1;transform:translate(0,0) rotate(-38deg)}100%{opacity:0;transform:translate(10%,-10%) rotate(-8deg)}}
+@keyframes batterStream{0%,34%{height:0;opacity:0}46%{height:42%;opacity:1}76%{height:52%;opacity:1}100%{height:52%;opacity:0}}
+@media (prefers-reduced-motion: reduce){.pour-fx{display:none}}

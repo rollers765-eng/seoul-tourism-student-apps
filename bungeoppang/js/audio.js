@@ -43,18 +43,19 @@
   };
   const SFX_LEVELS = { pour: 0.75, sizzle: 0.16, fill: 0.78, flip: 0.78, place: 0.78, sale: 0.78, love: 0.9, thanks: 0.9 };
 
-  function createAudio(src, looped){
+  // 2026-12-22 배경음악 4곡(약 16MB)을 시작부터 다 받으면 그림이 늦게 떠서, 음악은 메타데이터만 먼저 받고 재생할 때 받는다.
+  function createAudio(src, looped, preload){
     if(typeof global.Audio !== 'function') return null;
     try{
       const element = new global.Audio(src);
-      element.preload = 'auto';
+      element.preload = preload || 'auto';
       element.loop = !!looped;
       element.playsInline = true;
       element.volume = 1;
       return element;
     }catch(ignore){ return null; }
   }
-  const musicElements = TRACK_PATHS.map(function(src){ return createAudio(src, true); });
+  const musicElements = TRACK_PATHS.map(function(src){ return createAudio(src, true, 'metadata'); });
   const sfxElements = Object.keys(SFX_PATHS).reduce(function(out, key){
     out[key] = createAudio(SFX_PATHS[key], key === 'sizzle');
     return out;

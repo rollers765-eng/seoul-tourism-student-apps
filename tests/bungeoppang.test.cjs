@@ -27,6 +27,12 @@ const ASSETS = [
   'bg-alley-portrait.png', 'sign-stall.png'
 ];
 
+// 2026-12-22: 용량을 줄이려 투명 PNG를 256색 팔레트(+tRNS 투명도)로 바꿀 수 있다. 색 형식 6(RGBA) 또는 3(팔레트)+tRNS면 투명 PNG로 본다.
+function transparentPng(buf) {
+  if (buf[25] === 6) return true;
+  return buf[25] === 3 && buf.includes(Buffer.from('tRNS'));
+}
+
 test('14번 파일 구조: 4파일+README+자체 에셋 20종이 있고 index.html이 순서대로 불러온다', () => {
   for (const f of ['index.html', 'style.css', 'js/audio.js', 'js/game.js', 'README.md']) {
     assert.ok(existsSync(join(dir, f)), f + ' 없음');
@@ -42,7 +48,7 @@ test('14번 파일 구조: 4파일+README+자체 에셋 20종이 있고 index.ht
   for (const name of ASSETS) {
     const p = join(dir, 'assets', name);
     assert.ok(existsSync(p), 'assets/' + name + ' 없음');
-    assert.ok(statSync(p).size > 20 * 1024, 'assets/' + name + ' 용량 비정상');
+    assert.ok(statSync(p).size > 8 * 1024, 'assets/' + name + ' 용량 비정상'); // 2026-12-22 팔레트 압축 뒤 작은 아이콘은 14KB 안팎
     const sig = readFileSync(p).subarray(0, 4);
     assert.deepEqual([...sig], [0x89, 0x50, 0x4e, 0x47], 'assets/' + name + ' PNG 시그니처 아님');
   }
@@ -193,7 +199,7 @@ test('14번 속재료별 틀 이미지: filling 상태는 고른 속재료 4종 
     const img = readFileSync(join(dir, 'assets', 'mold-filling-' + key + '.png'));
     assert.equal(img.readUInt32BE(16), 384, key + ' 너비 384');
     assert.equal(img.readUInt32BE(20), 384, key + ' 높이 384');
-    assert.equal(img[25], 6, key + ' RGBA(PNG color type 6)');
+    assert.ok(transparentPng(img), key + ' 투명 PNG(RGBA 또는 팔레트+tRNS)');
   }
   // 다른 상태(golden·burnt 등)는 data-flavor와 무관하게 기존 이미지를 쓴다
   for (const key of ['custard', 'sweetpotato', 'pizza']) {
@@ -655,7 +661,7 @@ test('14번 신규 손님 캐릭터 8종 추가: 학생·아이·아주머니·�
     assert.ok(existsSync(p), 'assets/customer-' + i + '.png 없음');
     const buf = readFileSync(p);
     assert.deepEqual([...buf.subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47], 'PNG 시그니처');
-    assert.equal(buf[25], 6, 'RGBA(PNG color type 6)');
+    assert.ok(transparentPng(buf), '투명 PNG(RGBA 또는 팔레트+tRNS)');
     const w = buf.readUInt32BE(16), h = buf.readUInt32BE(20);
     assert.ok(w >= 250 && w <= 384, 'customer-' + i + ' 너비 ' + w);
     assert.ok(h >= 500 && h <= 512, 'customer-' + i + ' 높이 ' + h);
@@ -781,7 +787,7 @@ test('14번 6차 굽기 5단계 색 변화: 밀가루색→구워진색→황금
     const p = join(dir, 'assets', name);
     assert.ok(existsSync(p), name + ' 없음');
     const b = readFileSync(p);
-    assert.equal(b.readUInt32BE(16), 384); assert.equal(b.readUInt32BE(20), 384); assert.equal(b[25], 6);
+    assert.equal(b.readUInt32BE(16), 384); assert.equal(b.readUInt32BE(20), 384); assert.ok(transparentPng(b));
     assert.match(css, new RegExp('#molds \\.golden\\[data-bake=' + expr + '\\]\\{background-image:url\\(assets/' + name.replace('.', '\\.') + '\\)'));
   }
   assert.match(css, /#molds \.golden\[data-bake=golden\]\{background-image:url\(assets\/mold-golden\.png\);filter:brightness\(1\.16\) saturate\(1\.35\) drop-shadow/);
@@ -831,7 +837,7 @@ test('14번 6차 특별 손님 4명: 랜덤 방문·대량주문 5개·줄 때�
     assert.ok(existsSync(p), key + ' 에셋 없음');
     const b = readFileSync(p);
     assert.deepEqual([...b.subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
-    assert.equal(b[25], 6, 'RGBA');
+    assert.ok(transparentPng(b), '투명 PNG');
     const w = b.readUInt32BE(16), h = b.readUInt32BE(20);
     assert.ok(w >= 250 && w <= 384 && h >= 500 && h <= 512, key + ' 크기 ' + w + 'x' + h);
     assert.ok(statSync(p).size > 20 * 1024);
@@ -1174,4 +1180,42 @@ test('14번 입소문: 1일차는 손님 적게(최대 2명·한 개씩·천천�
   // 다음 날로 소문을 이어 간다
   assert.match(gameJs, /case 'next':return start\('tenDay',run\.day\+Number\(run\.won\),run\.total-\(run\.won\?0:run\.sales\),run\.buzz\|\|0\);/);
   assert.match(gameJs, /입소문 \$\{buzzLevel\(run\.buzz\|\|0\)\}단계/, '정산 화면에 입소문 단계');
+});
+
+test('14번 로딩 개선: 그림 용량 줄이기(전체 5MB 이하)·투명도 유지·게임 그림 미리 불러오기·손님 그림 바로 표시', () => {
+  const { readdirSync } = require('node:fs');
+  let total = 0;
+  for (const f of readdirSync(join(dir, 'assets')).filter(f => f.endsWith('.png'))) {
+    const b = readFileSync(join(dir, 'assets', f));
+    total += b.length;
+    assert.deepEqual([...b.subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47], f + ' PNG');
+    if (/^(customer|mold|ing|tool|trash|tray|sign|bungeo)/.test(f)) assert.ok(transparentPng(b), f + ' 투명도 유지');
+  }
+  assert.ok(total < 5 * 1024 * 1024, '그림 전체 ' + Math.round(total / 1024) + 'KB');
+  assert.match(gameJs, /function preloadArt\(\)/);
+  for (const n of ['grill-base', 'mold-empty', 'mold-golden', 'mold-burnt', 'tray-warmer', 'tool-batter']) assert.ok(gameJs.includes("'" + n + "'"), n + ' 미리 불러오기');
+  assert.match(gameJs, /openScreen\('title'\);\s*preloadArt\(\);/);
+  assert.doesNotMatch(gameJs, /<img loading="lazy" src="assets\/customer/, '손님은 화면에 들어올 때 바로 보여야 함');
+  assert.match(html, /<img class="hero" data-art="sign-stall\.png" src="assets\/sign-stall\.png"/, '간판은 HTML에서 바로 불러옴');
+  // 배경음악 4곡(약 16MB)을 처음부터 다 받지 않는다: 메타데이터만 먼저
+  assert.match(audioJs, /TRACK_PATHS\.map\(function\(src\)\{ return createAudio\(src, true, 'metadata'\); \}\)/);
+});
+
+test('14번 구형 안드로이드: 컨테이너 단위(cqh/cqw)를 모르는 브라우저에서도 불판·붕어빵이 보인다', () => {
+  assert.match(css, /@supports not \(height:1cqh\)\{[^@]*#molds\{[^}]*height:94%/);
+  assert.match(css, /@supports not \(aspect-ratio:1\)\{[^@]*#molds[^{]*\{[^}]*width:94%/);
+  // 기존 cq 선언 앞에 안전한 기본값이 먼저 온다
+  assert.match(css, /#molds\{display:grid;grid-template-rows:repeat\(2,1fr\);gap:4px;height:94%;height:min\(94cqh,94cqw\);aspect-ratio:1\}/);
+});
+
+test('14번 주전자 붓기: 빈 틀을 누르면 주전자가 기울어 반죽을 붓는다(움직임 줄이기면 생략)', () => {
+  const api = bungeoCoreHarness();
+  api.tapMold(0);
+  assert.equal(api.run.molds[0].state, 'batter', 'DOM 없는 환경에서도 상태는 그대로 바뀐다');
+  assert.match(gameJs, /case 'empty':m\.state='batter';audio\.pour\(\);pourFx\(i\);break;/);
+  assert.match(gameJs, /function pourFx\(i\)\{/);
+  assert.match(css, /\.pour-fx \.kettle\{[^}]*background:url\(assets\/tool-batter\.png\)/);
+  assert.match(css, /@keyframes kettlePour\{/);
+  assert.match(css, /@keyframes batterStream\{/);
+  assert.match(css, /@media \(prefers-reduced-motion: ?reduce\)\{[^@]*\.pour-fx\{display:none/);
 });
