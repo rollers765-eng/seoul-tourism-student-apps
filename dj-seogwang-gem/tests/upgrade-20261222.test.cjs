@@ -195,3 +195,18 @@ test('5: demo charts: NORMAL never needs more than 2 notes at once, HARD/MAXIMUM
   }
   a.equal(charts,9);
 });
+
+/* ---------- 6. 롱노트·SIDE FAST/SLOW 이중 집계 ---------- */
+test('6: a late hold head counts one SLOW, the release does not add the head offset again', async ()=>{
+  const h=load({debug:true});h.app.startPlay('gem-signal','4B','NORMAL');await h.flush();
+  const hold=h.play.lanes.flat().find(x=>x.type==='hold');
+  h.setClock(hold.t+0.07);h.app.debug.keyDown(hold.lane);
+  a.equal(h.play.slow,1);a.equal(hold.headVal,70);
+  h.setClock(hold.end);h.app.debug.keyUp(hold.lane);
+  a.equal(hold.state,'done');a.equal(h.play.slow,1,'still one SLOW');a.equal(h.play.counts['70'],2);
+});
+test('6: a late SIDE head counts one SLOW in total', async ()=>{
+  const {h,sn}=await startAtSide();
+  h.setClock(sn.t+0.07);h.touch(0);a.equal(h.play.slow,1);
+  h.setClock(sn.end);h.untouch();a.equal(sn.state,'done');a.equal(h.play.slow,1);
+});

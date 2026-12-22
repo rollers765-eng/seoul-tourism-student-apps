@@ -763,7 +763,8 @@
       if (now <= it.end + 0.17) {
         if (now >= it.end - 0.17) {
           it.state = 'done';
-          applyJudge(it.headVal, it.dt, { silent: true });
+          /* 끝 판정은 머리 값만 다시 씀. FAST/SLOW는 머리에서 이미 셌으므로 오프셋(dt)을 넘기지 않음 */
+          applyJudge(it.headVal, 0, { silent: true });
         } else {
           /* 너무 일찍 뗌 → BREAK */
           it.state = 'done';
@@ -801,7 +802,7 @@
       if (it.recoverUntil != null) return;
       it.state = 'done';
       if (now >= it.end - 0.17 && now <= it.end + 0.17) {
-        applyJudge(it.headVal, it.dt, { silent: true });
+        applyJudge(it.headVal, 0, { silent: true }); /* FAST/SLOW는 머리에서 한 번만 */
       } else {
         /* 사이드는 뗌/놓침 모두 MAX 1% */
         applyJudge(1, 0, {});
