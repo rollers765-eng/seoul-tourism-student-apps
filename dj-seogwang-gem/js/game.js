@@ -32,7 +32,7 @@
   var settings = {
     speed: 4.0, offsetMs: 0, gearOpacity: 60, bgBrightness: 0.85,
     volume: 0.8, keySfx: true, sfx: true, showFastSlow: true, showSideAlarm: true, haptic: false,
-    muted: false
+    muted: false, easySide: true
   };
   var best = {};          // key -> {score, rate, rank, maxCombo, breaks, fc, pp, playCount, maxFever}
   var customSongs = [];   // 세션 내 커스텀 곡 (오디오 버퍼 포함)
@@ -341,6 +341,7 @@
     var setCheck = function (sel, val) { var e = $(sel); if (e) e.checked = !!val; };
     setCheck('#set-sfx', settings.sfx); setCheck('#set-keysfx', settings.keySfx);
     setCheck('#set-fastslow', settings.showFastSlow); setCheck('#set-sidealarm', settings.showSideAlarm); setCheck('#set-haptic', settings.haptic);
+    setCheck('#set-easyside', settings.easySide);
     var mute = $('#btn-mute'); if (mute) { mute.textContent = settings.muted ? '🔇' : '🔊'; mute.setAttribute('aria-pressed', settings.muted ? 'true' : 'false'); }
   }
   function setRange(sel, valSel, val, fmt) {
@@ -389,16 +390,26 @@
   function heldKey(id) {
     return (pressCounts[id] || 0) + (pointerCounts[id] || 0) > 0;
   }
-  var laneDownTimes = {};
+  /* 키보드·두 손가락 SIDE: 짝 키가 이미 눌려 있는 상태에서 다른 짝 키를 누르면 SIDE 입력.
+   * 어느 쪽을 먼저 눌렀는지, 간격이 얼마인지는 따지지 않습니다(판정은 두 번째 키를 누른 시각, pressSide가 판정창 검사). */
   function pairOnLaneDown(lane, now) {
-    laneDownTimes[lane] = now;
     var side = lane < 2 ? 'L' : lane >= play.laneCount - 2 ? 'R' : null;
     if (side === null) return false;
     var pair = pairLanes(side, play.laneCount);
     var other = pair[0] === lane ? pair[1] : pair[0];
-    if (!heldKey('L' + other) || Math.abs(now - laneDownTimes[other]) > 0.15) return false;
+    if (!heldKey('L' + other)) return false;
     var key = keyIdSide(side);
     if (reclaimHold(key, now)) { AUDIO.playSfx('tick'); return true; }
+    return pressSide(side, now);
+  }
+
+  /* 터치 SIDE 쉬운 입력(settings.easySide): 손가락 하나로 그 쪽 짝 레인(=기어의 SIDE 바 영역) 중
+   * 한 칸만 눌러도, SIDE 머리가 판정창 안이면 SIDE 입력으로 씁니다. 이때 같은 누름으로 레인 판정은 하지 않습니다. */
+  function sideOfLane(lane, n) { return lane < 2 ? 'L' : lane >= n - 2 ? 'R' : null; }
+  function easySidePress(lane, now) {
+    var side = sideOfLane(lane, play.laneCount);
+    if (!side) return false;
+    if (reclaimHold(keyIdSide(side), now)) { AUDIO.playSfx('tick'); return true; }
     return pressSide(side, now);
   }
 
@@ -453,7 +464,7 @@
     $('#side-title').textContent = song.title; $('#side-artist').textContent = song.artist || '';
     $('#side-mode').textContent = mode; $('#side-diff').textContent = diff + ' Lv.' + chart.level;
     $('#side-bpm').textContent = song.bpm + ' BPM';
-    $('#side-keyguide').textContent = MODE_LABELS[mode].join(' · ') + ' / 양끝 두 키 (SIDE)';
+    $('#side-keyguide').textContent = MODE_LABELS[mode].join(' · ') + ' / SIDE: 그쪽 끝 두 키 함께';
     $('#hud-combo').textContent = '0'; $('#hud-rate').textContent = '100.00%'; $('#hud-score').textContent = '0';
     $('#hud-combo').classList.remove('is-break');
     $('#judge-popup').classList.remove('show'); $('#judge-popup').textContent = '';
@@ -671,7 +682,7 @@
     }
     return false;
   }
-  function pressKey(keyId) {
+  function pressKey(keyId, src) {
     if (!play || !play.playing || paused) return;
     var now = play.transport ? play.transport.time() : 0;
     if (now < -0.05) now = 0;
@@ -685,6 +696,7 @@
       return;
     }
     var lane = Number(keyId.slice(1));
+    if (src === 'pointer' && settings.easySide && easySidePress(lane, now)) return;
     if (!pairOnLaneDown(lane, now)) pressLane(lane, now);
   }
   function releaseKey(keyId) {
@@ -696,9 +708,13 @@
     if (isSide) releaseSide(keyId === 'SL' ? 'L' : 'R', now);
     else {
       var lane = Number(keyId.slice(1));
-      delete laneDownTimes[lane];
-      if (lane < 2) releaseSide('L', now);
-      else if (lane >= play.laneCount - 2) releaseSide('R', now);
+      /* SIDE는 짝 레인이 둘 다 떨어졌을 때만 뗀 것으로 봅니다. */
+      var side = lane < 2 ? 'L' : lane >= play.laneCount - 2 ? 'R' : null;
+      if (side) {
+        var other = side === 'L' ? 1 - lane : (lane === play.laneCount - 1 ? lane - 1 : lane + 1);
+        var otherId = 'L' + other;
+        if (!((pressCounts[otherId] || 0) + (pointerCounts[otherId] || 0))) releaseSide(side, now);
+      }
       releaseLane(lane, now);
     }
   }
@@ -1230,7 +1246,7 @@
   function releaseAllKeys() {
     Object.keys(pressCounts).forEach(function (k) { pressCounts[k] = 0; setPadDown(k, false); });
     Object.keys(pointerCounts).forEach(function (k) { setPadDown(k, false); });
-    pointerKeys = {}; pointerCounts = {}; laneDownTimes = {};
+    pointerKeys = {}; pointerCounts = {};
   }
   function interruptInput() {
     if (play && play.playing && !paused) pauseGame();
@@ -1280,7 +1296,7 @@
         pointerKeys[e.pointerId] = keyId;
         pointerCounts[keyId] = (pointerCounts[keyId] || 0) + 1;
         try { btn.setPointerCapture(e.pointerId); } catch (err) {}
-        if (pointerCounts[keyId] === 1 && !pressCounts[keyId]) pressKey(keyId);
+        if (pointerCounts[keyId] === 1 && !pressCounts[keyId]) pressKey(keyId, 'pointer');
       });
       var up = function (e) {
         var keyId = pointerKeys[e.pointerId]; if (!keyId) return;
@@ -1308,7 +1324,7 @@
         pointerKeys[e.pointerId] = keyId;
         pointerCounts[keyId] = (pointerCounts[keyId] || 0) + 1;
         try { gs.setPointerCapture(e.pointerId); } catch (err) {}
-        if (pointerCounts[keyId] === 1 && !pressCounts[keyId]) pressKey(keyId);
+        if (pointerCounts[keyId] === 1 && !pressCounts[keyId]) pressKey(keyId, 'pointer');
       });
       var gup = function (e) {
         var keyId = pointerKeys[e.pointerId]; if (!keyId) return;
@@ -1610,6 +1626,7 @@
     });
     bindCheck('#set-sfx', 'sfx'); bindCheck('#set-keysfx', 'keySfx'); bindCheck('#set-fastslow', 'showFastSlow');
     bindCheck('#set-sidealarm', 'showSideAlarm'); bindCheck('#set-haptic', 'haptic');
+    bindCheck('#set-easyside', 'easySide');
     /* 플레이 컨트롤 */
     $('#btn-pause').addEventListener('click', pauseGame);
     $('#btn-resume').addEventListener('click', resumeGame);

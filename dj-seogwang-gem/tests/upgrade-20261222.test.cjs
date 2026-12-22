@@ -120,3 +120,42 @@ test('2: beating the old-key record is NEW BEST and the label disappears', async
   a.match(h.$('#detail-best-plays').textContent,/38/);
   a.deepEqual(JSON.parse(h.storage.get(KEY)).best['gem-signal|4B|NORMAL'],OLD);
 });
+
+/* ---------- 3. 터치로 칠 수 있는 SIDE ---------- */
+async function startAtSide(opts={}){
+  const h=load(Object.assign({debug:true},opts));h.app.startPlay('gem-signal','4B','NORMAL');await h.flush();
+  const sn=h.play.sides[0];a.equal(sn.side,'L');return {h,sn};
+}
+test('3: one thumb touch on lane 0 at the SIDE head gives MAX 100% for the SIDE head (easySide default on)', async ()=>{
+  const {h,sn}=await startAtSide();
+  a.equal(h.app._internal.getSettings().easySide,true,'default on when missing');
+  h.setClock(sn.t);h.touch(0);
+  a.equal(sn.state,'holding');a.equal(sn.headVal,100);
+  a.equal(h.play.judged,1,'only the SIDE head was judged (no lane judgment from that press)');
+  a.equal(h.app.getState().lastJudgment,'MAX 100%');
+  h.setClock(sn.end);h.untouch();
+  a.equal(sn.state,'done');a.equal(h.play.counts['100'],2,'release keeps the head value');
+});
+test('3: a touch on the right half does not take a LEFT SIDE; easySide off needs two fingers', async ()=>{
+  let {h,sn}=await startAtSide();
+  h.setClock(sn.t);h.touch(3);a.equal(sn.state,'pending');
+  ({h,sn}=await startAtSide({storage:{[KEY]:JSON.stringify({settings:{easySide:false}})}}));
+  a.equal(h.app._internal.getSettings().easySide,false,'stored setting respected');
+  h.setClock(sn.t);h.touch(0,1);a.equal(sn.state,'pending');
+  h.touch(1,2);a.equal(sn.state,'holding','two-finger pair still works');
+});
+test('3: keyboard pair counts regardless of order or gap, as long as both are down inside the head window', async ()=>{
+  const {h,sn}=await startAtSide();
+  h.setClock(sn.t-1.0);h.app.debug.keyDown(1);   // F를 1초 전부터 누르고 있음
+  a.equal(sn.state,'pending');
+  h.setClock(sn.t+0.02);h.app.debug.keyDown(0);  // D를 판정창 안에서 누름
+  a.equal(sn.state,'holding');a.equal(sn.headVal,100);
+  h.setClock(sn.end);h.app.debug.keyUp(1);
+  a.equal(sn.state,'holding','releasing one key while the other is held keeps the SIDE');
+  h.app.debug.keyUp(0);a.equal(sn.state,'done');
+});
+test('3: easySide toggle is persisted in settings', async ()=>{
+  const h=load();
+  const box=h.$('#set-easyside');box.checked=false;box.listeners.change.forEach(f=>f());
+  a.equal(JSON.parse(h.storage.get(KEY)).settings.easySide,false);
+});

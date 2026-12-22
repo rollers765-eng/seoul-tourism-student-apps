@@ -116,7 +116,7 @@
         <div class="detail-cta">
           <button id="btn-play" type="button" class="btn-prism btn-play" data-testid="btn-play" aria-label="선택한 곡 플레이 시작"><span class="play-icon" aria-hidden="true">▶</span><span>PLAY</span></button>
         </div>
-        <p class="play-hint">노트가 판정선에 닿을 때 같은 색 패드를 누르세요. 긴 노트는 끝까지 꾹, 파란 SIDE 바는 표시된 쪽 끝 두 키를 함께 눌러 유지하세요. 놓쳐도 콤보는 이어져요.</p>
+        <p class="play-hint">노트가 판정선에 닿을 때 같은 색 패드를 누르세요. 긴 노트는 끝까지 꾹, 파란 SIDE 바는 그쪽 끝 두 키를 함께 눌러 유지하세요(터치는 그쪽 한 칸만 눌러도 돼요). 놓쳐도 콤보는 이어져요.</p>
       </aside>
     </main>
 
@@ -216,7 +216,7 @@
         </div>
         <div class="side-panel-block">
           <span class="side-kicker">CONTROLS</span>
-          <p id="side-keyguide" class="desk-key-guide">D · F · J · K / 양끝 두 키 (SIDE)</p>
+          <p id="side-keyguide" class="desk-key-guide">D · F · J · K / SIDE: 그쪽 끝 두 키 함께</p>
           <p class="desk-key-sub">ESC: 일시정지</p>
         </div>
       </aside>
@@ -298,6 +298,7 @@
       <label class="set-check"><input id="set-fastslow" type="checkbox" checked><span>FAST / SLOW 표시</span></label>
       <label class="set-check"><input id="set-sidealarm" type="checkbox" checked><span>SIDE 트랙 경고등</span></label>
       <label class="set-check"><input id="set-haptic" type="checkbox"><span>진동 (모바일)</span></label>
+      <label class="set-check"><input id="set-easyside" type="checkbox" checked><span>SIDE 쉬운 입력 (터치: 그쪽 한 칸만 눌러도 인정)</span></label>
       <div class="set-presets" aria-label="빠른 프리셋">
         <button id="btn-preset-bt" type="button" class="btn-ghost preset-btn" data-testid="btn-preset-bt">🎧 블루투스 이어폰 (+150ms)</button>
         <button id="btn-preset-reset" type="button" class="btn-ghost preset-btn" data-testid="btn-preset-reset">오프셋·속도 기본값</button>
