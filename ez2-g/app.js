@@ -3,7 +3,7 @@ const $ = (id) => document.getElementById(id);
 const defaultKeys = ["Space", "KeyS", "KeyD", "KeyF", "KeyJ", "KeyK", "ShiftRight"];
 let usePedal = true;
 const keys=defaultKeys.slice();
-let previewEnabled=false,previewTimer=0,previewJob=null;
+let previewEnabled=true,previewTimer=0,previewJob=null;
 const sections = Array.from(document.querySelectorAll("section"));
 const pads = Array.from($("keys").children);
 const pointers = new Map(),
@@ -206,8 +206,7 @@ function silence() {
   speaking = null;
   lastScratch = wheelSparkAt = -Infinity;
   $("vinyl").style.removeProperty("--scratch-glow");
-  $("listen").setAttribute("aria-pressed",String(previewEnabled));
-  $("listen").textContent = previewEnabled ? "■ 미리듣기 끄기" : "▷ 미리듣기 켜기";
+  syncPreviewButton();
 }
 function show(id) {
   token++;
@@ -217,10 +216,9 @@ function show(id) {
   $("message").hidden = true;
 
   page = id;
-  if(id!=="select"){previewEnabled=false;$("listen").setAttribute("aria-pressed","false");$("listen").textContent="▷ 미리듣기 켜기";}
   for (const el of sections) el.hidden = el.id !== id;
   $(id).scrollTop = 0;
-  if (id === "select") refresh();
+  if (id === "select") { refresh(); void requestAlbumPreview(); }
 }
 async function unlock() {
   if (!ctx || ctx.state === "closed") {
@@ -611,8 +609,11 @@ for (const b of document.querySelectorAll("[data-option]"))
     save(key, toggles[key] ? "1" : "0");
     syncToggles();
     renderHeadphonePreset();
+    if(key==="music"&&page==="select"){token++;silence();if(toggles.music)void requestAlbumPreview();}
   };
 syncToggles();
+previewEnabled=read("album-preview")!=="0";
+syncPreviewButton();
 usePedal = read("pedal-mode") !== "0";
 populate();
 syncLobbyBest();
@@ -620,7 +621,7 @@ $("tracks").onchange = () => {
   token++;
   silence();
   refresh();
-  if(page==="select"&&previewEnabled)scheduleAlbumPreview();
+  if(page==="select"&&previewEnabled)void requestAlbumPreview();
 };
 for (const d of Object.keys(levelNames))
   $(d).onclick = () => {
@@ -727,11 +728,21 @@ for (const el of document.querySelectorAll(".beat-pick"))
   el.onclick = () => show("select");
 for (const el of document.querySelectorAll(".beat-back"))
   el.onclick = () => show("home");
+function syncPreviewButton(){
+  $("listen").setAttribute("aria-pressed",String(previewEnabled));
+  $("listen").textContent=previewEnabled ? "■ 미리듣기 끄기" : "▷ 미리듣기 켜기";
+}
+async function requestAlbumPreview(wait=220){
+  if(page!=="select"||!previewEnabled||document.hidden||!toggles.music||selected().pending)return;
+  const mine=token;
+  try{await unlock();if(mine===token&&page==="select"&&previewEnabled&&!document.hidden&&toggles.music)scheduleAlbumPreview(wait);}catch{/* A browser may require another user gesture; keep the preference. */}
+}
 function scheduleAlbumPreview(wait=220){
   clearTimeout(previewTimer);
   const mine=++token,s=selected();
   if(s.pending)return;
   previewTimer=setTimeout(async()=>{
+    clearTimeout(previewTimer);previewTimer=0;
     try{
       while(previewJob)await previewJob.catch(()=>{});
       if(mine!==token||page!=="select"||!previewEnabled||document.hidden||!toggles.music)return;
@@ -749,18 +760,12 @@ function scheduleAlbumPreview(wait=220){
   },wait);
 }
 $("listen").onclick=async()=>{
-  if(previewEnabled){previewEnabled=false;token++;silence();return;}
+  previewEnabled=!previewEnabled;save("album-preview", previewEnabled ? "1" : "0");
+  token++;silence();
+  if(!previewEnabled)return;
   if(!toggles.music||!$("musicLevel").valueAsNumber||!$("volume").valueAsNumber)
     return warn("음악을 켜고 음량을 확인하세요.");
-  try{
-    const mine=++token;
-    await unlock();
-    if(mine!==token||page!=="select")return;
-    previewEnabled=true;
-    $("listen").setAttribute("aria-pressed","true");
-    $("listen").textContent="■ 미리듣기 끄기";
-    scheduleAlbumPreview(0);
-  }catch{warn("음원과 소리 설정을 확인하고 다시 눌러 주세요.");}
+  await requestAlbumPreview(0);
 };
 $("cal").onclick = async () => {
   if (!$("volume").valueAsNumber)
@@ -1023,9 +1028,11 @@ addEventListener("blur", () => {
   if(page!=="stage"||document.hidden||!(navigator.maxTouchPoints>0||matchMedia("(pointer: coarse)").matches))interrupt();
 });
 addEventListener("pagehide", interrupt);
+function resumeAlbumPreview(){if(page==="select"&&previewEnabled&&!source&&!previewTimer&&!document.hidden&&document.hasFocus())void requestAlbumPreview();}
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden){if(page==="select"){previewEnabled=false;token++;silence();}interrupt();}
+  if(document.hidden)interrupt();else resumeAlbumPreview();
 });
+addEventListener("focus",resumeAlbumPreview);
 addEventListener("orientationchange", interrupt);
 let sizeFrame=0;
 function queueStageResize(){
