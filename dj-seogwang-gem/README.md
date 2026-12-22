@@ -100,8 +100,18 @@ dj-seogwang-gem/
   js/charts.js 곡 카탈로그 · 데모 채보 생성기 · Suno JSON 검증
   js/audio.js  WebAudio 데모곡 신시사이저 · 커스텀 오디오 · SFX · 온셋 검출
   js/game.js   상태기계 · 입력 · 판정 · FEVER · 캔버스 렌더 · 결과/설정/커스텀 곡
+  bga.css      곡별 배경 연출(BGA) 레이어·가사 안전영역 (BGA 켤 때만 표시)
+  js/bga.js    공통 BGA 엔진 — raw 오디오 시각 동기화 · Canvas 레이어 · 크로스페이드 · 30fps 상한(저사양 14fps 완화)
+  js/bga-scenes.js  시범곡 2곡(먼저 인사해·첫차보다 빠른 발걸음) 잠정 컷 타임라인 · 검수 전 가사 빈 상태
   songs/sample-suno-chart.json  Suno 채보 예시
 ```
+
+### BGA(배경 연출) — 1차 시범 2곡
+
+- 「먼저 인사해」(`first-greeting-b`)·「첫차보다 빠른 발걸음」(`first-train-a`)만 곡별 배경 연출이 있습니다. 나머지 곡·커스텀 곡은 기존 배경(`#bg-canvas`)으로 동작합니다.
+- 컷 경계는 BPM 마디·구간 기준의 **잠정 타임라인**(A/B/C/D)이고, 원본 가사를 대조하기 전이라 `lyricsVerified:false`·`lyrics:[]`로 **가사는 표시하지 않습니다**(비주얼만). 가사 큐 `{start,end,text}`를 검수해 넣을 때만 표시됩니다.
+- 설정의 `곡별 배경 연출 (BGA)`·`검수된 가사 표시`로 각각 켜고 끌 수 있고, 배경 밝기·움직임 줄이기가 함께 반영됩니다. BGA는 `pointer-events:none`이라 터치·판정 입력에 관여하지 않습니다.
+- 시각 동기화는 판정 오프셋을 뺀 `transport.time()`이 아니라 **raw 오디오 재생 시각**(`transport.time() + (song.offsetMs + effectiveOffset)/1000`)을 씁니다.
 
 - 외부 라이브러리·CDN·폰트를 쓰지 않는 순수 HTML/CSS/JS이며, `file://`로 열어도 동작합니다.
 - 테스트용 훅: `window.GEM_APP.getState()`는 항상 있습니다. `GEM_APP.debug`(keyDown·keyUp·autoPlay·complete·finish·hitAt)와 `_internal`은 주소에 `?debug=1`을 붙이거나 테스트가 `window.GEM_DEBUG = true`를 먼저 넣었을 때만 생기며, 디버그 훅을 쓴 판은 기록으로 저장하지 않습니다.
