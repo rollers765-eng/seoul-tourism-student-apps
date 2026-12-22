@@ -494,7 +494,8 @@ function bungeoCoreHarness() {
     ${cooking}
     globalThis.api={run,tapMold,tick,serveCustomer,finishDayNow,commitRecord,addVip,openScreen,toasts,audioCalls,data,store,screen:()=>screen,COOK,MOOD,patienceFor,moodOf,moldInfo,bakeStage,timePhase,empty,levels,capacity,moldCount,unlocked,VIP,VIP_NAMES,VIP_KEYS,MOLD_COUNTS,prices,
       QUALITY:typeof QUALITY!=='undefined'?QUALITY:undefined,bakeQuality:typeof bakeQuality!=='undefined'?bakeQuality:undefined,lowestQualityIndex:typeof lowestQualityIndex!=='undefined'?lowestQualityIndex:undefined,
-      BUZZ:typeof BUZZ!=='undefined'?BUZZ:undefined,buzzLevel:typeof buzzLevel!=='undefined'?buzzLevel:undefined,spawnGap:typeof spawnGap!=='undefined'?spawnGap:undefined,maxGuests:typeof maxGuests!=='undefined'?maxGuests:undefined,orderMax:typeof orderMax!=='undefined'?orderMax:undefined};
+      BUZZ:typeof BUZZ!=='undefined'?BUZZ:undefined,buzzLevel:typeof buzzLevel!=='undefined'?buzzLevel:undefined,spawnGap:typeof spawnGap!=='undefined'?spawnGap:undefined,maxGuests:typeof maxGuests!=='undefined'?maxGuests:undefined,orderMax:typeof orderMax!=='undefined'?orderMax:undefined,
+      freeSlot:typeof freeSlot!=='undefined'?freeSlot:undefined,trayLayout:typeof trayLayout!=='undefined'?trayLayout:undefined,BIN:typeof BIN!=='undefined'?BIN:undefined,celebrateTier:typeof celebrateTier!=='undefined'?celebrateTier:undefined,vipDue:typeof vipDue!=='undefined'?vipDue:undefined,VIP_PLAN:typeof VIP_PLAN!=='undefined'?VIP_PLAN:undefined};
   `, sandbox);
   return sandbox.api;
 }
@@ -799,8 +800,8 @@ test('14번 6차 굽기 5단계 색 변화: 밀가루색→구워진색→황금
 
 test('14번 6차 보온 트레이: 겹쳐 놓기·팥/슈크림/고구마/피자 4종 구분', () => {
   assert.match(gameJs, /<div class="tray-stack">/);
-  assert.match(gameJs, /const left=tn===1\?50:12\+i\*\(76\/\(tn-1\)\);/);
-  assert.match(gameJs, /style="--x:\$\{left\.toFixed\(1\)\}%;--rot:\$\{rot\}deg;--lift:\$\{lift\}px;z-index:\$\{i\+1\}"/);
+  assert.match(gameJs, /\(tn===1\?50:12\+i\*\(76\/\(tn-1\)\)\)/, '1층 트레이는 기존처럼 겹쳐 놓기'); // 2026-12-22 오후: 2·3층은 층별 배치
+  assert.match(gameJs, /style="--x:\$\{left\.toFixed\(1\)\}%;--rot:\$\{rot\}deg;--lift:\$\{lift\}px;--tier:\$\{row\};z-index:\$\{i\+1\}"/); // 2026-12-22 오후: 층(--tier) 추가
   assert.match(gameJs, /<em data-flavor=\"\$\{flavorKeys\[x\.flavor\]\}\" data-q=\"\$\{qualityKey\(x\)\}\" style=\"--x:\$\{left\.toFixed\(1\)\}%;--row:\$\{i%2\}\">\$\{qualityKey\(x\)==='perfect'\?'✦':''\}\$\{names\[x\.flavor\]\}<\/em>/); // 2026-12-22 품질 표시
   assert.match(gameJs, /<div class=\"tray-labels\">/);
   assert.match(css, /#tray \.tray-stack\{position:absolute;inset:0/);
@@ -1163,9 +1164,10 @@ test('14번 입소문: 1일차는 손님 적게(최대 2명·한 개씩·천천�
   assert.equal(spawnGap(1, 999), 7.5);
   // 2일차부터: 기본은 예전과 같고, 소문 단계마다 손님이 10%씩 빨리 온다(5단계면 절반)
   assert.equal(maxGuests(2, 0), 3);
-  assert.ok(Math.abs(spawnGap(2, 0) - (5 - 2 * .32)) < 1e-9);
-  assert.ok(Math.abs(spawnGap(2, 50) - (5 - 2 * .32) * .5) < 1e-9);
-  assert.ok(spawnGap(8, 50) >= 1.2, '아무리 몰려도 1.2초 간격 이상');
+  // 2026-12-22 오후 선생님 지시: 손님이 만드는 속도보다 빨리 몰려 정신없음 → 간격을 넉넉하게(소문 단계마다 6%씩, 최소 2.4초)
+  assert.ok(Math.abs(spawnGap(2, 0) - (6 - 2 * .25)) < 1e-9);
+  assert.ok(Math.abs(spawnGap(2, 50) - (6 - 2 * .25) * .7) < 1e-9);
+  assert.ok(spawnGap(10, 50) >= 2.4, '아무리 몰려도 2.4초 간격 이상');
   assert.equal(orderMax(3, 0), 2); assert.equal(orderMax(3, 30), 3, '소문 3단계부터 한 번에 더 많이 주문');
   assert.equal(orderMax(6, 0), 3); assert.equal(orderMax(6, 40), 4);
   // 황금빛 +1, 완벽 +2, 진한 갈색 0
@@ -1180,7 +1182,7 @@ test('14번 입소문: 1일차는 손님 적게(최대 2명·한 개씩·천천�
   d1.run.molds[0] = { state: 'flipped', progress: 80, front: 48, flavor: 1 }; d1.tapMold(0);
   assert.equal(d1.run.buzz, 11); assert.doesNotMatch(d1.toasts.join('|'), /입소문/);
   // tick은 maxGuests 만큼만 손님을 부른다
-  assert.match(gameJs, /run\.customers\.length<maxGuests\(run\.day,run\.buzz\)\)\{spawn\(\);run\.next=spawnGap\(run\.day,run\.buzz\)\}/);
+  assert.match(gameJs, /run\.customers\.length<maxGuests\(run\.day,run\.buzz\)&&freeSlot\(\)>=0\)\{spawn\(\);run\.next=spawnGap\(run\.day,run\.buzz\)\}/); // 2026-12-22 오후: 빈 칸이 있을 때만
   // 다음 날로 소문을 이어 간다
   assert.match(gameJs, /case 'next':return start\('tenDay',run\.day\+Number\(run\.won\),run\.total-\(run\.won\?0:run\.sales\),run\.buzz\|\|0\);/);
   assert.match(gameJs, /입소문 \$\{buzzLevel\(run\.buzz\|\|0\)\}단계/, '정산 화면에 입소문 단계');
@@ -1218,10 +1220,14 @@ test('14번 주전자 붓기: 빈 틀을 누르면 주전자가 기울어 반죽
   assert.equal(api.run.molds[0].state, 'batter', 'DOM 없는 환경에서도 상태는 그대로 바뀐다');
   assert.match(gameJs, /case 'empty':m\.state='batter';audio\.pour\(\);pourFx\(i\);break;/);
   assert.match(gameJs, /function pourFx\(i\)\{/);
-  assert.match(css, /\.pour-fx \.kettle\{[^}]*background:url\(assets\/tool-batter\.png\)/);
-  assert.match(css, /@keyframes kettlePour\{/);
-  assert.match(css, /@keyframes batterStream\{/);
-  assert.match(css, /@media \(prefers-reduced-motion: ?reduce\)\{[^@]*\.pour-fx\{display:none/);
+  // 2026-12-22 오후: 전역 i{height:6px} 규칙 때문에 주전자가 검은 막대로 보였다 → i 대신 div, 아래 반죽 도구에서 주전자를 들어 올려 붓는다
+  const pour = gameJs.slice(gameJs.indexOf('function pourFx(i){'), gameJs.indexOf('\n}', gameJs.indexOf('function pourFx(i){')));
+  assert.doesNotMatch(pour, /<i[ >]/, '주전자에 i 요소를 쓰지 않음');
+  assert.match(pour, /\[data-tool="0"\]/, '반죽 도구(주전자) 위치에서 출발');
+  assert.match(pour, /\.animate\(/, '주전자 이동·기울이기 애니메이션');
+  assert.match(css, /\.pour-kettle\{[^}]*background:url\(assets\/tool-batter\.png\)/);
+  assert.match(css, /\.pour-stream\{/);
+  assert.match(css, /@media \(prefers-reduced-motion: ?reduce\)\{[^@]*\.pour-kettle,\.pour-stream\{display:none/);
 });
 
 test('14번 공유 미리보기: og·twitter 메타 태그와 1200×630 JPG 썸네일(절대 주소)', () => {
@@ -1237,4 +1243,94 @@ test('14번 공유 미리보기: og·twitter 메타 태그와 1200×630 JPG 썸�
   const jpg = readFileSync(join(dir, 'og-cover.jpg'));
   assert.deepEqual([...jpg.subarray(0, 3)], [0xff, 0xd8, 0xff], 'JPG');
   assert.ok(jpg.length < 300 * 1024, '썸네일 300KB 이하');
+});
+
+test('14번 손님 자리 고정: 손님이 빠져도 나머지는 제자리, 새 손님은 빈 칸에 선다', () => {
+  const api = bungeoCoreHarness();
+  const mk = (id, slot) => ({ id, person: 0, flavor: 1, count: 1, regular: false, patience: 30, max: 30, slot });
+  assert.equal(api.freeSlot(), 0);
+  api.run.customers.push(mk(1, 0), mk(2, 1), mk(3, 2));
+  assert.equal(api.freeSlot(), -1, '세 칸이 다 차면 빈 칸 없음');
+  api.run.customers.splice(1, 1);
+  assert.equal(api.freeSlot(), 1, '가운데 손님이 떠나면 가운데 칸이 빈다');
+  assert.deepEqual([...api.run.customers.map(c => c.slot)], [0, 2], '나머지 손님 자리는 그대로');
+  assert.match(gameJs, /el\.style\.gridColumn=String\(c\.slot\+1\)/);
+  assert.match(css, /#queue\{display:grid;grid-template-columns:repeat\(3,1fr\)/);
+  assert.match(gameJs, /function spawn\(\)\{[\s\S]*?slot:freeSlot\(\)/);
+});
+
+test('14번 보온 트레이 업그레이드: 1층 → 2층 → 3층 보관함으로 쌓인다', () => {
+  const api = bungeoCoreHarness();
+  assert.deepEqual({ ...api.trayLayout(0, 0) }, { tiers: 1, perRow: 8, row: 0, col: 0 });
+  api.levels[4] = 1;
+  assert.equal(api.trayLayout(9, 1).tiers, 2);
+  assert.deepEqual({ ...api.trayLayout(5, 1) }, { tiers: 2, perRow: 5, row: 1, col: 0 }, '10칸 2층: 6번째 빵은 2층 첫 칸');
+  assert.deepEqual({ ...api.trayLayout(11, 2) }, { tiers: 3, perRow: 4, row: 2, col: 3 }, '12칸 3층: 12번째 빵은 3층 끝 칸');
+  assert.match(gameJs, /tray\.className='tier-'\+layout0\.tiers/);
+  assert.match(css, /#tray\.tier-2 span,#tray\.tier-3 span\{/);
+  assert.match(css, /#tray\.tier-3 \.tray-stack\{/);
+  assert.match(gameJs, /보온 \$\{tiers>1\?tiers\+'층 ':''\}\$\{tn\}\/\$\{tcap\}/);
+});
+
+test('14번 손님 속도: 2일차부터는 첫 손님 전에 미리 구울 시간 5초, 서빙 뒤 다음 손님은 2.5초 안쪽', () => {
+  assert.match(gameJs, /if\(day<=1\|\|mode==='endless'\)spawn\(\);/);
+  assert.match(gameJs, /first:day===1,next:day<=1\|\|mode==='endless'\?3:5\}/);
+  assert.equal((gameJs.match(/run\.next=Math\.min\(run\.next,2\.5\)/g) || []).length, 2);
+  assert.doesNotMatch(gameJs, /run\.next=Math\.min\(run\.next,1\.3\)/);
+});
+
+test('14번 특별 손님: 하루 22%·58% 지점에 반드시 와서 하루 2회 이상, 같은 날 같은 분은 겹치지 않게', () => {
+  const api = bungeoCoreHarness();
+  assert.deepEqual([...api.VIP_PLAN], [0.22, 0.58]);
+  api.run.mode = 'tenDay'; api.run.day = 2; api.run.dayLen = 100; api.run.time = 100; api.run.next = 999;
+  assert.equal(api.vipDue(), false, '하루 시작');
+  api.run.time = 77; assert.equal(api.vipDue(), true, '23% 지점');
+  api.tick(0.001);
+  const vips1 = api.run.customers.filter(c => c.vip != null);
+  assert.equal(vips1.length, 1); assert.equal(api.run.vipSeen, 1);
+  api.run.time = 41; api.tick(0.001);
+  const vips2 = api.run.customers.filter(c => c.vip != null);
+  assert.equal(vips2.length, 2, '첫 분이 기다리는 중이어도 두 번째 분이 온다');
+  assert.notEqual(vips2[0].vip, vips2[1].vip, '같은 날 다른 분');
+  assert.equal(api.run.vipSeen, 2);
+  api.run.time = 10; api.tick(0.001);
+  assert.equal(api.run.customers.filter(c => c.vip != null).length, 2, '계획된 2회 뒤로는 억지로 더 부르지 않음');
+  // 1일차에도 2회
+  const d1 = bungeoCoreHarness(); d1.run.day = 1; d1.run.dayLen = 60; d1.run.time = 40; d1.run.next = 999;
+  d1.tick(0.001); assert.equal(d1.run.vipSeen, 1);
+});
+
+test('14번 양동이: 탄 붕어빵을 버리면 양동이에 쌓이고, 5개로 가득 차면 처리비 -5,000원 뒤 비운다', () => {
+  const api = bungeoCoreHarness();
+  assert.deepEqual({ ...api.BIN }, { cap: 5, fee: 5000 });
+  api.run.sales = 9000; api.data.cash = 20000;
+  for (let n = 1; n <= 4; n++) { api.run.molds[0] = { state: 'burnt', progress: 120, flavor: 1 }; api.tapMold(0); assert.equal(api.run.bin, n); }
+  assert.equal(api.run.sales, 9000);
+  api.run.molds[0] = { state: 'burnt', progress: 120, flavor: 1 }; api.tapMold(0);
+  assert.equal(api.run.bin, 0, '가득 차면 비움');
+  assert.equal(api.run.sales, 4000, '매출에서 5,000원');
+  assert.equal(api.data.cash, 15000, '지갑에서도 5,000원');
+  assert.equal(api.run.binFees, 1);
+  assert.match(api.toasts.at(-1), /양동이가 가득 찼어요! 처리비 -5000/);
+  // 지갑은 0 아래로 내려가지 않음
+  const poor = bungeoCoreHarness(); poor.data.cash = 1000; poor.run.bin = 4;
+  poor.run.molds[0] = { state: 'burnt', progress: 120, flavor: 1 }; poor.tapMold(0);
+  assert.equal(poor.data.cash, 0);
+  assert.match(gameJs, /class="bin-stack"/);
+  assert.match(css, /\.bin-stack/);
+});
+
+test('14번 장사 마감 축하: 1~3일 꽃가루, 4~6일 더 많은 꽃가루+팡파르, 7~9일 불꽃놀이, 10일 파이널+현수막+무한장사 권유, 무한장사는 1~9 반복', () => {
+  const { celebrateTier } = bungeoCoreHarness();
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(d => celebrateTier(d, 'tenDay')), [1, 1, 1, 2, 2, 2, 3, 3, 3, 4]);
+  assert.deepEqual([1, 9, 10, 13, 18, 19].map(d => celebrateTier(d, 'endless')), [1, 3, 1, 2, 3, 1]);
+  assert.match(gameJs, /장사 마감!/);
+  assert.match(gameJs, /수고했어 오늘도/);
+  assert.match(gameJs, /무한장사로 기록을 이어가시겠습니까\?/);
+  assert.match(gameJs, /class="celebrate-banner"/);
+  assert.match(gameJs, /if\(run\.won&&run\.mode==='tenDay'\)celebrate\(celebrateTier\(run\.day,'tenDay'\)\);/);
+  assert.match(css, /#celebrate \.confetti/);
+  assert.match(css, /#celebrate \.firework/);
+  assert.match(css, /@keyframes confettiFall\{/);
+  assert.match(css, /@media \(prefers-reduced-motion: ?reduce\)\{[^@]*#celebrate \.confetti,#celebrate \.firework\{display:none/);
 });
