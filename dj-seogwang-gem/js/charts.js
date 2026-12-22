@@ -360,6 +360,15 @@
     }));
   }
 
+  // Original A recording, aligned to measured 173 BPM four-beat phrasing.
+  if (window.GEM_SMOKEFREE_A) {
+    var smokeFree = validateSunoChart(window.GEM_SMOKEFREE_A);
+    if (smokeFree.ok) DEMO_SONGS.push(Object.assign(smokeFree.song, {
+      hue2: '#f6d56b', style: '청춘의 8비트 · 연기 없이 더 멋져 A', custom: true,
+      audioBuffer: null, music: null, charts: smokeFree.charts
+    }));
+  }
+
   function getSong(id) {
     for (var i = 0; i < DEMO_SONGS.length; i++) if (DEMO_SONGS[i].id === id) return DEMO_SONGS[i];
     return null;
