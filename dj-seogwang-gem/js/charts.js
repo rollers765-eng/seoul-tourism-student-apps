@@ -369,12 +369,21 @@
     }));
   }
 
-  // The café track uses a measured 112.35 BPM quarter-note grid.
+  // The café track uses calibrated absolute times and a measured tempo ramp.
   if (window.GEM_TODAY_CUP_SMILE) {
     var cupSmile = validateSunoChart(window.GEM_TODAY_CUP_SMILE);
     if (cupSmile.ok) DEMO_SONGS.push(Object.assign(cupSmile.song, {
       hue2: '#a6fff0', style: '청춘의 8비트 · 오늘의 한 잔, 오늘의 미소', custom: true,
       audioBuffer: null, music: null, charts: cupSmile.charts
+    }));
+  }
+
+  // Sixth original: measured tempo-elastic absolute-time charts.
+  if (window.GEM_FIRST_TRAVEL) {
+    var travel = validateSunoChart(window.GEM_FIRST_TRAVEL);
+    if (travel.ok) DEMO_SONGS.push(Object.assign(travel.song, {
+      hue2: '#ffd46d', style: '청춘의 8비트 · 여행의 첫인사', custom: true,
+      audioBuffer: null, music: null, charts: travel.charts
     }));
   }
 

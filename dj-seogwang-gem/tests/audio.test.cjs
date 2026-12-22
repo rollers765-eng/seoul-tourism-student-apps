@@ -252,10 +252,10 @@ test('packaged café song is registered with nine BPM-aligned charts and a sub-5
   const song = api.getSong('today-cup-smile');
   assert.ok(song, 'the packaged track is in the playable catalog');
   assert.equal(song.title, '오늘의 한 잔, 오늘의 미소');
-  assert.equal(song.bpm, 112.35);
+  assert.equal(song.bpm, 113.4);
   assert.equal(song.durationSec, 135.552);
   assert.equal(song.audio, 'songs/today-cup-smile.mp3');
-  assert.equal(song.offsetMs, 25);
+  assert.equal(song.offsetMs, 0);
   assert.equal(song.charts.length, 9);
   assert.deepEqual(Array.from(song.charts, c => `${c.mode} ${c.difficulty}`), [
     '4B NORMAL', '4B HARD', '4B MAXIMUM',
@@ -265,8 +265,14 @@ test('packaged café song is registered with nine BPM-aligned charts and a sub-5
   for (const chart of song.charts) {
     assert.ok(chart.notes.length > 0, `${chart.mode} ${chart.difficulty} has notes`);
     for (const note of chart.notes) {
-      const beat = note.t * song.bpm / 60;
-      assert.ok(Math.abs(beat * 4 - Math.round(beat * 4)) < 0.003, 'notes stay on the 16th-note grid');
+      // The recording gradually accelerates. Its measured beat ramp and onset
+      // phase are encoded directly in the note seconds, with local snap <= 41ms.
+      const nearest = Math.min(...Array.from({length: 1021}, (_, i) => {
+        const beat = i / 4;
+        const expected = 0.05224258 + 0.53348046 * beat - 0.0000180387 * beat * beat;
+        return Math.abs(note.t - expected);
+      }));
+      assert.ok(nearest <= 0.042, 'note follows the measured beat ramp and local onset');
       assert.ok(note.t < song.durationSec - 1.8, 'notes finish before the audio tail');
     }
   }
