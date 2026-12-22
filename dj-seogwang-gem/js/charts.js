@@ -105,6 +105,36 @@
     }
   }
 
+  /* Demo chords can overlap an already-held lane. Reserve both fingers for
+   * SIDE, then preserve regular holds before adding taps in their original
+   * order. Inclusive 35 ms transition guard keeps fast touch changes feasible.
+   * This is chart construction only: no change to hit windows or scoring. */
+  function keepTwoFingerDemo(notes) {
+    var kept = [], intervals = [];
+    function reserve(note) {
+      var start = note.t - 0.035, end = note.t + (note.hold || 0) + 0.035;
+      var width = note.side ? 2 : 1;
+      var events = [[start, width], [end, -width]];
+      for (var i = 0; i < intervals.length; i++) {
+        var it = intervals[i];
+        if (it.end < start || it.start > end) continue;
+        events.push([Math.max(start, it.start), it.width], [Math.min(end, it.end), -it.width]);
+      }
+      events.sort(function (a, b) { return a[0] - b[0] || b[1] - a[1]; });
+      var active = 0;
+      for (var j = 0; j < events.length; j++) {
+        active += events[j][1];
+        if (active > 2) return;
+      }
+      intervals.push({ start: start, end: end, width: width });
+      kept.push(note);
+    }
+    notes.filter(function (n) { return !!n.side; }).forEach(reserve);
+    notes.filter(function (n) { return !n.side && !!n.hold; }).forEach(reserve);
+    notes.filter(function (n) { return !n.side && !n.hold; }).forEach(reserve);
+    return kept.sort(function (a, b) { return a.t - b.t; });
+  }
+
   function buildChart(def, song) {
     var mode = def.mode, n = lanesOfMode(mode);
     var rnd = mulberry32(def.seed);
@@ -252,7 +282,7 @@
       var key = x.t.toFixed(4) + '|' + (x.side ? 'S' + x.side : 'L' + x.lane);
       if (seen[key]) return false; seen[key] = true; return true;
     });
-    return { mode: mode, difficulty: def.difficulty, level: def.level, notes: all };
+    return { mode: mode, difficulty: def.difficulty, level: def.level, notes: keepTwoFingerDemo(all) };
   }
 
   var DEMO_SONGS = DEMO_DEFS.map(function (d) {
