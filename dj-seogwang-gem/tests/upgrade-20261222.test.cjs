@@ -210,3 +210,27 @@ test('6: a late SIDE head counts one SLOW in total', async ()=>{
   h.setClock(sn.t+0.07);h.touch(0);a.equal(h.play.slow,1);
   h.setClock(sn.end);h.untouch();a.equal(sn.state,'done');a.equal(h.play.slow,1);
 });
+
+/* ---------- 7. 디버그 훅 ---------- */
+test('7: debug hooks and internals exist only with ?debug=1 or window.GEM_DEBUG', ()=>{
+  let h=load();a.equal(h.app.debug,undefined);a.equal(h.app._internal,undefined);
+  a.equal(typeof h.app.getState,'function');a.equal(typeof h.app.startPlay,'function');
+  h=load({search:'?x=2&debug=1'});a.equal(typeof h.app.debug.complete,'function');
+  h=load({search:'?debug=10'});a.equal(h.app.debug,undefined);
+  h=load({debug:true});a.equal(typeof h.app.debug.autoPlay,'function');
+});
+test('7: a debug-completed play is never saved as a record', async ()=>{
+  const h=load({debug:true,storage:{[KEY]:JSON.stringify({best:{'gem-signal|4B|NORMAL':OLD},keep:1})}});
+  const before=h.storage.get(KEY);
+  h.app.startPlay('neon-cathedral','6B','MAXIMUM');await h.flush();h.setClock(3);
+  h.app.debug.complete(100);
+  a.equal(h.app.getState().screen,'result');
+  a.equal(h.$('#result-newbest').hidden,true);
+  a.match(h.$('#result-next').textContent,/기록하지 않/);
+  const best=JSON.parse(h.storage.get(KEY)).best;
+  a.equal(Object.keys(best).some(k=>k.startsWith('neon-cathedral')),false,'no record written');
+  a.deepEqual(best['gem-signal|4B|NORMAL'],OLD);
+  // 디버그 훅을 쓰지 않은 다음 판은 정상 저장
+  await playTo(h,95,'neon-cathedral','6B','MAXIMUM');
+  a.equal(JSON.parse(h.storage.get(KEY)).best['neon-cathedral|6B|MAXIMUM|pair1'].rate,95);
+});

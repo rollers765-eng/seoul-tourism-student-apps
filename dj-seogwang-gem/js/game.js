@@ -9,6 +9,12 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var STORAGE_KEY = 'dj_seogwang_gem_v1';
+  /* 검증용 훅(GEM_APP.debug·_internal)은 주소에 ?debug=1이 있거나 테스트가 window.GEM_DEBUG=true를
+   * 먼저 넣었을 때만 만듭니다. 디버그 훅을 한 번이라도 쓴 판은 기록으로 저장하지 않습니다. */
+  var DEBUG_ON = (function () {
+    try { return window.GEM_DEBUG === true || /(?:^|[?&])debug=1(?:&|$)/.test((window.location && window.location.search) || ''); }
+    catch (e) { return false; }
+  })();
   var LANE_COLORS = ['#ff4f7b', '#ffb23e', '#ffe66d', '#6df2a5', '#47c7ff', '#b36bff'];
   var MODE_KEYS = {
     '4B': ['KeyD', 'KeyF', 'KeyJ', 'KeyK'],
@@ -1192,9 +1198,10 @@
     var prev = cleanBest(rawPrev);
     /* NEW BEST·첫 기록은 옛 채보 기록까지 포함한 표시 기록과 비교합니다. 저장은 새 키에만. */
     var shownPrev = getBest(play.song.id, play.mode, play.diff);
-    var isNew = !shownPrev || rate > shownPrev.rate + 0.001 || score > shownPrev.score;
-    /* 기존 항목의 모르는 필드는 남기고, 숫자는 큰 값만 올립니다. */
-    best[key] = Object.assign({}, (rawPrev && typeof rawPrev === 'object') ? rawPrev : {}, {
+    var debugPlay = !!play.debugPlay;
+    var isNew = !debugPlay && (!shownPrev || rate > shownPrev.rate + 0.001 || score > shownPrev.score);
+    /* 기존 항목의 모르는 필드는 남기고, 숫자는 큰 값만 올립니다. 디버그 훅을 쓴 판은 저장하지 않음. */
+    if (!debugPlay) best[key] = Object.assign({}, (rawPrev && typeof rawPrev === 'object') ? rawPrev : {}, {
       score: Math.max(score, prev ? prev.score : 0),
       rate: Math.max(rate, prev ? prev.rate : 0),
       rank: (prev && prev.rate > rate) ? prev.rank : rank,
@@ -1203,7 +1210,7 @@
       maxFever: Math.max(play.maxFever, prev ? prev.maxFever : 1),
       playCount: (prev ? prev.playCount : finiteOr(rawPrev && rawPrev.playCount, 0)) + 1
     });
-    var saved = saveStore();
+    var saved = debugPlay ? false : saveStore();
 
     /* 결과 화면 채우기 */
     $('#res-title').textContent = play.song.title;
@@ -1231,7 +1238,8 @@
         msg = gap < 0.01 ? (targetRank + '등급까지 0.01%도 안 남았어요! 한 번만 더!')
           : (targetRank + '등급까지 ' + gap.toFixed(2) + '% 남았어요.');
       }
-      if (!saved) msg += ' 이 기기에 기록을 저장하지 못했어요.';
+      if (debugPlay) msg += ' 디버그 플레이라 기록하지 않았어요.';
+      else if (!saved) msg += ' 이 기기에 기록을 저장하지 못했어요.';
       else if (!shownPrev) msg += ' 첫 기록이 저장됐어요.';
       else if (!isNew && shownPrev.previousRules) msg += ' 이전 채보 최고 기록(' + shownPrev.rate.toFixed(2) + '%)은 그대로 남아 있어요.';
       else if (isNew) msg += ' 내 최고 기록을 경신했어요!';
@@ -1712,13 +1720,16 @@
     };
   }
 
+  function markDebugPlay() { if (play) play.debugPlay = true; }
   var debug = {
     keyDown: function (k) {
+      markDebugPlay();
       var keyId = (k === 'L' || k === 'R') ? ('S' + k) : ('L' + k);
       pressCounts[keyId] = (pressCounts[keyId] || 0) + 1;
       if (pressCounts[keyId] === 1 && !pointerCounts[keyId]) pressKey(keyId);
     },
     keyUp: function (k) {
+      markDebugPlay();
       var keyId = (k === 'L' || k === 'R') ? ('S' + k) : ('L' + k);
       pressCounts[keyId] = Math.max(0, (pressCounts[keyId] || 0) - 1);
       if (!heldKey(keyId)) releaseKey(keyId);
@@ -1726,6 +1737,7 @@
     /* 다가오는 노트들을 실제 타이밍으로 자동 입력(검증용) */
     autoPlay: function (ms) {
       if (!play || !play.playing) return { ok: false };
+      markDebugPlay();
       var now = play.transport.time();
       var horizon = now + (ms || 4000) / 1000 + 0.05;
       var count = 0;
@@ -1761,6 +1773,7 @@
     /* 남은 노트를 지정 판정값으로 일괄 처리 후 결과 화면(검증·데모용) */
     complete: function (value) {
       if (!play || !play.playing) return false;
+      markDebugPlay();
       var v = (typeof value === 'number') ? value : 100;
       play.lanes.forEach(function (q) {
         q.forEach(function (it) {
@@ -1778,9 +1791,10 @@
       finishSong();
       return true;
     },
-    finish: function () { if (play && play.playing) { finishSong(); return true; } return false; },
+    finish: function () { if (play && play.playing) { markDebugPlay(); finishSong(); return true; } return false; },
     hitAt: function (time, laneOrSide) {
       if (!play) return false;
+      markDebugPlay();
       var isSide = laneOrSide === 'L' || laneOrSide === 'R';
       var t = Number(time);
       if (isSide) {
@@ -1818,10 +1832,12 @@
 
   window.GEM_APP = {
     init: init, getState: getState, showScreen: showScreen,
-    startPlay: startPlay, backToLobby: function () { stopTransport(); showScreen('lobby'); },
-    debug: debug,
-    _internal: { get play() { return play; }, getSettings: function () { return settings; }, getBest: function () { return best; } }
+    startPlay: startPlay, backToLobby: function () { stopTransport(); showScreen('lobby'); }
   };
+  if (DEBUG_ON) {
+    window.GEM_APP.debug = debug;
+    window.GEM_APP._internal = { get play() { return play; }, getSettings: function () { return settings; }, getBest: function () { return best; } };
+  }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
