@@ -467,7 +467,7 @@
       song: song, chart: chart, mode: mode, diff: diff, level: chart.level, laneCount: laneCount,
       lanes: lanes, sides: sides, totalJudge: totalJudge, judged: 0, sum: 0, score: 0, rate: 100,
       combo: 0, maxCombo: 0, maxFever: 1, feverLevel: 1, feverGauge: 0,
-      counts: zeroCounts(), fast: 0, slow: 0, breaks: 0,
+      counts: zeroCounts(), fast: 0, slow: 0, breaks: 0, offSum: 0, offN: 0, offsetAtStart: Number(settings.offsetMs) || 0,
       transport: transport, playing: false, time: 0, lastJudgment: '', lastJudgeAt: 0,
       trackNotes: playableNotes, scheduled: {}, autoTimers: []
     };
@@ -571,6 +571,8 @@
         }
       }
     }
+    /* 판정 보정 도우미용: 실제로 누른 판정(탭·롱노트 머리·SIDE 머리)의 시각 차이만 모읍니다. */
+    if (opts.hit && !isBreak && typeof dt === 'number' && isFinite(dt)) { play.offSum += dt; play.offN += 1; }
     /* FAST / SLOW */
     if (!isBreak && value < 90 && typeof dt === 'number' && dt !== 0) {
       if (dt < 0) { play.fast += 1; if (settings.showFastSlow) showTimingTag('fast'); }
@@ -750,14 +752,14 @@
       if (val === 0) continue;
       if (it.type === 'tap') {
         it.state = 'done';
-        applyJudge(val, dt, {});
+        applyJudge(val, dt, { hit: true });
         addHitEffect('tap', lane, val);
         AUDIO.playSfx('tick');
         return;
       }
       if (it.type === 'hold') {
         it.state = 'holding'; it.headVal = val; it.nextTick = now + 0.25; it.dt = dt;
-        applyJudge(val, dt, {});
+        applyJudge(val, dt, { hit: true });
         addHitEffect('tap', lane, val);
         AUDIO.playSfx('tick');
         return;
@@ -800,7 +802,7 @@
       var val = valueForDt(dt);
       if (val === 0) continue;
       it.state = 'holding'; it.headVal = val; it.nextTick = now + 0.25; it.dt = dt;
-      applyJudge(val, dt, {});
+      applyJudge(val, dt, { hit: true });
       addHitEffect('side', side, val);
       AUDIO.playSfx('tick');
       return true;
@@ -1184,6 +1186,39 @@
       $('#pause-overlay').hidden = true;
     });
   }
+  /* 결과 화면 판정 보정 도우미: 이번 판 평균 시각 차이(ms, +는 늦게=SLOW).
+   * |평균| >= 15ms이고 누른 판정이 20개 이상일 때만 오프셋 적용 버튼을 보여 줍니다.
+   * 오프셋을 +로 올리면 판정 시계가 늦춰져 늦게 누르는 버릇이 보정됩니다(블루투스 +150ms 프리셋과 같은 방향). */
+  function offsetAdvice(sumSec, n, currentMs) {
+    var OFFSET_MIN = -400, OFFSET_MAX = 400; /* 설정 슬라이더 범위와 같음 */
+    if (!(n > 0)) return { avgMs: 0, n: 0, show: false, delta: 0, next: currentMs };
+    var avgMs = Math.round(sumSec / n * 1000);
+    var delta = Math.round(avgMs / 5) * 5;
+    var next = Math.max(OFFSET_MIN, Math.min(OFFSET_MAX, (Number(currentMs) || 0) + delta));
+    return { avgMs: avgMs, n: n, show: Math.abs(avgMs) >= 15 && n >= 20 && next !== currentMs, delta: delta, next: next };
+  }
+  var lastOffsetAdvice = null;
+  function renderOffsetAdvice(adv) {
+    lastOffsetAdvice = adv;
+    var box = $('#result-offset'), txt = $('#result-offset-text'), btn = $('#btn-apply-offset');
+    if (box) box.hidden = !(adv && adv.n > 0);
+    if (txt && adv && adv.n > 0) {
+      var dir = adv.avgMs > 0 ? '늦게 누르는 편(SLOW)' : adv.avgMs < 0 ? '빨리 누르는 편(FAST)' : '딱 맞음';
+      txt.textContent = '평균 타이밍 ' + (adv.avgMs > 0 ? '+' : '') + adv.avgMs + 'ms · ' + dir + ' · ' + adv.n + '타 기준';
+    }
+    if (btn) {
+      btn.hidden = !(adv && adv.show);
+      if (adv && adv.show) btn.textContent = '오프셋 ' + (adv.delta > 0 ? '+' : '') + adv.delta + 'ms 적용';
+    }
+  }
+  function applyOffsetAdvice() {
+    var adv = lastOffsetAdvice; if (!adv || !adv.show) return;
+    settings.offsetMs = adv.next;
+    applySettings(); syncQuickControls();
+    lastOffsetAdvice = null;
+    var btn = $('#btn-apply-offset'); if (btn) btn.hidden = true;
+    toast('판정 오프셋을 ' + (adv.next > 0 ? '+' : '') + adv.next + 'ms로 맞췄어요. 다음 판부터 적용돼요.');
+  }
   function finishSong() {
     if (!play || !play.playing) return;
     play.playing = false;
@@ -1232,6 +1267,7 @@
     $('#result-fast').textContent = play.fast;
     $('#result-slow').textContent = play.slow;
     $('#result-newbest').hidden = !isNew;
+    renderOffsetAdvice(offsetAdvice(play.offSum, play.offN, play.offsetAtStart));
     /* 다음 목표 한 줄 (표시 전용) */
     var nextEl = $('#result-next');
     if (nextEl) {
@@ -1662,6 +1698,7 @@
     $('#btn-quit').addEventListener('click', function () {
       stopTransport(); paused = false; $('#pause-overlay').hidden = true; showScreen('lobby');
     });
+    var applyOff = $('#btn-apply-offset'); if (applyOff) applyOff.addEventListener('click', applyOffsetAdvice);
     $('#btn-retry').addEventListener('click', function () {
       if (play) startPlay(play.song.id, play.mode, play.diff);
     });
@@ -1808,7 +1845,7 @@
         for (var i = 0; i < play.sides.length; i++) {
           var sn = play.sides[i];
           if (sn.state === 'pending' && sn.side === laneOrSide && Math.abs(sn.t - t) <= 0.19) {
-            var v = valueForDt(t - sn.t); sn.state = 'holding'; sn.headVal = v; sn.nextTick = t + 0.25; sn.dt = t - sn.t; applyJudge(v, t - sn.t, {}); return true;
+            var v = valueForDt(t - sn.t); sn.state = 'holding'; sn.headVal = v; sn.nextTick = t + 0.25; sn.dt = t - sn.t; applyJudge(v, t - sn.t, { hit: true }); return true;
           }
         }
         return false;
@@ -1818,7 +1855,7 @@
       for (var k = 0; k < q.length; k++) {
         var it = q[k];
         if (it.state !== 'pending') continue;
-        if (Math.abs(it.t - t) <= 0.19) { var v2 = valueForDt(t - it.t); if (it.type === 'tap') { it.state = 'done'; applyJudge(v2, t - it.t, {}); } else { it.state = 'holding'; it.headVal = v2; it.nextTick = t + 0.25; it.dt = t - it.t; applyJudge(v2, t - it.t, {}); } return true; }
+        if (Math.abs(it.t - t) <= 0.19) { var v2 = valueForDt(t - it.t); if (it.type === 'tap') { it.state = 'done'; applyJudge(v2, t - it.t, { hit: true }); } else { it.state = 'holding'; it.headVal = v2; it.nextTick = t + 0.25; it.dt = t - it.t; applyJudge(v2, t - it.t, { hit: true }); } return true; }
       }
       return false;
     }

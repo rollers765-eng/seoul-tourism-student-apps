@@ -283,3 +283,29 @@ test('9: README controls match the code and cache markers are bumped', ()=>{
   for(const f of ['style.css','js/charts.js','js/game.js'])a.ok(html.includes(f+'?v=claude1222'),f);
   a.match(html,/js\/audio\.js\?v=cue-audio-20261220b/,'audio.js marker untouched');
 });
+
+/* ---------- 10. 결과 화면 판정 보정 도우미 ---------- */
+test('10: offset advice only when |avg| >= 15ms and >= 20 hits; delta rounded to 5ms and clamped', ()=>{
+  const c={};vm.createContext(c);vm.runInContext(fnSrc('offsetAdvice'),c);
+  let r=c.offsetAdvice(0.038*30,30,0);a.equal(r.avgMs,38);a.equal(r.show,true);a.equal(r.delta,40);a.equal(r.next,40);
+  r=c.offsetAdvice(0.038*19,19,0);a.equal(r.show,false,'too few hits');
+  r=c.offsetAdvice(0.012*40,40,0);a.equal(r.show,false,'small average');
+  r=c.offsetAdvice(-0.022*25,25,100);a.equal(r.avgMs,-22);a.equal(r.delta,-20);a.equal(r.next,80);
+  r=c.offsetAdvice(0.09*25,25,380);a.equal(r.next,400,'clamped to slider max');
+  r=c.offsetAdvice(0,0,0);a.equal(r.show,false);
+});
+test('10: result shows the average offset and the button applies it to the offset setting', async ()=>{
+  const h=load({debug:true});h.app.startPlay('gem-signal','4B','NORMAL');await h.flush();
+  const p=h.play;p.sum=90*p.totalJudge;p.judged=p.totalJudge;p.offSum=0.05*24;p.offN=24;h.end();
+  a.equal(h.$('#result-offset').hidden,false);
+  a.match(h.$('#result-offset-text').textContent,/\+50ms/);a.match(h.$('#result-offset-text').textContent,/SLOW|늦/);
+  const btn=h.$('#btn-apply-offset');a.equal(btn.hidden,false);a.match(btn.textContent,/오프셋 \+50ms 적용/);
+  btn.listeners.click.forEach(f=>f());
+  a.equal(h.app._internal.getSettings().offsetMs,50);a.equal(JSON.parse(h.storage.get(KEY)).settings.offsetMs,50);a.equal(btn.hidden,true);
+});
+test('10: hits feed the offset average (taps and heads only, not releases or misses)', async ()=>{
+  const h=load({debug:true});h.app.startPlay('gem-signal','4B','NORMAL');await h.flush();
+  const hold=h.play.lanes.flat().find(x=>x.type==='hold');
+  h.setClock(hold.t+0.03);h.app.debug.keyDown(hold.lane);h.setClock(hold.end);h.app.debug.keyUp(hold.lane);
+  a.equal(h.play.offN,1);a.ok(Math.abs(h.play.offSum-0.03)<1e-9);
+});
