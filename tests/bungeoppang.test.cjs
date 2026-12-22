@@ -118,7 +118,7 @@ test('14번 밸런스: 1일차 6,000원·하루 +2,500원(10일 28,500원), 하�
   assert.ok(daySrc, 'daySeconds 없음');
   const ctx = vm.createContext({});
   vm.runInContext(goalSrc[0] + ';' + daySrc[0] + '; globalThis.__goal = getDayGoal; globalThis.__sec = daySeconds;', ctx);
-  assert.equal(ctx.__goal(1), 6000);
+  assert.equal(ctx.__goal(1), 3000, '2026-12-22 선생님 지시: 1일차는 익숙해지는 날, 목표 3,000원');
   assert.equal(ctx.__goal(2), 8500);
   assert.equal(ctx.__goal(10), 28500);
   for (let d = 2; d <= 10; d++) assert.ok(ctx.__goal(d) > ctx.__goal(d - 1));
@@ -486,7 +486,8 @@ function bungeoCoreHarness() {
     ${helpers}
     ${cooking}
     globalThis.api={run,tapMold,tick,serveCustomer,finishDayNow,commitRecord,addVip,openScreen,toasts,audioCalls,data,store,screen:()=>screen,COOK,MOOD,patienceFor,moodOf,moldInfo,bakeStage,timePhase,empty,levels,capacity,moldCount,unlocked,VIP,VIP_NAMES,VIP_KEYS,MOLD_COUNTS,prices,
-      QUALITY:typeof QUALITY!=='undefined'?QUALITY:undefined,bakeQuality:typeof bakeQuality!=='undefined'?bakeQuality:undefined,lowestQualityIndex:typeof lowestQualityIndex!=='undefined'?lowestQualityIndex:undefined};
+      QUALITY:typeof QUALITY!=='undefined'?QUALITY:undefined,bakeQuality:typeof bakeQuality!=='undefined'?bakeQuality:undefined,lowestQualityIndex:typeof lowestQualityIndex!=='undefined'?lowestQualityIndex:undefined,
+      BUZZ:typeof BUZZ!=='undefined'?BUZZ:undefined,buzzLevel:typeof buzzLevel!=='undefined'?buzzLevel:undefined,spawnGap:typeof spawnGap!=='undefined'?spawnGap:undefined,maxGuests:typeof maxGuests!=='undefined'?maxGuests:undefined,orderMax:typeof orderMax!=='undefined'?orderMax:undefined};
   `, sandbox);
   return sandbox.api;
 }
@@ -1139,4 +1140,38 @@ test('14번 개편 화면: 트레이 빵 품질 표시·정산 문구·캐시 �
   for (const f of ['style.css', 'js/rank.js', 'js/audio.js', 'js/game.js']) {
     assert.match(html, new RegExp('(href|src)="' + f.replace(/[.]/g, '\\.') + '\\?v=[a-z0-9]+"'), f + ' 캐시 마커');
   }
+});
+
+test('14번 입소문: 1일차는 손님 적게(최대 2명·한 개씩·천천히), 2일차부터 황금빛·완벽 빵이 소문이 되어 손님이 몰린다', () => {
+  const api = bungeoCoreHarness();
+  const { BUZZ, buzzLevel, spawnGap, maxGuests, orderMax } = api;
+  assert.deepEqual({ ...BUZZ }, { perfect: 2, golden: 1, step: 10, maxLevel: 5 });
+  assert.equal(buzzLevel(0), 0); assert.equal(buzzLevel(9), 0); assert.equal(buzzLevel(10), 1); assert.equal(buzzLevel(999), 5);
+  // 1일차: 소문과 상관없이 느긋하게
+  assert.equal(maxGuests(1, 999), 2);
+  assert.equal(orderMax(1, 999), 1);
+  assert.equal(spawnGap(1, 999), 7.5);
+  // 2일차부터: 기본은 예전과 같고, 소문 단계마다 손님이 10%씩 빨리 온다(5단계면 절반)
+  assert.equal(maxGuests(2, 0), 3);
+  assert.ok(Math.abs(spawnGap(2, 0) - (5 - 2 * .32)) < 1e-9);
+  assert.ok(Math.abs(spawnGap(2, 50) - (5 - 2 * .32) * .5) < 1e-9);
+  assert.ok(spawnGap(8, 50) >= 1.2, '아무리 몰려도 1.2초 간격 이상');
+  assert.equal(orderMax(3, 0), 2); assert.equal(orderMax(3, 30), 3, '소문 3단계부터 한 번에 더 많이 주문');
+  assert.equal(orderMax(6, 0), 3); assert.equal(orderMax(6, 40), 4);
+  // 황금빛 +1, 완벽 +2, 진한 갈색 0
+  const take = (front, back) => { api.run.tray.length = 0; api.run.molds[0] = { state: 'flipped', progress: back, front, flavor: 1 }; api.tapMold(0); };
+  api.run.day = 2; api.run.buzz = 8;
+  take(48, 60); assert.equal(api.run.buzz, 9);
+  take(48, 95); assert.equal(api.run.buzz, 9);
+  take(48, 80); assert.equal(api.run.buzz, 11);
+  assert.match(api.toasts.join('|'), /입소문 1단계/, '2일차 이후 단계가 오르면 알림');
+  // 1일차에도 소문은 쌓이지만 알림은 2일차부터
+  const d1 = bungeoCoreHarness(); d1.run.day = 1; d1.run.buzz = 9;
+  d1.run.molds[0] = { state: 'flipped', progress: 80, front: 48, flavor: 1 }; d1.tapMold(0);
+  assert.equal(d1.run.buzz, 11); assert.doesNotMatch(d1.toasts.join('|'), /입소문/);
+  // tick은 maxGuests 만큼만 손님을 부른다
+  assert.match(gameJs, /run\.customers\.length<maxGuests\(run\.day,run\.buzz\)\)\{spawn\(\);run\.next=spawnGap\(run\.day,run\.buzz\)\}/);
+  // 다음 날로 소문을 이어 간다
+  assert.match(gameJs, /case 'next':return start\('tenDay',run\.day\+Number\(run\.won\),run\.total-\(run\.won\?0:run\.sales\),run\.buzz\|\|0\);/);
+  assert.match(gameJs, /입소문 \$\{buzzLevel\(run\.buzz\|\|0\)\}단계/, '정산 화면에 입소문 단계');
 });

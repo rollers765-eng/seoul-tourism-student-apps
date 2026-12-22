@@ -42,6 +42,8 @@ const COOK={max:112,frontFlip:40,doneMin:50,doneMax:90,perfectMin:74,perfectMax:
 // 앞면을 90% 넘겨 뒤집었으면 한 단계 낮춘다. 품질 값이 없는 옛 저장 빵은 1배(황금빛)로 본다.
 const QUALITY={perfect:1.2,golden:1,plain:.8};
 const QUALITY_ORDER=['plain','golden','perfect'];
+// 2026-12-22 입소문: 황금빛 +1·완벽 +2. 10점마다 1단계(최대 5). 2일차부터 단계마다 손님이 10%씩 빨리 오고 주문이 커진다.
+const BUZZ={perfect:2,golden:1,step:10,maxLevel:5};
 // 손님 대기 반응 4단계: 남은 인내심 비율 기준 (웃으며 대기 → 웃음 사라짐 → 시계 보며 화남 → 그냥 갈게요)
 const MOOD={happy:2/3,neutral:1/3,leaveTime:1};
 // 6차 하루 시간대 5단계: 아침 → 낮 → 노을 → 저녁 → 밤
@@ -60,7 +62,7 @@ function dayFraction(){
   return Math.min(1,Math.max(0,1-run.time/total));
 }
 function musicTrackForRun(){ if(!run)return 1; return run.day<=3?1:run.day<=7?2:3; }
-function getDayGoal(day) { return 6000 + (day - 1) * 2500; }
+function getDayGoal(day) { return day <= 1 ? 3000 : 6000 + (day - 1) * 2500; }
 function daySeconds(day) { return Math.min(90, 60 + (day - 1) * 3); }
 function defaultStore(){
   return { records: { tenDay: [], endless: [] }, winter:{cash:0,levels:[0,0,0,0,0],visits:[0,0,0,0,0],run:null,music:true,sound:true} };
@@ -120,6 +122,11 @@ const qualityKey=x=>{const v=qualityOf(x);return v>=QUALITY.perfect?'perfect':v<
 const bestFirst=items=>items.slice().sort((a,b)=>qualityOf(b)-qualityOf(a));
 function lowestQualityIndex(tray){let k=-1,min=Infinity;(tray||[]).forEach((x,i)=>{const v=qualityOf(x);if(v<min){min=v;k=i}});return k;}
 const itemsValue=items=>items.reduce((s,x)=>s+prices[x.flavor]*qualityOf(x),0);
+const buzzLevel=b=>Math.min(BUZZ.maxLevel,Math.floor((Number(b)||0)/BUZZ.step));
+// 1일차는 천천히 익숙해지는 날: 손님 최대 2명, 한 개씩, 7.5초 간격
+const maxGuests=(day)=>day<=1?2:3;
+const orderMax=(day,buzz)=>day<=1?1:day>4?(buzzLevel(buzz)>=4?4:3):(buzzLevel(buzz)>=3?3:2);
+const spawnGap=(day,buzz)=>day<=1?7.5:Math.max(1.2,Math.max(1.6,5-day*.32)*(1-.1*buzzLevel(buzz)));
 const comboRate=()=>(1+Math.min(20,run.combo)*.05)*(run.fever>0?2:1);
 const capacity=()=>8+levels[4]*2;
 const moldCount=()=>MOLD_COUNTS[Math.min(MOLD_COUNTS.length-1,Math.max(0,levels[0]||0))];
@@ -184,19 +191,19 @@ function addVip(vip,flavor){
   return c;
 }
 function spawn(){
-  if(!run.first&&!run.customers.some(c=>c.vip!=null)&&Math.random()<VIP.chance){
+  if(!run.first&&run.day>1&&!run.customers.some(c=>c.vip!=null)&&Math.random()<VIP.chance){
     run.first=false;addVip();return;
   }
   const person=Math.floor(Math.random()*CUSTOMER_NAMES.length);
   const flavors=[1,2,3,4].filter(unlocked);
   const flavor=run.first?1:flavors[Math.floor(Math.random()*flavors.length)];
-  const count=run.first?1:1+Math.floor(Math.random()*(run.day>4?3:2));
+  const count=run.first?1:1+Math.floor(Math.random()*orderMax(run.day,run.buzz));
   const patience=patienceFor(run.day,count);
   run.customers.push({id:++serial,person,flavor,count,regular:data.visits[person]>=2,patience,max:patience,mood:'happy'});
   run.first=false;
 }
-function start(mode,day=1,total=0){
-  run={mode,day,total,goal:getDayGoal(day),sales:0,time:mode==='endless'?90:daySeconds(day),hearts:3,combo:0,best:0,fever:0,
+function start(mode,day=1,total=0,buzz=0){
+  run={mode,day,total,buzz,goal:getDayGoal(day),sales:0,time:mode==='endless'?90:daySeconds(day),hearts:3,combo:0,best:0,fever:0,
     served:0,missed:0,perfect:0,tool:1,customers:[],tray:[],molds:Array.from({length:moldCount()},empty),first:day===1,next:3};
   if(mode==='tenDay')data.run=run;
   spawn();openScreen('play');save();
@@ -223,6 +230,9 @@ function tapMold(i){
       if(perfect)run.perfect++;
       if(q.key==='plain')run.overcooked=(run.overcooked||0)+1;
       run.tray.push({flavor:m.flavor,quality:q.value});
+      const before=buzzLevel(run.buzz);
+      run.buzz=(Number(run.buzz)||0)+(perfect?BUZZ.perfect:q.key==='golden'?BUZZ.golden:0);
+      if(run.day>1&&buzzLevel(run.buzz)>before)toast('입소문 '+buzzLevel(run.buzz)+'단계! 손님이 더 몰려와요');
       toast(names[m.flavor]+' · '+(perfect?'완벽!':q.key==='golden'?'황금빛!':'완성'));
       run.molds[i]=empty();audio.collect();if(perfect)audio.perfect();break;
     }
@@ -371,7 +381,7 @@ function tick(dt){
   });
   if(run.time<=0||!run.hearts)return finishDayNow();
   run.next-=dt;
-  if(run.next<=0&&run.customers.length<3){spawn();run.next=Math.max(1.6,5-run.day*.32)}
+  if(run.next<=0&&run.customers.length<maxGuests(run.day,run.buzz)){spawn();run.next=spawnGap(run.day,run.buzz)}
   render();elapsed+=dt;
   if(elapsed>=2){elapsed=0;save()}
 }
@@ -613,7 +623,7 @@ function openScreen(name){
         `<p><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2300012" target="_blank" rel="noopener noreferrer">“Sergio's Magic Dustbin” — Kevin MacLeod</a> (incompetech.com). Licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">Creative Commons: By Attribution 4.0 License</a>.</p>`+
         `<p><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2300002" target="_blank" rel="noopener noreferrer">“Evening” — Kevin MacLeod</a> (incompetech.com). Licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">Creative Commons: By Attribution 4.0 License</a>.</p>`+
         `<p>원본 음원은 수정 없이 사용합니다. 1~3일차 Morning · 4~7일차 Sergio's Magic Dustbin · 8일차 이후 Evening.</p></details>`+
-        `<p>앞면 ${COOK.frontFlip}%부터 뒤집고, 뒷면 ${COOK.doneMin}~${COOK.doneMax}%에 꺼내세요. ${COOK.perfectMin}~${COOK.perfectMax}%는 완벽!(값 1.2배) 90%를 넘기면 진한 갈색(0.8배), 앞면도 90% 전에 뒤집어야 제값이에요. 하루는 아침→낮→노을→저녁→밤으로 흘러요.</p>`+
+        `<p>앞면 ${COOK.frontFlip}%부터 뒤집고, 뒷면 ${COOK.doneMin}~${COOK.doneMax}%에 꺼내세요. ${COOK.perfectMin}~${COOK.perfectMax}%는 완벽!(값 1.2배) 90%를 넘기면 진한 갈색(0.8배), 앞면도 90% 전에 뒤집어야 제값이에요. 1일차는 손님이 적은 연습 날이고, 2일차부터 황금빛·완벽 붕어빵이 입소문이 되어 손님이 더 몰려요. 하루는 아침→낮→노을→저녁→밤으로 흘러요.</p>`+
         (name==='pause'?btn('play','계속하기')+btn('shop','상점'):'')+(name==='pause'&&run.mode==='endless'?btn('end','무한 도전 종료'):home);break;
     case 'shop':{
       heading='상점 · '+money(data.cash);
@@ -633,12 +643,12 @@ function openScreen(name){
     }
     case 'summary':
       heading=run.day+'일차 '+(run.won?'성공!':'마감');
-      html=`<p>하루 매출 ${money(run.sales)}<br>누적 매출 ${money(run.total)}<br>서빙 ${run.served}명 · 놓친 손님 ${run.missed}명<br>완벽 ${run.perfect}개 · 진한 갈색 ${run.overcooked||0}개 · 최고 ${run.best}콤보</p>`+
+      html=`<p>하루 매출 ${money(run.sales)}<br>누적 매출 ${money(run.total)}<br>서빙 ${run.served}명 · 놓친 손님 ${run.missed}명<br>완벽 ${run.perfect}개 · 진한 갈색 ${run.overcooked||0}개 · 최고 ${run.best}콤보<br>입소문 ${buzzLevel(run.buzz||0)}단계</p>`+
         btn('next',run.won?'다음 날':'같은 날 재도전')+btn('shop','상점')+home;break;
     case 'final':{
       heading=run.mode==='endless'?'무한 장사 종료!':'10일 장사 완주!';
       const def=run.record?.nickname||store.nickname||'서광사장님';
-      html=`<p>하루 매출 ${money(run.sales)}<br>누적 매출 ${money(run.total)}<br>서빙 ${run.served}명 · 놓친 손님 ${run.missed}명<br>완벽 ${run.perfect}개 · 진한 갈색 ${run.overcooked||0}개 · 최고 ${run.best}콤보</p>`+
+      html=`<p>하루 매출 ${money(run.sales)}<br>누적 매출 ${money(run.total)}<br>서빙 ${run.served}명 · 놓친 손님 ${run.missed}명<br>완벽 ${run.perfect}개 · 진한 갈색 ${run.overcooked||0}개 · 최고 ${run.best}콤보<br>입소문 ${buzzLevel(run.buzz||0)}단계</p>`+
         `<div class="nick-form"><label for="nickInput">${run.mode==='tenDay'?'10일 장사':'무한 장사'} 순위표에 올릴 별명</label><input id="nickInput" name="nickname" type="text" maxlength="12" value="${esc(def)}" placeholder="서광사장님" autocomplete="off"><small>비워 두면 '서광사장님'으로 저장됩니다.</small><small>저장하면 기기 기록과 전교생 공동 순위표에 함께 올라가요.</small></div>`+
         btn('saveRecord','별명 저장하고 순위표 보기')+home;break;
     }
@@ -678,7 +688,7 @@ document.addEventListener('click',event=>{
     case 'continue':
       run=data.run;serial=Math.max(serial,...run.customers.map(c=>c.id));
       return openScreen(run.closed?'summary':'play');
-    case 'next':return start('tenDay',run.day+Number(run.won),run.total-(run.won?0:run.sales));
+    case 'next':return start('tenDay',run.day+Number(run.won),run.total-(run.won?0:run.sales),run.buzz||0);
     case 'end':screen='play';return finishDayNow();
     case 'trash':if(run.tray.length){run.tray.splice(lowestQualityIndex(run.tray),1);audio.trash();render();save()}return;
     case 'sound':case 'music':data[action]=!data[action];audio.configure(data);save();return openScreen(screen);
