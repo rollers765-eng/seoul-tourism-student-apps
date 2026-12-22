@@ -8,6 +8,7 @@ const root = path.join(__dirname, '..');
 const audioSource = fs.readFileSync(path.join(root, 'js/audio.js'), 'utf8');
 const gameSource = fs.readFileSync(path.join(root, 'js/game.js'), 'utf8');
 const chartSource = fs.readFileSync(path.join(root, 'js/charts.js'), 'utf8');
+const cupSmileSource = fs.readFileSync(path.join(root, 'songs/today-cup-smile.js'), 'utf8');
 
 function audioHarness({ supported = true, resumeReject = false } = {}) {
   const contexts = [];
@@ -240,6 +241,38 @@ test('all three demo arrangements schedule to completion on a virtual clock with
     assert.equal(JSON.stringify(song.charts), before, song.id);
     transport.stop();
   }
+});
+
+test('packaged café song is registered with nine BPM-aligned charts and a sub-5-MB MP3', () => {
+  const catalog = { window: {}, Math };
+  vm.createContext(catalog);
+  vm.runInContext(cupSmileSource, catalog);
+  vm.runInContext(chartSource, catalog);
+  const api = catalog.window.GEM_CHARTS;
+  const song = api.getSong('today-cup-smile');
+  assert.ok(song, 'the packaged track is in the playable catalog');
+  assert.equal(song.title, '오늘의 한 잔, 오늘의 미소');
+  assert.equal(song.bpm, 112.35);
+  assert.equal(song.durationSec, 135.552);
+  assert.equal(song.audio, 'songs/today-cup-smile.mp3');
+  assert.equal(song.offsetMs, 25);
+  assert.equal(song.charts.length, 9);
+  assert.deepEqual(Array.from(song.charts, c => `${c.mode} ${c.difficulty}`), [
+    '4B NORMAL', '4B HARD', '4B MAXIMUM',
+    '5B NORMAL', '5B HARD', '5B MAXIMUM',
+    '6B NORMAL', '6B HARD', '6B MAXIMUM'
+  ]);
+  for (const chart of song.charts) {
+    assert.ok(chart.notes.length > 0, `${chart.mode} ${chart.difficulty} has notes`);
+    for (const note of chart.notes) {
+      const beat = note.t * song.bpm / 60;
+      assert.ok(Math.abs(beat * 4 - Math.round(beat * 4)) < 0.003, 'notes stay on the 16th-note grid');
+      assert.ok(note.t < song.durationSec - 1.8, 'notes finish before the audio tail');
+    }
+  }
+  assert.ok(song.charts.some(c => c.notes.some(n => n.hold > 0)), 'the chart set includes holds');
+  const audioPath = path.join(root, song.audio);
+  assert.ok(fs.statSync(audioPath).size < 5_000_000, 'MP3 remains below the 5-MB limit');
 });
 
 test('SIDE hit effects do not enqueue an invalid lane beam', () => {

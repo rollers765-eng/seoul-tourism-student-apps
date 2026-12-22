@@ -43,6 +43,14 @@ DJMAX RESPECT V 스타일의 **세로형(portrait) 4B / 5B / 6B + SIDE TRACK 리
 | PRISM RUSH | 150 | 78초 | 5B NORMAL Lv.4 · 5B HARD Lv.8 · 6B NORMAL Lv.5 |
 | NEON CATHEDRAL | 168 | 84초 | 6B NORMAL Lv.5 · 6B HARD Lv.9 · 6B MAXIMUM Lv.12 |
 
+## 추가 패키지 곡
+
+| 제목 | 실측 BPM | 길이 | 채보 | 파일 |
+|---|---:|---:|---|---:|
+| 오늘의 한 잔, 오늘의 미소 | 112.35 | 2:15.552 | 4B·5B·6B NORMAL/HARD/MAXIMUM (Lv.4–12) | MP3 192 kbps · 3,253,992 bytes |
+
+원본 Suno 오디오에서 확인한 실제 박자에 맞췄습니다. 앨범 기획 프롬프트의 196 BPM과 녹음의 실측 템포가 달라, 게임 채보는 녹음 기준 112.35 BPM을 사용합니다.
+
 ## Suno AI 곡 추가 방법 (확장성)
 
 1. **Suno에서 곡 받기** — Suno AI에서 만든 곡을 MP3(또는 WAV)로 내려받습니다.
