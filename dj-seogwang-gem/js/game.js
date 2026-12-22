@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var CHARTS = window.GEM_CHARTS, AUDIO = window.GEM_AUDIO, ALBUM = window.GEM_ALBUM;
+  var CHARTS = window.GEM_CHARTS, AUDIO = window.GEM_AUDIO, ALBUM = window.GEM_ALBUM, SYNC = window.GEM_SYNC;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var STORAGE_KEY = 'dj_seogwang_gem_v1';
@@ -40,6 +40,8 @@
     volume: 0.8, keySfx: true, sfx: true, showFastSlow: true, showSideAlarm: true, haptic: false,
     muted: false, easySide: true, reduceMotion: false, previewOn: true
   };
+  var headphoneSync = SYNC ? SYNC.createSession() : null;
+  var syncMeter = SYNC ? SYNC.createMeter() : null, syncBeats = null, syncRequest = 0, sinkContext = null;
   var best = {};          // key -> {score, rate, rank, maxCombo, breaks, fc, pp, playCount, maxFever}
   var customSongs = [];   // 세션 내 커스텀 곡 (오디오 버퍼 포함)
   var screenName = 'title';
@@ -136,6 +138,7 @@
   function showScreen(name) {
     if (screenName !== name) { packagedLoadToken++; previewDuringLoad=false; }
     if (ALBUM && name !== 'lobby') ALBUM.preview.stop();
+    if (SYNC && name !== 'lobby') closeSyncCalibration(false);
     screenName = name;
     ['title', 'lobby', 'play', 'result'].forEach(function (n) {
       var el = $('#screen-' + n);
@@ -334,7 +337,7 @@
   function refreshPreview() {
     if (!ALBUM) return;
     var btn = $('#btn-preview'); if (btn) { btn.setAttribute('aria-pressed',settings.previewOn?'true':'false');btn.textContent=settings.previewOn?'♫ 미리듣기 ON':'♫ 미리듣기 OFF'; }
-    if (screenName !== 'lobby' || previewDuringLoad || document.hidden || !$('#settings-modal').hidden || !$('#custom-modal').hidden) { ALBUM.preview.stop(); return; }
+    if (screenName !== 'lobby' || previewDuringLoad || document.hidden || !$('#settings-modal').hidden || !$('#custom-modal').hidden || (SYNC && !$('#sync-cal-modal').hidden)) { ALBUM.preview.stop(); return; }
     ALBUM.preview.start(findSong(lobby.songId), {enabled:settings.previewOn, muted:settings.muted, volume:settings.volume});
     ALBUM.preview.setVolume(settings.volume);
   }
@@ -392,11 +395,11 @@
   }
   function syncQuickControls() {
     setRange('#quick-speed', '#quick-speed-val', settings.speed, function (v) { return Number(v).toFixed(1); });
-    setRange('#quick-offset', '#quick-offset-val', settings.offsetMs, function (v) { return (v > 0 ? '+' : '') + Math.round(v) + 'ms'; });
+    setRange('#quick-offset', '#quick-offset-val', effectiveOffset(), function (v) { return (v > 0 ? '+' : '') + Math.round(v) + 'ms'; });
     setRange('#quick-opacity', '#quick-opacity-val', settings.gearOpacity, function (v) { return Math.round(v) + '%'; });
     setRange('#quick-brightness', '#quick-brightness-val', settings.bgBrightness * 100, function (v) { return Math.round(v) + '%'; });
     setRange('#set-speed', '#set-speed-val', settings.speed, function (v) { return Number(v).toFixed(1); });
-    setRange('#set-offset', '#set-offset-val', settings.offsetMs, function (v) { return (v > 0 ? '+' : '') + Math.round(v) + 'ms'; });
+    setRange('#set-offset', '#set-offset-val', effectiveOffset(), function (v) { return (v > 0 ? '+' : '') + Math.round(v) + 'ms'; });
     setRange('#set-opacity', '#set-opacity-val', settings.gearOpacity, function (v) { return Math.round(v) + '%'; });
     setRange('#set-brightness', '#set-brightness-val', settings.bgBrightness * 100, function (v) { return Math.round(v) + '%'; });
     setRange('#set-volume', '#set-volume-val', settings.volume * 100, function (v) { return Math.round(v) + '%'; });
@@ -405,6 +408,7 @@
     setCheck('#set-fastslow', settings.showFastSlow); setCheck('#set-sidealarm', settings.showSideAlarm); setCheck('#set-haptic', settings.haptic);
     setCheck('#set-easyside', settings.easySide);
     setCheck('#set-reducemotion', settings.reduceMotion);
+    if (SYNC) syncTemporaryLabel();
     var mute = $('#btn-mute'); if (mute) { mute.textContent = settings.muted ? '🔇' : '🔊'; mute.setAttribute('aria-pressed', settings.muted ? 'true' : 'false'); }
   }
   function setRange(sel, valSel, val, fmt) {
@@ -530,7 +534,7 @@
       return;
     }
     var transport = AUDIO.createTransport(song, {
-      offsetMs: (Number(song.offsetMs) || 0) + Number(settings.offsetMs || 0),
+      offsetMs: (Number(song.offsetMs) || 0) + effectiveOffset(),
       volume: 1,
       onended: function () { if (play && play.playing) finishSong(); }
     });
@@ -560,7 +564,7 @@
       song: song, chart: chart, mode: mode, diff: diff, level: chart.level, laneCount: laneCount,
       lanes: lanes, sides: sides, totalJudge: totalJudge, judged: 0, sum: 0, score: 0, rate: 100,
       combo: 0, maxCombo: 0, maxFever: 1, feverLevel: 1, feverGauge: 0,
-      counts: zeroCounts(), fast: 0, slow: 0, breaks: 0, offSum: 0, offN: 0, offsetAtStart: Number(settings.offsetMs) || 0,
+      counts: zeroCounts(), fast: 0, slow: 0, breaks: 0, offSum: 0, offN: 0, offsetAtStart: effectiveOffset(), sessionOffsetAtStart: !!(headphoneSync && headphoneSync.active()),
       transport: transport, playing: false, time: 0, lastJudgment: '', lastJudgeAt: 0,
       trackNotes: playableNotes, scheduled: {}, autoTimers: []
     };
@@ -1306,7 +1310,8 @@
   }
   function applyOffsetAdvice() {
     var adv = lastOffsetAdvice; if (!adv || !adv.show) return;
-    settings.offsetMs = adv.next;
+    if (headphoneSync && (headphoneSync.active() || adv.sessionOnly)) headphoneSync.apply(adv.next);
+    else settings.offsetMs = adv.next;
     applySettings(); syncQuickControls();
     lastOffsetAdvice = null;
     var btn = $('#btn-apply-offset'); if (btn) btn.hidden = true;
@@ -1360,7 +1365,8 @@
     $('#result-fast').textContent = play.fast;
     $('#result-slow').textContent = play.slow;
     $('#result-newbest').hidden = !isNew;
-    renderOffsetAdvice(offsetAdvice(play.offSum, play.offN, play.offsetAtStart));
+    var advice=offsetAdvice(play.offSum, play.offN, play.offsetAtStart); advice.sessionOnly=play.sessionOffsetAtStart;
+    renderOffsetAdvice(advice);
     /* 다음 목표 한 줄 (표시 전용) */
     var nextEl = $('#result-next');
     if (nextEl) {
@@ -1408,6 +1414,7 @@
   }
   function handleKeyDown(e) {
     if (e.repeat) return;
+    if (SYNC && !$('#sync-cal-modal').hidden) { if (e.code==='Escape') { e.preventDefault(); closeSyncCalibration(true); } return; }
     if (e.code === 'Escape') {
       if (!$('#custom-modal').hidden) { hideModal('#custom-modal'); refreshPreview(); return; }
       if (!$('#settings-modal').hidden) { hideModal('#settings-modal'); refreshPreview(); return; }
@@ -1724,6 +1731,7 @@
   }
   function bindUI() {
     $('#btn-title-start').addEventListener('click', goLobby);
+    if (SYNC) bindSyncCalibration();
     if (ALBUM) {
       var list = $('#song-list'); ALBUM.bindList(list.parentElement,list,function(id){selectAlbumSong(id,false);});
       $('#btn-preview').addEventListener('click',function(){settings.previewOn=!settings.previewOn;AUDIO.resume();saveStore();refreshPreview();});
@@ -1766,22 +1774,22 @@
     });
     /* 빠른 설정/설정 모달 슬라이더 */
     bindRange('#quick-speed', function (v) { settings.speed = Number(v); }, function (v) { return Number(v).toFixed(1); });
-    bindRange('#quick-offset', function (v) { settings.offsetMs = Number(v); }, function (v) { return (v > 0 ? '+' : '') + Math.round(v) + 'ms'; });
+    bindRange('#quick-offset', function (v) { setManualOffset(Number(v)); }, function (v) { return (v > 0 ? '+' : '') + Math.round(v) + 'ms'; });
     bindRange('#quick-opacity', function (v) { settings.gearOpacity = Number(v); }, function (v) { return Math.round(v) + '%'; });
     bindRange('#quick-brightness', function (v) { settings.bgBrightness = Number(v) / 100; }, function (v) { return Math.round(v) + '%'; });
     bindRange('#set-speed', function (v) { settings.speed = Number(v); }, function (v) { return Number(v).toFixed(1); });
-    bindRange('#set-offset', function (v) { settings.offsetMs = Number(v); }, function (v) { return (v > 0 ? '+' : '') + Math.round(v) + 'ms'; });
+    bindRange('#set-offset', function (v) { setManualOffset(Number(v)); }, function (v) { return (v > 0 ? '+' : '') + Math.round(v) + 'ms'; });
     bindRange('#set-opacity', function (v) { settings.gearOpacity = Number(v); }, function (v) { return Math.round(v) + '%'; });
     bindRange('#set-brightness', function (v) { settings.bgBrightness = Number(v) / 100; }, function (v) { return Math.round(v) + '%'; });
     bindRange('#set-volume', function (v) { settings.volume = Number(v) / 100; }, function (v) { return Math.round(v) + '%'; });
     var presetBt = $('#btn-preset-bt');
     if (presetBt) presetBt.addEventListener('click', function () {
-      settings.offsetMs = 150; applySettings(); syncQuickControls();
-      toast('블루투스 이어폰 프리셋: 오프셋 +150ms로 맞췄어요.', 2400);
+      if (headphoneSync) headphoneSync.apply(150); else settings.offsetMs = 150; applySettings(); syncQuickControls();
+      toast('이어폰 임시 프리셋: +150ms를 이번 접속에 적용했어요.', 2400);
     });
     var presetReset = $('#btn-preset-reset');
     if (presetReset) presetReset.addEventListener('click', function () {
-      settings.offsetMs = 0; settings.speed = 4.0; applySettings(); syncQuickControls();
+      if(headphoneSync)headphoneSync.clear(); settings.offsetMs = 0; settings.speed = 4.0; applySettings(); syncQuickControls();
       toast('오프셋 0ms · 속도 4.0 기본값으로 되돌렸어요.', 2400);
     });
     bindCheck('#set-sfx', 'sfx'); bindCheck('#set-keysfx', 'keySfx'); bindCheck('#set-fastslow', 'showFastSlow');
@@ -1829,6 +1837,83 @@
       });
     });
   }
+  /* Separate ephemeral output-specific offset from persisted manual settings. */
+  function effectiveOffset() { return headphoneSync ? headphoneSync.effective(settings.offsetMs) : (Number(settings.offsetMs)||0); }
+  function setManualOffset(ms) { if(headphoneSync && headphoneSync.active()) headphoneSync.apply(ms); else settings.offsetMs=ms; }
+  function syncTemporaryLabel() {
+    var on=headphoneSync.active(),clear=$('#btn-sync-clear'),label=$('#sync-session-status');
+    if(clear)clear.hidden=!on;
+    if(label)label.textContent=on?'임시 '+(effectiveOffset()>0?'+':'')+effectiveOffset()+'ms':'';
+  }
+  function resetTemporarySync(message) {
+    if (!headphoneSync || !headphoneSync.active()) return;
+    headphoneSync.clear(); syncQuickControls();
+    if (lastOffsetAdvice && lastOffsetAdvice.sessionOnly) { lastOffsetAdvice=null; var advise=$('#btn-apply-offset'); if(advise)advise.hidden=true; }
+    if (play && play.playing && play.transport) {
+      if (!paused) pauseGame();
+      play.transport.setOffsetMs((Number(play.song.offsetMs)||0)+effectiveOffset());
+      play.offsetAtStart=effectiveOffset();play.sessionOffsetAtStart=false;play.offSum=0;play.offN=0;
+    }
+    if (message) toast(message,3200);
+  }
+  function stopSyncBeats() { ++syncRequest; if(syncBeats){syncBeats.stop();syncBeats=null;} if(syncMeter)syncMeter.clear(); }
+  function closeSyncCalibration(resumePreview) {
+    if(!SYNC)return;
+    var modal=$('#sync-cal-modal'); if(!modal||modal.hidden)return;
+    stopSyncBeats();modal.hidden=true; if(resumePreview)refreshPreview();
+  }
+  function updateCalibration() {
+    var result=syncMeter.result();
+    $('#sync-cal-count').textContent=result.count+' / 8';
+    $('#sync-cal-progress').value=Math.min(8,result.count);
+    $('#sync-cal-value').textContent=result.count?(result.ms>0?'+':'')+result.ms+' ms':'— ms';
+    $('#sync-cal-apply').disabled=!result.ready;
+    $('#sync-cal-hint').textContent=result.ready?'측정 완료! 임시 적용을 누르면 이번 접속에 반영됩니다.':'삑 소리마다 한 번씩 TAP 하세요. Space 또는 Tab도 가능해요.';
+  }
+  function sinkChanged() {
+    if(SYNC && !$('#sync-cal-modal').hidden) closeSyncCalibration(true);
+    resetTemporarySync('오디오 기기 변경 감지: 이어폰 보정을 해제했어요.');
+  }
+  function startCalibration() {
+    if (settings.muted || !(settings.volume>0)) { toast('소리와 볼륨을 먼저 켜 주세요.'); return; }
+    if (screenName!=='lobby') return;
+    hideModal('#settings-modal');
+    showModal('#sync-cal-modal');stopSyncBeats();updateCalibration();
+    $('#sync-cal-hint').textContent='소리를 기다려 주세요…';
+    var token=syncRequest;
+    AUDIO.resume().then(function(ok){
+      if(token!==syncRequest||$('#sync-cal-modal').hidden)return;
+      var ctx=AUDIO.getContext();if(!ok||!ctx){$('#sync-cal-hint').textContent='오디오를 시작하지 못했어요. 다시 측정해 주세요.';return;}
+      if(ctx!==sinkContext&&ctx.addEventListener){sinkContext=ctx;ctx.addEventListener('sinkchange',sinkChanged);}
+      syncBeats=SYNC.createBeats(ctx,settings.volume,function(){if(token===syncRequest){$('#sync-cal-hint').textContent='소리 연결이 끊겼어요. 다시 측정해 주세요.';$('#sync-cal-apply').disabled=true;syncMeter.clear();}});
+      syncMeter.begin(syncBeats.begin());$('#sync-cal-tap').focus();
+      $('#sync-cal-hint').textContent='삑 소리가 들릴 때마다 한 번씩 누르세요.';
+    });
+  }
+  function tapCalibration() {
+    var ctx=AUDIO.getContext();
+    if(ctx&&syncBeats&&syncMeter.tap(ctx.currentTime))updateCalibration();
+  }
+  function bindSyncCalibration() {
+    $('#btn-sync-cal').addEventListener('click',startCalibration);
+    $('#btn-settings-cal').addEventListener('click',startCalibration);
+    $('#btn-sync-clear').addEventListener('click',function(){resetTemporarySync('이어폰 보정을 해제하고 기존 싱크로 복구했어요.');});
+    $('#sync-cal-close').addEventListener('click',function(){closeSyncCalibration(true);});
+    $('#sync-cal-retry').addEventListener('click',startCalibration);
+    $('#sync-cal-tap').addEventListener('click',tapCalibration);
+    $('#sync-cal-tap').addEventListener('keydown',function(e){if(!e.shiftKey&&(e.code==='Tab'||e.code==='Space'||e.code==='Enter')){if(e.code==='Tab'&&syncMeter.result().ready)return;e.preventDefault();if(!e.repeat)tapCalibration();}});
+    $('#sync-cal-apply').addEventListener('click',function(){
+      var r=syncMeter.result();if(!r.ready)return;
+      headphoneSync.apply(r.ms);syncQuickControls();closeSyncCalibration(true);
+      toast('이어폰 임시 싱크 '+(r.ms>0?'+':'')+r.ms+'ms 적용',2800);
+    });
+    $('#sync-cal-modal').addEventListener('click',function(e){if(e.target===this)closeSyncCalibration(true);});
+    SYNC.watchDevice(navigator.mediaDevices,sinkChanged);
+    window.addEventListener('pagehide',function(){closeSyncCalibration(false);resetTemporarySync();});
+    window.addEventListener('pageshow',function(e){if(e.persisted)resetTemporarySync();});
+    document.addEventListener('visibilitychange',function(){if(document.hidden)closeSyncCalibration(false);});
+  }
+
   function bindRange(sel, setter, fmt) {
     var el = $(sel); if (!el) return;
     el.addEventListener('input', function () {
@@ -1859,7 +1944,7 @@
         fast: p.fast, slow: p.slow, notesTotal: p.totalJudge, notesDone: p.judged, maxFever: p.maxFever
       } : null,
       lastJudgment: p ? p.lastJudgment : null, lastJudgeAt: p ? p.lastJudgeAt : 0,
-      settings: { speed: settings.speed, offsetMs: settings.offsetMs, gearOpacity: settings.gearOpacity },
+      settings: { speed: settings.speed, offsetMs: effectiveOffset(), gearOpacity: settings.gearOpacity },
       customSongs: customSongs.map(function (s) { return { id: s.id, title: s.title, bpm: s.bpm, charts: s.charts.map(function (c) { return c.mode + ' ' + c.difficulty; }) }; })
     };
   }

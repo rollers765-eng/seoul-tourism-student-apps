@@ -40,6 +40,7 @@ function load(opts={}){
   win.GEM_AUDIO={ensure(){return{}},resume:()=>Promise.resolve(true),playSfx(){},setVolumes(){},setFlags(){},getContext:()=>({state:'running'}),
     createTransport(song,o){const t={off:(o.offsetMs||0)/1000,t0:0,play(){t.t0=clock;return Promise.resolve(true)},pause(){return Promise.resolve(true)},resume(){return Promise.resolve(true)},stop(){},time(){return clock-t.t0-t.off},duration(){return song.durationSec},o};transports.push(t);return t},
     decodeFile(){},analyzeOnsets(){return[]}};
+  if(opts.sync) { vm.runInContext(src('sync-calibration'),ctx); $('#sync-cal-modal').hidden=true; }
   vm.runInContext(src('game'),ctx);
   const app=win.GEM_APP;
   const flush=async()=>{for(let i=0;i<6;i++)await Promise.resolve()};
@@ -347,4 +348,21 @@ test('1: if the stored value became unreadable after load, it is backed up befor
   h.storage.set(KEY,'{broken');
   const box=h.$('#set-haptic');box.checked=true;box.listeners.change.forEach(f=>f());
   a.ok([...h.storage.entries()].some(([k,v])=>k.startsWith(KEY+'_backup_')&&v==='{broken'));
+});
+
+test('temporary headphone preset and manual adjustment do not overwrite baseline, clearing and reload recover it', async()=>{
+  const h=load({sync:true,debug:true,storage:{[KEY]:JSON.stringify({settings:{offsetMs:35},best:{}})}});
+  const click=sel=>h.$(sel).listeners.click.forEach(fn=>fn({target:h.$(sel)}));
+  click('#btn-preset-bt');
+  a.equal(h.app.getState().settings.offsetMs,150);
+  a.equal(JSON.parse(h.storage.get(KEY)).settings.offsetMs,35);
+  h.$('#quick-offset').value='175';h.$('#quick-offset').listeners.input.forEach(fn=>fn());
+  a.equal(h.app.getState().settings.offsetMs,175);
+  a.equal(JSON.parse(h.storage.get(KEY)).settings.offsetMs,35);
+  h.app.startPlay('gem-signal','4B','NORMAL');await h.flush();
+  a.equal(h.transports[h.transports.length-1].off,.175);
+  h.app.backToLobby();
+  click('#btn-sync-clear');a.equal(h.app.getState().settings.offsetMs,35);
+  const reopened=load({sync:true,storage:{[KEY]:h.storage.get(KEY)}});
+  a.equal(reopened.app.getState().settings.offsetMs,35);
 });
