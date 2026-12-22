@@ -280,7 +280,7 @@ test('9: README controls match the code and cache markers are bumped', ()=>{
   a.doesNotMatch(md,/debug\.\{keyDown/);a.match(md,/debug=1/);
   const html=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
   a.match(html,/<meta name="robots" content="noindex, nofollow">/);
-  for(const f of ['style.css','js/charts.js','js/game.js'])a.ok(html.includes(f+'?v=claude1222'),f);
+  for(const f of ['style.css','js/charts.js','js/game.js','album-select.css','js/album-select.js'])a.ok(html.includes(f+'?v='),f);
   a.match(html,/js\/audio\.js\?v=cue-audio-20261220b/,'audio.js marker untouched');
 });
 

@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var CHARTS = window.GEM_CHARTS, AUDIO = window.GEM_AUDIO;
+  var CHARTS = window.GEM_CHARTS, AUDIO = window.GEM_AUDIO, ALBUM = window.GEM_ALBUM;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var STORAGE_KEY = 'dj_seogwang_gem_v1';
@@ -38,7 +38,7 @@
   var settings = {
     speed: 4.0, offsetMs: 0, gearOpacity: 60, bgBrightness: 0.85,
     volume: 0.8, keySfx: true, sfx: true, showFastSlow: true, showSideAlarm: true, haptic: false,
-    muted: false, easySide: true, reduceMotion: false
+    muted: false, easySide: true, reduceMotion: false, previewOn: true
   };
   var best = {};          // key -> {score, rate, rank, maxCombo, breaks, fc, pp, playCount, maxFever}
   var customSongs = [];   // 세션 내 커스텀 곡 (오디오 버퍼 포함)
@@ -134,7 +134,8 @@
 
   /* ---------------- 화면 전환 ---------------- */
   function showScreen(name) {
-    if (screenName !== name) packagedLoadToken++;
+    if (screenName !== name) { packagedLoadToken++; previewDuringLoad=false; }
+    if (ALBUM && name !== 'lobby') ALBUM.preview.stop();
     screenName = name;
     ['title', 'lobby', 'play', 'result'].forEach(function (n) {
       var el = $('#screen-' + n);
@@ -144,7 +145,7 @@
       el.classList.toggle('is-active', on);
     });
     document.body.dataset.screen = name;
-    if (name === 'lobby') renderLobby();
+    if (name === 'lobby') { renderLobby(); refreshPreview(); }
     if (name === 'title') { /* 타이틀 */ }
   }
 
@@ -293,12 +294,14 @@
   }
   function renderSongList() {
     var wrap = $('#song-list'); if (!wrap) return;
+    var section = wrap.parentElement, oldTop = section ? section.scrollTop : 0;
     wrap.innerHTML = '';
     var songs = allSongs();
     songs.forEach(function (song) {
       var btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'song-card' + (song.id === lobby.songId ? ' is-active' : '');
       btn.setAttribute('data-testid', 'song-card-' + song.id);
+      btn.setAttribute('data-song-id', song.id);
       btn.setAttribute('role', 'option'); btn.setAttribute('aria-selected', song.id === lobby.songId ? 'true' : 'false');
       btn.style.setProperty('--card-hue', song.hue || '#b36bff');
       /* 카드 베스트: 대표 차트(첫 차트) 기준 */
@@ -312,15 +315,28 @@
         '<span class="sc-info"><span class="sc-title">' + escapeHtml(song.title) + (song.custom ? ' <span class="sc-custom-tag">SUNO</span>' : '') + '</span>' +
         '<span class="sc-sub">' + escapeHtml(song.artist || '') + ' · ' + song.bpm + ' BPM · ' + modeTxt + '</span></span>' +
         '<span class="sc-best">' + (b ? '<span class="rank">' + b.rank + '</span><br>' + b.rate.toFixed(2) + '%' + (b.previousRules ? ' · 이전 채보' : '') : '<span class="first">첫 도전!</span><br>기록을 남겨 보세요') + '</span>';
-      btn.addEventListener('click', function () {
-        packagedLoadToken++;
-        lobby.songId = song.id;
-        syncLobbySelection();
-        renderSongList(); renderDetail();
-        AUDIO.playSfx('ui');
-      });
+      if (ALBUM) ALBUM.coverElement(btn.querySelector('.sc-gem'), song);
+      btn.addEventListener('click', function () { selectAlbumSong(song.id, true); });
       wrap.appendChild(btn);
     });
+    if (section) section.scrollTop = oldTop;
+  }
+  function selectAlbumSong(id, fromClick) {
+    if (screenName !== 'lobby' || !findSong(id)) return;
+    if (lobby.songId !== id) {
+      packagedLoadToken++; previewDuringLoad=false; lobby.songId = id; syncLobbySelection();
+      $$('.song-card').forEach(function(el){ var active=el.getAttribute('data-song-id')===id; el.classList.toggle('is-active',active);el.setAttribute('aria-selected',active?'true':'false'); });
+      renderDetail();
+      if (fromClick) AUDIO.playSfx('ui');
+    }
+    refreshPreview();
+  }
+  function refreshPreview() {
+    if (!ALBUM) return;
+    var btn = $('#btn-preview'); if (btn) { btn.setAttribute('aria-pressed',settings.previewOn?'true':'false');btn.textContent=settings.previewOn?'♫ 미리듣기 ON':'♫ 미리듣기 OFF'; }
+    if (screenName !== 'lobby' || previewDuringLoad || document.hidden || !$('#settings-modal').hidden || !$('#custom-modal').hidden) { ALBUM.preview.stop(); return; }
+    ALBUM.preview.start(findSong(lobby.songId), {enabled:settings.previewOn, muted:settings.muted, volume:settings.volume});
+    ALBUM.preview.setVolume(settings.volume);
   }
   function escapeHtml(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; });
@@ -345,6 +361,7 @@
     $('#detail-duration').textContent = fmtTime(song.durationSec);
     $('#detail-level').textContent = chart ? chart.level : '-';
     $('#detail-gem').style.setProperty('--detail-hue', song.hue || '#b36bff');
+    if (ALBUM) ALBUM.coverElement($('#detail-gem'), song);
     $('#detail-custom-badge').hidden = !song.custom;
     var b = getBest(song.id, lobby.mode, lobby.diff);
     $('#detail-best-rank').textContent = b ? b.rank : '-';
@@ -400,6 +417,7 @@
     applyMotionClass();
     if (gearStageEl) gearStageEl.style.setProperty('--gear-glass', 'rgba(12,7,30,' + (0.14 + (settings.gearOpacity / 100) * 0.72).toFixed(2) + ')');
     saveStore();
+    if (ALBUM && screenName === 'lobby') refreshPreview();
   }
 
   /* ======================================================================
@@ -465,7 +483,7 @@
     return Math.min(headY, judgeY + (note.recoverUntil == null ? 0 : Math.max(0, now - note.recoverAt) * pps));
   }
 
-  var packagedLoadToken = 0;
+  var packagedLoadToken = 0, previewDuringLoad = false;
   function loadPackagedAudio(song) {
     if (song.audioBuffer) return Promise.resolve(song.audioBuffer);
     if (song.audioLoading) return song.audioLoading;
@@ -489,8 +507,10 @@
     if (!song) { toast('곡을 찾을 수 없습니다.'); return; }
     var chart = CHARTS.getChart(song, mode, diff);
     if (!chart) { toast('해당 모드/난이도 채보가 없습니다.'); return; }
+    if (ALBUM) ALBUM.preview.stop();
     var loadToken = ++packagedLoadToken;
     if (song.audio && !song.audioBuffer) {
+      previewDuringLoad=true;
       // Unlock audio while still in the user's click gesture (iOS Safari).
       AUDIO.resume();
       var originScreen = screenName;
@@ -499,11 +519,12 @@
       loadPackagedAudio(song).then(function () {
         if (loadToken !== packagedLoadToken || screenName !== originScreen ||
             (screenName === 'lobby' && (lobby.songId !== songId || lobby.mode !== mode || lobby.diff !== diff))) return;
-        if (btn) btn.disabled = false;
+        previewDuringLoad=false; if (btn) btn.disabled = false;
         startPlay(songId, mode, diff);
       }).catch(function () {
         if (loadToken !== packagedLoadToken || screenName !== originScreen) return;
-        if (btn) btn.disabled = false;
+        previewDuringLoad=false; if (btn) btn.disabled = false;
+        refreshPreview();
         toast('음원을 불러오지 못했습니다. 연결을 확인하고 다시 시작해 주세요.', 3500);
       });
       return;
@@ -1388,8 +1409,8 @@
   function handleKeyDown(e) {
     if (e.repeat) return;
     if (e.code === 'Escape') {
-      if (!$('#custom-modal').hidden) { hideModal('#custom-modal'); return; }
-      if (!$('#settings-modal').hidden) { hideModal('#settings-modal'); return; }
+      if (!$('#custom-modal').hidden) { hideModal('#custom-modal'); refreshPreview(); return; }
+      if (!$('#settings-modal').hidden) { hideModal('#settings-modal'); refreshPreview(); return; }
       if (!$('#pause-overlay').hidden) { resumeGame(); return; }
       if (screenName === 'play' && play && play.playing) { pauseGame(); e.preventDefault(); }
       return;
@@ -1476,7 +1497,7 @@
    * 커스텀 곡 (Suno) 로딩 · 자동 채보 · 내보내기
    * ==================================================================== */
   function hideModal(sel) { var el = $(sel); if (el) el.hidden = true; }
-  function showModal(sel) { var el = $(sel); if (el) el.hidden = false; }
+  function showModal(sel) { var el = $(sel); if (el) el.hidden = false; if (ALBUM) ALBUM.preview.stop(); }
   function setCustomStatus(msg, kind) {
     var el = $('#custom-status'); if (!el) return;
     el.textContent = msg; el.className = 'custom-status' + (kind ? ' ' + kind : '');
@@ -1703,16 +1724,22 @@
   }
   function bindUI() {
     $('#btn-title-start').addEventListener('click', goLobby);
+    if (ALBUM) {
+      var list = $('#song-list'); ALBUM.bindList(list.parentElement,list,function(id){selectAlbumSong(id,false);});
+      $('#btn-preview').addEventListener('click',function(){settings.previewOn=!settings.previewOn;AUDIO.resume();saveStore();refreshPreview();});
+      window.addEventListener('pagehide',function(){ALBUM.preview.stop();});
+      document.addEventListener('visibilitychange',function(){if(document.hidden) ALBUM.preview.stop();else refreshPreview();});
+    }
     $$('.mode-tab').forEach(function (el) {
       el.addEventListener('click', function () {
         if (el.disabled) return;
-        packagedLoadToken++; lobby.mode = el.getAttribute('data-mode'); syncLobbySelection(); renderDetail(); AUDIO.playSfx('ui');
+        packagedLoadToken++; previewDuringLoad=false; lobby.mode = el.getAttribute('data-mode'); syncLobbySelection(); renderDetail(); refreshPreview(); AUDIO.playSfx('ui');
       });
     });
     $$('.diff-tab').forEach(function (el) {
       el.addEventListener('click', function () {
         if (el.disabled) return;
-        packagedLoadToken++; lobby.diff = el.getAttribute('data-diff'); renderDetail(); AUDIO.playSfx('ui');
+        packagedLoadToken++; previewDuringLoad=false; lobby.diff = el.getAttribute('data-diff'); renderDetail(); refreshPreview(); AUDIO.playSfx('ui');
       });
     });
     $('#btn-play').addEventListener('click', function () {
@@ -1723,9 +1750,9 @@
       settings.muted = !settings.muted; AUDIO.resume(); applySettings(); syncQuickControls(); saveStore();
     });
     $('#btn-settings').addEventListener('click', function () { syncQuickControls(); showModal('#settings-modal'); });
-    $('#btn-settings-close').addEventListener('click', function () { hideModal('#settings-modal'); });
+    $('#btn-settings-close').addEventListener('click', function () { hideModal('#settings-modal'); refreshPreview(); });
     $('#btn-custom').addEventListener('click', openCustomModal);
-    $('#btn-custom-close').addEventListener('click', function () { hideModal('#custom-modal'); });
+    $('#btn-custom-close').addEventListener('click', function () { hideModal('#custom-modal'); refreshPreview(); });
     $('#custom-audio').addEventListener('change', function (e) { handleCustomAudio(e.target.files && e.target.files[0]); });
     $('#custom-json').addEventListener('change', function (e) { handleCustomJson(e.target.files && e.target.files[0]); });
     $('#btn-auto-chart').addEventListener('click', function () { AUDIO.resume(); runAutoChart(); });
@@ -1779,7 +1806,7 @@
     /* 오버레이 바깥 클릭으로 모달 닫기 */
     ['#settings-modal', '#custom-modal'].forEach(function (sel) {
       var el = $(sel);
-      el.addEventListener('click', function (e) { if (e.target === el) el.hidden = true; });
+      el.addEventListener('click', function (e) { if (e.target === el) { el.hidden = true; refreshPreview(); } });
     });
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
