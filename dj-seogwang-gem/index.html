@@ -7,10 +7,10 @@
 <meta name="theme-color" content="#120a24">
 <meta name="description" content="DJ서광비트Gem — 서울관광고 서광오락실 13번 세로형 리듬게임 (비공개 테스트)">
 <title>DJ서광비트Gem · 서광오락실 13번</title>
-<link rel="stylesheet" href="style.css?v=dot-pair1">
-<script src="js/charts.js" defer></script>
+<link rel="stylesheet" href="style.css?v=claude1222">
+<script src="js/charts.js?v=claude1222" defer></script>
 <script src="js/audio.js?v=cue-audio-20261220b" defer></script>
-<script src="js/game.js?v=dot-pair1" defer></script>
+<script src="js/game.js?v=claude1222" defer></script>
 </head>
 <body>
 <canvas id="bg-canvas" class="bg-canvas" aria-hidden="true"></canvas>
@@ -93,8 +93,8 @@
           </div>
         </div>
         <div class="detail-best" aria-label="최고 기록">
-          <div class="best-item"><span class="best-label">BEST RANK</span><strong id="detail-best-rank" class="best-value num">-</strong></div>
-          <div class="best-item"><span class="best-label">RATE</span><strong id="detail-best-rate" class="best-value num">0.00%</strong></div>
+          <div class="best-item"><span class="best-label">BEST RANK</span><strong id="detail-best-rank" class="best-value num">-</strong><span id="detail-best-plays" class="best-sub"></span></div>
+          <div class="best-item"><span class="best-label">RATE</span><strong id="detail-best-rate" class="best-value num">0.00%</strong><span id="detail-best-prev" class="best-sub best-prev" hidden>이전 채보</span></div>
           <div class="best-item"><span class="best-label">SCORE</span><strong id="detail-best-score" class="best-value num">0</strong></div>
         </div>
         <div class="selector-group">
@@ -116,7 +116,7 @@
         <div class="detail-cta">
           <button id="btn-play" type="button" class="btn-prism btn-play" data-testid="btn-play" aria-label="선택한 곡 플레이 시작"><span class="play-icon" aria-hidden="true">▶</span><span>PLAY</span></button>
         </div>
-        <p class="play-hint">노트가 판정선에 닿을 때 같은 색 패드를 누르세요. 긴 노트는 끝까지 꾹, 파란 SIDE 바는 표시된 쪽 끝 두 키를 함께 눌러 유지하세요. 놓쳐도 콤보는 이어져요.</p>
+        <p class="play-hint">노트가 판정선에 닿을 때 같은 색 패드를 누르세요. 긴 노트는 끝까지 꾹, 파란 SIDE 바는 그쪽 끝 두 키를 함께 눌러 유지하세요(터치는 그쪽 한 칸만 눌러도 돼요). 놓쳐도 콤보는 이어져요.</p>
       </aside>
     </main>
 
@@ -216,7 +216,7 @@
         </div>
         <div class="side-panel-block">
           <span class="side-kicker">CONTROLS</span>
-          <p id="side-keyguide" class="desk-key-guide">D · F · J · K / 양끝 두 키 (SIDE)</p>
+          <p id="side-keyguide" class="desk-key-guide">D · F · J · K / SIDE: 그쪽 끝 두 키 함께</p>
           <p class="desk-key-sub">ESC: 일시정지</p>
         </div>
       </aside>
@@ -260,6 +260,10 @@
         </div>
         <div id="result-judges" class="res-judges"></div>
         <div id="result-newbest" class="res-newbest" hidden>NEW BEST!</div>
+        <div id="result-offset" class="res-offset" hidden>
+          <span id="result-offset-text" class="res-offset-text"></span>
+          <button id="btn-apply-offset" type="button" class="btn-ghost res-offset-btn" data-testid="btn-apply-offset" hidden>오프셋 적용</button>
+        </div>
         <p id="result-next" class="res-next" data-testid="result-next"></p>
       </div>
       <div class="res-actions">
@@ -298,6 +302,8 @@
       <label class="set-check"><input id="set-fastslow" type="checkbox" checked><span>FAST / SLOW 표시</span></label>
       <label class="set-check"><input id="set-sidealarm" type="checkbox" checked><span>SIDE 트랙 경고등</span></label>
       <label class="set-check"><input id="set-haptic" type="checkbox"><span>진동 (모바일)</span></label>
+      <label class="set-check"><input id="set-easyside" type="checkbox" checked><span>SIDE 쉬운 입력 (터치: 그쪽 한 칸만 눌러도 인정)</span></label>
+      <label class="set-check"><input id="set-reducemotion" type="checkbox"><span>움직임 줄이기 (배경 회전·반짝임 끄기)</span></label>
       <div class="set-presets" aria-label="빠른 프리셋">
         <button id="btn-preset-bt" type="button" class="btn-ghost preset-btn" data-testid="btn-preset-bt">🎧 블루투스 이어폰 (+150ms)</button>
         <button id="btn-preset-reset" type="button" class="btn-ghost preset-btn" data-testid="btn-preset-reset">오프셋·속도 기본값</button>

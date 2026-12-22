@@ -209,11 +209,20 @@
       }
     }
 
-    /* 마지막 강조 화음 */
+    /* 마지막 강조 화음: 그 시각에 이미 있는 노트와 합쳐 최대 2노트, 한 손에 1노트까지만.
+     * (예전에는 기존 노트 + 양끝 2노트 = 3노트 동시타가 되어 두 엄지로 PERFECT가 불가능했음) */
     var finalStep = endBar * 16 - 4;
     var finalT = r3(finalStep * stepDur);
-    notes.push({ t: finalT, lane: 0 });
-    if (n > 3) notes.push({ t: finalT, lane: n - 1 });
+    var halfN = Math.floor(n / 2);
+    var handOf = function (l) { return l < halfN ? 'L' : l >= n - halfN ? 'R' : 'C'; };
+    var atFinal = notes.filter(function (x) { return !x.side && x.t === finalT; });
+    var finalLanes = n > 3 ? [0, n - 1] : [0];
+    finalLanes.forEach(function (fl) {
+      if (atFinal.length >= 2) return;
+      if (atFinal.some(function (x) { return x.lane === fl || handOf(x.lane) === handOf(fl); })) return;
+      var add = { t: finalT, lane: fl };
+      notes.push(add); atFinal.push(add);
+    });
 
     /* 정리: 정렬 + 동일 레인 근접 중복 제거 + 사이드/일반 겹침 제거 */
     notes.sort(function (a, b2) { return a.t - b2.t || (a.side ? 1 : 0) - (b2.side ? 1 : 0); });

@@ -9,6 +9,12 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var STORAGE_KEY = 'dj_seogwang_gem_v1';
+  /* 검증용 훅(GEM_APP.debug·_internal)은 주소에 ?debug=1이 있거나 테스트가 window.GEM_DEBUG=true를
+   * 먼저 넣었을 때만 만듭니다. 디버그 훅을 한 번이라도 쓴 판은 기록으로 저장하지 않습니다. */
+  var DEBUG_ON = (function () {
+    try { return window.GEM_DEBUG === true || /(?:^|[?&])debug=1(?:&|$)/.test((window.location && window.location.search) || ''); }
+    catch (e) { return false; }
+  })();
   var LANE_COLORS = ['#ff4f7b', '#ffb23e', '#ffe66d', '#6df2a5', '#47c7ff', '#b36bff'];
   var MODE_KEYS = {
     '4B': ['KeyD', 'KeyF', 'KeyJ', 'KeyK'],
@@ -32,7 +38,7 @@
   var settings = {
     speed: 4.0, offsetMs: 0, gearOpacity: 60, bgBrightness: 0.85,
     volume: 0.8, keySfx: true, sfx: true, showFastSlow: true, showSideAlarm: true, haptic: false,
-    muted: false
+    muted: false, easySide: true, reduceMotion: false
   };
   var best = {};          // key -> {score, rate, rank, maxCombo, breaks, fc, pp, playCount, maxFever}
   var customSongs = [];   // 세션 내 커스텀 곡 (오디오 버퍼 포함)
@@ -47,19 +53,64 @@
   var pointerCounts = {}; // key -> count
   var pressCounts = {};   // key -> count (keyboard + pointer)
 
-  function loadStore() {
+  /* 저장 보호: 학생 기록은 계속 쌓이기만 합니다.
+   * - 읽기에 실패하면 원문을 dj_seogwang_gem_v1_backup_<시각>에 먼저 복사하고, 복사가 확인된 뒤에만 덮어씁니다.
+   * - 복사에 실패하면 이 세션에서는 저장하지 않습니다(원문 보존).
+   * - 저장할 때 모르는 최상위 필드·설정 필드는 그대로 둡니다. */
+  var storeOriginal = null;   // 마지막으로 읽은(파싱된) 원본 객체
+  var saveBlocked = false;    // true면 이 세션은 저장하지 않음
+  var storeNotice = '';       // init 후 한 번 보여 줄 안내
+  var backedUpRaw = null;     // 이미 백업한 원문(같은 원문을 두 번 백업하지 않음)
+  function backupRawStore(raw) {
+    if (backedUpRaw !== null && raw === backedUpRaw) return true;
+    var key = STORAGE_KEY + '_backup_' + Date.now();
     try {
-      var raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      var data = JSON.parse(raw);
-      if (data && data.settings) Object.keys(settings).forEach(function (k) { if (typeof data.settings[k] === typeof settings[k]) settings[k] = data.settings[k]; });
-      if (data && data.best && typeof data.best === 'object') best = data.best;
-    } catch (e) { /* 저장소를 쓸 수 없으면 기본값으로 동작 */ }
+      for (var n = 2; localStorage.getItem(key) !== null; n++) key = STORAGE_KEY + '_backup_' + Date.now() + '_' + n; /* 기존 백업은 덮어쓰지 않음 */
+      localStorage.setItem(key, raw);
+      if (localStorage.getItem(key) !== raw) throw new Error('backup mismatch');
+      backedUpRaw = raw;
+      return key;
+    } catch (e) { return null; }
+  }
+  function loadStore() {
+    var raw = null;
+    try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { return; /* 저장소를 쓸 수 없으면 기본값으로 동작 */ }
+    if (!raw) return;
+    var data = null;
+    try { data = JSON.parse(raw); } catch (e) { data = null; }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      if (backupRawStore(raw)) storeNotice = '저장 기록을 읽지 못해 원본을 따로 백업해 두었어요.';
+      else { saveBlocked = true; storeNotice = '저장 기록을 읽지 못해 이번에는 기록을 저장하지 않아요.'; }
+      return;
+    }
+    storeOriginal = data;
+    if (data.settings && typeof data.settings === 'object') Object.keys(settings).forEach(function (k) { if (typeof data.settings[k] === typeof settings[k]) settings[k] = data.settings[k]; });
+    if (data.best && typeof data.best === 'object' && !Array.isArray(data.best)) best = data.best;
   }
   function saveStore() {
+    if (saveBlocked) return false;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ settings: settings, best: best, v: 1 }));
-    } catch (e) { /* ignore */ }
+      /* 저장 직전에 다시 읽어, 그 사이 다른 탭·새 버전이 쓴 필드와 베스트 항목도 남깁니다. */
+      var orig = storeOriginal || {};
+      var nowRaw = localStorage.getItem(STORAGE_KEY);
+      if (nowRaw) {
+        var nowData = null;
+        try { nowData = JSON.parse(nowRaw); } catch (e) { nowData = null; }
+        if (nowData && typeof nowData === 'object' && !Array.isArray(nowData)) orig = nowData;
+        else if (!backupRawStore(nowRaw)) return false;
+      }
+      var origSettings = (orig.settings && typeof orig.settings === 'object') ? orig.settings : {};
+      var origBest = (orig.best && typeof orig.best === 'object' && !Array.isArray(orig.best)) ? orig.best : {};
+      Object.keys(origBest).forEach(function (k) { if (!(k in best)) best[k] = origBest[k]; });
+      var out = Object.assign({}, orig, {
+        settings: Object.assign({}, origSettings, settings),
+        best: best,
+        v: (typeof orig.v === 'number' && orig.v > 1) ? orig.v : 1
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(out));
+      storeOriginal = out;
+      return true;
+    } catch (e) { return false; }
   }
   function toast(msg, ms) {
     var el = $('#toast'); if (!el) return;
@@ -72,7 +123,14 @@
     var m = Math.floor(sec / 60), s = Math.floor(sec % 60);
     return m + ':' + (s < 10 ? '0' : '') + s;
   }
-  function fmtScore(n) { return Math.round(n).toString(); }
+  function fmtScore(n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  /* HUD용 누적 점수: 지금까지 받은 판정값 합 ÷ 전체 판정 수 × 10,000. 0에서 올라가 마지막에
+   * 결과 SCORE(finishSong: round(sum/total×10000))와 정확히 같아집니다. 최종 계산은 바꾸지 않음. */
+  function runningScore(sum, totalJudge) {
+    if (!(totalJudge > 0)) return 0;
+    var rate = Math.max(0, Math.min(100, sum / totalJudge));
+    return Math.round(rate * 10000);
+  }
 
   /* ---------------- 화면 전환 ---------------- */
   function showScreen(name) {
@@ -94,7 +152,19 @@
    * ==================================================================== */
   var bgCanvas = null, bgCtx = null, bgParticles = [], bgW = 0, bgH = 0, bgLast = 0;
   var bgHue = 270, bgPulseHue = 310;
+  /* 움직임 줄이기: 기기 설정(prefers-reduced-motion) 또는 게임 설정(reduceMotion)이 켜져 있으면
+   * 배경 광선 회전·보석 파티클·박자 맥동을 멈추고, CSS 애니메이션도 body.reduce-motion으로 줄입니다. */
+  var reduceMotionMQ = null;
+  function motionReduced() { return !!settings.reduceMotion || !!(reduceMotionMQ && reduceMotionMQ.matches); }
+  function applyMotionClass() {
+    if (document.body && document.body.classList) document.body.classList.toggle('reduce-motion', motionReduced());
+  }
   function initBg() {
+    try { reduceMotionMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null; } catch (e) { reduceMotionMQ = null; }
+    if (reduceMotionMQ) {
+      if (reduceMotionMQ.addEventListener) reduceMotionMQ.addEventListener('change', applyMotionClass);
+      else if (reduceMotionMQ.addListener) reduceMotionMQ.addListener(applyMotionClass);
+    }
     bgCanvas = $('#bg-canvas'); if (!bgCanvas) return;
     bgCtx = bgCanvas.getContext('2d');
     resizeBg();
@@ -125,8 +195,9 @@
     var t = ts / 1000;
     var bright = settings.bgBrightness;
     var feverLv = (play && play.playing) ? play.feverLevel : 1;
+    var still = motionReduced();
     var pulse = 0;
-    if (play && play.playing) {
+    if (play && play.playing && !still) {
       var beatHz = (play.song ? play.song.bpm : 120) / 60;
       pulse = Math.pow(0.5 + 0.5 * Math.sin(t * Math.PI * 2 * beatHz), 3) * (0.3 + (feverLv - 1) * 0.22);
     }
@@ -140,7 +211,7 @@
     bgCtx.save();
     bgCtx.globalAlpha = (0.10 + pulse * 0.18) * bright;
     bgCtx.translate(bgW * 0.5, bgH * 0.62);
-    bgCtx.rotate(t * 0.12);
+    bgCtx.rotate(still ? 0 : t * 0.12);
     for (var r = 0; r < 6; r++) {
       bgCtx.rotate(Math.PI / 3);
       var rg = bgCtx.createLinearGradient(0, 0, 0, -Math.max(bgW, bgH) * 0.6);
@@ -153,9 +224,11 @@
     var count = Math.min(bgParticles.length, feverLv >= 4 ? bgParticles.length : 20);
     for (var i = 0; i < count; i++) {
       var p = bgParticles[i];
-      p.y -= p.speed * dt * (1 + (feverLv - 1) * 0.3);
-      if (p.y < -0.06) { p.y = 1.06; p.x = Math.random(); }
-      p.rot += p.vr * dt;
+      if (!still) {
+        p.y -= p.speed * dt * (1 + (feverLv - 1) * 0.3);
+        if (p.y < -0.06) { p.y = 1.06; p.x = Math.random(); }
+        p.rot += p.vr * dt;
+      }
       var px = p.x * bgW, py = p.y * bgH, s = p.size;
       bgCtx.save();
       bgCtx.translate(px, py); bgCtx.rotate(p.rot);
@@ -181,10 +254,35 @@
     var song = findSong(songId), chart = song && CHARTS.getChart(song, mode, diff);
     return chart && chart.notes.some(function (n) { return !!n.side; }) ? key + '|pair1' : key;
   }
+  function finiteOr(v, d) { var n = Number(v); return (v !== null && v !== '' && isFinite(n)) ? n : d; }
+  /* 저장된 베스트 한 항목을 화면용으로 정리. rate가 숫자가 아니면 기록 없음(null). 원본은 바꾸지 않음. */
+  function cleanBest(e) {
+    if (!e || typeof e !== 'object') return null;
+    var rate = finiteOr(e.rate, NaN);
+    if (!isFinite(rate)) return null;
+    rate = Math.max(0, Math.min(100, rate));
+    var out = Object.assign({}, e);
+    out.rate = rate;
+    out.score = finiteOr(e.score, Math.round(rate * 10000));
+    out.rank = (e.rank === 'S' || e.rank === 'A' || e.rank === 'B' || e.rank === 'C') ? e.rank : rankForRate(rate);
+    out.playCount = Math.max(0, Math.floor(finiteOr(e.playCount, 0)));
+    out.maxCombo = finiteOr(e.maxCombo, 0);
+    out.maxFever = finiteOr(e.maxFever, 1);
+    return out;
+  }
+  function rankForRate(rate) { return rate >= 97 ? 'S' : rate >= 90 ? 'A' : rate >= 80 ? 'B' : 'C'; }
   function getBest(songId, mode, diff) {
     var key = bestKey(songId, mode, diff), oldKey = legacyBestKey(songId, mode, diff);
-    if (best[key]) return best[key];
-    return key !== oldKey && best[oldKey] ? Object.assign({ previousRules: true }, best[oldKey]) : null;
+    /* 표시 전용: 옛 키(|pair1 없음)와 새 키 중 높은 기록을 보여 주고, 플레이 횟수는 합쳐서 보여 줍니다.
+     * 저장 데이터는 합치거나 다시 계산하지 않습니다. */
+    var cur = cleanBest(best[key]);
+    var old = key !== oldKey ? cleanBest(best[oldKey]) : null;
+    if (!old) return cur;
+    var plays = (cur ? cur.playCount : 0) + old.playCount;
+    var useOld = !cur || old.rate > cur.rate || (old.rate === cur.rate && old.score > cur.score);
+    var shown = useOld ? Object.assign(old, { previousRules: true }) : cur;
+    shown.playCount = plays;
+    return shown;
   }
 
   function renderLobby() {
@@ -212,7 +310,7 @@
         '<span class="sc-gem" aria-hidden="true">◆</span>' +
         '<span class="sc-info"><span class="sc-title">' + escapeHtml(song.title) + (song.custom ? ' <span class="sc-custom-tag">SUNO</span>' : '') + '</span>' +
         '<span class="sc-sub">' + escapeHtml(song.artist || '') + ' · ' + song.bpm + ' BPM · ' + modeTxt + '</span></span>' +
-        '<span class="sc-best">' + (b ? '<span class="rank">' + b.rank + '</span><br>' + Number(b.rate).toFixed(2) + '%' + (b.previousRules ? ' · 이전 채보' : '') : '<span class="first">첫 도전!</span><br>기록을 남겨 보세요') + '</span>';
+        '<span class="sc-best">' + (b ? '<span class="rank">' + b.rank + '</span><br>' + b.rate.toFixed(2) + '%' + (b.previousRules ? ' · 이전 채보' : '') : '<span class="first">첫 도전!</span><br>기록을 남겨 보세요') + '</span>';
       btn.addEventListener('click', function () {
         lobby.songId = song.id;
         syncLobbySelection();
@@ -248,8 +346,10 @@
     $('#detail-custom-badge').hidden = !song.custom;
     var b = getBest(song.id, lobby.mode, lobby.diff);
     $('#detail-best-rank').textContent = b ? b.rank : '-';
-    $('#detail-best-rate').textContent = b ? Number(b.rate).toFixed(2) + '%' + (b.previousRules ? ' · 이전 채보' : '') : '기록 없음';
+    $('#detail-best-rate').textContent = b ? b.rate.toFixed(2) + '%' : '기록 없음';
     $('#detail-best-score').textContent = b ? fmtScore(b.score) : '-';
+    var playsEl = $('#detail-best-plays'); if (playsEl) playsEl.textContent = b && b.playCount ? b.playCount + '회 플레이' : '';
+    var prevEl = $('#detail-best-prev'); if (prevEl) prevEl.hidden = !(b && b.previousRules);
     /* 모드 버튼 */
     $$('.mode-tab').forEach(function (el) {
       var m = el.getAttribute('data-mode');
@@ -284,6 +384,8 @@
     var setCheck = function (sel, val) { var e = $(sel); if (e) e.checked = !!val; };
     setCheck('#set-sfx', settings.sfx); setCheck('#set-keysfx', settings.keySfx);
     setCheck('#set-fastslow', settings.showFastSlow); setCheck('#set-sidealarm', settings.showSideAlarm); setCheck('#set-haptic', settings.haptic);
+    setCheck('#set-easyside', settings.easySide);
+    setCheck('#set-reducemotion', settings.reduceMotion);
     var mute = $('#btn-mute'); if (mute) { mute.textContent = settings.muted ? '🔇' : '🔊'; mute.setAttribute('aria-pressed', settings.muted ? 'true' : 'false'); }
   }
   function setRange(sel, valSel, val, fmt) {
@@ -293,6 +395,7 @@
   }
   function applySettings() {
     AUDIO.setVolumes({ master: settings.muted ? 0 : settings.volume, sfx: 1, keySfx: 0.7, sfxOn: settings.sfx, keySfxOn: settings.keySfx });
+    applyMotionClass();
     if (gearStageEl) gearStageEl.style.setProperty('--gear-glass', 'rgba(12,7,30,' + (0.14 + (settings.gearOpacity / 100) * 0.72).toFixed(2) + ')');
     saveStore();
   }
@@ -332,16 +435,26 @@
   function heldKey(id) {
     return (pressCounts[id] || 0) + (pointerCounts[id] || 0) > 0;
   }
-  var laneDownTimes = {};
+  /* 키보드·두 손가락 SIDE: 짝 키가 이미 눌려 있는 상태에서 다른 짝 키를 누르면 SIDE 입력.
+   * 어느 쪽을 먼저 눌렀는지, 간격이 얼마인지는 따지지 않습니다(판정은 두 번째 키를 누른 시각, pressSide가 판정창 검사). */
   function pairOnLaneDown(lane, now) {
-    laneDownTimes[lane] = now;
     var side = lane < 2 ? 'L' : lane >= play.laneCount - 2 ? 'R' : null;
     if (side === null) return false;
     var pair = pairLanes(side, play.laneCount);
     var other = pair[0] === lane ? pair[1] : pair[0];
-    if (!heldKey('L' + other) || Math.abs(now - laneDownTimes[other]) > 0.15) return false;
+    if (!heldKey('L' + other)) return false;
     var key = keyIdSide(side);
     if (reclaimHold(key, now)) { AUDIO.playSfx('tick'); return true; }
+    return pressSide(side, now);
+  }
+
+  /* 터치 SIDE 쉬운 입력(settings.easySide): 손가락 하나로 그 쪽 짝 레인(=기어의 SIDE 바 영역) 중
+   * 한 칸만 눌러도, SIDE 머리가 판정창 안이면 SIDE 입력으로 씁니다. 이때 같은 누름으로 레인 판정은 하지 않습니다. */
+  function sideOfLane(lane, n) { return lane < 2 ? 'L' : lane >= n - 2 ? 'R' : null; }
+  function easySidePress(lane, now) {
+    var side = sideOfLane(lane, play.laneCount);
+    if (!side) return false;
+    if (reclaimHold(keyIdSide(side), now)) { AUDIO.playSfx('tick'); return true; }
     return pressSide(side, now);
   }
 
@@ -386,7 +499,7 @@
       song: song, chart: chart, mode: mode, diff: diff, level: chart.level, laneCount: laneCount,
       lanes: lanes, sides: sides, totalJudge: totalJudge, judged: 0, sum: 0, score: 0, rate: 100,
       combo: 0, maxCombo: 0, maxFever: 1, feverLevel: 1, feverGauge: 0,
-      counts: zeroCounts(), fast: 0, slow: 0, breaks: 0,
+      counts: zeroCounts(), fast: 0, slow: 0, breaks: 0, offSum: 0, offN: 0, offsetAtStart: Number(settings.offsetMs) || 0,
       transport: transport, playing: false, time: 0, lastJudgment: '', lastJudgeAt: 0,
       trackNotes: playableNotes, scheduled: {}, autoTimers: []
     };
@@ -396,7 +509,7 @@
     $('#side-title').textContent = song.title; $('#side-artist').textContent = song.artist || '';
     $('#side-mode').textContent = mode; $('#side-diff').textContent = diff + ' Lv.' + chart.level;
     $('#side-bpm').textContent = song.bpm + ' BPM';
-    $('#side-keyguide').textContent = MODE_LABELS[mode].join(' · ') + ' / 양끝 두 키 (SIDE)';
+    $('#side-keyguide').textContent = MODE_LABELS[mode].join(' · ') + ' / SIDE: 그쪽 끝 두 키 함께';
     $('#hud-combo').textContent = '0'; $('#hud-rate').textContent = '100.00%'; $('#hud-score').textContent = '0';
     $('#hud-combo').classList.remove('is-break');
     $('#judge-popup').classList.remove('show'); $('#judge-popup').textContent = '';
@@ -490,6 +603,8 @@
         }
       }
     }
+    /* 판정 보정 도우미용: 실제로 누른 판정(탭·롱노트 머리·SIDE 머리)의 시각 차이만 모읍니다. */
+    if (opts.hit && !isBreak && typeof dt === 'number' && isFinite(dt)) { play.offSum += dt; play.offN += 1; }
     /* FAST / SLOW */
     if (!isBreak && value < 90 && typeof dt === 'number' && dt !== 0) {
       if (dt < 0) { play.fast += 1; if (settings.showFastSlow) showTimingTag('fast'); }
@@ -614,7 +729,7 @@
     }
     return false;
   }
-  function pressKey(keyId) {
+  function pressKey(keyId, src) {
     if (!play || !play.playing || paused) return;
     var now = play.transport ? play.transport.time() : 0;
     if (now < -0.05) now = 0;
@@ -628,6 +743,7 @@
       return;
     }
     var lane = Number(keyId.slice(1));
+    if (src === 'pointer' && settings.easySide && easySidePress(lane, now)) return;
     if (!pairOnLaneDown(lane, now)) pressLane(lane, now);
   }
   function releaseKey(keyId) {
@@ -639,9 +755,13 @@
     if (isSide) releaseSide(keyId === 'SL' ? 'L' : 'R', now);
     else {
       var lane = Number(keyId.slice(1));
-      delete laneDownTimes[lane];
-      if (lane < 2) releaseSide('L', now);
-      else if (lane >= play.laneCount - 2) releaseSide('R', now);
+      /* SIDE는 짝 레인이 둘 다 떨어졌을 때만 뗀 것으로 봅니다. */
+      var side = lane < 2 ? 'L' : lane >= play.laneCount - 2 ? 'R' : null;
+      if (side) {
+        var other = side === 'L' ? 1 - lane : (lane === play.laneCount - 1 ? lane - 1 : lane + 1);
+        var otherId = 'L' + other;
+        if (!((pressCounts[otherId] || 0) + (pointerCounts[otherId] || 0))) releaseSide(side, now);
+      }
       releaseLane(lane, now);
     }
   }
@@ -664,14 +784,14 @@
       if (val === 0) continue;
       if (it.type === 'tap') {
         it.state = 'done';
-        applyJudge(val, dt, {});
+        applyJudge(val, dt, { hit: true });
         addHitEffect('tap', lane, val);
         AUDIO.playSfx('tick');
         return;
       }
       if (it.type === 'hold') {
         it.state = 'holding'; it.headVal = val; it.nextTick = now + 0.25; it.dt = dt;
-        applyJudge(val, dt, {});
+        applyJudge(val, dt, { hit: true });
         addHitEffect('tap', lane, val);
         AUDIO.playSfx('tick');
         return;
@@ -690,7 +810,8 @@
       if (now <= it.end + 0.17) {
         if (now >= it.end - 0.17) {
           it.state = 'done';
-          applyJudge(it.headVal, it.dt, { silent: true });
+          /* 끝 판정은 머리 값만 다시 씀. FAST/SLOW는 머리에서 이미 셌으므로 오프셋(dt)을 넘기지 않음 */
+          applyJudge(it.headVal, 0, { silent: true });
         } else {
           /* 너무 일찍 뗌 → BREAK */
           it.state = 'done';
@@ -713,7 +834,7 @@
       var val = valueForDt(dt);
       if (val === 0) continue;
       it.state = 'holding'; it.headVal = val; it.nextTick = now + 0.25; it.dt = dt;
-      applyJudge(val, dt, {});
+      applyJudge(val, dt, { hit: true });
       addHitEffect('side', side, val);
       AUDIO.playSfx('tick');
       return true;
@@ -728,7 +849,7 @@
       if (it.recoverUntil != null) return;
       it.state = 'done';
       if (now >= it.end - 0.17 && now <= it.end + 0.17) {
-        applyJudge(it.headVal, it.dt, { silent: true });
+        applyJudge(it.headVal, 0, { silent: true }); /* FAST/SLOW는 머리에서 한 번만 */
       } else {
         /* 사이드는 뗌/놓침 모두 MAX 1% */
         applyJudge(1, 0, {});
@@ -793,7 +914,7 @@
     var comboEl = $('#hud-combo');
     if (comboEl && comboEl.textContent !== String(play.combo) && !comboEl.classList.contains('pop')) comboEl.textContent = play.combo;
     var rateEl = $('#hud-rate'); if (rateEl) rateEl.textContent = play.rate.toFixed(2) + '%';
-    var scoreEl = $('#hud-score'); if (scoreEl) scoreEl.textContent = fmtScore(play.score);
+    var scoreEl = $('#hud-score'); if (scoreEl) scoreEl.textContent = fmtScore(runningScore(play.sum, play.totalJudge));
     var fill = $('#fever-fill'); if (fill) fill.style.width = Math.max(0, Math.min(100, play.feverGauge)) + '%';
     var badge = $('#fever-badge'); var lvTxt = '×' + play.feverLevel;
     if (badge && badge.textContent !== lvTxt) { applyFeverVisual(); }
@@ -870,6 +991,14 @@
     var n = parseInt(h, 16);
     return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
   }
+  /* 판정 기준점(하나로 통일): 탭 노트·롱노트 머리·SIDE 머리 모두 "노트 그림의 세로 중심"이
+   * 판정선(judgeY)에 닿는 순간이 MAX 100%입니다. 노트 시각 t의 기준 y는 noteRefY, 그림 사각형은 noteHeadRect. */
+  function noteRefY(t, now, judgeY, pps) { return judgeY - (t - now) * pps; }
+  function noteHeadRect(kind, yRef, laneW) {
+    var h = kind === 'side' ? 8 : Math.min(20, laneW * 0.46);
+    return { y: yRef - h / 2, h: h };
+  }
+  function tapHighlightY(y, nh) { return y - nh / 2 + 2; }
   function renderGear() {
     if (!gctx || !play) return;
     var w = geom.w, h = geom.h, judgeY = geom.judgeY, n = play.laneCount;
@@ -902,9 +1031,9 @@
     for (var s = 0; s < play.sides.length; s++) {
       var sn = play.sides[s];
       if (sn.state === 'done') continue;
-      var yHead = judgeY - (sn.t - now) * pps;
-      var yTail = judgeY - (sn.end - now) * pps;
-      if (yTail > h + 20) break;
+      var yHead = noteRefY(sn.t, now, judgeY, pps);
+      var yTail = noteRefY(sn.end, now, judgeY, pps);
+      if (yTail > h + 20) continue;
       if (yHead < -40) continue;
       var sx = pairLanes(sn.side, n)[0] * laneW + 3;
       var sw = 2 * laneW - 6;
@@ -925,7 +1054,8 @@
       /* A visible tail and bridge identify the chord as a two-key hold. */
       gctx.fillStyle = '#bafaff';
       roundRect(gctx, sx, top - 3, sw, 6, 3); gctx.fill();
-      roundRect(gctx, sx, bot - 7, sw, 7, 3); gctx.fill();
+      var shr = noteHeadRect('side', bot, laneW);
+      roundRect(gctx, sx, shr.y, sw, shr.h, 3); gctx.fill();
     }
 
     /* 일반 노트 + 롱노트 */
@@ -938,23 +1068,22 @@
         var it = q[k];
         if (it.state === 'done' && !(it.type === 'hold' && it.end > now && it.end - now <= .17)) continue;
         if (it.type === 'tap') {
-          var y = judgeY - (it.t - now) * pps;
+          var y = noteRefY(it.t, now, judgeY, pps);
           if (y < -30) continue;
-          if (y > h + 30) break;
-          var nh = Math.min(20, laneW * 0.46);
+          if (y > h + 30) continue; /* 판정선 아래로 지나간 노트: 뒤 노트는 계속 그림 */
+          var tr = noteHeadRect('tap', y, laneW), nh = tr.h;
           gctx.save();
           gctx.shadowColor = col; gctx.shadowBlur = 10;
-          var ng = gctx.createLinearGradient(0, y - nh, 0, y);
+          var ng = gctx.createLinearGradient(0, tr.y, 0, tr.y + nh);
           ng.addColorStop(0, '#ffffff'); ng.addColorStop(0.3, col); ng.addColorStop(1, hexToRgba(col, 0.85));
           gctx.fillStyle = ng;
-          roundRect(gctx, nx, y - nh / 2 - nh / 2 + nh / 2, nw, nh, 6); gctx.fill();
+          roundRect(gctx, nx, tr.y, nw, nh, 6); gctx.fill();
           gctx.restore();
-          gctx.fillStyle = 'rgba(255,255,255,0.85)'; gctx.fillRect(nx + 3, y - nh + 2.5, nw - 6, 2);
-          if (y < judgeY + 30) { /* hit zone 체크 무시 */ }
+          gctx.fillStyle = 'rgba(255,255,255,0.85)'; gctx.fillRect(nx + 3, tapHighlightY(y, nh), nw - 6, 2);
         } else { /* hold */
-          var yH = judgeY - (it.t - now) * pps;
-          var yT = judgeY - (it.end - now) * pps;
-          if (yT > h + 30) break;
+          var yH = noteRefY(it.t, now, judgeY, pps);
+          var yT = noteRefY(it.end, now, judgeY, pps);
+          if (yT > h + 30) continue;
           if (yH < -40 && it.state !== 'holding') continue;
           var bodyTop = Math.max(-10, yT), bodyBot = Math.min(h + 10, holdBodyBottom(it, yH, judgeY, now, pps));
           var holding2 = (it.state === 'holding');
@@ -968,9 +1097,10 @@
           gctx.restore();
           if (it.state === 'pending') {
             gctx.save(); gctx.shadowColor = col; gctx.shadowBlur = 10;
-            var hgd = gctx.createLinearGradient(0, yH - 20, 0, yH);
+            var hhr = noteHeadRect('hold', yH, laneW);
+            var hgd = gctx.createLinearGradient(0, hhr.y, 0, hhr.y + hhr.h);
             hgd.addColorStop(0, '#ffffff'); hgd.addColorStop(0.3, col); hgd.addColorStop(1, hexToRgba(col, 0.9));
-            gctx.fillStyle = hgd; roundRect(gctx, nx, Math.max(-10, yH - 20), nw, 20, 6); gctx.fill(); gctx.restore();
+            gctx.fillStyle = hgd; roundRect(gctx, nx, Math.max(-10, hhr.y), nw, hhr.h, 6); gctx.fill(); gctx.restore();
           }
           }
           /* 테일 캡 */
@@ -1088,6 +1218,39 @@
       $('#pause-overlay').hidden = true;
     });
   }
+  /* 결과 화면 판정 보정 도우미: 이번 판 평균 시각 차이(ms, +는 늦게=SLOW).
+   * |평균| >= 15ms이고 누른 판정이 20개 이상일 때만 오프셋 적용 버튼을 보여 줍니다.
+   * 오프셋을 +로 올리면 판정 시계가 늦춰져 늦게 누르는 버릇이 보정됩니다(블루투스 +150ms 프리셋과 같은 방향). */
+  function offsetAdvice(sumSec, n, currentMs) {
+    var OFFSET_MIN = -400, OFFSET_MAX = 400; /* 설정 슬라이더 범위와 같음 */
+    if (!(n > 0)) return { avgMs: 0, n: 0, show: false, delta: 0, next: currentMs };
+    var avgMs = Math.round(sumSec / n * 1000);
+    var delta = Math.round(avgMs / 5) * 5;
+    var next = Math.max(OFFSET_MIN, Math.min(OFFSET_MAX, (Number(currentMs) || 0) + delta));
+    return { avgMs: avgMs, n: n, show: Math.abs(avgMs) >= 15 && n >= 20 && next !== currentMs, delta: delta, next: next };
+  }
+  var lastOffsetAdvice = null;
+  function renderOffsetAdvice(adv) {
+    lastOffsetAdvice = adv;
+    var box = $('#result-offset'), txt = $('#result-offset-text'), btn = $('#btn-apply-offset');
+    if (box) box.hidden = !(adv && adv.n > 0);
+    if (txt && adv && adv.n > 0) {
+      var dir = adv.avgMs > 0 ? '늦게 누르는 편(SLOW)' : adv.avgMs < 0 ? '빨리 누르는 편(FAST)' : '딱 맞음';
+      txt.textContent = '평균 타이밍 ' + (adv.avgMs > 0 ? '+' : '') + adv.avgMs + 'ms · ' + dir + ' · ' + adv.n + '타 기준';
+    }
+    if (btn) {
+      btn.hidden = !(adv && adv.show);
+      if (adv && adv.show) btn.textContent = '오프셋 ' + (adv.delta > 0 ? '+' : '') + adv.delta + 'ms 적용';
+    }
+  }
+  function applyOffsetAdvice() {
+    var adv = lastOffsetAdvice; if (!adv || !adv.show) return;
+    settings.offsetMs = adv.next;
+    applySettings(); syncQuickControls();
+    lastOffsetAdvice = null;
+    var btn = $('#btn-apply-offset'); if (btn) btn.hidden = true;
+    toast('판정 오프셋을 ' + (adv.next > 0 ? '+' : '') + adv.next + 'ms로 맞췄어요. 다음 판부터 적용돼요.');
+  }
   function finishSong() {
     if (!play || !play.playing) return;
     play.playing = false;
@@ -1101,22 +1264,27 @@
     var rate = play.judged ? (play.sum / total) : 0; // 미판정 노트는 0점 처리(각 노트는 100점 만점)
     rate = Math.max(0, Math.min(100, rate));
     var score = Math.round(rate * 10000);
-    var rank = rate >= 97 ? 'S' : rate >= 90 ? 'A' : rate >= 80 ? 'B' : 'C';
+    var rank = rankForRate(rate);
     var pp = (play.breaks === 0 && play.sum === total * 100);
     var fc = (play.breaks === 0 && play.judged === total && total > 0);
     var key = bestKey(play.song.id, play.mode, play.diff);
-    var prev = best[key] || null;
-    var isNew = !prev || rate > prev.rate + 0.001 || score > prev.score;
-    best[key] = {
+    var rawPrev = best[key];
+    var prev = cleanBest(rawPrev);
+    /* NEW BEST·첫 기록은 옛 채보 기록까지 포함한 표시 기록과 비교합니다. 저장은 새 키에만. */
+    var shownPrev = getBest(play.song.id, play.mode, play.diff);
+    var debugPlay = !!play.debugPlay;
+    var isNew = !debugPlay && (!shownPrev || rate > shownPrev.rate + 0.001 || score > shownPrev.score);
+    /* 기존 항목의 모르는 필드는 남기고, 숫자는 큰 값만 올립니다. 디버그 훅을 쓴 판은 저장하지 않음. */
+    if (!debugPlay) best[key] = Object.assign({}, (rawPrev && typeof rawPrev === 'object') ? rawPrev : {}, {
       score: Math.max(score, prev ? prev.score : 0),
       rate: Math.max(rate, prev ? prev.rate : 0),
       rank: (prev && prev.rate > rate) ? prev.rank : rank,
       maxCombo: Math.max(play.maxCombo, prev ? prev.maxCombo : 0),
       breaks: play.breaks, fc: !!(fc || (prev && prev.fc)), pp: !!(pp || (prev && prev.pp)),
       maxFever: Math.max(play.maxFever, prev ? prev.maxFever : 1),
-      playCount: (prev ? prev.playCount : 0) + 1
-    };
-    saveStore();
+      playCount: (prev ? prev.playCount : finiteOr(rawPrev && rawPrev.playCount, 0)) + 1
+    });
+    var saved = debugPlay ? false : saveStore();
 
     /* 결과 화면 채우기 */
     $('#res-title').textContent = play.song.title;
@@ -1131,6 +1299,7 @@
     $('#result-fast').textContent = play.fast;
     $('#result-slow').textContent = play.slow;
     $('#result-newbest').hidden = !isNew;
+    renderOffsetAdvice(offsetAdvice(play.offSum, play.offN, play.offsetAtStart));
     /* 다음 목표 한 줄 (표시 전용) */
     var nextEl = $('#result-next');
     if (nextEl) {
@@ -1144,7 +1313,10 @@
         msg = gap < 0.01 ? (targetRank + '등급까지 0.01%도 안 남았어요! 한 번만 더!')
           : (targetRank + '등급까지 ' + gap.toFixed(2) + '% 남았어요.');
       }
-      if (!prev) msg += ' 첫 기록이 저장됐어요.';
+      if (debugPlay) msg += ' 디버그 플레이라 기록하지 않았어요.';
+      else if (!saved) msg += ' 이 기기에 기록을 저장하지 못했어요.';
+      else if (!shownPrev) msg += ' 첫 기록이 저장됐어요.';
+      else if (!isNew && shownPrev.previousRules) msg += ' 이전 채보 최고 기록(' + shownPrev.rate.toFixed(2) + '%)은 그대로 남아 있어요.';
       else if (isNew) msg += ' 내 최고 기록을 경신했어요!';
       if (play.fast + play.slow >= 8) {
         if (play.fast >= play.slow * 2) msg += ' 조금 빠르게 누르는 편이에요. 판정선을 보고 한 박자 여유를 둬 보세요.';
@@ -1167,7 +1339,7 @@
   function releaseAllKeys() {
     Object.keys(pressCounts).forEach(function (k) { pressCounts[k] = 0; setPadDown(k, false); });
     Object.keys(pointerCounts).forEach(function (k) { setPadDown(k, false); });
-    pointerKeys = {}; pointerCounts = {}; laneDownTimes = {};
+    pointerKeys = {}; pointerCounts = {};
   }
   function interruptInput() {
     if (play && play.playing && !paused) pauseGame();
@@ -1217,7 +1389,7 @@
         pointerKeys[e.pointerId] = keyId;
         pointerCounts[keyId] = (pointerCounts[keyId] || 0) + 1;
         try { btn.setPointerCapture(e.pointerId); } catch (err) {}
-        if (pointerCounts[keyId] === 1 && !pressCounts[keyId]) pressKey(keyId);
+        if (pointerCounts[keyId] === 1 && !pressCounts[keyId]) pressKey(keyId, 'pointer');
       });
       var up = function (e) {
         var keyId = pointerKeys[e.pointerId]; if (!keyId) return;
@@ -1245,7 +1417,7 @@
         pointerKeys[e.pointerId] = keyId;
         pointerCounts[keyId] = (pointerCounts[keyId] || 0) + 1;
         try { gs.setPointerCapture(e.pointerId); } catch (err) {}
-        if (pointerCounts[keyId] === 1 && !pressCounts[keyId]) pressKey(keyId);
+        if (pointerCounts[keyId] === 1 && !pressCounts[keyId]) pressKey(keyId, 'pointer');
       });
       var gup = function (e) {
         var keyId = pointerKeys[e.pointerId]; if (!keyId) return;
@@ -1547,6 +1719,8 @@
     });
     bindCheck('#set-sfx', 'sfx'); bindCheck('#set-keysfx', 'keySfx'); bindCheck('#set-fastslow', 'showFastSlow');
     bindCheck('#set-sidealarm', 'showSideAlarm'); bindCheck('#set-haptic', 'haptic');
+    bindCheck('#set-easyside', 'easySide');
+    bindCheck('#set-reducemotion', 'reduceMotion');
     /* 플레이 컨트롤 */
     $('#btn-pause').addEventListener('click', pauseGame);
     $('#btn-resume').addEventListener('click', resumeGame);
@@ -1557,6 +1731,7 @@
     $('#btn-quit').addEventListener('click', function () {
       stopTransport(); paused = false; $('#pause-overlay').hidden = true; showScreen('lobby');
     });
+    var applyOff = $('#btn-apply-offset'); if (applyOff) applyOff.addEventListener('click', applyOffsetAdvice);
     $('#btn-retry').addEventListener('click', function () {
       if (play) startPlay(play.song.id, play.mode, play.diff);
     });
@@ -1622,13 +1797,16 @@
     };
   }
 
+  function markDebugPlay() { if (play) play.debugPlay = true; }
   var debug = {
     keyDown: function (k) {
+      markDebugPlay();
       var keyId = (k === 'L' || k === 'R') ? ('S' + k) : ('L' + k);
       pressCounts[keyId] = (pressCounts[keyId] || 0) + 1;
       if (pressCounts[keyId] === 1 && !pointerCounts[keyId]) pressKey(keyId);
     },
     keyUp: function (k) {
+      markDebugPlay();
       var keyId = (k === 'L' || k === 'R') ? ('S' + k) : ('L' + k);
       pressCounts[keyId] = Math.max(0, (pressCounts[keyId] || 0) - 1);
       if (!heldKey(keyId)) releaseKey(keyId);
@@ -1636,6 +1814,7 @@
     /* 다가오는 노트들을 실제 타이밍으로 자동 입력(검증용) */
     autoPlay: function (ms) {
       if (!play || !play.playing) return { ok: false };
+      markDebugPlay();
       var now = play.transport.time();
       var horizon = now + (ms || 4000) / 1000 + 0.05;
       var count = 0;
@@ -1671,6 +1850,7 @@
     /* 남은 노트를 지정 판정값으로 일괄 처리 후 결과 화면(검증·데모용) */
     complete: function (value) {
       if (!play || !play.playing) return false;
+      markDebugPlay();
       var v = (typeof value === 'number') ? value : 100;
       play.lanes.forEach(function (q) {
         q.forEach(function (it) {
@@ -1688,16 +1868,17 @@
       finishSong();
       return true;
     },
-    finish: function () { if (play && play.playing) { finishSong(); return true; } return false; },
+    finish: function () { if (play && play.playing) { markDebugPlay(); finishSong(); return true; } return false; },
     hitAt: function (time, laneOrSide) {
       if (!play) return false;
+      markDebugPlay();
       var isSide = laneOrSide === 'L' || laneOrSide === 'R';
       var t = Number(time);
       if (isSide) {
         for (var i = 0; i < play.sides.length; i++) {
           var sn = play.sides[i];
           if (sn.state === 'pending' && sn.side === laneOrSide && Math.abs(sn.t - t) <= 0.19) {
-            var v = valueForDt(t - sn.t); sn.state = 'holding'; sn.headVal = v; sn.nextTick = t + 0.25; sn.dt = t - sn.t; applyJudge(v, t - sn.t, {}); return true;
+            var v = valueForDt(t - sn.t); sn.state = 'holding'; sn.headVal = v; sn.nextTick = t + 0.25; sn.dt = t - sn.t; applyJudge(v, t - sn.t, { hit: true }); return true;
           }
         }
         return false;
@@ -1707,7 +1888,7 @@
       for (var k = 0; k < q.length; k++) {
         var it = q[k];
         if (it.state !== 'pending') continue;
-        if (Math.abs(it.t - t) <= 0.19) { var v2 = valueForDt(t - it.t); if (it.type === 'tap') { it.state = 'done'; applyJudge(v2, t - it.t, {}); } else { it.state = 'holding'; it.headVal = v2; it.nextTick = t + 0.25; it.dt = t - it.t; applyJudge(v2, t - it.t, {}); } return true; }
+        if (Math.abs(it.t - t) <= 0.19) { var v2 = valueForDt(t - it.t); if (it.type === 'tap') { it.state = 'done'; applyJudge(v2, t - it.t, { hit: true }); } else { it.state = 'holding'; it.headVal = v2; it.nextTick = t + 0.25; it.dt = t - it.t; applyJudge(v2, t - it.t, { hit: true }); } return true; }
       }
       return false;
     }
@@ -1721,16 +1902,20 @@
     syncLobbySelection();
     renderLobby();
     showScreen('title');
+    if (storeNotice) toast(storeNotice, 3600);
     requestAnimationFrame(mainLoop);
     if (AUDIO.setFlags) AUDIO.setFlags({ sfx: settings.sfx, keySfx: settings.keySfx });
   }
 
   window.GEM_APP = {
     init: init, getState: getState, showScreen: showScreen,
-    startPlay: startPlay, backToLobby: function () { stopTransport(); showScreen('lobby'); },
-    debug: debug,
-    _internal: { get play() { return play; }, getSettings: function () { return settings; }, getBest: function () { return best; } }
+    startPlay: startPlay, backToLobby: function () { stopTransport(); showScreen('lobby'); }
   };
+  if (DEBUG_ON) {
+    window.GEM_APP.debug = debug;
+    window.GEM_APP._internal = { get play() { return play; }, getSettings: function () { return settings; }, getBest: function () { return best; },
+      motionReduced: motionReduced, get bgParticles() { return bgParticles; } };
+  }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
