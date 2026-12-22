@@ -473,8 +473,8 @@ test('14번 오디오 공개 API: perfect 효과와 게임 조리 상태 연결(
 });
 
 // 5·6차 검증용: 게임의 상수·조리·손님·기록 로직을 Node VM에서 그대로 실행한다.
-function bungeoCoreHarness() {
-  const sandbox = {};
+function bungeoCoreHarness(extra = {}) {
+  const sandbox = { ...extra };
   const consts = gameJs.slice(gameJs.indexOf('const COOK='), gameJs.indexOf('function getDayGoal'));
   const helpers = gameJs.slice(gameJs.indexOf('const empty='), gameJs.indexOf('function spawn()'));
   const cooking = gameJs.slice(gameJs.indexOf('function tapMold'), gameJs.indexOf('function markup('));
@@ -1184,7 +1184,7 @@ test('14번 입소문: 1일차는 손님 적게(최대 2명·한 개씩·천천�
   // tick은 maxGuests 만큼만 손님을 부른다
   assert.match(gameJs, /run\.customers\.length<maxGuests\(run\.day,run\.buzz\)&&freeSlot\(\)>=0\)\{spawn\(\);run\.next=spawnGap\(run\.day,run\.buzz\)\}/); // 2026-12-22 오후: 빈 칸이 있을 때만
   // 다음 날로 소문을 이어 간다
-  assert.match(gameJs, /case 'next':return start\('tenDay',run\.day\+Number\(run\.won\),run\.total-\(run\.won\?0:run\.sales\),run\.buzz\|\|0\);/);
+  assert.match(gameJs, /case 'next':return start\('tenDay',run\.day\+Number\(run\.won\),run\.total-\(run\.won\?0:run\.sales\),run\.buzz\|\|0(,run\.runId)?\);/);
   assert.match(gameJs, /입소문 \$\{buzzLevel\(run\.buzz\|\|0\)\}단계/, '정산 화면에 입소문 단계');
 });
 
@@ -1358,4 +1358,92 @@ test('14번 설정 게임 초기화: 확인 창을 거쳐 이 기기 진행(일�
   assert.ok(ls.has('seogwang_bungeoppang_v1.reset-backup'), '초기화 전 진행을 따로 보관');
   assert.equal(ctx.saved, 1);
   assert.doesNotMatch(src, /BungeoRank|rpc|records/, '서버 순위와 기록은 건드리지 않음');
+});
+
+const dayLogSql = readFileSync(join(__dirname, '../supabase/migrations/20261222170000_bungeoppang_day_log.sql'), 'utf8');
+
+test('14번 하루 누가기록 마이그레이션: 새 표는 쌓기만 하고, 기존 순위표 행과 함수는 그대로 둔다', () => {
+  assert.match(dayLogSql, /create table if not exists bungeoppang_private\.day_log/);
+  assert.match(dayLogSql, /unique \(owner_hash, event_id\)/);
+  assert.match(dayLogSql, /on conflict \(owner_hash, event_id\) do nothing/);
+  assert.match(dayLogSql, /create or replace function public\.bungeoppang_log_day\(/);
+  assert.match(dayLogSql, /p_won or p_mode = 'endless'/, '10일은 목표 달성한 날만, 무한은 매일 순위표 반영');
+  assert.match(dayLogSql, /sales = case when excluded\.sales > s\.sales then excluded\.sales else s\.sales end/, '더 높을 때만 갱신');
+  assert.match(dayLogSql, /grant execute on function public\.bungeoppang_log_day[^;]+ to anon, authenticated;/);
+  assert.match(dayLogSql, /revoke all on bungeoppang_private\.day_log from public, anon, authenticated;/);
+  assert.doesNotMatch(dayLogSql, /\b(delete from|truncate|drop table|update bungeoppang_private\.scores)\b/i, '기존 기록을 지우거나 다시 계산하지 않음');
+  assert.doesNotMatch(dayLogSql, /function public\.bungeoppang_(submit_score|leaderboard|my_rank)\(/, '기존 함수는 건드리지 않음');
+});
+
+test('14번 하루 기록 전송: logDay가 bungeoppang_log_day로 올리고, 재전송은 같은 기록 번호로, 서버 준비 전에는 대기열에 남긴다', async () => {
+  let ready = false;
+  const h = rankHarness({ fetchImpl: async (url, opts) => {
+    const body = JSON.parse(opts.body);
+    if (!ready) return { ok: false, status: 404, json: async () => ({ message: 'not found', code: 'PGRST202' }) };
+    return { ok: true, status: 200, json: async () => ({ ok: true, logged: true, mode: body.p_mode, nickname: body.p_nickname, sales: body.p_total, days: body.p_day, place: 3 }) };
+  } });
+  const token = h.rank.deviceToken();
+  const first = await h.rank.logDay({ mode: 'tenDay', runId: '00000000000000aa', nickname: ' 붕어왕 ', day: 2, daySales: 9000, total: 12500, served: 12, maxCombo: 6, won: true });
+  assert.equal(first.ok, false);
+  assert.equal(first.state, 'not_ready');
+  assert.equal(h.rank.pendingDays().length, 1, '서버 함수가 아직 없으면 대기열에 보관');
+  const sent = h.calls[0].body;
+  assert.match(sent.p_event, /^[a-f0-9]{16}$/);
+  assert.deepEqual({ ...sent, p_event: 'x' }, { p_token: token, p_event: 'x', p_run: '00000000000000aa', p_mode: 'tenDay', p_nickname: '붕어왕', p_day: 2, p_day_sales: 9000, p_total: 12500, p_served: 12, p_max_combo: 6, p_won: true });
+  assert.equal(h.calls[0].url.endsWith('/rpc/bungeoppang_log_day'), true);
+  ready = true;
+  const again = await h.rank.flushDays();
+  assert.equal(again.ok, true);
+  assert.equal(again.place, 3);
+  assert.equal(h.calls[1].body.p_event, sent.p_event, '재전송도 같은 기록 번호라 서버에 한 번만 쌓임');
+  assert.equal(h.rank.pendingDays().length, 0);
+  const bad = await h.rank.logDay({ mode: 'tenDay', runId: 'nope', nickname: 'a', day: 1, daySales: 1, total: 1, served: 0, maxCombo: 0, won: true });
+  assert.equal(bad.state, 'rejected', '장사 기록 번호가 이상하면 올리지 않음');
+  const local = rankHarness({ hostname: 'localhost' });
+  const lo = await local.rank.logDay({ mode: 'endless', runId: '00000000000000bb', nickname: 'a', day: 1, daySales: 1, total: 1, served: 0, maxCombo: 0, won: true });
+  assert.equal(lo.state, 'local');
+  assert.equal(local.calls.length, 0, '로컬 미리보기에서는 서버 호출 없음');
+});
+
+test('14번 하루마다 순위표: 하루 마감·무한 하루 넘김에 기록을 보내고, 같은 장사는 같은 번호를 이어 쓴다', () => {
+  assert.match(gameJs, /function newRunId\(\)/);
+  assert.match(gameJs, /function start\(mode,day=1,total=0,buzz=0,runId=''\)/);
+  assert.match(gameJs, /runId:runId\|\|newRunId\(\)/);
+  assert.match(gameJs, /case 'next':return start\('tenDay',run\.day\+Number\(run\.won\),run\.total-\(run\.won\?0:run\.sales\),run\.buzz\|\|0,run\.runId\);/);
+  const fin = gameJs.match(/function finishDayNow\(\)\{[\s\S]*?\n\}/)[0];
+  assert.match(fin, /typeof logDayToRank==='function'/);
+  assert.match(gameJs, /async function logDayToRank\(/);
+  assert.match(gameJs, /rank\.logDay\(/);
+  const tick = gameJs.match(/function tick\(dt\)\{[\s\S]*?\n\}/)[0];
+  assert.match(tick, /logDayToRank\(/, '무한 장사는 하루가 넘어갈 때마다 기록');
+});
+
+test('14번 하루 마감 기록 값: 10일은 그날 매출·누적·달성 여부, 무한은 하루치만 끊어서 보낸다', () => {
+  const sent = [];
+  const api = bungeoCoreHarness({ logDayToRank: (r, e) => sent.push(JSON.parse(JSON.stringify(e))) });
+  Object.assign(api.run, { mode: 'tenDay', day: 3, goal: 1000, sales: 4000, total: 9000 });
+  api.finishDayNow();
+  assert.deepEqual(sent[0], { day: 3, daySales: 4000, total: 13000, won: true });
+  const lost = bungeoCoreHarness({ logDayToRank: (r, e) => sent.push(JSON.parse(JSON.stringify(e))) });
+  Object.assign(lost.run, { mode: 'tenDay', day: 4, goal: 20000, sales: 3000, total: 13000 });
+  lost.finishDayNow();
+  assert.deepEqual(sent[1], { day: 4, daySales: 3000, total: 16000, won: false }, '목표 미달 날도 누가기록에는 남김');
+  const e = bungeoCoreHarness({ logDayToRank: (r, x) => sent.push(JSON.parse(JSON.stringify(x))) });
+  Object.assign(e.run, { mode: 'endless', day: 1, time: 149.9, sales: 5000, total: 0, customers: [], molds: [] });
+  e.tick(0.2);
+  assert.deepEqual(sent[2], { day: 1, daySales: 5000, total: 5000, won: true }, '무한 1일째 마감');
+  e.run.sales = 8000; e.run.time = 209.9; e.tick(0.2);
+  assert.deepEqual(sent[3], { day: 2, daySales: 3000, total: 8000, won: true }, '무한 2일째는 그날 번 만큼만');
+  e.run.sales = 9500; e.run.hearts = 0; e.finishDayNow();
+  assert.deepEqual(sent[4], { day: 3, daySales: 1500, total: 9500, won: true }, '무한 장사가 끝나면 남은 하루치를 보냄');
+});
+
+test('14번 첫 장사 전 별명: 별명이 없으면 시작 전에 한 번 묻고, 설정에서 바꿀 수 있다', () => {
+  assert.match(gameJs, /case 'new':if\(!store\.nickname\)\{nickNext='tenDay';return openScreen\('nick'\)\}return start\('tenDay'\);/);
+  assert.match(gameJs, /case 'endless':if\(!store\.nickname\)\{nickNext='endless';return openScreen\('nick'\)\}return start\('endless'\);/);
+  assert.match(gameJs, /case 'nick':heading='순위표에 올릴 별명'/);
+  assert.match(gameJs, /id="nickFirst"/);
+  assert.match(gameJs, /case 'nickSave':/);
+  assert.match(gameJs, /name==='settings'\?btn\('nickEdit','순위표 별명 바꾸기'\)/);
+  assert.match(gameJs, /하루 장사가 끝날 때마다 전교생 순위표에 올라가요/);
 });

@@ -4,6 +4,8 @@
  *  2) 별명을 정해 저장하면 이 파일이 Supabase(bungeoppang_submit_score)에 기기 토큰별 최고 매출을 올린다.
  *     올리지 못한 기록은 대기열에 남겨 두었다가 다음에 다시 올린다.
  *  3) 순위표는 bungeoppang_leaderboard(모드별 TOP 20), 내 순위는 bungeoppang_my_rank로 읽는다.
+ *  4) 하루 장사가 끝날 때마다 logDay가 bungeoppang_log_day로 그날 기록을 올린다(서버 누가기록 + 순위표 반영).
+ *     기록마다 번호(event)를 붙여, 대기열에서 다시 보내도 서버에는 한 번만 쌓인다.
  */
 (function (root) {
   'use strict';
@@ -12,10 +14,13 @@
   const API_KEY = 'sb_publishable_F3v2CpBvmOtrrHJkWe-fRw_Ia6hc1cN';
   const TOKEN_KEY = 'seogwang.bungeoppang.rank.token.v1';
   const QUEUE_KEY = 'seogwang.bungeoppang.rank.queue.v1';
-  const REJECTED = ['invalid_token', 'invalid_nickname', 'invalid_score', 'invalid_mode'];
+  const DAY_QUEUE_KEY = 'seogwang.bungeoppang.rank.days.v1';
+  const HEX16 = /^[a-f0-9]{16}$/;
+  const REJECTED = ['invalid_token', 'invalid_nickname', 'invalid_score', 'invalid_mode', 'invalid_event'];
   const memory = {};
   let memoryToken = '';
   let activeFlush = null;
+  let activeDayFlush = null;
 
   function readJson(key, fallback) {
     try {
@@ -174,6 +179,124 @@
     return { ...out, item };
   }
 
+  function randomHex16() {
+    const bytes = new Uint8Array(8);
+    try {
+      if (root.crypto && typeof root.crypto.getRandomValues === 'function') root.crypto.getRandomValues(bytes);
+      else throw new Error('no crypto');
+    } catch (_) {
+      for (let i = 0; i < 8; i++) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    // 같은 기기에서 연달아 만들어도 겹치지 않도록 시각을 섞는다
+    const t = Date.now();
+    for (let i = 0; i < 6; i++) bytes[i] ^= Math.floor(t / Math.pow(256, i)) & 255;
+    bytes[7] ^= (dayCounter = (dayCounter + 1) & 255);
+    return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+  }
+  let dayCounter = 0;
+
+  function validDay(entry) {
+    if (!entry || typeof entry !== 'object') return null;
+    const runId = String(entry.runId || '');
+    if (!HEX16.test(runId)) return null;
+    const mode = entry.mode === 'endless' ? 'endless' : 'tenDay';
+    const n = (v, max) => Math.min(max, Math.max(0, Math.round(Number(v) || 0)));
+    return {
+      event: HEX16.test(String(entry.event || '')) ? String(entry.event) : randomHex16(),
+      runId,
+      mode,
+      nickname: (String(entry.nickname == null ? '' : entry.nickname).trim() || '서광사장님').slice(0, 12),
+      day: Math.max(1, n(entry.day, mode === 'tenDay' ? 10 : 10000)),
+      daySales: n(entry.daySales, 100000000),
+      total: n(entry.total, 1000000000),
+      served: n(entry.served, 100000),
+      maxCombo: n(entry.maxCombo, 100000),
+      won: entry.won === true
+    };
+  }
+
+  function pendingDays() {
+    const q = readJson(DAY_QUEUE_KEY, []);
+    return Array.isArray(q) ? q.filter(item => item && typeof item === 'object') : [];
+  }
+
+  function saveDays(q) {
+    writeJson(DAY_QUEUE_KEY, q.slice(-60));
+  }
+
+  async function flushDays() {
+    if (activeDayFlush) {
+      await activeDayFlush;
+      return flushDays();
+    }
+    if (!allowed()) return { ok: false, state: 'local', queued: pendingDays().length };
+    const token = deviceToken();
+    if (!token) return { ok: false, state: 'local', queued: pendingDays().length };
+    activeDayFlush = (async () => {
+      let last = { ok: false, state: 'idle' };
+      for (;;) {
+        const q = pendingDays();
+        if (!q.length) break;
+        const item = q[0];
+        if (!HEX16.test(String(item.event || '')) || !HEX16.test(String(item.runId || ''))) {
+          q.shift();
+          saveDays(q);
+          continue;
+        }
+        try {
+          const out = await rpc('bungeoppang_log_day', {
+            p_token: token,
+            p_event: item.event,
+            p_run: item.runId,
+            p_mode: item.mode,
+            p_nickname: item.nickname,
+            p_day: item.day,
+            p_day_sales: item.daySales,
+            p_total: item.total,
+            p_served: item.served,
+            p_max_combo: item.maxCombo,
+            p_won: item.won === true
+          });
+          if (out && out.ok === true) {
+            q.shift();
+            saveDays(q);
+            last = { ok: true, state: 'sent', mode: out.mode, nickname: out.nickname, sales: out.sales, days: out.days, place: out.place };
+            continue;
+          }
+          const reason = out && out.reason;
+          if (REJECTED.indexOf(reason) !== -1) {
+            q.shift();
+            saveDays(q);
+            last = { ok: false, state: 'rejected', reason };
+            continue;
+          }
+          last = { ok: false, state: 'error', reason: reason || 'error' };
+          break;
+        } catch (e) {
+          last = e && e.code === 'PGRST202' ? { ok: false, state: 'not_ready', reason: 'not_ready' } : { ok: false, state: 'offline', reason: 'offline' };
+          break;
+        }
+      }
+      return last;
+    })();
+    try {
+      return await activeDayFlush;
+    } finally {
+      activeDayFlush = null;
+    }
+  }
+
+  async function logDay(entry) {
+    const item = validDay(entry);
+    if (!item) return { ok: false, state: 'rejected', reason: 'invalid_day' };
+    if (!allowed()) return { ok: false, state: 'local', item };
+    const q = pendingDays();
+    q.push({ ...item, at: Date.now() });
+    saveDays(q);
+    const out = await flushDays();
+    return { ...out, item };
+  }
+
   async function loadBoard(mode, limit) {
     const m = mode === 'endless' ? 'endless' : 'tenDay';
     if (!allowed()) return { ok: false, state: 'local', rows: [] };
@@ -210,7 +333,10 @@
     flush,
     loadBoard,
     myRank,
-    pending: pendingQueue
+    pending: pendingQueue,
+    logDay,
+    flushDays,
+    pendingDays
   };
   root.BungeoRank = api;
   if (typeof module === 'object' && module.exports) module.exports = api;

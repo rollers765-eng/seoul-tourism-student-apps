@@ -429,6 +429,8 @@ h3+.rank+.rank+.rank b{background:#d48250;color:#351c16}
 #content .shop-note{grid-column:1/-1;margin:0;background:#2a1510aa!important;border:1px dashed #d99a5e!important;border-radius:12px;color:#ffe9c0;font-size:12px;line-height:1.65;padding:6px 9px!important}
 #content [data-buy] span{text-align:left;font-size:clamp(12px,3vw,15px)}
 #content [data-buy] span small{opacity:.8;font-size:.82em}
+#content .day-rank{margin:4px 0 0;font-size:13px;color:#ffe3a8;min-height:1.2em}
+#content .day-rank-nick{margin:0 0 6px;color:#f3d9b0}
 #content .nick-form{display:grid;gap:6px;justify-items:center;background:#ffffff14;border:1px solid #ffdc7644;border-radius:14px;padding:10px 12px}
 #content .nick-form label{font-size:13px;color:#ffe3a8}
 #content .nick-form input{width:100%;max-width:280px;min-height:44px;border-radius:12px;border:2px solid #e8b06c;background:#fff6dc;color:#5b2a14;font:800 18px/1.2 inherit;text-align:center;padding:4px 10px;font-family:inherit}

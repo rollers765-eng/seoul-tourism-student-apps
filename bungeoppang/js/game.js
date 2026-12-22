@@ -97,7 +97,7 @@ try{
 const data=store.winter, levels=data.levels;
 if(!Array.isArray(data.visits))data.visits=[];
 while(data.visits.length<CUSTOMER_NAMES.length)data.visits.push(0);
-let run=data.run,screen='title',back='title',serial=0,elapsed=0,rankTab='tenDay';
+let run=data.run,screen='title',back='title',serial=0,elapsed=0,rankTab='tenDay',nickNext='',dayRank={state:'idle',place:null,sales:0};
 let rankSource='remote',rankData={tenDay:{state:'idle',rows:[],at:0},endless:{state:'idle',rows:[],at:0}},myRanks={tenDay:null,endless:null},rankSubmit={mode:'',state:'idle',ok:false,place:null,nickname:'',sales:0,reason:''};
 function toast(message){
   while (dom.toastLayer.children.length >= 3) { dom.toastLayer.removeChild(dom.toastLayer.firstChild); }
@@ -306,8 +306,14 @@ function spawn(){
   run.customers.push({id:++serial,person,flavor,count,regular:data.visits[person]>=2,patience,max:patience,mood:'happy',slot:freeSlot()});
   run.first=false;
 }
-function start(mode,day=1,total=0,buzz=0){
-  run={mode,day,total,buzz,goal:getDayGoal(day),sales:0,time:mode==='endless'?90:daySeconds(day),hearts:3,combo:0,best:0,fever:0,
+// 한 판(10일 장사 또는 무한 장사)마다 붙는 번호. 서버 누가기록에서 같은 판의 하루 기록을 묶는다.
+function newRunId(){
+  const b=new Uint8Array(8);
+  try{global.crypto.getRandomValues(b)}catch{for(let i=0;i<8;i++)b[i]=Math.floor(Math.random()*256)}
+  return Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
+}
+function start(mode,day=1,total=0,buzz=0,runId=''){
+  run={mode,day,total,buzz,runId:runId||newRunId(),goal:getDayGoal(day),sales:0,time:mode==='endless'?90:daySeconds(day),hearts:3,combo:0,best:0,fever:0,
     served:0,missed:0,perfect:0,tool:1,customers:[],tray:[],molds:Array.from({length:moldCount()},empty),dayLen:mode==='endless'?60:daySeconds(day),bin:0,first:day===1,next:day<=1||mode==='endless'?3:5};
   if(mode==='tenDay')data.run=run;
   // 2일차부터는 첫 손님 전에 5초 동안 미리 구워 둘 수 있다
@@ -452,6 +458,10 @@ function finishDayNow(){
   if(screen!=='play')return;
   run.won=run.sales>=run.goal;
   run.total+=run.sales;
+  const dayEntry=run.mode==='endless'
+    ?{day:run.day,daySales:Math.max(0,run.sales-(run.loggedSales||0)),total:run.total,won:true}
+    :{day:run.day,daySales:run.sales,total:run.total,won:run.won};
+  if(typeof logDayToRank==='function')logDayToRank(run,dayEntry);
   if(run.mode==='endless'||(run.won&&run.day===10)){
     run.record=addRecord(store.nickname||'서광사장님');
     run.recordSaved=false;
@@ -464,7 +474,7 @@ function finishDayNow(){
 function tick(dt){
   if(screen!=='play'||!Number.isFinite(dt)||dt<=0)return;
   run.time+=run.mode==='endless'?dt:-dt;
-  if(run.mode==='endless'){const was=run.day;run.day=1+Math.floor((run.time-90)/60);if(run.day>was&&was>=1){celebrate(celebrateTier(was,'endless'));toast(was+'일째 장사 마감! 수고했어 오늘도');}}
+  if(run.mode==='endless'){const was=run.day;run.day=1+Math.floor((run.time-90)/60);if(run.day>was&&was>=1){celebrate(celebrateTier(was,'endless'));toast(was+'일째 장사 마감! 수고했어 오늘도');const e={day:was,daySales:Math.max(0,run.sales-(run.loggedSales||0)),total:run.total+run.sales,won:true};run.loggedSales=run.sales;if(typeof logDayToRank==='function')logDayToRank(run,e);}}
   run.fever=Math.max(0,run.fever-dt);
   for(const m of run.molds){
     if(!['filling','flipped'].includes(m.state))continue;
@@ -710,6 +720,28 @@ async function submitRunToRank(r){
     if(my&&my.ok&&my.ranks){myRanks=Object.assign({tenDay:null,endless:null},my.ranks);if(screen==='records')redrawRecords()}
   }).catch(()=>{});
 }
+async function logDayToRank(r,e){
+  const rank=globalThis.BungeoRank;
+  if(!r||!e||!rank||typeof rank.logDay!=='function'||!rankCanUse())return;
+  if(!r.runId){r.runId=newRunId();save();}
+  const mode=r.mode==='endless'?'endless':'tenDay';
+  dayRank={state:'sending',place:null,sales:e.total};
+  let out=null;
+  try{
+    out=await rank.logDay({mode,runId:r.runId,nickname:store.nickname||'서광사장님',day:e.day,daySales:e.daySales,total:e.total,served:r.served,maxCombo:r.best,won:e.won});
+  }catch{out={ok:false,state:'offline'};}
+  dayRank={state:(out&&out.state)||'error',place:out&&out.place!=null?out.place:null,sales:out&&out.sales!=null?out.sales:e.total};
+  if(out&&out.ok)rankData[mode]={state:'idle',rows:[],at:0};
+  if(screen==='summary'){const n=$('dayRankNote');if(n)n.textContent=dayRankText();}
+}
+function dayRankText(){
+  if(dayRank.state==='sending')return '오늘 기록을 전교생 순위표에 올리는 중이에요…';
+  if(dayRank.state==='sent')return '오늘 기록을 올렸어요'+(dayRank.place?' · 지금 '+dayRank.place+'위':'')+'.';
+  if(dayRank.state==='local')return '이 기기에서는 기록만 저장돼요. 서광 오락실에서 열면 순위표에 올라가요.';
+  if(dayRank.state==='rejected')return '쓸 수 없는 별명이라 순위표에 올리지 못했어요. 설정에서 별명을 바꿔 주세요.';
+  if(dayRank.state==='idle')return '';
+  return '연결이 안 돼서 기록을 보관해 두었어요. 다음에 자동으로 다시 올라가요.';
+}
 function openScreen(name){
   if(name==='play'&&!run)return;
   screen=name;
@@ -737,8 +769,9 @@ function openScreen(name){
         `<p><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2300002" target="_blank" rel="noopener noreferrer">“Evening” — Kevin MacLeod</a> (incompetech.com). Licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">Creative Commons: By Attribution 4.0 License</a>.</p>`+
         `<p>원본 음원은 수정 없이 사용합니다. 1~3일차 Morning · 4~7일차 Sergio's Magic Dustbin · 8일차 이후 Evening.</p></details>`+
         `<p>앞면 ${COOK.frontFlip}%부터 뒤집고, 뒷면 ${COOK.doneMin}~${COOK.doneMax}%에 꺼내세요. ${COOK.perfectMin}~${COOK.perfectMax}%는 완벽!(값 1.2배) 90%를 넘기면 진한 갈색(0.8배), 앞면도 90% 전에 뒤집어야 제값이에요. 1일차는 손님이 적은 연습 날이고, 2일차부터 황금빛·완벽 붕어빵이 입소문이 되어 손님이 더 몰려요. 하루는 아침→낮→노을→저녁→밤으로 흘러요.</p>`+
-        (name==='settings'?btn('resetConfirm','게임 초기화'):'')+
+        (name==='settings'?btn('nickEdit','순위표 별명 바꾸기'):'')+(name==='settings'?btn('resetConfirm','게임 초기화'):'')+
         (name==='pause'?btn('play','계속하기')+btn('shop','상점'):'')+(name==='pause'&&run.mode==='endless'?btn('end','무한 도전 종료'):home);break;
+    case 'nick':heading='순위표에 올릴 별명';html=`<div class="nick-form"><label for="nickFirst">전교생 순위표에 보일 별명</label><input id="nickFirst" name="nickname" type="text" maxlength="12" value="${esc(store.nickname||'')}" placeholder="서광사장님" autocomplete="off"><small>비워 두면 '서광사장님'으로 올라가요. 실명 대신 별명을 써 주세요.</small><small>하루 장사가 끝날 때마다 전교생 순위표에 올라가요.</small></div>`+btn('nickSave',nickNext?'시작하기':'저장')+btn(nickNext?'title':'settings','취소');break;
     case 'resetConfirm':heading='게임을 처음부터 다시 시작할까요?';html='<p>이 기기에 저장된 진행(일차·지갑·상점 업그레이드·이어하기)만 처음으로 돌아가요.</p><p>순위표와 이 기기의 기록, 소리 설정은 그대로 남아요.</p>'+btn('resetGame','초기화하기')+btn('settings','취소');break;
     case 'shop':{
       heading='상점 · '+money(data.cash);
@@ -759,6 +792,7 @@ function openScreen(name){
     case 'summary':
       heading=run.day+'일차 '+(run.won?'성공!':'마감');
       html=`<p>하루 매출 ${money(run.sales)}<br>누적 매출 ${money(run.total)}<br>서빙 ${run.served}명 · 놓친 손님 ${run.missed}명<br>완벽 ${run.perfect}개 · 진한 갈색 ${run.overcooked||0}개 · 최고 ${run.best}콤보<br>입소문 ${buzzLevel(run.buzz||0)}단계${run.binFees?'<br>양동이 처리비 '+run.binFees+'회 (−'+money(run.binFees*BIN.fee)+')':''}</p>`+
+        `<p class="day-rank" id="dayRankNote" role="status">${esc(dayRankText())}</p><p class="day-rank-nick"><small>별명 ${esc(store.nickname||'서광사장님')} · 하루 장사가 끝날 때마다 전교생 순위표에 올라가요.</small></p>`+
         btn('next',run.won?'다음 날':'같은 날 재도전')+btn('shop','상점')+home;break;
     case 'final':{
       heading=run.mode==='endless'?'무한 장사 종료!':'10일 장사 완주!';
@@ -798,12 +832,19 @@ document.addEventListener('click',event=>{
   if(action==='saveRecord'){commitRecord($('nickInput')?.value);return}
   switch(action){
     case 'start':if(data.run)return openScreen('confirm');
-    case 'new':return start('tenDay');
-    case 'endless':return start('endless');
+    case 'new':if(!store.nickname){nickNext='tenDay';return openScreen('nick')}return start('tenDay');
+    case 'endless':if(!store.nickname){nickNext='endless';return openScreen('nick')}return start('endless');
+    case 'nickEdit':nickNext='';return openScreen('nick');
+    case 'nickSave':{
+      store.nickname=(String($('nickFirst')?.value||'').trim()||'서광사장님').slice(0,12);save();
+      const go=nickNext;nickNext='';
+      if(go)return start(go);
+      toast('별명을 '+store.nickname+'(으)로 바꿨어요');return openScreen('settings');
+    }
     case 'continue':
       run=data.run;serial=Math.max(serial,...run.customers.map(c=>c.id));
       return openScreen(run.closed?'summary':'play');
-    case 'next':return start('tenDay',run.day+Number(run.won),run.total-(run.won?0:run.sales),run.buzz||0);
+    case 'next':return start('tenDay',run.day+Number(run.won),run.total-(run.won?0:run.sales),run.buzz||0,run.runId);
     case 'end':screen='play';return finishDayNow();
     case 'trash':if(run.tray.length){run.tray.splice(lowestQualityIndex(run.tray),1);audio.trash();render();save()}return;
     case 'sound':case 'music':data[action]=!data[action];audio.configure(data);save();return openScreen(screen);
@@ -815,13 +856,14 @@ document.addEventListener('click',event=>{
 });
 document.addEventListener('keydown',event=>{
   if(event.key==='Enter'&&event.target&&event.target.id==='nickInput'){event.preventDefault();if(run)commitRecord(event.target.value);}
+  if(event.key==='Enter'&&event.target&&event.target.id==='nickFirst'){event.preventDefault();document.querySelector('[data-action="nickSave"]')?.click();}
 });
 function pause(){
   if(screen==='play'){openScreen('pause');save()}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 global.addEventListener('pagehide',pause);
-global.addEventListener('pageshow',()=>{const rank=globalThis.BungeoRank;if(rank&&rankCanUse()&&rank.pending&&rank.pending().length)retryPendingRank()});
+global.addEventListener('pageshow',()=>{const rank=globalThis.BungeoRank;if(rank&&rankCanUse()&&rank.pending&&rank.pending().length)retryPendingRank();if(rank&&rankCanUse()&&rank.pendingDays&&rank.pendingDays().length)rank.flushDays().catch(()=>{})});
 global.BUNGEO_APP = {
   getState:()=>JSON.parse(JSON.stringify({...run,screen,run,store})),
   tick,tapMold,serveCustomer,finishDayNow,openScreen,commitRecord,addVip,moldCount,unlocked,capacity,bakeStage,timePhase,dayFraction,orderHtml,
