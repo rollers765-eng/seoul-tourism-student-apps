@@ -980,7 +980,7 @@ html,body{height:100%}
         <p class="beat-song-intro" id="beat-song-intro"></p>
         <div class="beat-diff-row" id="beat-diff-row" role="group" aria-label="난이도 선택"></div>
         <div class="beat-set-box beat-aux-row">
-          <button type="button" id="beat-preview-toggle" aria-pressed="false">🎧 앨범 미리 듣기 켜기</button>
+          <button type="button" id="beat-preview-toggle" aria-pressed="true">🎧 앨범 미리 듣기 끄기</button>
           <details id="beat-key-settings"><summary>키보드 키 설정</summary><div id="beat-key-binds"></div><button type="button" id="beat-key-reset">기본 키 복원</button><p id="beat-key-status" role="status"></p></details>
         </div>
         <div class="beat-set-row" role="group" aria-label="설정">
@@ -2030,6 +2030,7 @@ function showScreen(name){
   for(const s of['main','select','play']){
     $('beat-'+s).classList.toggle('beat-on',s===name);
   }
+  if(name==='select')previewAlbumSong();
 }
 function coverArt(el,song,withText){
   el.style.background='linear-gradient(150deg,'+song.grad[0]+','+song.grad[1]+' 58%,'+song.grad[2]+')';
@@ -2211,12 +2212,8 @@ function initSelect(){
   car.addEventListener('pointerup',endDrag);
   car.addEventListener('pointercancel',endDrag);
   car.addEventListener('lostpointercapture',endDrag);
-  $('beat-preview-toggle').onclick=()=>{
-    albumPreviewEnabled=!albumPreviewEnabled;
-    $('beat-preview-toggle').setAttribute('aria-pressed',String(albumPreviewEnabled));
-    $('beat-preview-toggle').textContent=albumPreviewEnabled?'🎧 앨범 미리 듣기 끄기':'🎧 앨범 미리 듣기 켜기';
-    if(albumPreviewEnabled)previewAlbumSong();else stopAlbumPreview();
-  };
+  $('beat-preview-toggle').onclick=toggleAlbumPreview;
+  syncAlbumPreviewButton();
   initKeyBinds();
   // 난이도 카드
   const row=$('beat-diff-row');
@@ -2268,7 +2265,7 @@ function selectSong(i){
   ui.songIdx=next;
   renderSelect();
   stopAlbumPreview();
-  if(albumPreviewEnabled)albumPreviewTimer=setTimeout(previewAlbumSong,230);
+  if(ui.screen==='select'&&albumPreviewEnabled)albumPreviewTimer=setTimeout(previewAlbumSong,230);
 }
 function changeSpeed(d){
   settings.speed=clamp(Math.round((settings.speed+d)*2)/2,1,4);
@@ -2416,13 +2413,18 @@ function renderRankSource(){
   else{el.textContent='☁ 서버 기록을 불러오는 중이에요…';el.classList.remove('beat-offline')}
 }
 function openRanking(tab){
+  stopAlbumPreview();
   ui.rankTab=tab;
   if(!rankRows)rankRows=localRankRows(); // 불러오는 동안 내 기록부터 보여준다
   renderRanking();
   $('beat-ranking').classList.add('beat-on');
   loadLeaderboard();
 }
-function closeRanking(){$('beat-ranking').classList.remove('beat-on')}
+function closeRanking(){
+  const wasOpen=$('beat-ranking').classList.contains('beat-on');
+  $('beat-ranking').classList.remove('beat-on');
+  if(wasOpen&&ui.screen==='select')previewAlbumSong();
+}
 function medal(rank){return rank===1?'🥇':rank===2?'🥈':rank===3?'🥉':rank+'위'}
 function renderRanking(){
   $('beat-rank-tab-total').classList.toggle('beat-sel',ui.rankTab==='total');
@@ -4801,16 +4803,26 @@ function initKeyBinds(){
   },true);
   repaint();
 }
-let albumPreviewEnabled=false,albumPreviewToken=0,albumPreviewTimer=0,albumAudio=null;
+let albumPreviewEnabled=settings.albumPreview!==false,albumPreviewToken=0,albumPreviewTimer=0,albumAudio=null;
 const albumPreviewPlayer=new Audio();
+function syncAlbumPreviewButton(){
+  $('beat-preview-toggle').setAttribute('aria-pressed',String(albumPreviewEnabled));
+  $('beat-preview-toggle').textContent=albumPreviewEnabled?'🎧 앨범 미리 듣기 끄기':'🎧 앨범 미리 듣기 켜기';
+}
+function toggleAlbumPreview(){
+  albumPreviewEnabled=!albumPreviewEnabled;
+  settings.albumPreview=albumPreviewEnabled;saveSettings();
+  syncAlbumPreviewButton();
+  if(albumPreviewEnabled)previewAlbumSong();else stopAlbumPreview();
+}
 function stopAlbumPreview(){
-  ++albumPreviewToken;clearTimeout(albumPreviewTimer);
+  ++albumPreviewToken;clearTimeout(albumPreviewTimer);albumPreviewTimer=0;
   if(albumAudio){albumAudio.pause();albumAudio.removeAttribute('src');albumAudio.load();albumAudio=null;}
 }
 function previewAlbumSong(){
   stopAlbumPreview();
   const song=SONGS[ui.songIdx], token=albumPreviewToken;
-  if(!albumPreviewEnabled||!settings.music||ui.screen!=='select'||document.hidden||isLocked(song))return;
+  if(!albumPreviewEnabled||!settings.music||ui.screen!=='select'||document.hidden||startPending||isLocked(song)||$('beat-ranking').classList.contains('beat-on')||$('beat-cal').open)return;
   const chorus=song.sections.find(s=>s.kind==='chorus');
   const measured=song.lyrics.find(l=>/후렴|chorus/i.test(l.section||''));
   const start=Math.max(0,measured?measured.t-LEAD_BEATS*song.spb-2:((chorus?.startBeat??24)*song.spb+(song.audioOffset||0)-2));
@@ -4935,8 +4947,12 @@ function initPlayButtons(){
 }
 window.addEventListener('resize',queueViewport);
 function interruptBeat(){stopAlbumPreview();if(game.active&&!game.paused&&!game.finished)openPause()}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)interruptBeat()});
+function resumeAlbumPreview(){
+  if(ui.screen==='select'&&albumPreviewEnabled&&!albumAudio&&!albumPreviewTimer&&!document.hidden&&document.hasFocus())previewAlbumSong();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)interruptBeat();else resumeAlbumPreview()});
 window.addEventListener('blur',interruptBeat);
+window.addEventListener('focus',resumeAlbumPreview);
 window.addEventListener('pagehide',interruptBeat);
 
 /* 박자 맞추기: 출력 지연은 재생과 같은 시계에서 이미 반영된다.
@@ -4956,7 +4972,7 @@ window.addEventListener('pagehide',interruptBeat);
     phase='idle';keysDown=false;
     go.disabled=false;preview.disabled=apply.disabled=suggestion===null;
   }
-  function cancel(){suggestion=null;stop();if(dialog.open)dialog.close()}
+  function cancel(){suggestion=null;stop();if(dialog.open){dialog.close();if(!document.hidden&&document.hasFocus())resumeAlbumPreview();}}
   function median(values){
     const a=[...values].sort((x,y)=>x-y),m=a.length>>1;
     return a.length%2?a[m]:(a[m-1]+a[m])/2;
@@ -5022,7 +5038,7 @@ window.addEventListener('pagehide',interruptBeat);
     tick();
   }
   $('beat-cal-open').onclick=()=>{
-    suggestion=null;stop();meter.value=0;go.textContent='측정 시작';
+    stopAlbumPreview();suggestion=null;stop();meter.value=0;go.textContent='측정 시작';
     $('bc-old').textContent='현재 싱크　'+signed(settings.sync);
     msg.textContent='화면을 탭하거나 스페이스바를 누르세요.';
     dialog.showModal();go.focus();

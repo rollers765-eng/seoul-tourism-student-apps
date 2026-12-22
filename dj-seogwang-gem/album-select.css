@@ -1,0 +1,18 @@
+/* Keep list layout; album sleeves and a smooth, snap-aware vertical selector. */
+.song-list-section{scroll-snap-type:y proximity;overscroll-behavior-y:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#8665b6 transparent;padding:2px 3px}
+.song-list{gap:6px}
+.song-card{scroll-snap-align:center;min-height:59px;position:relative;touch-action:pan-y;transform-origin:center;transition:border-color .16s,box-shadow .16s,background .16s,transform .16s}
+.song-card.is-active{transform:translateX(1px);background:linear-gradient(90deg,rgba(143,113,228,.16),rgba(255,255,255,.07));}
+.sc-gem,.detail-gem-icon{overflow:hidden;isolation:isolate}
+.sc-gem{flex-basis:43px;height:43px;border-radius:8px}
+.detail-gem-icon{flex-basis:52px;height:52px;border-radius:10px}
+.sc-gem img,.detail-gem-icon img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.sc-gem.has-cover,.detail-gem-icon.has-cover{background:#161122;color:transparent}
+.album-preview-toggle{display:flex;align-items:center;gap:5px;align-self:flex-start;border:1px solid var(--line);background:rgba(255,255,255,.06);border-radius:9px;padding:6px 9px;min-height:34px;font-size:11px;font-weight:800;white-space:nowrap}
+.album-preview-toggle[aria-pressed=true]{border-color:#54e4d0;color:#a5ffef;background:rgba(56,232,209,.13)}
+.album-preview-toggle[aria-pressed=false]{color:var(--ink-dim)}
+.album-preview-row{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.album-preview-tip{font-size:10px;color:var(--ink-dim);margin:0}
+@media (max-width:380px){.sc-gem{flex-basis:38px;height:38px}.sc-title{font-size:14px}.song-card{gap:7px;padding:6px 8px}.sc-best{font-size:9px}}
+@media (max-height:500px){.album-preview-row{gap:4px}.album-preview-toggle{min-height:28px;padding:3px 6px}.album-preview-tip{display:none}}
+@media(prefers-reduced-motion:reduce){.song-card{transition:none}.song-list-section{scroll-behavior:auto}}
