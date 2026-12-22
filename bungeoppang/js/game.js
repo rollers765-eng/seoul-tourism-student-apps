@@ -125,7 +125,8 @@ const capacity=()=>8+levels[4]*2;
 const moldCount=()=>MOLD_COUNTS[Math.min(MOLD_COUNTS.length-1,Math.max(0,levels[0]||0))];
 const unlocked=i=>i<3||levels[i-2]>0;
 // 손님 인내심: 기존(1일차 1개 약 12초)보다 약 2배 이상 넉넉하게
-function patienceFor(day,count){ return Math.max(16,24-day*.5)+count*2.2; }
+// 2026-12-22 선생님 지시로 다시 두 배: 최소 32초, 1일차 48초에서 하루 1초씩 줄고 주문 1개당 4.4초
+function patienceFor(day,count){ return Math.max(32,48-day)+count*4.4; }
 function needOf(c){ return c.vip!=null?(c.remaining??c.count):c.count; }
 function moodOf(c){
   if(c.vip!=null)return 'vip';

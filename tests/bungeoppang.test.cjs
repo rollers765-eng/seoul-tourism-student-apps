@@ -589,9 +589,13 @@ test('14번 손님 대기: 인내심 2배 이상 확장 + 웃음→무표정→�
   const { run, tick, serveCustomer, patienceFor, moodOf, MOOD, toasts } = api;
   const oldDay1 = Math.max(6.5, 10.5 - 1 * .35) + 1 * 1.8;
   assert.ok(patienceFor(1, 1) >= oldDay1 * 2, '1일차 1개 인내심 기존 대비 2배 이상');
-  assert.equal(patienceFor(1, 1), 25.7);
-  assert.equal(patienceFor(10, 1), 21.2);
-  assert.equal(patienceFor(20, 3), 16 + 3 * 2.2, '최소 16초 + 주문 수 보정');
+  // 2026-12-22 선생님 지시: 손님 대기 시간을 다시 두 배로 (1일차 1개 25.7초 → 51.4초)
+  assert.ok(Math.abs(patienceFor(1, 1) - 51.4) < 1e-9);
+  assert.ok(Math.abs(patienceFor(10, 1) - 42.4) < 1e-9);
+  assert.ok(Math.abs(patienceFor(20, 3) - (32 + 3 * 4.4)) < 1e-9, '최소 32초 + 주문 수 보정(개당 4.4초)');
+  for (const [d, c] of [[1, 1], [5, 2], [10, 3], [30, 1]]) {
+    assert.ok(Math.abs(patienceFor(d, c) - 2 * (Math.max(16, 24 - d * .5) + c * 2.2)) < 1e-9, d + '일차 ' + c + '개는 이전의 정확히 2배');
+  }
   assert.ok(patienceFor(1, 3) >= (Math.max(6.5, 10.5 - 1 * .35) + 3 * 1.8) * 1.8);
 
   const max = patienceFor(1, 1);
