@@ -32,8 +32,8 @@ const MOLD_COUNTS=[4,6,9];
 const CUSTOMER_NAMES=['여학생','목도리 여성','남학생','직장인','어르신','고등학생','아이','아주머니','회사원','대학생','할아버지','할머니','아저씨'];
 const CUSTOMER_CLOCK=['phone','phone','phone','watch','watch','phone','watch','phone','watch','phone','watch','watch','phone'];
 // 특별 손님 4명: 랜덤 방문 · 대량주문 5개 · 인내심이 닳지 않고 줄 때까지 기다림
-const VIP_KEYS=['influencer','chef','pastor','pe'];
-const VIP_NAMES=['인플루언서','이준엽 조리과 선생님','조원철 목사님','이충언 체육 선생님'];
+const VIP_KEYS=['influencer','chef','pastor','pe','young-pastor'];
+const VIP_NAMES=['인플루언서','이준엽 조리과 선생님','조원철 목사님','이충언 체육 선생님','정의주 목사님'];
 const VIP={count:5,chance:0.18,bonus:1000,wait:'줄 때까지 기다림'};
 // 앞면·뒷면 별도 굽기 게이지. 완성(황금)과 완벽 구간은 기존 폭의 정확히 2배다.
 // 기존: 완성 70~90%(폭 20), 완벽 82~88%(폭 6) → 확장: 완성 50~90%(폭 40), 완벽 74~86%(폭 12).

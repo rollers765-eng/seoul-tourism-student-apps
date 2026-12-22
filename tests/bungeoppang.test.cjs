@@ -23,7 +23,7 @@ const ASSETS = [
   'ing-redbean.png', 'ing-custard.png', 'ing-sweetpotato.png', 'ing-pizza.png',
   'customer-1.png', 'customer-2.png', 'customer-3.png', 'customer-4.png', 'customer-5.png',
   'customer-6.png', 'customer-7.png', 'customer-8.png', 'customer-9.png', 'customer-10.png', 'customer-11.png', 'customer-12.png', 'customer-13.png',
-  'customer-vip-influencer.png', 'customer-vip-chef.png', 'customer-vip-pastor.png', 'customer-vip-pe.png',
+  'customer-vip-influencer.png', 'customer-vip-chef.png', 'customer-vip-pastor.png', 'customer-vip-pe.png', 'customer-vip-young-pastor.png',
   'bg-alley-portrait.png', 'sign-stall.png'
 ];
 
@@ -480,7 +480,7 @@ function bungeoCoreHarness() {
   vm.runInNewContext(`
     ${consts}
     const prices=[0,500,600,800,1000], levels=[0,0,0,0,0], names=['반죽','팥','슈크림','고구마','피자'], flavorKeys=['','redbean','custard','sweetpotato','pizza'], icons=[], goods=[], MOLD_COUNTS=[4,6,9];
-    const VIP={count:5,chance:0.18,bonus:1000,wait:'줄 때까지 기다림'}, VIP_NAMES=['인플루언서','이준엽 조리과 선생님','조원철 목사님','이충언 체육 선생님'], VIP_KEYS=['influencer','chef','pastor','pe'];
+    const VIP={count:5,chance:0.18,bonus:1000,wait:'줄 때까지 기다림'}, VIP_NAMES=['인플루언서','이준엽 조리과 선생님','조원철 목사님','이충언 체육 선생님','정의주 목사님'], VIP_KEYS=['influencer','chef','pastor','pe','young-pastor'];
     const audioCalls=[];
     const audio=new Proxy({},{get:(_,name)=>()=>audioCalls.push(name)});
     const data={visits:[0,0,0,0,0],cash:0};
@@ -830,8 +830,11 @@ test('14번 6차 특별 손님 4명: 랜덤 방문·대량주문 5개·줄 때�
   const api = bungeoCoreHarness();
   assert.equal(api.VIP.count, 5);
   assert.ok(api.VIP.chance > 0 && api.VIP.chance < 1);
-  assert.deepEqual([...api.VIP_NAMES], ['인플루언서', '이준엽 조리과 선생님', '조원철 목사님', '이충언 체육 선생님']);
-  assert.deepEqual([...api.VIP_KEYS], ['influencer', 'chef', 'pastor', 'pe']);
+  // 2026-12-22 선생님 지시: 정의주 목사님 추가(특별 손님 5명), 기존 4명 그림 교체
+  assert.deepEqual([...api.VIP_NAMES], ['인플루언서', '이준엽 조리과 선생님', '조원철 목사님', '이충언 체육 선생님', '정의주 목사님']);
+  assert.deepEqual([...api.VIP_KEYS], ['influencer', 'chef', 'pastor', 'pe', 'young-pastor']);
+  assert.match(gameJs, /const VIP_KEYS=\['influencer','chef','pastor','pe','young-pastor'\];/);
+  assert.match(gameJs, /const VIP_NAMES=\['인플루언서','이준엽 조리과 선생님','조원철 목사님','이충언 체육 선생님','정의주 목사님'\];/);
   for (const key of api.VIP_KEYS) {
     const p = join(dir, 'assets', 'customer-vip-' + key + '.png');
     assert.ok(existsSync(p), key + ' 에셋 없음');
