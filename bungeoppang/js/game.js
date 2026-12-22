@@ -107,6 +107,15 @@ function toast(message){
   el.textContent=message;dom.toastLayer.append(el);
   setTimeout(()=>el.remove(),1700);
 }
+function resetProgress(){
+  try{localStorage.setItem(STORAGE_KEY+'.reset-backup',JSON.stringify(data))}catch(e){}
+  data.cash=0;
+  for(let i=0;i<levels.length;i++)levels[i]=0;
+  data.run=null;run=null;
+  for(let i=0;i<data.visits.length;i++)data.visits[i]=0;
+  save();
+  toast('게임을 처음부터 다시 시작해요. 기록은 그대로예요.');
+}
 function save(){
   if(!writable)return;
   try{
@@ -728,7 +737,9 @@ function openScreen(name){
         `<p><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2300002" target="_blank" rel="noopener noreferrer">“Evening” — Kevin MacLeod</a> (incompetech.com). Licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">Creative Commons: By Attribution 4.0 License</a>.</p>`+
         `<p>원본 음원은 수정 없이 사용합니다. 1~3일차 Morning · 4~7일차 Sergio's Magic Dustbin · 8일차 이후 Evening.</p></details>`+
         `<p>앞면 ${COOK.frontFlip}%부터 뒤집고, 뒷면 ${COOK.doneMin}~${COOK.doneMax}%에 꺼내세요. ${COOK.perfectMin}~${COOK.perfectMax}%는 완벽!(값 1.2배) 90%를 넘기면 진한 갈색(0.8배), 앞면도 90% 전에 뒤집어야 제값이에요. 1일차는 손님이 적은 연습 날이고, 2일차부터 황금빛·완벽 붕어빵이 입소문이 되어 손님이 더 몰려요. 하루는 아침→낮→노을→저녁→밤으로 흘러요.</p>`+
+        (name==='settings'?btn('resetConfirm','게임 초기화'):'')+
         (name==='pause'?btn('play','계속하기')+btn('shop','상점'):'')+(name==='pause'&&run.mode==='endless'?btn('end','무한 도전 종료'):home);break;
+    case 'resetConfirm':heading='게임을 처음부터 다시 시작할까요?';html='<p>이 기기에 저장된 진행(일차·지갑·상점 업그레이드·이어하기)만 처음으로 돌아가요.</p><p>순위표와 이 기기의 기록, 소리 설정은 그대로 남아요.</p>'+btn('resetGame','초기화하기')+btn('settings','취소');break;
     case 'shop':{
       heading='상점 · '+money(data.cash);
       const products=['assets/mold-empty.png',icons[3],icons[4],icons[0],'assets/tray-warmer.png'];
@@ -797,6 +808,7 @@ document.addEventListener('click',event=>{
     case 'trash':if(run.tray.length){run.tray.splice(lowestQualityIndex(run.tray),1);audio.trash();render();save()}return;
     case 'sound':case 'music':data[action]=!data[action];audio.configure(data);save();return openScreen(screen);
     case 'shop':if(screen!=='shop')back=screen;break;
+    case 'resetGame':resetProgress();return openScreen('title');
     case 'title':case 'pause':save();break;
   }
   openScreen(action);

@@ -1334,3 +1334,28 @@ test('14번 장사 마감 축하: 1~3일 꽃가루, 4~6일 더 많은 꽃가루+
   assert.match(css, /@keyframes confettiFall\{/);
   assert.match(css, /@media \(prefers-reduced-motion: ?reduce\)\{[^@]*#celebrate \.confetti,#celebrate \.firework\{display:none/);
 });
+
+test('14번 설정 게임 초기화: 확인 창을 거쳐 이 기기 진행(일차·지갑·업그레이드·이어하기·단골)만 처음으로, 기록·순위·소리 설정은 그대로', () => {
+  assert.match(gameJs, /name==='settings'\?btn\('resetConfirm','게임 초기화'\):''/);
+  assert.match(gameJs, /case 'resetConfirm':heading='게임을 처음부터 다시 시작할까요\?'/);
+  assert.match(gameJs, /btn\('resetGame','초기화하기'\)\+btn\('settings','취소'\)/);
+  assert.match(gameJs, /case 'resetGame':resetProgress\(\);return openScreen\('title'\);/);
+  const src = gameJs.match(/function resetProgress\(\)\{[\s\S]*?\n\}/)[0];
+  const ls = new Map();
+  const ctx = { localStorage: { setItem: (k, v) => ls.set(k, v) }, STORAGE_KEY: 'seogwang_bungeoppang_v1', saved: 0, toasts: [] };
+  ctx.data = { cash: 54321, levels: [2, 1, 1, 3, 2], visits: [3, 1, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], run: { day: 7 }, music: false, sound: true };
+  ctx.store = { records: { tenDay: [{ nickname: 'a', sales: 100 }], endless: [] }, nickname: 'a', winter: ctx.data };
+  vm.createContext(ctx);
+  vm.runInContext('let run={day:7};const levels=data.levels;function save(){saved++}function toast(m){toasts.push(m)}' + src + ';resetProgress();globalThis.__run=run;', ctx);
+  assert.equal(ctx.data.cash, 0);
+  assert.deepEqual([...ctx.data.levels], [0, 0, 0, 0, 0]);
+  assert.equal(ctx.data.levels, ctx.data.levels, '같은 배열을 비움');
+  assert.equal(ctx.data.run, null); assert.equal(ctx.__run, null);
+  assert.ok(ctx.data.visits.every(v => v === 0) && ctx.data.visits.length === 13);
+  assert.equal(ctx.data.music, false, '소리 설정 유지'); assert.equal(ctx.data.sound, true);
+  assert.equal(ctx.store.records.tenDay.length, 1, '기기 기록은 지우지 않음');
+  assert.equal(ctx.store.nickname, 'a');
+  assert.ok(ls.has('seogwang_bungeoppang_v1.reset-backup'), '초기화 전 진행을 따로 보관');
+  assert.equal(ctx.saved, 1);
+  assert.doesNotMatch(src, /BungeoRank|rpc|records/, '서버 순위와 기록은 건드리지 않음');
+});
