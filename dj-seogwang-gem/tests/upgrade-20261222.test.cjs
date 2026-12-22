@@ -175,3 +175,23 @@ test('4: tap, hold head and SIDE head all put their visual centre on the judge l
   const g=fnSrc('renderGear');
   for(const kind of ['tap','hold','side'])a.match(g,new RegExp("noteHeadRect\\('"+kind+"'"),'renderGear draws '+kind+' with the shared rect');
 });
+
+/* ---------- 5. 데모 채보 마지막 3노트 동시타 제거 ---------- */
+test('5: demo charts: NORMAL never needs more than 2 notes at once, HARD/MAXIMUM at most 2 per hand', ()=>{
+  const c={window:{}};vm.runInNewContext(src('charts'),c);const C=c.window.GEM_CHARTS;
+  let charts=0;
+  for(const s of C.SONGS)for(const ch of s.charts){
+    charts++;
+    const n=C.LANE_COUNT[ch.mode],half=Math.floor(n/2),byT={};
+    ch.notes.filter(x=>!x.side).forEach(x=>(byT[x.t]=byT[x.t]||[]).push(x.lane));
+    for(const t in byT){
+      const ls=byT[t],L=ls.filter(l=>l<half).length,R=ls.filter(l=>l>=n-half).length;
+      const where=s.id+' '+ch.mode+' '+ch.difficulty+' t='+t+' lanes='+ls;
+      if(ch.difficulty==='NORMAL')a.ok(ls.length<=2,where);
+      else {a.ok(L<=2&&R<=2&&ls.length<=4,where);}
+    }
+    const lastT=Math.max(...ch.notes.filter(x=>!x.side).map(x=>x.t));
+    a.ok(byT[lastT].length>=1&&byT[lastT].length<=2,'ending accent kept with ≤2 notes: '+s.id+' '+ch.mode+' '+ch.difficulty);
+  }
+  a.equal(charts,9);
+});
