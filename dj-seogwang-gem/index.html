@@ -16,7 +16,9 @@
 <script src="js/audio.js?v=cue-audio-20261220b" defer></script>
 <link rel="stylesheet" href="album-select.css?v=dot1222album">
 <script src="js/album-select.js?v=dot1222album" defer></script>
-<script src="js/game.js?v=dot1222album" defer></script>
+<link rel="stylesheet" href="sync-calibration.css?v=dot1222sync">
+<script src="js/sync-calibration.js?v=dot1222sync" defer></script>
+<script src="js/game.js?v=dot1222sync" defer></script>
 </head>
 <body>
 <canvas id="bg-canvas" class="bg-canvas" aria-hidden="true"></canvas>
@@ -99,6 +101,7 @@
           </div>
         </div>
         <div class="album-preview-row"><button type="button" id="btn-preview" class="album-preview-toggle" aria-pressed="true">♫ 미리듣기 ON</button><p class="album-preview-tip">위아래로 밀어 곡 선택 · 최대 60초</p></div>
+        <div class="sync-entry"><button type="button" id="btn-sync-cal">🎧 박자 맞추기</button><button type="button" id="btn-sync-clear" hidden>이어폰 보정 해제</button><span id="sync-session-status" class="album-preview-tip" aria-live="polite"></span></div>
         <div class="detail-best" aria-label="최고 기록">
           <div class="best-item"><span class="best-label">BEST RANK</span><strong id="detail-best-rank" class="best-value num">-</strong><span id="detail-best-plays" class="best-sub"></span></div>
           <div class="best-item"><span class="best-label">RATE</span><strong id="detail-best-rate" class="best-value num">0.00%</strong><span id="detail-best-prev" class="best-sub best-prev" hidden>이전 채보</span></div>
@@ -312,11 +315,26 @@
       <label class="set-check"><input id="set-easyside" type="checkbox" checked><span>SIDE 쉬운 입력 (터치: 그쪽 한 칸만 눌러도 인정)</span></label>
       <label class="set-check"><input id="set-reducemotion" type="checkbox"><span>움직임 줄이기 (배경 회전·반짝임 끄기)</span></label>
       <div class="set-presets" aria-label="빠른 프리셋">
-        <button id="btn-preset-bt" type="button" class="btn-ghost preset-btn" data-testid="btn-preset-bt">🎧 블루투스 이어폰 (+150ms)</button>
+        <button id="btn-preset-bt" type="button" class="btn-ghost preset-btn" data-testid="btn-preset-bt">🎧 이어폰 +150ms (임시)</button>
+        <button id="btn-settings-cal" type="button" class="btn-ghost preset-btn">♫ 8회 박자 맞추기</button>
         <button id="btn-preset-reset" type="button" class="btn-ghost preset-btn" data-testid="btn-preset-reset">오프셋·속도 기본값</button>
       </div>
-      <p class="set-help">블루투스 이어폰은 소리가 늦게 들려 판정이 밀릴 수 있어요. 프리셋을 누른 뒤 한 판 해 보고, 그래도 어긋나면 오프셋을 조금씩 조절해 보세요.</p>
+      <p class="set-help">이어폰 연결 후 8회 박자 맞추기를 권장합니다. 이어폰 보정은 이번 접속에만 적용돼요. 일부 기기에서 분리 감지가 안 되면 곡 선택의 보정 해제를 눌러 주세요.</p>
     </div>
+  </div>
+</div>
+
+<!-- ==================== 이어폰 임시 싱크 보정 ==================== -->
+<div id="sync-cal-modal" class="overlay modal" hidden>
+  <div class="modal-card glass-panel sync-cal-card" role="dialog" aria-modal="true" aria-label="이어폰 박자 맞추기">
+    <div class="modal-head"><h3>🎧 박자 맞추기</h3><button id="sync-cal-close" type="button" class="icon-btn" aria-label="박자 맞추기 닫기">✕</button></div>
+    <p class="sync-cal-help">이어폰에서 들리는 삑 소리에 맞춰 아래 버튼을 한 번씩 눌러 주세요. 8번 이상 입력하면 정확한 추천값이 나와요.</p>
+    <div class="sync-cal-meter" aria-live="polite"><span>입력 횟수 <b id="sync-cal-count">0 / 8</b></span><strong id="sync-cal-value">— ms</strong><span>추천 싱크</span></div>
+    <progress id="sync-cal-progress" class="sync-cal-progress" max="8" value="0" aria-label="싱크 측정 진행"></progress>
+    <button id="sync-cal-tap" type="button" class="sync-cal-tap">TAP · 박자 누르기</button>
+    <p id="sync-cal-hint" class="sync-cal-help">소리를 기다려 주세요. 키보드는 Space 또는 Tab으로 입력할 수 있어요.</p>
+    <div class="sync-cal-actions"><button id="sync-cal-retry" type="button" class="btn-ghost">다시 측정</button><button id="sync-cal-apply" type="button" class="btn-prism" disabled>임시 적용</button></div>
+    <p class="sync-route-note">재접속하거나 오디오 기기 변경이 감지되면 이전 설정으로 복구됩니다. 브라우저가 분리를 감지하지 못하면 보정 해제 버튼을 사용하세요.</p>
   </div>
 </div>
 
