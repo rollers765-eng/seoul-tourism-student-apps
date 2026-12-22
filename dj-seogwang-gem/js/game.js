@@ -47,19 +47,49 @@
   var pointerCounts = {}; // key -> count
   var pressCounts = {};   // key -> count (keyboard + pointer)
 
-  function loadStore() {
+  /* 저장 보호: 학생 기록은 계속 쌓이기만 합니다.
+   * - 읽기에 실패하면 원문을 dj_seogwang_gem_v1_backup_<시각>에 먼저 복사하고, 복사가 확인된 뒤에만 덮어씁니다.
+   * - 복사에 실패하면 이 세션에서는 저장하지 않습니다(원문 보존).
+   * - 저장할 때 모르는 최상위 필드·설정 필드는 그대로 둡니다. */
+  var storeOriginal = null;   // 마지막으로 읽은(파싱된) 원본 객체
+  var saveBlocked = false;    // true면 이 세션은 저장하지 않음
+  var storeNotice = '';       // init 후 한 번 보여 줄 안내
+  function backupRawStore(raw) {
+    var key = STORAGE_KEY + '_backup_' + Date.now();
     try {
-      var raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      var data = JSON.parse(raw);
-      if (data && data.settings) Object.keys(settings).forEach(function (k) { if (typeof data.settings[k] === typeof settings[k]) settings[k] = data.settings[k]; });
-      if (data && data.best && typeof data.best === 'object') best = data.best;
-    } catch (e) { /* 저장소를 쓸 수 없으면 기본값으로 동작 */ }
+      localStorage.setItem(key, raw);
+      if (localStorage.getItem(key) !== raw) throw new Error('backup mismatch');
+      return key;
+    } catch (e) { return null; }
+  }
+  function loadStore() {
+    var raw = null;
+    try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { return; /* 저장소를 쓸 수 없으면 기본값으로 동작 */ }
+    if (!raw) return;
+    var data = null;
+    try { data = JSON.parse(raw); } catch (e) { data = null; }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      if (backupRawStore(raw)) storeNotice = '저장 기록을 읽지 못해 원본을 따로 백업해 두었어요.';
+      else { saveBlocked = true; storeNotice = '저장 기록을 읽지 못해 이번에는 기록을 저장하지 않아요.'; }
+      return;
+    }
+    storeOriginal = data;
+    if (data.settings && typeof data.settings === 'object') Object.keys(settings).forEach(function (k) { if (typeof data.settings[k] === typeof settings[k]) settings[k] = data.settings[k]; });
+    if (data.best && typeof data.best === 'object' && !Array.isArray(data.best)) best = data.best;
   }
   function saveStore() {
+    if (saveBlocked) return false;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ settings: settings, best: best, v: 1 }));
-    } catch (e) { /* ignore */ }
+      var orig = storeOriginal || {};
+      var origSettings = (orig.settings && typeof orig.settings === 'object') ? orig.settings : {};
+      var out = Object.assign({}, orig, {
+        settings: Object.assign({}, origSettings, settings),
+        best: best,
+        v: (typeof orig.v === 'number' && orig.v > 1) ? orig.v : 1
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(out));
+      return true;
+    } catch (e) { return false; }
   }
   function toast(msg, ms) {
     var el = $('#toast'); if (!el) return;
@@ -181,10 +211,29 @@
     var song = findSong(songId), chart = song && CHARTS.getChart(song, mode, diff);
     return chart && chart.notes.some(function (n) { return !!n.side; }) ? key + '|pair1' : key;
   }
+  function finiteOr(v, d) { var n = Number(v); return (v !== null && v !== '' && isFinite(n)) ? n : d; }
+  /* 저장된 베스트 한 항목을 화면용으로 정리. rate가 숫자가 아니면 기록 없음(null). 원본은 바꾸지 않음. */
+  function cleanBest(e) {
+    if (!e || typeof e !== 'object') return null;
+    var rate = finiteOr(e.rate, NaN);
+    if (!isFinite(rate)) return null;
+    rate = Math.max(0, Math.min(100, rate));
+    var out = Object.assign({}, e);
+    out.rate = rate;
+    out.score = finiteOr(e.score, Math.round(rate * 10000));
+    out.rank = (e.rank === 'S' || e.rank === 'A' || e.rank === 'B' || e.rank === 'C') ? e.rank : rankForRate(rate);
+    out.playCount = Math.max(0, Math.floor(finiteOr(e.playCount, 0)));
+    out.maxCombo = finiteOr(e.maxCombo, 0);
+    out.maxFever = finiteOr(e.maxFever, 1);
+    return out;
+  }
+  function rankForRate(rate) { return rate >= 97 ? 'S' : rate >= 90 ? 'A' : rate >= 80 ? 'B' : 'C'; }
   function getBest(songId, mode, diff) {
     var key = bestKey(songId, mode, diff), oldKey = legacyBestKey(songId, mode, diff);
-    if (best[key]) return best[key];
-    return key !== oldKey && best[oldKey] ? Object.assign({ previousRules: true }, best[oldKey]) : null;
+    var cur = cleanBest(best[key]);
+    if (cur) return cur;
+    var old = key !== oldKey ? cleanBest(best[oldKey]) : null;
+    return old ? Object.assign(old, { previousRules: true }) : null;
   }
 
   function renderLobby() {
@@ -1101,22 +1150,24 @@
     var rate = play.judged ? (play.sum / total) : 0; // 미판정 노트는 0점 처리(각 노트는 100점 만점)
     rate = Math.max(0, Math.min(100, rate));
     var score = Math.round(rate * 10000);
-    var rank = rate >= 97 ? 'S' : rate >= 90 ? 'A' : rate >= 80 ? 'B' : 'C';
+    var rank = rankForRate(rate);
     var pp = (play.breaks === 0 && play.sum === total * 100);
     var fc = (play.breaks === 0 && play.judged === total && total > 0);
     var key = bestKey(play.song.id, play.mode, play.diff);
-    var prev = best[key] || null;
+    var rawPrev = best[key];
+    var prev = cleanBest(rawPrev);
     var isNew = !prev || rate > prev.rate + 0.001 || score > prev.score;
-    best[key] = {
+    /* 기존 항목의 모르는 필드는 남기고, 숫자는 큰 값만 올립니다. */
+    best[key] = Object.assign({}, (rawPrev && typeof rawPrev === 'object') ? rawPrev : {}, {
       score: Math.max(score, prev ? prev.score : 0),
       rate: Math.max(rate, prev ? prev.rate : 0),
       rank: (prev && prev.rate > rate) ? prev.rank : rank,
       maxCombo: Math.max(play.maxCombo, prev ? prev.maxCombo : 0),
       breaks: play.breaks, fc: !!(fc || (prev && prev.fc)), pp: !!(pp || (prev && prev.pp)),
       maxFever: Math.max(play.maxFever, prev ? prev.maxFever : 1),
-      playCount: (prev ? prev.playCount : 0) + 1
-    };
-    saveStore();
+      playCount: (prev ? prev.playCount : finiteOr(rawPrev && rawPrev.playCount, 0)) + 1
+    });
+    var saved = saveStore();
 
     /* 결과 화면 채우기 */
     $('#res-title').textContent = play.song.title;
@@ -1144,7 +1195,8 @@
         msg = gap < 0.01 ? (targetRank + '등급까지 0.01%도 안 남았어요! 한 번만 더!')
           : (targetRank + '등급까지 ' + gap.toFixed(2) + '% 남았어요.');
       }
-      if (!prev) msg += ' 첫 기록이 저장됐어요.';
+      if (!saved) msg += ' 이 기기에 기록을 저장하지 못했어요.';
+      else if (!prev) msg += ' 첫 기록이 저장됐어요.';
       else if (isNew) msg += ' 내 최고 기록을 경신했어요!';
       if (play.fast + play.slow >= 8) {
         if (play.fast >= play.slow * 2) msg += ' 조금 빠르게 누르는 편이에요. 판정선을 보고 한 박자 여유를 둬 보세요.';
@@ -1721,6 +1773,7 @@
     syncLobbySelection();
     renderLobby();
     showScreen('title');
+    if (storeNotice) toast(storeNotice, 3600);
     requestAnimationFrame(mainLoop);
     if (AUDIO.setFlags) AUDIO.setFlags({ sfx: settings.sfx, keySfx: settings.keySfx });
   }

@@ -35,15 +35,15 @@ test('distinct left and right edge pairs activate in all three layouts',()=>{
  }
 });
 test('old best remains visible until a new pair chart record and is never overwritten',()=>{
- const notes=[{side:'L'}],key='gem|4B|NORMAL',best={[key]:{score:100}};
+ const notes=[{side:'L'}],key='gem|4B|NORMAL',best={[key]:{score:900000,rate:90}};
  const c={best,findSong:()=>({}),CHARTS:{getChart:()=>({notes})}};
  vm.createContext(c);
  const first=s.indexOf('  function legacyBestKey('), last=s.indexOf('\n  }',s.indexOf('  function getBest('))+4;
  vm.runInContext(s.slice(first,last),c);
  a.equal(c.bestKey('gem','4B','NORMAL'),key+'|pair1');
  a.equal(c.getBest('gem','4B','NORMAL').previousRules,true);
- best[c.bestKey('gem','4B','NORMAL')]={score:90};
- a.equal(c.getBest('gem','4B','NORMAL').score,90);a.equal(best[key].score,100);
+ best[c.bestKey('gem','4B','NORMAL')]={score:950000,rate:95};
+ a.equal(c.getBest('gem','4B','NORMAL').score,950000);a.equal(best[key].score,900000);
  notes.length=0;
- a.equal(c.bestKey('gem','4B','NORMAL'),key);a.equal(c.getBest('gem','4B','NORMAL').score,100);
+ a.equal(c.bestKey('gem','4B','NORMAL'),key);a.equal(c.getBest('gem','4B','NORMAL').score,900000);
 });

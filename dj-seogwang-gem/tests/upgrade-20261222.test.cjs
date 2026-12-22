@@ -1,0 +1,88 @@
+/* 13번 DJ서광비트Gem 2026-12-22 업그레이드 테스트
+ * 가짜 DOM·WebAudio로 js/charts.js + js/game.js 전체를 node에서 불러와 검사합니다. */
+const {test}=require('node:test'), a=require('node:assert/strict'), fs=require('node:fs'), vm=require('node:vm'), path=require('node:path');
+const JS=path.join(__dirname,'../js');
+const src=n=>fs.readFileSync(path.join(JS,n+'.js'),'utf8');
+const KEY='dj_seogwang_gem_v1';
+
+function makeEl(id){
+  const el={id,hidden:false,textContent:'',innerHTML:'',value:'',checked:false,disabled:false,style:{setProperty(){}},dataset:{},
+    _cls:new Set(),attrs:{},children:[],listeners:{},
+    classList:{add(...c){c.forEach(x=>el._cls.add(x))},remove(...c){c.forEach(x=>el._cls.delete(x))},toggle(c,on){if(on===undefined)on=!el._cls.has(c);on?el._cls.add(c):el._cls.delete(c);return on},contains(c){return el._cls.has(c)}},
+    get className(){return [...el._cls].join(' ')},set className(v){el._cls=new Set(String(v).split(/\s+/).filter(Boolean))},
+    setAttribute(k,v){el.attrs[k]=String(v)},getAttribute(k){return el.attrs[k]??null},
+    addEventListener(t,f){(el.listeners[t]=el.listeners[t]||[]).push(f)},
+    appendChild(c){el.children.push(c);return c},removeChild(){},
+    getBoundingClientRect(){return {left:0,top:0,width:360,height:480}},
+    getContext(){return new Proxy({},{get:(t,k)=>k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop(){}}):(typeof k==='string'?(t[k]??(()=>{})):undefined),set:(t,k,v)=>{t[k]=v;return true}})},
+    querySelectorAll(){return []},querySelector(){return null},setPointerCapture(){},offsetWidth:1,tagName:'DIV',click(){}};
+  return el;
+}
+/* opts: storage(초기 localStorage), debug(true면 GEM_DEBUG), failKeys(setItem 실패시킬 키 정규식), search(location.search) */
+function load(opts={}){
+  const els={};const $=s=>{if(!els[s])els[s]=makeEl(s);return els[s]};
+  const storage=new Map(Object.entries(opts.storage||{}));
+  let clock=0;const transports=[];
+  const win={};
+  const document={readyState:'complete',hidden:false,body:Object.assign(makeEl('body'),{dataset:{}}),activeElement:null,
+    querySelector:s=>s==='.kl'?$('kl'):$(s),
+    querySelectorAll:s=>{if(s==='.mode-tab')return ['4B','5B','6B'].map(m=>{const e=$('mode-'+m);e.attrs['data-mode']=m;return e});if(s==='.diff-tab')return ['NORMAL','HARD','MAXIMUM'].map(d=>{const e=$('diff-'+d);e.attrs['data-diff']=d;return e});return []},
+    createElement:t=>Object.assign(makeEl('new-'+t),{tagName:t.toUpperCase()}),addEventListener(){}};
+  const localStorage={getItem:k=>storage.has(k)?storage.get(k):null,setItem:(k,v)=>{if(opts.failKeys&&opts.failKeys.test(k))throw new Error('quota');storage.set(k,String(v))},removeItem:k=>storage.delete(k)};
+  const ctx={window:win,document,navigator:{},localStorage,
+    performance:{now:()=>clock*1000},requestAnimationFrame:()=>0,setTimeout:()=>0,clearTimeout(){},setInterval:()=>0,clearInterval(){},
+    Promise,JSON,Math,Number,String,Object,Array,Date,isFinite,isNaN,parseInt,console,Blob:function(){},URL:{createObjectURL:()=>'',revokeObjectURL(){}},FileReader:function(){}};
+  Object.assign(win,{document,localStorage,addEventListener(){},innerWidth:360,innerHeight:640,devicePixelRatio:2,matchMedia:opts.matchMedia});
+  if(opts.debug)win.GEM_DEBUG=true;
+  if(opts.search)win.location={search:opts.search};
+  vm.createContext(ctx);
+  vm.runInContext(src('charts'),ctx);
+  win.GEM_AUDIO={ensure(){return{}},resume:()=>Promise.resolve(true),playSfx(){},setVolumes(){},setFlags(){},getContext:()=>({state:'running'}),
+    createTransport(song,o){const t={off:(o.offsetMs||0)/1000,t0:0,play(){t.t0=clock;return Promise.resolve(true)},pause(){return Promise.resolve(true)},resume(){return Promise.resolve(true)},stop(){},time(){return clock-t.t0-t.off},duration(){return song.durationSec},o};transports.push(t);return t},
+    decodeFile(){},analyzeOnsets(){return[]}};
+  vm.runInContext(src('game'),ctx);
+  const app=win.GEM_APP;
+  const flush=async()=>{for(let i=0;i<6;i++)await Promise.resolve()};
+  return {app,win,$,storage,ctx,flush,transports,setClock:v=>{clock=v},
+    get play(){return app._internal&&app._internal.play},
+    /* 기어 터치(손가락 1개) */
+    touch(lane,id=1){const p=this.play,gs=$('#gear-stage');const x=(lane+.5)*360/p.laneCount;gs.listeners.pointerdown.forEach(f=>f({pointerId:id,clientX:x,preventDefault(){}}));},
+    untouch(id=1){$('#gear-stage').listeners.pointerup.forEach(f=>f({pointerId:id}));},
+    /* 곡이 끝까지 재생된 것처럼 마감(디버그 훅 아님) */
+    end(){this.transports[this.transports.length-1].o.onended();}};
+}
+function fnSrc(name){const s=src('game');const i=s.indexOf('  function '+name+'(');a.ok(i>=0,name);const end=s.indexOf('\n  }',i);return s.slice(i,end+4);}
+
+module.exports={load,fnSrc};
+
+/* ---------- 1. 저장 보호 ---------- */
+test('1: corrupted save is backed up before any write and the raw string survives init', ()=>{
+  const raw='{"settings":{"speed":5},"best":{"gem-signal|4B|NORMAL":{"score":990000,"rate":99,"rank":"S","playCount":12}}';
+  const h=load({storage:{[KEY]:raw}});
+  const backups=[...h.storage.keys()].filter(k=>k.startsWith(KEY+'_backup_'));
+  a.equal(backups.length,1,'one backup key');
+  a.match(backups[0],/^dj_seogwang_gem_v1_backup_\d+$/);
+  a.equal(h.storage.get(backups[0]),raw,'backup holds the exact raw string');
+});
+test('1: if the backup write fails, saving is disabled for the session and the raw data is untouched', ()=>{
+  const raw='{"best":{"x|4B|NORMAL":{"rate":91';
+  const h=load({storage:{[KEY]:raw},failKeys:/_backup_/});
+  a.equal(h.storage.get(KEY),raw);
+  h.app.showScreen('lobby');
+  a.equal(h.storage.get(KEY),raw,'still untouched after UI use');
+  a.ok(/저장/.test(h.$('#toast').textContent),'a short notice is shown');
+});
+test('1: unknown top-level fields and unknown settings survive init and later saves', ()=>{
+  const data={settings:{speed:5,futureSetting:'x'},best:{},v:1,history:[1,2,3],customSongs:[{id:'x'}]};
+  const h=load({storage:{[KEY]:JSON.stringify(data)}});
+  const out=JSON.parse(h.storage.get(KEY));
+  a.deepEqual(out.history,[1,2,3]);a.deepEqual(out.customSongs,[{id:'x'}]);
+  a.equal(out.settings.futureSetting,'x');a.equal(out.settings.speed,5);
+});
+test('1: malformed best entries are shown as no record, never undefined or NaN', ()=>{
+  const h=load({storage:{[KEY]:JSON.stringify({best:{'gem-signal|4B|NORMAL':{score:5},'gem-signal|4B|NORMAL|pair1':{rank:'S',rate:'abc'}}})}});
+  h.app.showScreen('lobby');
+  const texts=[h.$('#detail-best-rank').textContent,h.$('#detail-best-rate').textContent,h.$('#detail-best-score').textContent,h.$('#song-list').children.map(c=>c.innerHTML).join('')].join('|');
+  a.doesNotMatch(texts,/undefined|NaN/);
+  a.equal(h.$('#detail-best-rate').textContent,'기록 없음');
+});
