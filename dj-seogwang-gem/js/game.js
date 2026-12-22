@@ -35,7 +35,9 @@
   });
 
   /* ---------------- 상태 ---------------- */
+  var bga = null;
   var settings = {
+    bgaOn: true, lyricsOn: true,
     speed: 4.0, offsetMs: 0, gearOpacity: 60, bgBrightness: 0.85,
     volume: 0.8, keySfx: true, sfx: true, showFastSlow: true, showSideAlarm: true, haptic: false,
     muted: false, easySide: true, reduceMotion: false, previewOn: true
@@ -139,6 +141,7 @@
     if (screenName !== name) { packagedLoadToken++; previewDuringLoad=false; }
     if (ALBUM && name !== 'lobby') ALBUM.preview.stop();
     if (SYNC && name !== 'lobby') closeSyncCalibration(false);
+    if (bga && name !== 'play') bga.stop();
     screenName = name;
     ['title', 'lobby', 'play', 'result'].forEach(function (n) {
       var el = $('#screen-' + n);
@@ -162,6 +165,11 @@
   var reduceMotionMQ = null;
   function motionReduced() { return !!settings.reduceMotion || !!(reduceMotionMQ && reduceMotionMQ.matches); }
   function applyMotionClass() {
+    if (bga) {
+      var visible = bga.state().active;
+      bga.configure(settings, motionReduced());
+      if (screenName === 'play' && visible !== bga.state().active) resizeGear();
+    }
     if (document.body && document.body.classList) document.body.classList.toggle('reduce-motion', motionReduced());
   }
   function initBg() {
@@ -187,6 +195,7 @@
     };
   }
   function resizeBg() {
+    if (bga) bga.resize();
     if (!bgCanvas) return;
     var dpr = Math.min(window.devicePixelRatio || 1, 1.6);
     bgW = window.innerWidth; bgH = window.innerHeight;
@@ -196,6 +205,11 @@
   function bgLoop(ts) {
     requestAnimationFrame(bgLoop);
     if (!bgCtx || document.hidden) return;
+    if (bga && bga.tick()) {
+      if (bgCanvas.style.visibility !== 'hidden') bgCanvas.style.visibility = 'hidden';
+      return;
+    }
+    if (bgCanvas.style.visibility === 'hidden') bgCanvas.style.visibility = '';
     var dt = Math.min(0.05, (ts - bgLast) / 1000 || 0.016); bgLast = ts;
     var t = ts / 1000;
     var bright = settings.bgBrightness;
@@ -407,6 +421,7 @@
     setCheck('#set-sfx', settings.sfx); setCheck('#set-keysfx', settings.keySfx);
     setCheck('#set-fastslow', settings.showFastSlow); setCheck('#set-sidealarm', settings.showSideAlarm); setCheck('#set-haptic', settings.haptic);
     setCheck('#set-easyside', settings.easySide);
+    setCheck('#set-bga', settings.bgaOn); setCheck('#set-lyrics', settings.lyricsOn);
     setCheck('#set-reducemotion', settings.reduceMotion);
     if (SYNC) syncTemporaryLabel();
     var mute = $('#btn-mute'); if (mute) { mute.textContent = settings.muted ? '🔇' : '🔊'; mute.setAttribute('aria-pressed', settings.muted ? 'true' : 'false'); }
@@ -614,9 +629,16 @@
       if (!started) { failAudioStart(); return; }
       startingPlay.playing = true;
       startingPlay.startWall = performance.now();
+      if (bga) {
+        bga.start(song, function () {
+          return window.GEM_BGA.rawTime(transport.time(), song, effectiveOffset());
+        });
+        resizeGear();
+      }
     }).catch(failAudioStart);
   }
   function stopTransport() {
+    if (bga) bga.stop();
     if (play && play.transport) { try { play.transport.stop(); } catch (e) {} play.transport = null; }
     if (play && play.playing) play.playing = false;
     if (play && play.autoTimers) { play.autoTimers.forEach(clearTimeout); play.autoTimers = []; }
@@ -1259,11 +1281,13 @@
     if (!play || !play.playing || paused) return;
     var currentPlay = play;
     paused = true;
+    if (typeof bga !== 'undefined' && bga) bga.pause();
     var pauseRequest = currentPlay.transport.pause();
     releaseAllKeys();
     $('#pause-overlay').hidden = false;
     pauseRequest.then(function (ok) {
       if (!ok && play === currentPlay && paused) {
+        if (typeof bga !== 'undefined' && bga) bga.resume();
         armHoldRecovery(currentPlay);
         paused = false; $('#pause-overlay').hidden = true;
         toast('오디오를 일시정지하지 못했습니다. 다시 시도해 주세요.');
@@ -1280,6 +1304,7 @@
       currentPlay.feverLevel = 1; currentPlay.feverGauge = 0; applyFeverVisual();
       armHoldRecovery(currentPlay);
       paused = false;
+      if (typeof bga !== 'undefined' && bga) bga.resume();
       $('#pause-overlay').hidden = true;
     });
   }
@@ -1319,6 +1344,7 @@
   }
   function finishSong() {
     if (!play || !play.playing) return;
+    if (bga) bga.stop();
     play.playing = false;
     var tr = play.transport; if (tr) { try { tr.stop(); } catch (e) {} play.transport = null; }
     if (play.autoTimers) { play.autoTimers.forEach(clearTimeout); play.autoTimers = []; }
@@ -1795,6 +1821,7 @@
     bindCheck('#set-sfx', 'sfx'); bindCheck('#set-keysfx', 'keySfx'); bindCheck('#set-fastslow', 'showFastSlow');
     bindCheck('#set-sidealarm', 'showSideAlarm'); bindCheck('#set-haptic', 'haptic');
     bindCheck('#set-easyside', 'easySide');
+    bindCheck('#set-bga', 'bgaOn'); bindCheck('#set-lyrics', 'lyricsOn');
     bindCheck('#set-reducemotion', 'reduceMotion');
     /* 플레이 컨트롤 */
     $('#btn-pause').addEventListener('click', pauseGame);
@@ -1934,6 +1961,7 @@
     var countsCopy = {};
     if (p) Object.keys(p.counts).forEach(function (k) { countsCopy[k] = p.counts[k]; });
     return {
+      bga: bga ? bga.state() : null,
       screen: screenName, playing: !!(p && p.playing && !paused), paused: !!paused,
       songId: p ? p.song.id : null, title: p ? p.song.title : null, mode: p ? p.mode : null, difficulty: p ? p.diff : null,
       time: p && p.transport ? Math.max(0, p.transport.time()) : (p ? p.time : 0),
@@ -2048,6 +2076,9 @@
 
   function init() {
     loadStore();
+    if (window.GEM_BGA && window.GEM_BGA_SCENES && $('#bga-canvas') && $('#bga-lyrics')) {
+      bga = window.GEM_BGA.create($('#bga-canvas'), $('#bga-lyrics'), window.GEM_BGA_SCENES);
+    }
     initBg();
     bindUI();
     applySettings();
