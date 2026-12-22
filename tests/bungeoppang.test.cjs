@@ -69,7 +69,8 @@ test('14번 정식 오픈 규칙: 비공개 테스트용 noindex 제거, 오락�
     assert.doesNotMatch(src, /@import|cdn\./i, '외부 CDN·폰트 금지');
     assert.doesNotMatch(src, /onionmania/i, '원작(라이선스 없는) 코드·에셋 참조 금지');
   }
-  for (const src of [html, css, audioJs]) assert.doesNotMatch(src, /https?:\/\/(?!www\.w3\.org)/i, '오디오 외부 스트리밍·이미지 링크 금지');
+  // 2026-12-22: 공유 미리보기(og:url·og:image)는 이 게임 자신의 주소만 절대 경로로 허용
+  for (const src of [html, css, audioJs]) assert.doesNotMatch(src, /https?:\/\/(?!www\.w3\.org|rollers765-eng\.github\.io\/seoul-tourism-student-apps\/bungeoppang\/)/i, '오디오 외부 스트리밍·이미지 링크 금지');
   assert.doesNotMatch(gameJs, /https?:\/\/(?!www\.w3\.org|incompetech\.com\/music\/royalty-free\/index\.html\?isrc=USUAN(?:2300002|2300003|2300012|2500003)|creativecommons\.org\/licenses\/by\/4\.0\/)/i, '곡 출처·라이선스 링크 외 외부 URL 금지');
   assert.doesNotThrow(() => new vm.Script(rankJs, { filename: 'bungeoppang/js/rank.js' }));
   assert.doesNotMatch(rankJs, /onionmania|@import|cdn\.|fonts\.googleapis|unpkg|jsdelivr/i, '순위 모듈 외부 CDN 금지');
@@ -1221,4 +1222,19 @@ test('14번 주전자 붓기: 빈 틀을 누르면 주전자가 기울어 반죽
   assert.match(css, /@keyframes kettlePour\{/);
   assert.match(css, /@keyframes batterStream\{/);
   assert.match(css, /@media \(prefers-reduced-motion: ?reduce\)\{[^@]*\.pour-fx\{display:none/);
+});
+
+test('14번 공유 미리보기: og·twitter 메타 태그와 1200×630 JPG 썸네일(절대 주소)', () => {
+  const base = 'https://rollers765-eng.github.io/seoul-tourism-student-apps/bungeoppang/';
+  assert.match(html, /<meta property="og:type" content="website">/);
+  assert.match(html, /<meta property="og:title" content="서광 붕어빵 타이쿤">/);
+  assert.match(html, /<meta property="og:description" content="[^"]{10,}">/);
+  assert.match(html, new RegExp('<meta property="og:url" content="' + base.replace(/[.]/g, '\\.') + '">'));
+  assert.match(html, new RegExp('<meta property="og:image" content="' + base.replace(/[.]/g, '\\.') + 'og-cover\\.jpg\\?v=[a-z0-9]+">'));
+  assert.match(html, /<meta property="og:image:width" content="1200">/);
+  assert.match(html, /<meta property="og:image:height" content="630">/);
+  assert.match(html, /<meta name="twitter:card" content="summary_large_image">/);
+  const jpg = readFileSync(join(dir, 'og-cover.jpg'));
+  assert.deepEqual([...jpg.subarray(0, 3)], [0xff, 0xd8, 0xff], 'JPG');
+  assert.ok(jpg.length < 300 * 1024, '썸네일 300KB 이하');
 });
