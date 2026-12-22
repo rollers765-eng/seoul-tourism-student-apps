@@ -369,6 +369,15 @@
     }));
   }
 
+  // The café track uses a measured 112.35 BPM quarter-note grid.
+  if (window.GEM_TODAY_CUP_SMILE) {
+    var cupSmile = validateSunoChart(window.GEM_TODAY_CUP_SMILE);
+    if (cupSmile.ok) DEMO_SONGS.push(Object.assign(cupSmile.song, {
+      hue2: '#a6fff0', style: '청춘의 8비트 · 오늘의 한 잔, 오늘의 미소', custom: true,
+      audioBuffer: null, music: null, charts: cupSmile.charts
+    }));
+  }
+
   function getSong(id) {
     for (var i = 0; i < DEMO_SONGS.length; i++) if (DEMO_SONGS[i].id === id) return DEMO_SONGS[i];
     return null;
