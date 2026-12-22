@@ -248,3 +248,38 @@ test('8: running HUD score climbs from 0 and ends exactly at the final SCORE, wi
   a.equal(c.fmtScore(1000000),'1,000,000');a.equal(c.fmtScore(985000),'985,000');a.equal(c.fmtScore(0),'0');a.equal(c.fmtScore(999.6),'1,000');
   a.match(fnSrc('updatePlay'),/runningScore\(play\.sum, play\.totalJudge\)/);
 });
+
+/* ---------- 9. 레이아웃·안내 문구 (브라우저 없이 CSS 규칙으로 확인) ---------- */
+const ROOT=path.join(__dirname,'..');
+const css=()=>fs.readFileSync(path.join(ROOT,'style.css'),'utf8');
+function rule(text,sel){const re=new RegExp('(?:^|[}\\s])'+sel.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\{([^}]*)\\}','g');const out=[];let m;while((m=re.exec(text)))out.push(m[1]);return out.join(';');}
+function block(text,media){const i=text.indexOf(media);a.ok(i>=0,media);let d=0,j=text.indexOf('{',i);const st=j;for(;j<text.length;j++){if(text[j]==='{')d++;else if(text[j]==='}'){d--;if(!d)break;}}return text.slice(st+1,j);}
+const px=(decl,prop)=>{const m=new RegExp('(?:^|;|\\s)'+prop+':\\s*(\\d+)px').exec(decl);return m?Number(m[1]):null;};
+test('9: touch pad width follows the gear width so pads line up with lanes', ()=>{
+  const s=css();
+  a.match(rule(s,'.gear-wrap'),/width:var\(--gear-w/);
+  const pad=rule(s,'.touch-pad');a.match(pad,/width:var\(--gear-w/);a.match(pad,/margin-inline:auto/);
+  a.match(rule(s,'.screen-play'),/--gear-w:min\(94vw,420px\)/);
+  a.match(block(s,'@media (max-height:500px)'),/--gear-w:min\(88vw,340px\)/);
+  a.match(block(s,'@media (min-width:900px) and (min-height:520px)'),/--gear-w:420px/);
+  // 768px 세로 태블릿 6B: 기어 420px가 가운데 → 패드 0번과 레인 0번이 같은 x 범위
+  const vw=768,gear=Math.min(.94*vw,420),left=(vw-gear)/2;a.ok(Math.abs(left-174)<1);
+});
+test('9: PLAY stays visible on 360x640 and touch targets meet 44px (40px landscape)', ()=>{
+  const s=css();
+  const cta=rule(s,'.detail-cta');a.match(cta,/position:sticky/);a.match(cta,/bottom:0/);
+  a.ok(px(rule(s,'input[type=range]'),'height')>=44,'slider hit area 44px');
+  a.ok(px(rule(s,'.mode-tab,.diff-tab'),'min-height')>=44);
+  const land=block(s,'@media (max-height:500px)');
+  a.ok(px(rule(land,'.mode-tab,.diff-tab'),'min-height')>=40);
+  a.ok(px(rule(land,'input[type=range]'),'height')>=40);
+});
+test('9: README controls match the code and cache markers are bumped', ()=>{
+  const md=fs.readFileSync(path.join(ROOT,'README.md'),'utf8');
+  a.doesNotMatch(md,/Shift/);a.doesNotMatch(md,/노출되지 않습니다/);a.match(md,/출시예정/);
+  a.doesNotMatch(md,/debug\.\{keyDown/);a.match(md,/debug=1/);
+  const html=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
+  a.match(html,/<meta name="robots" content="noindex, nofollow">/);
+  for(const f of ['style.css','js/charts.js','js/game.js'])a.ok(html.includes(f+'?v=claude1222'),f);
+  a.match(html,/js\/audio\.js\?v=cue-audio-20261220b/,'audio.js marker untouched');
+});
