@@ -9,7 +9,10 @@ const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 test('index.html keeps noindex and original module scripts while loading BGA before game.js', () => {
   const html = read('index.html');
   assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
-  for (const src of ['songs/first-greeting-b.js?v=dot1222b', 'songs/first-train-a.js?v=dot1222train', 'songs/one-kind-word-b.js?v=dot1222kindword', 'songs/smokefree-a.js?v=dot1222smokefree', 'songs/today-cup-smile.js?v=dot1222cupalign', 'songs/first-travel.js?v=dot1222travel', 'js/charts.js?v=dot1222travel', 'js/audio.js?v=cue-audio-20261220b', 'js/album-select.js?v=dot1222travel', 'js/sync-calibration.js?v=dot1222sync']) assert.ok(html.includes(src), src);
+  for (const file of ['songs/first-greeting-b.js', 'songs/first-train-a.js', 'songs/one-kind-word-b.js', 'songs/smokefree-a.js', 'songs/today-cup-smile.js', 'songs/first-travel.js', 'js/charts.js', 'js/audio.js', 'js/album-select.js', 'js/sync-calibration.js']) {
+    const re = new RegExp('<script src="' + file.replace(/[.]/g, '\\.') + '\\?v=[\\w.-]+" defer><\\/script>');
+    assert.match(html, re, file);
+  }
   const order = ['bga.css', 'js/bga-scenes.js', 'js/bga.js', 'js/game.js'].map(s => html.indexOf(s));
   assert.ok(order.every(i => i > 0));
   assert.ok(html.indexOf('js/sync-calibration.js') < html.indexOf('js/bga-scenes.js'));
