@@ -38,7 +38,7 @@
   var settings = {
     speed: 4.0, offsetMs: 0, gearOpacity: 60, bgBrightness: 0.85,
     volume: 0.8, keySfx: true, sfx: true, showFastSlow: true, showSideAlarm: true, haptic: false,
-    muted: false, easySide: true
+    muted: false, easySide: true, reduceMotion: false
   };
   var best = {};          // key -> {score, rate, rank, maxCombo, breaks, fc, pp, playCount, maxFever}
   var customSongs = [];   // 세션 내 커스텀 곡 (오디오 버퍼 포함)
@@ -137,7 +137,19 @@
    * ==================================================================== */
   var bgCanvas = null, bgCtx = null, bgParticles = [], bgW = 0, bgH = 0, bgLast = 0;
   var bgHue = 270, bgPulseHue = 310;
+  /* 움직임 줄이기: 기기 설정(prefers-reduced-motion) 또는 게임 설정(reduceMotion)이 켜져 있으면
+   * 배경 광선 회전·보석 파티클·박자 맥동을 멈추고, CSS 애니메이션도 body.reduce-motion으로 줄입니다. */
+  var reduceMotionMQ = null;
+  function motionReduced() { return !!settings.reduceMotion || !!(reduceMotionMQ && reduceMotionMQ.matches); }
+  function applyMotionClass() {
+    if (document.body && document.body.classList) document.body.classList.toggle('reduce-motion', motionReduced());
+  }
   function initBg() {
+    try { reduceMotionMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null; } catch (e) { reduceMotionMQ = null; }
+    if (reduceMotionMQ) {
+      if (reduceMotionMQ.addEventListener) reduceMotionMQ.addEventListener('change', applyMotionClass);
+      else if (reduceMotionMQ.addListener) reduceMotionMQ.addListener(applyMotionClass);
+    }
     bgCanvas = $('#bg-canvas'); if (!bgCanvas) return;
     bgCtx = bgCanvas.getContext('2d');
     resizeBg();
@@ -168,8 +180,9 @@
     var t = ts / 1000;
     var bright = settings.bgBrightness;
     var feverLv = (play && play.playing) ? play.feverLevel : 1;
+    var still = motionReduced();
     var pulse = 0;
-    if (play && play.playing) {
+    if (play && play.playing && !still) {
       var beatHz = (play.song ? play.song.bpm : 120) / 60;
       pulse = Math.pow(0.5 + 0.5 * Math.sin(t * Math.PI * 2 * beatHz), 3) * (0.3 + (feverLv - 1) * 0.22);
     }
@@ -183,7 +196,7 @@
     bgCtx.save();
     bgCtx.globalAlpha = (0.10 + pulse * 0.18) * bright;
     bgCtx.translate(bgW * 0.5, bgH * 0.62);
-    bgCtx.rotate(t * 0.12);
+    bgCtx.rotate(still ? 0 : t * 0.12);
     for (var r = 0; r < 6; r++) {
       bgCtx.rotate(Math.PI / 3);
       var rg = bgCtx.createLinearGradient(0, 0, 0, -Math.max(bgW, bgH) * 0.6);
@@ -196,9 +209,11 @@
     var count = Math.min(bgParticles.length, feverLv >= 4 ? bgParticles.length : 20);
     for (var i = 0; i < count; i++) {
       var p = bgParticles[i];
-      p.y -= p.speed * dt * (1 + (feverLv - 1) * 0.3);
-      if (p.y < -0.06) { p.y = 1.06; p.x = Math.random(); }
-      p.rot += p.vr * dt;
+      if (!still) {
+        p.y -= p.speed * dt * (1 + (feverLv - 1) * 0.3);
+        if (p.y < -0.06) { p.y = 1.06; p.x = Math.random(); }
+        p.rot += p.vr * dt;
+      }
       var px = p.x * bgW, py = p.y * bgH, s = p.size;
       bgCtx.save();
       bgCtx.translate(px, py); bgCtx.rotate(p.rot);
@@ -355,6 +370,7 @@
     setCheck('#set-sfx', settings.sfx); setCheck('#set-keysfx', settings.keySfx);
     setCheck('#set-fastslow', settings.showFastSlow); setCheck('#set-sidealarm', settings.showSideAlarm); setCheck('#set-haptic', settings.haptic);
     setCheck('#set-easyside', settings.easySide);
+    setCheck('#set-reducemotion', settings.reduceMotion);
     var mute = $('#btn-mute'); if (mute) { mute.textContent = settings.muted ? '🔇' : '🔊'; mute.setAttribute('aria-pressed', settings.muted ? 'true' : 'false'); }
   }
   function setRange(sel, valSel, val, fmt) {
@@ -364,6 +380,7 @@
   }
   function applySettings() {
     AUDIO.setVolumes({ master: settings.muted ? 0 : settings.volume, sfx: 1, keySfx: 0.7, sfxOn: settings.sfx, keySfxOn: settings.keySfx });
+    applyMotionClass();
     if (gearStageEl) gearStageEl.style.setProperty('--gear-glass', 'rgba(12,7,30,' + (0.14 + (settings.gearOpacity / 100) * 0.72).toFixed(2) + ')');
     saveStore();
   }
@@ -1688,6 +1705,7 @@
     bindCheck('#set-sfx', 'sfx'); bindCheck('#set-keysfx', 'keySfx'); bindCheck('#set-fastslow', 'showFastSlow');
     bindCheck('#set-sidealarm', 'showSideAlarm'); bindCheck('#set-haptic', 'haptic');
     bindCheck('#set-easyside', 'easySide');
+    bindCheck('#set-reducemotion', 'reduceMotion');
     /* 플레이 컨트롤 */
     $('#btn-pause').addEventListener('click', pauseGame);
     $('#btn-resume').addEventListener('click', resumeGame);
@@ -1880,7 +1898,8 @@
   };
   if (DEBUG_ON) {
     window.GEM_APP.debug = debug;
-    window.GEM_APP._internal = { get play() { return play; }, getSettings: function () { return settings; }, getBest: function () { return best; } };
+    window.GEM_APP._internal = { get play() { return play; }, getSettings: function () { return settings; }, getBest: function () { return best; },
+      motionReduced: motionReduced, get bgParticles() { return bgParticles; } };
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

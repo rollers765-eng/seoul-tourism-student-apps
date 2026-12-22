@@ -14,7 +14,7 @@ function makeEl(id){
     addEventListener(t,f){(el.listeners[t]=el.listeners[t]||[]).push(f)},
     appendChild(c){el.children.push(c);return c},removeChild(){},
     getBoundingClientRect(){return {left:0,top:0,width:360,height:480}},
-    getContext(){return new Proxy({},{get:(t,k)=>k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop(){}}):(typeof k==='string'?(t[k]??(()=>{})):undefined),set:(t,k,v)=>{t[k]=v;return true}})},
+    getContext(){el.calls=[];return new Proxy({},{get:(t,k)=>k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop(){}}):k==='rotate'?(r=>el.calls.push(['rotate',r])):(typeof k==='string'?(t[k]??(()=>{})):undefined),set:(t,k,v)=>{t[k]=v;return true}})},
     querySelectorAll(){return []},querySelector(){return null},setPointerCapture(){},offsetWidth:1,tagName:'DIV',click(){}};
   return el;
 }
@@ -22,7 +22,7 @@ function makeEl(id){
 function load(opts={}){
   const els={};const $=s=>{if(!els[s])els[s]=makeEl(s);return els[s]};
   const storage=new Map(Object.entries(opts.storage||{}));
-  let clock=0;const transports=[];
+  let clock=0;const transports=[],rafs=[];
   const win={};
   const document={readyState:'complete',hidden:false,body:Object.assign(makeEl('body'),{dataset:{}}),activeElement:null,
     querySelector:s=>s==='.kl'?$('kl'):$(s),
@@ -30,7 +30,7 @@ function load(opts={}){
     createElement:t=>Object.assign(makeEl('new-'+t),{tagName:t.toUpperCase()}),addEventListener(){}};
   const localStorage={getItem:k=>storage.has(k)?storage.get(k):null,setItem:(k,v)=>{if(opts.failKeys&&opts.failKeys.test(k))throw new Error('quota');storage.set(k,String(v))},removeItem:k=>storage.delete(k)};
   const ctx={window:win,document,navigator:{},localStorage,
-    performance:{now:()=>clock*1000},requestAnimationFrame:()=>0,setTimeout:()=>0,clearTimeout(){},setInterval:()=>0,clearInterval(){},
+    performance:{now:()=>clock*1000},requestAnimationFrame:f=>{rafs.push(f);return rafs.length},setTimeout:()=>0,clearTimeout(){},setInterval:()=>0,clearInterval(){},
     Promise,JSON,Math,Number,String,Object,Array,Date,isFinite,isNaN,parseInt,console,Blob:function(){},URL:{createObjectURL:()=>'',revokeObjectURL(){}},FileReader:function(){}};
   Object.assign(win,{document,localStorage,addEventListener(){},innerWidth:360,innerHeight:640,devicePixelRatio:2,matchMedia:opts.matchMedia});
   if(opts.debug)win.GEM_DEBUG=true;
@@ -43,7 +43,7 @@ function load(opts={}){
   vm.runInContext(src('game'),ctx);
   const app=win.GEM_APP;
   const flush=async()=>{for(let i=0;i<6;i++)await Promise.resolve()};
-  return {app,win,$,storage,ctx,flush,transports,setClock:v=>{clock=v},
+  return {app,win,$,storage,ctx,flush,transports,rafs,setClock:v=>{clock=v},
     get play(){return app._internal&&app._internal.play},
     /* 기어 터치(손가락 1개) */
     touch(lane,id=1){const p=this.play,gs=$('#gear-stage');const x=(lane+.5)*360/p.laneCount;gs.listeners.pointerdown.forEach(f=>f({pointerId:id,clientX:x,preventDefault(){}}));},
@@ -308,4 +308,26 @@ test('10: hits feed the offset average (taps and heads only, not releases or mis
   const hold=h.play.lanes.flat().find(x=>x.type==='hold');
   h.setClock(hold.t+0.03);h.app.debug.keyDown(hold.lane);h.setClock(hold.end);h.app.debug.keyUp(hold.lane);
   a.equal(h.play.offN,1);a.ok(Math.abs(h.play.offSum-0.03)<1e-9);
+});
+
+/* ---------- 11. 움직임 줄이기 ---------- */
+function runBg(h,ts){const f=h.rafs.filter(x=>x.name==='bgLoop').pop();a.ok(f,'bgLoop scheduled');h.$('#bg-canvas').calls.length=0;f(ts);return h.$('#bg-canvas').calls.filter(c=>c[0]==='rotate').map(c=>c[1]);}
+test('11: prefers-reduced-motion stops background rotation and particles; normal motion still animates', ()=>{
+  const mm=q=>({matches:/reduce/.test(q),addEventListener(){},addListener(){}});
+  let h=load({debug:true,matchMedia:mm});
+  a.equal(h.app._internal.motionReduced(),true);
+  const ys=()=>h.app._internal.bgParticles.map(p=>p.y+','+p.rot).join('|');
+  runBg(h,1000);const before=ys();const rot1=runBg(h,2000);const rot2=runBg(h,3500);
+  a.equal(ys(),before,'particles frozen');a.deepEqual(rot1,rot2,'no rotation over time');
+  a.equal(h.ctx.document.body.classList.contains('reduce-motion'),true);
+  h=load({debug:true});a.equal(h.app._internal.motionReduced(),false);
+  runBg(h,1000);const b2=ys();const r1=runBg(h,2000);runBg(h,2016);a.notEqual(ys(),b2,'particles move');
+  a.notDeepEqual(runBg(h,3500),r1,'background rotates');
+});
+test('11: the in-game "움직임 줄이기" setting also reduces motion and is persisted', ()=>{
+  const h=load({debug:true});
+  const box=h.$('#set-reducemotion');box.checked=true;box.listeners.change.forEach(f=>f());
+  a.equal(h.app._internal.motionReduced(),true);
+  a.equal(JSON.parse(h.storage.get(KEY)).settings.reduceMotion,true);
+  a.equal(h.ctx.document.body.classList.contains('reduce-motion'),true);
 });
