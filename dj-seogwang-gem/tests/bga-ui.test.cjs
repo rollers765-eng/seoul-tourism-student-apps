@@ -43,11 +43,11 @@ test('game.js wires BGA settings, lifecycle and raw clock without touching scori
   assert.ok(!/<video/i.test(js));
 });
 
-test('pilot scenes avoid invented lyrics and use original vector sources only', () => {
+test('all scenes avoid invented lyrics and use original vector sources only', () => {
   const scenes = read('js/bga-scenes.js');
   const bga = read('js/bga.js');
-  assert.equal((scenes.match(/lyricsVerified:false/g) || []).length, 2);
-  assert.equal((scenes.match(/lyrics:\[\]/g) || []).length, 2);
+  assert.equal((scenes.match(/lyricsVerified:false/g) || []).length, 9);
+  assert.equal((scenes.match(/lyrics:\[\]/g) || []).length, 9);
   assert.ok(!/\.mp3|\.mp4|\.webp|<img|new Image/.test(bga + scenes));
-  for (const id of ['first-greeting-b', 'first-train-a']) assert.ok(scenes.includes("'" + id + "'"));
+  for (const id of ['first-greeting-b', 'first-train-a', 'one-kind-word-b', 'smokefree-a', 'today-cup-smile', 'first-travel', 'gem-signal', 'prism-rush', 'neon-cathedral']) assert.ok(scenes.includes("'" + id + "'"));
 });
