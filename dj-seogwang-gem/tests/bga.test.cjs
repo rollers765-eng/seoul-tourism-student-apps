@@ -75,7 +75,7 @@ test('render, crossfade, pause, reduced motion, settings, fallback and cleanup',
       assert.ok(canvas.hidden);
       engine.configure(opts,false);
     }
-    engine.start({id:'gem-signal'},()=>0);
+    engine.start({id:'custom-unknown'},()=>0);
     assert.equal(engine.tick(),false);
     engine.stop();
     assert.ok(canvas.hidden && caption.hidden);
