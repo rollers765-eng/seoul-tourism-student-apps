@@ -3941,7 +3941,10 @@ async function submitCampaign(share,nick,status){
  share.receipts??=[];
  for(let i=share.receipts.length;i<5;i++){
   if(pendingShare===share)status.textContent='관제 기록 검증 중… '+(i+1)+' / 5';
-  share.receipts[i]=await rankRequest('stage',{device,token,stage:i+1,mode:stageModes[i],log:logs[i]},16000,8);
+  for(let left=2;;left--){
+   try{share.receipts[i]=await rankRequest('stage',{device,token,stage:i+1,mode:stageModes[i],log:logs[i]},16000,8);break;}
+   catch(error){if(left<=0||error.status>=400&&error.status<500)throw error;await new Promise(done=>setTimeout(done,1200));}
+  }
  }
  if(pendingShare===share)status.textContent='순위에 등록하는 중…';
  return rankRequest('submit',{device,token,receipts:share.receipts,nickname:nick},16000,8);
