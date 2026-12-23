@@ -10,7 +10,7 @@ const gauge=$('gauge'),gaugeFill=$('gaugeFill'),gaugeLabel=$('gaugeLabel'),settl
 const s=new MonthlyCone(),controls={x:0,y:0},shopAudio=makeShopAudio($('sound'));
 let originX=0,originY=0,dragScale=1;
 let attempt=null;
-let pid=null,keyRun=false,keyAngle=0,loop=0,last=0,lag=0,keys=new Set(),hz=0,lastStatus='',frames=[],initial=[0,0],submitted=false,submitting=false,fedX=null,fedY=null;
+let pid=null,keyRun=false,keyAngle=0,loop=0,last=0,lag=0,keys=new Set(),hz=0,lastStatus='',interrupted=false,doneAt=-Infinity,sharing=null,frames=[],initial=[0,0],submitted=false,submitting=false,fedX=null,fedY=null;
 let settleCueTick=30,lastStackBand=0,loadWarning=false;
 // sale-stamp reaches its 60% impact keyframe at 192ms (0.32s × 0.6).
 const STAMP_IMPACT_MS=192;
@@ -100,14 +100,14 @@ function reset(focus=false){
  if(submitting)return;
  clearStampCue();
  shopAudio.clearRound();cancelAnimationFrame(loop);s.reset();pid=null;keys.clear();keyRun=false;frames=[];submitted=false;settleCueTick=30;lastStackBand=0;loadWarning=false;
- intro.hidden=false;pad.classList.remove('active');result.hidden=true;closeShare();challenge.textContent='도전장 복사';hud();rendering(s);if(focus)pad.focus({preventScroll:true});
+ intro.hidden=false;pad.classList.remove('active');result.hidden=true;$('challengeText').hidden=true;closeShare();challenge.textContent='도전장 복사';hud();rendering(s);if(focus)pad.focus({preventScroll:true});
 }
 $('retry').onclick=()=>reset(true);
 challenge.onclick=async()=>{
  if(s.state!=='done'||!s.score())return;
  const text='왔다가게 소프트콘 '+scoreMm(s.result)+' · '+won(s.score().price)+' 성공! 내 기록 깨볼 사람? https://rollers765-eng.github.io/seoul-tourism-student-apps/soft-cone/';
  try{await navigator.clipboard.writeText(text);challenge.textContent='도전장을 복사했어요 ✓';}
- catch{challenge.textContent='길게 눌러 글자를 복사해 주세요';}
+ catch{const box=$('challengeText');box.value=text;box.hidden=false;box.focus();box.select();challenge.textContent='아래 글자를 길게 눌러 복사해 주세요';}
  setTimeout(()=>{challenge.textContent='도전장 복사';},2200);
 };
 function show(){
@@ -118,6 +118,7 @@ function show(){
  challenge.hidden=s.state!=='done';
  const actions=result.querySelector('.result-actions');if(actions)actions.classList.toggle('single',share.hidden);
  if(s.state==='done'){
+  doneAt=performance.now();
   const record=s.score(),before=best,verdict=judgeBest(record.price),improved=verdict.improved,firstUnderNewRule=verdict.firstUnderNewRule;
   if(improved){best=verdict.next;try{localStorage.setItem(scoreStorage,String(best));}catch{}shopAudio.fanfare();}
   $('recordType').textContent=(improved?(firstUnderNewRule?'새 기준 첫 기록! · ':'내 신기록! · '):'')+(autoName?'이전 별명으로 자동 등록을 확인해요.':'아직 공개 순위에는 없어요.');
@@ -134,17 +135,19 @@ function show(){
   bestDelta.textContent=gap.join(' · ');
   $('headline').textContent=scoreMm(s.result);
   const {balance,spacing,rim,clean}=record.shape;
-  const sellable=balance>=65&&clean>=90&&rim>=65&&s.load<.98;
+  const sellable=balance>=65&&clean>=90&&rim>=65;
   // 칭호·배지는 표시 전용이다. before는 기존 최고 가격이라, 이전 최고가 없을 때만 '첫'이라고 쓴다.
   const heightCm=s.result/10,badges=[];
   if(heightCm>=50)badges.push('50cm 클럽');
   else if(heightCm>=30)badges.push(before===0&&!legacyBest?'첫 30cm 돌파':'30cm 클럽');
   if(record.shapeScore>=100)badges.push('형상 만점');
+  if(s.load>=.98)badges.push('아슬아슬 성공');
   $('sale').textContent=(sellable?'가격표 도장 쾅! 판매 가능':'가격표는 잠깐 보류 · 다시 만들기')+(badges.length?' · '+badges.join(' · '):'');
   $('detail').textContent=clean<90?'다음엔 입구를 벗어나지 않게 감아 보세요.':
    rim<65?'다음엔 첫 층부터 테두리를 고르게 채워 보세요.':
    balance<80||s.load>=.85?'다음엔 윗단을 조금 작게 감으면 더 높이 버텨요.':
    spacing<78?'다음엔 층 사이 간격을 조금 더 고르게 맞춰 보세요.':'고르게 쌓였어요. 다음엔 높이에 도전해 보세요.';
+  keepPending({attempt,frames:frames.map(f=>f.slice()),price:record.price,height:s.result});
   stampPending=true;
   shopAudio.complete();shopAudio.tone('success');
   // Reduced motion has no stamp animation; the visible result appears immediately.
@@ -152,9 +155,10 @@ function show(){
  }else{
   bestDelta.textContent='';
   // 붕괴 직전 높이는 s.tall 표시 전용이다. 점수·최고 기록·서버 등록에는 쓰지 않는다.
-  $('sale').textContent=s.state==='short'?'아직 기록 전이에요':(s.tall>=30?'아깝다! 붕괴 직전 ':'붕괴 직전 ')+scoreMm(Math.floor(s.tall*10))+' · 기록에는 안 들어가요';
-  $('headline').textContent=s.state==='short'?'한 바퀴부터!':'앗, 무너졌어요!';
-  $('detail').textContent=s.state==='short'?'다음엔 원을 한 바퀴 이상 그리며, 크림을 조금 더 감아 보세요.':
+  const spilled=s.state==='short'&&!interrupted&&s.missed>s.caught;
+  $('sale').textContent=interrupted?'이번 판은 기록되지 않아요':s.state==='short'?'아직 기록 전이에요':(s.tall>=30?'아깝다! 붕괴 직전 ':'붕괴 직전 ')+scoreMm(Math.floor(s.tall*10))+' · 기록에는 안 들어가요';
+  $('headline').textContent=interrupted?'화면이 바뀌어 멈췄어요':spilled?'크림이 콘 밖으로 떨어졌어요':s.state==='short'?'한 바퀴부터!':'앗, 무너졌어요!';
+  $('detail').textContent=interrupted?'알림이나 다른 화면으로 넘어가면 그 판은 끝나요. 다시 도전해 보세요.':spilled?'다음엔 원을 조금 작게 그려서 콘 안쪽에 감아 보세요.':s.state==='short'?'다음엔 원을 한 바퀴 이상 그리며, 크림을 조금 더 감아 보세요.':
    s.reason==='range'?'다음엔 바깥으로 나가지 않게, 원 안쪽에서 감아 보세요.':
    s.reason==='mound'?'다음엔 속도를 조금 올려서, 한쪽에 뭉치지 않게 고르게 돌려 보세요.':
    s.reason==='thin'?'다음엔 조금 천천히 돌려서, 크림이 가늘어지지 않게 감아 보세요.':
@@ -165,8 +169,10 @@ function show(){
 }
 function start(x,y){
  if(!available||rankDialog.open||!['idle','done','short','failed'].includes(s.state)||submitting||dialog.open)return false;
+ // 결과가 뜬 순간 손가락이 조작판에 닿아 새 판이 시작되지 않게 잠깐 막는다.
+ if(s.state==='done'&&performance.now()-doneAt<800)return false;
  clearStampCue();
- shopAudio.unlock();shopAudio.clearRound();settleCueTick=30;lastStackBand=0;loadWarning=false;intro.hidden=true;result.hidden=true;frames=[];submitted=false;attempt=crypto.randomUUID();initial=quantize(x,y);s.start(...initial);
+ shopAudio.unlock();shopAudio.clearRound();settleCueTick=30;lastStackBand=0;loadWarning=false;intro.hidden=true;result.hidden=true;$('challengeText').hidden=true;interrupted=false;frames=[];submitted=false;attempt=crypto.randomUUID();initial=quantize(x,y);s.start(...initial);
  lag=0;last=performance.now();hz=0;fedX=null;fedY=null;pad.classList.add('active');cancelAnimationFrame(loop);loop=requestAnimationFrame(frame);return true;
 }
 function release(){
@@ -226,8 +232,9 @@ window.addEventListener('pointermove',e=>{
  controls.y=(e.clientY-originY)/dragScale;
  e.preventDefault();
 });
-window.addEventListener('pointerup',e=>{if(pid!==e.pointerId)return;pid=null;release();e.preventDefault();});
-const cancel=e=>{if(e&&pid!==e.pointerId)return;pid=null;if(s.state==='pour'||s.state==='settle'){keyRun=false;keys.clear();shopAudio.clearRound();s.cancel();cancelAnimationFrame(loop);rendering(s);show();}};
+window.addEventListener('pointerup',e=>{if(pid!==e.pointerId)return;pid=null;shopAudio.unlock();release();e.preventDefault();});
+// 손을 뗀 뒤 2초 균형 확인은 결과가 이미 정해져 있으니, 화면이 바뀌어도 끊지 않고 돌아오면 이어서 판정한다.
+const cancel=e=>{if(e&&pid!==e.pointerId)return;pid=null;if(s.state==='pour'){interrupted=true;keyRun=false;keys.clear();shopAudio.clearRound();s.cancel();cancelAnimationFrame(loop);rendering(s);show();}};
 window.addEventListener('pointercancel',cancel);pad.addEventListener('lostpointercapture',cancel);
 document.addEventListener('keydown',e=>{if(!keyRun&&e.target!==pad)return;
  if(e.code==='Space'){e.preventDefault();if(!e.repeat&&!keyRun&&pid===null){keyAngle=-Math.PI/2;controls.x=0;controls.y=-.58;if(start(0,-.58))keyRun=true;}}
@@ -301,17 +308,23 @@ $('closeRank').onclick=()=>{
 $('share').onclick=()=>{
  if(s.state!=='done'||!MONTHLY_ENDPOINT||submitting||submitted)return;
  if(autoName){void publishRecord(autoName,false);return;}
- $('shareHeight').textContent='이번 성공 기록 · '+scoreMm(s.result)+' · '+won(s.score().price);$('shareStatus').textContent='';
+ sharing=null;$('shareHeight').textContent='이번 성공 기록 · '+scoreMm(s.result)+' · '+won(s.score().price);$('shareStatus').textContent='';
  if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');$('nickname').focus?.();
 };
 $('closeShare').onclick=closeShare;
+$('pendingRank').onclick=()=>{
+ if(!pending||submitting)return;
+ sharing=pending;$('closeRank').onclick();
+ $('shareHeight').textContent='아직 등록하지 않은 기록 · '+scoreMm(pending.height)+' · '+won(pending.price);$('shareStatus').textContent='';$('publish').disabled=false;
+ if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');$('nickname').focus?.();
+};
 $('shareForm').addEventListener('submit',e=>{
- e.preventDefault();if(submitting||submitted||s.state!=='done')return;
+ e.preventDefault();if(submitting||!sharing&&(submitted||s.state!=='done'))return;
  const nickname=cleanNickname($('nickname').value);
  if(!nickname){$('shareStatus').textContent='사용할 수 없는 별명이에요. 2~10자로 다른 별명을 적어 주세요.';return;}
- void publishRecord(nickname,$('autoShare').checked);
+ void publishRecord(nickname,$('autoShare').checked,sharing);
 });
-async function publishRecord(nickname,enableAuto){
+async function publishRecord(nickname,enableAuto,kept=null){
  const share=$('share'),retry=$('retry'),publish=$('publish'),recordType=$('recordType'),shareStatus=$('shareStatus');
  submitting=true;rankRevision++;share.disabled=retry.disabled=publish.disabled=true;
  const status=text=>{recordType.textContent=text;if(dialog.open)shareStatus.textContent=text;};
@@ -319,7 +332,7 @@ async function publishRecord(nickname,enableAuto){
  try{
   // Replay the identical submission only on an ambiguous/transient failure.
   // The server de-duplicates by device and attempt, including a lost response after save.
-  const submission={nickname,attempt,proof:{version:VERSION,frames}};
+  const mineAttempt=kept?.attempt??attempt,submission={nickname,attempt:mineAttempt,proof:{version:VERSION,frames:kept?.frames??frames}};
   let j;
   try{j=await rankRequest('submit',submission);}
   catch(err){
@@ -328,11 +341,11 @@ async function publishRecord(nickname,enableAuto){
    await new Promise(resolve=>setTimeout(resolve,450));
    j=await rankRequest('submit',submission);
   }
-  showRank(j);submitted=true;
+  showRank(j);if(!kept||kept.attempt===attempt)submitted=true;dropPending(mineAttempt);
   try{shopAudio.fanfare();}catch{}
   let mine=null;
   try{
-   const minePrice=s.score()?.price;
+   const minePrice=kept?.price??s.score()?.price;
    mine=(j.entries||[]).find(e=>e.price===minePrice&&e.nickname===nickname)||null;
   }catch{}
   let autoMessage='';
@@ -342,15 +355,36 @@ async function publishRecord(nickname,enableAuto){
    catch{autoMessage=' 이 탭을 닫기 전까지만 자동 등록돼요.';}
   }
   share.textContent=j.saved===false?'최고 기록 유지':'등록 확인 완료';
-  status((j.saved===false?'주간·월간의 기존 최고 기록을 유지했어요.':'주간·월간 최고 기록을 저장했어요. 이달의 우수사원 화면에는 상위 5명만 표시돼요.')+(mine?' 지금 이달 '+mine.rank+'위예요!':'')+autoMessage);
+  status((j.saved===false?'주간·월간의 기존 최고 기록을 유지했어요.':'주간·월간 최고 기록을 저장했어요. 이달의 우수직원 화면에는 상위 5명만 표시돼요.')+(mine?' 지금 이달 '+mine.rank+'위예요!':'')+autoMessage);
  }catch(err){
   const note=err.status===429?'요청이 많아요. 잠시 뒤 다시 눌러 주세요.':err.status===400?'기록을 확인하지 못했어요. 다른 별명이나 새 도전으로 다시 시도해 주세요.':'아직 서버 등록을 확인하지 못했어요. 연결을 확인한 뒤 다시 등록해 주세요.';
   share.textContent='순위 다시 등록';
   status(note);
- }finally{submitting=false;retry.disabled=false;share.disabled=publish.disabled=submitted;}
+ }finally{submitting=false;retry.disabled=false;share.disabled=submitted;publish.disabled=kept?!pending:submitted;paintPending();}
+}
+// 아직 등록하지 않은 가장 좋은 기록 하나를 이 기기에 남겨 두었다가 순위 창에서 다시 보낼 수 있게 한다.
+// 서버가 판 번호로 중복을 막으므로 같은 기록을 다시 보내도 두 번 저장되지 않는다.
+const pendingStorage='watdaga-soft-public-pending-v1',kstMonth=()=>new Date(Date.now()+324e5).toISOString().slice(0,7);
+let pending=null;
+try{const old=JSON.parse(localStorage.getItem(pendingStorage));if(old?.month===kstMonth()&&old.version===VERSION&&typeof old.attempt==='string'&&Array.isArray(old.frames)&&Number.isInteger(old.price))pending=old;else if(old)localStorage.removeItem(pendingStorage);}catch{}
+function keepPending(record){
+ if(!MONTHLY_ENDPOINT||pending&&pending.month===kstMonth()&&pending.price>=record.price)return;
+ pending={...record,version:VERSION,month:kstMonth()};
+ try{localStorage.setItem(pendingStorage,JSON.stringify(pending));}catch{}
+ paintPending();
+}
+function dropPending(id){
+ if(pending?.attempt!==id)return;
+ pending=null;try{localStorage.removeItem(pendingStorage);}catch{}
+ paintPending();
+}
+function paintPending(){
+ const button=$('pendingRank');if(!button)return;
+ button.hidden=!pending;if(pending)button.textContent='아직 등록하지 않은 기록 '+won(pending.price)+' 올리기';
 }
 scene.addEventListener('webglcontextlost',()=>cancel());
 scene.addEventListener('stage-restored',()=>{size();rendering(s,true);});
 const ro=new ResizeObserver(()=>{size();rendering(s,true);});ro.observe(scene);
+$('scaleNote').hidden=kstMonth()!=='2026-12';paintPending();
 size();hud();rendering(s);refreshRank();
 })();
