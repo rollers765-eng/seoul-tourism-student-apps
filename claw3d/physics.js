@@ -359,7 +359,7 @@
         spawnDolls();
         settle();
         if (!dolls.some((d) => d.caught)) break;
-        dolls.forEach((d) => { if (d.caught) { d.caught = false; STAT.caughtTotal = Math.max(0, STAT.caughtTotal - 1); } });
+        dolls.forEach((d) => { if (d.caught) { d.caught = false; d.body.setEnabled(true); STAT.caughtTotal = Math.max(0, STAT.caughtTotal - 1); } });
       }
       clearEvents();
     }
@@ -623,6 +623,16 @@
       }
     }
 
+    // 뽑힌 인형은 화면에서 사라지므로 물리에서도 뺀다.
+    // 그대로 두면 구멍 바닥에 쌓여 세 번째 인형부터 감지 구역에 닿지 못한다.
+    function removeCaughtBodies() {
+      for (const d of dolls) {
+        if (!d.caught || !d.body.isEnabled()) continue;
+        d.body.setEnabled(false);
+        attempt.contacts.delete(d);
+      }
+    }
+
     function updateAttemptTracking() {
       for (const d of dolls) {
         if (d.caught) continue;
@@ -683,6 +693,7 @@
         uprightHub(config.timeStep);
         world.step(queue);
         queue.drainCollisionEvents(handleCollision);
+        removeCaughtBodies();
         updateAttemptTracking();
         acc -= config.timeStep;
         n++;

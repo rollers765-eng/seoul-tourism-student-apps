@@ -399,6 +399,7 @@
     slipped: false,
     edgeRolled: false,
     lastResult: null,
+    carried: new Set(),   // 배출구 위까지 물고 온 인형
     newIds: new Set(),
     moving: false,
     returnToOver: false,
@@ -1588,15 +1589,14 @@
   let dolls = [];
   let goldenGlows = [];
   let phys = null;
-  const SEED = (function () {
-    const m = /[?&]seed=(\d+)/.exec(location.search);
-    return m ? Number(m[1]) : ((Date.now() >>> 0) % 100000);
-  })();
+  const SEED_FIXED = /[?&]seed=(\d+)/.exec(location.search);
+  const newSeed = () => (SEED_FIXED ? Number(SEED_FIXED[1]) : Math.floor(Math.random() * 100000));
+  let roundSeed = newSeed();   // 「다시 도전」마다 새로 정한다 — 인형 종류 자리와 황금 교표 추첨
   const PH = () => (phys ? phys.machine.claw : { homeY: 2.04, lowY: 1.5 });
 
   function initPhysicsWorld() {
     if (!window.ClawPhysics || !window.RAPIER) return false;
-    phys = window.ClawPhysics.create({ RAPIER: window.RAPIER, config: CFG.physics, seed: SEED });
+    phys = window.ClawPhysics.create({ RAPIER: window.RAPIER, config: CFG.physics, seed: roundSeed });
     return true;
   }
 
@@ -1610,7 +1610,7 @@
   }
 
   function pickDollIds() {
-    const rnd = mulberry32((SEED ^ 0x9e3779b9) >>> 0);
+    const rnd = mulberry32((roundSeed ^ 0x9e3779b9) >>> 0);
     const goldenIn = rnd() < 0.4;
     const pool = ['chef', 'baker', 'pastry', 'hotelier', 'crewMint', 'crewWine', 'bartender', 'dealer', 'barista',
       goldenIn ? 'golden' : 'chef'];
@@ -1628,14 +1628,16 @@
   function layoutDolls() {
     clearDolls();
     const ids = pickDollIds();
-    phys.resetDolls(ids);
-    ids.forEach((id) => {
+    // 같은 종류가 여러 마리라 번호를 붙인다. 뽑힌 한 마리만 정확히 찾기 위해서다.
+    const uids = ids.map((id, i) => id + '#' + i);
+    phys.resetDolls(uids);
+    ids.forEach((id, i) => {
       const def = DOLL_BY_ID[id];
       const group = buildDoll(def);
       group.scale.setScalar(CFG.dollScale);
       group.position.set(0, -5, 0);
       dollRoot.add(group);
-      const d = { def, group, caught: false, shadow: null };
+      const d = { uid: uids[i], def, group, caught: false, shadow: null };
       dolls.push(d);
       placeShadow(d);
     });
@@ -1786,6 +1788,7 @@
     state.timerOn = false;
     state.slipped = false;
     state.lastResult = null;
+    state.carried.clear();
     state.stallT = 0;
     state.contactTopY = null;
     state.lastHubY = clawState.y;
@@ -1970,6 +1973,7 @@
         // 사출구에 닿으면 발톱을 연다. 12초가 지나도 못 닿으면(캐리지가 어딘가 막힘)
         // 판이 그대로 멈춰 서지 않도록 그 자리에서 열고 마무리한다.
         if ((at && state.holdT > 0.35) || state.phaseT > 12) {
+          st.dolls.forEach((s) => { if (!s.caught && s.contact > 0) state.carried.add(s.id); });
           setPhase('release');
         }
         break;
@@ -2022,8 +2026,8 @@
   let doubleCatchFanfarePlayed = false;
   function pollEvents(st) {
     if (!st || !st.events) return;
-    st.events.caught.forEach((id) => {
-      const d = dolls.find((x) => x.def.id === id && !x.caught);
+    st.events.caught.forEach((uid) => {
+      const d = dolls.find((x) => x.uid === uid && !x.caught);
       if (!d) return;
       d.caught = true;
       d.group.visible = false;
@@ -2041,22 +2045,22 @@
       Sound.fanfare('double');
     }
     const now = performance.now();
-    st.events.slipped.forEach((id) => {
+    st.events.slipped.forEach((uid) => {
       // 배출구로 들어간 인형과, 배출구 위에서 일부러 놓는 순간의 낙하는 '놓침'이 아니다
-      if (st.events.caught.includes(id)) return;
+      if (st.events.caught.includes(uid)) return;
       if (state.phase === 'release' || state.phase === 'celebrate' || state.phase === 'home') return;
       if (now - lastSlipToast < 900) return;
       lastSlipToast = now;
       state.slipped = true;
-      const d = dolls.find((x) => x.def.id === id);
+      const d = dolls.find((x) => x.uid === uid);
       if (d) state.lastResult = { ok: false, reason: 'slip', id: d.def.id, name: d.def.name };
       Sound.slip();
       toast('올라오다 스르르 떨어졌어요\n머리 말고 몸통 가운데, 무게중심을 물어 봐요', 2400);
     });
-    // 아깝게 빗나간 인형
+    // 아깝게 빗나간 인형 — 집게가 배출구 위까지 물고 온 인형만 본다 (구멍 옆에 원래 놓인 인형은 제외)
     st.dolls.forEach((s) => {
-      if (s.caught) return;
-      const d = dolls.find((x) => x.def.id === s.id);
+      if (s.caught || !state.carried.has(s.id)) return;
+      const d = dolls.find((x) => x.uid === s.id);
       if (!d || d.missed) return;
       if (state.phase !== 'release' && state.phase !== 'home') return;
       const near = Math.abs(s.x - CFG.chute.x) < 0.42 && Math.abs(s.z - CFG.chute.z) < 0.42;
@@ -2375,6 +2379,7 @@
   function retryRound() {
     closeScreen('overScreen');
     closeScreen('winScreen');
+    roundSeed = newSeed();
     startRound();
   }
 
