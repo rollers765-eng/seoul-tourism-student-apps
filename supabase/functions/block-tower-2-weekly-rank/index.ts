@@ -102,6 +102,17 @@ async function verifyAttempt(body: Record<string, unknown>, now = Date.now()) {
   return {playerId, roundId, round, sim, outcome} as const;
 }
 
+// A finished, unused round can move to a new participant number, so a second student on a
+// shared device registers it as their own instead of replacing the first student's record.
+async function claim(body: Record<string, unknown>) {
+  const playerId = uuid(body.player);
+  const newPlayerId = uuid(body.new_player);
+  const roundId = uuid(body.round_id);
+  if (!playerId || !newPlayerId || !roundId) return {claimed: false, reason: 'round', message: messageFor('round')};
+  const claimed = await rpc('bt2_weekly_claim', {p_round_id: roundId, p_player: playerId, p_new_player: newPlayerId});
+  return claimed === true ? {claimed: true} : {claimed: false, reason: 'round', message: messageFor('round')};
+}
+
 async function board() {
   const week = weekInfo();
   const rows = await rpc('bt2_weekly_board', {p_week_start: week.start});
@@ -194,6 +205,7 @@ Deno.serve(async (request: Request) => {
     }
     if (body.action === 'check') return json(await check(body));
     if (body.action === 'score') return json(await submit(body));
+    if (body.action === 'claim') return json(await claim(body));
     return json({error: '지원하지 않는 요청이에요.'}, 400);
   } catch {
     return json({error: '순위 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.'}, 503);
