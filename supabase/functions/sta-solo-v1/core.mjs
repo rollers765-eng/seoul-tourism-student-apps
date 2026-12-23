@@ -24,7 +24,7 @@ const AIR=[
 const isFreighter=p=>p.type===9||p.type===10;
 const terminalFor=p=>p.type===9?2:p.type===10?3:1;
 const standName=p=>p.terminal===2?'T2 화물터미널':p.terminal===3?'수송기 전용 계류장':'여객터미널';
-let tuning26=false,SPEEDS=[.48,1,1.75], SPEED_RESPONSE=1.8;
+let tuning26=false,rules27=false,SPEEDS=[.48,1,1.75], SPEED_RESPONSE=1.8;
 const APPROACH_SCALE=1.4, END_GRACE=100*FPS, TAXI_NORMAL=45, TAXI_SPECIAL=55;
 const trialFinalTime=type=>AIR[type].approach*21/13;
 function glideEta(distance,rate,target){
@@ -1000,6 +1000,8 @@ class Sim{
  get draining(){return tuning26&&this.tick>=this.end;}
  get deadline(){return this.end+(tuning26?END_GRACE:0);}
  unfinished(){return this.waitingGates.concat(this.reversedArrivals,this.air.filter(p=>p.state!=='gone'&&(p.kind==='out'?!p.departureCredited&&!p.closeoutOptional:!p.arrivalCredited)));}
+ // 선택 출발이라도 이미 보낸 기체는 제한 시간 안에서 이륙까지 기다려 점수를 준다.
+ bonusFlight(){return rules27&&this.air.some(p=>p.kind==='out'&&p.closeoutOptional&&!p.departureCredited&&!['gone','departRequest'].includes(p.state));}
  get score(){return Math.max(0,this.points-this.penalty+(this.done==='success'?500:0));}
  set(p,state,duration=0){const previous=p.state;if(sharedFlow()&&previous!==state){p.flowBacking=null;p.flowBlock=null;p.flowWaitSince=null;p.taxiYield=null;}if(resourceTaxi25&&previous!==state){p.groundWait=null;p.lastGroundProgress=this.tick;}p.state=state;p.at=this.tick;p.until=this.tick+Math.round(duration*FPS);if(previous!==state&&state==='take')this.events.push({sfx:'takeoff'});else if(previous!==state&&state==='land')this.events.push({sfx:'landing'});}
  satisfy(amount){this.satisfaction=C(this.satisfaction+amount,0,100);}
@@ -1070,7 +1072,7 @@ class Sim{
   if(departureDispatch&&p.state==='departRequest'&&/^dep[A-J]$/.test(action)){
    const lane=action.slice(-1),routes=this.departOptions(p);
    if(!Object.hasOwn(routes,lane))return false;
-   p.closeoutOptional=false;p.apronLink={origin:p.rwy,rwy:lane,metric:routes[lane]};p.apronDistance=0;p.apronSince=this.tick;p.dispatchDir=this.direction;p.apronReleased=false;
+   if(!rules27)p.closeoutOptional=false;p.apronLink={origin:p.rwy,rwy:lane,metric:routes[lane]};p.apronDistance=0;p.apronSince=this.tick;p.dispatchDir=this.direction;p.apronReleased=false;
    p.waitAt=undefined;this.set(p,'apronTaxi');
    this.say(p,lane+' 활주로 출발 대기선까지 이동하세요.','radio');
    this.log.push([this.tick,id,action]);return true;
@@ -1604,8 +1606,8 @@ class Sim{
  flowTaxi(p,route,at,end,speed,key,turn){
   if(!route)return at;
   const b=p.flowBacking?.key===key&&p.flowBacking.route===route?p.flowBacking:null;
-  if(!b&&Math.abs(end-at)<1e-6){stopTaxiTrial(p);p.taxiYield=null;return at;}
-  const nearby=this.air.filter(o=>o!==p&&o.alt===0&&Math.hypot(o.x-p.x,o.y-p.y)<132&&
+  if(!b&&Math.abs(end-at)<1e-6){stopTaxiTrial(p);p.taxiYield=null;return rules27?end:at;}
+  const nearby=this.air.filter(o=>o!==p&&o.alt===0&&!this.mayPass(p,o)&&Math.hypot(o.x-p.x,o.y-p.y)<132&&
    ['gateWait','departRequest','apronTaxi','taxi','hold','taxiin','unload','cleaning','fueling','boarding','thresholdTaxi','thresholdReturn','exit'].includes(o.state));
   const clearance=o=>Math.max(24,AIR[p.type].r+AIR[o.type].r+4);
   const distance=(pos,o)=>Math.hypot(o.x-pos.x,o.y-pos.y);
@@ -1664,7 +1666,7 @@ class Sim{
    }
   }
   if(blocker||yieldTo||key!=='access'&&key!=='exit'&&this.crossingHeld(p,pos)){
-   stopTaxiTrial(p);const other=blocker||yieldTo;
+   stopTaxiTrial(p);const other=blocker||yieldTo;if(rules27&&other)p.heldBy={id:other.id,tick:this.tick};
    p.flowWaitSince??=this.tick;p.flowBlock=other?.id??null;
    if(resourceTaxi25){
     const crossing=!other&&RUNWAYS.find(r=>{const q=runwayDistance(pos,r);return q.f>=-.02&&q.f<=1.02&&q.dist<r.width/2+35;});
@@ -1950,17 +1952,51 @@ class Sim{
   this.set(p,'gateWait',3+(p.id%3)*.54);this.air.push(p);if(sectorTraffic)this.paxOn+=paxLoad(p,true);
   this.say(p,'계류장에서 출발을 준비합니다.','radio');
  }
+ mayPass(p,o){return rules27&&p.pass!=null&&this.tick<p.pass.until&&p.pass.ids.includes(o.id);}
+ // 지상 기체들이 서로를 기다리는 고리에 갇히면 풀 수 있는 명령이 없다. 12초 동안
+ // 아무도 나아가지 못한 고리만 골라, 한 대에게 고리 안의 기체 옆을 지나갈 권한을 준다.
+ // 활주로 횡단·점유 검사는 그대로 지킨다.
+ freeGridlock(){
+  const along=p=>p.state==='taxiin'?p.taxiInDistance:p.state==='exit'?p.flowExitDistance:p.state==='apronTaxi'?p.apronDistance:p.state==='taxi'?p.q:p.state==='thresholdTaxi'?p.accessDistance:p.state==='thresholdReturn'?-p.accessDistance:null;
+  const wait=12*FPS,stuck=[];
+  for(const p of this.air){
+   const at=p.alt===0?along(p):null;
+   if(at==null){p.reach=null;continue;}
+   if(p.reach?.state!==p.state||at>p.reach.at+1||at<p.reach.at-120)p.reach={state:p.state,at,tick:this.tick};
+   if(this.tick-p.reach.tick>=wait)stuck.push(p);
+  }
+  if(stuck.length<2||stuck.some(p=>p.pass&&this.tick<p.pass.until))return;
+  const next=p=>[p.heldBy&&this.tick-p.heldBy.tick<5*FPS?p.heldBy.id:null,p.groundWait?.by].filter(id=>id!=null).map(id=>stuck.find(o=>o.id===id)).filter(Boolean);
+  const loopOf=start=>{
+   const from=new Map([[start,null]]),list=[start];
+   while(list.length){const p=list.shift();for(const o of next(p)){if(o===start){const loop=[];for(let q=p;q;q=from.get(q))loop.push(q);return loop;}if(!from.has(o)){from.set(o,p);list.push(o);}}}
+   return null;
+  };
+  let pick=null,ring=null;
+  for(const p of stuck){
+   if(!(p.heldBy&&this.tick-p.heldBy.tick<5*FPS)||this.tick-(p.passedAt??-Infinity)<25*FPS)continue;
+   const loop=loopOf(p);if(!loop)continue;
+   if(!pick||this.flowPriority(p)<this.flowPriority(pick)||this.flowPriority(p)===this.flowPriority(pick)&&(p.reach.tick<pick.reach.tick||p.reach.tick===pick.reach.tick&&p.id<pick.id)){pick=p;ring=loop;}
+  }
+  if(!pick)return;
+  pick.pass={ids:ring.filter(o=>o!==pick).map(o=>o.id),until:this.tick+10*FPS};pick.passedAt=this.tick;pick.flowBacking=null;pick.flowWaitSince=null;
+  this.say(pick,'서로 길이 막혔습니다. 먼저 천천히 통과하겠습니다.','radio','taxiOut');
+ }
  taxiConflict(p,pose){
   if(gateNetwork())return this.air.some(o=>{
-   if(o===p||!['gateWait',...(departureDispatch?['departRequest','apronTaxi']:[]),'taxi','hold','taxiin','unload','cleaning','fueling','boarding','thresholdTaxi','thresholdReturn'].includes(o.state))return false;
+   if(o===p||this.mayPass(p,o)||!['gateWait',...(departureDispatch?['departRequest','apronTaxi']:[]),'taxi','hold','taxiin','unload','cleaning','fueling','boarding','thresholdTaxi','thresholdReturn'].includes(o.state))return false;
    const a=Math.hypot(o.x-p.x,o.y-p.y),b=Math.hypot(o.x-pose.x,o.y-pose.y);
-   return b+1e-7<a&&b<Math.max(23,AIR[p.type].r+AIR[o.type].r+3);
+   const hit=b+1e-7<a&&b<Math.max(23,AIR[p.type].r+AIR[o.type].r+3);
+   if(hit&&rules27)p.heldBy={id:o.id,tick:this.tick};
+   return hit;
   });
   // Stable priority at crossing feeders, while an aircraft already moving through can clear it.
   return this.air.some(o=>{
-   if(p===o||o.rwy===p.rwy&&(!get(p.rwy).westRoutes||(p.terminal??1)===(o.terminal??1))||o.kind!=='out'||(o.q??-1)<0||!['taxi','hold'].includes(o.state))return false;
+   if(p===o||this.mayPass(p,o)||o.rwy===p.rwy&&(!get(p.rwy).westRoutes||(p.terminal??1)===(o.terminal??1))||o.kind!=='out'||(o.q??-1)<0||!['taxi','hold'].includes(o.state))return false;
    const a=Math.hypot(o.x-p.x,o.y-p.y),b=Math.hypot(o.x-pose.x,o.y-pose.y);
-   return b<a&&b<30&&(o.state==='hold'||o.id<p.id||a<22);
+   const hit=b<a&&b<30&&(o.state==='hold'||o.id<p.id||a<22);
+   if(hit&&rules27)p.heldBy={id:o.id,tick:this.tick};
+   return hit;
   });
  }
  taxiQueue(r){
@@ -2356,9 +2392,10 @@ class Sim{
   if(this.done==='crash')this.satisfy(-18);
   this.lastRisk=this.risk;
   this.air=this.air.filter(p=>p.state!=='gone');
+  if(rules27&&this.tick%30===0&&!this.done)this.freeGridlock();
   if(this.tick>=this.end&&!this.done){
-   if(!tuning26||(!this.unfinished().length&&!this.air.some(p=>p.state==='climb'||qualified(p)||thresholdTaxi(p))))this.done='success';
-   else if(this.tick>=this.deadline)this.done='incomplete';
+   if(!tuning26||(!this.unfinished().length&&!this.bonusFlight()&&!this.air.some(p=>p.state==='climb'||qualified(p)||thresholdTaxi(p))))this.done='success';
+   else if(this.tick>=this.deadline)this.done=rules27&&!this.unfinished().length?'success':'incomplete';
   }
  }
 }
@@ -2371,7 +2408,7 @@ function replay(week,log){
  }
  while(!sim.done)sim.advance();return sim;
 }
-function configureRules(revision){thresholdRules=revision>=2;clearanceRules=revision>=3;terminalRules=revision>=4;smoothApproach=revision>=5;trafficRules=revision>=6;cargoDockRules=revision>=7;junctionRules=revision>=8;finalExpansion=revision>=9;finalGates=revision>=10;timingTraffic=revision>=11;splitShifts=revision>=12;sectorTraffic=revision>=13;departureDispatch=revision>=14;approvalRules=revision>=15;changiTaxi=revision>=16;changiSketch=revision>=17;changiFlow=revision>=18;changiGates=revision>=19;complexFlow=revision>=20;complexFlow21=revision>=21;finalTaxi=revision>=22;changiTaxi23=revision>=23;changiCurve24=revision>=24;resourceTaxi25=revision>=25;tuning26=revision>=26;SPEEDS=tuning26?[.65,1,1.4]:[.48,1,1.75];SPEED_RESPONSE=tuning26?.70:1.8;loop3=complexFlow21?loop21:loop20;end3=complexFlow21?ends21:ends20;docks3=complexFlow21?docks21:docks20;}
+function configureRules(revision){rules27=revision>=27;thresholdRules=revision>=2;clearanceRules=revision>=3;terminalRules=revision>=4;smoothApproach=revision>=5;trafficRules=revision>=6;cargoDockRules=revision>=7;junctionRules=revision>=8;finalExpansion=revision>=9;finalGates=revision>=10;timingTraffic=revision>=11;splitShifts=revision>=12;sectorTraffic=revision>=13;departureDispatch=revision>=14;approvalRules=revision>=15;changiTaxi=revision>=16;changiSketch=revision>=17;changiFlow=revision>=18;changiGates=revision>=19;complexFlow=revision>=20;complexFlow21=revision>=21;finalTaxi=revision>=22;changiTaxi23=revision>=23;changiCurve24=revision>=24;resourceTaxi25=revision>=25;tuning26=revision>=26;SPEEDS=tuning26?[.65,1,1.4]:[.48,1,1.75];SPEED_RESPONSE=tuning26?.70:1.8;loop3=complexFlow21?loop21:loop20;end3=complexFlow21?ends21:ends20;docks3=complexFlow21?docks21:docks20;}
 function nickname(v){
  if(typeof v!=='string')return null;
  const s=v.normalize('NFKC').trim();if(!/^(?:[가-힣A-Za-z0-9]){2,10}$/.test(s)||/^[0-9]+$/.test(s))return null;

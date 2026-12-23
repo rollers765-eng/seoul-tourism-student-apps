@@ -42,10 +42,12 @@ Deno.serve(async (req:Request)=>{
    return ticket?answer(ticket):answer({},429);
   }
   const name=nickname(data.nickname);
+  const rules=data.rules??26;
+  if(![26,27].includes(rules))return answer({},422);
   if(!name||!isId(data.token)||!Array.isArray(data.log)||data.log.length<1||data.log.length>360)return answer({},422);
   const ticket={...args,p_token:data.token};
   if(await rpc('sta_solo_gate_v1',ticket)!==true)return answer({},409);
-  const result=verifiedSolo(week,airport,data.log);
+  const result=verifiedSolo(week,airport,data.log,rules);
   if(!result)return answer({},422);
   const saved=await rpc('sta_solo_save_v1',{...ticket,p_nickname:name,p_score:result.score,p_clear:result.clear,p_ticks:result.ticks});
   return saved?answer(saved):answer({},409);
