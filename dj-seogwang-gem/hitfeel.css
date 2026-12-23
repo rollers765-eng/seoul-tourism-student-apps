@@ -1,0 +1,32 @@
+/* hitfeel.css — 13번 1차 손맛 (클로드 듀엣, 2026-12-23). 판정·노트 위치는 그대로, 반응 연출만. */
+
+/* 기어 안 큰 콤보: 노트를 가리지 않게 반투명, 입력은 통과 */
+.gear-combo{position:absolute;left:50%;top:36%;transform:translateX(-50%);pointer-events:none;opacity:0;
+  font-size:clamp(44px,15vw,86px);font-weight:900;line-height:1;letter-spacing:-.02em;white-space:nowrap;
+  background:linear-gradient(180deg,#ffffff 0%,#dfe4f2 46%,#8a90a8 54%,#e9ecf6 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 0 rgba(0,0,0,.45)) drop-shadow(0 0 12px rgba(190,200,255,.35));transition:opacity .18s}
+.gear-combo::before{content:'COMBO';position:absolute;left:50%;top:-.42em;transform:translateX(-50%);font-size:.2em;letter-spacing:.18em;
+  -webkit-text-fill-color:rgba(255,255,255,.78);color:rgba(255,255,255,.78)}
+.gear-combo.show{opacity:.58}
+.gear-combo.tier-1{background-image:linear-gradient(180deg,#f2fdff 0%,#8fe9ff 46%,#2aa9d6 54%,#bdf3ff 100%);filter:drop-shadow(0 2px 0 rgba(0,0,0,.45)) drop-shadow(0 0 14px rgba(56,232,255,.55))}
+.gear-combo.tier-2{background-image:linear-gradient(180deg,#fbf2ff 0%,#d3a6ff 46%,#8a4be0 54%,#e8ccff 100%);filter:drop-shadow(0 2px 0 rgba(0,0,0,.45)) drop-shadow(0 0 16px rgba(179,107,255,.6))}
+.gear-combo.tier-3{background-image:linear-gradient(180deg,#fffbe6 0%,#ffe27a 46%,#d98e1f 54%,#fff0b0 100%);filter:drop-shadow(0 2px 0 rgba(0,0,0,.45)) drop-shadow(0 0 18px rgba(255,209,102,.7))}
+.gear-combo.punch{animation:gearComboPunch .16s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes gearComboPunch{0%{transform:translateX(-50%) scale(1.32)}100%{transform:translateX(-50%) scale(1)}}
+
+/* 연속 MAX 100%: 판정 글자 빛이 단계별로 진해짐 */
+.judge-popup.v100.streak-1{filter:drop-shadow(0 0 16px rgba(255,209,102,.95)) drop-shadow(0 0 4px #fff)}
+.judge-popup.v100.streak-2{filter:drop-shadow(0 0 20px rgba(255,209,102,1)) drop-shadow(0 0 8px #fff6c8);letter-spacing:.03em}
+.judge-popup.v100.streak-3{filter:drop-shadow(0 0 26px rgba(255,190,70,1)) drop-shadow(0 0 10px #fff) drop-shadow(0 0 30px rgba(56,232,255,.55));letter-spacing:.04em}
+
+/* BREAK: 판정 글자가 짧게 좌우로 흔들림 */
+.judge-popup.vbreak.is-shake{animation:popIn .32s cubic-bezier(.2,1.5,.4,1) both,judgeShake .2s linear both}
+@keyframes judgeShake{0%,100%{margin-left:0}20%{margin-left:-5px}40%{margin-left:5px}60%{margin-left:-3px}80%{margin-left:3px}}
+
+/* 기어 반동: 기어만 살짝 눌렸다 튐(화면 전체 흔들림·번쩍임 없음) */
+.gear-stage.bump{animation:gearBump .14s ease-out both}
+.gear-stage.bump-strong{animation:gearBumpStrong .2s ease-out both}
+@keyframes gearBump{0%{transform:translateY(0)}35%{transform:translateY(2px)}100%{transform:translateY(0)}}
+@keyframes gearBumpStrong{0%{transform:translateY(0)}30%{transform:translateY(4px)}65%{transform:translateY(-1px)}100%{transform:translateY(0)}}
+
+body.reduce-motion .gear-stage.bump,body.reduce-motion .gear-stage.bump-strong,body.reduce-motion .gear-combo.punch,body.reduce-motion .judge-popup.is-shake{animation:none}

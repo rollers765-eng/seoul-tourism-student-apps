@@ -611,6 +611,7 @@
     $('#fever-banner').classList.remove('show'); $('#combo-ms').classList.remove('show');
     $('#judge-fast').classList.remove('show'); $('#judge-slow').classList.remove('show');
     effects = []; flash = { t0: 0, lane: -1 };
+    if (typeof HITFEEL !== 'undefined' && HITFEEL) HITFEEL.reset();
     lastHud = {};
     /* 패드 구성 */
     var pad = $('#touch-pad'); pad.setAttribute('data-mode', mode);
@@ -720,6 +721,7 @@
       else if (isBreak) AUDIO.playSfx('break');
       if (isBreak) vibrate(60);
       popCombo(isBreak);
+      if (typeof HITFEEL !== 'undefined' && HITFEEL) HITFEEL.judge(value, play.combo);
     }
     updateLiveCounts();
   }
@@ -773,6 +775,13 @@
     if (mf) mf.textContent = '×' + lv; if (sf) sf.textContent = '×' + lv;
   }
   function vibrate(ms) { if (settings.haptic && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } }
+  /* 1차 손맛(js/hitfeel.js, 클로드 듀엣): 판정이 난 뒤의 반응만 맡고 판정·점수는 건드리지 않음.
+   * 파일을 못 불러와도 게임은 그대로 돌도록 빈 동작으로 대신함. */
+  var HITFEEL = (typeof window !== 'undefined' && window.GemHitFeel && window.GemHitFeel.create) ? window.GemHitFeel.create({
+    $: function (s) { return $(s); },
+    vibrate: function (p) { if (settings.haptic && navigator.vibrate) { try { navigator.vibrate(p); } catch (e) {} } },
+    reduced: function () { return motionReduced(); }
+  }) : { judge: function () {}, syncCombo: function () {}, holdEnd: function () {}, side: function () {}, reset: function () {} };
 
   function updateLiveCounts() {
     if (!play) return;
@@ -908,6 +917,13 @@
     /* 판정 없음: 키음만 */
     AUDIO.playSfx('tick');
   }
+  /* 롱노트·SIDE를 끝까지 잡아 성공했을 때: 가장 큰 터짐 + 기어 반동 + 톡톡 진동 (판정 값은 이미 정해진 뒤) */
+  function finishHoldFx(kind, laneOrSide, val) {
+    if (!(val > 0) || !play) return;
+    if (typeof HITFEEL !== 'undefined' && HITFEEL) HITFEEL.holdEnd();
+    /* 터짐 크기는 콤보 400 이상일 때와 같은 최대 크기 */
+    if (typeof addHitEffect === 'function') { var h = addHitEffect(kind === 'side' ? 'side' : 'tap', laneOrSide, val, Math.max(play.combo, 400)); if (h) h.val = val; }
+  }
   function releaseLane(lane, now) {
     var q = play.lanes[lane]; if (!q) return;
     for (var i = 0; i < q.length; i++) {
@@ -919,6 +935,7 @@
           it.state = 'done';
           /* 끝 판정은 머리 값만 다시 씀. FAST/SLOW는 머리에서 이미 셌으므로 오프셋(dt)을 넘기지 않음 */
           applyJudge(it.headVal, 0, { silent: true });
+          finishHoldFx('lane', lane, it.headVal);
         } else {
           /* 너무 일찍 뗌 → BREAK */
           it.state = 'done';
@@ -943,6 +960,7 @@
       it.state = 'holding'; it.headVal = val; it.nextTick = now + 0.25; it.dt = dt;
       applyJudge(val, dt, { hit: true });
       addHitEffect('side', side, val, play.combo).val = val;
+      if (typeof HITFEEL !== 'undefined' && HITFEEL) HITFEEL.side();
       AUDIO.playSfx('tick');
       return true;
     }
@@ -957,6 +975,7 @@
       it.state = 'done';
       if (now >= it.end - 0.17 && now <= it.end + 0.17) {
         applyJudge(it.headVal, 0, { silent: true }); /* FAST/SLOW는 머리에서 한 번만 */
+        finishHoldFx('side', side, it.headVal);
       } else {
         /* 사이드는 뗌/놓침 모두 MAX 1% */
         applyJudge(1, 0, {});
@@ -1023,6 +1042,7 @@
     /* HUD 텍스트 */
     var comboEl = $('#hud-combo');
     if (comboEl && comboEl.textContent !== String(play.combo) && !comboEl.classList.contains('pop')) comboEl.textContent = play.combo;
+    if (typeof HITFEEL !== 'undefined' && HITFEEL) HITFEEL.syncCombo(play.combo);
     var rateEl = $('#hud-rate'); if (rateEl) rateEl.textContent = play.rate.toFixed(2) + '%';
     var scoreEl = $('#hud-score'); if (scoreEl) scoreEl.textContent = fmtScore(runningScore(play.sum, play.totalJudge));
     var fill = $('#fever-fill'); if (fill) fill.style.width = Math.max(0, Math.min(100, play.feverGauge)) + '%';
