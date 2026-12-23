@@ -645,6 +645,7 @@
       if (!started) { failAudioStart(); return; }
       startingPlay.playing = true;
       startingPlay.startWall = performance.now();
+      if (typeof HITFEEL !== 'undefined' && HITFEEL) HITFEEL.intro();
       if (bga) {
         bga.start(song, function () {
           return window.GEM_BGA.rawTime(transport.time(), song, effectiveOffset());
@@ -783,7 +784,7 @@
     $: function (s) { return $(s); },
     vibrate: function (p) { if (settings.haptic && navigator.vibrate) { try { navigator.vibrate(p); } catch (e) {} } },
     reduced: function () { return motionReduced(); }
-  }) : { judge: function () {}, syncCombo: function () {}, holdEnd: function () {}, side: function () {}, fever: function () {}, reset: function () {} };
+  }) : { judge: function () {}, syncCombo: function () {}, holdEnd: function () {}, side: function () {}, fever: function () {}, intro: function () {}, result: function () {}, reset: function () {} };
 
   function updateLiveCounts() {
     if (!play) return;
@@ -1653,6 +1654,7 @@
     $('#result-judges').innerHTML = rows.join('');
     showScreen('result');
     AUDIO.playSfx('result');
+    if (typeof HITFEEL !== 'undefined' && HITFEEL) HITFEEL.result({ rank: rank, fc: fc, pp: pp });
   }
 
   /* ---------------- 키보드 / 포인터 ---------------- */

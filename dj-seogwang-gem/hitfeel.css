@@ -77,3 +77,43 @@ body.gem-fever-5 #bga-canvas{filter:saturate(1.35) brightness(1.06)}
 
 body.reduce-motion .gear-sweep,body.reduce-motion .side-bolt{display:none}
 body.reduce-motion #gear-stage.fever-5,body.reduce-motion #gear-stage::after,body.reduce-motion #gear-stage::before{animation:none}
+
+/* ---------------- 3차 마무리 (클로드 듀엣, 2026-12-23) ---------------- */
+
+/* 곡 시작 READY → GO!: 기어 위쪽에 1.3초, 판정선은 가리지 않음 */
+.gem-intro{position:absolute;left:0;right:0;top:20%;height:1.2em;text-align:center;pointer-events:none;font-size:clamp(30px,10vw,54px);font-weight:900;letter-spacing:.06em;line-height:1}
+.gem-intro span{position:absolute;left:0;right:0;opacity:0}
+.gem-intro .r{color:#e9ecff;text-shadow:0 0 14px rgba(160,200,255,.85),0 2px 0 rgba(0,0,0,.45)}
+.gem-intro .g{background:linear-gradient(180deg,#fffbe6,#ffe27a 55%,#ffb23e);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 16px rgba(255,209,102,.9))}
+.gem-intro.run .r{animation:gemReady .75s ease-out both}
+.gem-intro.run .g{animation:gemGo .6s .72s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes gemReady{0%{opacity:0;transform:scale(.8)}20%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:scale(1.05)}}
+@keyframes gemGo{0%{opacity:0;transform:scale(1.7)}30%{opacity:1;transform:scale(1)}70%{opacity:1}100%{opacity:0;transform:scale(1.15)}}
+
+/* 결과 화면 등급 도장 */
+.res-rank.stamp{animation:gemStamp .5s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes gemStamp{0%{opacity:0;transform:scale(2.6) rotate(-14deg)}55%{opacity:1;transform:scale(.92) rotate(-3deg)}75%{transform:scale(1.06) rotate(0)}100%{opacity:1;transform:scale(1) rotate(0)}}
+
+/* FULL COMBO / ALL MAX 100% 축하 띠와 보석 조각 (결과 칸 위에 겹쳐 레이아웃은 그대로) */
+.res-top{position:relative}
+.res-celebrate{position:absolute;left:-8px;right:-8px;top:-10px;bottom:-10px;pointer-events:none;opacity:0;overflow:hidden;border-radius:14px}
+.res-celebrate strong{position:absolute;left:50%;top:-2px;transform:translateX(-50%);white-space:nowrap;font-size:clamp(18px,6vw,26px);font-weight:900;letter-spacing:.05em;
+  padding:2px 14px;border-radius:999px;color:#0b0618;background:linear-gradient(120deg,var(--prism-cyan,#38e8ff),var(--prism-violet,#b36bff))}
+.res-celebrate.pp strong{background:linear-gradient(120deg,var(--prism-gold,#ffd166),#fff3b0,var(--prism-pink,#ff4fd8))}
+.res-celebrate.show{opacity:1}
+.res-celebrate.show strong{animation:gemBanner .6s .35s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes gemBanner{0%{opacity:0;transform:translateX(-50%) scale(.4)}100%{opacity:1;transform:translateX(-50%) scale(1)}}
+.res-celebrate i{position:absolute;top:-12px;width:8px;height:8px;opacity:0;transform:rotate(45deg);background:#49eeff;box-shadow:0 0 6px currentColor}
+.res-celebrate.pp i{background:#ffd35a}
+.res-celebrate i:nth-child(3n){background:#ff8de1}
+.res-celebrate i:nth-child(3n+1){background:#fff}
+.res-celebrate i:nth-child(2){left:6%}.res-celebrate i:nth-child(3){left:14%}.res-celebrate i:nth-child(4){left:22%}.res-celebrate i:nth-child(5){left:31%}
+.res-celebrate i:nth-child(6){left:40%}.res-celebrate i:nth-child(7){left:49%}.res-celebrate i:nth-child(8){left:58%}.res-celebrate i:nth-child(9){left:67%}
+.res-celebrate i:nth-child(10){left:76%}.res-celebrate i:nth-child(11){left:85%}.res-celebrate i:nth-child(12){left:92%}.res-celebrate i:nth-child(13){left:97%}
+.res-celebrate.show i{animation:gemFall 1.6s ease-in both}
+.res-celebrate.show i:nth-child(2n){animation-delay:.25s;animation-duration:1.9s}
+.res-celebrate.show i:nth-child(3n){animation-delay:.5s;animation-duration:1.4s}
+@keyframes gemFall{0%{opacity:0;transform:translateY(0) rotate(45deg)}15%{opacity:1}100%{opacity:0;transform:translateY(160px) rotate(405deg)}}
+
+body.reduce-motion .gem-intro,body.reduce-motion .res-celebrate i{display:none}
+body.reduce-motion .res-rank.stamp{animation:none}

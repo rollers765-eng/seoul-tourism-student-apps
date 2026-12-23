@@ -12,6 +12,10 @@
  *   6) 100콤보마다 빛 띠(#gear-sweep.go)가 기어를 가로지르고, 1000콤보 단위는 금빛(.gold).
  *   7) SIDE를 치면 그쪽 기둥에 번개(#side-bolt-L/R.zap).
  *  (터짐 모양 고르기는 game.js의 GEM_LOOKS가 맡는다.)
+ *
+ *  3차 마무리(2026-12-23):
+ *   8) 음악이 실제로 시작된 순간 기어 위쪽에 READY → GO!(#gem-intro.run). 화면에만 뜨고 음악·판정 시각은 그대로.
+ *   9) 결과 화면 등급 도장(#result-rank.stamp)과 FULL COMBO / ALL MAX 100% 축하 띠(#res-celebrate).
  */
 (function (root) {
   'use strict';
@@ -119,6 +123,22 @@
       side: function (which) {
         bump('bump');
         if (!reduced() && (which === 'L' || which === 'R')) restart($('#side-bolt-' + which), 'zap');
+      },
+      intro: function () {
+        if (reduced()) return;
+        restart($('#gem-intro'), 'run');
+      },
+      result: function (r) {
+        r = r || {};
+        if (!reduced()) restart($('#result-rank'), 'stamp');
+        var cel = $('#res-celebrate'), txt = $('#res-celebrate-text');
+        if (!cel) return;
+        cel.classList.remove('show', 'fc', 'pp');
+        if (!r.fc && !r.pp) { if (txt) txt.textContent = ''; return; }
+        var kind = r.pp ? 'pp' : 'fc';
+        if (txt) txt.textContent = r.pp ? 'ALL MAX 100%!' : 'FULL COMBO!';
+        cel.classList.add(kind);
+        restart(cel, 'show');
       },
       reset: function () {
         streak = 0; lastBump = -Infinity; lastCombo = 0;
