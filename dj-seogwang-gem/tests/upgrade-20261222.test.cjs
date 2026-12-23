@@ -401,3 +401,36 @@ test('student feedback: note heads are 25% taller with the timing center unchang
   }
   a.equal(c.noteHeadRect('side',400,90).h,8);
 });
+
+test('gear rails: beat phase, varied patterns, fever intensity and reduced-motion stability',()=>{
+  const c={RAIL_ACCENTS:{}};vm.createContext(c);
+  vm.runInContext(fnSrc('railFrame'),c);
+  const song={id:'demo',bpm:120};
+  const at=t=>c.railFrame(song,t,1,0,false);
+  a.ok(at(0).pulse>at(.24).pulse);
+  a.ok(at(.5).pulse>at(.74).pulse);
+  a.equal(new Set([0,8,16,24].map(t=>at(t).pattern)).size,4);
+  a.notEqual(at(0).leftHue,at(8).leftHue);
+  a.ok(c.railFrame(song,0,5,400,false).intensity>at(0).intensity);
+  a.ok(c.railFrame(song,0,5,400,false).intensity<=1);
+  a.deepEqual(c.railFrame(song,0,1,0,true),c.railFrame(song,32,5,400,true));
+});
+test('gear rails: measured audio attacks drive the pulse, not wall time or nominal grid',()=>{
+  const c={RAIL_ACCENTS:{test:[.13,.77,1.44]}};vm.createContext(c);
+  vm.runInContext(fnSrc('railFrame'),c);
+  const song={id:'test',bpm:120};
+  const at=t=>c.railFrame(song,t,1,0,false);
+  a.ok(at(.77).pulse>.95);
+  a.ok(at(.77).pulse>at(.5).pulse);
+  a.ok(at(.77).pulse>at(.97).pulse);
+  a.equal(at(0).pulse,0);
+});
+test('gear rails are rendered at left and right edges before the heads, using audio time',()=>{
+  const s=src('game'), r=fnSrc('renderGear');
+  a.match(r,/drawGearRails\(w, h, .*now.*reduced\)/);
+  a.ok(r.indexOf('drawGearRails(')<r.indexOf('drawBeams('));
+  const c={gctx:{save(){},restore(){},createLinearGradient(){return{addColorStop(){}}},fillRect(...x){rects.push(x)}},railFrame:()=>({leftHue:180,rightHue:300,intensity:1,pulse:1,travel:.4,pattern:2}),play:{song:{},feverLevel:2,combo:30},effectiveOffset:()=>0};const rects=[];
+  vm.createContext(c);vm.runInContext(fnSrc('drawGearRails'),c);c.drawGearRails(360,480,10,false);
+  a.ok(rects.some(x=>x[0]===0));a.ok(rects.some(x=>Math.abs(x[0]+x[2]-360)<1e-6));
+  a.ok(rects.every(x=>x[2]<=18),'edge-only, never across lanes');
+});
