@@ -73,7 +73,7 @@ const PublicRace=(()=>{
   try{
    const res=await fetch(url,{...options,cache:'no-store',credentials:'omit',signal:ctl.signal});
    const data=await res.json().catch(()=>({}));
-   if(!res.ok)throw Object.assign(Error(data.error||String(res.status)),{status:res.status});
+   if(!res.ok)throw Object.assign(Error(data.error||String(res.status)),{status:res.status,code:data.code});
    return data;
   }finally{clearTimeout(timer);}
  }
@@ -280,24 +280,56 @@ const PublicRace=(()=>{
  }
  function start(g){
   silence();const form=document.getElementById('claim');document.getElementById('claimStatus').hidden=true;form.hidden=true;form.reset();form.querySelector('[role=status]').textContent='';
-  const s=race={course:g.track.id+"-v8c",gid:g.id,run:validId(g.id)?g.id:newDevice(),mode:({커리어:'C',혼자달리기:'T'})[g.mode]||'S',team:g.player.team[0],profile,splits:[],step:0,time:0,nextVoice:4,stable:g.rank(),seenRank:g.rank(),since:0,leadLine:0,chaseLine:0,nextCheer:9,done:false};board(s);
+  const s=race={course:g.track.id+"-v8c",gid:g.id,run:validId(g.id)?g.id:newDevice(),mode:({커리어:'C',혼자달리기:'T'})[g.mode]||'S',team:g.player.team[0],profile,splits:[],step:0,sent:0,time:0,nextVoice:4,stable:g.rank(),seenRank:g.rank(),since:0,leadLine:0,chaseLine:0,nextCheer:9,done:false};board(s);
   get('strResultBoard').hidden=true;get('strRetryPost').hidden=true;get('strResultRank').textContent='공개 순위 반영 중…';
-  s.chain=detect().then(async available=>{
-   s.history=available;
-   if(available){
-    const r=await edge('start',s.run,{course:s.course,weather:g.track.weather,team:s.team,mode:s.mode});
-    if(!r.started)throw Error('start');
-   }else if(s.mode==='T')s.localOnly=true;
-   else{
-    const r=await request('start',{course:s.course,weather:g.track.weather,player});
+  s.weather=g.track.weather;s.chain=sync(s);
+ }
+ // 끊겼다 이어져도 기록을 잃지 않도록, 서버가 확인한 구간(s.sent) 다음부터 차례로 다시 보낸다.
+ // 잠깐의 연결 문제는 s.late에 남겨 다음 구간이나 완주 때 이어 보내고, 서버가 거절한 것만 s.failed로 끝낸다.
+ const clockNow=()=>performance.now();
+ async function open(s){
+  const available=await detect();s.history=available;
+  if(available){
+   const r=await edge('start',s.run,{course:s.course,weather:s.weather,team:s.team,mode:s.mode});
+   if(!r.started)throw Error('start');
+  }else if(s.mode==='T')s.localOnly=true;
+  else{
+   try{
+    const r=await request('start',{course:s.course,weather:s.weather,player});
     if(!validId(r.token))throw Error('start');s.token=r.token;
+   }catch(e){s.failed={step:'시작',status:e.status};throw e;}
+  }
+  s.openedAt=clockNow();
+ }
+ async function sync(s,final=false){
+  if(s.failed||s.localOnly)return;
+  let step='시작';
+  try{
+   if(s.openedAt===undefined)await open(s);
+   if(!s.history)return;
+   while(s.sent<s.splits.length){
+    const n=s.sent+1;step=n+'/12 구간';
+    // 서버는 시작 신호를 받은 때부터 시간을 잰다. 시작이 늦게 닿았으면 그만큼 기다렸다 보낸다.
+    const early=s.splits[n-1]-1000-(clockNow()-s.openedAt);
+    if(early>0){
+     if(!final)return;
+     if(early>30000){s.failed={step:'시작'};return;}
+     await pause(early);if(race!==s)return;
+    }
+    await edge('gate',s.run,{splits:s.splits.slice(0,n)});s.sent=n;
    }
-  }).catch(e=>{s.failed={step:'시작',status:e.status};});
+   s.late=null;
+   if(s.sent===12){s.proof=true;s.verifiedMs=Math.min(s.splits[3],s.splits[7]-s.splits[3],s.splits[11]-s.splits[7]);}
+  }catch(e){
+   if(s.failed)return;
+   const problem={step,status:e.status};
+   if(transientError(e))s.late=problem;else s.failed=problem;
+  }
  }
  function tick(g){const s=race;if(!s||s.gid!==g.id||s.done)return;const p=g.player;s.time=g.elapsed;
   const step=Math.min(12,Math.max(p.laps.length*4,Math.floor(p.d/g.track.length*4)));
   while(s.step<step){const n=++s.step,ms=Math.round((n%4===0?(p.laps[n/4-1]??p.clock):p.clock)*1000);s.splits.push(ms);s.chain=s.chain.then(async()=>{if(s.failed||s.localOnly)return;
-   if(s.history){await edge('gate',s.run,{splits:s.splits.slice(0,n)});if(n===12){s.proof=true;s.verifiedMs=Math.min(s.splits[3],s.splits[7]-s.splits[3],s.splits[11]-s.splits[7]);}}
+   if(s.history!==false)await sync(s);
    else{const answer=await request('gate',{token:s.token,step:n,ms});if(answer.eligible){s.proof=answer.proof;s.verifiedMs=answer.best;}}
   }).catch(e=>{s.failed={step:n+'/12 구간',status:e.status};});}
   const rank=g.rank();if(rank!==s.seenRank){s.seenRank=rank;s.since=g.elapsed;}
@@ -326,6 +358,7 @@ const PublicRace=(()=>{
  function failMsg(s){
   if(s.failed?.status===429)return '기록 서버에 요청이 몰렸어요. 잠시 뒤 다시 출발해 주세요.';
   if(s.failed?.status===409)return '이번 주행 확인이 만료됐거나 구간 기록이 일치하지 않아요(409). 새 레이스로 다시 출발하면 기록을 올릴 수 있어요.';
+  if(s.late)return '연결이 끊겨 아직 공개 순위에 올리지 못했어요 ('+s.late.step+'). 연결을 확인하고 다시 눌러 주세요.';
   return '기록 서버에 연결하지 못했어요'+(s.failed?' ('+s.failed.step+')':'')+'. 이번 랩은 기기에만 저장됐어요.';
  }
  async function submitProfile(s,p){
@@ -379,12 +412,24 @@ const PublicRace=(()=>{
   if(improved)speak(s,'record',true);
   if(place===1&&g.mode!=='혼자달리기')celebrate(Boolean(improved&&!AudioFX.muted));
   const status=get('claimStatus');status.hidden=false;status.textContent='이 코스의 공개 기록을 확인하고 있어요…';
-  await s.chain;if(race!==s||g.phase!=='done')return;
+  await settle(s,g);
+ }
+ async function settle(s,g){
+  const status=get('claimStatus');
+  await s.chain;
+  for(let i=0;s.history!==false&&!s.proof&&!s.failed&&!s.localOnly&&i<3;i++){
+   if(race!==s||g.phase!=='done')return;
+   status.textContent='밀린 구간 기록을 보내고 있어요…';
+   if(i)await pause(1500*i);
+   await sync(s,true);
+  }
+  if(race!==s||g.phase!=='done')return;
   if(s.localOnly){status.textContent='혼자달리기 기록은 현재 이 기기에 저장돼요.';return;}
   if(s.failed||!s.proof){
    status.textContent=failMsg(s);
    const retry=get('strRetryPost');
    if(s.failed?.status===409&&retry){retry.hidden=false;retry.textContent='새 레이스 시작';retry.onclick=()=>{ui.course=routes.findIndex(r=>r.id===g.track.id);game.start();};}
+   else if(s.late&&!s.failed&&retry){retry.hidden=false;retry.textContent='공개 등록 다시 시도';retry.onclick=()=>{retry.hidden=true;status.textContent='밀린 구간 기록을 보내고 있어요…';void settle(s,g);};}
    void refreshCourses().then(d=>renderResultRank(s,d));return;
   }
   if(s.profile){void submitProfile(s,s.profile);return;}

@@ -79,6 +79,9 @@ body{min-height:100vh;background-repeat:no-repeat}
 .pop-rank-reopen{margin-left:.4rem}
 /* ── 02번 1차 개선(2026-12-17) · 네온: 반응형·가로 2단·연출·접근성 ── */
 .pop-board{width:min(100%,60dvh,430px);aspect-ratio:1;margin-inline:auto}
+/* 낮은 화면에서도 결과 버튼이 잘리지 않게: 그림을 접고, 그래도 넘치면 안에서 밀어 본다 */
+.pop-overlay{align-items:safe center;overflow-y:auto}
+@media(max-height:700px){.pop-overlay-cast{display:none}.pop-overlay p{margin-block:4px}}
 .pop-overlay-actions{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:2px 0 0}
 .pop-overlay-actions .primary{flex:1 1 100%;min-height:46px}
 .pop-overlay-actions .ghost{flex:1 1 auto;min-height:44px;padding:5px 10px;font-size:12.5px;background:#42285ac2;border-color:#c8a3d8;color:#fff4ff}
@@ -842,7 +845,7 @@ if(typeof module!=='undefined')module.exports=POP;
  if(!game||!card||!window.HTMLDialogElement)return;
  const storageKey='seogwang.arcade.anipangpanggo.public-rank.v1';
  const idRE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
- let player,nick='',pending=null,opening=0,reading=0,weekly=null;
+ let player,nick='',pending=null,shared=null,opening=0,reading=0,weekly=null;
  const inFlight=new Set();
  function uuid(){
   try{if(typeof crypto.randomUUID==='function')return crypto.randomUUID();}catch{}
@@ -870,9 +873,9 @@ if(typeof module!=='undefined')module.exports=POP;
  const overlayRank=document.getElementById('popOverlayRank'),overlayShare=document.getElementById('popOverlayShare');
  // U6 결과 공유 문구 — 별명·점수만 담는다(실명·학번 제외).
  async function copyShare(){
-  const record=pending;if(!record)return;
-  const head=record.outcome==='clear'?'애니팡팡고 10단계':('애니팡팡고 '+record.reached+'단계');
-  const pr=prediction(record.score);
+  const record=pending||shared;if(!record)return;
+  const head=record.outcome==='clear'?'애니팡팡고 10단계':('애니팡팡고 '+(record.cleared||record.reached)+'단계');
+  const pr=record.rank||prediction(record.score);
   const text=head+' '+fmt(record.score)+'점'+((nick||'').trim()?' · '+(nick||'').trim():'')+(pr?' · 주간 '+pr+'위':'')+' — 서광 오락실';
   try{await navigator.clipboard.writeText(text);}catch{
    const area=document.createElement('textarea');area.value=text;area.setAttribute('readonly','');area.style.position='fixed';area.style.opacity='0';document.body.append(area);area.select();try{document.execCommand('copy');}catch{}area.remove();
@@ -935,7 +938,7 @@ if(typeof module!=='undefined')module.exports=POP;
  function show(record=null){
   opening++;rules.value='5';rules.disabled=!!record;form.hidden=!record;
   submit.disabled=!!record&&inFlight.has(record.session.token);
-  if(record){const pr=prediction(record.score);total.textContent=(record.outcome==='clear'?'10단계 완주':record.reached+'단계까지 도전')+' · 누적 '+fmt(record.score)+'점'+(pr?' · 지금 올리면 '+pr+'위!':'');input.value=nick;}
+  if(record){const pr=prediction(record.score);total.textContent=(record.outcome==='clear'?'10단계 완주':record.cleared?record.cleared+'단계까지 완료':record.reached+'단계까지 도전')+' · 누적 '+fmt(record.score)+'점'+(pr?' · 지금 올리면 '+pr+'위!':'');input.value=nick;}
   week.textContent='월요일 0시 갱신 · 한국시간';table.replaceChildren();
   if(!popup.open)popup.showModal();
   if(record)input.focus({preventScroll:true});
@@ -969,7 +972,7 @@ if(typeof module!=='undefined')module.exports=POP;
     if(same&&popup.open){message.textContent='저장 여부를 확인하지 못했어요. 순위표를 확인하거나 다시 시도해 주세요.';void read(opening,true);}
     return;
    }
-   if(same){pending=null;reveal.textContent='🏆 주간 순위';}
+   if(same){shared={...record,rank:validMine&&mine.score===record.score?mine.rank:null};pending=null;reveal.textContent='🏆 주간 순위';}
    nick=validMine?mine.nickname:label;persist();
    if(!same||!popup.open)return;
    form.hidden=true;rules.disabled=false;
@@ -981,7 +984,7 @@ if(typeof module!=='undefined')module.exports=POP;
  game.addEventListener('click',e=>{if(e.target.closest('#popBack')&&popup.open)popup.close();});
  window.PopRank=Object.freeze({
   async start(){
-   pending=null;weekly=null;reveal.hidden=true;reveal.textContent='🏆 기록 올리기 · 순위';
+   pending=null;shared=null;weekly=null;reveal.hidden=true;reveal.textContent='🏆 기록 올리기 · 순위';
    if(overlayRank)overlayRank.hidden=true;
    if(overlayShare)overlayShare.hidden=true;
    if(!player)return null;
@@ -996,7 +999,10 @@ if(typeof module!=='undefined')module.exports=POP;
    }
    return null;
   },
-  finish({session,moves,score,outcome,reached}={}){
+  // 아직 올리지 않은 기록의 점수(없으면 0) — 게임을 나가기 전에 알려 주는 데 쓴다.
+  waiting(){return pending?pending.score:0;},
+  // cleared: 단계를 막 깬 기록. 서버에는 '다음 단계에서 멈춤'으로 보내고 화면에는 깬 단계를 적는다.
+  finish({session,moves,score,outcome,reached,cleared}={}){
    if(!Number.isSafeInteger(score)||score<=0)return;
    reveal.hidden=false;
    if(!session||!Array.isArray(moves)||!moves.length||moves.length>150*POP.classicTargets.length){
@@ -1006,7 +1012,7 @@ if(typeof module!=='undefined')module.exports=POP;
     return;
    }
    if(!pending||pending.score<score||outcome==='clear'){
-    pending={session,moves:moves.map(m=>m.slice()),score,outcome,reached};
+    pending={session,moves:moves.map(m=>m.slice()),score,outcome,reached,cleared};
    }
    const pr=prediction(pending.score);
    reveal.textContent=pr?'🏆 지금 올리면 '+pr+'위! · 기록 올리기':'🏆 기록 올리기 · 순위';
@@ -1084,13 +1090,28 @@ function show(){
  $('lobby').hidden=true;$('game').hidden=true;$('popGame').hidden=false;
  overlay.hidden=false;$('popOverlayStart').textContent='게임 시작';$('popResult').textContent='팡팡, 준비됐나요?';$('popDesc').textContent='서광 친구들과 10단계에 도전! 각 단계는 60초예요.';$('popHint').disabled=true;
  for(const id of ['popOverlaySubmit','popOverlayRank','popOverlayShare']){const el=$(id);if(el)el.hidden=true;}
+ if(!history.state?.popGame)history.pushState({popGame:true},'');
  status('블록을 밀거나 두 칸을 차례로 누르세요.');resetRun();if(sound)void unlock().then(()=>snd('menu'));
  window.scrollTo(0,0);$('popTitle').focus();
 }
+// 휴대폰 뒤로가기도 「‹ 오락실」과 같은 길로 나가게 한다(오락실 밖으로 나가 판을 잃지 않도록).
+let skipPop=false;
+addEventListener('popstate',()=>{
+ if(skipPop){skipPop=false;return;}
+ if($('popGame').hidden)return;
+ if(!leave())history.pushState({popGame:true},'');
+});
 function back(){
- if(playing&&!confirm('진행 중인 판을 나갈까요?\n지금 점수는 주간 기록으로 올라가지 않아요.'))return;
+ if(!leave())return;
+ if(history.state?.popGame){skipPop=true;history.back();}
+}
+function leave(){
+ const waiting=window.PopRank?.waiting?.()||0;
+ if(playing){if(!confirm('진행 중인 판을 나갈까요?\n지금 점수는 주간 기록으로 올라가지 않아요.'))return false;}
+ else if(waiting&&!confirm('아직 올리지 않은 기록 '+fmt(waiting)+'점이 있어요.\n올리지 않고 나갈까요?'))return false;
  round++;playing=false;busy=false;preparing=false;finishing=false;session=null;stageScores=[];clearDrag();fxLayer.replaceChildren();$('popOverlayStart').disabled=false;clearInterval(clock);clearTimeout(comboTimer);$('popCombo').classList.remove('shown');document.querySelector('#popGame .pop-machine')?.classList.remove('hurry','finish');pico?.stopPopCall?.();popAudio()?.stopMusic();pico?.stopMusic();snd('menu');
  $('popGame').hidden=true;$('lobby').hidden=false;window.scrollTo(0,0);$('popEnter').focus();
+ return true;
 }
 function timer(){
  const left=Math.max(0,deadline-performance.now());
@@ -1122,7 +1143,7 @@ async function begin(){
  if(playing||preparing)return;
  const audioReady=sound?unlock():Promise.resolve();
  if(!complete&&(retry||stageScores.length>0)){retry=false;stage=stageScores.length;startStage(audioReady);return;}
- const seq=++round;session=seq;preparing=true;$('popOverlayStart').disabled=true;resetRun();
+ const seq=++round;session=seq;preparing=true;$('popOverlayStart').disabled=true;$('popOverlayStart').textContent='준비 중…';resetRun();
  let ticket=null;
  try{ticket=await window.PopRank?.start?.();}catch{}
  if(seq!==round)return;
@@ -1152,6 +1173,8 @@ function finishStage(passed){
   if(running>best){best=running;save();}
   $('popResult').textContent=(stage+1)+'단계 완료!';$('popDesc').textContent=praise[cheer]+' '+breakdown+(stage===4?' · 다음은 9×9 확장 보드!':'')+' · 다음 단계 얼음 '+POP.ices(rootSeed)[stage+1].length+'칸 · 목표 '+fmt(POP.classicTargets[stage+1])+'점';
   $('popOverlayStart').textContent=(stage+2)+'단계 시작';
+  // 여기서 멈춰도 올릴 수 있게, 깬 단계까지의 기록을 바로 올릴 수 있는 상태로 둔다.
+  window.PopRank?.finish?.({session:rankTicket,moves:moves.slice(),score:running,outcome:'timeout',reached:stage+2,cleared:stage+1});
  }else{
   complete=true;const total=running,high=total>prevBest;
   if(high){best=total;save();}
