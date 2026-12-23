@@ -285,10 +285,10 @@ test('SIDE hit effects do not enqueue an invalid lane beam', () => {
   const effects = [];
   const sandbox = { effects, LANE_COLORS: ['#a', '#b'], performance: { now: () => 1000 } };
   vm.createContext(sandbox);
-  const helper = extractFunction(gameSource, '  function addHitEffect(kind, laneOrSide, val)', '\n\n  /* ---------------- 프레임 업데이트');
+  const helper = extractFunction(gameSource, '  function addHitEffect(kind, laneOrSide, val, combo)', '\n\n  /* ---------------- 프레임 업데이트');
   vm.runInContext(helper + '\nthis.addHitEffect = addHitEffect;', sandbox);
-  sandbox.addHitEffect('side', 'L', 100);
-  assert.deepEqual(JSON.parse(JSON.stringify(effects)), [{ type: 'side', side: 'L', t0: 1 }]);
+  sandbox.addHitEffect('side', 'L', 100, 50);
+  assert.deepEqual(JSON.parse(JSON.stringify(effects)), [{ type: 'side', side: 'L', t0: 1, combo: 50 }]);
   sandbox.addHitEffect('tap', 1, 100);
   assert.deepEqual(effects.slice(1).map((effect) => effect.type), ['flare', 'beam']);
   assert.equal(effects[2].col, '#b');
