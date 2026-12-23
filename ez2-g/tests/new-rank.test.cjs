@@ -33,7 +33,7 @@ if(process.env.METADATA){console.log(JSON.stringify(meta.map(({s,d,count,max})=>
    assert.match(h,/rows\.filter\(r=>isActiveRankSong\(r.song_id\)\)/);
    assert.match(h,/if\(!isLocked\(game.song\)\)\{[\s\S]{0,120}submitScore/);
    assert.match(h,/if\(isSharedRelease\(song\)&&!AudioEngine.buffers/);
-   assert.match(h,/if\(isSharedRelease\(game.song\)\)/);
+   assert.match(h,/if\(isSharedRelease\(game.song\)&&!game\.song\.karaokeAligned\)/);
    assert.match(h,/p_song_id:rankSongId\(game.song\)/);
    assert.match(h,/r.song_id===rankSongId\(song\)/);
    assert.doesNotMatch(h,/deviceOnlySong|기록은 이 기기에 저장돼요/);

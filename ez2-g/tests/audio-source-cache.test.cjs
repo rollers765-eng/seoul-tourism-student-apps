@@ -7,7 +7,7 @@ const clip = (a, b) => source.slice(source.indexOf(a), source.indexOf(b));
 function harness(){
  const calls=[], decodes=[];
  const c=vm.createContext({
-  buffers:new Map(), lesson:{}, releaseLessonAudio:{file:'lesson.mp3',seconds:100}, page:'select',
+  AbortController, buffers:new Map(), lesson:{}, releaseLessonAudio:{file:'lesson.mp3',seconds:100}, page:'select',
   fetchTrackBytes:async file=>{calls.push(file);return file;},
   ctx:{decodeAudioData:async bytes=>{decodes.push(bytes);return {duration:100,file:bytes};}},
   decode:async()=>({duration:2}), song:null

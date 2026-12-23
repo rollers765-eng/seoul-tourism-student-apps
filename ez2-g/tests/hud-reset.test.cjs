@@ -20,7 +20,7 @@ function stage() {
   $('lyric').style['--fill'] = '75%';
   const countLabels = ['PERFECT','MISS'].map(x=>({dataset:{count:x},lastElementChild:node()}));
   const run = { stats: () => ({ combo:0, gauge:70, peak:0, counts:{PERFECT:0,MISS:0} }) };
-  const env = { $, countLabels, show() {}, song: null, pedalSong: null, stageArt: {}, keys: [],
+  const env = { $, countLabels, dropTrackLoads() {}, show() {}, song: null, pedalSong: null, stageArt: {}, keys: [],
     albumFlow:{cover() {return '';}}, keyName() {}, takeLabel(){return '';}, levelNames:['보통'],
     difficulty(){return 0;}, hitFlashes:new Map(), resetComboEffects(){}, comboLook(){return {tier:0};},
     run, djCues:{reset(){}}, lighting:{resetBudget(){}}, G12MobileChart:{zone(){return null;}},
