@@ -19,9 +19,9 @@ function el() {
   };
 }
 function rig({ reduced = false } = {}) {
-  const nodes = { '#gear-combo': el(), '#judge-popup': el(), '#gear-stage': el() };
+  const nodes = { '#gear-combo': el(), '#judge-popup': el(), '#gear-stage': el(), '#gear-sweep': el(), '#side-bolt-L': el(), '#side-bolt-R': el(), body: el() };
   const vib = []; let t = 1000; let red = reduced;
-  const hf = HF.create({ $: s => nodes[s] || null, vibrate: p => vib.push(p), reduced: () => red, now: () => t });
+  const hf = HF.create({ $: s => nodes[s] || null, body: () => nodes.body, vibrate: p => vib.push(p), reduced: () => red, now: () => t });
   return { hf, nodes, vib, tick: ms => { t += ms; }, setReduced: v => { red = v; } };
 }
 
@@ -112,7 +112,7 @@ test('게임 연결: 판정 뒤·롱노트/SIDE 성공 뗌·새 판 시작에서
   const rs = gameJs.slice(gameJs.indexOf('  function releaseSide('), gameJs.indexOf('  function addHitEffect('));
   assert.match(rs, /applyJudge\(it\.headVal, 0, \{ silent: true \}\);[^\n]*\n?\s*finishHoldFx\('side', side, it\.headVal\);/);
   const ps = gameJs.slice(gameJs.indexOf('  function pressSide('), gameJs.indexOf('  function releaseSide('));
-  assert.match(ps, /HITFEEL\.side\(\)/);
+  assert.match(ps, /HITFEEL\.side\(side\)/);
   assert.match(gameJs, /function finishHoldFx\(kind, laneOrSide, val\)/);
   assert.match(gameJs, /HITFEEL\.reset\(\)/);
   assert.match(gameJs, /HITFEEL\.syncCombo\(play\.combo\)/);
@@ -132,4 +132,84 @@ test('화면 연결: 기어 안 콤보 칸, hitfeel.js는 game.js보다 먼저, 
   const bumps = css.match(/@keyframes gearBump(Strong)?\{[^\n]*\}/g).join('');
   assert.doesNotMatch(bumps, /scale|translateX/, '반동은 세로로만 움직여 레인 터치 위치가 흔들리지 않음');
   assert.doesNotMatch(css, /position:fixed[^}]*background:#fff/i, '화면 전체를 하얗게 덮는 번쩍임 없음');
+});
+
+// ---------------- 2차 화려함 ----------------
+const vm = require('node:vm');
+
+test('FEVER 단계별 기어 변신: ×2~×5마다 기어 옷이 바뀌고, ×5에서는 배경 색도 진해진다', () => {
+  const r = rig(); const g = r.nodes['#gear-stage'];
+  r.hf.fever(1); assert.equal(g.classes().some(c => c.startsWith('fever-')), false);
+  r.hf.fever(3); assert.ok(g.has('fever-3') && !g.has('fever-2'));
+  assert.equal(r.nodes.body.has('gem-fever-5'), false);
+  r.hf.fever(5); assert.ok(g.has('fever-5') && !g.has('fever-3'));
+  assert.ok(r.nodes.body.has('gem-fever-5'));
+  r.hf.fever(1); assert.equal(g.classes().some(c => c.startsWith('fever-')), false);
+  assert.equal(r.nodes.body.has('gem-fever-5'), false, 'BREAK로 FEVER가 풀리면 원래대로');
+});
+
+test('100콤보마다 빛 띠가 기어를 가로지르고, 1000콤보 단위는 금빛 띠', () => {
+  const r = rig(); const sw = r.nodes['#gear-sweep'];
+  r.hf.judge(100, 98); assert.equal(sw.has('go'), false);
+  r.hf.judge(100, 102); assert.ok(sw.has('go') && !sw.has('gold'), 'FEVER로 콤보가 몇 칸씩 뛰어도 100을 넘으면');
+  sw.classList.remove('go');
+  r.hf.syncCombo(150); assert.equal(sw.has('go'), false);
+  r.hf.syncCombo(200); assert.ok(sw.has('go'), '롱노트 틱으로 넘어도');
+  sw.classList.remove('go');
+  r.hf.judge(100, 998); r.hf.judge(100, 1003); assert.ok(sw.has('go') && sw.has('gold'));
+  sw.classList.remove('go', 'gold');
+  r.hf.judge(0, 0); r.hf.judge(100, 5); assert.equal(sw.has('go'), false, 'BREAK 뒤 처음부터 셈');
+  const q = rig({ reduced: true });
+  q.hf.judge(100, 99); q.hf.judge(100, 101);
+  assert.equal(q.nodes['#gear-sweep'].has('go'), false, '움직임 줄이기에서는 빛 띠 없음');
+});
+
+test('SIDE 번개: 친 쪽 기둥에만 번개가 치고, 움직임 줄이기에서는 없음', () => {
+  const r = rig();
+  r.hf.side('L');
+  assert.ok(r.nodes['#side-bolt-L'].has('zap'));
+  assert.equal(r.nodes['#side-bolt-R'].has('zap'), false);
+  r.tick(200); r.hf.side('R');
+  assert.ok(r.nodes['#side-bolt-R'].has('zap'));
+  const q = rig({ reduced: true }); q.hf.side('L');
+  assert.equal(q.nodes['#side-bolt-L'].has('zap'), false);
+});
+
+function impactRun(shape) {
+  const js = gameJs;
+  const sec = (a, b) => { const i = js.indexOf(a), j = js.indexOf(b, i + 1); assert.ok(i >= 0 && j > i, a); return js.slice(i, j); };
+  const stars = [], fills = [];
+  const grad = () => ({ addColorStop() {} });
+  const gctx = { createLinearGradient: grad, createRadialGradient: grad, save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, fillRect() {}, arc() {},
+    set fillStyle(v) { fills.push(v); }, get fillStyle() { return fills.at(-1); } };
+  const ctx = { gctx, effects: [], LANE_COLORS: Array(5).fill('#ff4477'), play: { combo: 0, lights: {}, lanes: [[], [], [], [], []], sides: [] }, performance: { now: () => 1000 },
+    drawStar: (c, x, y, spikes) => stars.push(spikes), hexToRgba: x => x, settings: shape ? { hitShape: shape } : undefined };
+  vm.runInNewContext(sec('  function addHitEffect(', '  /* ---------------- 프레임 업데이트') + sec('  var SPARK_LIMIT', '  function fillHead('), ctx);
+  ctx.addHitEffect('tap', 2, 100, 0);
+  ctx.drawImpacts(1.05, 360, 460, 5, false);
+  return { stars, fills: fills.filter(f => typeof f === 'string') };
+}
+
+test('터짐 모양 고르기: 보석(기본)·불꽃·별, 고르지 않으면 지금 모양 그대로', () => {
+  const none = impactRun(undefined), gem = impactRun('gem'), star = impactRun('star'), fire = impactRun('fire'), odd = impactRun('rocket');
+  assert.deepEqual(none, gem, '설정이 없어도 기본은 보석');
+  assert.deepEqual(odd, gem, '모르는 값은 보석으로');
+  assert.ok(star.stars.length > gem.stars.length && star.stars.every(n => n === 5), '별: 모든 입자가 다섯 갈래 별');
+  assert.equal(fire.stars.length, 0, '불꽃: 별 없이 불똥 줄기');
+  assert.ok(fire.fills.includes('#ff6a3d'));
+  assert.match(gameJs, /hitShape: 'gem'/);
+  assert.match(html, /<select id="set-hitshape"[^>]*>\s*<option value="gem">보석<\/option>\s*<option value="fire">불꽃<\/option>\s*<option value="star">별<\/option>\s*<\/select>/);
+  assert.match(gameJs, /\$\('#set-hitshape'\)/);
+});
+
+test('2차 연결: FEVER가 바뀔 때 기어 옷을 맞추고, 화면 칸과 배경 대비 규칙이 있다', () => {
+  const af = gameJs.slice(gameJs.indexOf('  function applyFeverVisual('), gameJs.indexOf('  function vibrate('));
+  assert.match(af, /HITFEEL\.fever\(lv\)/);
+  assert.match(html, /<div id="gear-sweep" class="gear-sweep"><\/div>/);
+  assert.match(html, /<div id="side-bolt-L" class="side-bolt left"><\/div>\s*<div id="side-bolt-R" class="side-bolt right"><\/div>/);
+  for (const n of [2, 3, 4, 5]) assert.match(css, new RegExp('#bga-canvas ~ \\.play-stage #gear-stage\\.fever-' + n));
+  assert.match(css, /body\.gem-fever-5 #bga-canvas/);
+  assert.match(css, /#bga-canvas ~ \.play-stage \.judge-popup\.v100\.streak-1/, '배경 영상이 켜져도 연속 판정 빛이 보이게');
+  assert.match(css, /body\.reduce-motion \.gear-sweep/);
+  assert.match(css, /body\.reduce-motion \.side-bolt/);
 });

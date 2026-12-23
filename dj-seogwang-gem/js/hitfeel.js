@@ -6,6 +6,12 @@
  *   3) 기어 반동: 롱노트·SIDE를 끝까지 잡으면 크게, SIDE를 치면 작게 눌렸다 튄다(110ms에 한 번까지).
  *   4) 짧은 진동: MAX 100%에 8ms, 롱노트·SIDE 끝까지 잡기에 톡톡. 설정의 진동이 켜진 기기에서만.
  *  움직임 줄이기에서는 반동·흔들림·튀기기를 끄고 숫자와 진동만 남긴다.
+ *
+ *  2차 화려함(2026-12-23):
+ *   5) FEVER ×2~×5마다 기어 옷(#gear-stage.fever-N), ×5에서는 배경 영상 색도 진하게(body.gem-fever-5).
+ *   6) 100콤보마다 빛 띠(#gear-sweep.go)가 기어를 가로지르고, 1000콤보 단위는 금빛(.gold).
+ *   7) SIDE를 치면 그쪽 기둥에 번개(#side-bolt-L/R.zap).
+ *  (터짐 모양 고르기는 game.js의 GEM_LOOKS가 맡는다.)
  */
 (function (root) {
   'use strict';
@@ -31,7 +37,19 @@
     var vibrate = opts.vibrate || function () {};
     var reduced = opts.reduced || function () { return false; };
     var now = opts.now || function () { return Date.now(); };
-    var streak = 0, lastBump = -Infinity, shownTier = -1;
+    var body = opts.body || function () { return root.document ? root.document.body : null; };
+    var streak = 0, lastBump = -Infinity, shownTier = -1, lastCombo = 0, feverLv = 1;
+
+    function sweepCheck(combo) {
+      var c = Math.max(0, Number(combo) || 0);
+      var crossed = c >= 100 && Math.floor(c / 100) > Math.floor(lastCombo / 100);
+      var gold = crossed && Math.floor(c / 1000) > Math.floor(lastCombo / 1000);
+      lastCombo = c;
+      if (!crossed || reduced()) return;
+      var sw = $('#gear-sweep'); if (!sw) return;
+      sw.classList.toggle('gold', gold);
+      restart(sw, 'go');
+    }
 
     function gearCombo(combo, punch) {
       var g = $('#gear-combo'); if (!g) return;
@@ -74,22 +92,36 @@
         if (v === 0) {
           if (!reduced()) restart($('#judge-popup'), 'is-shake');
           gearCombo(0, false);
+          lastCombo = 0;
           return;
         }
         if (v === 100) vibrate(8);
         gearCombo(combo, true);
+        sweepCheck(combo);
       },
       syncCombo: function (combo) {
         var g = $('#gear-combo');
         if (g && g.textContent !== String(combo)) gearCombo(combo, false);
+        if (combo !== lastCombo) sweepCheck(combo);
+      },
+      fever: function (lv) {
+        var n = Math.max(1, Math.min(5, Math.round(Number(lv) || 1)));
+        if (n === feverLv) return;
+        feverLv = n;
+        var s = $('#gear-stage');
+        if (s) { for (var i = 2; i <= 5; i++) s.classList.remove('fever-' + i); if (n >= 2) s.classList.add('fever-' + n); }
+        var b = body(); if (b) b.classList.toggle('gem-fever-5', n >= 5);
       },
       holdEnd: function () {
         bump('bump-strong');
         vibrate([12, 40, 12]);
       },
-      side: function () { bump('bump'); },
+      side: function (which) {
+        bump('bump');
+        if (!reduced() && (which === 'L' || which === 'R')) restart($('#side-bolt-' + which), 'zap');
+      },
       reset: function () {
-        streak = 0; lastBump = -Infinity;
+        streak = 0; lastBump = -Infinity; lastCombo = 0;
         streakClass();
         gearCombo(0, false);
       },

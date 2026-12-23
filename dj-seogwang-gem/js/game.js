@@ -40,7 +40,7 @@
     bgaOn: true, lyricsOn: true,
     speed: 4.0, offsetMs: 0, gearOpacity: 60, bgBrightness: 0.85,
     volume: 0.8, keySfx: true, sfx: true, showFastSlow: true, showSideAlarm: true, haptic: false,
-    muted: false, easySide: true, reduceMotion: false, previewOn: true
+    muted: false, easySide: true, reduceMotion: false, previewOn: true, hitShape: 'gem'
   };
   var headphoneSync = SYNC ? SYNC.createSession() : null;
   var syncMeter = SYNC ? SYNC.createMeter() : null, syncBeats = null, syncRequest = 0, sinkContext = null;
@@ -429,6 +429,7 @@
     var setCheck = function (sel, val) { var e = $(sel); if (e) e.checked = !!val; };
     setCheck('#set-sfx', settings.sfx); setCheck('#set-keysfx', settings.keySfx);
     setCheck('#set-fastslow', settings.showFastSlow); setCheck('#set-sidealarm', settings.showSideAlarm); setCheck('#set-haptic', settings.haptic);
+    var hitShapeEl = $('#set-hitshape'); if (hitShapeEl) hitShapeEl.value = GEM_LOOKS[settings.hitShape] ? settings.hitShape : 'gem';
     setCheck('#set-easyside', settings.easySide);
     setCheck('#set-bga', settings.bgaOn); setCheck('#set-lyrics', settings.lyricsOn);
     setCheck('#set-reducemotion', settings.reduceMotion);
@@ -773,6 +774,7 @@
     var glow = $('#fever-glow'); if (glow) glow.className = 'fever-glow' + (lv > 1 ? ' lv-' + lv : '');
     var mf = $('#mini-fever'), sf = $('#side-fever');
     if (mf) mf.textContent = '×' + lv; if (sf) sf.textContent = '×' + lv;
+    if (typeof HITFEEL !== 'undefined' && HITFEEL) HITFEEL.fever(lv);
   }
   function vibrate(ms) { if (settings.haptic && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } }
   /* 1차 손맛(js/hitfeel.js, 클로드 듀엣): 판정이 난 뒤의 반응만 맡고 판정·점수는 건드리지 않음.
@@ -781,7 +783,7 @@
     $: function (s) { return $(s); },
     vibrate: function (p) { if (settings.haptic && navigator.vibrate) { try { navigator.vibrate(p); } catch (e) {} } },
     reduced: function () { return motionReduced(); }
-  }) : { judge: function () {}, syncCombo: function () {}, holdEnd: function () {}, side: function () {}, reset: function () {} };
+  }) : { judge: function () {}, syncCombo: function () {}, holdEnd: function () {}, side: function () {}, fever: function () {}, reset: function () {} };
 
   function updateLiveCounts() {
     if (!play) return;
@@ -960,7 +962,7 @@
       it.state = 'holding'; it.headVal = val; it.nextTick = now + 0.25; it.dt = dt;
       applyJudge(val, dt, { hit: true });
       addHitEffect('side', side, val, play.combo).val = val;
-      if (typeof HITFEEL !== 'undefined' && HITFEEL) HITFEEL.side();
+      if (typeof HITFEEL !== 'undefined' && HITFEEL) HITFEEL.side(side);
       AUDIO.playSfx('tick');
       return true;
     }
@@ -1135,6 +1137,16 @@
   function tapHighlightY(y, nh) { return y - nh / 2 + 2; }
   // 노트보다 먼저 그려서 밝은 빔 위에서도 다음 헤드가 보인다.
   var SPARK_LIMIT = 90, BEAM_RELEASE = .16, HIT_LIFE = .32;
+  /* 터짐 모양(설정 「터짐 모양」, 꾸미기라 판정·기록과 무관). gem은 원래 모양 그대로. */
+  var GEM_LOOKS = {
+    gem: { colors: ['#fff', '#ffd35a', '#49eeff'], starEvery: 4, spikes: 4, rise: 0 },
+    fire: { colors: ['#fff3b0', '#ffb546', '#ff6a3d'], starEvery: 0, spikes: 4, rise: .55 },
+    star: { colors: ['#fff6c8', '#ffd35a', '#ff8de1'], starEvery: 1, spikes: 5, rise: 0 }
+  };
+  function gemLook() {
+    var k = (typeof settings !== 'undefined' && settings && settings.hitShape) || 'gem';
+    return Object.prototype.hasOwnProperty.call(GEM_LOOKS, k) ? GEM_LOOKS[k] : GEM_LOOKS.gem;
+  }
   // Local light only: smoothly strengthens with consecutive hits; no full-screen strobe.
   function comboFxScale(combo, reduced) {
     if (reduced) return 1;
@@ -1192,6 +1204,7 @@
 
   function drawImpacts(wall, w, y, n, reduced) {
     var left = reduced ? 0 : SPARK_LIMIT;
+    var look = gemLook();
     var radius = Math.min(62, w / n * .79, y * .18);
     gctx.save();
     gctx.globalCompositeOperation = 'lighter';
@@ -1246,9 +1259,9 @@
       for (var j = 0; j < count && left > 0; j++, left--) {
         var angle = j * 2.4 + fx.t0, dx = Math.cos(angle), dy = Math.sin(angle);
         var dist = r * (.12 + (1 - a*a) * (.65 + j%5 * .15));
-        var px = cx + dx*dist, py = y + dy*dist;
-        gctx.fillStyle = gctx.strokeStyle = !mid ? ink : j%3 === 0 ? '#fff' : j%3 === 1 ? '#ffd35a' : '#49eeff';
-        if (j%4 === 0) drawStar(gctx, px, py, 4, 7*a*Math.sqrt(strength), 1.8*a);
+        var px = cx + dx*dist, py = y + dy*dist - (look.rise ? r * look.rise * (1 - a) : 0);
+        gctx.fillStyle = gctx.strokeStyle = !mid ? ink : look.colors[j%3];
+        if (look.starEvery && j%look.starEvery === 0) drawStar(gctx, px, py, look.spikes, 7*a*Math.sqrt(strength), 1.8*a);
         else {
           gctx.beginPath(); gctx.moveTo(px,py); gctx.lineTo(px - dx*13*a*Math.sqrt(strength),py - dy*13*a*Math.sqrt(strength)); gctx.stroke();
         }
@@ -2034,6 +2047,8 @@
     });
     bindCheck('#set-sfx', 'sfx'); bindCheck('#set-keysfx', 'keySfx'); bindCheck('#set-fastslow', 'showFastSlow');
     bindCheck('#set-sidealarm', 'showSideAlarm'); bindCheck('#set-haptic', 'haptic');
+    var hitShapeSel = $('#set-hitshape');
+    if (hitShapeSel) hitShapeSel.addEventListener('change', function () { settings.hitShape = GEM_LOOKS[hitShapeSel.value] ? hitShapeSel.value : 'gem'; applySettings(); });
     bindCheck('#set-easyside', 'easySide');
     bindCheck('#set-bga', 'bgaOn'); bindCheck('#set-lyrics', 'lyricsOn');
     bindCheck('#set-reducemotion', 'reduceMotion');

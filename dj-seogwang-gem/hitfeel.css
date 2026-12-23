@@ -15,9 +15,9 @@
 @keyframes gearComboPunch{0%{transform:translateX(-50%) scale(1.32)}100%{transform:translateX(-50%) scale(1)}}
 
 /* 연속 MAX 100%: 판정 글자 빛이 단계별로 진해짐 */
-.judge-popup.v100.streak-1{filter:drop-shadow(0 0 16px rgba(255,209,102,.95)) drop-shadow(0 0 4px #fff)}
-.judge-popup.v100.streak-2{filter:drop-shadow(0 0 20px rgba(255,209,102,1)) drop-shadow(0 0 8px #fff6c8);letter-spacing:.03em}
-.judge-popup.v100.streak-3{filter:drop-shadow(0 0 26px rgba(255,190,70,1)) drop-shadow(0 0 10px #fff) drop-shadow(0 0 30px rgba(56,232,255,.55));letter-spacing:.04em}
+.judge-popup.v100.streak-1,#bga-canvas ~ .play-stage .judge-popup.v100.streak-1{filter:drop-shadow(0 0 16px rgba(255,209,102,.95)) drop-shadow(0 0 4px #fff)}
+.judge-popup.v100.streak-2,#bga-canvas ~ .play-stage .judge-popup.v100.streak-2{filter:drop-shadow(0 0 20px rgba(255,209,102,1)) drop-shadow(0 0 8px #fff6c8);letter-spacing:.03em}
+.judge-popup.v100.streak-3,#bga-canvas ~ .play-stage .judge-popup.v100.streak-3{filter:drop-shadow(0 0 26px rgba(255,190,70,1)) drop-shadow(0 0 10px #fff) drop-shadow(0 0 30px rgba(56,232,255,.55));letter-spacing:.04em}
 
 /* BREAK: 판정 글자가 짧게 좌우로 흔들림 */
 .judge-popup.vbreak.is-shake{animation:popIn .32s cubic-bezier(.2,1.5,.4,1) both,judgeShake .2s linear both}
@@ -30,3 +30,50 @@
 @keyframes gearBumpStrong{0%{transform:translateY(0)}30%{transform:translateY(4px)}65%{transform:translateY(-1px)}100%{transform:translateY(0)}}
 
 body.reduce-motion .gear-stage.bump,body.reduce-motion .gear-stage.bump-strong,body.reduce-motion .gear-combo.punch,body.reduce-motion .judge-popup.is-shake{animation:none}
+
+/* ---------------- 2차 화려함 (클로드 듀엣, 2026-12-23) ---------------- */
+
+/* FEVER 단계별 기어 옷. 배경 영상(BGA)이 켜진 기어 규칙보다 앞서도록 id 선택자를 함께 씀 */
+#gear-stage.fever-2,#bga-canvas ~ .play-stage #gear-stage.fever-2{border-color:#38e8ffaa;box-shadow:0 0 0 1px #38e8ff66,0 0 18px #38e8ff99,inset 0 0 18px #38e8ff44}
+#gear-stage.fever-3,#bga-canvas ~ .play-stage #gear-stage.fever-3{border-color:#b36bffbb;box-shadow:0 0 0 1px #b36bff77,0 0 22px #b36bffaa,inset 0 0 22px #b36bff55}
+#gear-stage.fever-4,#bga-canvas ~ .play-stage #gear-stage.fever-4{border-color:#ff4fd8cc;box-shadow:0 0 0 1px #ff4fd888,0 0 26px #ff4fd8aa,inset 0 0 24px #ff4fd855}
+#gear-stage.fever-5,#bga-canvas ~ .play-stage #gear-stage.fever-5{border-color:#ffd166;animation:gemPrismEdge 1.6s linear infinite}
+/* ×5에서도 기어 반동이 보이도록 두 애니메이션을 함께 씀 */
+#gear-stage.fever-5.bump,#bga-canvas ~ .play-stage #gear-stage.fever-5.bump{animation:gemPrismEdge 1.6s linear infinite,gearBump .14s ease-out both}
+#gear-stage.fever-5.bump-strong,#bga-canvas ~ .play-stage #gear-stage.fever-5.bump-strong{animation:gemPrismEdge 1.6s linear infinite,gearBumpStrong .2s ease-out both}
+@keyframes gemPrismEdge{
+  0%{box-shadow:0 0 0 1px #ffd166,0 0 28px #ffd166cc,inset 0 0 26px #ffd16666}
+  33%{box-shadow:0 0 0 1px #38e8ff,0 0 28px #38e8ffcc,inset 0 0 26px #38e8ff66}
+  66%{box-shadow:0 0 0 1px #ff4fd8,0 0 28px #ff4fd8cc,inset 0 0 26px #ff4fd866}
+  100%{box-shadow:0 0 0 1px #ffd166,0 0 28px #ffd166cc,inset 0 0 26px #ffd16666}}
+/* ×3부터: 기어 아래쪽 바닥에 무지개가 흐름(노트를 가리지 않게 판정선 아래·옅게) */
+#gear-stage.fever-3::after,#gear-stage.fever-4::after,#gear-stage.fever-5::after{content:'';position:absolute;left:0;right:0;bottom:0;height:max(8.5%,28px);pointer-events:none;z-index:1;opacity:.34;
+  background:linear-gradient(90deg,#38e8ff,#b36bff,#ff4fd8,#ffd166,#38e8ff);background-size:200% 100%;animation:gemRainbowFlow 2.4s linear infinite;mix-blend-mode:screen}
+@keyframes gemRainbowFlow{from{background-position:0 0}to{background-position:200% 0}}
+/* ×4부터: 판정선을 따라 불꽃이 일렁임 */
+#gear-stage.fever-4::before,#gear-stage.fever-5::before{content:'';position:absolute;left:0;right:0;bottom:max(8.5%,28px);height:10px;margin-bottom:-5px;pointer-events:none;z-index:1;
+  background:radial-gradient(ellipse at 50% 100%,#fff3b0 0,#ffb546 35%,#ff6a3d00 72%);background-size:34px 10px;animation:gemJudgeFire .5s steps(4) infinite alternate;mix-blend-mode:screen;opacity:.85}
+@keyframes gemJudgeFire{from{background-position:0 0;transform:scaleY(.8)}to{background-position:17px 0;transform:scaleY(1.25)}}
+/* ×5: 배경 영상 색도 진하게 */
+body.gem-fever-5 #bga-canvas{filter:saturate(1.35) brightness(1.06)}
+
+/* 100콤보 빛 띠: 기어를 한 번 가로지름(화면 전체가 아닌 기어 안에서만) */
+.gear-sweep{position:absolute;top:0;bottom:0;left:0;width:38%;pointer-events:none;opacity:0;transform:translateX(-110%) skewX(-14deg);
+  background:linear-gradient(90deg,transparent,rgba(160,240,255,.0) 10%,rgba(200,245,255,.55) 50%,rgba(160,240,255,0) 90%,transparent)}
+.gear-sweep.gold{background:linear-gradient(90deg,transparent,rgba(255,226,122,0) 10%,rgba(255,236,170,.7) 50%,rgba(255,226,122,0) 90%,transparent)}
+.gear-sweep.go{animation:gemSweep .55s ease-out both}
+@keyframes gemSweep{0%{opacity:0;transform:translateX(-110%) skewX(-14deg)}15%{opacity:1}100%{opacity:0;transform:translateX(290%) skewX(-14deg)}}
+
+/* SIDE 번개: 친 쪽 가장자리 기둥을 따라 빛이 위로 치솟음 */
+.side-bolt{position:absolute;top:0;bottom:max(8.5%,28px);width:10px;pointer-events:none;opacity:0;transform-origin:50% 100%;
+  background:linear-gradient(0deg,#ffffff,#8ff4ff 30%,rgba(82,239,255,.4) 70%,rgba(82,239,255,0));filter:drop-shadow(0 0 8px #52efff)}
+.side-bolt.left{left:2px}
+.side-bolt.right{right:2px}
+.side-bolt.zap{animation:gemBolt .26s ease-out both}
+@keyframes gemBolt{0%{opacity:1;transform:scaleY(.05)}35%{opacity:1;transform:scaleY(1)}100%{opacity:0;transform:scaleY(1)}}
+
+/* 설정의 터짐 모양 고르기 */
+#set-hitshape{min-height:44px;min-width:120px;border-radius:10px;font:inherit;padding:4px 10px}
+
+body.reduce-motion .gear-sweep,body.reduce-motion .side-bolt{display:none}
+body.reduce-motion #gear-stage.fever-5,body.reduce-motion #gear-stage::after,body.reduce-motion #gear-stage::before{animation:none}
