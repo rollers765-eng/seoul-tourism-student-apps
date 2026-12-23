@@ -444,7 +444,7 @@
    * 플레이 상태
    * ==================================================================== */
   var gearStageEl = null, gearCanvas = null, gctx = null;
-  var geom = { w: 300, h: 400, judgeY: 336, dpr: 1 };
+  var geom = { w: 300, h: 400, judgeY: judgeLineY(400), dpr: 1 };
   var effects = []; // {type, lane|side, t0, col}
   var flash = { t0: 0, lane: -1 };
   var sideAlarmL = false, sideAlarmR = false;
@@ -880,14 +880,14 @@
       if (it.type === 'tap') {
         it.state = 'done';
         applyJudge(val, dt, { hit: true });
-        addHitEffect('tap', lane, val);
+        addHitEffect('tap', lane, val, play.combo);
         AUDIO.playSfx('tick');
         return;
       }
       if (it.type === 'hold') {
         it.state = 'holding'; it.headVal = val; it.nextTick = now + 0.25; it.dt = dt;
         applyJudge(val, dt, { hit: true });
-        addHitEffect('tap', lane, val);
+        addHitEffect('tap', lane, val, play.combo);
         AUDIO.playSfx('tick');
         return;
       }
@@ -929,7 +929,7 @@
       if (val === 0) continue;
       it.state = 'holding'; it.headVal = val; it.nextTick = now + 0.25; it.dt = dt;
       applyJudge(val, dt, { hit: true });
-      addHitEffect('side', side, val).val = val;
+      addHitEffect('side', side, val, play.combo).val = val;
       AUDIO.playSfx('tick');
       return true;
     }
@@ -952,10 +952,11 @@
     }
   }
 
-  function addHitEffect(kind, laneOrSide, val) {
+  function addHitEffect(kind, laneOrSide, val, combo) {
     var t0 = performance.now() / 1000;
     var hit = kind === 'side' ? { type: 'side', side: laneOrSide, t0: t0 }
       : { type: 'flare', lane: laneOrSide, t0: t0, val: val };
+    hit.combo = Number(combo) || 0;
     effects.push(hit);
     if (kind !== 'side') effects.push({ type: 'beam', lane: laneOrSide, t0: t0, col: LANE_COLORS[laneOrSide], val: val });
     if (effects.length > 60) effects.splice(0, effects.length - 60);
@@ -1059,6 +1060,10 @@
   /* ======================================================================
    * 캔버스 렌더 (기어)
    * ==================================================================== */
+  // Screenshot guide: 91.5% down the gear, with room for the lane arrows on short screens.
+  function judgeLineY(height) {
+    return Math.round(Math.min(height * .915, height - 28));
+  }
   function resizeGear() {
     gearStageEl = $('#gear-stage'); gearCanvas = $('#gear-canvas');
     if (!gearStageEl || !gearCanvas) return;
@@ -1068,7 +1073,7 @@
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     gearCanvas.width = Math.round(w * dpr); gearCanvas.height = Math.round(h * dpr);
     gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    geom = { w: w, h: h, judgeY: Math.round(h * 0.84), dpr: dpr };
+    geom = { w: w, h: h, judgeY: judgeLineY(h), dpr: dpr };
   }
   function getPxPerSec() {
     return (geom.judgeY * 0.92) * (Number(settings.speed || 4) / 4.0);
@@ -1097,6 +1102,12 @@
   function tapHighlightY(y, nh) { return y - nh / 2 + 2; }
   // 노트보다 먼저 그려서 밝은 빔 위에서도 다음 헤드가 보인다.
   var SPARK_LIMIT = 90, BEAM_RELEASE = .16, HIT_LIFE = .32;
+  // Local light only: smoothly strengthens with consecutive hits; no full-screen strobe.
+  function comboFxScale(combo, reduced) {
+    if (reduced) return 1;
+    var c = Math.max(0, Number(combo) || 0);
+    return 1 + Math.min(.88, Math.log2(1 + c / 20) * .21);
+  }
   function activeHold(note) { return note.state === 'holding' && note.recoverUntil == null; }
 
   function drawBeams(wall, w, y, n, reduced) {
@@ -1116,9 +1127,10 @@
       var width = side ? w / 2 : w / n;
       var x = side ? (i - n) * width : i * width;
       var color = side ? '#52efff' : LANE_COLORS[i];
-      var h = y * (reduced ? .12 : hold ? .62 : .43);
+      var strength = comboFxScale(play.combo, reduced);
+      var h = y * (reduced ? .12 : Math.min(.78, (hold ? .62 : .43) * Math.sqrt(strength)));
       var beam = gctx.createLinearGradient(0, y, 0, y - h);
-      beam.addColorStop(0, hexToRgba(color, hold ? .82 : .55));
+      beam.addColorStop(0, hexToRgba(color, Math.min(.94, (hold ? .82 : .64) * Math.sqrt(strength))));
       beam.addColorStop(.35, hexToRgba(color, hold ? .36 : .2));
       beam.addColorStop(1, hexToRgba(color, 0));
       gctx.save();
@@ -1157,7 +1169,8 @@
       if (!light || !light.holding) continue;
       var x = side ? w * (i === n ? .25 : .75) : (i + .5) * w / n;
       var color = side ? '#46eaff' : LANE_COLORS[i];
-      drawCore(x, y, radius * .54, color, reduced ? .24 : .68);
+      var heldScale = comboFxScale(play.combo, reduced);
+      drawCore(x, y, radius * .63 * heldScale, color, reduced ? .24 : .75);
       for (var k = 0; k < 5 && left > 0; k++, left--) {
         var t = (wall * 3 + k * .2) % 1;
         gctx.globalAlpha = 1 - t;
@@ -1181,22 +1194,30 @@
       var perfect = fx.val === 100, mid = fx.val >= 80;
       var ink = perfect ? '#46efff' : mid ? '#ffb546' : '#b9c4df';
       var p = age / HIT_LIFE, a = 1 - p;
-      var r = radius * (perfect ? 1 : mid ? .78 : .48);
-      drawCore(cx, y, reduced ? 12 : r * (.48 + .4*a), ink, reduced ? .32 : a*a);
+      var strength = comboFxScale(fx.combo, reduced);
+      var r = Math.min(w * .32, y * .25, radius * (perfect ? 1.14 : mid ? .90 : .54) * strength);
+      drawCore(cx, y, reduced ? 12 : r * (.53 + .45*a), ink, reduced ? .32 : Math.min(1, a*a*1.25));
       if (reduced) continue;
       gctx.globalAlpha = a * (mid ? .92 : .55);
       gctx.strokeStyle = perfect ? '#ffe07c' : ink;
-      gctx.lineWidth = 1 + 2*a;
+      gctx.lineWidth = 1 + 2.6*a*Math.sqrt(strength);
       gctx.beginPath(); gctx.arc(cx, y, r * (1 - .86*a*a), 0, 2*Math.PI); gctx.stroke();
-      var count = perfect ? 22 : mid ? 12 : 4;
+      // Higher combos intensify the same bounded spark pool, also on rapid rolls.
+      if (mid && strength >= 1.4) {
+        gctx.globalAlpha = a * .52;
+        gctx.strokeStyle = '#ffffff';
+        gctx.lineWidth = 1.5;
+        gctx.beginPath(); gctx.arc(cx, y, r * (.36 + .75*p), 0, 2*Math.PI); gctx.stroke();
+      }
+      var count = (perfect ? 22 : mid ? 12 : 4) + (mid ? Math.round((strength - 1) * 10) : 0);
       for (var j = 0; j < count && left > 0; j++, left--) {
         var angle = j * 2.4 + fx.t0, dx = Math.cos(angle), dy = Math.sin(angle);
         var dist = r * (.12 + (1 - a*a) * (.65 + j%5 * .15));
         var px = cx + dx*dist, py = y + dy*dist;
         gctx.fillStyle = gctx.strokeStyle = !mid ? ink : j%3 === 0 ? '#fff' : j%3 === 1 ? '#ffd35a' : '#49eeff';
-        if (j%4 === 0) drawStar(gctx, px, py, 4, 6*a, 1.6*a);
+        if (j%4 === 0) drawStar(gctx, px, py, 4, 7*a*Math.sqrt(strength), 1.8*a);
         else {
-          gctx.beginPath(); gctx.moveTo(px,py); gctx.lineTo(px - dx*10*a,py - dy*10*a); gctx.stroke();
+          gctx.beginPath(); gctx.moveTo(px,py); gctx.lineTo(px - dx*13*a*Math.sqrt(strength),py - dy*13*a*Math.sqrt(strength)); gctx.stroke();
         }
       }
     }
@@ -1238,6 +1259,8 @@
     gctx.fillStyle = topFade; gctx.fillRect(0, 0, w, 70);
 
     drawBeams(wall, w, judgeY, n, reduced);
+    // Render local flashes beneath upcoming notes, so high combos never cover their heads.
+    drawImpacts(wall, w, judgeY, n, reduced);
     /* 사이드 노트 */
     for (var s = 0; s < play.sides.length; s++) {
       var sn = play.sides[s];
@@ -1344,7 +1367,6 @@
       gctx.fillRect(flash.lane * laneW, 0, laneW, h);
     }
 
-    drawImpacts(wall, w, judgeY, n, reduced);
   }
   function drawStar(ctx, cx, cy, spikes, outer, inner) {
     var rot = Math.PI / 2 * 3, step = Math.PI / spikes;
