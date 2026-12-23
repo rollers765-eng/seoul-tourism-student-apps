@@ -24,7 +24,7 @@
 <meta name="twitter:image" content="https://rollers765-eng.github.io/seoul-tourism-student-apps/dj-seogwang-gem/share-card.jpg">
 <link rel="canonical" href="https://rollers765-eng.github.io/seoul-tourism-student-apps/dj-seogwang-gem/">
 <title>DJ서광비트Gem · 서광오락실 13번</title>
-<link rel="stylesheet" href="style.css?v=dot1223impact">
+<link rel="stylesheet" href="style.css?v=care1224">
 <script src="songs/first-greeting-b.js?v=dot1222b" defer></script>
 <script src="songs/first-train-a.js?v=dot1222train" defer></script>
 <script src="songs/one-kind-word-b.js?v=dot1223touch2" defer></script>
@@ -38,11 +38,11 @@
 <link rel="stylesheet" href="sync-calibration.css?v=dot1222sync">
 <script src="js/sync-calibration.js?v=dot1222sync" defer></script>
 <link rel="stylesheet" href="bga.css?v=pad1223">
-<link rel="stylesheet" href="hitfeel.css?v=finish1223">
+<link rel="stylesheet" href="hitfeel.css?v=care1224">
 <script src="js/bga-scenes.js?v=bga7tracks1223" defer></script>
 <script src="js/bga.js?v=bga7tracks1223" defer></script>
-<script src="js/hitfeel.js?v=finish1223" defer></script>
-<script src="js/game.js?v=finish1223" defer></script>
+<script src="js/hitfeel.js?v=care1224" defer></script>
+<script src="js/game.js?v=care1224" defer></script>
 <script src="/seoul-tourism-student-apps/assets/sths-usage.js?v=20261223a" data-usage-app="arcade-13" defer></script>
 <link rel="privacy-policy" href="/seoul-tourism-student-apps/usage-privacy/">
 </head>
@@ -83,6 +83,7 @@
         <span class="btn-start-hint">TOUCH OR PRESS ENTER</span>
       </button>
       <p class="title-footnote">소리 ON 권장 · 모바일 터치 &amp; 키보드 지원 · 서울관광고 정식 서비스 아님</p>
+      <a class="title-back" href="../arcade/#dj-seogwang-gem">‹ 오락실로 돌아가기</a>
     </div>
   </section>
 
@@ -155,7 +156,7 @@
             <button type="button" class="diff-tab diff-maximum" data-diff="MAXIMUM" data-testid="diff-MAXIMUM" role="tab" aria-selected="false" aria-label="맥시멈 난이도"><span class="diff-name">MAXIMUM</span><span id="diff-lv-MAXIMUM" class="diff-lv num">-</span></button>
           </div>
         </div>
-          <p class="play-hint">노트가 판정선에 닿을 때 같은 색 패드를 누르세요. 긴 노트는 끝까지 꾹, 파란 SIDE 바는 그쪽 끝 두 키를 함께 눌러 유지하세요(터치는 그쪽 한 칸만 눌러도 돼요). 놓쳐도 콤보는 이어져요.</p>
+          <p class="play-hint">노트가 판정선에 닿을 때 같은 색 패드를 누르세요. 긴 노트는 누르고 있다가 꼬리가 판정선에 닿을 때 떼고, 파란 SIDE 바는 그쪽 끝 두 키를 함께 눌러 유지하세요(터치는 그쪽 한 칸만 눌러도 돼요). 놓쳐도 콤보는 이어져요.</p>
         </div>
         <div class="detail-cta">
           <button id="btn-play" type="button" class="btn-prism btn-play" data-testid="btn-play" aria-label="선택한 곡 플레이 시작"><span class="play-icon" aria-hidden="true">▶</span><span>PLAY</span></button>
@@ -166,7 +167,7 @@
     <footer class="lobby-quick glass-panel" aria-label="빠른 플레이 설정">
       <label class="quick-item" for="quick-speed"><span class="quick-label">SPEED <strong id="quick-speed-val" class="num">4.0</strong></span><input id="quick-speed" type="range" min="2.5" max="7.0" step="0.1" value="4.0" aria-label="노트 속도"></label>
       <label class="quick-item" for="quick-offset"><span class="quick-label">OFFSET <strong id="quick-offset-val" class="num">0ms</strong></span><input id="quick-offset" type="range" min="-400" max="400" step="5" value="0" aria-label="판정 오프셋"></label>
-      <label class="quick-item" for="quick-opacity"><span class="quick-label">GEAR <strong id="quick-opacity-val" class="num">60%</strong></span><input id="quick-opacity" type="range" min="0" max="100" step="5" value="60" aria-label="기어 투명도"></label>
+      <label class="quick-item" for="quick-opacity"><span class="quick-label">GEAR <strong id="quick-opacity-val" class="num">60%</strong></span><input id="quick-opacity" type="range" min="0" max="100" step="5" value="60" aria-label="기어 바탕 진하기"></label>
       <label class="quick-item" for="quick-brightness"><span class="quick-label">BG <strong id="quick-brightness-val" class="num">85%</strong></span><input id="quick-brightness" type="range" min="20" max="100" step="5" value="85" aria-label="배경 밝기"></label>
     </footer>
   </section>
@@ -327,6 +328,7 @@
 
 <!-- ==================== 일시정지 ==================== -->
 <div id="pause-overlay" class="overlay" hidden>
+  <div id="resume-count" class="resume-count" aria-live="assertive"></div>
   <div class="overlay-card glass-panel">
     <h3>일시정지</h3>
     <p class="pause-hint">다시 시작하면 FEVER 배율은 ×1부터 다시 쌓여요.</p>
@@ -346,7 +348,7 @@
       <label class="set-row"><span>마스터 볼륨 <strong id="set-volume-val" class="num">80%</strong></span><input id="set-volume" type="range" min="0" max="100" step="5" value="80"></label>
       <label class="set-row"><span>노트 속도 <strong id="set-speed-val" class="num">4.0</strong></span><input id="set-speed" type="range" min="2.5" max="7.0" step="0.1" value="4.0"></label>
       <label class="set-row"><span>판정 오프셋 <strong id="set-offset-val" class="num">0ms</strong></span><input id="set-offset" type="range" min="-400" max="400" step="5" value="0"></label>
-      <label class="set-row"><span>기어 투명도 <strong id="set-opacity-val" class="num">60%</strong></span><input id="set-opacity" type="range" min="0" max="100" step="5" value="60"></label>
+      <label class="set-row"><span>기어 바탕 진하기 <strong id="set-opacity-val" class="num">60%</strong></span><input id="set-opacity" type="range" min="0" max="100" step="5" value="60"></label>
       <label class="set-row"><span>배경 밝기 <strong id="set-brightness-val" class="num">85%</strong></span><input id="set-brightness" type="range" min="20" max="100" step="5" value="85"></label>
       <label class="set-check"><input id="set-sfx" type="checkbox" checked><span>판정 효과음</span></label>
       <label class="set-check"><input id="set-keysfx" type="checkbox" checked><span>키음</span></label>

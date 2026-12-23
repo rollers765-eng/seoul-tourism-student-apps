@@ -144,6 +144,9 @@
         streak = 0; lastBump = -Infinity; lastCombo = 0;
         streakClass();
         gearCombo(0, false);
+        // 지난 곡의 빛 띠·번개·반동 표시를 지워 다음 곡 시작 때 다시 번쩍이지 않게
+        [['#gear-sweep', 'go'], ['#side-bolt-L', 'zap'], ['#side-bolt-R', 'zap'], ['#gear-stage', 'bump'], ['#gear-stage', 'bump-strong'], ['#gem-intro', 'run'], ['#judge-popup', 'is-shake']]
+          .forEach(function (x) { var n = $(x[0]); if (n) n.classList.remove(x[1]); });
       },
       state: function () { return { streak: streak, lastBump: lastBump }; }
     };

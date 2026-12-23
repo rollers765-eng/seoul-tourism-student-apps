@@ -76,7 +76,8 @@ body.gem-fever-5 #bga-canvas{filter:saturate(1.35) brightness(1.06)}
 #set-hitshape{min-height:44px;min-width:120px;border-radius:10px;font:inherit;padding:4px 10px}
 
 body.reduce-motion .gear-sweep,body.reduce-motion .side-bolt{display:none}
-body.reduce-motion #gear-stage.fever-5,body.reduce-motion #gear-stage::after,body.reduce-motion #gear-stage::before{animation:none}
+body.reduce-motion #gear-stage.fever-5,body.reduce-motion #bga-canvas ~ .play-stage #gear-stage.fever-5{animation:none;box-shadow:0 0 0 1px #ffd166,0 0 28px #ffd166cc,inset 0 0 26px #ffd16666}
+body.reduce-motion #gear-stage::after,body.reduce-motion #gear-stage::before{animation:none}
 
 /* ---------------- 3차 마무리 (클로드 듀엣, 2026-12-23) ---------------- */
 

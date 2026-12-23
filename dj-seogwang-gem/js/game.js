@@ -91,6 +91,27 @@
     if (data.settings && typeof data.settings === 'object') Object.keys(settings).forEach(function (k) { if (typeof data.settings[k] === typeof settings[k]) settings[k] = data.settings[k]; });
     if (data.best && typeof data.best === 'object' && !Array.isArray(data.best)) best = data.best;
   }
+  /* 같은 채보 기록이 두 벌이면(다른 탭) 항목마다 높은 쪽을 남깁니다. 어느 쪽 기록도 낮아지지 않습니다. */
+  function mergeBest(mine, theirs) {
+    var a = cleanBest(mine), b = cleanBest(theirs);
+    if (!b) return mine;
+    if (!a) return theirs;
+    var out = Object.assign({}, theirs, mine);
+    ['score', 'maxCombo', 'maxFever', 'playCount'].forEach(function (f) { if (b[f] > a[f]) out[f] = b[f]; });
+    ['fc', 'pp'].forEach(function (f) { if (theirs[f]) out[f] = theirs[f]; });
+    if (b.rate > a.rate) { out.rate = theirs.rate; out.rank = b.rank; }
+    return out; /* 더 높은 값이 없으면 저장된 모양 그대로 */
+  }
+  function mergeStoredBest(stored) {
+    Object.keys(stored).forEach(function (k) { best[k] = (k in best) ? mergeBest(best[k], stored[k]) : stored[k]; });
+  }
+  /* 다른 탭이 그 사이 저장한 기록을 가져옵니다(결과 비교 직전에 사용). */
+  function pullStoredBest() {
+    try {
+      var data = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (data && data.best && typeof data.best === 'object' && !Array.isArray(data.best)) mergeStoredBest(data.best);
+    } catch (e) { /* 읽지 못하면 지금 가진 기록으로 비교 */ }
+  }
   function saveStore() {
     if (saveBlocked) return false;
     try {
@@ -105,7 +126,7 @@
       }
       var origSettings = (orig.settings && typeof orig.settings === 'object') ? orig.settings : {};
       var origBest = (orig.best && typeof orig.best === 'object' && !Array.isArray(orig.best)) ? orig.best : {};
-      Object.keys(origBest).forEach(function (k) { if (!(k in best)) best[k] = origBest[k]; });
+      mergeStoredBest(origBest);
       var out = Object.assign({}, orig, {
         settings: Object.assign({}, origSettings, settings),
         best: best,
@@ -138,10 +159,11 @@
 
   /* ---------------- 화면 전환 ---------------- */
   function showScreen(name) {
-    if (screenName !== name) { packagedLoadToken++; previewDuringLoad=false; }
+    if (screenName !== name) { packagedLoadToken++; previewDuringLoad=false; loadingSongId=null; }
     if (ALBUM && name !== 'lobby') ALBUM.preview.stop();
     if (SYNC && name !== 'lobby') closeSyncCalibration(false);
     if (bga && name !== 'play') bga.stop();
+    if (name !== 'play') clearFeverVisual();
     screenName = name;
     ['title', 'lobby', 'play', 'result'].forEach(function (n) {
       var el = $('#screen-' + n);
@@ -350,7 +372,7 @@
   function selectAlbumSong(id, fromClick) {
     if (screenName !== 'lobby' || !findSong(id)) return;
     if (lobby.songId !== id) {
-      packagedLoadToken++; previewDuringLoad=false; lobby.songId = id; syncLobbySelection();
+      packagedLoadToken++; previewDuringLoad=false; loadingSongId=null; lobby.songId = id; syncLobbySelection();
       $$('.song-card').forEach(function(el){ var active=el.getAttribute('data-song-id')===id; el.classList.toggle('is-active',active);el.setAttribute('aria-selected',active?'true':'false'); });
       renderDetail();
       if (fromClick) AUDIO.playSfx('ui');
@@ -521,19 +543,48 @@
   function loadPackagedAudio(song) {
     if (song.audioBuffer) return Promise.resolve(song.audioBuffer);
     if (song.audioLoading) return song.audioLoading;
-    var controller = new AbortController();
-    var timeout = setTimeout(function () { controller.abort(); }, 25000);
+    var controller = new AbortController(), timeout = null;
+    /* 전체 시간이 아니라 '새로 오는 데이터가 없는 시간'으로만 끊습니다. 느려도 계속 받으면 끝까지 받습니다. */
+    function alive() { clearTimeout(timeout); timeout = setTimeout(function () { controller.abort(); }, 12000); }
+    alive();
     song.audioLoading = fetch(song.audio, { signal: controller.signal }).then(function (response) {
       if (!response.ok) throw new Error('음원 HTTP ' + response.status);
-      return response.blob();
+      return readTrackBlob(response, alive, function (percent) { song.audioPercent = percent; showTrackPercent(song); });
     }).then(function (blob) {
+      clearTimeout(timeout);
       return AUDIO.decodeFile(blob);
     }).then(function (buffer) {
       if (!buffer || Math.abs(buffer.duration - song.durationSec) > 0.35) throw new Error('음원 길이가 채보와 다릅니다');
       song.audioBuffer = buffer;
+      keepRecentTracks(song);
       return buffer;
-    }).finally(function () { clearTimeout(timeout); song.audioLoading = null; });
+    }).finally(function () { clearTimeout(timeout); song.audioLoading = null; song.audioPercent = 0; });
     return song.audioLoading;
+  }
+
+  function readTrackBlob(response, alive, onPercent) {
+    if (!response.body || !response.body.getReader) return response.blob();
+    var total = Number(response.headers && response.headers.get('content-length')) || 0;
+    var reader = response.body.getReader(), parts = [], size = 0;
+    function next() {
+      return reader.read().then(function (step) {
+        if (step.done) return new Blob(parts, { type: 'audio/mpeg' });
+        alive(); parts.push(step.value); size += step.value.length;
+        if (total >= size) onPercent(Math.floor(size / total * 100));
+        return next();
+      });
+    }
+    return next();
+  }
+  var loadingSongId = null;
+  function showTrackPercent(song) {
+    if (loadingSongId === song.id && song.audioPercent > 0) toast('음원 불러오는 중… ' + song.audioPercent + '%', 2500);
+  }
+  /* 풀어 놓은 소리는 곡당 약 50MB라, 지금 곡과 바로 전 곡만 남깁니다(다시 고르면 다시 받음). */
+  var recentTracks = [];
+  function keepRecentTracks(song) {
+    recentTracks = [song].concat(recentTracks.filter(function (s) { return s !== song; }));
+    recentTracks.splice(2).forEach(function (s) { s.audioBuffer = null; });
   }
 
   function startPlay(songId, mode, diff) {
@@ -543,7 +594,9 @@
     if (!chart) { toast('해당 모드/난이도 채보가 없습니다.'); return; }
     if (ALBUM) ALBUM.preview.stop();
     var loadToken = ++packagedLoadToken;
+    loadingSongId = null;
     if (song.audio && !song.audioBuffer) {
+      loadingSongId = songId;
       previewDuringLoad=true;
       // Unlock audio while still in the user's click gesture (iOS Safari).
       AUDIO.resume();
@@ -559,6 +612,7 @@
         if (loadToken !== packagedLoadToken || screenName !== originScreen) return;
         previewDuringLoad=false; if (btn) btn.disabled = false;
         refreshPreview();
+        loadingSongId = null;
         toast('음원을 불러오지 못했습니다. 연결을 확인하고 다시 시작해 주세요.', 3500);
       });
       return;
@@ -652,6 +706,7 @@
         });
         resizeGear();
       }
+      if (document.hidden) pauseGame(); /* 시작을 기다리는 사이 화면을 떠났으면 혼자 흘러가지 않게 */
     }).catch(failAudioStart);
   }
   function stopTransport() {
@@ -754,6 +809,7 @@
     el.textContent = txt; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     clearTimeout(msTimer); msTimer = setTimeout(function () { el.classList.remove('show'); }, 750);
   }
+  var COMBO_MILESTONES = [50, 100, 500, 1000, 2000, 5000];
   function popCombo(isBreak) {
     var el = $('#hud-combo'); if (!el) return;
     el.textContent = play.combo;
@@ -761,9 +817,16 @@
     el.classList.remove('pop'); void el.offsetWidth; if (!isBreak) el.classList.add('pop');
     clearTimeout(comboPopTimer); comboPopTimer = setTimeout(function () { el.classList.remove('pop'); }, 90);
     if (!isBreak) {
-      var c = play.combo;
-      if (c > 0 && (c === 50 || c === 100 || c === 500 || c === 1000 || c === 2000 || c === 5000)) showComboMilestone(c + ' COMBO!');
+      /* FEVER에서는 콤보가 2~5씩 늘어 딱 그 숫자를 건너뛰므로 '넘어갔는지'로 봅니다. */
+      var passed = COMBO_MILESTONES.filter(function (m) { return (play.comboShown || 0) < m && play.combo >= m; }).pop();
+      if (passed) showComboMilestone(passed + ' COMBO!');
     }
+    play.comboShown = play.combo;
+  }
+  /* 플레이 화면을 떠나면 화면 테두리 빛·기어 옷·배경 색을 모두 끕니다(결과의 최대 FEVER 숫자는 그대로). */
+  function clearFeverVisual() {
+    var glow = $('#fever-glow'); if (glow) glow.className = 'fever-glow';
+    if (typeof HITFEEL !== 'undefined' && HITFEEL) HITFEEL.fever(1);
   }
   function applyFeverVisual() {
     var lv = play ? play.feverLevel : 1;
@@ -843,7 +906,8 @@
     return false;
   }
   function pressKey(keyId, src) {
-    if (!play || !play.playing || paused) return;
+    if (!play || !play.playing) return;
+    if (paused) { setPadDown(keyId, true); return; } /* 3-2-1을 세는 동안은 누른 표시만 */
     var now = play.transport ? play.transport.time() : 0;
     if (now < -0.05) now = 0;
     play.time = now;
@@ -1022,7 +1086,8 @@
           while (now >= it.nextTick && now < it.end) { play.combo += play.feverLevel; if (play.combo > play.maxCombo) play.maxCombo = play.combo; it.nextTick += 0.25; }
           if (now >= it.end + 0.17) {
             it.state = 'done';
-            applyJudge(1, 0, { silent: true });
+            applyJudge(1, 0, {}); /* 너무 늦게 뗀 것을 글자로 알려 줌(점수는 전과 같음) */
+            if (settings.showFastSlow) showTimingTag('slow');
           }
         }
       }
@@ -1036,7 +1101,7 @@
       } else if (sn.state === 'holding') {
         if (holdRecoveryPending(sn, now)) continue;
         while (now >= sn.nextTick && now < sn.end) { play.combo += play.feverLevel; if (play.combo > play.maxCombo) play.maxCombo = play.combo; sn.nextTick += 0.25; }
-        if (now >= sn.end + 0.17) { sn.state = 'done'; applyJudge(1, 0, { silent: true }); }
+        if (now >= sn.end + 0.17) { sn.state = 'done'; applyJudge(1, 0, {}); if (settings.showFastSlow) showTimingTag('slow'); }
       }
     }
 
@@ -1522,16 +1587,48 @@
       }
     });
   }
+  /* 「계속하기」: 멈춘 화면을 보며 3-2-1 뒤에 이어집니다. 세는 동안 누르고 있던 롱노트·SIDE는 그대로 이어집니다. */
+  var resumeTimer = null, resumeDirect = false;
+  function cancelResumeCount() {
+    clearTimeout(resumeTimer); resumeTimer = null;
+    var ov = $('#pause-overlay'); if (ov) ov.classList.remove('counting');
+    var num = $('#resume-count'); if (num) num.textContent = '';
+  }
+  function beginResume() {
+    if (!play || !paused || resumeTimer) return;
+    if (resumeDirect) { resumeDirect = false; resumeGame(); return; } /* 직전에 소리를 못 켰으면 누른 순간 바로 켜기 */
+    var current = play, left = 3;
+    releaseAllKeys();
+    $('#pause-overlay').classList.add('counting');
+    (function tick() {
+      if (play !== current || !paused) { cancelResumeCount(); return; }
+      if (left === 0) { cancelResumeCount(); resumeGame(); return; }
+      $('#resume-count').textContent = String(left--);
+      resumeTimer = setTimeout(tick, 600);
+    })();
+  }
+  function reclaimHeldKeys(now) {
+    for (var lane = 0; lane < play.laneCount; lane++) {
+      var id = keyIdForLane(lane);
+      if (!heldKey(id) || reclaimHold(id, now)) continue;
+      var side = sideOfLane(lane, play.laneCount);
+      if (!side) continue;
+      var pair = pairLanes(side, play.laneCount);
+      var both = heldKey('L' + pair[0]) && heldKey('L' + pair[1]);
+      if (both || (settings.easySide && pointerCounts[id])) reclaimHold(keyIdSide(side), now);
+    }
+  }
   function resumeGame() {
     if (!play || !paused) return;
     var currentPlay = play;
     currentPlay.transport.resume().then(function (ok) {
       if (play !== currentPlay || !paused) return;
-      if (!ok) { toast('오디오를 다시 시작하지 못했습니다. 계속 일시정지 상태입니다.'); return; }
+      if (!ok) { resumeDirect = true; toast('오디오를 다시 시작하지 못했습니다. 계속 일시정지 상태입니다.'); return; }
       /* 실제 DJMAX 규칙: 일시정지 재개 시 FEVER 해제 */
       currentPlay.feverLevel = 1; currentPlay.feverGauge = 0; applyFeverVisual();
       armHoldRecovery(currentPlay);
-      paused = false;
+      paused = false; resumeDirect = false;
+      reclaimHeldKeys(currentPlay.transport.time());
       if (typeof bga !== 'undefined' && bga) bga.resume();
       $('#pause-overlay').hidden = true;
     });
@@ -1588,6 +1685,7 @@
     var pp = (play.breaks === 0 && play.sum === total * 100);
     var fc = (play.breaks === 0 && play.judged === total && total > 0);
     var key = bestKey(play.song.id, play.mode, play.diff);
+    pullStoredBest();
     var rawPrev = best[key];
     var prev = cleanBest(rawPrev);
     /* NEW BEST·첫 기록은 옛 채보 기록까지 포함한 표시 기록과 비교합니다. 저장은 새 키에만. */
@@ -1636,7 +1734,7 @@
       }
       if (debugPlay) msg += ' 디버그 플레이라 기록하지 않았어요.';
       else if (!saved) msg += ' 이 기기에 기록을 저장하지 못했어요.';
-      else if (!shownPrev) msg += ' 첫 기록이 저장됐어요.';
+      else if (!shownPrev) msg += ' 첫 기록이 이 기기에 저장됐어요.';
       else if (!isNew && shownPrev.previousRules) msg += ' 이전 채보 최고 기록(' + shownPrev.rate.toFixed(2) + '%)은 그대로 남아 있어요.';
       else if (isNew) msg += ' 내 최고 기록을 경신했어요!';
       if (play.fast + play.slow >= 8) {
@@ -1665,7 +1763,7 @@
   }
   function interruptInput() {
     if (play && play.playing && !paused) pauseGame();
-    else releaseAllKeys();
+    else { if (resumeTimer) cancelResumeCount(); releaseAllKeys(); }
   }
   function handleKeyDown(e) {
     if (e.repeat) return;
@@ -1673,7 +1771,7 @@
     if (e.code === 'Escape') {
       if (!$('#custom-modal').hidden) { hideModal('#custom-modal'); refreshPreview(); return; }
       if (!$('#settings-modal').hidden) { hideModal('#settings-modal'); refreshPreview(); return; }
-      if (!$('#pause-overlay').hidden) { resumeGame(); return; }
+      if (!$('#pause-overlay').hidden) { if (resumeTimer) cancelResumeCount(); else beginResume(); return; }
       if (screenName === 'play' && play && play.playing) { pauseGame(); e.preventDefault(); }
       return;
     }
@@ -1681,7 +1779,7 @@
       if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
       e.preventDefault(); goLobby(); return;
     }
-    if (screenName !== 'play' || !play || !play.playing || paused) return;
+    if (screenName !== 'play' || !play || !play.playing || (paused && !resumeTimer)) return;
     var map = CODE_TO_MODE[play.mode] || {};
     var keyId = null;
     if (map[e.code] !== undefined) keyId = 'L' + map[e.code];
@@ -1705,7 +1803,7 @@
     var padBtns = $$('.pad-btn', pad);
     padBtns.forEach(function (btn) {
       btn.addEventListener('pointerdown', function (e) {
-        if (!play || !play.playing || paused) return;
+        if (!play || !play.playing || (paused && !resumeTimer)) return;
         e.preventDefault();
         var keyId = btn.id === 'side-L' ? 'SL' : btn.id === 'side-R' ? 'SR' : 'L' + btn.getAttribute('data-lane');
         if (pointerKeys[e.pointerId]) return;
@@ -1729,7 +1827,7 @@
     var gs = $('#gear-stage');
     if (gs) {
       gs.addEventListener('pointerdown', function (e) {
-        if (screenName !== 'play' || !play || !play.playing || paused) return;
+        if (screenName !== 'play' || !play || !play.playing || (paused && !resumeTimer)) return;
         e.preventDefault();
         var rect = gs.getBoundingClientRect();
         var x = e.clientX - rect.left;
@@ -1936,10 +2034,13 @@
     var bpmEl = $('#custom-bpm'); var bpm = Number(bpmEl && bpmEl.value) || customDraft.bpm || 120;
     var meta = customDraft.songMeta || {};
     var id = 'custom-' + (customDraft.fileName || 'track').replace(/[^a-z0-9]+/gi, '-').toLowerCase().replace(/^-+|-+$/g, '').slice(0, 24) + '-' + Math.floor(customDraft.durationSec);
+    /* 한글 파일명은 이름이 지워져 길이가 같은 곡끼리 같은 id가 됩니다. 다른 파일이면 뒤에 번호를 붙여 앞 곡을 밀어내지 않게 합니다. */
+    var baseId = id, fileName = customDraft.fileName;
+    for (var no = 2; customSongs.some(function (s) { return s.id === id && s.fileName !== fileName; }); no++) id = baseId + '-' + no;
     var hue = meta.hue || '#38e8ff';
     var song = {
       id: id, title: title, artist: artist, bpm: bpm, durationSec: customDraft.durationSec || customDraft.buffer.duration,
-      hue: hue, hue2: '#ff4fd8', style: '커스텀 곡 (Suno AI)', custom: true, audioBuffer: customDraft.buffer,
+      hue: hue, hue2: '#ff4fd8', style: '커스텀 곡 (Suno AI)', custom: true, fileName: fileName, audioBuffer: customDraft.buffer,
       offsetMs: Number(meta.offsetMs) || 0, music: null, charts: JSON.parse(JSON.stringify(customDraft.charts))
     };
     var idx = customSongs.findIndex(function (s) { return s.id === id; });
@@ -1996,13 +2097,13 @@
     $$('.mode-tab').forEach(function (el) {
       el.addEventListener('click', function () {
         if (el.disabled) return;
-        packagedLoadToken++; previewDuringLoad=false; lobby.mode = el.getAttribute('data-mode'); syncLobbySelection(); renderDetail(); refreshPreview(); AUDIO.playSfx('ui');
+        packagedLoadToken++; previewDuringLoad=false; loadingSongId=null; lobby.mode = el.getAttribute('data-mode'); syncLobbySelection(); renderDetail(); refreshPreview(); AUDIO.playSfx('ui');
       });
     });
     $$('.diff-tab').forEach(function (el) {
       el.addEventListener('click', function () {
         if (el.disabled) return;
-        packagedLoadToken++; previewDuringLoad=false; lobby.diff = el.getAttribute('data-diff'); renderDetail(); refreshPreview(); AUDIO.playSfx('ui');
+        packagedLoadToken++; previewDuringLoad=false; loadingSongId=null; lobby.diff = el.getAttribute('data-diff'); renderDetail(); refreshPreview(); AUDIO.playSfx('ui');
       });
     });
     $('#btn-play').addEventListener('click', function () {
@@ -2056,7 +2157,7 @@
     bindCheck('#set-reducemotion', 'reduceMotion');
     /* 플레이 컨트롤 */
     $('#btn-pause').addEventListener('click', pauseGame);
-    $('#btn-resume').addEventListener('click', resumeGame);
+    $('#btn-resume').addEventListener('click', beginResume);
     $('#btn-restart').addEventListener('click', function () {
       if (!play) return; var s = play.song.id, m = play.mode, d = play.diff;
       stopTransport(); paused = false; $('#pause-overlay').hidden = true; startPlay(s, m, d);

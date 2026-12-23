@@ -369,10 +369,10 @@ body.reduce-motion .pad-btn.is-down{transform:none}
   .modal-card{max-height:96dvh;padding:10px}
 }
 @media (prefers-reduced-motion:reduce){
-  *{animation-duration:.001s !important;transition-duration:.001s !important}
+  *{animation-duration:.001s !important;animation-iteration-count:1 !important;transition-duration:.001s !important}
 }
 /* 게임 설정 '움직임 줄이기'도 같은 효과 */
-body.reduce-motion *{animation-duration:.001s !important;transition-duration:.001s !important}
+body.reduce-motion *{animation-duration:.001s !important;animation-iteration-count:1 !important;transition-duration:.001s !important}
 
 /* Muse 1차: 안내·결과 다음 목표·프리셋 */
 .play-hint{margin:0;font-size:11px;line-height:1.55;color:var(--ink-dim);padding:8px 10px;border-radius:10px;background:rgba(56,232,255,.07);border:1px solid rgba(56,232,255,.18)}
@@ -387,3 +387,10 @@ body.reduce-motion *{animation-duration:.001s !important;transition-duration:.00
 
 /* Two-key review: only primary lanes occupy width. */
 .pad-side[hidden]{display:none!important}
+
+/* 「계속하기」 3-2-1: 카드만 숨기고 멈춘 기어가 보이게. 패드를 미리 누를 수 있도록 입력은 통과 */
+.resume-count{display:none;font-size:clamp(72px,24vw,140px);font-weight:900;line-height:1;color:#fff;text-shadow:0 0 24px rgba(56,232,255,.9),0 3px 0 rgba(0,0,0,.55)}
+#pause-overlay.counting{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none}
+#pause-overlay.counting .overlay-card{display:none}
+#pause-overlay.counting .resume-count{display:block}
+.title-back{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;color:var(--ink-dim);font-size:13px;font-weight:800;text-decoration:none}
