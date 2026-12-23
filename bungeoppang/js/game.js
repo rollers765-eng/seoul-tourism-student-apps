@@ -16,6 +16,7 @@ const money=n=>Number(n).toLocaleString('ko-KR')+'원';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const names=['반죽','팥','슈크림','고구마','피자'];
 const icons=['assets/tool-batter.png','assets/ing-redbean.png','assets/ing-custard.png','assets/ing-sweetpotato.png','assets/ing-pizza.png'];
+const shortNames=['','팥','슈','고','피'];
 const flavorKeys=['','redbean','custard','sweetpotato','pizza'];
 // 6차 판매 단가: 팥 < 슈크림 < 고구마 < 피자
 const prices=[0,500,600,800,1000];
@@ -111,7 +112,7 @@ function resetProgress(){
   try{localStorage.setItem(STORAGE_KEY+'.reset-backup',JSON.stringify(data))}catch(e){}
   data.cash=0;
   for(let i=0;i<levels.length;i++)levels[i]=0;
-  data.run=null;run=null;
+  data.run=null;data.endlessRun=null;run=null;
   for(let i=0;i<data.visits.length;i++)data.visits[i]=0;
   save();
   toast('게임을 처음부터 다시 시작해요. 기록은 그대로예요.');
@@ -131,6 +132,9 @@ function bakeQuality(front,back){
   if(Number(front)>COOK.doneMax)i=Math.max(0,i-1);
   const key=QUALITY_ORDER[i];return {key,value:QUALITY[key]};
 }
+// 10일 장사의 서빙 수·최고 콤보는 성공한 날을 모두 합친 값이다(매출 total과 같은 기준). 하루 값은 run.served·run.best.
+const servedAll=r=>(Number(r&&r.prevServed)||0)+(Number(r&&r.served)||0);
+const bestAll=r=>Math.max(Number(r&&r.prevBest)||0,Number(r&&r.best)||0);
 const qualityOf=x=>Number(x&&x.quality)||1;
 const qualityKey=x=>{const v=qualityOf(x);return v>=QUALITY.perfect?'perfect':v<QUALITY.golden?'plain':'golden';};
 const bestFirst=items=>items.slice().sort((a,b)=>qualityOf(b)-qualityOf(a));
@@ -211,15 +215,16 @@ function binAdd(){
   toast('양동이가 가득 찼어요! 처리비 -'+money(BIN.fee));
 }
 // 장사 마감 축하: 1~3일 꽃가루 · 4~6일 많은 꽃가루+팡파르 · 7~9일 불꽃놀이 · 10일 파이널+현수막
-function celebrate(tier){
+function celebrate(tier,light){
   if(typeof document==='undefined'||!document.createElement)return;
   const old=document.getElementById('celebrate');if(old)old.remove();
   const box=document.createElement('div');box.id='celebrate';box.dataset.tier=String(tier);box.setAttribute('role','status');
-  const pieces=tier===1?40:110,colors=['#ffd75e','#ff7a59','#7fd1ff','#a6f08a','#ff9ad5','#fff3c4'];
+  const pieces=light?20:tier===1?40:110,colors=['#ffd75e','#ff7a59','#7fd1ff','#a6f08a','#ff9ad5','#fff3c4'];
   let html='';
   for(let k=0;k<pieces;k++)html+=`<span class="confetti" style="left:${(Math.random()*100).toFixed(1)}%;background:${colors[k%colors.length]};animation-delay:${(Math.random()*(tier===1?.8:1.6)).toFixed(2)}s;animation-duration:${(2.2+Math.random()*1.6).toFixed(2)}s;--sway:${Math.round(Math.random()*80-40)}px"></span>`;
-  if(tier>=3)for(let k=0;k<6;k++)html+=`<span class="firework" style="left:${12+k*15+Math.random()*6}%;top:${6+Math.random()*16}%;animation-delay:${(.2+k*.45).toFixed(2)}s;--fw:${colors[(k*2)%colors.length]}"></span>`;
-  html+=tier===4
+  if(tier>=3&&!light)for(let k=0;k<6;k++)html+=`<span class="firework" style="left:${12+k*15+Math.random()*6}%;top:${6+Math.random()*16}%;animation-delay:${(.2+k*.45).toFixed(2)}s;--fw:${colors[(k*2)%colors.length]}"></span>`;
+  // 무한 장사는 장사가 계속되므로 가운데 카드로 손님과 트레이를 가리지 않는다(알림 글은 위쪽에 따로 뜬다)
+  if(!light)html+=tier===4
     ?'<div class="celebrate-card final"><div class="celebrate-banner">축 · 서광 붕어빵 10일 장사 성공!</div><strong>10일 장사 완주!</strong><p>수고했어 오늘도</p></div>'
     :'<div class="celebrate-card"><strong>장사 마감!</strong><p>수고했어 오늘도</p></div>';
   box.innerHTML=html;
@@ -312,10 +317,10 @@ function newRunId(){
   try{global.crypto.getRandomValues(b)}catch{for(let i=0;i<8;i++)b[i]=Math.floor(Math.random()*256)}
   return Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
 }
-function start(mode,day=1,total=0,buzz=0,runId=''){
-  run={mode,day,total,buzz,runId:runId||newRunId(),goal:getDayGoal(day),sales:0,time:mode==='endless'?90:daySeconds(day),hearts:3,combo:0,best:0,fever:0,
+function start(mode,day=1,total=0,buzz=0,runId='',prevServed=0,prevBest=0){
+  run={mode,day,total,buzz,prevServed,prevBest,runId:runId||newRunId(),goal:getDayGoal(day),sales:0,time:mode==='endless'?90:daySeconds(day),hearts:3,combo:0,best:0,fever:0,
     served:0,missed:0,perfect:0,tool:1,customers:[],tray:[],molds:Array.from({length:moldCount()},empty),dayLen:mode==='endless'?60:daySeconds(day),bin:0,first:day===1,next:day<=1||mode==='endless'?3:5};
-  if(mode==='tenDay')data.run=run;
+  if(mode==='tenDay')data.run=run;else data.endlessRun=run;
   // 2일차부터는 첫 손님 전에 5초 동안 미리 구워 둘 수 있다
   if(day<=1||mode==='endless')spawn();
   openScreen('play');save();
@@ -433,7 +438,7 @@ function serveCustomer(id){
 }
 function addRecord(nickname){
   const clean=(String(nickname||'').trim()||'서광사장님').slice(0,12);
-  const rec={nickname:clean,sales:run.total,days:run.day,served:run.served,maxCombo:run.best,date:new Date().toLocaleDateString('ko-KR')};
+  const rec={nickname:clean,sales:run.total,days:run.day,served:servedAll(run),maxCombo:bestAll(run),date:new Date().toLocaleDateString('ko-KR')};
   if(!Array.isArray(store.records[run.mode]))store.records[run.mode]=[];
   store.records[run.mode].unshift(rec);
   store.records[run.mode].sort((a,b)=>((b?.sales??b?.score??b?.total??0)-(a?.sales??a?.score??a?.total??0)));
@@ -465,7 +470,7 @@ function finishDayNow(){
   if(run.mode==='endless'||(run.won&&run.day===10)){
     run.record=addRecord(store.nickname||'서광사장님');
     run.recordSaved=false;
-    if(run.mode==='tenDay')data.run=null;
+    if(run.mode==='tenDay')data.run=null;else data.endlessRun=null;
     openScreen('final');
   }else{run.closed=true;openScreen('summary')}
   if(run.won&&run.mode==='tenDay')celebrate(celebrateTier(run.day,'tenDay'));else audio.lose();
@@ -474,7 +479,7 @@ function finishDayNow(){
 function tick(dt){
   if(screen!=='play'||!Number.isFinite(dt)||dt<=0)return;
   run.time+=run.mode==='endless'?dt:-dt;
-  if(run.mode==='endless'){const was=run.day;run.day=1+Math.floor((run.time-90)/60);if(run.day>was&&was>=1){celebrate(celebrateTier(was,'endless'));toast(was+'일째 장사 마감! 수고했어 오늘도');const e={day:was,daySales:Math.max(0,run.sales-(run.loggedSales||0)),total:run.total+run.sales,won:true};run.loggedSales=run.sales;if(typeof logDayToRank==='function')logDayToRank(run,e);}}
+  if(run.mode==='endless'){const was=run.day;run.day=1+Math.floor((run.time-90)/60);if(run.day>was&&was>=1){celebrate(celebrateTier(was,'endless'),true);toast(was+'일째 장사 마감! 수고했어 오늘도');const e={day:was,daySales:Math.max(0,run.sales-(run.loggedSales||0)),total:run.total+run.sales,won:true};run.loggedSales=run.sales;if(typeof logDayToRank==='function')logDayToRank(run,e);}}
   run.fever=Math.max(0,run.fever-dt);
   for(const m of run.molds){
     if(!['filling','flipped'].includes(m.state))continue;
@@ -500,7 +505,24 @@ function tick(dt){
   if(vipDue()&&run.customers.filter(c=>c.vip!=null).length<2&&freeSlot()>=0)addVip();
   if(run.next<=0&&run.customers.length<maxGuests(run.day,run.buzz)&&freeSlot()>=0){spawn();run.next=spawnGap(run.day,run.buzz)}
   render();elapsed+=dt;
-  if(elapsed>=2){elapsed=0;save()}
+  if(elapsed>=2){elapsed=0;run.savedAt=Date.now();save()}
+}
+// 무한 장사 도중 창이 닫혔으면, 다음에 열 때 그때까지의 매출을 내 기록으로 남기고 서버에도 보낸다.
+// 다른 탭에서 아직 하고 있는 판(10초 안에 저장됨)은 건드리지 않는다.
+function rescueEndless(){
+  const r=data.endlessRun;
+  if(!r||typeof r!=='object'||!writable)return;
+  if(Date.now()-(Number(r.savedAt)||0)<10000)return;
+  data.endlessRun=null;
+  const total=Math.max(0,Math.round(Number(r.sales)||0));
+  if(total>0){
+    const rec={nickname:store.nickname||'서광사장님',sales:total,days:Math.max(1,Number(r.day)||1),served:Number(r.served)||0,maxCombo:Number(r.best)||0,date:new Date().toLocaleDateString('ko-KR')};
+    store.records.endless.unshift(rec);
+    store.records.endless.sort((a,b)=>((b?.sales??b?.score??b?.total??0)-(a?.sales??a?.score??a?.total??0)));
+    logDayToRank(r,{day:rec.days,daySales:Math.max(0,total-(Number(r.loggedSales)||0)),total,won:true});
+    toast('지난번 무한 장사 '+money(total)+'을 기록해 두었어요');
+  }
+  save();
 }
 function markup(el,html){
   if(el._markup!==html){el.innerHTML=html;el._markup=html}
@@ -582,7 +604,7 @@ function render(){
     const lift=[0,3,-2,2,-3][i%5];
     return {x,i,left,rot,lift,row:L.row,inRow};
   });
-  const trayHtml=`<b>보온 ${tiers>1?tiers+'층 ':''}${tn}/${tcap}</b>`+(tn?`<div class="tray-stack">`+trayItems.map(({x,i,left,rot,lift,row})=>`<span data-flavor="${flavorKeys[x.flavor]}" data-q="${qualityKey(x)}" style="--x:${left.toFixed(1)}%;--rot:${rot}deg;--lift:${lift}px;--tier:${row};z-index:${i+1}"></span>`).join('')+`</div><div class="tray-labels">`+trayItems.map(({x,i,left})=>`<em data-flavor="${flavorKeys[x.flavor]}" data-q="${qualityKey(x)}" style="--x:${left.toFixed(1)}%;--row:${i%2}">${qualityKey(x)==='perfect'?'✦':''}${names[x.flavor]}</em>`).join('')+`</div>`:'');
+  const trayHtml=`<b>보온 ${tiers>1?tiers+'층 ':''}${tn}/${tcap}</b>`+(tn?`<div class="tray-stack">`+trayItems.map(({x,i,left,rot,lift,row})=>`<span data-flavor="${flavorKeys[x.flavor]}" data-short="${shortNames[x.flavor]||''}" data-q="${qualityKey(x)}" style="--x:${left.toFixed(1)}%;--rot:${rot}deg;--lift:${lift}px;--tier:${row};z-index:${i+1}"></span>`).join('')+`</div><div class="tray-labels">`+trayItems.map(({x,i,left})=>`<em data-flavor="${flavorKeys[x.flavor]}" data-q="${qualityKey(x)}" style="--x:${left.toFixed(1)}%;--row:${i%2}">${qualityKey(x)==='perfect'?'✦':''}${names[x.flavor]}</em>`).join('')+`</div>`:'');
   markup(tray,trayHtml);
   const binBtn=document.querySelector('[data-action="trash"]'),bin=run.bin||0;
   if(binBtn)markup(binBtn,`버리기<span class="bin-stack" aria-hidden="true">${'<em></em>'.repeat(bin)}</span><small class="bin-count">탄 빵 ${bin}/${BIN.cap}</small>`);
@@ -680,7 +702,8 @@ function recordsMarkup(){
       if(rows.length){
         list='<ol class="rank-board" aria-label="'+RANK_MODES[mode]+' 전교생 순위">'+rows.map(row=>{
           const nick=String(row.nickname==null?'':row.nickname);
-          const mine=store.nickname&&nick.toLowerCase()===String(store.nickname).toLowerCase();
+          // 별명은 겹칠 수 있어(기본값 '서광사장님') 서버가 알려 준 내 순위와 같은 줄만 (나)로 표시한다
+          const me=myRanks[mode],mine=!!me&&Number(me.place)===Number(row.place)&&Number(me.sales)===Number(row.sales);
           const detail=[row.days?row.days+'일차':null,row.served!=null?'서빙 '+row.served+'명':null,row.max_combo!=null?'최고 '+row.max_combo+'콤보':null].filter(Boolean).join(' · ');
           return `<li class="${mine?'is-mine':''}"><b>${Number(row.place)||''}위</b><span class="rank-nick">${esc(nick)}${mine?' <small>(나)</small>':''}</span><strong>${money(Number(row.sales)||0)}</strong>${detail?'<small>'+detail+'</small>':''}</li>`;
         }).join('')+'</ol>';
@@ -703,7 +726,7 @@ async function submitRunToRank(r){
   const rank=globalThis.BungeoRank;
   rankSource='remote';
   const mode=r.mode==='endless'?'endless':'tenDay';
-  const payload={mode,nickname:r.record?.nickname||store.nickname||'서광사장님',sales:r.total,days:r.day,served:r.served,maxCombo:r.best};
+  const payload={mode,nickname:r.record?.nickname||store.nickname||'서광사장님',sales:r.total,days:r.day,served:servedAll(r),maxCombo:bestAll(r)};
   if(!rank||typeof rank.submitRecord!=='function'){
     rankSubmit={mode,state:'local',ok:false,place:null,nickname:payload.nickname,sales:payload.sales,reason:'local'};
     if(screen==='records')redrawRecords();
@@ -725,16 +748,18 @@ async function logDayToRank(r,e){
   if(!r||!e||!rank||typeof rank.logDay!=='function'||!rankCanUse())return;
   if(!r.runId){r.runId=newRunId();save();}
   const mode=r.mode==='endless'?'endless':'tenDay';
-  dayRank={state:'sending',place:null,sales:e.total};
+  const listed=mode==='endless'||e.won===true;
+  dayRank={state:'sending',place:null,sales:e.total,listed};
   let out=null;
   try{
-    out=await rank.logDay({mode,runId:r.runId,nickname:store.nickname||'서광사장님',day:e.day,daySales:e.daySales,total:e.total,served:r.served,maxCombo:r.best,won:e.won});
+    out=await rank.logDay({mode,runId:r.runId,nickname:store.nickname||'서광사장님',day:e.day,daySales:e.daySales,total:e.total,served:servedAll(r),maxCombo:bestAll(r),won:e.won});
   }catch{out={ok:false,state:'offline'};}
-  dayRank={state:(out&&out.state)||'error',place:out&&out.place!=null?out.place:null,sales:out&&out.sales!=null?out.sales:e.total};
+  dayRank={state:(out&&out.state)||'error',place:out&&out.place!=null?out.place:null,sales:out&&out.sales!=null?out.sales:e.total,listed};
   if(out&&out.ok)rankData[mode]={state:'idle',rows:[],at:0};
   if(screen==='summary'){const n=$('dayRankNote');if(n)n.textContent=dayRankText();}
 }
 function dayRankText(){
+  if(dayRank.listed===false&&(dayRank.state==='sending'||dayRank.state==='sent'))return '오늘 기록을 쌓아 두었어요. 순위표에는 목표를 채운 날 올라가요.';
   if(dayRank.state==='sending')return '오늘 기록을 전교생 순위표에 올리는 중이에요…';
   if(dayRank.state==='sent')return '오늘 기록을 올렸어요'+(dayRank.place?' · 지금 '+dayRank.place+'위':'')+'.';
   if(dayRank.state==='local')return '이 기기에서는 기록만 저장돼요. 서광 오락실에서 열면 순위표에 올라가요.';
@@ -797,9 +822,9 @@ function openScreen(name){
     case 'final':{
       heading=run.mode==='endless'?'무한 장사 종료!':'10일 장사 완주!';
       const def=run.record?.nickname||store.nickname||'서광사장님';
-      html=`<p>하루 매출 ${money(run.sales)}<br>누적 매출 ${money(run.total)}<br>서빙 ${run.served}명 · 놓친 손님 ${run.missed}명<br>완벽 ${run.perfect}개 · 진한 갈색 ${run.overcooked||0}개 · 최고 ${run.best}콤보<br>입소문 ${buzzLevel(run.buzz||0)}단계${run.binFees?'<br>양동이 처리비 '+run.binFees+'회 (−'+money(run.binFees*BIN.fee)+')':''}</p>`+
+      html=`<p>하루 매출 ${money(run.sales)}<br>누적 매출 ${money(run.total)}<br>${run.mode==='tenDay'?'10일 서빙 '+servedAll(run)+'명 · 마지막 날 놓친 손님 '+run.missed:'서빙 '+run.served+'명 · 놓친 손님 '+run.missed}명<br>완벽 ${run.perfect}개 · 진한 갈색 ${run.overcooked||0}개 · 최고 ${bestAll(run)}콤보<br>입소문 ${buzzLevel(run.buzz||0)}단계${run.binFees?'<br>양동이 처리비 '+run.binFees+'회 (−'+money(run.binFees*BIN.fee)+')':''}</p>`+
         `<div class="nick-form"><label for="nickInput">${run.mode==='tenDay'?'10일 장사':'무한 장사'} 순위표에 올릴 별명</label><input id="nickInput" name="nickname" type="text" maxlength="12" value="${esc(def)}" placeholder="서광사장님" autocomplete="off"><small>비워 두면 '서광사장님'으로 저장됩니다.</small><small>저장하면 기기 기록과 전교생 공동 순위표에 함께 올라가요.</small></div>`+
-        btn('saveRecord','별명 저장하고 순위표 보기')+(run.mode==='tenDay'?'<p class="endless-ask">무한장사로 기록을 이어가시겠습니까?</p>'+btn('endless','무한 장사 이어가기'):'')+home;break;
+        btn('saveRecord','별명 저장하고 순위표 보기')+(run.mode==='tenDay'?'<p class="endless-ask">무한장사로 기록을 이어가시겠습니까?<br><small>번 돈과 장비는 그대로, 매출은 0원부터 새로 세요.</small></p>'+btn('endless','무한 장사 이어가기'):'')+home;break;
     }
   }
   $('panel').querySelector('h2').textContent=heading;
@@ -844,7 +869,7 @@ document.addEventListener('click',event=>{
     case 'continue':
       run=data.run;serial=Math.max(serial,...run.customers.map(c=>c.id));
       return openScreen(run.closed?'summary':'play');
-    case 'next':return start('tenDay',run.day+Number(run.won),run.total-(run.won?0:run.sales),run.buzz||0,run.runId);
+    case 'next':return start('tenDay',run.day+Number(run.won),run.total-(run.won?0:run.sales),run.buzz||0,run.runId,run.won?servedAll(run):run.prevServed||0,run.won?bestAll(run):run.prevBest||0);
     case 'end':screen='play';return finishDayNow();
     case 'trash':if(run.tray.length){run.tray.splice(lowestQualityIndex(run.tray),1);audio.trash();render();save()}return;
     case 'sound':case 'music':data[action]=!data[action];audio.configure(data);save();return openScreen(screen);
@@ -859,7 +884,7 @@ document.addEventListener('keydown',event=>{
   if(event.key==='Enter'&&event.target&&event.target.id==='nickFirst'){event.preventDefault();document.querySelector('[data-action="nickSave"]')?.click();}
 });
 function pause(){
-  if(screen==='play'){openScreen('pause');save()}
+  if(screen==='play'){run.savedAt=Date.now();openScreen('pause');save()}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 global.addEventListener('pagehide',pause);
@@ -870,7 +895,7 @@ global.BUNGEO_APP = {
   COOK,MOOD,CUSTOMER_NAMES,CUSTOMER_CLOCK,VIP,VIP_NAMES,VIP_KEYS,MOLD_COUNTS,TIME_PHASES,goods,prices,patienceFor,moodOf,moldInfo
 };
 audio.configure(data);openScreen('title');
-preloadArt();
+preloadArt();rescueEndless();
 if(!writable)toast('기존 저장 보호 중 · 이번 플레이는 임시입니다');
 let last=performance.now();
 function frame(now){

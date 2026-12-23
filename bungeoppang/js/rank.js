@@ -82,6 +82,13 @@
     writeJson(QUEUE_KEY, q.slice(-30));
   }
 
+  // 보내는 동안 새 기록이 대기열에 들어올 수 있다. 답이 온 뒤 목록을 다시 읽어 보낸 것 하나만 뺀다.
+  function without(q, sent) {
+    const key = JSON.stringify(sent);
+    const i = q.findIndex(x => JSON.stringify(x) === key);
+    return i < 0 ? q : q.slice(0, i).concat(q.slice(i + 1));
+  }
+
   async function rpc(fn, body, timeout) {
     if (!root.fetch) throw Object.assign(new Error('offline'), { code: 'offline' });
     const AC = root.AbortController || (typeof AbortController === 'function' ? AbortController : null);
@@ -139,15 +146,13 @@
             p_max_combo: item.maxCombo
           });
           if (out && out.ok === true) {
-            q.shift();
-            saveQueue(q);
+            saveQueue(without(pendingQueue(), item));
             last = { ok: true, state: 'sent', mode: out.mode, nickname: out.nickname, sales: out.sales, place: out.place };
             continue;
           }
           const reason = out && out.reason;
           if (REJECTED.indexOf(reason) !== -1) {
-            q.shift();
-            saveQueue(q);
+            saveQueue(without(pendingQueue(), item));
             last = { ok: false, state: 'rejected', reason };
             continue;
           }
@@ -221,7 +226,7 @@
   }
 
   function saveDays(q) {
-    writeJson(DAY_QUEUE_KEY, q.slice(-60));
+    writeJson(DAY_QUEUE_KEY, q.slice(-500)); // 오래 연결이 끊겨도 하루 기록이 빠지지 않게
   }
 
   async function flushDays() {
@@ -258,15 +263,13 @@
             p_won: item.won === true
           });
           if (out && out.ok === true) {
-            q.shift();
-            saveDays(q);
+            saveDays(without(pendingDays(), item));
             last = { ok: true, state: 'sent', mode: out.mode, nickname: out.nickname, sales: out.sales, days: out.days, place: out.place };
             continue;
           }
           const reason = out && out.reason;
           if (REJECTED.indexOf(reason) !== -1) {
-            q.shift();
-            saveDays(q);
+            saveDays(without(pendingDays(), item));
             last = { ok: false, state: 'rejected', reason };
             continue;
           }

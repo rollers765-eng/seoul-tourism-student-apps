@@ -566,7 +566,8 @@ h3+.rank+.rank+.rank b{background:#d48250;color:#351c16}
 #tray.tier-2 .tray-stack{background-image:linear-gradient(transparent calc(50% - 3px),#8a5532 calc(50% - 3px),#c98d55 50%,#6b3d22 calc(50% + 3px),transparent calc(50% + 3px))}
 #tray.tier-3 .tray-stack{background-image:linear-gradient(transparent calc(33.3% - 3px),#8a5532 calc(33.3% - 3px),#c98d55 33.3%,#6b3d22 calc(33.3% + 3px),transparent calc(33.3% + 3px)),linear-gradient(transparent calc(66.6% - 3px),#8a5532 calc(66.6% - 3px),#c98d55 66.6%,#6b3d22 calc(66.6% + 3px),transparent calc(66.6% + 3px))}
 #tray.tier-2 .tray-labels,#tray.tier-3 .tray-labels{display:none}
-#tray.tier-2 span:before,#tray.tier-3 span:before{width:30%;height:30%}
+#tray.tier-2 span:before,#tray.tier-3 span:before{content:attr(data-short);left:50%;top:50%;translate:-50% -50%;width:15px;height:15px;display:grid;place-items:center;font-size:10px;font-weight:900;line-height:1;color:#fff8e6}
+#tray.tier-2 span[data-flavor=custard]:before,#tray.tier-3 span[data-flavor=custard]:before{color:#4a2b05}
 /* 탄 붕어빵 양동이 */
 .counter button{position:relative;overflow:visible}
 .bin-stack{position:absolute;left:18%;right:18%;top:8%;height:40%;display:flex;flex-wrap:wrap-reverse;align-content:flex-start;justify-content:center;gap:1px;pointer-events:none}

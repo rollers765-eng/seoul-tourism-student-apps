@@ -149,7 +149,7 @@ test('14번 저장 호환: 1차 버전 records({nickname,sales,...})와 savedTen
   // 기록 표시 호환: 1차 버전 기록 객체의 sales 필드를 읽는다
   assert.match(gameJs, /r\?\.sales\?\?r\?\.score\?\?r\?\.total/);
   // 새 기록은 1차 버전과 같은 필드 모양({nickname,sales,days,served,maxCombo,date})으로 저장
-  assert.match(gameJs, /const rec=\{nickname:clean,sales:run\.total,days:run\.day,served:run\.served,maxCombo:run\.best,date:new Date\(\)\.toLocaleDateString\('ko-KR'\)\};/);
+  assert.match(gameJs, /const rec=\{nickname:clean,sales:run\.total,days:run\.day,served:servedAll\(run\),maxCombo:bestAll\(run\),date:new Date\(\)\.toLocaleDateString\('ko-KR'\)\};/);
   assert.match(gameJs, /store\.records\[run\.mode\]\.unshift\(rec\);/);
   // 기존 savedTenDay(일차·지갑·업그레이드) 마이그레이션
   assert.match(gameJs, /function migratedWinter\(old\)/);
@@ -1184,7 +1184,7 @@ test('14번 입소문: 1일차는 손님 적게(최대 2명·한 개씩·천천�
   // tick은 maxGuests 만큼만 손님을 부른다
   assert.match(gameJs, /run\.customers\.length<maxGuests\(run\.day,run\.buzz\)&&freeSlot\(\)>=0\)\{spawn\(\);run\.next=spawnGap\(run\.day,run\.buzz\)\}/); // 2026-12-22 오후: 빈 칸이 있을 때만
   // 다음 날로 소문을 이어 간다
-  assert.match(gameJs, /case 'next':return start\('tenDay',run\.day\+Number\(run\.won\),run\.total-\(run\.won\?0:run\.sales\),run\.buzz\|\|0(,run\.runId)?\);/);
+  assert.match(gameJs, /case 'next':return start\('tenDay',run\.day\+Number\(run\.won\),run\.total-\(run\.won\?0:run\.sales\),run\.buzz\|\|0,run\.runId,run\.won\?servedAll\(run\):run\.prevServed\|\|0,run\.won\?bestAll\(run\):run\.prevBest\|\|0\);/);
   assert.match(gameJs, /입소문 \$\{buzzLevel\(run\.buzz\|\|0\)\}단계/, '정산 화면에 입소문 단계');
 });
 
@@ -1407,9 +1407,9 @@ test('14번 하루 기록 전송: logDay가 bungeoppang_log_day로 올리고, �
 
 test('14번 하루마다 순위표: 하루 마감·무한 하루 넘김에 기록을 보내고, 같은 장사는 같은 번호를 이어 쓴다', () => {
   assert.match(gameJs, /function newRunId\(\)/);
-  assert.match(gameJs, /function start\(mode,day=1,total=0,buzz=0,runId=''\)/);
+  assert.match(gameJs, /function start\(mode,day=1,total=0,buzz=0,runId='',prevServed=0,prevBest=0\)/);
   assert.match(gameJs, /runId:runId\|\|newRunId\(\)/);
-  assert.match(gameJs, /case 'next':return start\('tenDay',run\.day\+Number\(run\.won\),run\.total-\(run\.won\?0:run\.sales\),run\.buzz\|\|0,run\.runId\);/);
+  assert.match(gameJs, /case 'next':return start\('tenDay',run\.day\+Number\(run\.won\),run\.total-\(run\.won\?0:run\.sales\),run\.buzz\|\|0,run\.runId,/);
   const fin = gameJs.match(/function finishDayNow\(\)\{[\s\S]*?\n\}/)[0];
   assert.match(fin, /typeof logDayToRank==='function'/);
   assert.match(gameJs, /async function logDayToRank\(/);
@@ -1446,4 +1446,48 @@ test('14번 첫 장사 전 별명: 별명이 없으면 시작 전에 한 번 묻
   assert.match(gameJs, /case 'nickSave':/);
   assert.match(gameJs, /name==='settings'\?btn\('nickEdit','순위표 별명 바꾸기'\)/);
   assert.match(gameJs, /하루 장사가 끝날 때마다 전교생 순위표에 올라가요/);
+});
+
+test('14번 전송 중에 새로 쌓인 기록은 대기열에서 사라지지 않는다 (하루 기록·순위 제출 모두)', async () => {
+  let release;
+  const sent = [];
+  const h = rankHarness({ fetchImpl: async (url, opts) => {
+    const b = JSON.parse(opts.body); sent.push(b.p_total ?? b.p_sales);
+    if (sent.length % 2) await new Promise(r => { release = r; });
+    return { ok: true, status: 200, json: async () => ({ ok: true, mode: b.p_mode, nickname: b.p_nickname, sales: 1, place: 1 }) };
+  } });
+  const wait = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+  const day = total => h.rank.logDay({ mode: 'endless', runId: '00000000000000aa', nickname: 'a', day: 1, daySales: 1, total, served: 1, maxCombo: 1, won: true });
+  const first = day(50000); await wait();
+  const last = day(58000); await wait();
+  assert.equal(h.rank.pendingDays().length, 2);
+  release(); await first; await last;
+  assert.deepEqual(sent, [50000, 58000], '마지막 누적 매출도 서버에 도착');
+  assert.equal(h.rank.pendingDays().length, 0);
+  sent.length = 0;
+  const rec = sales => h.rank.submitRecord({ mode: 'endless', nickname: 'a', sales, days: 1, served: 1, maxCombo: 1 });
+  const a = rec(100); await wait(); const b = rec(200); await wait(); release(); await a; await b;
+  assert.deepEqual(sent, [100, 200]);
+});
+
+test('14번 오래 연결이 끊겨도 하루 기록 60개를 넘겨 보관한다', async () => {
+  const h = rankHarness({ fetchImpl: async () => { throw new Error('offline'); } });
+  for (let i = 0; i < 70; i++) await h.rank.logDay({ mode: 'endless', runId: '00000000000000aa', nickname: 'a', day: i + 1, daySales: 1, total: i + 1, served: 1, maxCombo: 1, won: true });
+  assert.equal(h.rank.pendingDays().length, 70);
+});
+
+test('14번 10일 장사 기록은 성공한 날의 서빙을 모두 더하고 가장 큰 콤보를 쓴다', () => {
+  const api = bungeoCoreHarness({ logDayToRank() {} });
+  Object.assign(api.run, { mode: 'tenDay', day: 10, goal: 1000, sales: 4000, total: 9000, served: 14, best: 6, prevServed: 115, prevBest: 21 });
+  api.finishDayNow();
+  assert.equal(api.run.record.served, 129);
+  assert.equal(api.run.record.maxCombo, 21);
+});
+
+test('14번 순위표·안내·연출: 내 줄만 (나), 못 채운 날 안내, 무한 장사는 카드 없이 축하, 트레이 한 글자', () => {
+  assert.match(gameJs, /mine=!!me&&Number\(me\.place\)===Number\(row\.place\)&&Number\(me\.sales\)===Number\(row\.sales\)/);
+  assert.match(gameJs, /오늘 기록을 쌓아 두었어요\. 순위표에는 목표를 채운 날 올라가요\./);
+  assert.match(gameJs, /celebrate\(celebrateTier\(was,'endless'\),true\)/);
+  assert.match(gameJs, /function rescueEndless\(\)/);
+  assert.match(css, /#tray\.tier-2 span:before,#tray\.tier-3 span:before\{content:attr\(data-short\)/);
 });
