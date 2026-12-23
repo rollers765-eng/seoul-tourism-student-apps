@@ -366,3 +366,38 @@ test('temporary headphone preset and manual adjustment do not overwrite baseline
   const reopened=load({sync:true,storage:{[KEY]:h.storage.get(KEY)}});
   a.equal(reopened.app.getState().settings.offsetMs,35);
 });
+
+test('student feedback: any recorded chart replaces first challenge on the song card', async ()=>{
+  const records={'gem-signal|5B|NORMAL|pair1':{score:841981,rate:84.20,rank:'B',playCount:1}};
+  const h=load({storage:{[KEY]:JSON.stringify({best:records})}});
+  h.app.showScreen('lobby');
+  const cards=h.$('#song-list').children;
+  const played=cards.find(c=>c.attrs['data-song-id']==='gem-signal');
+  const unplayed=cards.find(c=>c.attrs['data-song-id']==='prism-rush');
+  a.ok(played && unplayed);
+  a.doesNotMatch(played.innerHTML,/첫 도전|기록을 남겨/);
+  a.match(played.innerHTML,/84\.20%/);
+  a.match(played.innerHTML,/곡 최고 기록 · 5B NORMAL/);
+  a.match(unplayed.innerHTML,/첫 도전/);
+  a.equal(h.$('#detail-best-rate').textContent,'기록 없음','currently selected 4B NORMAL is separate');
+  a.deepEqual(JSON.parse(h.storage.get(KEY)).best,records,'display must not change stored data');
+});
+
+test('student feedback: old and current charts compete for song-wide best, not only first chart', ()=>{
+  const records={'gem-signal|4B|NORMAL|pair1':{score:720000,rate:72,rank:'C',playCount:1},'gem-signal|4B|HARD':{score:912000,rate:91.2,rank:'A',playCount:2}};
+  const h=load({storage:{[KEY]:JSON.stringify({best:records})}});
+  h.app.showScreen('lobby');
+  const played=h.$('#song-list').children.find(c=>c.attrs['data-song-id']==='gem-signal');
+  a.match(played.innerHTML,/91\.20%/);a.match(played.innerHTML,/이전 채보/);
+  a.equal(h.$('#detail-best-rate').textContent,'72.00%');
+  a.deepEqual(JSON.parse(h.storage.get(KEY)).best,records);
+});
+test('student feedback: note heads are 25% taller with the timing center unchanged',()=>{
+  const c={};vm.createContext(c);vm.runInContext(fnSrc('noteHeadRect'),c);
+  for(const laneW of [38,60,90,105])for(const kind of ['tap','hold']){
+    const r=c.noteHeadRect(kind,400,laneW);
+    a.ok(Math.abs(r.h-Math.min(20,laneW*.46)*1.25)<1e-9);
+    a.equal(r.y+r.h/2,400);
+  }
+  a.equal(c.noteHeadRect('side',400,90).h,8);
+});

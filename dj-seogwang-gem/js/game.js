@@ -300,6 +300,20 @@
     return shown;
   }
 
+  // 카드에는 모든 지원 모드·난이도를 통틀어 최고 기록을 표시한다.
+  // 선택한 차트의 상세 기록과 원본 저장 데이터는 그대로 보존한다.
+  function getSongBest(song) {
+    var shown = null;
+    (song.charts || []).forEach(function (chart) {
+      var record = getBest(song.id, chart.mode, chart.difficulty);
+      if (!record) return;
+      if (!shown || record.rate > shown.rate || (record.rate === shown.rate && record.score > shown.score)) {
+        shown = Object.assign({}, record, { mode: chart.mode, difficulty: chart.difficulty });
+      }
+    });
+    return shown;
+  }
+
   function renderLobby() {
     renderSongList();
     syncLobbySelection();
@@ -317,9 +331,8 @@
       btn.setAttribute('data-song-id', song.id);
       btn.setAttribute('role', 'option'); btn.setAttribute('aria-selected', song.id === lobby.songId ? 'true' : 'false');
       btn.style.setProperty('--card-hue', song.hue || '#b36bff');
-      /* 카드 베스트: 대표 차트(첫 차트) 기준 */
-      var rep = song.charts && song.charts[0];
-      var b = rep ? getBest(song.id, rep.mode, rep.difficulty) : null;
+      /* 카드 베스트는 곡 전체, 세부 기록은 선택한 모드·난이도 기준. */
+      var b = getSongBest(song);
       var modes = {};
       (song.charts || []).forEach(function (c) { modes[c.mode] = true; });
       var modeTxt = Object.keys(modes).join('·');
@@ -327,7 +340,7 @@
         '<span class="sc-gem" aria-hidden="true">◆</span>' +
         '<span class="sc-info"><span class="sc-title">' + escapeHtml(song.title) + (song.custom ? ' <span class="sc-custom-tag">SUNO</span>' : '') + '</span>' +
         '<span class="sc-sub">' + escapeHtml(song.artist || '') + ' · ' + song.bpm + ' BPM · ' + modeTxt + '</span></span>' +
-        '<span class="sc-best">' + (b ? '<span class="rank">' + b.rank + '</span><br>' + b.rate.toFixed(2) + '%' + (b.previousRules ? ' · 이전 채보' : '') : '<span class="first">첫 도전!</span><br>기록을 남겨 보세요') + '</span>';
+        '<span class="sc-best"' + (b ? ' title="곡 최고 기록 · ' + escapeHtml(b.mode + ' ' + b.difficulty) + '"' : '') + '>' + (b ? '<span class="rank">' + b.rank + '</span> ' + escapeHtml(b.mode) + '<br>' + b.rate.toFixed(2) + '%' + (b.previousRules ? ' · 이전 채보' : '') : '<span class="first">첫 도전!</span><br>기록을 남겨 보세요') + '</span>';
       if (ALBUM) ALBUM.coverElement(btn.querySelector('.sc-gem'), song);
       btn.addEventListener('click', function () { selectAlbumSong(song.id, true); });
       wrap.appendChild(btn);
@@ -1096,7 +1109,7 @@
    * 판정선(judgeY)에 닿는 순간이 MAX 100%입니다. 노트 시각 t의 기준 y는 noteRefY, 그림 사각형은 noteHeadRect. */
   function noteRefY(t, now, judgeY, pps) { return judgeY - (t - now) * pps; }
   function noteHeadRect(kind, yRef, laneW) {
-    var h = kind === 'side' ? 8 : Math.min(20, laneW * 0.46);
+    var h = kind === 'side' ? 8 : Math.min(25, laneW * 0.575);
     return { y: yRef - h / 2, h: h };
   }
   function tapHighlightY(y, nh) { return y - nh / 2 + 2; }
