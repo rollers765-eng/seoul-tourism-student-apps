@@ -6,10 +6,10 @@ test('sorts by actual launches, no invented ranks or non-playable titles',()=>{
  assert.deepEqual(topThree([{game:12,launches:9},{game:5,launches:13},{game:1,launches:13},{game:99,launches:1000},{game:7,launches:0}], new Set([1,5,7,12])),[{game:1,launches:13},{game:5,launches:13},{game:12,launches:9}]);
  assert.deepEqual(topThree([],new Set([1,2,3])),[]);
 });
-test('14th cabinet is counted while 13th teaser stays excluded',()=>{
+test('13th and 14th cabinets are counted after release',()=>{
  assert.match(source,/\[14,"seogwang-bungeoppang-tycoon"\]/);
- assert.doesNotMatch(source,/dj-seogwang-gem-teaser/);
- assert.deepEqual(topThree([{game:14,launches:7},{game:13,launches:99},{game:11,launches:3}], new Set([11,12,14])),[{game:14,launches:7},{game:11,launches:3}]);
+ assert.match(source,/\[13,"dj-seogwang-gem"\]/);
+ assert.deepEqual(topThree([{game:14,launches:7},{game:13,launches:99},{game:11,launches:3}], new Set([11,12,13,14])),[{game:13,launches:99},{game:14,launches:7},{game:11,launches:3}]);
 });
 test('same game in same tab not counted within 30 seconds',()=>{
  const seen=new Map(), t=40000;

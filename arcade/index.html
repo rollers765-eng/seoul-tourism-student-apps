@@ -269,6 +269,24 @@ body{min-height:100vh;background-repeat:no-repeat}
 #ez2-seogwang-beat-g .arcade-g-start:hover{box-shadow:inset 0 2px 1px #fff8c6,0 3px 0 #a65b0a,0 0 22px #ffdb66b3}
 #ez2-seogwang-beat-g .arcade-g-start:active{transform:translateY(2px);box-shadow:inset 0 2px 1px #fff8c6,0 1px 0 #a65b0a,0 0 18px #ffdb66a3}
 @media(prefers-reduced-motion:reduce){#ez2-seogwang-beat-g .arcade-g-start{transition:none}}
+
+/* DJ Gem — actual title palette; faceted purple launch control with a full rectangular hit target. */
+#dj-seogwang-gem{background:linear-gradient(125deg,#211241,#251938);border-color:#9e79e2}
+#dj-seogwang-gem .str-release-poster{aspect-ratio:16/9;min-height:0;align-self:center;background:#100921}
+#dj-seogwang-gem .str-release-poster>img{object-fit:contain;object-position:center}
+#dj-seogwang-gem .pop-card-copy{background:linear-gradient(135deg,#352256,#221a42)}
+#dj-seogwang-gem .pop-card-copy h2{color:#f0dfff}
+#dj-seogwang-gem .pop-label{color:#e0b9ff}
+#dj-seogwang-gem .arcade-gem-start{position:relative;isolation:isolate;gap:7px;min-height:54px;width:min(100%,172px);padding:8px 15px;font-weight:900;color:#fff;letter-spacing:-.025em;text-shadow:0 1px 3px #381565;filter:drop-shadow(0 3px 0 #4b237d) drop-shadow(0 0 10px #ae72ffb0);transition:transform .15s,filter .2s;animation:gem-launch-glow 3.4s ease-in-out infinite}
+#dj-seogwang-gem .arcade-gem-start::before{content:"";position:absolute;z-index:-2;inset:0;clip-path:polygon(10% 0,90% 0,100% 50%,90% 100%,10% 100%,0 50%);background:linear-gradient(165deg,#f2ddff 0%,#c899ff 23%,#8f4be0 54%,#6830bc 100%)}
+#dj-seogwang-gem .arcade-gem-start::after{content:"";position:absolute;z-index:-1;inset:3px;clip-path:polygon(10% 0,90% 0,100% 50%,90% 100%,10% 100%,0 50%);background:linear-gradient(145deg,#ffffff28 0 24%,transparent 24% 72%,#22124644 72%),linear-gradient(40deg,#4b22a044 0 28%,transparent 28% 71%,#fff1 71%),linear-gradient(180deg,#9f63ff,#7d3acb 54%,#6426ad)}
+#dj-seogwang-gem .arcade-gem-start svg{flex:none;filter:drop-shadow(0 0 5px #ebe2ff)}
+#dj-seogwang-gem .arcade-gem-start:hover{filter:drop-shadow(0 3px 0 #4b237d) drop-shadow(0 0 17px #c69cff)}
+#dj-seogwang-gem .arcade-gem-start:active{transform:translateY(2px)}
+#dj-seogwang-gem .arcade-gem-start:focus-visible{outline:2px solid #fff;outline-offset:5px;border-radius:8px}
+@keyframes gem-launch-glow{0%,100%{filter:drop-shadow(0 3px 0 #4b237d) drop-shadow(0 0 8px #ae72ff99)}50%{filter:drop-shadow(0 3px 0 #4b237d) drop-shadow(0 0 16px #c69cffcc)}}
+@media(prefers-reduced-motion:reduce){#dj-seogwang-gem .arcade-gem-start{animation:none;transition:none}}
+
 /* 1번 오락기 리뉴얼 카드: 내 최고 + 주간 1위 미리보기 */
 .bt2-lobby-actions{margin-top:10px}
 .bt2-lobby-rank{gap:4px}
@@ -280,7 +298,7 @@ body{min-height:100vh;background-repeat:no-repeat}
 </style><link rel="stylesheet" href="./arcade-touch.css?v=1">
 <script defer src="./arcade-touch.js?v=1" data-drag='#popBoard, #canvas, #drop'></script>
 <link rel="stylesheet" href="./popularity.css?v=1">
-<script defer src="./popularity.js?v=5"></script>
+<script defer src="./popularity.js?v=6"></script>
 </head><body><main class="wrap">
 <div class="top"><a id="portal" href="https://rollers765-eng.github.io/seoul-tourism-student-apps/">‹ 학생용 웹앱</a><span class="chip">1988 EDITION</span></div>
 <section id="lobby">
@@ -291,7 +309,7 @@ body{min-height:100vh;background-repeat:no-repeat}
     <div data-top="1"><div class="arcspot-tile arcspot-wait"><b class="arcspot-rank">1</b><span>집계 확인 중</span></div></div>
     <div data-top="2"><div class="arcspot-tile arcspot-wait"><b class="arcspot-rank">2</b><span>집계 확인 중</span></div></div>
     <div data-top="3"><div class="arcspot-tile arcspot-wait"><b class="arcspot-rank">3</b><span>집계 확인 중</span></div></div>
-    <div data-new="14"><a class="arcspot-tile" href="../bungeoppang/"><span class="arcspot-poster"><img src="./art/seogwang-bungeoppang-tycoon-teaser.webp" alt="" decoding="async"></span><b class="arcspot-rank" aria-hidden="true">NEW</b><strong class="arcspot-name">서광 붕어빵 타이쿤</strong><small>가장 최근 출시작</small></a></div>
+    <div data-new="13"><a class="arcspot-tile" href="../dj-seogwang-gem/"><span class="arcspot-poster"><img src="./art/dj-seogwang-gem-portrait.webp" alt="" decoding="async"></span><b class="arcspot-rank" aria-hidden="true">NEW</b><strong class="arcspot-name">DJ서광비트Gem</strong><small>가장 최근 출시작</small></a></div>
   </div>
   <p class="arcspot-status">최근 7일 · 오락실에서 게임을 실행한 횟수</p>
 </section>
@@ -456,16 +474,17 @@ body{min-height:100vh;background-repeat:no-repeat}
   </div>
 </article>
 <div class="section"><h2>13번 오락기</h2><span class="lcd">CARTRIDGE 13</span></div>
-<article class="pop-card str-release-card sta-coming-card" id="dj-seogwang-gem-teaser" aria-labelledby="dj-seogwang-gem-teaser-title">
+<article class="pop-card str-release-card gem-release-card" id="dj-seogwang-gem" data-spotlight-poster="./art/dj-seogwang-gem-portrait.webp" aria-labelledby="dj-seogwang-gem-title">
   <div class="pop-poster str-release-poster">
-    <img src="./art/dj-seogwang-gem-teaser.webp" width="960" height="540" loading="lazy" decoding="async" alt="차례로 떨어지는 컬러 노트, 네 개의 건반과 빛나는 크리스털">
-    <span class="str-release-badge">RHYTHM / 13</span>
+    <img src="./art/dj-seogwang-gem-official.webp" width="1200" height="675" loading="lazy" decoding="async" alt="보라색 우주 무대의 프리즘 보석과 DJ서광비트Gem 메인 로고">
+    <span class="str-release-badge">RHYTHM / 13 · NEW</span>
   </div>
   <div class="pop-card-copy">
-    <span class="pop-label">크리스털 리듬 무대</span>
-    <h2 id="dj-seogwang-gem-teaser-title">DJ서광비트Gem</h2>
-    <p>빛나는 노트가 쏟아지는 세로 무대. 두 키를 함께 누르는 순간, 리듬이 손끝에서 터져요.</p>
-    <span class="sta-coming-label">출시예정</span>
+    <span class="pop-label">NEW · 크리스털 리듬 무대</span>
+    <h2 id="dj-seogwang-gem-title">DJ서광비트Gem</h2>
+    <p>4B·5B·6B 건반과 SIDE TRACK으로 빛나는 세로 무대를 연주하세요. 서광 오리지널 6곡과 연주곡 3곡, 3단계 난이도, FEVER ×5에 도전!</p>
+    <a class="str-release-play arcade-gem-start" href="../dj-seogwang-gem/" aria-label="DJ서광비트Gem 시작하기"><svg viewBox="0 0 32 32" width="27" height="27" aria-hidden="true" focusable="false"><path fill="#d8b5ff" stroke="#faf0ff" stroke-width="1.1" d="M16 2 29 12 16 30 3 12Z"/><path fill="#9060f4" d="M3 12 11 12 16 30Z"/><path fill="#ad7aff" d="M21 12 29 12 16 30Z"/><path fill="#f3defe" d="M16 2 21 12 16 30 11 12Z"/><path fill="none" stroke="#fff8" d="M3 12h26"/></svg><span>시작하기</span><span aria-hidden="true">▶</span></a>
+    <p class="sta-lobby-tip">모바일 터치·PC 키보드 · 곡별 개인 최고 기록</p>
   </div>
 </article>
 <div class="section"><h2>14번 오락기</h2><span class="lcd">CARTRIDGE 14</span></div>
