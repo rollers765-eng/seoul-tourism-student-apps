@@ -123,7 +123,7 @@ button:disabled{opacity:.38;cursor:default}
 input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--prism-cyan);background:transparent}
 
 /* ================= 플레이 ================= */
-.screen-play{--gear-w:min(94vw,420px);background:linear-gradient(180deg,rgba(7,5,18,.1),rgba(7,5,18,.72) 75%,rgba(7,5,18,.95));}
+.screen-play{--gear-w:min(94vw,420px);padding-bottom:calc(8px + var(--sab));background:linear-gradient(180deg,rgba(7,5,18,.1),rgba(7,5,18,.72) 75%,rgba(7,5,18,.95));}
 .play-hud{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;padding:calc(6px + var(--sat)) 10px 4px;min-height:56px;flex:0 0 auto}
 .hud-left{display:flex;align-items:center;gap:6px;min-width:0}
 .hud-song-mini{display:flex;flex-direction:column;min-width:0;line-height:1.15}
@@ -187,13 +187,13 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--prism-cyan)
 .combo-ms{position:absolute;left:50%;top:26%;transform:translateX(-50%);font-size:20px;color:var(--prism-gold);opacity:0;text-shadow:0 0 16px rgba(255,209,102,.9)}
 .combo-ms.show{opacity:1;animation:msPop .7s ease-out both}
 @keyframes msPop{0%{transform:translateX(-50%) scale(.7);opacity:0}30%{opacity:1}100%{transform:translateX(-50%) scale(1.25);opacity:0}}
-.gear-mini-bar{display:flex;justify-content:center;gap:8px;padding:4px 0 2px;font-size:10px;color:var(--ink-dim);flex:0 0 auto}
+.gear-mini-bar{display:flex;justify-content:center;gap:8px;padding:2px 0 4px;pointer-events:none;font-size:10px;color:var(--ink-dim);flex:0 0 auto}
 .mini-chip{font-weight:800;letter-spacing:.04em;padding:2px 8px;border-radius:8px;background:rgba(255,255,255,.06)}
 .mini-chip strong{color:var(--ink)}
 .mini-fever strong{color:var(--prism-gold)}
 
 /* 패드 폭 = 기어 폭(--gear-w): 태블릿·가로 화면에서도 패드가 레인 바로 아래에 맞춰집니다. */
-.touch-pad{width:var(--gear-w,420px);max-width:100%;margin-inline:auto;display:flex;align-items:stretch;gap:4px;padding:6px 0 calc(8px + var(--sab));min-height:74px;flex:0 0 auto;background:linear-gradient(to top, rgba(7,5,18,.95), rgba(7,5,18,.55) 70%, rgba(7,5,18,0))}
+.touch-pad{width:var(--gear-w,420px);max-width:100%;margin-inline:auto;display:flex;align-items:stretch;gap:4px;padding:4px 0 4px;min-height:74px;flex:0 0 auto;background:linear-gradient(to top, rgba(7,5,18,.95), rgba(7,5,18,.55) 70%, rgba(7,5,18,0))}
 .pad-btn{position:relative;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:var(--ink);min-height:56px;min-width:44px;font:inherit;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px;transition:background .06s, box-shadow .06s, transform .06s}
 .pad-side{flex:0 0 44px;background:rgba(60,230,255,.13);border-color:rgba(60,230,255,.5);color:#bff6ff;font-weight:900}
 .pad-side .pad-main{font-size:16px;line-height:1}
@@ -289,6 +289,10 @@ body.reduce-motion .pad-btn.is-down{transform:none}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
 /* ================= 반응형 ================= */
+/* 세로 휴대폰: 하단 안전 여백을 확보해 건반을 엄지손가락이 편한 위치로 올린다. */
+@media (orientation:portrait) and (max-width:599px){
+  .screen-play{padding-bottom:calc(var(--sab) + clamp(18px,4.5vh,42px));padding-bottom:calc(var(--sab) + clamp(18px,4.5dvh,42px))}
+}
 @media (max-width:380px){
   .touch-pad{padding-left:0;padding-right:0;gap:2px}
   .pad-lanes{gap:1px}
@@ -335,7 +339,7 @@ body.reduce-motion .pad-btn.is-down{transform:none}
   .play-hud{min-height:42px;padding-top:calc(3px + var(--sat))}
   .hud-combo{font-size:20px}
   .hud-label{font-size:7px}
-  .gear-mini-bar{display:none}
+  .gear-mini-bar{font-size:9px;gap:5px;padding:0}
   .touch-pad{min-height:54px;padding-top:4px;padding-bottom:4px}
   .pad-btn{min-height:46px}
   .play-stage{padding:0 4px}
