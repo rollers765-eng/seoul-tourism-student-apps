@@ -170,6 +170,29 @@ function pct(list) {
     console.log('ok 2: 감지 구역에 들어간 인형은 획득 (catchInfo ' + JSON.stringify(st.events.catchInfo) + ')');
   }
 
+  // ── 2-2. 배출구는 막히지 않는다: 연속으로 여섯 마리를 떨어뜨려도 모두 획득
+  {
+    for (const seed of FIXED_SEEDS.slice(0, 5)) {
+      const p = P.create({ RAPIER, config: { seed } });
+      p.resetDolls(ids(DOLLS));
+      p.clearEvents();
+      const ch = p.machine.chute;
+      for (let k = 0; k < 6; k++) {
+        p.beginAttempt();
+        const t = p.readState().dolls.find((d) => !d.caught);
+        p.teleportDoll(t.id, ch.x, p.machine.floorY + 0.6, ch.z);
+        stepFor(p, 2.5);
+        const st = p.readState();
+        // 더미가 무너지며 옆 인형이 함께 굴러 들어올 수는 있다
+        assert.ok(st.events.caught.includes(t.id), 'seed ' + seed + ': ' + (k + 1) + '번째 인형도 획득이어야 한다');
+      }
+      assert.ok(p.readState().dolls.filter((d) => d.caught).length >= 6);
+      p.resetDolls(ids(DOLLS));
+      assert.equal(p.aliveCount(), DOLLS, '새 판은 전원으로 시작한다');
+    }
+    console.log('ok 2-2: 여섯 마리를 연속으로 떨어뜨려도 모두 획득');
+  }
+
   // ── 3. 집게: 인형 위 조준 / 반지름 절반 이상 빗나간 조준 / 빈 곳
   //    더미가 빽빽해진 뒤로는 조준한 인형 하나만 세지 않고, 그 자리에서 인형을
   //    하나라도 잡는지를 본다 (발톱이 옆 인형을 물고 올라오는 것도 실제 인형뽑기의 성공).
@@ -200,13 +223,14 @@ function pct(list) {
       }
 
       if (EMPTY_SEEDS.includes(seed)) {
-        p.resetDolls(ids(DOLLS));
+        // 29마리면 바닥이 거의 덮여 '빈 곳'에서도 옆 인형 몸통에 닿는다.
+        // 뒷줄 15마리만 두고 앞쪽 바닥을 정말로 비운 뒤, 없는 인형이 생기지 않는지 본다.
+        p.resetDolls(ids(15));
         st = p.readState();
         const es = emptySpot(p, st);
-        if (es.near >= 0.40) {
-          const re = runAttempt(p, es.spot);
-          empty.push(re.caught.length > 0);
-        }
+        assert.ok(es.near >= 0.55, 'seed ' + seed + ': 진짜 빈 곳을 만들어야 한다 (' + es.near.toFixed(2) + ')');
+        const re = runAttempt(p, es.spot);
+        empty.push(re.caught.length > 0);
       }
     }
     const c = pct(center), h = pct(half), e = pct(empty);
@@ -216,7 +240,7 @@ function pct(list) {
     assert.ok(c >= 35 && c <= 72, '중심 조준 성공률이 35~72% 여야 한다: ' + c);
     assert.ok(h >= 5 && h <= 45, '빗나간 조준 성공률이 5~45% 여야 한다: ' + h);
     assert.ok(c > h, '중심 조준이 빗나간 조준보다 잘 잡혀야 한다: ' + c + ' vs ' + h);
-    assert.ok(e >= 0 && e <= 10, '빈 곳 성공률이 0~10% 여야 한다: ' + e);
+    assert.equal(e, 0, '정말 빈 곳에서는 아무것도 잡히지 않아야 한다: ' + e);
     console.log('ok 3: 튜닝 목표 범위 안');
   }
 
