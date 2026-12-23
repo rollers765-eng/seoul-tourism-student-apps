@@ -84,6 +84,14 @@ body{
 .bt2-share button:disabled{opacity:.6}
 .bt2-rank-shared{margin:6px 0 0;font-size:12px;color:#ffe2a0;line-height:1.5}
 .bt2-rank-shared button{min-height:44px;padding:4px 10px;border-radius:8px;border:1px solid #ffd991;background:#3d2f16;color:#fff0bd;font-weight:800;font-size:12px;margin-left:4px}
+.bt2-next-who{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;margin:8px 0 0;font-size:12px;color:#c0d4e5}
+.bt2-next-who b{color:#ffe2a0;overflow-wrap:anywhere}
+.bt2-next-who button,.bt2-rank-pick button,.bt2-rank-who button,.bt2-rank-retry{min-height:44px;padding:4px 12px;border-radius:8px;border:1px solid #6fa3cd;background:#1d3b58;color:#e6f4ff;font-weight:800;font-size:13px;touch-action:manipulation}
+.bt2-next-who button:disabled{opacity:.5;cursor:default}
+.bt2-rank-retry{margin-top:6px}
+.bt2-rank-pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 8px;font-size:13px}
+.bt2-rank-who{margin-top:8px;padding:10px;border:1px solid #ffd991;border-radius:10px;background:#3d2f16;color:#fff0bd;font-size:13px;line-height:1.5}
+.bt2-rank-who button{margin:8px 6px 0 0}
 @media(max-width:370px){.bt2-missions{padding:8px}.bt2-mission-list li{font-size:11px}}
 @media(max-height:430px) and (orientation:landscape){
   .bt2-wrap{padding-top:6px;padding-bottom:18px}

@@ -87,7 +87,7 @@ h1,p{margin:0}
 .bt2-footer{margin-top:19px;text-align:center;color:var(--muted);font-size:12px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
-<link rel="stylesheet" href="../block-tower-2/studio.css?v=2">
+<link rel="stylesheet" href="../block-tower-2/studio.css?v=3">
 <script src="/seoul-tourism-student-apps/assets/sths-usage.js?v=20261223a" data-usage-app="arcade-01" defer></script>
 <link rel="privacy-policy" href="/seoul-tourism-student-apps/usage-privacy/">
 </head>
@@ -135,6 +135,7 @@ h1,p{margin:0}
 <button type="button" class="bt2-ghost" id="bt2Start">시작</button>
 <button type="button" class="bt2-primary" id="bt2Drop" disabled>블록 놓기</button>
 </div>
+<p class="bt2-next-who" id="bt2NextWho" hidden><span>순위 별명 <b id="bt2NextName"></b></span><button type="button" id="bt2NextFriend">다른 친구가 할게요</button></p>
 <p class="bt2-note">화면을 탭하거나 <b>블록 놓기</b>를 누르세요. 키보드는 <b>스페이스</b>. 블록 +100점, 딱 맞으면 +150점. 빗나가면 목숨 1개가 줄어요.</p>
 <div class="bt2-audio" role="group" aria-label="게임 사운드">
 <button type="button" class="bt2-toggle" data-audio="music" aria-pressed="true">음악</button>
@@ -162,13 +163,20 @@ h1,p{margin:0}
 <div class="bt2-rankhead"><h2 id="bt2RankTitle">60초 블록 탑 2 · 주간 랭킹</h2><button type="button" class="bt2-ghost" id="bt2RankRefresh">새로고침</button></div>
 <p class="bt2-rank-period" id="bt2RankPeriod">매주 월요일 0시 갱신 · 한국시간</p>
 <p class="bt2-rank-status" id="bt2RankStatus" role="status" aria-live="polite"></p>
+<button type="button" class="bt2-rank-retry" id="bt2RankRetry" hidden>이 점수 다시 확인</button>
 <form class="bt2-rank-form" id="bt2RankForm" hidden>
+<p class="bt2-rank-pick" id="bt2RankPick" hidden><b id="bt2RankPickText"></b><button type="button" id="bt2RankSwap" hidden></button></p>
 <label for="bt2RankNick">게임 별명 · 2~12자</label>
 <div class="bt2-rank-entry"><input id="bt2RankNick" maxlength="12" autocomplete="off" spellcheck="false" required placeholder="예: 블록별17"><button type="submit" id="bt2RankSubmit">순위 등록</button></div>
 <p class="bt2-rank-shared" id="bt2RankShared" hidden>지난번 별명 <b id="bt2RankSharedName"></b>이 채워졌어요. 공용 기기라면 <button type="button" id="bt2RankChangeNick">별명 변경</button>을 눌러 내 별명을 적어 주세요.</p>
 <label class="bt2-rank-consent"><input type="checkbox" id="bt2RankAttest" required> 실명·학번이 아닌 별명으로 등록합니다.</label>
 <p class="bt2-rank-note">별명과 점수는 공개됩니다. 1인 모드만 등록할 수 있으며, 주간 최고 기록 1개가 남아요.</p>
 </form>
+<div class="bt2-rank-who" id="bt2RankWho" role="group" aria-labelledby="bt2RankWhoText" hidden>
+<p id="bt2RankWhoText"></p>
+<button type="button" id="bt2RankOther">다른 친구예요</button>
+<button type="button" id="bt2RankSame">나예요, 별명만 바꿔요</button>
+</div>
 <ol class="bt2-rank-list" id="bt2RankList" aria-label="이번 주 상위 20위"></ol>
 <p class="bt2-rank-note">실명·학번과 사람 이름처럼 보이는 별명은 등록할 수 없어요.</p>
 </section>
@@ -177,7 +185,7 @@ h1,p{margin:0}
 <footer class="bt2-footer">서울관광고 학생용 웹앱 · 서광 오락실</footer>
 </main>
 <script src="../arcade/audio.js"></script>
-<script src="../block-tower-2/weekly-rank.js?v=3"></script>
+<script src="../block-tower-2/weekly-rank.js?v=4"></script>
 <script src="../block-tower-2/studio-art.js?v=2"></script>
 <script src="../block-tower-2/studio-music.js?v=2"></script>
 <script src="../block-tower-2/studio-records.js?v=3"></script>
@@ -609,7 +617,7 @@ function updateGap(entries){
     E.gap.textContent=total>cut?'🎉 TOP 20 진입 점수예요! (20위 '+fmt(cut)+'점)':'TOP 20까지 '+(cut-total+1)+'점 남았어요! (20위 '+fmt(cut)+'점)';
   } else {
     const top=Number(rows[0].score);
-    E.gap.textContent=total>=top?'🎉 이번 주 1위와 같은 점수예요! ('+fmt(top)+'점)':'TOP 20 자리가 남아 있어요! 1위까지 '+(top-total+1)+'점 남았어요.';
+    E.gap.textContent=total>top?'🎉 이번 주 1위보다 높은 점수예요! (지금 1위 '+fmt(top)+'점)':total===top?'🎉 이번 주 1위와 같은 점수예요! ('+fmt(top)+'점)':'TOP 20 자리가 남아 있어요! 1위까지 '+(top-total+1)+'점 남았어요.';
   }
   E.gap.hidden=false;
 }
@@ -639,6 +647,7 @@ function finish(type,endMs){
   const submittedRound=rankedRound, submittedTrace=rankTrace.slice();
   const submittedEnd=type==='time'?Math.round(s.endAt-s.start):Math.max(0,Math.min(Math.round(s.endAt-s.start),endMs));
   rankedRound=null;rankTrace=[];
+  if(submittedRound) Object.assign(submittedRound,{score:s.score,floors:s.blocks.length-1});
   const prev=best, total=s.score, solo=players===1;
   const isRecord=solo&&total>prev;
   if(isRecord){
@@ -667,6 +676,7 @@ function finish(type,endMs){
     E.start.textContent='다시 시작'; E.start.disabled=false; E.drop.disabled=true; E.feedback.textContent='';
     E.start.focus({preventScroll:true});
     ensurePlayVisible();
+    window.BT2WeeklyRank?.play?.(false);
     if(players===2) window.BT2WeeklyRank?.note('2인 모드는 주간 순위에 등록되지 않아요. 개인 기록은 1인 모드로 도전해 주세요.');
     else {
       void window.BT2WeeklyRank?.finish(submittedRound,submittedTrace,submittedEnd,type);
@@ -687,6 +697,7 @@ async function beginRound(){
   BGM.stop();
   BGM.unlock();
   const id=++roundId;
+  window.BT2WeeklyRank?.play?.(true);
   cancelAnimationFrame(raf); raf=0;
   E.start.disabled=true; E.start.textContent='준비 중…';
   let unlocked=null; try{ unlocked=AUDIO&&AUDIO.unlock?AUDIO.unlock():null; }catch{}
@@ -718,6 +729,7 @@ function quitRound(){
   cancelAnimationFrame(raf); raf=0;
   const total=s.score, floors=s.blocks.length-1, streak=s.bestStreak, p1=s.scores[0], p2=s.scores[1]||0;
   rankedRound=null; rankTrace=[]; collapseId++;
+  window.BT2WeeklyRank?.play?.(false);
   BGM.stop();
   s={...s,ended:'quit'};
   E.overlay.hidden=false;
