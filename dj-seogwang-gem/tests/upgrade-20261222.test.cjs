@@ -277,7 +277,7 @@ test('9: PLAY stays visible on 360x640 and touch targets meet 44px (40px landsca
 });
 test('9: README controls match the code and cache markers are bumped', ()=>{
   const md=fs.readFileSync(path.join(ROOT,'README.md'),'utf8');
-  a.doesNotMatch(md,/Shift/);a.doesNotMatch(md,/노출되지 않습니다/);a.match(md,/출시예정/);
+  a.doesNotMatch(md,/Shift/);a.doesNotMatch(md,/노출되지 않습니다/);a.match(md,/학생용 정식 출시/);
   a.doesNotMatch(md,/debug\.\{keyDown/);a.match(md,/debug=1/);
   const html=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
   a.match(html,/<meta name="robots" content="noindex, nofollow">/);
