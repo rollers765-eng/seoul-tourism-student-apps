@@ -364,19 +364,43 @@ async function decode(data) {
   return ctx.decodeAudioData(raw.buffer);
 }
 // A failed first request does not mean the song has been removed.
+// A slow download may continue as long as bytes keep arriving; only a stalled one is retried.
 async function fetchTrackBytes(file){
+  const TRACK_STALL_MS=10000;
   let notFound=0;
   for(let i=0;i<2;i++){
     const controller=new AbortController();
-    const timer=setTimeout(()=>controller.abort(),6500);
+    let timer;
+    const alive=()=>{clearTimeout(timer);timer=setTimeout(()=>controller.abort(),TRACK_STALL_MS);};
     try{
+      alive();
       const response=await fetch(file,{cache:i?"reload":"default",signal:controller.signal});
-      if(response.ok)return await response.arrayBuffer();
+      if(response.ok)return await readTrackBody(response,file,alive);
       if(response.status===404||response.status===410)notFound++;
     }catch{}finally{clearTimeout(timer);}
     if(!i)await new Promise(resolve=>setTimeout(resolve,420));
   }
   throw Error(notFound===2?"음원 파일 주소를 찾지 못했어요.":"음원 연결이 잠시 끊겼어요.");
+}
+async function readTrackBody(response,file,alive){
+  if(!response.body?.getReader)return response.arrayBuffer();
+  const total=+response.headers.get("content-length")||0,reader=response.body.getReader(),parts=[];
+  let size=0;
+  for(;;){
+    const {done,value}=await reader.read();
+    if(done)break;
+    alive();parts.push(value);size+=value.length;
+    showTrackProgress(file,size,total);
+  }
+  const bytes=new Uint8Array(size);
+  let at=0;
+  for(const part of parts){bytes.set(part,at);at+=part.length;}
+  return bytes.buffer;
+}
+function showTrackProgress(file,size,total){
+  const current=song===lesson?releaseLessonAudio:song;
+  if(page!=="stage"||active||current?.file!==file)return;
+  $("hint").textContent="음원 받는 중 "+(total>=size?Math.floor(size/total*100)+"%":(size/1048576).toFixed(1)+"MB");
 }
 const bufferJobs=new Map();
 // Chart variants that use the same MP3 should not download or decode it twice.
@@ -563,17 +587,22 @@ $("soundOptions").onclick = () => {
 function scores(bySong) {
   $("songScores").setAttribute("aria-pressed", bySong);
   $("sumScores").setAttribute("aria-pressed", !bySong);
-  const rows=songs.filter(s=>!s.pending).map(s=>extraLevels.get(s)||s);
+  // 건반만·페달 채보 가운데 더 높은 기록을 보여 준다. 저장된 기록은 그대로 둔다.
+  const rows=songs.filter(s=>!s.pending).map(base=>{
+    const charts=[base,bassPedalSongs.get(base.id)].filter(Boolean).map(s=>extraLevels.get(s)||s);
+    const levels=[...new Set(charts.flatMap(s=>Object.keys(s.charts)))];
+    return {title:base.title,levels:levels.map(d=>[d,Math.max(...charts.filter(s=>s.charts[d]).map(s=>best(s,d)))])};
+  });
   $("myScores").replaceChildren();
   if(!bySong){
-    const total=rows.reduce((sum,s)=>sum+Object.keys(s.charts).reduce((n,d)=>n+best(s,d),0),0);
+    const total=rows.reduce((sum,s)=>sum+s.levels.reduce((n,[,score])=>n+score,0),0);
     const p=document.createElement("p");
     p.textContent="곡별·난이도별 최고 합계　"+total.toLocaleString()+"점";
     $("myScores").append(p);return;
   }
   for(const s of rows){
     const p=document.createElement("p");
-    p.textContent=s.title+"　"+Object.keys(s.charts).map(d=>levelNames[d]+" "+best(s,d)).join("　");
+    p.textContent=s.title+"　"+s.levels.map(([d,score])=>levelNames[d]+" "+score).join("　");
     $("myScores").append(p);
   }
 }

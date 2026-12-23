@@ -656,3 +656,41 @@ test('music and sfx buttons use independent toggles when present and fall back t
     });
   }
 });
+
+for (const from of ['게임오버 별명 칸', '순위 창의 별명 변경']) {
+  test(`${from}에서 저장한 별명은 「다시 도전」 뒤에도 순위에 이어서 등록된다`, async () => {
+    const { state, init, triggerGameOver, startNewGame, saveGameoverNickname, elements, window } = loadEngine();
+    const calls = [];
+    window.BlastRank = {
+      validateNickname: (value) => ({ ok: true, value }),
+      submitScore: async ({ nickname, score }) => { calls.push(nickname + ':' + score); return { localSaved: true, remoteSaved: nickname !== '게스트' }; },
+    };
+    init();
+    elements.get('input-opening-nickname').value = '';
+    elements.get('btn-start').click?.();
+    state.score = 1010;
+    triggerGameOver();
+    if (from === '게임오버 별명 칸') {
+      elements.get('input-over-nickname').value = '모아왕';
+      await saveGameoverNickname({ preventDefault() {} });
+    } else {
+      elements.get('input-nickname').value = '모아왕';
+      elements.get('nickname-form').submit({ preventDefault() {} });
+    }
+    await new Promise(setImmediate);
+    startNewGame();
+    state.score = 9010;
+    triggerGameOver();
+    await new Promise(setImmediate);
+    assert.ok(calls.includes('모아왕:1010'), calls.join());
+    assert.equal(calls.at(-1), '모아왕:9010');
+    // 앞 학생이 비우고 시작하면 여전히 게스트로 남는다.
+    elements.get('input-opening-nickname').value = '';
+    elements.get('btn-start').click();
+    startNewGame();
+    state.score = 500;
+    triggerGameOver();
+    await new Promise(setImmediate);
+    assert.equal(calls.at(-1), '게스트:500');
+  });
+}

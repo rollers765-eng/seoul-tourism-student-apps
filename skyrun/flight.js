@@ -139,6 +139,14 @@ addEventListener('keydown',e=>{
  if(mode==='play'&&keyGroup[e.code]){e.preventDefault();const d=keyGroup[e.code];if(!e.repeat&&!held(d)&&d!=='boost')considerStunt(d);keys.add(e.code);}
 });
 addEventListener('keyup',e=>{if(keyGroup[e.code]){keys.delete(e.code);if(mode==='play')e.preventDefault();}});
+// A boost key still held at the finish must not press 「다시 도전」 when it is released.
+let resultKeysAt=-Infinity,resultHeld=new Set();
+function holdResultKeys(){resultKeysAt=performance.now();resultHeld=new Set(keys);}
+for(const type of ['keydown','keyup'])addEventListener(type,e=>{
+ if(mode!=='result'||(e.code!=='Space'&&e.code!=='Enter'))return;
+ if(resultHeld.has(e.code)||performance.now()-resultKeysAt<600)e.preventDefault();
+ if(type==='keyup')resultHeld.delete(e.code);
+});
 addEventListener('blur',clearInput);let viewportWidth=innerWidth;
 addEventListener('resize',()=>{if(innerWidth!==viewportWidth){viewportWidth=innerWidth;clearInput();}lastW=0;});
 addEventListener('orientationchange',clearInput);
@@ -181,7 +189,7 @@ function begin(which){
  hudAt=0;updateHUD(performance.now());toast(race?'금빛 링을 향해 날아가세요!':useTouch?'왼쪽 스틱으로 조종하고, 화면을 끌어 둘러보세요':'빈 화면을 끌어 주위를 둘러보세요',2000);
 }
 function launchResult(){
- setMode('result');clearInput();Sound.stopAll();$('touch').hidden=true;pauseButton.disabled=true;
+ holdResultKeys();setMode('result');clearInput();Sound.stopAll();$('touch').hidden=true;pauseButton.disabled=true;
  $('race-result').hidden=false;$('race-hud').hidden=true;$('ring-direction').hidden=true;$('toast').hidden=true;
  let recordNote='',newRecord=false;
  if(!race.rivals.length){
@@ -440,7 +448,7 @@ function frame(now){
      if(!introRemaining){toast('조작 시작 · 금빛 링을 통과하세요!');Sound.clip('start',.4)||Sound.tone(660,.18,{to:990});Sound.startMusic();}
     }else if(race){
      const nextBeforeTick=race.next;
-     for(const e of R.tick(race,old,s,STEP,s.lifted)){
+     for(const e of R.tick(race,old,s,STEP,s.pushed)){
       if(soloRound)soloRank.capture(soloRound.events,e,nextBeforeTick);
       if(e.type==='gate'){
        const r=R.RINGS[e.index];toast(e.center?'정중앙! 멋져요'+(e.combo>1?' · 콤보 ×'+e.combo:''):'링 통과 · '+R.STAGES[r.stage],930);

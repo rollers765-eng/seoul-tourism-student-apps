@@ -10,7 +10,7 @@ function harness(previous, {readFails=false, writeFails=false}={}) {
  const ctx = vm.createContext({
   $: id=>{if(!nodes.has(id))nodes.set(id,el());return nodes.get(id);},
   mode:'title', lastChoice:'start', landCount:5, stuntCount:7, smoke:null, soloRank:null, useTouch:false,
-  setMode(mode){ctx.mode=mode;}, clearInput(){}, playEngine(){}, updateHUD(){}, toast(){},
+  setMode(mode){ctx.mode=mode;}, holdResultKeys(){}, clearInput(){}, playEngine(){}, updateHUD(){}, toast(){},
   M:{create:()=>({})}, R:{START:{},create:n=>({rivals:Array(n).fill(1)}),ranking:()=>[{id:0,passed:0,finish:null},{id:1,passed:0,finish:null}]},
   names:['나','민트'], document:{activeElement:null,createElement:el}, performance:{now:()=>0},
   pauseButton:el(),resetButton:el(), bestKey:'best',

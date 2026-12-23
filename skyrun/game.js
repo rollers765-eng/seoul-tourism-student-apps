@@ -415,6 +415,13 @@ addEventListener('keydown',e=>{
  if(mode==='play'){e.preventDefault();keys.add(e.code);pushInput();}
 });
 addEventListener('keyup',e=>{const k=KEYMAP[e.code];if(!k)return;if(mode==='play')e.preventDefault();keys.delete(e.code);pushInput();});
+// A boost key still held at the finish must not press 「다시 도전」 when it is released.
+let resultKeysAt=-Infinity,resultHeld=new Set();
+for(const type of ['keydown','keyup'])addEventListener(type,e=>{
+ if(mode!=='result'||(e.code!=='Space'&&e.code!=='Enter'))return;
+ if(resultHeld.has(e.code)||performance.now()-resultKeysAt<600)e.preventDefault();
+ if(type==='keyup')resultHeld.delete(e.code);
+});
 function showTouch(){if(!touchMode){touchMode=true;document.documentElement.classList.add('is-touch');}if(mode==='play'||mode==='paused')$('touch').hidden=false;}
 addEventListener('touchstart',showTouch,{passive:true});
 const zone=$('stickZone'),stickEl=$('stick'),knob=$('knob'),boostBtn=$('boostBtn');
@@ -564,7 +571,7 @@ function handle(ev){
  }
 }
 function finish(){
- mode='result';resetAllInput();Sound.stopAll();
+ resultKeysAt=performance.now();resultHeld=new Set(keys);mode='result';resetAllInput();Sound.stopAll();
  const res=R.result(state);
  // 「내 최고」 와 신기록 기준은 3D(sts-best-3d-rings-v1)와 클래식(sts-best-v1)을 합친 최댓값 하나로 통일한다.
  const prevOverall=R.overallBestScore(storage);

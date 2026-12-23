@@ -13,7 +13,7 @@ function step(s,input,dt,floor,solid=()=>-Infinity){
  s.t+=dt;if(s.phase!=="air"){guided(s,dt,floor,solid);return keepClear(s,ox,oz,dt,solid,phase);}
  s.turn=lerp(s.turn,clamp(input.x||0,-1,1),ease(9,dt));s.climb=lerp(s.climb,clamp(input.y||0,-1,1),ease(9,dt));
  s.bank=lerp(s.bank,s.turn*.78,ease(4.6,dt));s.pitch=lerp(s.pitch,s.climb*.42,ease(3.8,dt));
- s.boosting=!!input.boost&&s.boost>0;
+ s.boosting=!!input.boost&&s.boost>0;s.pushed=false;
  s.boost=clamp(s.boost+(s.boosting?-.45:input.boost?0:.18)*dt,0,1);
  s.speed=lerp(s.speed,s.boosting?FAST:BASE,ease(2.6,dt));
  if(s.stunt){s.turn=s.climb=s.pitch=s.bank=0;return Stunt.step(s,dt,floor,solid);}
@@ -34,7 +34,7 @@ function keepClear(s,x,z,dt,solid,phase){
  const roof=Math.max(solid(s.x,s.z),solid((s.x+x)*.5,(s.z+z)*.5));
  if(s.y>=roof)return s;
  if(phase==='rollout'||phase==='parked'){s.x=x;s.z=z;s.speed=0;return s;}
- s.x=x;s.z=z;s.y=Math.min(roof+.08,s.y+9*dt);s.lifted=true;
+ s.x=x;s.z=z;s.y=Math.min(roof+.08,s.y+9*dt);s.lifted=s.pushed=true;
  return s;
 }
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));

@@ -1762,6 +1762,7 @@
 
     const nickname = (validated && validated.value) || rawName;
     state.profile.nickname = nickname;
+    openingRankNickname = nickname; // 직접 저장한 별명은 「다시 도전」 뒤에도 이어서 등록한다.
     if (state.lastGame) {
       state.lastGame.nickname = nickname;
       state.lastGame.dept = state.profile.dept || '일반';
@@ -1974,6 +1975,7 @@
       }
 
       state.profile.nickname = (validated && validated.value) || rawName;
+      openingRankNickname = state.profile.nickname;
       state.profile.dept = dept;
       if (state.isGameOver && state.lastGame) {
         state.lastGame.nickname = state.profile.nickname;
