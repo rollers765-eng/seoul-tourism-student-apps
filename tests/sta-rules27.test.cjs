@@ -44,3 +44,17 @@ test('누적 서버는 26판으로 시작해 27판으로 이어 깬 기록도 �
  assert.deepEqual(R.map(r=>r.done),Array(5).fill('success'));
  assert.deepEqual(verifiedCampaign(week,R.map(r=>r.s.log),27,0,1,modes),{score:R.reduce((s,r)=>s+r.score,0),clear:R.reduce((s,r)=>s+r.s.clear,0)});
 });
+test('누적 등록은 공항별 확인표로 받고, 고치거나 섞은 확인표는 거절한다',async()=>{
+ const [m,{play}]=await load();const V=await import(at('supabase/functions/sta-campaign-v8/verify.mjs')),Q=await import(at('supabase/functions/sta-campaign-v8/receipt.mjs'));
+ const week='2027-W01',who={week,device:'a',token:'t'},list=[],R=[];
+ for(let stage=1;stage<=5;stage++){const r=play(m,week,stage,27,model);R.push(r);list.push(await Q.makeReceipt('secret',{...who,stage,mode:27,...V.verifiedStage(week,stage,r.s.log,27)}));}
+ const total=V.campaignTotal(await Q.readReceipts('secret',who,JSON.parse(JSON.stringify(list))));
+ assert.deepEqual(total,V.verifiedCampaign(week,R.map(r=>r.s.log),27,0,1,Array(5).fill(27)));
+ const bad=(change,w=who,key='secret')=>{const x=JSON.parse(JSON.stringify(list));change(x);return Q.readReceipts(key,w,x);};
+ assert.equal(await bad(x=>{x[4].score+=1;}),null);
+ assert.equal(await bad(x=>{x[1]=x[0];}),null);
+ assert.equal(await bad(x=>{x.pop();}),null);
+ assert.equal(await bad(()=>{},{...who,device:'b'}),null);
+ assert.equal(await bad(()=>{},{...who,week:'2027-W02'}),null);
+ assert.equal(await bad(()=>{},who,'other'),null);
+});
