@@ -3130,3 +3130,25 @@ body::before {
   .topbar .btn-sound,
   .topbar .btn-music { width: 38px; padding: 0; }
 }
+
+/* 축하 카드: 누르면 바로 넘어간다는 안내 */
+.round-celebration-skip { color: rgba(255, 255, 255, .72); font-size: .72rem; font-weight: 700; }
+
+/* 손가락으로 누르기 좋은 크기(44px) */
+.rank-tab, .btn-close { min-height: 44px; }
+.btn-close { min-width: 44px; }
+.btn-mini { min-height: 44px; padding-inline: 14px; }
+.topbar .btn-icon { position: relative; }
+.topbar .btn-icon::after { content: ""; position: absolute; inset: -4px -3px; }
+
+/* 작은 폰에서도 시작 버튼은 스크롤 없이 보이게 한다. */
+@media (max-height: 620px) and (orientation: portrait) {
+  .opening-cta { position: sticky; bottom: -2px; margin: 0 -2px -2px; padding: 6px 2px 2px; background: linear-gradient(180deg, #2b1352 0%, #240d47 100%); }
+  .opening-cta .opening-footnote { display: none; }
+}
+
+/* 동작 줄이기: 움직임만 없애고 점수·보석·콤보 표시는 보이게 한다(끝 장면이 투명해서 아예 안 보이던 문제). */
+@media (prefers-reduced-motion: reduce) {
+  .score-pop, .float-banner, .float-banner.moa-milestone, .float-banner.gem-burst, .float-banner.combo-milestone, .float-banner.all-clear { animation: none; opacity: 1; }
+  .score-pop { transform: translateX(-50%); }
+}

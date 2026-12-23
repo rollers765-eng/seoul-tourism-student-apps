@@ -34,8 +34,9 @@
   let unlocked = false;
   let bgmRunning = false;
   let bgmPausedByVisibility = false;
-  let bgmBuffers = null;
-  let bgmLoadPromise = null;
+  const bgmBuffers = [];
+  const bgmLoads = [];
+  let bgmPreloadTimer = 0;
   let bgmSource = null;
   let bgmSourceGain = null;
   let bgmTrackIndex = 0;
@@ -233,34 +234,40 @@
 
   /* ================= BGM player ================= */
 
-  function loadBgmBuffers(context) {
-    if (bgmBuffers) return Promise.resolve(bgmBuffers);
-    if (!bgmLoadPromise) {
-      bgmLoadPromise = Promise.all(BGM_ASSET_URLS.map((url) => fetch(url)
+  // 한 곡씩만 받아 둔다. 세 곡을 한꺼번에 받으면 5MB를 다 받을 때까지 조용하고 메모리도 많이 쓴다.
+  function loadBgmTrack(context, index) {
+    if (bgmBuffers[index]) return Promise.resolve(bgmBuffers[index]);
+    if (!bgmLoads[index]) {
+      bgmLoads[index] = fetch(BGM_ASSET_URLS[index])
         .then((response) => {
           if (!response.ok) throw new Error('BGM asset could not be loaded');
           return response.arrayBuffer();
         })
-        .then((arrayBuffer) => context.decodeAudioData(arrayBuffer))))
-        .then((buffers) => {
-          bgmBuffers = buffers;
-          return buffers;
-        })
-        .catch(() => {
-          bgmLoadPromise = null;
-          return null;
-        });
+        .then((arrayBuffer) => context.decodeAudioData(arrayBuffer))
+        .then((buffer) => { bgmBuffers[index] = buffer; return buffer; })
+        .catch(() => null)
+        .then((buffer) => { bgmLoads[index] = null; return buffer; });
     }
-    return bgmLoadPromise;
+    return bgmLoads[index];
   }
 
-  function startBgmTrack(context, buffers, requestId, offset = 0) {
-    if (requestId !== bgmRequestId || !bgmRunning || musicMuted || document.hidden) return;
-    const buffer = buffers[bgmTrackIndex];
-    if (!buffer || !buffer.duration) {
-      bgmRunning = false;
-      return;
-    }
+  function playBgmTrack(context, requestId, offset) {
+    const index = bgmTrackIndex;
+    const go = (buffer) => {
+      if (requestId !== bgmRequestId || !bgmRunning || musicMuted || document.hidden) return;
+      if (!buffer || !buffer.duration) { bgmRunning = false; return; }
+      startBgmTrack(context, buffer, requestId, offset);
+      // 다음 곡은 이 곡이 끝나기 20초쯤 전에 미리 받는다.
+      clearTimeout(bgmPreloadTimer);
+      bgmPreloadTimer = setTimeout(() => {
+        if (requestId === bgmRequestId && bgmRunning) loadBgmTrack(context, (index + 1) % BGM_ASSET_URLS.length);
+      }, Math.max(0, buffer.duration - offset - 20) * 1000);
+    };
+    if (bgmBuffers[index]) go(bgmBuffers[index]);
+    else loadBgmTrack(context, index).then(go);
+  }
+
+  function startBgmTrack(context, buffer, requestId, offset = 0) {
     const startOffset = Math.min(Math.max(0, offset), Math.max(0, buffer.duration - 0.05));
     const remaining = Math.max(0.05, buffer.duration - startOffset);
     const source = context.createBufferSource();
@@ -292,9 +299,10 @@
       bgmSource = null;
       bgmSourceGain = null;
       if (bgmRunning && requestId === bgmRequestId && !musicMuted && !document.hidden) {
-        bgmTrackIndex = (bgmTrackIndex + 1) % buffers.length;
+        bgmBuffers[bgmTrackIndex] = null; // 끝난 곡은 메모리에서 내린다.
+        bgmTrackIndex = (bgmTrackIndex + 1) % BGM_ASSET_URLS.length;
         bgmStartOffset = 0;
-        startBgmTrack(context, buffers, requestId, 0);
+        playBgmTrack(context, requestId, 0);
       }
     };
     source.start(0, startOffset);
@@ -306,16 +314,7 @@
       if (!c || bgmRunning || musicMuted || document.hidden) return;
       bgmRunning = true;
       const requestId = ++bgmRequestId;
-      loadBgmBuffers(c).then((buffers) => {
-        if (requestId !== bgmRequestId || !bgmRunning || musicMuted || document.hidden) return;
-        if (!buffers || !buffers.length) {
-          bgmRunning = false;
-          return;
-        }
-        startBgmTrack(c, buffers, requestId, bgmStartOffset);
-      }).catch(() => {
-        if (requestId === bgmRequestId) bgmRunning = false;
-      });
+      playBgmTrack(c, requestId, bgmStartOffset);
     } catch (_) {}
   }
 
@@ -323,7 +322,8 @@
     bgmRunning = false;
     bgmRequestId += 1;
     if (!bgmSource) return;
-    const buffer = bgmBuffers && bgmBuffers[bgmTrackIndex];
+    clearTimeout(bgmPreloadTimer);
+    const buffer = bgmBuffers[bgmTrackIndex];
     if (ctx && buffer && buffer.duration > 0) {
       const elapsed = Math.max(0, ctx.currentTime - bgmStartedAt);
       bgmStartOffset = (bgmStartOffset + elapsed) % buffer.duration;

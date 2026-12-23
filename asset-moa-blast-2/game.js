@@ -1232,22 +1232,40 @@
     const roundStartDelay = (hasClearBanner || willAllClear) ? ROUND_LEAD_MS : 0;
 
     // 한 번에 여러 라운드를 달성해도 각 라운드의 성취를 순서대로 보여준다.
-    completedRounds.forEach((roundNumber, index) => {
-      setTimeout(() => {
+    // 화면을 누르거나 다음 조각을 집으면 카드를 바로 닫고 이어서 할 수 있다.
+    let cardTimer = 0;
+    let cardEl = null;
+    let cardShownAt = 0;
+    const closeCard = () => {
+      if (!cardTimer) return;
+      clearTimeout(cardTimer);
+      cardTimer = 0;
+      if (cardEl) cardEl.remove();
+      announcementsFinished += 1;
+      if (announcementsFinished < completedRounds.length) showCard(announcementsFinished);
+      else document.removeEventListener('pointerdown', skipCard, true);
+      finishTurnIfReady();
+    };
+    const skipCard = () => {
+      if (cardTimer && Date.now() - cardShownAt >= 450) closeCard();
+    };
+    const showCard = (index) => {
+        const roundNumber = completedRounds[index];
         const milestone = MOA_MILESTONES.includes(roundNumber);
         // 모아 조각상 기념음은 라운드 카드·playRoundClear보다 먼저(+60ms 이내) 울린다.
         if (milestone) celebrateMoaMilestone(roundNumber);
-        showRoundCelebration(roundNumber);
+        cardEl = showRoundCelebration(roundNumber);
+        cardShownAt = Date.now();
         spawnRoundClearBurst();
         if (milestone) setTimeout(() => audioCall('playRoundClear', roundNumber), 60);
         else audioCall('playRoundClear', roundNumber);
         speakRoundClear();
-        setTimeout(() => {
-          announcementsFinished += 1;
-          finishTurnIfReady();
-        }, ROUND_CELEBRATION_MS);
-      }, roundStartDelay + index * ROUND_CELEBRATION_MS);
-    });
+        cardTimer = setTimeout(closeCard, ROUND_CELEBRATION_MS);
+    };
+    if (completedRounds.length) {
+      document.addEventListener('pointerdown', skipCard, true);
+      setTimeout(() => showCard(0), roundStartDelay);
+    }
 
     // 순차 팝 애니메이션 + 파티클
     clearList.forEach((item, idx) => {
@@ -1419,13 +1437,17 @@
       growth.textContent = growthText;
       card.appendChild(growth);
     }
+    const skip = document.createElement('span');
+    skip.className = 'round-celebration-skip';
+    skip.textContent = '화면을 누르면 바로 이어 해요';
+    card.appendChild(skip);
     dom.bannerLayer.appendChild(card);
     if (dom.roundAnnouncement) {
       dom.roundAnnouncement.textContent = growthText
         ? `${title.textContent} ${message.textContent} ${next.textContent} ${growthText}.`
         : `${title.textContent} ${message.textContent} ${next.textContent}`;
     }
-    setTimeout(() => card.remove(), ROUND_CELEBRATION_MS);
+    return card;
   }
 
   function speakRoundClear() {
@@ -1895,13 +1917,15 @@
           openingRankNickname = nickname;
           if (nickname !== state.profile.nickname) {
             state.profile.nickname = nickname;
+            state.profile.dept = '일반'; // 앞 학생의 학과가 새 별명에 붙지 않게 한다.
             saveStore();
           }
         } else {
           openingRankNickname = '';
           // 공용 기기에서 앞 학생 별명이 남아 다음 학생 점수에 붙지 않도록 프로필 별명도 비운다.
-          if (state.profile.nickname && state.profile.nickname !== '게스트') {
+          if ((state.profile.nickname && state.profile.nickname !== '게스트') || (state.profile.dept && state.profile.dept !== '일반')) {
             state.profile.nickname = '게스트';
+            state.profile.dept = '일반';
             saveStore();
           }
         }
@@ -1984,7 +2008,22 @@
       saveStore();
       closeModal(dom.modalNickname);
       audioCall('unlock');
-      if (state.isGameOver && state.lastGame) submitGameoverRecord();
+      if (state.isGameOver && state.lastGame) {
+        const playedAt = state.lastGame.date;
+        if (dom.overMyName) dom.overMyName.textContent = state.profile.nickname;
+        if (dom.overNicknameInput) dom.overNicknameInput.value = state.profile.nickname;
+        dom.overNicknameFeedback.textContent = '별명과 기록을 저장하고 있어요…';
+        submitGameoverRecord().then((result) => {
+          if (!state.lastGame || state.lastGame.date !== playedAt) return;
+          dom.overNicknameFeedback.textContent = !result || !result.localSaved
+            ? '저장할 수 없었어요. 다시 시도해 주세요.'
+            : result.remoteSaved === true ? '별명과 기록을 전체 순위에 저장했어요.'
+              : result.reason === 'nickname_in_use' ? '이미 사용 중인 별명이에요. 다른 별명으로 다시 저장해 주세요.'
+                : result.remoteSaved === false ? '기기에는 저장했지만 전체 순위 저장은 실패했어요.'
+                  : '이 기기에 기록했어요.';
+          refreshGameOverLeaderboard(Boolean(result && result.remoteSaved === true));
+        }).catch(() => {});
+      }
     });
 
     dom.overNicknameForm.addEventListener('submit', saveGameoverNickname);
@@ -2018,6 +2057,10 @@
     });
 
     // data-close 공통 닫기
+    // 지난번에 연결이 끊겨 못 올린 기록을 조용히 다시 보낸다.
+    rankCall('resendPending');
+    window.addEventListener('online', () => rankCall('resendPending'));
+
     document.querySelectorAll('[data-close]').forEach((el) => {
       el.addEventListener('click', () => {
         const targetId = el.getAttribute('data-close');

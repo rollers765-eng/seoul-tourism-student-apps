@@ -8,6 +8,7 @@ function makeAudioHarness() {
   const sources = [];
   const oscillatorStarts = [];
   const requestedUrls = [];
+  const timers = [];
   const stored = new Map();
   const setParam = () => {};
   const makeParam = () => ({
@@ -94,6 +95,8 @@ function makeAudioHarness() {
     URL,
     Promise,
     Math,
+    setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
+    clearTimeout() {},
   };
 
   vm.runInNewContext(fs.readFileSync(require.resolve('../asset-moa-blast-2/audio.js'), 'utf8'), sandbox);
@@ -103,6 +106,7 @@ function makeAudioHarness() {
     sources,
     oscillatorStarts,
     requestedUrls,
+    timers,
     get muteStorage() { return stored.get('blast2.audio.muted.v1'); },
   };
 }
@@ -120,15 +124,20 @@ test('Blast 2 cycles through three BGM tracks while mute, visibility and game so
   await flushAsync();
   assert.equal(harness.sources.length, 1, 'BGM should start after the first user gesture');
   assert.equal(harness.sources[0].loop, false, 'each playlist track should finish before the next starts');
-  assert.deepEqual(harness.requestedUrls.map((url) => url.split('/').pop()), [
-    'blast2-bgm.mp3', 'blast2-bgm-2.mp3', 'blast2-bgm-3.mp3',
-  ]);
+  const names = () => harness.requestedUrls.map((url) => url.split('/').pop());
+  assert.deepEqual(names(), ['blast2-bgm.mp3'], '첫 곡만 먼저 받는다');
+  assert.equal(harness.timers[0].ms, 66000, '다음 곡은 끝나기 20초 전에 받는다');
+  harness.timers[0].fn();
+  await flushAsync();
+  assert.deepEqual(names(), ['blast2-bgm.mp3', 'blast2-bgm-2.mp3']);
 
   harness.sources[0].onended();
   assert.equal(harness.sources.length, 2, 'the second track starts when the first ends');
   harness.sources[1].onended();
+  await flushAsync();
   assert.equal(harness.sources.length, 3, 'the third track starts when the second ends');
   harness.sources[2].onended();
+  await flushAsync();
   assert.equal(harness.sources.length, 4, 'the playlist wraps to the first track');
 
   const beforeSfx = harness.oscillatorStarts.length;

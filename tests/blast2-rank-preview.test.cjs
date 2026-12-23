@@ -96,3 +96,23 @@ test('연결 실패 후 재시도 시에도 저장된 같은 토큰을 사용한
   assert.equal((await api.submitScore(record)).remoteSaved, true);
   assert.equal(calls[0].payload.p_token, calls[1].payload.p_token);
 });
+
+test('끊겨서 못 올린 기록은 다음에 열 때 같은 토큰으로 한 번만 다시 보낸다', async () => {
+  let online = false;
+  const { api, calls, readStore } = setup([], () => online ? { ok: true } : null, { hostname: 'rollers765-eng.github.io' });
+  await api.submitScore({ nickname: '테스트', score: 500, maxCombo: 1, lines: 1, date: '2026-01-02' });
+  assert.equal(readStore().records[0].pending, true);
+  online = true;
+  assert.equal(await api.resendPending(), 1);
+  assert.equal(calls[1].payload.p_token, calls[0].payload.p_token);
+  assert.equal(readStore().records[0].pending, undefined);
+  assert.equal(await api.resendPending(), 0);
+  assert.equal(calls.length, 2);
+});
+
+test('예전에 기기에만 남긴 기록과 게스트 기록은 다시 보내지 않는다', async () => {
+  const { api, calls } = setup(records(5), { ok: true }, { hostname: 'rollers765-eng.github.io' });
+  await api.submitScore({ nickname: '게스트', score: 900, date: '2026-01-03' });
+  assert.equal(await api.resendPending(), 0);
+  assert.equal(calls.length, 0);
+});

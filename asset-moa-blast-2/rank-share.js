@@ -134,6 +134,7 @@
     const wantsRemote = isSupabaseConfigured() && cleanRecord.score > 0 && cleanRecord.nickname !== '게스트';
     const token = (previous && previous.editToken) || record.editToken || (wantsRemote ? makeEditToken() : null);
     if (token) cleanRecord.editToken = token;
+    if (wantsRemote && token) cleanRecord.pending = true; // 서버가 받았다고 답하면 지운다.
     if (duplicateIndex >= 0) list.splice(duplicateIndex, 1);
     list.unshift(cleanRecord);
     store.records = list.slice(0, MAX_LOCAL_RECORDS);
@@ -148,18 +149,44 @@
     let reason = null;
     if (wantsRemote) {
       if (!token) return { localSaved: true, remoteSaved: false, reason: 'secure_token_unavailable' };
-      const result = await callSupabaseRpc('blast2_submit_owned', {
-        p_token: token,
-        p_nickname: cleanRecord.nickname,
-        p_dept: cleanRecord.dept,
-        p_score: cleanRecord.score,
-        p_max_combo: cleanRecord.maxCombo,
-        p_lines: cleanRecord.lines,
-      });
+      const result = await sendOwned(cleanRecord);
       remoteSaved = Boolean(result && result.ok === true);
       reason = result && result.reason ? result.reason : remoteSaved ? null : 'network_or_server';
     }
     return { localSaved: true, remoteSaved, reason };
+  }
+
+  async function sendOwned(record) {
+    const result = await callSupabaseRpc('blast2_submit_owned', {
+      p_token: record.editToken,
+      p_nickname: record.nickname,
+      p_dept: record.dept,
+      p_score: record.score,
+      p_max_combo: record.maxCombo,
+      p_lines: record.lines,
+    });
+    // 답이 왔으면(등록됐거나 별명이 겹쳐 거절됐으면) 더 보내지 않는다. 답이 없을 때만 남겨 둔다.
+    if (result && typeof result.ok === 'boolean') {
+      const store = readStore();
+      const item = (Array.isArray(store.records) ? store.records : [])
+        .find((row) => row.editToken === record.editToken && row.nickname === record.nickname);
+      if (item && item.pending) { delete item.pending; writeStore(store); }
+    }
+    return result;
+  }
+
+  // 연결이 끊겨 올라가지 못한 기록을, 다음에 게임을 열 때 같은 비밀 토큰으로 다시 보낸다(같은 판이 두 번 오르지 않는다).
+  async function resendPending() {
+    if (!isSupabaseConfigured()) return 0;
+    const store = readStore();
+    const waiting = (Array.isArray(store.records) ? store.records : []).filter((row) => row && row.pending && row.editToken);
+    let sent = 0;
+    for (const row of waiting) {
+      const result = await sendOwned(row);
+      if (!result) break;
+      if (result.ok === true) sent += 1;
+    }
+    return sent;
   }
 
   /* ================= 순위표 렌더링 ================= */
@@ -731,6 +758,7 @@
   }
 
   window.BlastRank = {
+    resendPending,
     validateNickname,
     submitScore,
     renderLeaderboard,

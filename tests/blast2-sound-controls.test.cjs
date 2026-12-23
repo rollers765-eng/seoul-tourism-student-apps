@@ -56,7 +56,7 @@ function makeHarness(stored = new Map()) {
     getElementById(id) { return id === 'btn-sound' ? soundButton : id === 'btn-music' ? musicButton : null; },
   };
   const sandbox = {
-    window, document, Audio: FakeVoice, URL, Promise, Math,
+    window, document, Audio: FakeVoice, URL, Promise, Math, setTimeout: () => 0, clearTimeout() {},
     localStorage: { getItem: (key) => stored.has(key) ? stored.get(key) : null, setItem: (key, value) => stored.set(key, value) },
     fetch: () => Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)) }),
   };

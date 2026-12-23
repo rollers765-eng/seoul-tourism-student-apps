@@ -9,6 +9,7 @@ function loadEngine(options = {}) {
   const elements = new Map();
   const pending = [];
   const rafQueue = [];
+  let timerId = 0;
   const storage = new Map(Object.entries(options.storage || {}));
   const traySlots = [0, 1, 2].map(() => element());
   function element(id = '') {
@@ -48,7 +49,10 @@ function loadEngine(options = {}) {
     querySelectorAll(selector) { return selector === '.mission-milestone' ? missionMilestones : selector === '.tray-slot' ? traySlots : []; },
     createElement() { return element(); },
     createDocumentFragment() { return element(); },
-    addEventListener() {},
+    listeners: [],
+    addEventListener(type, fn) { this.listeners.push([type, fn]); },
+    removeEventListener(type, fn) { this.listeners = this.listeners.filter((x) => x[1] !== fn); },
+    press() { this.listeners.filter((x) => x[0] === 'pointerdown').forEach((x) => x[1]()); },
   };
   const window = {
     addEventListener() {},
@@ -66,8 +70,9 @@ function loadEngine(options = {}) {
       getItem(key) { return storage.has(key) ? storage.get(key) : null; },
       setItem(key, value) { storage.set(key, String(value)); },
     },
-    setTimeout(fn, delay = 0) { pending.push({ fn, delay }); return pending.length; },
-    clearTimeout() {},
+    setTimeout(fn, delay = 0) { pending.push({ fn, delay, id: ++timerId }); return timerId; },
+    clearTimeout(id) { const i = pending.findIndex((x) => x.id === id); if (i >= 0) pending.splice(i, 1); },
+    Date: class extends Date { static now() { return options.now ? options.now() : Date.now(); } },
     requestAnimationFrame(cb) { rafQueue.push(cb); return rafQueue.length; },
     cancelAnimationFrame() {},
     performance: { now: () => 0 },
@@ -84,7 +89,7 @@ function loadEngine(options = {}) {
     const cb = rafQueue.shift();
     if (cb) cb(now);
   }
-  return { ...window.__test, window, elements, storage, pending, rafQueue, runTimeouts, stepRaf, missionMilestones, traySlots };
+  return { ...window.__test, window, document, elements, storage, pending, rafQueue, runTimeouts, stepRaf, missionMilestones, traySlots };
 }
 
 test('2줄을 지우면 다음 라운드로 진행하고 게이지가 초기화된다', () => {
@@ -694,3 +699,30 @@ for (const from of ['게임오버 별명 칸', '순위 창의 별명 변경']) {
     assert.equal(calls.at(-1), '게스트:500');
   });
 }
+
+test('축하 카드는 누르면 바로 닫히고 다음 조각을 놓을 수 있다', () => {
+  let clock = 1000;
+  const { state, document, buildBoardDOM, executeLineClear, pending } = loadEngine({ now: () => clock });
+  const runUntil = (ms) => {
+    for (;;) {
+      pending.sort((a, b) => a.delay - b.delay);
+      if (!pending.length || pending[0].delay > ms) return;
+      pending.shift().fn();
+    }
+  };
+  buildBoardDOM();
+  [0, 1, 2, 3].forEach((r) => state.grid[r].fill('c-cyan'));
+  state.grid[7][7] = 'c-coral';
+  state.tray = [{ id: 'test', shape: [[1]], color: 'c-cyan', cellCount: 1 }, null, null];
+  executeLineClear([0, 1, 2, 3], []);
+  runUntil(900);
+  assert.equal(state.isAnimating, true, '두 라운드 카드가 떠 있는 동안');
+  document.press();
+  assert.equal(state.isAnimating, true, '뜨자마자 스친 손가락은 무시한다');
+  clock += 600; document.press();
+  assert.equal(state.isAnimating, true, '둘째 카드가 이어진다');
+  clock += 600; document.press();
+  assert.equal(state.isAnimating, false);
+  assert.equal(state.round, 3);
+  assert.equal(document.listeners.filter((x) => x[0] === 'pointerdown').length, 0);
+});
