@@ -251,13 +251,13 @@ const Beat = (() => {
       const n = notes.find((n) => n.lane === lane && n.state === "held");
       if(!n)return;
       if(t>=n.time+n.duration-.09){n.releaseAt=t;}
+      else if(t<n.resumeAt){n.grace=n.resumeAt+.35;n.pausedAt=n.resumeAt;} // 다시 세는 동안 뗀 것은 놓친 것이 아니다
       else {n.grace=t+.17;n.pausedAt=t;n.interrupted=true;}
-
     }
     function pause(t) {
       tick(t);
       down.clear();
-      for (const n of notes) if (n.state === "held") {n.grace=t+.35; n.pausedAt ??= t; n.interrupted=true;}
+      for (const n of notes) if (n.state === "held") {n.grace=t+.35; n.pausedAt ??= t; n.resumeAt=t; n.interrupted=true;}
     }
     function awardSpin(t){
       tick(t);bonus+=100;spinBonus+=100;peak=Math.max(peak,++combo);gauge=Math.min(100,gauge+1);

@@ -27,7 +27,7 @@ if(process.env.METADATA){console.log(JSON.stringify(meta.map(({s,d,count,max})=>
    const h=fs.readFileSync(path.join(__dirname,'../../beat/index.html'),'utf8');
    const data=h.slice(h.indexOf('const LEAD_BEATS='),h.indexOf('function chordAt('));
    const catalog=vm.runInNewContext(data+"SONGS.map(s=>s.id).join(',')",{}).split(',');
-   assert.deepEqual(catalog,['smile','dream','growing','way','accounting','stand-g','bell-g']);
+   assert.deepEqual(catalog,['smile','dream','growing','way','accounting','stand-g','bell-g','one-kind-word','smokefree-a']);
    const rankFilter=h.slice(h.indexOf('const RETIRED_RANK_SONGS='),h.indexOf('function submitQueue()'));
    assert.equal(vm.runInNewContext(rankFilter+"['stand','stand-muse','bell-muse','bell-g','stand-g'].filter(isActiveRankSong).join(',')"),'stand,bell-g,stand-g');
    assert.match(h,/rows\.filter\(r=>isActiveRankSong\(r.song_id\)\)/);

@@ -65,18 +65,13 @@ function comboLook(combo) {
 // created once per resize instead of thousands of times per second.
 const _staticGrads = new Map();
 let _gradDims = "";
-let _cueSong = null, _cueIndex = -2, _cueResult = null;
-function stageCueCached(song, t, reduced) {
-  const lines = song.lyrics || [];
-  let idx = -1;
-  for (let i = 0; i < lines.length; i++) {
-    if (lines[i].t > t) break;
-    if (lines[i].section) idx = i;
-  }
-  if (song === _cueSong && idx === _cueIndex && _cueResult && reduced === _cueResult.reduced) return _cueResult;
-  const r = stageCue(song, t, reduced);
-  _cueSong = song; _cueIndex = idx; _cueResult = Object.assign(r, { reduced });
-  return r;
+// Lane borders follow the real pad borders, whose ratios differ between
+// portrait and landscape. Without a measured layout the landscape ratio is used.
+let _laneEdges = null;
+function setLaneEdges(bounds, area) {
+  const next = area && area.width > 0 && bounds.length === 7
+    ? [0, ...bounds.slice(1).map(([left], i) => (left + bounds[i][1]) / 2 - area.left), area.width] : null;
+  _laneEdges = next && next.every((x, i) => !i || x > next[i - 1]) ? next : null;
 }
 // Pre-rendered judgment words, combo numbers and hold labels. Canvas text is
 // stroked and filled once per unique string/size instead of every frame.
@@ -273,7 +268,7 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
   const px = (x, z) => w * 0.5 + (x - w * 0.5) * scale(z);
   const lanes = 7; // Same physical deck for every chart; only some charts have pedal notes.
   const cell = w / 7.75;
-  const edge = i => i === 0 ? 0 : i === lanes ? w : (i + .55) * cell;
+  const edge = i => i === 0 ? 0 : i === lanes ? w : _laneEdges ? _laneEdges[i] : (i + .55) * cell;
   const { phase, marks } = beatFrame(song, t, travel),
     pulse = reduced ? .5 : 1 - (phase - Math.floor(phase));
   const dims = w + "x" + h + ":" + g.canvas.width + "x" + g.canvas.height;
@@ -328,7 +323,7 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
   }
   g.clearRect(0, 0, w, h);
   // The two wings share the lane projection. Draw far hardware first.
-  const scene = stageCueCached(song, musicTime, reduced);
+  const scene = stageCue(song, musicTime, reduced);
   const comboState=run.stats(), holding=holds!==0;
   const holdPop=holding?Math.max(0,...holdPulses):0;
   const lookNow = comboLook(comboState.combo);

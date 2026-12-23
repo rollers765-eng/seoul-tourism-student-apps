@@ -71,7 +71,7 @@ test("rapid carousel changes never start a stale preview",async()=>{
   const starts=[], timers=new Map(), requests=new Map();let next=0;
   const song=id=>({id,seconds:110,lyrics:[{section:"Chorus",t:34}]});
   const c={previewTimer:0,previewJob:null,token:0,page:"select",previewEnabled:true,document:{hidden:false},current:song("a"),
-    ctx:{state:"running",currentTime:0},toggles:{music:true},
+    ctx:{state:"running",currentTime:0},toggles:{music:true},dropTrackLoads(){},
     selected:()=>c.current,
     buffer:s=>new Promise(resolve=>requests.set(s.id,resolve)),
     setTimeout:fn=>{timers.set(++next,fn);return next;},clearTimeout:id=>timers.delete(id),

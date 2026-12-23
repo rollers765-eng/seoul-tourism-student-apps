@@ -19,7 +19,7 @@ function collect(){
 }
 require('node:test')('every new chart budgets two thumbs and wheel under two seconds',()=>{
  const records=collect().filter(s=>s.new);
- assert.equal(records.length,38);
+ assert.equal(records.length,44);
  for(const s of records){
   const label=s.id+'/'+s.d;
   assert(s.notes.length>0&&s.notes.length<=s.raw,label+' playable chart');

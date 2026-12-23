@@ -33,7 +33,7 @@ function gHarness(pref,bufferFn=async()=>({duration:120})){
  const show=region(g,'function show(id) {','async function unlock()');
  const preview=region(g,g.includes('function syncPreviewButton(')?'function syncPreviewButton(':'function scheduleAlbumPreview(','$("cal").onclick');
  const h=new Function('$','read','save','document','sections','clearControls','clearTimeout','setTimeout','refresh','unlock','selected','buffer','play','warn','logs','queued','button',
- code+init+'let page="home",token=0,source=null;const ctx={state:"running",currentTime:0};const toggles={music:true};\nfunction silence(){logs.push("silence");clearTimeout(previewTimer);previewTimer=0;if(typeof syncPreviewButton==="function")syncPreviewButton();}\n'+show+preview+'return {show,enabled:()=>previewEnabled,button,logs,queued};')
+ code+init+'let page="home",token=0,source=null;const dropTrackLoads=()=>{};const ctx={state:"running",currentTime:0};const toggles={music:true};\nfunction silence(){logs.push("silence");clearTimeout(previewTimer);previewTimer=0;if(typeof syncPreviewButton==="function")syncPreviewButton();}\n'+show+preview+'return {show,enabled:()=>previewEnabled,button,logs,queued};')
  ($,()=>pref,(_,v)=>stored=v,{hidden:false},[],()=>{},()=>{queued.length=0},cb=>{queued.push(cb);return 1},()=>{},async()=>{},()=>({seconds:120,pending:false}),bufferFn,()=>logs.push('play'),()=>{},logs,queued,button);return {...h,saved:()=>stored};
 }
 test('G defaults to preview on and respects saved off through screen transitions',async()=>{

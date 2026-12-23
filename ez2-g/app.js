@@ -166,6 +166,12 @@ function syncLobbyBest() {
   try{localStorage.setItem(lobbyBestKey,String(Math.round(top)));}catch{}
   return top;
 }
+// 새 기록 하나로 채보 56개를 다시 계산하지 않도록 요약값만 올린다.
+function raiseLobbyBest(score) {
+  try{
+    if(score>(Number(localStorage.getItem(lobbyBestKey))||0))localStorage.setItem(lobbyBestKey,String(Math.round(score)));
+  }catch{}
+}
 function clearControls() {
   const captured = [...pointers.keys()];
   pointers.clear();
@@ -365,11 +371,12 @@ async function decode(data) {
 }
 // A failed first request does not mean the song has been removed.
 // A slow download may continue as long as bytes keep arriving; only a stalled one is retried.
-async function fetchTrackBytes(file){
+async function fetchTrackBytes(file,stop){
   const TRACK_STALL_MS=10000;
   let notFound=0;
-  for(let i=0;i<2;i++){
-    const controller=new AbortController();
+  for(let i=0;i<2&&!stop?.aborted;i++){
+    const controller=new AbortController(),cancel=()=>controller.abort();
+    stop?.addEventListener("abort",cancel);
     let timer;
     const alive=()=>{clearTimeout(timer);timer=setTimeout(()=>controller.abort(),TRACK_STALL_MS);};
     try{
@@ -377,8 +384,8 @@ async function fetchTrackBytes(file){
       const response=await fetch(file,{cache:i?"reload":"default",signal:controller.signal});
       if(response.ok)return await readTrackBody(response,file,alive);
       if(response.status===404||response.status===410)notFound++;
-    }catch{}finally{clearTimeout(timer);}
-    if(!i)await new Promise(resolve=>setTimeout(resolve,420));
+    }catch{}finally{clearTimeout(timer);stop?.removeEventListener("abort",cancel);}
+    if(!i&&!stop?.aborted)await new Promise(resolve=>setTimeout(resolve,420));
   }
   throw Error(notFound===2?"음원 파일 주소를 찾지 못했어요.":"음원 연결이 잠시 끊겼어요.");
 }
@@ -405,6 +412,12 @@ function showTrackProgress(file,size,total){
 const bufferJobs=new Map();
 // Chart variants that use the same MP3 should not download or decode it twice.
 const trackCacheKey=s=>s.file&&!s.audio?"file:"+s.file:s;
+// 곡을 넘기거나 연주를 시작하면, 앞 곡의 받던 음원이 회선을 나눠 쓰지 않게 그만 받는다.
+const trackLoads=new Map();
+function dropTrackLoads(keep=null){
+  const key=keep&&trackCacheKey(keep===lesson?releaseLessonAudio:keep);
+  for(const [k,stop] of trackLoads)if(k!==key){trackLoads.delete(k);bufferJobs.delete(k);stop.abort();}
+}
 async function buffer(s) {
   if(s===lesson)return buffer(releaseLessonAudio);
   const key=trackCacheKey(s);
@@ -412,10 +425,15 @@ async function buffer(s) {
   if(!track){
     let job=bufferJobs.get(key);
     if(!job){
+      const stop=new AbortController();
+      if(!s.audio)trackLoads.set(key,stop);
       job=(async()=>s.audio
         ?decode(s.audio)
-        :ctx.decodeAudioData(await fetchTrackBytes(s.file)))()
-        .finally(()=>bufferJobs.delete(key));
+        :ctx.decodeAudioData(await fetchTrackBytes(s.file,stop.signal)))()
+        .finally(()=>{
+          if(bufferJobs.get(key)===job)bufferJobs.delete(key);
+          if(trackLoads.get(key)===stop)trackLoads.delete(key);
+        });
       bufferJobs.set(key,job);
     }
     track=await job;
@@ -770,6 +788,7 @@ function scheduleAlbumPreview(wait=220){
   clearTimeout(previewTimer);
   const mine=++token,s=selected();
   if(s.pending)return;
+  dropTrackLoads(s);
   previewTimer=setTimeout(async()=>{
     clearTimeout(previewTimer);previewTimer=0;
     try{
@@ -791,7 +810,7 @@ function scheduleAlbumPreview(wait=220){
 $("listen").onclick=async()=>{
   previewEnabled=!previewEnabled;save("album-preview", previewEnabled ? "1" : "0");
   token++;silence();
-  if(!previewEnabled)return;
+  if(!previewEnabled){dropTrackLoads();return;}
   if(!toggles.music||!$("musicLevel").valueAsNumber||!$("volume").valueAsNumber)
     return warn("음악을 켜고 음량을 확인하세요.");
   await requestAlbumPreview(0);
@@ -954,6 +973,7 @@ function wheelTick(t) {
 }
 async function start(s, resuming = false) {
   if (s.pending) return;
+  dropTrackLoads(s);
   show("stage");
   song = s;
   const sceneId = s.baseId || (s === pedalSong ? "this-is-the-way" : s.id);
@@ -1015,6 +1035,12 @@ async function start(s, resuming = false) {
     frame();
   } catch (e) {
     if (mine !== token) return;
+    // 이어 하기가 막혀도 하던 판은 버리지 않고 일시정지로 돌려놓는다.
+    if (resuming) {
+      pauseGame();
+      warn("아직 이어 할 수 없어요. 「계속하기」를 다시 눌러 주세요. (" + e.message + ")");
+      return;
+    }
     show("select");
     warn(
       "시작 실패 · " +
@@ -1079,9 +1105,15 @@ function results() {
   // S등급 컷은 엔진 rank 기준(노트당 평균 95점)과 같은 값으로 남은 점수만 환산해 보여준다.
   const notePoints = score - bonus, totalNotes = Math.max(1, run.notes.length);
   const sGap = Math.max(0, Math.ceil(95 * totalNotes - notePoints));
+  // 낮은 판정부터 PERFECT로 바꿨을 때 S등급에 필요한 최소 개수
+  let sNeed = 0, sLeft = sGap;
+  for (const [name, gain] of [["MISS",100],["BAD",60],["COOL",45],["GOOD",30],["VERY_GOOD",15]]) {
+    const n = Math.min(counts[name], Math.ceil(Math.max(0, sLeft) / gain));
+    sNeed += n; sLeft -= n * gain;
+  }
   $("summary").textContent =
     song.title + "　/　" + levelNames[d] +
-    (rank === "S" ? " · S등급 달성!" : sGap <= 0 ? " · S등급까지 1점도 안 남았어요!" : " · S등급까지 " + sGap.toLocaleString() + "점(PERFECT로 바꿔야 할 판정 약 " + Math.ceil(sGap / 100) + "개)");
+    (rank === "S" ? " · S등급 달성!" : sGap <= 0 ? " · S등급까지 1점도 안 남았어요!" : " · S등급까지 " + sGap.toLocaleString() + "점(PERFECT로 바꿔야 할 판정 적어도 " + sNeed + "개)");
   const bar = $("scoreBar"), holdPts = bonus - spinBonus;
   bar.replaceChildren(...[["sb-note", notePoints], ["sb-hold", holdPts], ["sb-spin", spinBonus]]
     .filter(([, v]) => v > 0)
@@ -1113,7 +1145,7 @@ function results() {
   if (!motionReduced.matches)
     [...$("grades").children].forEach((el,i)=>el.animate([{opacity:.2,transform:"translateY(7px)"},{opacity:1,transform:"translateY(0)"}],{duration:340,delay:i*40,fill:"backwards"}));
   const stored = score <= old || save(recordKey(song, d), score);
-  if (score > old) syncLobbyBest();
+  if (score > old && song !== lesson) raiseLobbyBest(score);
   const avgMs = timingCount >= 8 ? Math.round(timingSum / timingCount) : null;
   const timingText = avgMs === null ? ""
     : Math.abs(avgMs) >= 15
@@ -1140,6 +1172,8 @@ let w, h;
 let padBounds=[];
 function cachePadBounds(){
   padBounds=pads.map(p=>{const b=p.getBoundingClientRect();return [b.left,b.right]});
+  // 노트가 떨어지는 줄을 실제 버튼 줄과 맞춘다.
+  setLaneEdges(padBounds,canvas.getBoundingClientRect());
 }
 function resizeCanvas() {
   cachePadBounds();

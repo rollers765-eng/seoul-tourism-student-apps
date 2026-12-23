@@ -5,6 +5,7 @@
   const {packRun,validNickname,published} = Ez2SharedRank;
   const tokenKey = "ez2g.shared-player.v2", queueKey = "ez2g.pending-runs.v2";
   const publishableKey = "sb_publishable_F3v2CpBvmOtrrHJkWe-fRw_Ia6hc1cN";
+  const queueLimit = 300; // 오프라인에서 오래 놀아도 앞 기록이 빠지지 않게
   let identity, nickname, queue = [], flushing, previous = "home", listToken = 0, resultToken=0, resultSong=null;
   const readJson = (key,fallback) => {
     try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
@@ -151,7 +152,7 @@
     by("rankSong").append(new Option(s.title,s.id));
   }
   const saved=readJson(queueKey,[]);
-  if (Array.isArray(saved)) queue=saved.filter(r=>r && typeof r.p_run==="string").slice(0,30);
+  if (Array.isArray(saved)) queue=saved.filter(r=>r && typeof r.p_run==="string").slice(-queueLimit);
   if (queue.length) flush().catch(()=>{});
   addEventListener("online",()=>{if(queue.length) upload();});
   by("openRank").onclick=()=>open("home");
@@ -175,7 +176,7 @@
     try {
       player();
       if(!queue.some(r=>r.p_run===payload.p_run)) queue.push(payload);
-      if(queue.length>30) queue.shift();
+      if(queue.length>queueLimit) queue.shift();
       write(queueKey,queue);
       upload();
     } catch { by("sharedSaveStatus").textContent="기기 저장소를 사용할 수 없어 공유 순위에는 등록하지 않았어요."; }
