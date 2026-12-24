@@ -814,18 +814,24 @@ test('14번 보온 유리 진열장: 트레이 1개 10개·2개 20개·3개 30�
   assert.deepEqual([...v3.shelves.map(r => r.length)], [10, 10, 5], '한 칸에 10개씩');
   assert.ok(v3.shelves.every(r => r.every(b => b.col < 10)));
   const tags = api.showcaseView(tray, 1).tags;
-  assert.deepEqual(JSON.parse(JSON.stringify(tags)), [{ shelf: 0, from: 0, to: 2, flavor: 1, label: '팥', n: 3 }, { shelf: 0, from: 3, to: 4, flavor: 2, label: '슈크림', n: 2 }, { shelf: 0, from: 5, to: 5, flavor: 4, label: '피자', n: 1 }], '맛 이름은 빵이 아니라 선반 앞 가격표에');
-  // 빵 위에 붙던 맛 스티커(한 글자 동그라미·색 띠)는 없음
+  assert.deepEqual(JSON.parse(JSON.stringify(tags)), [{ shelf: 0, from: 0, to: 2, flavor: 1, label: '팥', n: 3 }, { shelf: 0, from: 3, to: 4, flavor: 2, label: '슈크림', n: 2 }, { shelf: 0, from: 5, to: 5, flavor: 4, label: '피자', n: 1 }], '맛 묶음(화면 읽기용 이름에 씀)');
+  // 2026-12-24 선생님 말씀: 맛 글자·스티커 없이 붕어빵 배 쪽에 속 색이 살짝 비치게
   assert.doesNotMatch(gameJs, /data-short=/);
   assert.doesNotMatch(gameJs, /tray-labels/);
+  assert.doesNotMatch(gameJs, /class="sc-tag"/, '맛 가격표 글자도 없음');
+  assert.match(gameJs, /tray\.setAttribute\('aria-label','보온함 '/, '화면 읽기용 맛 이름은 남김');
   assert.match(gameJs, /class="showcase-case"/);
   assert.match(gameJs, /class="showcase-glass"/);
   assert.match(gameJs, /class="showcase-lamp"/);
   assert.match(showcaseCss, /\.sc-bun\[data-q=perfect\]/);
   assert.match(showcaseCss, /\.sc-bun\[data-q=golden\]/);
   assert.doesNotMatch(showcaseCss, /\.sc-bun\[data-q=plain\][^}]*drop-shadow\(0 0/, '진한 갈색 빵은 빛나지 않음');
-  assert.match(showcaseCss, /assets\/bun-golden\.png/);
-  assert.match(showcaseCss, /assets\/bun-plain\.png/);
+  for (const f of ['redbean', 'custard', 'sweetpotato', 'pizza']) for (const k of ['golden', 'plain']) {
+    const file = 'bun-' + f + '-' + k + '.png';
+    assert.ok(existsSync(join(dir, 'assets', file)), file + ' 있음');
+    assert.ok(showcaseCss.includes('assets/' + file), file + ' 진열장에서 씀');
+  }
+  assert.match(showcaseCss, /\.sc-bun\[data-q=plain\]\[data-flavor=custard\]/);
 });
 
 test('14번 6차 특별 손님 4명: 랜덤 방문·대량주문 5개·줄 때까지 기다림·VIP 배지/이름표', () => {
@@ -1199,7 +1205,7 @@ test('14번 로딩 개선: 그림 용량 줄이기(전체 5MB 이하)·투명도
   }
   assert.ok(total < 5 * 1024 * 1024, '그림 전체 ' + Math.round(total / 1024) + 'KB');
   assert.match(gameJs, /function preloadArt\(\)/);
-  for (const n of ['grill-base', 'mold-empty', 'mold-golden', 'mold-burnt', 'tray-warmer', 'tool-batter']) assert.ok(gameJs.includes("'" + n + "'"), n + ' 미리 불러오기');
+  for (const n of ['grill-base', 'mold-empty', 'mold-golden', 'mold-burnt', 'bun-redbean-golden', 'tool-batter']) assert.ok(gameJs.includes("'" + n + "'"), n + ' 미리 불러오기');
   assert.match(gameJs, /openScreen\('title'\);\s*preloadArt\(\);/);
   assert.doesNotMatch(gameJs, /<img loading="lazy" src="assets\/customer/, '손님은 화면에 들어올 때 바로 보여야 함');
   assert.match(html, /<img class="hero" data-art="sign-stall\.png" src="assets\/sign-stall\.png"/, '간판은 HTML에서 바로 불러옴');
@@ -1566,4 +1572,13 @@ test('14번 손님 음성 연결: 손님·특별 손님이 올 때 말하고, �
   const credits = readFileSync(join(dir, 'assets/audio/CREDITS.md'), 'utf8');
   assert.match(credits, /Web Speech API/);
   assert.match(credits, /흉내/);
+});
+
+test('14번 보관함 다듬기: 두 칸 이상이면 진열장 줄을 높이고, 버리기 글자가 겹치지 않으며, 진열 빵 그림을 미리 받는다', () => {
+  assert.match(gameJs, /classList\.toggle\('big-case',shelves>1\)/);
+  assert.match(showcaseCss, /#play\.big-case \.play-grid\{grid-template-rows:24% 20% 44% 12%\}/);
+  assert.match(showcaseCss, /\(orientation:landscape\)[^{]*\{#play\.big-case \.play-grid\{grid-template-rows:44% 34% 22%\}\}/);
+  assert.match(showcaseCss, /\.counter button\[data-action=trash\]\{padding-bottom:/);
+  const pre = gameJs.slice(gameJs.indexOf('function preloadArt'), gameJs.indexOf('function pourFx'));
+  for (const f of ['redbean', 'custard', 'sweetpotato', 'pizza']) assert.match(pre, new RegExp("'bun-" + f + "-golden'"));
 });
