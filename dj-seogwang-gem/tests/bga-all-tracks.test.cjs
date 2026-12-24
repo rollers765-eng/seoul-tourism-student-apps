@@ -16,10 +16,10 @@ vm.runInContext(read('js/charts.js'),sandbox);
 const charts = sandbox.window.GEM_CHARTS;
 const ids = Object.keys(scenes);
 
-test('BGA covers the nine registered tracks exactly',()=>{
-  assert.equal(ids.length,9);
+test('BGA covers the six registered tracks exactly',()=>{
+  assert.equal(ids.length,6);
   assert.deepEqual([...ids].sort(),Array.from(charts.SONGS,s=>s.id).sort());
-  assert.equal(new Set(Object.values(scenes).map(s=>s.theme)).size,9);
+  assert.equal(new Set(Object.values(scenes).map(s=>s.theme)).size,6);
 });
 
 function harness(t) {
@@ -122,11 +122,11 @@ test('switching songs draws only the new sky and clears previous state',t=>{
 });
 
 test('30 fps gate, slow frame fallback and new start',t=>{
-  const cut=scenes['prism-rush'].cuts[0];
+  const cut=scenes['smokefree-a'].cuts[0];
   assert.equal(shouldDraw(false,cut,cut,false,1/60),false);
   assert.equal(shouldDraw(false,cut,cut,false,1/30),true);
   const {e,start,tick,draws}=harness(t);
-  start('prism-rush');
+  start('smokefree-a');
   assert.equal(e.state().fpsCap,30);
   for (let i=1;i<=50;i++) tick(i*.08);
   assert.equal(e.state().fpsCap,14);
@@ -135,7 +135,7 @@ test('30 fps gate, slow frame fallback and new start',t=>{
   assert.equal(draws(),before);
   tick(4.08);
   assert.equal(draws(),before+1);
-  start('prism-rush');
+  start('smokefree-a');
   assert.equal(e.state().fpsCap,30);
   assert.equal(e.state().lowPower,false);
 });

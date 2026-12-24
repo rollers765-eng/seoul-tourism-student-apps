@@ -3,10 +3,14 @@
   function rawTime(time, song, offset) {
     return time + ((Number(song.offsetMs) || 0) + (Number(offset) || 0)) / 1000;
   }
-  function lyricAt(scene, time) {
-    if (!scene || scene.lyricsVerified !== true || !Array.isArray(scene.lyrics)) return '';
+  function lyricLine(scene, time) {
+    if (!scene || scene.lyricsVerified !== true || !Array.isArray(scene.lyrics)) return null;
     const line = scene.lyrics.find(l => l && l.start <= time && time < l.end);
-    return line && typeof line.text === 'string' ? line.text : '';
+    return line && typeof line.text === 'string' ? line : null;
+  }
+  function lyricAt(scene, time) {
+    const line = lyricLine(scene, time);
+    return line ? line.text : '';
   }
 
   function cutAt(scene, time) {
@@ -395,144 +399,11 @@
           });
         }
       }
-      function gem(x,y,r,angle,f,g) {
-        place(x,y,r,angle,()=>{
-          poly(f,0,-1,.74,0,0,1,-.74,0);
-          poly(g,0,-1,.74,0,0,.25);
-          poly('#ffffff62',0,-1,0,.25,-.74,0);
-          poly('#110e4566',0,1,0,.25,.74,0);
-        });
-      }
-      function paintSignal() {
-        const x=edge+3,y=.41*H, end=id==='E', converge=end?smooth(progress*1.5):0;
-        dust(22,'#9fbeffab',.018);
-        if(end) c.globalAlpha=1-.84*smooth(progress*3-2);
-        if(id==='B'||end) {
-          let px=x,py=y;
-          for(let i=0;i<18;i++) {
-            const nx=x+(noise(i+seed)*W-x)*(1-converge);
-            const ny=y+(noise(i+4)*H-y)*(1-converge);
-            line(px,py,nx,ny,.35,'#8baeff66');
-            gem(nx,ny,1.3+.25*sin(i+t),0,a,b);
-            px=nx; py=ny;
-          }
-          if(!end) {
-            for(let i=0;i<5;i++) for(const k of [-1,1])
-              line(0,i*16,32,i*16+k*32,.4,'#b681ff66');
-            return;
-          }
-        }
-        if(id==='D') for(let i=0;i<16;i++) {
-          const x=W*noise(i+seed),y=H*fract(noise(i+3)-t*.19);
-          rect(x,y,1.2,36,i%2?'#43ebff52':'#c178ff52');
-          gem(x,y,1.7+noise(i)*3,t+i,b,a);
-        }
-        if(id==='A') c.globalAlpha=.22+.78*smooth(age/4);
-        for(let i=0;i<3;i++) {
-          const p=fract(i/3+phase/tau/6);
-          ring(x,y,8+36*p,'rgba(93,226,255,'+(.54*sin(Math.PI*p))+')',.65);
-        }
-        if(id==='C') for(let i=0;i<6;i++) {
-          const angle=i*tau/6+t*.83;
-          gem(x+19*cos(angle),y+24*sin(angle),3,angle,b,a);
-        }
-        glow(x,y,21+pulse*2,a);
-        gem(x,y,10+pulse+6*converge,t*.22,a,b);
-      }
-      function paintPrism() {
-        const x=single?W/2:W*.926,y=H*.41, end=id==='F';
-        const speed=id==='A'?.22:id==='B'?.54:id==='D'?.65+progress*.32:1;
-        const scale=end?1-smooth(progress*1.45):1;
-        if(id==='A') dust(22,'#9feaffad',.035);
-        if(id==='C') {
-          for(let i=0;i<3;i++) {
-            const sides=i===1?3:6, r=16-i*2;
-            place(edge,H*(.25+.25*i),r,t*(i%2?-.5:.38),()=>{
-              for(let j=0;j<sides;j++) {
-                const k=j*tau/sides,l=k+tau/sides;
-                poly(j%2?'#28dbff80':'#ff45cb88',0,0,cos(k),sin(k),cos(l),sin(l));
-                line(cos(k),sin(k),cos(l),sin(l),.05,j%2?a:b);
-              }
-            });
-          }
-          return;
-        }
-        if(end) c.globalAlpha=scale;
-        for(let i=0;i<7;i++) {
-          const p=fract(i/7-age*speed*.38),r=(.06+p*p)*scale;
-          const dx=x*r*1.45,dy=H*r*.69;
-          c.strokeStyle=i%2?'#ff51ce70':'#44ccff80';
-          c.lineWidth=.14+r*1.15;
-          c.strokeRect(x-dx,y-dy,2*dx,2*dy);
-        }
-        if(id==='D') for(const sign of [-1,1]) {
-          line(x,y,x+sign*W*.56,H,1,a);
-          for(let i=0;i<10;i++) {
-            const p=fract(i/10+age*speed*.37)**2;
-            rect(x+sign*W*.56*p,y+(H-y)*p,sign*p*7,p*4,i%2?a:b);
-          }
-        }
-        if(id!=='A') for(let i=0;i<30;i++) {
-          const k=tau*noise(i+seed),d=fract(noise(i)-age*speed*.43)**2*scale;
-          const dx=cos(k)*d*W,dy=sin(k)*d*H;
-          line(x+dx,y+dy,x+dx*1.55,y+dy*1.55,.16+d*1.6,i%2?'#ff4fd889':'#47c7ff99');
-          if(id==='E'&&i%3===0) gem(x+dx,y+dy,d*6,t+i,a,b);
-        }
-        if(end) {
-          c.globalAlpha=1-smooth(progress*3-2);
-          glow(x,y,12,'#b0cbff'); star(x,y,2,cream);
-        }
-      }
-      function paintCathedral() {
-        const x=single?W/2:W*.926,y=H*.8;
-        dust(18,'#ffd59199',.023);
-        if(id==='C') {
-          place(edge,H*.32,13,t*.04,()=>{
-            for(let i=0;i<12;i++) {
-              const k=i*tau/12;
-              oval(.54*cos(k),.54*sin(k),.44,.116,i%3?a:b,k);
-            }
-            ring(0,0,1.06,b,.05); ring(0,0,.27,b,.05);
-          });
-        }
-        if(id==='E'||id==='F') for(let i=0;i<20;i++) {
-          const x=W*noise(i+seed),y=H*fract(noise(i)+(id==='E'?-.23:.32)*t);
-          rect(x,y,.45+noise(i)*2,32,i%2?'#ffda7452':'#ff558966');
-          star(x,y,1.2,i%2?a:b);
-        }
-        if(id==='G') c.globalAlpha=1-.8*smooth(progress*3-2);
-        for(let i=0;i<5;i++) {
-          const p=id==='G'?smooth(progress*1.45):0;
-          const r=.99-(1-p)*i*.14;
-          const top=y-H*r*(.74+(id==='E'?progress*.36:0));
-          const dx=x*r,base=y+(r-.7)*H*.46;
-          c.beginPath(); c.moveTo(x-dx,base); c.lineTo(x-dx,top+H*r*.36);
-          c.quadraticCurveTo(x-dx,top+H*r*.13,x,top);
-          c.quadraticCurveTo(x+dx,top+H*r*.13,x+dx,top+H*r*.36);
-          c.lineTo(x+dx,base);
-          c.strokeStyle=i%2?b:a;
-          c.lineWidth=r*(id==='D'||id==='F'?1.4+.84*sin(i*1.5-phase*.25):.8);
-          c.stroke();
-          for(const sign of [-1,1]) {
-            const xx=x+sign*dx,cap=top+H*r*.36;
-            if(id==='B'||id==='C') {
-              rect(xx-2,cap,4,base-cap,ink);
-              rect(xx-1,cap,.6,base-cap,b);
-              gem(xx,cap,4.5,0,b,a);
-              poly('#ffaf733b',xx-2,base,xx+2,base,xx+6,H,xx-6,H);
-            }
-            if(id==='D') lantern(xx,base-5,.62+.05*sin(t+i));
-          }
-        }
-      }
       switch(scene.theme) {
         case 'kindword': paintKindword(); break;
         case 'smokefree': paintSmokefree(); break;
         case 'coffee': paintCoffee(); break;
         case 'travel': paintTravel(); break;
-        case 'signal': paintSignal(); break;
-        case 'prism': paintPrism(); break;
-        case 'cathedral': paintCathedral(); break;
       }
       // 노트가 지나는 중앙은 세부 대비를 줄이고 양쪽 패널의 접합부를 어둡게 한다.
       c.globalAlpha=1;
@@ -896,7 +767,8 @@
       if(climax) rect(0,0,w,h,'rgba(255,232,152,'+(.045+.045*pulse)+')');
     }
   }
-  function create(canvas, caption, scenes) {
+  /* stage(js/lyrics.js)를 주면 가사는 움직이는 큰 글자로, 없으면 전처럼 한 줄 자막으로 보여 준다. */
+  function create(canvas, caption, scenes, stage) {
     const ctx = canvas.getContext('2d');
     const buffer = document.createElement('canvas');
     const layer = buffer.getContext('2d');
@@ -905,6 +777,7 @@
     function stop() {
       canvas.hidden = caption.hidden = true;
       caption.textContent = '';
+      if (stage) stage.clear();
       scene = clock = current = null;
       frozen = false;
       last = 0;
@@ -917,7 +790,7 @@
       canvas.style.opacity = String(clamp(settings.bgBrightness));
       dirty = true;
       if (!options.on) canvas.hidden = true;
-      if (!options.lyrics) caption.hidden = true;
+      if (!options.lyrics) { caption.hidden = true; if (stage) stage.clear(); }
       if (scene) safeTick();
     }
     function start(song, getTime) {
@@ -961,7 +834,8 @@
       if (frozen && !dirty) return !canvas.hidden;
       const t = frozen ? last : Math.max(0, clock());
       const cut = cutAt(scene,Math.min(t,scene.durationSec - .0001));
-      const text = options.lyrics ? lyricAt(scene,t) : '';
+      if (stage && options.lyrics) stage.show(lyricLine(scene,t + .15), t, options.reduced);
+      const text = options.lyrics && !stage ? lyricAt(scene,t) : '';
       if (caption.textContent !== text) caption.textContent = text;
       if (caption.hidden !== !text) caption.hidden = !text;
       if (!options.on || !ctx || !layer || !cut) {
@@ -1003,17 +877,17 @@
     }
     stop();
     return {start,stop,configure,tick:safeTick,
-      pause() { if (clock) last = clock(); frozen = true; },
-      resume() { frozen = false; dirty = true; },
+      pause() { if (clock) last = clock(); frozen = true; if (stage) stage.pause(true); },
+      resume() { frozen = false; dirty = true; if (stage) stage.pause(false); },
       resize() { dirty = true; },
       state() {
         return {active:!!scene && !canvas.hidden, paused:!!scene && frozen,
           cut:current ? current.id : null, time:scene && !frozen ? clock() : last,
-          lyricsVisible:!caption.hidden, timeline:scene && scene.timeline,
+          lyricsVisible:stage ? !!stage.state().text : !caption.hidden, lyric:stage ? stage.state() : null, timeline:scene && scene.timeline,
           lowPower, fpsCap:lowPower ? 14 : 30};
       }
     };
   }
-  root.GEM_BGA = {rawTime, lyricAt, cutAt, motion, layout, transition, shouldDraw, create};
+  root.GEM_BGA = {rawTime, lyricAt, lyricLine, cutAt, motion, layout, transition, shouldDraw, create};
   if (typeof module !== 'undefined') module.exports = root.GEM_BGA;
 })(typeof window === 'undefined' ? globalThis : window);

@@ -37,6 +37,8 @@ function load(opts={}){
   if(opts.search)win.location={search:opts.search};
   vm.createContext(ctx);
   vm.runInContext(src('charts'),ctx);
+  /* 수록곡에서는 뺀 합성 데모곡을 시험에만 끼워 넣는다(짧고 늘 같은 채보) */
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'fixtures/demo-songs.js'),'utf8'),ctx);
   win.GEM_AUDIO={ensure(){return{}},resume:()=>Promise.resolve(true),playSfx(){},setVolumes(){},setFlags(){},getContext:()=>({state:'running'}),
     createTransport(song,o){const t={off:(o.offsetMs||0)/1000,t0:0,play(){t.t0=clock;return Promise.resolve(true)},pause(){return Promise.resolve(true)},resume(){return Promise.resolve(true)},stop(){},time(){return clock-t.t0-t.off},duration(){return song.durationSec},o};transports.push(t);return t},
     decodeFile(){},analyzeOnsets(){return[]}};
@@ -179,7 +181,7 @@ test('4: tap, hold head and SIDE head all put their visual centre on the judge l
 
 /* ---------- 5. 데모 채보 마지막 3노트 동시타 제거 ---------- */
 test('5: demo charts: NORMAL never needs more than 2 notes at once, HARD/MAXIMUM at most 2 per hand', ()=>{
-  const c={window:{}};vm.runInNewContext(src('charts'),c);const C=c.window.GEM_CHARTS;
+  const c={window:{}};vm.runInNewContext(src('charts'),c);vm.runInNewContext(fs.readFileSync(path.join(__dirname,'fixtures/demo-songs.js'),'utf8'),c);const C=c.window.GEM_CHARTS;
   let charts=0;
   for(const s of C.SONGS)for(const ch of s.charts){
     charts++;
@@ -282,7 +284,7 @@ test('9: README controls match the code and cache markers are bumped', ()=>{
   const html=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
   a.match(html,/<meta name="robots" content="noindex, nofollow">/);
   for(const f of ['style.css','js/charts.js','js/game.js','album-select.css','js/album-select.js'])a.ok(html.includes(f+'?v='),f);
-  a.match(html,/js\/audio\.js\?v=cue-audio-20261220b/,'audio.js marker untouched');
+  for(const f of ['js/audio.js','js/keysound.js','js/lyrics-data.js','js/lyrics.js','js/showtime.js','showtime.css'])a.ok(html.includes(f+'?v='),f);
 });
 
 /* ---------- 10. 결과 화면 판정 보정 도우미 ---------- */

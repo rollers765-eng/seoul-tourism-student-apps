@@ -6,7 +6,7 @@ test('Side reservations retain raw chart, avoid third-finger overlaps and overla
  const trim=vm.runInNewContext('('+fn('reserveChordChart')+')');
  const notes=[{t:.5,lane:0,hold:1},{t:1.1,side:'L',hold:.7},{t:1.5,lane:3},{t:1.6,side:'R',hold:.5},{t:2.3,lane:1}];
  a.equal(JSON.stringify(trim(notes)),JSON.stringify([notes[1],notes[4]]));a.equal(notes.length,5);
- const ctx={window:{}};vm.runInNewContext(src('charts'),ctx);
+ const ctx={window:{}};vm.runInNewContext(src('charts'),ctx);vm.runInNewContext(fs.readFileSync(path.join(__dirname,'fixtures/demo-songs.js'),'utf8'),ctx);
  let count=0;for(const song of ctx.window.GEM_CHARTS.SONGS) for(const chart of song.charts){
   const after=trim(chart.notes), side=after.filter(n=>n.side);
   a.ok(side.length>0);

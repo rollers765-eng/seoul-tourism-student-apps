@@ -7,6 +7,7 @@
 
   var AC = window.AudioContext || window.webkitAudioContext;
   var ctx = null, master = null, sfxGain = null, keyGain = null, noiseBuf = null, resumePromise = null;
+  var KEYS = window.GemKeySound || null, keyPlayer = null, bigPlayer = null; /* 타격음(js/keysound.js) */
   var volumes = { master: 0.8, sfx: 1, keySfx: 0.7 };
   var flags = { sfx: true, keySfx: true };
 
@@ -17,12 +18,19 @@
     if (!AC) return null;
     try {
       ctx = new AC({ latencyHint: 'interactive' });
-      master = ctx.createGain(); master.gain.value = volumes.master * 0.9; master.connect(ctx.destination);
+      master = ctx.createGain(); master.gain.value = volumes.master * 0.9;
+      connectMaster();
       sfxGain = ctx.createGain(); sfxGain.gain.value = flags.sfx ? volumes.sfx : 0; sfxGain.connect(master);
       keyGain = ctx.createGain(); keyGain.gain.value = flags.keySfx ? volumes.keySfx : 0; keyGain.connect(master);
       noiseBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 1.0), ctx.sampleRate);
       var d = noiseBuf.getChannelData(0);
       for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      keyPlayer = bigPlayer = null;
+      if (KEYS) {
+        keyPlayer = KEYS.createPlayer(ctx, keyGain); bigPlayer = KEYS.createPlayer(ctx, sfxGain);
+        /* 첫 타격이 늦지 않게 미리 만들어 둠(전부 0.2초 안쪽). 화면이 먼저 넘어가도록 한 박자 뒤에 */
+        if (typeof setTimeout === 'function') { var warming = keyPlayer; setTimeout(function () { if (warming === keyPlayer) warming.warm(); }, 60); }
+      }
     } catch (e) {
       try { if (ctx && ctx.close) ctx.close(); } catch (ignore) {}
       ctx = master = sfxGain = keyGain = noiseBuf = null;
@@ -30,6 +38,19 @@
       return null;
     }
     return ctx;
+  }
+  /* 노래와 타격음이 겹쳐도 깨지지 않게 마지막에 부드러운 상한을 둡니다. 못 만드는 브라우저에서는 바로 연결. */
+  function connectMaster() {
+    var half = null, shaper = null;
+    try {
+      if (KEYS && ctx.createWaveShaper) {
+        half = ctx.createGain(); half.gain.value = 0.5;
+        shaper = ctx.createWaveShaper(); shaper.curve = KEYS.limiterCurve(); shaper.oversample = 'none';
+        half.connect(shaper); shaper.connect(ctx.destination); master.connect(half);
+        return;
+      }
+    } catch (e) { /* 아래에서 바로 연결 */ }
+    master.connect(ctx.destination);
   }
   function resume() {
     if (!ensure()) return Promise.resolve(false);
@@ -144,6 +165,7 @@
       o.connect(g); o.start(t + i * dur * 0.55); o.stop(t + i * dur * 0.55 + dur + 0.02);
     });
   }
+  function feverBoom() { if (bigPlayer) { try { bigPlayer.play({ kind: 'fever' }); } catch (e) { bigPlayer = null; } } }
   function playSfxNow(name) {
     if (!ctx) return;
     if (name === 'tick') { if (flags.keySfx) blip([1320], 0.035, 0.05, 'triangle', keyGain); return; }
@@ -152,13 +174,21 @@
       case 'hit100': blip([1568, 2349], 0.075, 0.105, 'sine'); break;
       case 'hitGood': blip([988], 0.06, 0.07, 'sine'); break;
       case 'break': blip([140, 90], 0.11, 0.095, 'sawtooth'); break;
-      case 'fever': blip([523, 659, 784, 1046], 0.085, 0.105, 'triangle'); break;
-      case 'feverUp': blip([659, 880, 1175], 0.08, 0.105, 'triangle'); break;
+      case 'fever': feverBoom(); blip([523, 659, 784, 1046], 0.085, 0.105, 'triangle'); break;
+      case 'feverUp': feverBoom(); blip([659, 880, 1175], 0.08, 0.105, 'triangle'); break;
       case 'sideWarning': blip([440, 330], 0.055, 0.055, 'triangle'); break;
       case 'result': blip([523, 659, 784], 0.065, 0.075, 'sine'); break;
       case 'ui': blip([880], 0.04, 0.055, 'sine'); break;
       default: break;
     }
+  }
+  /* 누를 때 나는 타격음. hit: {lane, laneCount, value(판정값, 0이면 빈 칸), kind:'side'|'holdEnd'}.
+   * 「타격음」 설정(keySfx)을 따르고, 소리 엔진이 깨어 있을 때 바로 냅니다(기다렸다 늦게 내지 않음). */
+  function playKey(hit) {
+    if (!ensure() || !flags.keySfx) return;
+    if (ctx.state !== 'running') { resume(); return; }
+    if (keyPlayer) { try { if (keyPlayer.play(hit)) return; } catch (e) { keyPlayer = null; } }
+    playSfxNow('tick');
   }
   function playSfx(name) {
     if (!ensure()) return;
@@ -391,7 +421,7 @@
 
   window.GEM_AUDIO = {
     ensure: ensure, resume: resume, createTransport: createTransport,
-    playSfx: playSfx, setVolumes: setVolumes, setFlags: setFlags,
+    playSfx: playSfx, playKey: playKey, setVolumes: setVolumes, setFlags: setFlags,
     decodeFile: decodeFile, analyzeOnsets: analyzeOnsets,
     getContext: function () { return ctx; },
     isReady: function () { return !!ctx && ctx.state === 'running'; }

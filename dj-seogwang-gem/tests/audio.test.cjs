@@ -219,6 +219,7 @@ test('all three demo arrangements schedule to completion on a virtual clock with
   const catalog = { window: {}, Math };
   vm.createContext(catalog);
   vm.runInContext(chartSource, catalog);
+  vm.runInContext(fs.readFileSync(path.join(root, 'tests/fixtures/demo-songs.js'), 'utf8'), catalog);
   const songs = catalog.window.GEM_CHARTS.SONGS;
   assert.equal(songs.length, 3);
   for (const song of songs) {

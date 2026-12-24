@@ -3,7 +3,7 @@ const root=path.join(__dirname,'../dj-seogwang-gem');const ctx={window:{}};vm.cr
 vm.runInContext(fs.readFileSync(path.join(root,'songs/first-greeting-b.js'),'utf8'),ctx);
 vm.runInContext(fs.readFileSync(path.join(root,'js/charts.js'),'utf8'),ctx);
 const C=ctx.window.GEM_CHARTS, song=C.getSong('first-greeting-b'), raw=ctx.window.GEM_FIRST_GREETING_B;
-test('packaged album is validated with existing demo catalog intact',()=>{assert.equal(C.SONGS.length,4);assert.equal(song.audio,'songs/first-greeting-b.mp3');assert.equal(song.audioBuffer,null);assert.equal(song.music,null);assert.equal(C.validateSunoChart(raw).ok,true);assert.equal(song.charts.length,9);});
+test('packaged album is validated without demo songs',()=>{assert.equal(C.SONGS.length,1);assert.equal(song.audio,'songs/first-greeting-b.mp3');assert.equal(song.audioBuffer,null);assert.equal(song.music,null);assert.equal(C.validateSunoChart(raw).ok,true);assert.equal(song.charts.length,9);});
 for(const mode of C.MODES) test(mode+' nested difficulty, valid duration, two-finger limit and side padding',()=>{
  let prior=null;
  for(const diff of C.DIFFS){const c=C.getChart(song,mode,diff), notes=c.notes;const stringify=x=>JSON.stringify(x);
