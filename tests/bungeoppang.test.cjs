@@ -827,7 +827,7 @@ test('14번 보온 유리 진열장: 트레이 1개 10개·2개 20개·3개 30�
   assert.match(showcaseCss, /\.sc-bun\[data-q=golden\]/);
   assert.doesNotMatch(showcaseCss, /\.sc-bun\[data-q=plain\][^}]*drop-shadow\(0 0/, '진한 갈색 빵은 빛나지 않음');
   for (const f of ['redbean', 'custard', 'sweetpotato', 'pizza']) for (const k of ['golden', 'plain']) {
-    const file = 'bun-' + f + '-' + k + '.png';
+    const file = 'showcase/bun-' + f + '-' + k + '.png';
     assert.ok(existsSync(join(dir, 'assets', file)), file + ' 있음');
     assert.ok(showcaseCss.includes('assets/' + file), file + ' 진열장에서 씀');
   }
@@ -1205,7 +1205,7 @@ test('14번 로딩 개선: 그림 용량 줄이기(전체 5MB 이하)·투명도
   }
   assert.ok(total < 5 * 1024 * 1024, '그림 전체 ' + Math.round(total / 1024) + 'KB');
   assert.match(gameJs, /function preloadArt\(\)/);
-  for (const n of ['grill-base', 'mold-empty', 'mold-golden', 'mold-burnt', 'bun-redbean-golden', 'tool-batter']) assert.ok(gameJs.includes("'" + n + "'"), n + ' 미리 불러오기');
+  for (const n of ['grill-base', 'mold-empty', 'mold-golden', 'mold-burnt', 'tool-batter']) assert.ok(gameJs.includes("'" + n + "'"), n + ' 미리 불러오기');
   assert.match(gameJs, /openScreen\('title'\);\s*preloadArt\(\);/);
   assert.doesNotMatch(gameJs, /<img loading="lazy" src="assets\/customer/, '손님은 화면에 들어올 때 바로 보여야 함');
   assert.match(html, /<img class="hero" data-art="sign-stall\.png" src="assets\/sign-stall\.png"/, '간판은 HTML에서 바로 불러옴');
@@ -1270,7 +1270,7 @@ test('14번 보온함 업그레이드: 한 칸 → 두 칸 → 세 칸 선반, �
   for (const [lv, n] of [[0, 1], [1, 2], [2, 3]]) assert.equal(api.showcaseView([], lv + 1).shelves.length, n);
   assert.match(gameJs, /tray\.className='showcase shelves-'\+shelves/);
   assert.match(gameJs, /보온함 \$\{tn\}\/\$\{tcap\}/);
-  assert.match(showcaseCss, /#tray\.showcase\.shelves-3/);
+  assert.match(showcaseCss, /\.sc-tier\{[^}]*var\(--s\) \* var\(--th/, "층마다 트레이 한 장씩 위에서 아래로");
 });
 
 test('14번 손님 속도: 2일차부터는 첫 손님 전에 미리 구울 시간 5초, 서빙 뒤 다음 손님은 2.5초 안쪽', () => {
@@ -1575,10 +1575,11 @@ test('14번 손님 음성 연결: 손님·특별 손님이 올 때 말하고, �
 });
 
 test('14번 보관함 다듬기: 두 칸 이상이면 진열장 줄을 높이고, 버리기 글자가 겹치지 않으며, 진열 빵 그림을 미리 받는다', () => {
-  assert.match(gameJs, /classList\.toggle\('big-case',shelves>1\)/);
-  assert.match(showcaseCss, /#play\.big-case \.play-grid\{grid-template-rows:24% 20% 44% 12%\}/);
-  assert.match(showcaseCss, /\(orientation:landscape\)[^{]*\{#play\.big-case \.play-grid\{grid-template-rows:44% 34% 22%\}\}/);
+  assert.match(gameJs, /playEl\.dataset\.case=String\(shelves\)/);
+  assert.match(showcaseCss, /#play\[data-case="3"\] #tray\.showcase\{margin-top:-14vh;pointer-events:none\}/, '세 층이면 유리장이 위로 높아지고 손님 누르기를 막지 않음');
+  assert.ok(existsSync(join(dir, 'assets/showcase/tray.png')));
   assert.match(showcaseCss, /\.counter button\[data-action=trash\]\{padding-bottom:/);
   const pre = gameJs.slice(gameJs.indexOf('function preloadArt'), gameJs.indexOf('function pourFx'));
-  for (const f of ['redbean', 'custard', 'sweetpotato', 'pizza']) assert.match(pre, new RegExp("'bun-" + f + "-golden'"));
+  assert.match(pre, /'showcase\/tray'/);
+  assert.match(pre, /'showcase\/bun-'\+f\+'-golden'/);
 });

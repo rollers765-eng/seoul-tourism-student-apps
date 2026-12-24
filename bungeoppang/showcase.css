@@ -15,34 +15,33 @@
     radial-gradient(80% 70% at 50% 0%,#ffcf6e55,#ff9a3a1a 60%,transparent 80%);
   animation:scLamp 4.2s ease-in-out infinite alternate}
 @keyframes scLamp{from{opacity:.85}to{opacity:1}}
-#tray.showcase .sc-shelf{position:absolute;left:0;right:0;top:calc(var(--top0,14px) + var(--s) * var(--sh,40px));height:var(--sh,40px)}
-/* 유리 선반: 얇은 유리판과 그 위에 비치는 빛 */
-#tray.showcase .sc-shelf:after{content:'';position:absolute;left:0;right:0;bottom:0;height:4px;z-index:1;
-  background:linear-gradient(#fffaf0dd,#ffe6b077 45%,#a8642a88);box-shadow:0 2px 4px #3a1a0a66,0 -1px 6px #ffd88a44}
-/* 붕어빵: 머리를 위로 세워 같은 방향으로 살짝 기대 겹쳐 세운다. 배 쪽에 속 색이 비치는 그림 */
-#tray.showcase .sc-bun{position:absolute;bottom:2px;left:calc(var(--off,4px) + var(--c) * var(--step,14px));width:var(--bw,24px);height:var(--bh,36px);
-  background:url(assets/bun-redbean-golden.png) center bottom/contain no-repeat;transform:rotate(6deg);transform-origin:50% 100%;
-  filter:drop-shadow(-2px 1px 1.5px #2a100699);animation:scIn .28s both;z-index:2}
-#tray.showcase .sc-bun[data-flavor=custard]{background-image:url(assets/bun-custard-golden.png)}
-#tray.showcase .sc-bun[data-flavor=sweetpotato]{background-image:url(assets/bun-sweetpotato-golden.png)}
-#tray.showcase .sc-bun[data-flavor=pizza]{background-image:url(assets/bun-pizza-golden.png)}
-#tray.showcase .sc-bun[data-q=plain]{background-image:url(assets/bun-redbean-plain.png)}
-#tray.showcase .sc-bun[data-q=plain][data-flavor=custard]{background-image:url(assets/bun-custard-plain.png)}
-#tray.showcase .sc-bun[data-q=plain][data-flavor=sweetpotato]{background-image:url(assets/bun-sweetpotato-plain.png)}
-#tray.showcase .sc-bun[data-q=plain][data-flavor=pizza]{background-image:url(assets/bun-pizza-plain.png)}
-/* 황금빛: 테두리에 금빛 / 완벽: 더 밝은 금빛이 반짝임. 빛은 테두리에만 나서 배 쪽 속 색은 그대로 보인다 */
-#tray.showcase .sc-bun[data-q=golden]{filter:drop-shadow(0 0 2.5px #ffc83a) drop-shadow(-2px 1px 1.5px #2a100666)}
+/* 층마다 금속 트레이 한 장(옆에서 살짝 내려다본 각도). 붕어빵은 배를 아래로 세워 책처럼 기대어 겹친다 */
+#tray.showcase .sc-tier{position:absolute;left:var(--tx,8px);top:calc(var(--ty,8px) + var(--s) * var(--th,60px));width:var(--tw,200px);height:var(--th,60px)}
+#tray.showcase .sc-tray{position:absolute;left:0;right:0;bottom:0;height:calc(var(--tw,200px) * 0.1381);background:url(assets/showcase/tray.png) center/100% 100% no-repeat}
+#tray.showcase .sc-bun{position:absolute;left:calc(var(--tw,200px) * var(--x));top:calc(var(--tw,200px) * var(--y));width:calc(var(--tw,200px) * 0.3311);height:calc(var(--tw,200px) * 0.2047);
+  background:url(assets/showcase/bun-redbean-golden.png) center/100% 100% no-repeat;filter:drop-shadow(-2px 2px 2px #2a10067a);animation:scIn .28s both}
+#tray.showcase .sc-bun[data-flavor=custard]{background-image:url(assets/showcase/bun-custard-golden.png)}
+#tray.showcase .sc-bun[data-flavor=sweetpotato]{background-image:url(assets/showcase/bun-sweetpotato-golden.png)}
+#tray.showcase .sc-bun[data-flavor=pizza]{background-image:url(assets/showcase/bun-pizza-golden.png)}
+#tray.showcase .sc-bun[data-q=plain]{background-image:url(assets/showcase/bun-redbean-plain.png)}
+#tray.showcase .sc-bun[data-q=plain][data-flavor=custard]{background-image:url(assets/showcase/bun-custard-plain.png)}
+#tray.showcase .sc-bun[data-q=plain][data-flavor=sweetpotato]{background-image:url(assets/showcase/bun-sweetpotato-plain.png)}
+#tray.showcase .sc-bun[data-q=plain][data-flavor=pizza]{background-image:url(assets/showcase/bun-pizza-plain.png)}
+/* 황금빛: 테두리에 금빛 / 완벽: 더 밝은 금빛이 반짝임. 빛은 테두리에만 나서 비치는 속 색은 그대로 보인다 */
+#tray.showcase .sc-bun[data-q=golden]{filter:drop-shadow(0 0 1.5px #ffcf4a) drop-shadow(-2px 2px 2px #2a10067a)}
 #tray.showcase .sc-bun[data-q=perfect]{filter:drop-shadow(0 0 4px #ffc21f) drop-shadow(0 0 1.5px #ffe98a);animation:scIn .28s both,scGlow 2.2s ease-in-out .3s infinite alternate}
-@keyframes scIn{from{opacity:0;transform:translateY(-8px) rotate(6deg)}to{opacity:1;transform:rotate(6deg)}}
+@keyframes scIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 @keyframes scGlow{from{filter:drop-shadow(0 0 3px #ffc21f) drop-shadow(0 0 1px #ffe98a)}to{filter:drop-shadow(0 0 6px #ffcf3a) drop-shadow(0 0 2px #fff0a8)}}
 /* 앞 유리: 비스듬한 반사광, 위쪽 김 서림, 유리 테두리 */
 #tray.showcase .showcase-glass{position:absolute;inset:0;z-index:4;border-radius:9px;
   background:linear-gradient(112deg,#ffffff38 0 7%,transparent 7% 26%,#ffffff1c 26% 31%,transparent 31% 78%,#ffffff14 78% 80%,transparent 80%),linear-gradient(#ffffff1a,transparent 30%);
   box-shadow:inset 0 0 0 1px #fff8e080,inset 2px 2px 0 #ffffff30}
-#tray.showcase.shelves-3 .sc-shelf:after{height:3px}
-/* 보온함이 두 칸 이상이면 진열장 줄을 조금 높인다(손님·불판은 조금만 줄어든다) */
-#play.big-case .play-grid{grid-template-rows:24% 20% 44% 12%}
-@media (orientation:landscape) and (min-width:640px){#play.big-case .play-grid{grid-template-rows:44% 34% 22%}}
+/* 보온함이 두 층·세 층이면 유리장이 위로 높아져 손님 아랫몸을 가린다(손님 얼굴·주문 말풍선과 불판은 그대로).
+   유리장은 눌리지 않아 손님을 눌러 파는 데 방해가 없다 */
+#play[data-case="2"] .counter,#play[data-case="3"] .counter{z-index:3}
+#play[data-case="2"] #tray.showcase{margin-top:-9vh;pointer-events:none}
+#play[data-case="3"] #tray.showcase{margin-top:-14vh;pointer-events:none}
+@media (orientation:landscape) and (min-width:640px){#play[data-case="2"] #tray.showcase{margin-top:-10vh}#play[data-case="3"] #tray.showcase{margin-top:-20vh}}
 /* 버리기 칸: "버리기"와 "탄 빵 n/5" 글자가 겹치지 않게 */
 .counter button[data-action=trash]{padding-bottom:clamp(13px,3.2vw,17px)}
 .counter button[data-action=trash] .bin-count{bottom:1px;line-height:1.1}

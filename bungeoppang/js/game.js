@@ -150,10 +150,10 @@ const spawnGap=(day,buzz)=>day<=1?7.5:Math.max(2.4,(6-day*.25)*(1-.06*buzzLevel(
 // 2026-12-22 시작 화면에서 게임 그림을 미리 받아 둔다(틀·불판은 처음 쓸 때 늦게 뜨던 문제). 손님 그림은 조금 뒤에.
 function preloadArt(){
   if(typeof Image==='undefined')return;
-  const core=['grill-base','mold-empty','mold-batter','mold-filling','mold-filling-custard','mold-filling-sweetpotato','mold-filling-pizza','mold-flour','mold-cooked','mold-golden','mold-overcooked','mold-burnt','trash-bin','bungeo-icon','bun-redbean-golden','bun-redbean-plain','bun-custard-golden','bun-custard-plain','bun-sweetpotato-golden','bun-sweetpotato-plain','bun-pizza-golden','bun-pizza-plain','tool-batter','ing-redbean','ing-custard','ing-sweetpotato','ing-pizza'];
+  const core=['grill-base','mold-empty','mold-batter','mold-filling','mold-filling-custard','mold-filling-sweetpotato','mold-filling-pizza','mold-flour','mold-cooked','mold-golden','mold-overcooked','mold-burnt','trash-bin','bungeo-icon','tool-batter','ing-redbean','ing-custard','ing-sweetpotato','ing-pizza'];
   const guests=CUSTOMER_NAMES.map((_,i)=>'customer-'+(i+1)).concat(VIP_KEYS.map(k=>'customer-vip-'+k));
   const load=list=>list.forEach(n=>{try{const im=new Image();im.decoding='async';im.src='assets/'+n+'.png';}catch{}});
-  load(core);setTimeout(()=>load(guests),1200);
+  load(core);load(['showcase/tray'].concat(['redbean','custard','sweetpotato','pizza'].flatMap(f=>['showcase/bun-'+f+'-golden','showcase/bun-'+f+'-plain'])));setTimeout(()=>load(guests),1200);
 }
 // 2026-12-22 주전자로 반죽 붓기 연출. 틀 버튼 안은 render()가 다시 그리므로 불판 위에 따로 띄운다.
 function pourFx(i){
@@ -548,6 +548,8 @@ function rescueEndless(){
 }
 // 진열장 크기: 선반 높이에 맞춰 붕어빵 크기와 겹치는 간격을 정한다(화면 크기가 바뀔 때만 다시 잰다)
 let scBox=null,scKey='';
+// 진열장 그림(assets/showcase/, 3D로 미리 그린 그림): 트레이 폭을 1로 본 붕어빵 자리(왼쪽 위)와 한 층 높이
+const SC_POS=[[0.0444,0.0754],[0.1124,0.0671],[0.1804,0.0588],[0.2485,0.0504],[0.3165,0.0421],[0.3845,0.0338],[0.4526,0.0255],[0.5206,0.0172],[0.5887,0.0089],[0.6567,0.0006]],SC_TIER_H=0.2962;
 if(typeof ResizeObserver==='function'&&typeof document!=='undefined'){
   const t=document.getElementById('tray');
   if(t)new ResizeObserver(()=>{scBox=null;scKey='';}).observe(t);
@@ -557,13 +559,13 @@ function sizeShowcase(tray,shelves){
   if(!scBox){const r=tray.getBoundingClientRect();scBox={w:r.width,h:r.height};}
   const key=scBox.w+'x'+scBox.h+'x'+shelves;
   if(key===scKey)return;scKey=key;
-  // 계단식 진열: 뒤 선반이 조금 높고 앞줄이 뒷줄 꼬리만 살짝 가린다(배 쪽에 비치는 속 색은 보이게)
-  const caseW=Math.max(60,scBox.w*.94),caseH=Math.max(36,scBox.h-21),lamp=7;
-  const k=shelves>1?1.3:1,sh=Math.max(10,(caseH-lamp-3)/(shelves-1+k)),bh=sh*k,bw=bh*.67;
-  const rowW=caseW-10,step=Math.max(3,Math.min(bw*.92,(rowW-bw)/(SHELF_SIZE-1)));
-  const off=5+Math.max(0,(rowW-(bw+(SHELF_SIZE-1)*step))/2);
-  const vars={'--sh':sh,'--bh':bh,'--bw':bw,'--step':step,'--off':off,'--top0':lamp+bh-sh};
-  for(const v in vars)tray.style.setProperty(v,vars[v].toFixed(1)+'px');
+  // 층마다 트레이 한 장: 유리장 안에 꽉 차게, 층 사이 빈틈 없이
+  const caseW=Math.max(60,scBox.w*.94-10),caseH=Math.max(30,scBox.h-21-8);
+  const tw=Math.min(caseW,caseH/shelves/SC_TIER_H),th=tw*SC_TIER_H;
+  tray.style.setProperty('--tw',tw.toFixed(1)+'px');
+  tray.style.setProperty('--th',th.toFixed(1)+'px');
+  tray.style.setProperty('--tx',(5+(caseW-tw)/2).toFixed(1)+'px');
+  tray.style.setProperty('--ty',(6+(caseH-th*shelves)/2).toFixed(1)+'px');
 }
 function markup(el,html){
   if(el._markup!==html){el.innerHTML=html;el._markup=html}
@@ -637,10 +639,10 @@ function render(){
   const tray=$('tray'),tn=run.tray.length,tcap=capacity(),shelves=Math.max(1,Math.round(tcap/SHELF_SIZE));
   const view=showcaseView(run.tray,shelves);
   tray.className='showcase shelves-'+shelves+(tn>=tcap?' full':'');
-  const playEl=$('play');if(playEl&&playEl.classList.contains('big-case')!==(shelves>1)){playEl.classList.toggle('big-case',shelves>1);scBox=null;}
+  const playEl=$('play');if(playEl&&playEl.dataset.case!==String(shelves)){playEl.dataset.case=String(shelves);scBox=null;}
   sizeShowcase(tray,shelves);
-  const shelfHtml=view.shelves.map((row,si)=>`<div class="sc-shelf" style="--s:${si};z-index:${si+1}">`+
-    row.map(b=>`<div class="sc-bun" data-q="${b.q}" data-flavor="${flavorKeys[b.flavor]}" style="--c:${b.col}"></div>`).join('')+'</div>').join('');
+  const shelfHtml=view.shelves.map((row,si)=>`<div class="sc-tier" style="--s:${si}"><div class="sc-tray"></div>`+
+    row.map(b=>`<div class="sc-bun" data-q="${b.q}" data-flavor="${flavorKeys[b.flavor]}" style="--x:${SC_POS[b.col][0]};--y:${SC_POS[b.col][1]};z-index:${20-b.col}"></div>`).join('')+'</div>').join('');
   const trayHtml=`<b>보온함 ${tn}/${tcap}</b><div class="showcase-case"><div class="showcase-lamp" aria-hidden="true"></div>${shelfHtml}<div class="showcase-glass" aria-hidden="true"></div></div>`;
   markup(tray,trayHtml);
   tray.setAttribute('aria-label','보온함 '+tn+'/'+tcap+(view.tags.length?' · '+[1,2,3,4].map(f=>{const k=run.tray.filter(x=>x.flavor===f).length;return k?names[f]+' '+k+'개':''}).filter(Boolean).join(', '):''));
