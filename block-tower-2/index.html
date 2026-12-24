@@ -87,7 +87,7 @@ h1,p{margin:0}
 .bt2-footer{margin-top:19px;text-align:center;color:var(--muted);font-size:12px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
-<link rel="stylesheet" href="../block-tower-2/studio.css?v=3">
+<link rel="stylesheet" href="../block-tower-2/studio.css?v=4">
 <script src="/seoul-tourism-student-apps/assets/sths-usage.js?v=20261223a" data-usage-app="arcade-01" defer></script>
 <link rel="privacy-policy" href="/seoul-tourism-student-apps/usage-privacy/">
 </head>
@@ -95,7 +95,7 @@ h1,p{margin:0}
 <main class="bt2-wrap">
 <header class="bt2-mast"><div class="bt2-head">
 <div class="bt2-brand"><p class="bt2-kicker">SEOGWANG · CAMPUS TOWER 02</p><h1 class="bt2-title" id="bt2Title" tabindex="-1">60초 블록 탑 <em>2</em></h1></div>
-<a class="bt2-back" href="../arcade/">‹ 오락실</a>
+<a class="bt2-back" href="../arcade/#featured-block-tower-2">‹ 오락실</a>
 </div></header>
 <div class="bt2-cab">
 <p class="bt2-mode" id="bt2Mode">1인 모드 · 주간 순위 도전</p>
@@ -548,7 +548,7 @@ function outputs(now){
   if(nb.kind==='gold'){ E.special.hidden=false; E.special.textContent='★ 황금 블록 · 점수 2배'; }
   else if(nb.kind==='heal'){ E.special.hidden=false; E.special.textContent='✚ 회복 블록 · 너비 회복'; }
   else if(nb.kind==='slow'){ E.special.hidden=false; E.special.textContent='½ 슬로우 블록 · 다음 3개 느리게'; }
-  else if(nb.kind==='danger'){ E.special.hidden=false; E.special.textContent='! 위험 블록 · +300점'; }
+  else if(nb.kind==='danger'){ E.special.hidden=false; E.special.textContent='! 위험 블록 +300 · 왼쪽 끝 맞추기'; }
   else E.special.hidden=true;
   updateTurn();
 }
@@ -663,7 +663,7 @@ function finish(type,endMs){
     E.overlay.hidden=false;
     E.start.classList.remove('bt2-start-confirm');
     E.result.textContent=isRecord?'내 최고 기록 갱신!':type==='time'?'60초가 끝났어요!':'목숨을 다 썼어요!';
-    const total2=s.score, streak=s.bestStreak, floors=s.blocks.length-1;
+    const total2=s.score, streak=s.bestStreak, floors=Math.max(s.maxFloor||0,s.blocks.length-1); // 무너진 뒤가 아니라 가장 높이 쌓은 층
     if(players===2){
       const win=s.scores[0]===s.scores[1]?'무승부!':(s.scores[0]>s.scores[1]?'1P 승리!':'2P 승리!');
       E.detail.textContent='합산 '+fmt(total2)+'점 · '+win+' 1P '+fmt(s.scores[0])+'점 최고 '+s.floors[0]+'층 · 2P '+fmt(s.scores[1]||0)+'점 최고 '+s.floors[1]+'층 · 최고 콤보 '+streak+'연속';
@@ -674,6 +674,7 @@ function finish(type,endMs){
     showShare(lastResult);
     E.gap.hidden=true; E.gap.textContent='';
     E.start.textContent='다시 시작'; E.start.disabled=false; E.drop.disabled=true; E.feedback.textContent='';
+    resultAt=performance.now();
     E.start.focus({preventScroll:true});
     ensurePlayVisible();
     window.BT2WeeklyRank?.play?.(false);
@@ -732,19 +733,29 @@ function quitRound(){
   window.BT2WeeklyRank?.play?.(false);
   BGM.stop();
   s={...s,ended:'quit'};
+  // 그만둬도 내 최고를 넘은 점수는 이 기기에 남긴다(순위에는 올라가지 않는다).
+  const isRecord=players===1&&total>best;
+  if(isRecord){
+    best=total;
+    try{ if(storage) localStorage.setItem(storeKey,String(best)); }catch{ storage=false; }
+    record();
+  }
   E.overlay.hidden=false;
   E.start.classList.remove('bt2-start-confirm');
   E.result.textContent='여기서 그만뒀어요';
   E.detail.textContent=players===2
     ? '합산 '+fmt(total)+'점 · 1P '+fmt(p1)+'점 · 2P '+fmt(p2)+'점 · 최고 콤보 '+streak+'연속'
-    : fmt(total)+'점 · '+floors+'층 · 최고 콤보 '+streak+'연속';
+    : fmt(total)+'점 · '+floors+'층 · 최고 콤보 '+streak+'연속'+(isRecord?' · 내 최고로 남겼어요(순위 제외)':'');
   lastResult=null; E.gap.hidden=true; E.share.hidden=true;
   E.start.textContent='다시 시작'; E.start.disabled=false; E.drop.disabled=true; E.feedback.textContent='';
   render(performance.now());
   E.start.focus({preventScroll:true});
   ensurePlayVisible();
 }
+let resultAt=-Infinity;
 function onStartPress(){
+  // 스페이스를 누른 채 판이 끝나도 결과를 못 보고 새 판이 시작되지 않게 잠깐 무시한다.
+  if(performance.now()-resultAt<600) return;
   if(s&&!s.ended){
     const now=gameNow();
     if(quitConfirmUntil&&now<=quitConfirmUntil){ quitRound(); return; }
@@ -834,11 +845,12 @@ function press(el,fn,guardMs,immediate=false){
   let lastRun=-Infinity, pointer=null;
   const run=e=>{ const t=performance.now(); if(t-lastRun<guard) return; lastRun=t; fn(e); };
   el.addEventListener('pointerdown',e=>{
+    // 「블록 놓기」는 다른 손가락이 화면에 닿아 있어도 눌린다(2인 모드).
+    if(immediate&&!(e.pointerType==='mouse'&&e.button!==0)){ e.preventDefault(); run(e); return; }
     if(pointer!==null||e.isPrimary===false||(e.pointerType==='mouse'&&e.button!==0)) return;
     e.preventDefault();
     pointer=e.pointerId;
     try{ el.setPointerCapture(pointer); }catch{}
-    if(immediate) run(e);
   });
   el.addEventListener('pointerup',e=>{ if(pointer!==e.pointerId) return; pointer=null; if(el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId); if(!immediate) run(e); });
   const clear=e=>{ if(pointer===e.pointerId) pointer=null; };
@@ -863,13 +875,20 @@ for(const el of document.querySelectorAll('[data-audio]')){
     if(key==='sfx'){ BGM.setSfx(on); if(on)BGM.unlock(); }
   });
 }
-E.canvas.addEventListener('pointerdown',e=>{ e.preventDefault(); drop(); });
+// 가로 화면에서는 그림 양옆 빈 곳도 넓으므로 화면 상자 전체에서 탭을 받는다.
+E.canvas.closest('.bt2-screen').addEventListener('pointerdown',e=>{
+  if(!s||s.ended||E.overlay.contains(e.target)||(e.pointerType==='mouse'&&e.button!==0)) return;
+  e.preventDefault(); drop();
+});
 document.addEventListener('keydown',e=>{
   if(e.code!=='Space'||!s||s.ended||e.ctrlKey||e.altKey||e.metaKey) return;
-  if(e.target.closest?.('button,a,input,summary,select,textarea,[contenteditable]')) return;
+  // 초점이 「블록 놓기」에 있어도 뗄 때가 아니라 누르는 순간 놓는다.
+  const el=e.target.closest?.('button,a,input,summary,select,textarea,[contenteditable]');
+  if(el&&el!==E.drop) return;
   e.preventDefault();
   if(!e.repeat) drop();
 });
+document.addEventListener('keyup',e=>{ if(e.code==='Space'&&e.target===E.drop) e.preventDefault(); });
 document.addEventListener('selectstart',e=>{ if(!e.target.closest?.('input,textarea')) e.preventDefault(); });
 document.addEventListener('contextmenu',e=>{ if(!e.target.closest?.('input,textarea')) e.preventDefault(); });
 record();
