@@ -14,5 +14,5 @@ async function rpc(name:string,params:object){
 
 Deno.serve(rankHandler({
  top:(period:string,startsOn:string)=>rpc('softcone_public_board',{p_period:period,p_start:startsOn}),
- save:(record:object)=>rpc('softcone_public_save',record)
+ save:(record:object)=>rpc('softcone_public_save_drawing',record)
 }));

@@ -61,3 +61,17 @@ test('복사가 안 되는 브라우저에서는 도전장 글자를 보여 준�
  const g=await boot();g.$('challengeText').hidden=true;g.pour(40);g.lift();g.tick(200);await g.$('challenge').onclick();
  assert.equal(g.$('challengeText').hidden,false);assert.match(g.$('challengeText').value,/소프트콘/);
 });
+test('키보드로 만든 콘은 연습 기록으로만 남고 순위에 보내지 않는다',async()=>{
+ const store=new Map([['watdaga-soft-public-auto-v1','시험이']]);const g=await boot({store});
+ g.doc.fire('keydown',{code:'Space',key:' ',target:g.pad});g.doc.fire('keydown',{code:'ArrowRight',key:'ArrowRight',target:g.pad});
+ for(let i=0;i<2400&&g.s().state==='pour'&&g.s().tall<45;i++)g.tick(1);
+ g.doc.fire('keyup',{code:'Space',key:' ',target:g.pad});g.tick(200);await flush();
+ assert.equal(g.s().state,'done');assert.equal(g.$('share').hidden,true);assert.match(g.$('recordType').textContent,/연습 기록/);
+ assert.equal(g.sent.length,0);assert.equal(g.$('pendingRank').hidden,true);
+ g.$('retry').onclick();g.pour(45);g.lift();g.tick(200);assert.equal(g.$('share').hidden,false);
+});
+test('서버가 같은 그림이라고 답하면 이유를 알려 주고 다시 보내지 않는다',async()=>{
+ const store=new Map();const g=await boot({store,reply:b=>b.action==='submit'?new Response('{}',{status:409}):null});
+ g.pour(45);g.lift();g.tick(200);g.$('share').onclick();g.$('nickname').value='시험이';g.$('shareForm').fire('submit');await flush();
+ assert.equal(g.sent.length,1);assert.match(g.$('recordType').textContent,/똑같은 그림/);assert.equal(g.$('share').disabled,true);assert.equal(store.has('watdaga-soft-public-pending-v1'),false);
+});

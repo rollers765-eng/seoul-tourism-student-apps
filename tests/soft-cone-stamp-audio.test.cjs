@@ -99,7 +99,7 @@ test('cancellation, reset, hiding the result, and failed outcomes suppress a pen
   h.advance(500);assert.equal(h.played.length,0,mode);
  }
  assert.match(ui,/function reset\(focus=false\)\{[\s\S]*?clearStampCue\(\)/);
- assert.match(ui,/function start\(x,y\)\{[\s\S]*?clearStampCue\(\)/);
+ assert.match(ui,/function start\(x,y,fromKey=false\)\{[\s\S]*?clearStampCue\(\)/);
  assert.match(ui,/if\(document\.hidden\)\{clearStampCue\(\);cancel\(\);\}/);
 });
 
@@ -129,6 +129,6 @@ test('stamp stays silent with sound disabled, hidden tab, or no Web Audio suppor
 });
 
 test('updated cache keys point from layout to UI and from UI to audio',()=>{
- assert.match(html,/ui\.mjs\?v=20261224-keep/);
+ assert.match(html,/ui\.mjs\?v=20261224-rules/);
  assert.match(ui,/shop-audio\.mjs\?v=20261220-stamp1/);
 });

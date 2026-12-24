@@ -1,4 +1,5 @@
 import {cleanNickname,replayMonthly} from '../../../soft-cone/monthly-rules.mjs';
+import {fingerprint,isAutomatic} from './drawing-check.mjs';
 
 const ORIGIN='https://rollers765-eng.github.io';
 const UUID=/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i;
@@ -68,12 +69,16 @@ export function rankHandler(store,clock=()=>new Date()){
       !UUID.test(input.device)||!UUID.test(input.attempt))return reply({},400);
    const nickname=cleanNickname(input.nickname),record=replayMonthly(input.proof);
    if(!nickname||!record)return reply({},400);
+   // 이미 쌓인 기록은 그대로 두고, 새로 올리는 그림만 살핀다.
+   if(isAutomatic(input.proof))return reply({reason:'automatic'},422);
    const saved=await store.save({
     p_week:week.startsOn,p_month:month+'-01',p_device:input.device.toLowerCase(),
     p_attempt:input.attempt.toLowerCase(),p_nickname:nickname,p_height:record.height,
-    p_price:record.price,p_shape_score:record.shapeScore
+    p_price:record.price,p_shape_score:record.shapeScore,
+    p_drawing:await fingerprint(input.proof)
    });
-   return await monthly(saved);
+   if(saved==='duplicate')return reply({reason:'duplicate'},409);
+   return await monthly(saved==='saved');
   }catch(error){
    return reply({},error instanceof RangeError?413:503);
   }
