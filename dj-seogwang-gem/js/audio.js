@@ -7,8 +7,7 @@
 
   var AC = window.AudioContext || window.webkitAudioContext;
   var ctx = null, master = null, sfxGain = null, keyGain = null, noiseBuf = null, resumePromise = null;
-  var KEYS = window.GemKeySound || null, keyPlayer = null, bigPlayer = null, keyKind = 'blue'; /* 타건음(js/keysound.js) */
-  var songKeys = null, songKeysLate = false; /* 「노래 소리」 타격음(js/songkeys.js). 지금 재생 중인 곡 것 하나 */
+  var KEYS = window.GemKeySound || null, keyPlayer = null, bigPlayer = null, keyKind = 'basic'; /* 타건음(js/keysound.js) */
   var volumes = { master: 0.8, sfx: 1, keySfx: 0.7 };
   var flags = { sfx: true, keySfx: true };
 
@@ -84,7 +83,6 @@
     if (master) master.gain.value = volumes.master * 0.9;
     if (sfxGain) sfxGain.gain.value = flags.sfx ? volumes.sfx : 0;
     if (keyGain) keyGain.gain.value = flags.keySfx ? volumes.keySfx : 0;
-    tuneSongKeys();
   }
   function setFlags(f) {
     if (!f) return;
@@ -92,7 +90,6 @@
     if (typeof f.keySfx === 'boolean') flags.keySfx = f.keySfx;
     if (sfxGain) sfxGain.gain.value = flags.sfx ? volumes.sfx : 0;
     if (keyGain) keyGain.gain.value = flags.keySfx ? volumes.keySfx : 0;
-    tuneSongKeys();
   }
 
   /* ---------------- 합성 악기 ---------------- */
@@ -190,18 +187,11 @@
   function playKey(hit) {
     if (!ensure() || !flags.keySfx) return;
     if (ctx.state !== 'running') { resume(); return; }
-    if (songKeys) { try { if (songKeys.play(hit)) return; } catch (e) { songKeys.dispose(); songKeys = null; } }
-    if (keyPlayer) { try { if (keyPlayer.play(hit)) return; } catch (e) { keyPlayer = null; } }
-    if (!hit || (hit.kind !== 'up' && hit.kind !== 'sideUp')) playSfxNow('tick');
+    if (keyPlayer && keyKind !== 'basic') { try { if (keyPlayer.play(hit)) return; } catch (e) { keyPlayer = null; } }
+    if (!hit || (hit.kind !== 'up' && hit.kind !== 'sideUp' && hit.kind !== 'holdEnd')) playSfxNow('tick');
   }
-  /* 'song'(노래 소리) | 'blue'(청축) | 'stone'(디딤돌축). 노래 소리 자료가 없는 곡에서는 청축이 대신 난다 */
-  function setKeyKind(k) { keyKind = k; if (keyPlayer) keyPlayer.setKind(k === 'song' ? 'blue' : k); tuneSongKeys(); }
-  /* 소리가 0.06초 넘게 늦는 기기(블루투스 등)에서는 손으로 울린 소리가 노래와 어긋나므로 'auto' */
-  function tuneSongKeys() {
-    if (!songKeys) return;
-    if (ctx && ctx.outputLatency > 0.12) songKeysLate = true;
-    songKeys.setMode(!flags.keySfx || keyKind !== 'song' ? 'off' : songKeysLate || songKeys.headphone ? 'auto' : 'play');
-  }
+  /* 'basic'(기본 소리) | 'blue'(청축) | 'stone'(디딤돌축) */
+  function setKeyKind(k) { keyKind = k; if (keyPlayer) keyPlayer.setKind(k); }
   function playSfx(name) {
     if (!ensure()) return;
     if (ctx.state === 'running') { playSfxNow(name); return; }
@@ -237,12 +227,7 @@
       return ctx.currentTime - origin;
     }
     function time() { return rawTime() - offsetSec; }
-    var myKeys = null, fileOffset = (Number(opts.fileOffsetMs) || 0) / 1000;
-    if (out && opts.keys && window.GemSongKeys) {
-      try { myKeys = window.GemSongKeys.create(ctx, out, opts.keys); } catch (e) { myKeys = null; }
-    }
-    function setOffsetMs(ms) { offsetSec = (Number(ms) || 0) / 1000; if (myKeys) { myKeys.headphone = offsetSec - fileOffset > 0.06; if (songKeys === myKeys) tuneSongKeys(); } }
-    setOffsetMs(opts.offsetMs);
+    function setOffsetMs(ms) { offsetSec = (Number(ms) || 0) / 1000; }
 
     function scheduleStep(i, t) {
       var s = i % 16, bar = Math.floor(i / 16);
@@ -283,13 +268,11 @@
           nextStep++;
         }
       }
-      if (myKeys) { if (!songKeysLate && ctx.outputLatency > 0.12) tuneSongKeys(); myKeys.tick(); }
       if (rawTime() >= dur - 0.02 && !finishOnce) {
         finishOnce = true;
         state = 'done';
         clearInterval(timer); timer = null;
         try { if (src) src.stop(); } catch (e) {}
-        endKeys();
         onended();
       }
     }
@@ -316,7 +299,6 @@
         if (isBuffer) {
           src = ctx.createBufferSource(); src.buffer = song.audioBuffer; src.connect(out);
           src.start(startTime, requestedStart);
-          if (myKeys) { songKeys = myKeys; songKeysLate = false; tuneSongKeys(); myKeys.start(startTime, requestedStart); }
         }
         state = 'playing';
         timer = setInterval(tickLoop, 25);
@@ -331,7 +313,6 @@
       });
       return startPromise;
     }
-    function endKeys() { if (!myKeys) return; if (songKeys === myKeys) songKeys = null; myKeys.dispose(); myKeys = null; }
     function pause() {
       if (state !== 'playing' || !ctx) return Promise.resolve(false);
       state = 'pausing';
@@ -360,7 +341,6 @@
       state = 'stopped';
       if (timer) { clearInterval(timer); timer = null; }
       try { if (src) { src.onended = null; src.stop(); } } catch (e) {}
-      endKeys();
       try { if (out) out.disconnect(); } catch (e) {}
     }
     return {
@@ -368,8 +348,7 @@
       time: time, duration: function () { return dur; },
       setOffsetMs: setOffsetMs, setVolume: function (v) { if (out) out.gain.value = v; },
       getState: function () { return state; },
-      isBuffer: isBuffer,
-      keysState: function () { return myKeys ? myKeys.state() : null; }
+      isBuffer: isBuffer
     };
   }
 

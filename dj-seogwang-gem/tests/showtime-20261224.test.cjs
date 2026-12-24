@@ -54,17 +54,22 @@ test('소리 만들기는 나눠서 하고, 덜 만들었을 때 눌러도 그 �
   const p=K.createPlayer(ctx,{});p.warm();a.equal(made,1,'처음에는 하나만');
   a.ok(p.play({lane:1,laneCount:4,value:100}));a.equal(log.length,1);
 });
-test('타건음은 판정을 바꾸지 않는 소리일 뿐이고 옛 삑 소리는 쓰지 않는다',()=>{
+test('타건음은 판정을 바꾸지 않는 소리일 뿐이고, 판정 소리는 기본 소리를 고른 때만 난다',()=>{
   const js=read('js/game.js');
-  a.doesNotMatch(js,/playSfx\('(tick|hit100|hitGood)'/);
+  a.match(js,/keySwitchOf\(\) === 'basic' && value >= 60\) AUDIO\.playSfx\(value === 100 \? 'hit100' : 'hitGood'\)/);a.equal(js.split("'hit100'").length,2);
   for(const f of ['pressLane','pressSide','releaseKey'])a.match(fnSrc(f),/keySound\(/,f);
 });
-test('타격음은 노래 소리가 기본이고, 설정에서 청축과 디딤돌축도 고를 수 있다',()=>{
-  a.match(read('index.html'),/<select id="set-keyswitch"[^>]*>\s*<option value="song">[^<]*노래 소리[^<]*<\/option>\s*<option value="blue">[^<]*청축[^<]*<\/option>\s*<option value="stone">[^<]*디딤돌축[^<]*<\/option>\s*<\/select>/);
-  for(const [v,want] of [['stone','stone'],['blue','blue'],['song','song'],['x','song'],[undefined,'song']]){
+test('타격음은 기본 소리가 기본이고, 없어진 노래 소리를 쓰던 기기도 기본 소리로 넘어간다',()=>{
+  a.match(read('index.html'),/<select id="set-keyswitch"[^>]*>\s*<option value="basic">[^<]*기본 소리[^<]*<\/option>\s*<option value="blue">[^<]*청축[^<]*<\/option>\s*<option value="stone">[^<]*디딤돌축[^<]*<\/option>\s*<\/select>/);
+  for(const [v,want] of [['stone','stone'],['blue','blue'],['song','basic'],['x','basic'],[undefined,'basic']]){
     const h=load({storage:{[KEY]:JSON.stringify({settings:{keySwitch:v},best:{}})}});
     a.equal(h.$('#set-keyswitch').value,want);
   }
+});
+
+test('노래는 원곡 그대로 흐른다: 노래에서 꺼낸 타격음의 코드와 파일이 남아 있지 않다',()=>{
+  for(const f of ['js/game.js','js/audio.js','index.html'])a.doesNotMatch(read(f),/songkeys|SongKeys|keys-data|\.keys\.mp3|keyBuffer/i,f);
+  a.deepEqual(fs.readdirSync(path.join(root,'songs')).filter(f=>/keys/.test(f)),[]);
 });
 
 test('빛은 어떤 빠르기의 곡에서도 1초에 두 번 반보다 빨리 맥동하지 않는다',()=>{

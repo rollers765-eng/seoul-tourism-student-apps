@@ -40,7 +40,7 @@
     bgaOn: true, lyricsOn: true, showOn: true,
     speed: 4.0, offsetMs: 0, gearOpacity: 60, bgBrightness: 0.85,
     volume: 0.8, keySfx: true, sfx: true, showFastSlow: true, showSideAlarm: true, haptic: false,
-    muted: false, easySide: true, reduceMotion: false, previewOn: true, hitShape: 'gem', keySwitch: 'song'
+    muted: false, easySide: true, reduceMotion: false, previewOn: true, hitShape: 'gem', keySwitch: 'basic'
   };
   var headphoneSync = SYNC ? SYNC.createSession() : null;
   var syncMeter = SYNC ? SYNC.createMeter() : null, syncBeats = null, syncRequest = 0, sinkContext = null;
@@ -481,7 +481,7 @@
   }
   function applySettings() {
     if (AUDIO.setKeyKind) AUDIO.setKeyKind(keySwitchOf());
-    AUDIO.setVolumes({ master: settings.muted ? 0 : settings.volume, sfx: 1, keySfx: 0.72, sfxOn: settings.sfx, keySfxOn: settings.keySfx });
+    AUDIO.setVolumes({ master: settings.muted ? 0 : settings.volume, sfx: 1, keySfx: keySwitchOf() === 'basic' ? 0.7 : 0.72, sfxOn: settings.sfx, keySfxOn: settings.keySfx });
     applyMotionClass();
     if (gearStageEl) updateGlass(gearStageEl);
     saveStore();
@@ -532,7 +532,7 @@
     var other = pair[0] === lane ? pair[1] : pair[0];
     if (!heldKey('L' + other)) return false;
     var key = keyIdSide(side);
-    if (reclaimHold(key, now)) { keySound({ kind: 'side', note: play.regrip, again: true }); return true; }
+    if (reclaimHold(key, now)) { keySound({ kind: 'side' }); return true; }
     return pressSide(side, now);
   }
 
@@ -542,7 +542,7 @@
   function easySidePress(lane, now) {
     var side = sideOfLane(lane, play.laneCount);
     if (!side) return false;
-    if (reclaimHold(keyIdSide(side), now)) { keySound({ kind: 'side', note: play.regrip, again: true }); return true; }
+    if (reclaimHold(keyIdSide(side), now)) { keySound({ kind: 'side' }); return true; }
     return pressSide(side, now);
   }
 
@@ -559,7 +559,6 @@
     /* 전체 시간이 아니라 '새로 오는 데이터가 없는 시간'으로만 끊습니다. 느려도 계속 받으면 끝까지 받습니다. */
     function alive() { clearTimeout(timeout); timeout = setTimeout(function () { controller.abort(); }, 12000); }
     alive();
-    fetchSongKeys(song); /* 노래와 나란히 받아 기다리는 시간을 줄임 */
     song.audioLoading = fetch(song.audio, { signal: controller.signal }).then(function (response) {
       if (!response.ok) throw new Error('음원 HTTP ' + response.status);
       return readTrackBlob(response, alive, function (percent) { song.audioPercent = percent; showTrackPercent(song); });
@@ -570,38 +569,9 @@
       if (!buffer || Math.abs(buffer.duration - song.durationSec) > 0.35) throw new Error('음원 길이가 채보와 다릅니다');
       song.audioBuffer = buffer;
       keepRecentTracks(song);
-      return loadSongKeys(song).then(function () { return buffer; });
+      return buffer;
     }).finally(function () { clearTimeout(timeout); song.audioLoading = null; song.audioPercent = 0; });
     return song.audioLoading;
-  }
-
-  /* 「노래 소리」 타격음 자료(songs/<곡>.keys.mp3, 약 2MB). 못 받거나 늦으면 키보드 소리로 시작하고 노래는 막지 않습니다. */
-  var KEYS_WAIT = 8000, KEYS_RETRY = 60000;
-  function keyRow(song) { return typeof window !== 'undefined' && window.GemSongKeys && window.GEM_KEY_DATA && window.GEM_KEY_DATA[song.id] || null; }
-  function wantSongKeys(song) {
-    return !!(song.audio && keySwitchOf() === 'song' && settings.keySfx && keyRow(song) && !song.keyBuffer && !(Date.now() - song.keysFailedAt < KEYS_RETRY));
-  }
-  function fetchSongKeys(song) {
-    if (song.keysLoading || !wantSongKeys(song)) return song.keysLoading || Promise.resolve();
-    var controller = new AbortController(), timeout = null;
-    function alive() { clearTimeout(timeout); timeout = setTimeout(function () { controller.abort(); }, 12000); }
-    alive();
-    song.keysLoading = fetch(song.audio.replace(/\.mp3$/, '.keys.mp3'), { signal: controller.signal }).then(function (response) {
-      if (!response.ok) throw new Error('타격음 HTTP ' + response.status);
-      return readTrackBlob(response, alive, function () {});
-    }).then(function (blob) { clearTimeout(timeout); return AUDIO.decodeFile(blob); }).then(function (buffer) {
-      if (!buffer || Math.abs(buffer.duration - song.durationSec) > 0.35) throw new Error('타격음 길이가 다릅니다');
-      song.keyBuffer = buffer;
-      keepRecentTracks(recentTracks[0] || song);
-    }).catch(function () { song.keysFailedAt = Date.now(); }).then(function () { clearTimeout(timeout); song.keysLoading = null; });
-    return song.keysLoading;
-  }
-  function loadSongKeys(song) {
-    if (!wantSongKeys(song)) return Promise.resolve();
-    return new Promise(function (resolve) {
-      var late = setTimeout(function () { song.keysFailedAt = Date.now(); resolve(); }, KEYS_WAIT);
-      fetchSongKeys(song).then(function () { clearTimeout(late); resolve(); });
-    });
   }
 
   function readTrackBlob(response, alive, onPercent) {
@@ -622,13 +592,11 @@
   function showTrackPercent(song) {
     if (loadingSongId === song.id && song.audioPercent > 0) toast('음원 불러오는 중… ' + song.audioPercent + '%', 2500);
   }
-  /* 풀어 놓은 소리는 하나에 약 50MB라 둘까지만 남깁니다(다시 고르면 다시 받음).
-   * 「노래 소리」를 쓰면 지금 곡의 노래와 타격음, 아니면 지금 곡과 바로 전 곡. */
+  /* 풀어 놓은 소리는 곡당 약 50MB라, 지금 곡과 바로 전 곡만 남깁니다(다시 고르면 다시 받음). */
   var recentTracks = [];
   function keepRecentTracks(song) {
     recentTracks = [song].concat(recentTracks.filter(function (s) { return s !== song; }));
-    recentTracks.splice(song.keyBuffer ? 1 : 2).forEach(function (s) { s.audioBuffer = s.keyBuffer = null; });
-    CHARTS.SONGS.forEach(function (s) { if (recentTracks.indexOf(s) < 0 && !s.audioLoading) s.keyBuffer = null; }); /* 받다 만 곡의 타격음 */
+    recentTracks.splice(2).forEach(function (s) { s.audioBuffer = null; });
   }
 
   function startPlay(songId, mode, diff) {
@@ -639,7 +607,7 @@
     if (ALBUM) ALBUM.preview.stop();
     var loadToken = ++packagedLoadToken;
     loadingSongId = null;
-    if (song.audio && (!song.audioBuffer || wantSongKeys(song))) {
+    if (song.audio && !song.audioBuffer) {
       loadingSongId = songId;
       previewDuringLoad=true;
       // Unlock audio while still in the user's click gesture (iOS Safari).
@@ -647,7 +615,7 @@
       var originScreen = screenName;
       var btn = $('#btn-play'); if (btn) btn.disabled = true;
       toast('음원 불러오는 중…', 2500);
-      loadPackagedAudio(song).then(function () { return loadSongKeys(song); }).then(function () {
+      loadPackagedAudio(song).then(function () {
         if (loadToken !== packagedLoadToken || screenName !== originScreen ||
             (screenName === 'lobby' && (lobby.songId !== songId || lobby.mode !== mode || lobby.diff !== diff))) return;
         previewDuringLoad=false; if (btn) btn.disabled = false;
@@ -664,8 +632,6 @@
     var transport = AUDIO.createTransport(song, {
       offsetMs: (Number(song.offsetMs) || 0) + effectiveOffset(),
       volume: 1,
-      fileOffsetMs: Number(song.offsetMs) || 0,
-      keys: song.keyBuffer && keyRow(song) ? { song: song.audioBuffer, keys: song.keyBuffer, row: keyRow(song), notes: reserveChordChart(chart.notes) } : null,
       onended: function () { if (play && play.playing) finishSong(); }
     });
     if (!transport) { toast('이 브라우저에서 Web Audio를 사용할 수 없어 곡을 시작하지 못했습니다.'); return; }
@@ -822,7 +788,8 @@
     play.lastJudgeAt = Date.now();
     if (!silent) {
       showJudgePopup(value);
-      if (isBreak) AUDIO.playSfx('break'); /* 맞힌 소리는 누른 순간의 타격음(keySound)이 맡음 */
+      if (isBreak) AUDIO.playSfx('break');
+      else if (keySwitchOf() === 'basic' && value >= 60) AUDIO.playSfx(value === 100 ? 'hit100' : 'hitGood'); /* 기본 소리: 판정 소리와 누르는 소리가 함께 난다 */ /* 맞힌 소리는 누른 순간의 타격음(keySound)이 맡음 */
       if (isBreak) vibrate(60);
       popCombo(isBreak);
       if (typeof HITFEEL !== 'undefined' && HITFEEL) HITFEEL.judge(value, play.combo);
@@ -949,7 +916,6 @@
       if (now > it.recoverUntil) { holdRecoveryPending(it, now); return false; }
       it.recoverUntil = null;
       it.nextTick = Math.max(it.nextTick, now + 0.25);
-      play.regrip = it;
       return true;
     }
     return false;
@@ -963,7 +929,7 @@
     var isSide = keyId === 'SL' || keyId === 'SR';
     /* 패드/키 발광 */
     setPadDown(keyId, true);
-    if (reclaimHold(keyId, now)) { keySound(isSide ? { kind: 'side', note: play.regrip, again: true } : { lane: Number(keyId.slice(1)), value: 90, note: play.regrip, again: true }); return; }
+    if (reclaimHold(keyId, now)) { keySound(isSide ? { kind: 'side' } : { lane: Number(keyId.slice(1)), value: 90 }); return; }
     if (isSide) {
       pressSide(keyId === 'SL' ? 'L' : 'R', now);
       return;
@@ -1007,7 +973,8 @@
     }
   }
 
-  function keySwitchOf() { return settings.keySwitch === 'stone' || settings.keySwitch === 'blue' ? settings.keySwitch : 'song'; } /* 노래 소리 | 청축 | 디딤돌축 */
+  /* 기본 소리 | 청축 | 디딤돌축. 없어진 '노래 소리'(song)를 쓰던 기기는 기본 소리로 */
+  function keySwitchOf() { return settings.keySwitch === 'stone' || settings.keySwitch === 'blue' ? settings.keySwitch : 'basic'; }
   /* 타건음(js/keysound.js). 판정·점수와 무관한 소리만 담당 */
   function keySound(hit) {
     if (typeof AUDIO === 'undefined' || !AUDIO.playKey) return;
@@ -1027,21 +994,21 @@
       if (val === 0) continue;
       if (it.type === 'tap') {
         it.state = 'done';
-        keySound({ lane: lane, value: val, note: it }); /* 화면 계산보다 먼저: 누른 순간과 소리 사이를 줄임 */
+        keySound({ lane: lane, value: val }); /* 화면 계산보다 먼저: 누른 순간과 소리 사이를 줄임 */
         applyJudge(val, dt, { hit: true });
         addHitEffect('tap', lane, val, play.combo);
         return;
       }
       if (it.type === 'hold') {
         it.state = 'holding'; it.headVal = val; it.nextTick = now + 0.25; it.dt = dt;
-        keySound({ lane: lane, value: val, note: it });
+        keySound({ lane: lane, value: val });
         applyJudge(val, dt, { hit: true });
         addHitEffect('tap', lane, val, play.combo);
         return;
       }
     }
     /* 판정 없음: 작은 '톡'만 */
-    keySound({ lane: lane, value: 0, next: q.find(function (it) { return it.state === 'pending' && it.t > now; }) });
+    keySound({ lane: lane, value: 0 });
   }
   /* 롱노트·SIDE를 끝까지 잡아 성공했을 때: 가장 큰 터짐 + 기어 반동 + 톡톡 진동 (판정 값은 이미 정해진 뒤) */
   function finishHoldFx(kind, laneOrSide, val) {
@@ -1085,7 +1052,7 @@
       var val = valueForDt(dt);
       if (val === 0) continue;
       it.state = 'holding'; it.headVal = val; it.nextTick = now + 0.25; it.dt = dt;
-      keySound({ kind: 'side', value: val, note: it });
+      keySound({ kind: 'side' });
       applyJudge(val, dt, { hit: true });
       addHitEffect('side', side, val, play.combo).val = val;
       if (typeof HITFEEL !== 'undefined' && HITFEEL) HITFEEL.side(side);
@@ -2279,7 +2246,7 @@
     var keySwitchSel = $('#set-keyswitch');
     if (keySwitchSel) keySwitchSel.addEventListener('change', function () {
       settings.keySwitch = keySwitchSel.value; settings.keySwitch = keySwitchOf(); applySettings();
-      if (AUDIO.playKey && settings.keySwitch !== 'song') AUDIO.playKey({ lane: 2, value: 100 }); /* 고르면 바로 한 번 들려줌(노래 소리는 곡 안에서만) */
+      if (AUDIO.playKey) AUDIO.playKey({ lane: 2, value: 100 }); /* 고르면 바로 한 번 들려줌 */
     });
     var hitShapeSel = $('#set-hitshape');
     if (hitShapeSel) hitShapeSel.addEventListener('change', function () { settings.hitShape = GEM_LOOKS[hitShapeSel.value] ? hitShapeSel.value : 'gem'; applySettings(); });
