@@ -42,8 +42,8 @@ test('9번 터치 타깃: 결과 닫기 44 · 결과 다시 보기 44 · 연습 
 });
 
 test('9번 캐시 버전: style.css 와 game.js 의 ?v= 를 갱신했다', () => {
-  assert.match(html, /href="style\.css\?v=field17"/);
-  assert.match(html, /src="game\.js\?v=20261220-trail-feedback-layout1"/);
+  assert.match(html, /href="style\.css\?v=field18"/);
+  assert.match(html, /src="game\.js\?v=20261224-keep"/);
 });
 
 function dockHarness(landscape) {

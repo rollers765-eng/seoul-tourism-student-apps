@@ -57,7 +57,7 @@ test('첫 방문 이후에는 어느 모드든 「경기 시작」 라벨을 쓴
 
 test('결과 화면은 별명 저장 없이 이 기기 최고 점령률을 자동 저장하고, 원격 제출은 하지 않는다',()=>{
  assert.match(source,/const autoBest=recordWins\(myArea,p\.score,prevBest\);/);
- assert.match(source,/if\(autoBest\)\{[\s\S]{0,200}put\(key,store\);savedBest\(\);/);
+ assert.match(source,/if\(autoBest\)\{[\s\S]{0,260}put\(key,store\);savedBest\(\);/);
  assert.match(source,/autoSavedBest=autoBest;/);
  // 별명 규칙: 저장 버튼을 눌렀을 때 기존 validName 검사를 그대로 거치고, 그때만 이름이 붙는다.
  assert.match(source,/if\(!validName\(name\)\)\{setText\('saveStatus'/);

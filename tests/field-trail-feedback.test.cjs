@@ -18,7 +18,7 @@ function cut(length,lives,own=false){
   }};
   const noop=()=>{};
   runInNewContext(js.slice(start,end)+'\nadvance(1000)',{
-    g,heading:1,views:[],setView:noop,STEP:133,
+    g,heading:1,turns:[],views:[],setView:noop,STEP:133,
     resetMovement:()=>calls.push('reset'),message:(text, urgent)=>calls.push([text,urgent]),
     beep:()=>calls.push('beep'),blockedCue:()=>calls.push('blocked'),lifeCue:n=>calls.push(n),hud:noop
   });

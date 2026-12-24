@@ -35,7 +35,7 @@
    }
   }
   profile(t){
-   const b=bots[t.faction||1], harder=this.level-2;
+   const b=bots[this.auto?1:t.faction||1], harder=this.level-2;
    if(!this.paired){
     if(!harder)return b;
     return {...b,rest:Math.max(8,b.rest-harder*9),comfort:b.comfort+(harder>0?5:0)};
@@ -43,7 +43,7 @@
    const tilt=this.kind==='story'?this.factions[t.faction].grade-2:0;
    // Doubles use shorter loops so both teammates have room to draw.
    // Keep the cap above the minimum useful loop even in stage one.
-   return {reach:2,reachRange:2,width:2,widthRange:t.faction===1?3:2,
+   return {reach:2,reachRange:2,width:2,widthRange:t.faction===1&&!this.auto?3:2,
     rest:Math.max(10,b.rest+8-harder*7-tilt*2),comfort:21+(harder>0?4:0)+tilt};
   }
   next(i,d){
@@ -100,7 +100,8 @@
    const points=touched.size*10*t.combo+Math.round(touched.size*risk/10);
    t.score+=points;
    // Leave a short, visible planning beat inside safe territory.
-   if(t.id!==0){t.route=[];t.dir=null;t.cooldown=this.profile(t).rest+Math.floor(this.rnd()*7);}
+   // 화면 밖에서 치르는 AI끼리의 경기에서는 0번 자리도 똑같이 쉰다(0번이 늘 이기던 문제).
+   if(t.id!==0||this.auto){t.route=[];t.dir=null;t.cooldown=this.profile(t).rest+Math.floor(this.rnd()*7);}
    this.events.push({type:'claim',id:t.id,cells:[...touched],stolen,risk,combo:t.combo,points});
   }
   cut(t,by){
@@ -232,6 +233,7 @@
    return [];
   }
   tick(playerDirection, autoPlayer=false){
+   this.auto=autoPlayer;
    const commands=autoPlayer?{}:{0:playerDirection};
    let plans=0;
    if(!this.practice)for(const t of this.teams.slice(autoPlayer?0:1)){

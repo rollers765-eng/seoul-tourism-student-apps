@@ -171,8 +171,8 @@
  fixSound();
  const fixMusic=()=>{$('bgm').setAttribute('aria-pressed',String(store.bgm!==false));$('bgm').textContent=store.bgm===false?'BGM 꺼짐':'BGM 켜짐';};
  fixMusic();$('bgm').addEventListener('click',()=>{store.bgm=store.bgm===false;put(key,store);fixMusic();ambience(mode==='play'&&!paused);});
- const recordWins=(area,score,best)=>!best||area>best.area||(area===best.area&&score>best.score);
- function savedBest(){const best=store.best;$('record').textContent=best?'기기 최고 · '+(best.nick?best.nick+' · ':'')+best.area.toFixed(1)+'%':'';}
+ const recordWins=(area,score,best)=>!Number.isFinite(best?.area)||area>best.area||(area===best.area&&score>best.score);
+ function savedBest(){const best=store.best;$('record').textContent=Number.isFinite(best?.area)?'기기 최고 · '+(best.nick?best.nick+' · ':'')+best.area.toFixed(1)+'%':'';}
  savedBest();
  let g=new Match({seed:9}),mode='entry',paused=false,acc=0,then=0,eventUntil=0,pulse=[],lastSecond=null,pointGuide=true,resultSaved=false,autoSavedBest=false;
  let first=!seen, autoPractice=false;
@@ -183,7 +183,7 @@
  const levels=['기초 연습','영역 경쟁','결승 도전'];
  const nameFor={single:'싱글',team:'팀플',story:'스토리'};
  let views=[];
- let heading=DIR.right;
+ let heading=DIR.right, turns=[]; // turns: 아직 쓰지 않은 방향(최대 2개)
  const modeLayer=()=>{$('entry').hidden=mode!=='entry';$('storyIntro').hidden=mode!=='storyIntro';$('storyBoardBox').hidden=!story||!['storyIntro','result'].includes(mode);$('result').hidden=mode!=='result'||!resultOpen;$('showResult').hidden=mode!=='result'||resultOpen;$('cutStats').hidden=mode!=='play';$('pauseLayer').hidden=!paused;$('pause').disabled=!['play','practice'].includes(mode);$('skip').hidden=mode!=='practice';$('joystick').hidden=paused||!['play','practice'].includes(mode);if($('joystick').hidden)resetMovement();syncStickDock();};
  const timer=()=>Math.max(0,Math.min(g.practice?12:g.inOvertime?15:90,Math.ceil((g.limit-g.frame)*STEP/1000)));
  const setText=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t;};
@@ -419,7 +419,8 @@
    opts.labels=story.lineup.map(t=>t.label);opts.grades=story.lineup.map(t=>t.grade);
   }
   g=new Match(opts);pointGuide=practice;autoPractice=automatic;
-  views=[];heading=DIR.right;resetMovement();acc=0;pulse=[];lastSecond=null;paused=false;resultSaved=false;autoSavedBest=false;progress=null;
+  setText('skip',automatic?'연습 끝내고 경기 시작':'연습 끝내기');
+  views=[];heading=DIR.right;turns=[];resetMovement();acc=0;pulse=[];lastSecond=null;paused=false;resultSaved=false;autoSavedBest=false;progress=null;
   resultOpen=false;ambience(false);
   if(bgm)bgm.currentTime=0;if(rainAmbience)rainAmbience.currentTime=0;
   refreshWeather(FieldWeather.pick(kind,weatherChoice.value,practice));lastStep=-1;lastChalk=-1;soundCounts.steps=soundCounts.chalk=0;ambience(!practice);
@@ -454,10 +455,11 @@
   store.modeBests??={};
   const prevBest=rk==='single'?store.best:store.modeBests[rk];
   const autoBest=recordWins(myArea,p.score,prevBest);
+  let bestKept=true;
   if(autoBest){
-   const entry={nick:'',area:myArea,score:p.score,cuts:p.cuts,combo:p.combo,rank:p.rank};
+   const entry={nick:validName(store.nick)?store.nick:'',area:myArea,score:p.score,cuts:p.cuts,combo:p.combo,rank:p.rank};
    if(rk==='single')store.best=entry;else store.modeBests[rk]=entry;
-   put(key,store);savedBest();
+   bestKept=put(key,store);savedBest();
   }
   autoSavedBest=autoBest;
   let note='',resultCaption=stageCaption();
@@ -491,7 +493,7 @@
   }));
   const nick=[store.nick,...common.map(k=>get(k,{}).nick)].find(validName)||'';
   $('nick').value=nick;$('save').disabled=false;
-  setText('saveStatus',autoBest?'기기에 최고 점령률을 저장했어요 · 별명을 저장하면 이름도 남아요':'별명을 저장하면 이 기기 최고 기록에 이름이 남아요');
+  setText('saveStatus',!bestKept?'이 기기에는 기록을 저장하지 못했어요. 브라우저의 사생활 보호 모드를 꺼 보세요.':autoBest?(validName(store.nick)?'기기 최고 점령률을 '+store.nick+' 이름으로 저장했어요':'기기에 최고 점령률을 저장했어요 · 별명을 저장하면 이름도 남아요'):'별명을 저장하면 이 기기 최고 기록에 이름이 남아요');
   hud();
   if(progress==='champion'&&window.FieldCeremony){
    stopClaimVoice();stopFieldSounds();
@@ -511,6 +513,11 @@
  }
  function advance(now){
   let changed=false;
+  if(turns.length){
+   const next=turns.shift(),runner=g.teams[0];
+   if(!(runner.trail.length&&runner.dir!==null&&(runner.dir+2)%4===next))heading=next;
+   showHeading();
+  }
   const direction=heading;
   const before=g.teams.map(t=>({pos:t.pos,trail:t.trail,origin:t.trailOrigin,chalk:t.trail.length>0}));
   g.tick(direction);
@@ -543,7 +550,7 @@
     views[e.id]=null;
     if(e.id===0){
      const trailLength=before[0].trail.length;
-     resetMovement();message(!e.lives?'목숨을 다 썼어요 · 남은 경기는 지켜봐요':trailLength>0?(trailLength>=15?'긴 꼬리 '+trailLength+'칸이 끊겼어요 · 다음엔 짧게 돌아와 선을 닫아 봐요':'짧은 꼬리가 끊겼어요 · 내 땅에서 다시 시작해요'):'밖에서 꼬리가 끊겼어요 · 작게 돌아와 선을 닫아 봐요',true);
+     turns=[];resetMovement();message(!e.lives?'목숨을 다 썼어요 · 남은 경기는 지켜봐요':trailLength>0?(trailLength>=15?'긴 꼬리 '+trailLength+'칸이 끊겼어요 · 다음엔 짧게 돌아와 선을 닫아 봐요':'짧은 꼬리가 끊겼어요 · 내 땅에서 다시 시작해요'):'밖에서 꼬리가 끊겼어요 · 작게 돌아와 선을 닫아 봐요',true);
      beep([[210,.1,0,.18],[142,.07,.085,.24]],'triangle');blockedCue();lifeCue(e.lives);
     }else if(g.teams[e.by]?.faction===0){message('상대 꼬리 차단! · 상대 흐름을 끊었어요');beep([[570,.06,0,.21],[740,.055,.1,.18]]);blockCue();}
    }
@@ -553,7 +560,7 @@
  }
  function setPause(v){
   if(!['play','practice'].includes(mode))return;
-  paused=v;if(v){stopClaimVoice();views=[];}resetMovement();acc=0;then=performance.now();modeLayer();ambience(!v&&mode==='play');
+  paused=v;turns=[];if(v){stopClaimVoice();views=[];}resetMovement();acc=0;then=performance.now();modeLayer();ambience(!v&&mode==='play');
   if(v)$('resume').focus({preventScroll:true});
   else if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
  }
@@ -581,12 +588,16 @@
  let dockWanted=false;
  try{dockWanted=localStorage.getItem('seogwang.field.dpad-dock')==='1';}catch{}
  function resetMovement(){for(const b of arrows)b.classList.remove('is-down');}
- function showHeading(){for(const b of arrows)b.classList.toggle('is-heading',Number(b.dataset.dir)===heading);}
+ function showHeading(){const now=turns.length?turns[turns.length-1]:heading;for(const b of arrows)b.classList.toggle('is-heading',Number(b.dataset.dir)===now);}
  function steer(dir){
   if(paused||!['play','practice'].includes(mode))return;
   const runner=g.teams[0];
-  if(runner.trail.length&&runner.dir!==null&&(runner.dir+2)%4===dir)return;
-  heading=dir;showHeading();
+  // 한 칸 가는 사이에 두 번 꺾어도 둘 다 기억한다. 되돌아가기 금지는 바로 앞에 정한 방향으로 본다.
+  const last=turns.length?turns[turns.length-1]:runner.dir;
+  if(runner.trail.length&&last!==null&&(last+2)%4===dir)return;
+  if(turns.length&&last===dir)return;
+  if(turns.length>1)turns[1]=dir;else turns.push(dir);
+  showHeading();
  }
  // The dock is portrait-only: in landscape the direction pad always floats inside the arena,
  // and rotating/resizing re-parents it so the pad is never left outside the visible field.

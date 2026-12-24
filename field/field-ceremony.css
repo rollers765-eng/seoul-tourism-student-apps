@@ -10,8 +10,8 @@
 .field-ceremony .fc-podium{display:block;width:min(100%,344px);height:clamp(84px,31vw,135px);overflow:visible;filter:drop-shadow(0 6px 8px #17252244)}
 .field-ceremony .fc-cheer-arms{opacity:0}.field-ceremony[data-phase="cheer"] .fc-cheer-arms{opacity:1}.field-ceremony[data-phase="cheer"] .fc-rest-arms{opacity:0}
 .field-ceremony .fc-stage{display:inline-block;max-width:100%;margin:0;padding:4px 9px;background:#162e29e8;border:1px solid #e5bc74;border-radius:999px;font-size:clamp(10px,2.8vw,15px);font-weight:720;line-height:1.15}
-.field-ceremony .fc-exit{position:absolute;right:10px;bottom:10px;min-height:42px;z-index:3;font-size:clamp(11px,3vw,14px);font-weight:850;padding:5px 11px;background:#fff0c1;color:#392b1d;border:1px solid #fffdf4;box-shadow:0 2px 9px #2d14148c}
+.field-ceremony .fc-exit{position:absolute;right:10px;bottom:10px;min-height:44px;z-index:3;font-size:clamp(11px,3vw,14px);font-weight:850;padding:5px 11px;background:#fff0c1;color:#392b1d;border:1px solid #fffdf4;box-shadow:0 2px 9px #2d14148c}
 .field-ceremony .fc-exit:hover,.field-ceremony .fc-exit:focus-visible{background:#fff9dc}
 @keyframes fc-open{from{transform:translateY(-11px) scaleY(.08);opacity:.45}to{transform:none;opacity:1}}
-@media(max-height:430px) and (orientation:landscape){.field-ceremony .fc-presentation{margin-top:-7px}.field-ceremony .fc-podium{height:clamp(58px,26dvh,114px)}.field-ceremony .fc-banner{min-height:48px;padding:5px 14px}.field-ceremony .fc-winner{font-size:clamp(16px,6dvh,25px)}.field-ceremony .fc-exit{min-height:34px}}
+@media(max-height:430px) and (orientation:landscape){.field-ceremony .fc-presentation{margin-top:-7px}.field-ceremony .fc-podium{height:clamp(58px,26dvh,114px)}.field-ceremony .fc-banner{min-height:48px;padding:5px 14px}.field-ceremony .fc-winner{font-size:clamp(16px,6dvh,25px)}.field-ceremony .fc-exit{min-height:40px}}
 @media(prefers-reduced-motion:reduce){.field-ceremony .fc-banner{animation:none}.field-ceremony .fc-effects{display:none}}
