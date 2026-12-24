@@ -143,7 +143,7 @@ function displayMessage(text){
   showPanel(true);
   status.textContent=text;
 }
-// The game never waits longer than 2.6 seconds. A later answer goes to onLate, so a sleeping server does not cost the round.
+// The game never waits longer than 2.6 seconds. It then returns false and a later answer goes to onLate, so a sleeping server does not cost the round.
 async function begin(onLate){
   if(!player)return null;
   const until=Date.now()+HOLD_MS,owner=player;
@@ -153,7 +153,7 @@ async function begin(onLate){
     return {round_id:round.round_id,seed:Number(round.seed),player:owner,until,...(late?{since:Date.now()}:{})};
   }).catch(()=>null).then(round=>{clearTimeout(timer);if(late)onLate(round);return round;});
   if(!onLate)return asked;
-  return Promise.race([asked,new Promise(resolve=>{timer=setTimeout(()=>{late=true;resolve(null);},2600);})]);
+  return Promise.race([asked,new Promise(resolve=>{timer=setTimeout(()=>{late=true;resolve(false);},2600);})]);
 }
 function play(on){playing=on===true;if(nextButton)nextButton.disabled=playing;}
 function points(entry){return scoreFormat.format(entry.score)+'점';}

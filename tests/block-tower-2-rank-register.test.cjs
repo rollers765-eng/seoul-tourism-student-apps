@@ -215,7 +215,7 @@ test('a ranking server that wakes up late still ranks the round, after the play 
   server.slow = 'round'; server.slowMs = 2700;
   let late;
   const arrived = new Promise(resolve => { late = resolve; });
-  assert.equal(await page.api.begin(late), null);
+  assert.equal(await page.api.begin(late), false);
   const round = await arrived;
   assert.ok(round.round_id && round.since > 0);
   const asked = Date.now(); let checkedAt = 0; const handle = server.handle;

@@ -722,14 +722,14 @@ async function beginRound(){
   if(id!==roundId) return;
   const now=performance.now();
   pausedMs=0; pausedAt=document.hidden?now:null;
-  rankedRound=round; rankTrace=[];
+  rankedRound=round||null; rankTrace=[];
   s=CORE.initial(now,players,round?.seed??randomSeed());
   sparkle=null; debris=[]; pops=[]; dropMessage=''; messageUntil=0; lastDrop=-1000; lastHud=-Infinity;
   dropFx=null; shakeFx=null; hitPauseMs=0; hitFreezeUntil=0; hitFreezeAt=0; lastResult=null;
   E.overlay.hidden=true; E.start.textContent='그만두기'; E.drop.disabled=pausedAt!==null;
   E.start.disabled=false;
   E.gap.hidden=true; E.share.hidden=true;
-  E.mode.textContent=players===2?'2인 모드 · 번갈아 쌓기 · 목숨 3개 공유 · 순위 제외':round?'1인 모드 · 이번 판 주간 순위 도전':'1인 모드 · 순위 연결을 기다리는 중';
+  E.mode.textContent=players===2?'2인 모드 · 번갈아 쌓기 · 목숨 3개 공유 · 순위 제외':round?'1인 모드 · 이번 판 주간 순위 도전':round===false?'1인 모드 · 순위 연결을 기다리는 중':'1인 모드 · 연결 없이 플레이';
   BGM.start();
   if(unlocked&&typeof unlocked.then==='function'){
     void unlocked.then(()=>{ if(id===roundId&&s&&!s.ended) AUDIO.play('start'); }).catch(()=>{});
