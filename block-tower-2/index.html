@@ -47,6 +47,7 @@ h1,p{margin:0}
 .bt2-modepick{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
 .bt2-modebtn{min-height:44px;padding:8px 14px;border-radius:8px;background:#33253d;color:var(--ink);border:1px solid var(--line);font-weight:700;font-size:14px;touch-action:none}
 .bt2-modebtn-on{background:var(--gold);color:#221329;border-color:var(--gold)}
+.bt2-modebtn:disabled{opacity:.55;cursor:default}
 .bt2-feedback{min-height:24px;color:var(--mint);text-align:center;font-weight:750;font-size:14px}
 .bt2-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .bt2-primary,.bt2-ghost{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 17px;border-radius:8px;font-weight:900;touch-action:none}
@@ -185,7 +186,7 @@ h1,p{margin:0}
 <footer class="bt2-footer">서울관광고 학생용 웹앱 · 서광 오락실</footer>
 </main>
 <script src="../arcade/audio.js"></script>
-<script src="../block-tower-2/weekly-rank.js?v=4"></script>
+<script src="../block-tower-2/weekly-rank.js?v=5"></script>
 <script src="../block-tower-2/studio-art.js?v=2"></script>
 <script src="../block-tower-2/studio-music.js?v=2"></script>
 <script src="../block-tower-2/studio-records.js?v=3"></script>
@@ -675,6 +676,7 @@ function finish(type,endMs){
     E.gap.hidden=true; E.gap.textContent='';
     E.start.textContent='다시 시작'; E.start.disabled=false; E.drop.disabled=true; E.feedback.textContent='';
     resultAt=performance.now();
+    lockMode(false);
     E.start.focus({preventScroll:true});
     ensurePlayVisible();
     window.BT2WeeklyRank?.play?.(false);
@@ -684,12 +686,24 @@ function finish(type,endMs){
       void window.BT2WeeklyRank?.board?.();
     }
   };
-  if(type==='lives'&&fancy) collapseAnim(show);
+  // 탑이 무너지는 동안 「그만두기」 자리를 누르면 결과와 순위 확인 없이 새 판이 시작되던 문제를 막는다.
+  if(type==='lives'&&fancy){ E.start.disabled=true; E.drop.disabled=true; collapseAnim(show); }
   else { render(performance.now()); show(); }
 }
 function randomSeed(){
   try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]||1;}
   catch{return Math.floor(Math.random()*4294967295)+1;}
+}
+// 판이 도는 중에 1인·2인을 바꾸면 끝난 판의 기록이 다른 모드로 처리되므로 잠근다.
+function lockMode(on){ E.mode1.disabled=E.mode2.disabled=on; }
+// 순위 서버가 늦게 답해도 바람(번호로 정함)이 처음 불기 전이면 이번 판에 붙인다.
+function attachLate(id,round){
+  if(id!==roundId||!s||s.ended||rankedRound||s.players!==1) return;
+  if(round&&s.maxFloor<10){
+    s={...s,rngState:round.seed>>>0||1};
+    rankedRound=round;
+    E.mode.textContent='1인 모드 · 이번 판 주간 순위 도전';
+  } else E.mode.textContent='1인 모드 · 연결 없이 플레이';
 }
 async function beginRound(){
   collapseId++;
@@ -698,12 +712,13 @@ async function beginRound(){
   BGM.stop();
   BGM.unlock();
   const id=++roundId;
+  lockMode(true);
   window.BT2WeeklyRank?.play?.(true);
   cancelAnimationFrame(raf); raf=0;
   E.start.disabled=true; E.start.textContent='준비 중…';
   let unlocked=null; try{ unlocked=AUDIO&&AUDIO.unlock?AUDIO.unlock():null; }catch{}
   let round=null;
-  if(players===1) round=await window.BT2WeeklyRank?.begin?.();
+  if(players===1) round=await window.BT2WeeklyRank?.begin?.(late=>attachLate(id,late));
   if(id!==roundId) return;
   const now=performance.now();
   pausedMs=0; pausedAt=document.hidden?now:null;
@@ -714,7 +729,7 @@ async function beginRound(){
   E.overlay.hidden=true; E.start.textContent='그만두기'; E.drop.disabled=pausedAt!==null;
   E.start.disabled=false;
   E.gap.hidden=true; E.share.hidden=true;
-  E.mode.textContent=players===2?'2인 모드 · 번갈아 쌓기 · 목숨 3개 공유 · 순위 제외':round?'1인 모드 · 이번 판 주간 순위 도전':'1인 모드 · 연결 없이 플레이';
+  E.mode.textContent=players===2?'2인 모드 · 번갈아 쌓기 · 목숨 3개 공유 · 순위 제외':round?'1인 모드 · 이번 판 주간 순위 도전':'1인 모드 · 순위 연결을 기다리는 중';
   BGM.start();
   if(unlocked&&typeof unlocked.then==='function'){
     void unlocked.then(()=>{ if(id===roundId&&s&&!s.ended) AUDIO.play('start'); }).catch(()=>{});
@@ -740,6 +755,7 @@ function quitRound(){
     try{ if(storage) localStorage.setItem(storeKey,String(best)); }catch{ storage=false; }
     record();
   }
+  lockMode(false);
   E.overlay.hidden=false;
   E.start.classList.remove('bt2-start-confirm');
   E.result.textContent='여기서 그만뒀어요';
@@ -826,7 +842,7 @@ function drop(){
   if(AUDIO?.get('sfx')&&s.windUntil>prevWindUntil&&s.windUntil>now) BGM.wind(s.windStrength);
   if(players===2&&!s.ended&&s.turn!==prevTurn&&AUDIO?.get('sfx')) BGM.turn(s.turn);
   outputs(now); render(now);
-  if(rankedRound&&CORE.remaining(s,now)>0) rankTrace.push(elapsed);
+  if(s.players===1&&CORE.remaining(s,now)>0) rankTrace.push(elapsed);
   if(s.ended){ finish(s.ended,elapsed); return; }
   updateTurn();
   E.feedback.textContent=dropMessage;

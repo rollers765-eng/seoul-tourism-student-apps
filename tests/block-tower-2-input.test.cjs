@@ -19,3 +19,13 @@ test('그만둬도 내 최고를 넘은 점수는 기기에 남기고, 결과 �
  const quit=cut('function quitRound(){','let resultAt=');assert.match(quit,/const isRecord=players===1&&total>best;/);assert.match(quit,/localStorage\.setItem\(storeKey,String\(best\)\)/);
  assert.match(html,/if\(performance\.now\(\)-resultAt<600\) return;/);
 });
+test('무너지는 동안에는 새 판이 시작되지 않고, 판이 도는 동안에는 1인·2인을 바꿀 수 없다',()=>{
+ assert.match(cut("if(type==='lives'&&fancy){",'else {'),/E\.start\.disabled=true;.*collapseAnim\(show\)/);
+ assert.match(cut('const show=()=>{',"if(type==='lives'&&fancy)"),/lockMode\(false\)/);assert.match(cut('function quitRound(){','let resultAt='),/lockMode\(false\)/);
+ assert.match(cut('async function beginRound(){','if(players===1) round='),/lockMode\(true\)/);
+});
+test('늦게 온 순위 번호는 바람이 처음 불기 전의 같은 1인 판에만 붙는다',()=>{
+ const run=(s,id=1,r={seed:9})=>{const ctx={E:{mode:{}},s,roundId:1,rankedRound:null};vm.createContext(ctx);vm.runInContext(cut('function attachLate(','async function beginRound(){'),ctx);ctx.attachLate(id,r);return ctx;};
+ const now={ended:null,players:1,maxFloor:9,rngState:5};let c=run(now);assert.equal(c.rankedRound.seed,9);assert.equal(c.s.rngState,9);
+ for(const c of [run({...now,maxFloor:10}),run({...now,ended:'lives'}),run({...now,players:2}),run(now,2),run(now,1,null)]){assert.equal(c.rankedRound,null);assert.equal(c.s.rngState,5);}
+});

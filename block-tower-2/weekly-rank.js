@@ -143,14 +143,17 @@ function displayMessage(text){
   showPanel(true);
   status.textContent=text;
 }
-async function begin(){
+// The game never waits longer than 2.6 seconds. A later answer goes to onLate, so a sleeping server does not cost the round.
+async function begin(onLate){
   if(!player)return null;
-  const until=Date.now()+HOLD_MS;
-  try{
-    const round=await request('round',{player},2600);
+  const until=Date.now()+HOLD_MS,owner=player;
+  let late=false,timer=0;
+  const asked=request('round',{player:owner},onLate?12000:2600).then(round=>{
     if(!uuid(round.round_id)||!Number.isSafeInteger(Number(round.seed))||Number(round.seed)<1)return null;
-    return {round_id:round.round_id,seed:Number(round.seed),player,until};
-  }catch{return null;}
+    return {round_id:round.round_id,seed:Number(round.seed),player:owner,until,...(late?{since:Date.now()}:{})};
+  }).catch(()=>null).then(round=>{clearTimeout(timer);if(late)onLate(round);return round;});
+  if(!onLate)return asked;
+  return Promise.race([asked,new Promise(resolve=>{timer=setTimeout(()=>{late=true;resolve(null);},2600);})]);
 }
 function play(on){playing=on===true;if(nextButton)nextButton.disabled=playing;}
 function points(entry){return scoreFormat.format(entry.score)+'점';}
@@ -179,6 +182,9 @@ async function offer(entry,seq,note=''){
   hideWho();retryButton.hidden=true;
   if(!entry){hideForm();if(note)status.textContent=note;return;}
   status.textContent='이번 점수가 TOP 20에 드는지 확인하는 중이에요…';
+  // A round that was attached late has to reach its full play time on the server clock first.
+  const early=entry.since?entry.since+entry.end_ms-Date.now():0;
+  if(early>0){await new Promise(resolve=>setTimeout(resolve,Math.min(early,12000)));if(seq!==finishSeq)return;}
   let result;
   try{result=await request('check',payload(entry),8000);}
   catch(error){
@@ -227,7 +233,7 @@ async function finish(round,trace,endMs,outcome){
   play(false);
   if(!round){displayMessage('이번 판은 순위 서버에 연결되지 않아 기기에만 저장됐어요. 다시 시작하면 순위 연결을 재시도해요.');return;}
   latest={round_id:round.round_id,trace,outcome,end_ms:endMs,player:round.player,owner:round.player,
-    score:Number(round.score)||0,floors:Number(round.floors)||0,until:round.until||Date.now()+HOLD_MS,recorded:true,declined:false};
+    score:Number(round.score)||0,floors:Number(round.floors)||0,until:round.until||Date.now()+HOLD_MS,recorded:true,declined:false,since:round.since||0};
   held.push(latest);
   const seq=++finishSeq;
   showPanel(true);

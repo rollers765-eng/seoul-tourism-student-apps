@@ -66,6 +66,7 @@ function openPage(server, storage = new Map()) {
     localStorage: {getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value)},
     fetch: async (url, options) => {
       const body = options.body ? JSON.parse(options.body) : null;
+      if (server.slow && body && server.slow === body.action) await new Promise(resolve => setTimeout(resolve, server.slowMs));
       if (server.down && body && server.down === body.action) throw new TypeError('offline');
       const [status, reply] = server.handle(body);
       return {ok: status < 400, status, json: async () => JSON.parse(JSON.stringify(reply))};
@@ -207,4 +208,28 @@ test('a late answer does not move the screen or the focus once a new round has s
   await job;
   assert.equal(page.doc.activeElement, null);
   assert.equal(page.$('bt2Rank').scrolls, 0);
+});
+
+test('a ranking server that wakes up late still ranks the round, after the play time has passed on its clock', async () => {
+  const server = makeServer(), page = openPage(server);
+  server.slow = 'round'; server.slowMs = 2700;
+  let late;
+  const arrived = new Promise(resolve => { late = resolve; });
+  assert.equal(await page.api.begin(late), null);
+  const round = await arrived;
+  assert.ok(round.round_id && round.since > 0);
+  const asked = Date.now(); let checkedAt = 0; const handle = server.handle;
+  server.handle = body => { if (body?.action === 'check') checkedAt = Date.now(); return handle(body); };
+  await page.api.finish(Object.assign(round, {score: 900, floors: 1}), [900], 400, 'lives');
+  assert.ok(checkedAt >= round.since + 395, 'asked too early: ' + (checkedAt - asked));
+  await page.submit('별빛탑77');
+  assert.deepEqual(server.board(), ['별빛탑77:900']);
+});
+
+test('with a quick answer nothing waits, and an unreachable server tells the page', async () => {
+  const server = makeServer(), page = openPage(server);
+  const round = await page.api.begin(() => assert.fail('not late'));
+  assert.ok(round.round_id && !round.since);
+  server.down = 'round';
+  assert.equal(await page.api.begin(() => assert.fail('not late')), null);
 });

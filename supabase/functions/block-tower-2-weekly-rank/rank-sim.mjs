@@ -4,6 +4,8 @@ const STEP = 0.009;
 const ROUND_MS = 60000;
 const SPECIALS = ['gold', 'heal', 'slow', 'danger'];
 const MAX_TRACE = 2500;
+// Bonus seconds let skilled students play well past five minutes; a round itself expires after 30.
+export const MAX_PLAY_MS = 900000;
 
 function randomStep(seed) {
   let n = seed >>> 0;
@@ -161,7 +163,7 @@ export function simulate(trace, seed, rulesVersion=2) {
   let s = s0;
   let last = -1000;
   for (const elapsed of trace) {
-    if (!Number.isSafeInteger(elapsed) || elapsed < 0 || elapsed > 300000 || elapsed - last < 55 || elapsed >= s.endAt || s.ended) {
+    if (!Number.isSafeInteger(elapsed) || elapsed < 0 || elapsed > MAX_PLAY_MS || elapsed - last < 55 || elapsed >= s.endAt || s.ended) {
       return {valid: false, reason: 'trace'};
     }
     const x = position(s, elapsed);

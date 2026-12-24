@@ -1,4 +1,4 @@
-import {isBetter, simulate, validNickname} from './rank-sim.mjs';
+import {isBetter, MAX_PLAY_MS, simulate, validNickname} from './rank-sim.mjs';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
@@ -86,7 +86,7 @@ async function verifyAttempt(body: Record<string, unknown>, now = Date.now()) {
   const sim = simulate(body.trace, Number(round.seed), rules);
   if (!sim.valid) return {error: 'score'} as const;
   const endMs = body.end_ms;
-  if (!Number.isSafeInteger(endMs) || endMs < 0 || endMs > 300000) return {error: 'score'} as const;
+  if (!Number.isSafeInteger(endMs) || endMs < 0 || endMs > MAX_PLAY_MS) return {error: 'score'} as const;
   const outcome = body.outcome;
   if (outcome === 'lives') {
     if (sim.ended !== 'lives' || endMs !== sim.lastMove) return {error: 'score'} as const;
@@ -128,7 +128,7 @@ async function check(body: Record<string, unknown>) {
   const verified = await verifyAttempt(body);
   if ('error' in verified) return {eligible: false, reason: verified.error, message: messageFor(verified.error)};
   const {playerId, round, sim} = verified;
-  if (sim.score <= 0 || sim.floors <= 0) return {eligible: false, reason: 'zero', score: sim.score, floors: sim.floors, message: messageFor('zero')};
+  if (sim.score <= 0 || sim.maxFloor <= 0) return {eligible: false, reason: 'zero', score: sim.score, floors: sim.floors, message: messageFor('zero')};
 
   const [rows, ownRows] = await Promise.all([
     rpc('bt2_weekly_board', {p_week_start: round.week_start}),
@@ -175,7 +175,7 @@ async function submit(body: Record<string, unknown>) {
   const reason = typeof (result as Record<string, unknown>).reason === 'string' ? String((result as Record<string, unknown>).reason) : '';
   return {
     ...result,
-    message: saved ? '이번 주 60초 블록 탑 2 순위판에 기록을 올렸어요.' : messageFor(reason),
+    message: saved ? '이번 주 순위판에 기록을 올렸어요.' : messageFor(reason),
   };
 }
 
