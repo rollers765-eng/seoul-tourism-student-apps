@@ -173,3 +173,13 @@ test('뺀 샘플곡의 옛 기록은 지우지 않고 저장소에 그대로 둔
   const best=JSON.parse(h.storage.get(KEY)).best;
   for(const k in old)for(const f in old[k])a.equal(best[k][f],old[k][f],k+' '+f);
 });
+test('빠르게 이어 칠 때만 번쩍임이 약해지고, 띄엄띄엄 치거나 쉬면 원래 세기다',()=>{
+  const c=vm.createContext({Math});
+  vm.runInContext(read('js/game.js').match(/var HIT_CALM_MIN[^\n]*/)[0]+fnSrc('calmHit')+fnSrc('calmNow'),c);
+  const mk=()=>({rush:0,at:-1e9,calm:1}),run=(gap,st=mk())=>{const v=[];for(let i=0;i<30;i++)v.push(c.calmHit(st,i*gap));return v;};
+  const st=mk(),slow=run(1.2),mid=run(.4),fast=run(.12,st);
+  a.equal(fast[0],1,'첫 타격은 원래 세기');a.ok(Math.min(...slow)>.95);
+  a.ok(mid.at(-1)<slow.at(-1)&&fast.at(-1)<mid.at(-1));a.ok(fast.every(x=>x>=c.HIT_CALM_MIN&&x<=1)&&c.HIT_CALM_MIN>=.25,'사라지지는 않는다');
+  a.equal(c.calmNow(st,29*.12),fast.at(-1));a.equal(c.calmNow(st,29*.12+1.01),1);a.equal(c.calmNow(undefined,5),1);
+  const two=mk();a.equal(c.calmHit(two,5),c.calmHit(two,5.01),'동시치기는 같은 세기');
+});

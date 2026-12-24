@@ -1080,10 +1080,24 @@
     var hit = kind === 'side' ? { type: 'side', side: laneOrSide, t0: t0 }
       : { type: 'flare', lane: laneOrSide, t0: t0, val: val };
     hit.combo = Number(combo) || 0;
+    hit.calm = calmHit(play.calm || (play.calm = { rush: 0, at: -1e9, calm: 1 }), t0);
     effects.push(hit);
-    if (kind !== 'side') effects.push({ type: 'beam', lane: laneOrSide, t0: t0, col: LANE_COLORS[laneOrSide], val: val });
+    if (kind !== 'side') effects.push({ type: 'beam', lane: laneOrSide, t0: t0, col: LANE_COLORS[laneOrSide], val: val, calm: hit.calm });
     if (effects.length > 60) effects.splice(0, effects.length - 60);
     return hit;
+  }
+
+  /* 빠르게 이어 칠수록 번쩍임의 세기만 낮춘다(1 → 최저 HIT_CALM_MIN). 띄엄띄엄 치면 원래 세기 그대로다.
+   * 화면 빛에만 쓰며 판정·점수·콤보와는 관계없다. */
+  var HIT_CALM_MIN = .28;
+  function calmHit(st, t0) {
+    var dt = t0 - st.at;
+    if (dt > .03) {                       // 동시치기는 한 번으로 센다
+      st.rush *= Math.exp(-dt / .5);
+      st.calm = Math.max(HIT_CALM_MIN, 1 / (1 + 1.05 * Math.max(0, st.rush - .35)));
+      st.rush += 1; st.at = t0;
+    }
+    return st.calm;
   }
 
   /* ---------------- 프레임 업데이트 ---------------- */
@@ -1245,6 +1259,12 @@
   }
   function activeHold(note) { return note.state === 'holding' && note.recoverUntil == null; }
 
+  function calmNow(st, wall) {            // 치는 손이 멈추면 1초 안에 원래 세기로 돌아온다
+    if (!st) return 1;
+    var back = Math.max(0, Math.min(1, (wall - st.at - .4) / .6));
+    return st.calm + (1 - st.calm) * back;
+  }
+
   function drawBeams(wall, w, y, n, reduced) {
     var lights = play.lights || (play.lights = {});
     for (var i = 0; i < n + 2; i++) {
@@ -1262,11 +1282,12 @@
       var width = side ? w / 2 : w / n;
       var x = side ? (i - n) * width : i * width;
       var color = side ? '#52efff' : LANE_COLORS[i];
-      var strength = comboFxScale(play.combo, reduced);
+      var calm = hold || reduced ? 1 : calmNow(play.calm, wall);
+      var strength = 1 + (comboFxScale(play.combo, reduced) - 1) * calm;
       var h = y * (reduced ? .12 : Math.min(.78, (hold ? .62 : .43) * Math.sqrt(strength)));
       var beam = gctx.createLinearGradient(0, y, 0, y - h);
-      beam.addColorStop(0, hexToRgba(color, Math.min(.94, (hold ? .82 : .64) * Math.sqrt(strength))));
-      beam.addColorStop(.35, hexToRgba(color, hold ? .36 : .2));
+      beam.addColorStop(0, hexToRgba(color, Math.min(.94, (hold ? .82 : .64) * Math.sqrt(strength)) * calm));
+      beam.addColorStop(.35, hexToRgba(color, (hold ? .36 : .2) * calm));
       beam.addColorStop(1, hexToRgba(color, 0));
       gctx.save();
       gctx.globalAlpha = fade;
@@ -1315,11 +1336,11 @@
     }
     // 최근 타격부터 입자를 배분한다. 빔 이벤트는 짧은 탭에도 잔광을 남긴다.
     for (var e = effects.length - 1; e >= 0; e--) {
-      var fx = effects[e], age = wall - fx.t0;
+      var fx = effects[e], age = wall - fx.t0, soft = fx.calm == null ? 1 : fx.calm;
       if (age >= (reduced ? .09 : HIT_LIFE)) { effects.splice(e, 1); continue; }
       if (fx.type === 'beam') {
         if (!reduced && age < .11) {
-          gctx.globalAlpha = (1 - age / .11) * (fx.val >= 80 ? .42 : .16);
+          gctx.globalAlpha = (1 - age / .11) * (fx.val >= 80 ? .42 : .16) * soft;
           gctx.fillStyle = fx.col;
           gctx.fillRect(fx.lane * w/n + 3, y - 7, w/n - 6, 14);
         }
@@ -1330,17 +1351,17 @@
       var perfect = fx.val === 100, mid = fx.val >= 80;
       var ink = perfect ? '#46efff' : mid ? '#ffb546' : '#b9c4df';
       var p = age / HIT_LIFE, a = 1 - p;
-      var strength = comboFxScale(fx.combo, reduced);
+      var strength = 1 + (comboFxScale(fx.combo, reduced) - 1) * soft;
       var r = Math.min(w * .32, y * .25, radius * (perfect ? 1.14 : mid ? .90 : .54) * strength);
-      drawCore(cx, y, reduced ? 12 : r * (.53 + .45*a), ink, reduced ? .32 : Math.min(1, a*a*1.25));
+      drawCore(cx, y, reduced ? 12 : r * (.53 + .45*a), ink, reduced ? .32 : Math.min(1, a*a*1.25) * soft);
       if (reduced) continue;
-      gctx.globalAlpha = a * (mid ? .92 : .55);
+      gctx.globalAlpha = a * (mid ? .92 : .55) * (.4 + .6 * soft);
       gctx.strokeStyle = perfect ? '#ffe07c' : ink;
       gctx.lineWidth = 1 + 2.6*a*Math.sqrt(strength);
       gctx.beginPath(); gctx.arc(cx, y, r * (1 - .86*a*a), 0, 2*Math.PI); gctx.stroke();
       // Higher combos intensify the same bounded spark pool, also on rapid rolls.
       if (mid && strength >= 1.4) {
-        gctx.globalAlpha = a * .52;
+        gctx.globalAlpha = a * .52 * soft;
         gctx.strokeStyle = '#ffffff';
         gctx.lineWidth = 1.5;
         gctx.beginPath(); gctx.arc(cx, y, r * (.36 + .75*p), 0, 2*Math.PI); gctx.stroke();
