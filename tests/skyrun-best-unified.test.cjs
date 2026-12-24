@@ -72,33 +72,15 @@ test('rules: 「내 최고」 는 3D 기록과 클래식 기록 중 큰 값이�
   assert.equal(R.overallBestScore(t), 9000);
 });
 
-test('3D 결과: 클래식 3,000 이 있으면 3D 2,500 판은 신기록이 아니라 최고까지 500점으로 안내하고 3D 최고만 갱신한다', () => {
-  const h = flightHarness({ 'sts-best-v1': JSON.stringify({ score: 3000 }), 'sts-best-3d-rings-v1': '0' });
-  const summary = h.result(2500);
-  assert.doesNotMatch(summary, /신기록/);
-  assert.match(summary, /최고까지 500점/);
+test('3D 결과: 클래식 기록이 더 높아도 3D 기록을 넘으면 3D 신기록으로 축하한다', () => {
+  const h = flightHarness({ 'sts-best-v1': JSON.stringify({ score: 5780 }), 'sts-best-3d-rings-v1': '2000' });
+  assert.match(h.result(2500), /3D 신기록이에요/);
   assert.deepEqual(h.writes, [['sts-best-3d-rings-v1', '2500']]);
-  assert.deepEqual(h.sounds, ['end']);
-});
-
-test('3D 결과: 두 기록 중 큰 값과 같으면 동점, 넘으면 신기록으로 안내한다', () => {
-  const tie = flightHarness({ 'sts-best-v1': JSON.stringify({ score: 3000 }), 'sts-best-3d-rings-v1': '2600' });
-  assert.match(tie.result(3000), /최고 기록과 같아요/);
-  assert.deepEqual(tie.writes, [['sts-best-3d-rings-v1', '3000']]);
-  assert.deepEqual(tie.sounds, ['end']);
-
-  const win = flightHarness({ 'sts-best-v1': JSON.stringify({ score: 3000 }), 'sts-best-3d-rings-v1': '0' });
-  assert.match(win.result(3500), /신기록이에요/);
-  assert.deepEqual(win.writes, [['sts-best-3d-rings-v1', '3500']]);
-  assert.deepEqual(win.sounds, ['record']);
-});
-
-test('3D 결과: 클래식 기록만 있어도 최고까지 남은 점수를 클래식 기준으로 계산한다', () => {
-  const h = flightHarness({ 'sts-best-v1': JSON.stringify({ score: 4200 }) });
-  assert.match(h.result(2500), /최고까지 1,700점/);
-  assert.doesNotMatch(h.result(2500), /신기록/);
-  const bad = flightHarness({ 'sts-best-v1': '{broken', 'sts-best-3d-rings-v1': '100' });
-  assert.match(bad.result(150), /신기록이에요/);
+  assert.deepEqual(h.sounds, ['record']);
+  assert.match(h.result(2300), /3D 최고까지 200점/);
+  assert.match(h.result(2500), /3D 최고 기록과 같아요/);
+  assert.equal(h.store['sts-best-v1'], JSON.stringify({ score: 5780 }), '클래식 기록은 그대로');
+  assert.deepEqual(h.sounds, ['record', 'end', 'end']);
 });
 
 test('3D 결과: 저장 실패 시 신기록·동점 안내를 하지 않는다', () => {

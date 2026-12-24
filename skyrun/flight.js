@@ -195,17 +195,14 @@ function launchResult(){
  if(!race.rivals.length){
   try{
    const record3d=Number(localStorage.getItem(bestKey))||0;
-   let recordClassic=0;
-   try{const c=JSON.parse(localStorage.getItem('sts-best-v1')||'null'),v=Number(c&&c.score);if(Number.isSafeInteger(v)&&v>0)recordClassic=v;}catch{}
-   // 「내 최고」 기준: 3D(sts-best-3d-rings-v1)와 클래식(sts-best-v1) 중 큰 값 하나.
-   const record=Math.max(record3d,recordClassic);
-   if(race.score>record3d&&race.score>0)localStorage.setItem(bestKey,String(race.score));
-   if(race.score>record&&race.score>0){
-    newRecord=true;recordNote=' — 신기록이에요!';
-   }else if(record>race.score){
-    recordNote=' — 최고까지 '+(record-race.score).toLocaleString()+'점!';
-   }else if(record>0&&record===race.score){
-    recordNote=' — 최고 기록과 같아요!';
+   // 3D 결과는 3D 기록하고만 견준다. 첫 화면과 로비의 「내 최고」는 3D와 클래식 중 큰 값 그대로다.
+   if(race.score>record3d&&race.score>0){
+    localStorage.setItem(bestKey,String(race.score));
+    newRecord=true;recordNote=' — 3D 신기록이에요!';
+   }else if(record3d>race.score){
+    recordNote=' — 3D 최고까지 '+(record3d-race.score).toLocaleString()+'점!';
+   }else if(record3d>0&&record3d===race.score){
+    recordNote=' — 3D 최고 기록과 같아요!';
    }
   }catch{}
  }
