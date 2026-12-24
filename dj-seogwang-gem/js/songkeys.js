@@ -13,6 +13,7 @@
   'use strict';
 
   var AHEAD = 1, GAP = 0.012, FADE = 0.008, MAX_LAG = 3000;
+  var LEVEL = 0.85; /* 손으로 울리는 소리의 크기. 선생님 말씀으로 15% 낮춤(2026-12-25) */
 
   /* 표 풀기: 시각(ms) → {d: 초, g: 세기, weak} */
   function decode(row) {
@@ -89,7 +90,7 @@
     var duck = ctx.createGain(), src = null, origin = 0, cursor = 0, mode = 'off', running = false, main = null, held = [], lastSlot = null, lastAt = -1;
     duck.gain.value = 0; duck.connect(dest);
 
-    function depth(s) { return mode === 'play' ? -1 : (s.g - 1) * 0.4; }
+    function depth(s) { return mode === 'play' ? -1 : Math.max(0, (1 + (s.g - 1) * 0.4) * LEVEL - 1); }
     /* 앞으로 1초 안의 칸만 그때그때 예약한다 */
     function schedule(now) {
       if (!running || mode === 'off') return;
@@ -140,7 +141,7 @@
       len = Math.max(0.03, len);
       s.buffer = o.keys;
       if (hz) { var f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hz; s.connect(f); head = f; }
-      head.connect(env); env.connect(out); out.connect(dest); out.gain.value = vol;
+      head.connect(env); env.connect(out); out.connect(dest); out.gain.value = vol * LEVEL;
       var low = 1 + (g - 1) * 0.35, tail = low + (g - low) * Math.exp(-Math.max(0, len - FADE - 0.0015) / 0.06);
       E.setValueAtTime(0, now); E.linearRampToValueAtTime(g, now + 0.0015);
       E.setTargetAtTime(low, now + 0.0015, 0.06);
@@ -149,7 +150,7 @@
       return { src: s, out: out, end: now + len };
     }
     function tap(vol) {
-      var s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = vol;
+      var s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = vol * LEVEL;
       s.buffer = tick || (tick = tickBuffer(ctx)); s.connect(g); g.connect(dest); s.start();
     }
     /* 잡고 있지 않은 롱노트의 소리는 멈춘다. 끝까지 잡은 것은 이미 제때 끝난다 */

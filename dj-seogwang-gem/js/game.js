@@ -481,7 +481,7 @@
   }
   function applySettings() {
     if (AUDIO.setKeyKind) AUDIO.setKeyKind(keySwitchOf());
-    AUDIO.setVolumes({ master: settings.muted ? 0 : settings.volume, sfx: 1, keySfx: 0.85, sfxOn: settings.sfx, keySfxOn: settings.keySfx });
+    AUDIO.setVolumes({ master: settings.muted ? 0 : settings.volume, sfx: 1, keySfx: 0.72, sfxOn: settings.sfx, keySfxOn: settings.keySfx });
     applyMotionClass();
     if (gearStageEl) updateGlass(gearStageEl);
     saveStore();
@@ -686,6 +686,7 @@
         lanes[n.lane].push({ type: 'tap', lane: n.lane, t: n.t, end: n.t, state: 'pending', headVal: 0, nextTick: 0 });
       }
     });
+    markDense(lanes);
     var totalJudge = 0;
     lanes.forEach(function (q) { q.forEach(function (it) { totalJudge += (it.type === 'hold') ? 2 : 1; }); });
     sides.forEach(function () { totalJudge += 2; });
@@ -1129,7 +1130,7 @@
     var dt = t0 - st.at;
     if (dt > .03) {                       // 동시치기는 한 번으로 센다
       st.rush *= Math.exp(-dt / .5);
-      st.calm = Math.max(HIT_CALM_MIN, 1 / (1 + 1.05 * Math.max(0, st.rush - .35)));
+      st.calm = Math.max(HIT_CALM_MIN, 1 / (1 + 1.4 * Math.max(0, st.rush - .3)));
       st.rush += 1; st.at = t0;
     }
     return st.calm;
@@ -1416,6 +1417,35 @@
     gctx.restore();
   }
 
+  /* 촘촘한 곳의 차분한 노트. 밝은 노트가 같은 칸을 1초에 세 번 넘게 지나가면 그 자리가 깜빡이는 것처럼 보이므로,
+   * 그런 곳과 앞뒤 2초의 노트는 속을 어둡게 채우고 칸 색 테두리로 또렷하게 그린다. 자리·크기·판정은 그대로다. */
+  var CALM_NOTES = 3, CALM_AROUND = 2;
+  var LANE_DEEP = ['#9c2a50', '#80501a', '#6a5f1c', '#266b48', '#1f6385', '#603a94'];
+  function markDense(lanes) {
+    var hot = [];
+    lanes.forEach(function (q) {
+      for (var i = 0; i + CALM_NOTES - 1 < q.length; i++) if (q[i + CALM_NOTES - 1].t - q[i].t < 1) hot.push([q[i].t, q[i + CALM_NOTES - 1].t]);
+    });
+    hot.sort(function (a, b) { return a[0] - b[0]; });
+    lanes.forEach(function (q) {
+      var k = 0;
+      q.forEach(function (it) {
+        while (k < hot.length && hot[k][1] + CALM_AROUND < it.t) k++;
+        it.dense = false;
+        for (var j = k; j < hot.length && hot[j][0] - CALM_AROUND <= it.t; j++) if (hot[j][1] + CALM_AROUND >= it.t) { it.dense = true; break; }
+      });
+    });
+    /* 절반 넘게 촘촘한 채보는 모양이 왔다 갔다 하지 않게 처음부터 끝까지 차분하게 */
+    var all = [].concat.apply([], lanes), n = all.filter(function (it) { return it.dense; }).length;
+    if (n * 2 > all.length) all.forEach(function (it) { it.dense = true; });
+  }
+  function drawCalmHead(lane, x, y, w, h, overlay) {
+    gctx.save();
+    gctx.fillStyle = LANE_DEEP[lane]; roundRect(gctx, x, y, w, h, 6); fillHead(overlay);
+    gctx.strokeStyle = LANE_COLORS[lane]; gctx.lineWidth = 2.5; roundRect(gctx, x + 1.25, y + 1.25, w - 2.5, h - 2.5, 5); gctx.stroke();
+    gctx.restore();
+  }
+
   function fillHead(overlay) {
     if (overlay) { gctx.strokeStyle = '#100e2d'; gctx.lineWidth = 3; gctx.stroke(); }
     gctx.fill();
@@ -1572,6 +1602,7 @@
           if (y < -30) continue;
           if (y > h + 30) continue; /* 판정선 아래로 지나간 노트: 뒤 노트는 계속 그림 */
           var tr = noteHeadRect('tap', y, laneW), nh = tr.h;
+          if (it.dense) { drawCalmHead(lane, nx, tr.y, nw, nh, overlay); continue; }
           gctx.save();
           gctx.shadowColor = col; gctx.shadowBlur = overlay ? 14 : 10;
           var ng = gctx.createLinearGradient(0, tr.y, 0, tr.y + nh);
@@ -1596,7 +1627,9 @@
           roundRect(gctx, nx, bodyTop, nw, Math.max(1, bodyBot - bodyTop), 6); gctx.fill();
           gctx.strokeStyle = hexToRgba(col, 0.9); gctx.lineWidth = holding2 ? 2.2 : 1.6; gctx.stroke();
           gctx.restore();
-          if (it.state === 'pending') {
+          if (it.state === 'pending' && it.dense) {
+            var chr = noteHeadRect('hold', yH, laneW); drawCalmHead(lane, nx, Math.max(-10, chr.y), nw, chr.h, overlay);
+          } else if (it.state === 'pending') {
             gctx.save(); gctx.shadowColor = col; gctx.shadowBlur = overlay ? 14 : 10;
             var hhr = noteHeadRect('hold', yH, laneW);
             var hgd = gctx.createLinearGradient(0, hhr.y, 0, hhr.y + hhr.h);

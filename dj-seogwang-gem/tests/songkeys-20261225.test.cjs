@@ -64,7 +64,7 @@ test('롱노트는 잡는 동안 이어지고 일찍 떼면 끊긴다. 다시 �
 });
 test('소리가 늦는 기기에서는 빼지 않고 제때 키운다. 끄면 노래만 그대로 남고, 멈추면 모두 멎는다',()=>{
   const {ctx,e}=engine();e.setMode('auto');e.start(0.1,0);ctx.currentTime=1.5;e.tick();
-  const duck=ctx.log[0].to.gain;a.ok(duck.ev.filter(x=>x[0]!=='tgt').every(x=>x[1]>=0));a.ok(duck.ev.some(x=>x[1]>.3));
+  const duck=ctx.log[0].to.gain;a.ok(duck.ev.filter(x=>x[0]!=='tgt').every(x=>x[1]>=0));a.ok(duck.ev.some(x=>x[1]>.1));
   e.setMode('off');a.deepEqual(duck.ev.filter(x=>x[2]>=1.5),[['set',0,1.5]]);a.equal(e.play({note:{t:2},value:100}),false);
   e.setMode('play');e.dispose();a.equal(ctx.log[0].end,-1);a.equal(e.play({note:{t:2},value:100}),false);
 });
@@ -95,4 +95,10 @@ test('곡을 고르면 노래와 타격음을 함께 받아 시작하고, 타격
     if(fail)a.equal(k,null);else{a.equal(k.keys.u,'songs/first-travel.keys.mp3');a.equal(k.song.u,'songs/first-travel.mp3');}
     k=await go();a.equal(got.length,2,'다시 받지 않음');a.equal(h.transports.length,2);a.equal(!!k,!fail);
   }
+});
+test('손으로 울리는 소리는 모두 15% 낮추고, 빼 두는 크기는 그대로라 놓치면 여전히 빈다',()=>{
+  a.match(read('js/songkeys.js'),/var LEVEL = 0\.85;/);
+  const {ctx,e}=engine();e.setMode('play');e.start(0.1,0);ctx.currentTime=2.1;e.tick();
+  e.play({note:{t:2,end:2,state:'done'},value:100});const s=ctx.log.at(-1);a.ok(Math.abs(s.to.to.gain.value-.85)<1e-9);
+  a.ok(ctx.log[0].to.gain.ev.some(x=>x[1]===-1));
 });
