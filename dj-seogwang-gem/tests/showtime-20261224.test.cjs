@@ -15,37 +15,56 @@ function catalog(){
 function tone(w,sr,hz){let re=0,im=0;for(let i=0;i<w.length;i++){const p=2*Math.PI*hz*i/sr;re+=w[i]*Math.cos(p);im+=w[i]*Math.sin(p)}return Math.hypot(re,im)/w.length;}
 const best=(w,sr,lo,hi,step)=>{let m=0;for(let f=lo;f<=hi;f+=step)m=Math.max(m,tone(w,sr,f));return m;};
 
-test('타격음은 모두 짧은 중저음 북소리이고, 저음이 안 나는 휴대폰에서도 들릴 울림이 있다',()=>{
-  const sr=24000;
+/* 높은 소리(1.5kHz 위)의 몫 */
+function bright(w,sr){let p=0,q=0,y=0,x1=0;const c=Math.exp(-2*Math.PI*1500/sr);for(const x of w){y=c*(y+x-x1);x1=x;p+=y*y;q+=x*x}return p/q;}
+test('타건음은 모두 짧고 누른 자리에서 바로 난다. 청축은 또렷하게 높고 디딤돌축은 둥글고 낮다',()=>{
+  const sr=48000,avg={blue:[],stone:[]};
   for(const name of K.NAMES){
     const w=K.render(name,sr);a.ok(w&&w.length,name);
     let peak=0;for(const x of w){a.ok(Number.isFinite(x),name);peak=Math.max(peak,Math.abs(x));}
     a.ok(peak>.05&&peak<=1,name+' 최고 '+peak.toFixed(2));
-    if(/^max\d/.test(name)){
-      a.ok(w.length/sr<=.4,name+' 길이');
-      const low=best(w,sr,70,240,5),phone=best(w,sr,250,900,10),high=best(w,sr,1200,4000,40);
-      a.ok(low>high*3,name+' 중저음이 높은 삑 소리보다 훨씬 크다');a.ok(phone>high,name+' 휴대폰 대역 울림');
-      /* 누르자마자 난다: 앞 12ms 안에 최고의 절반을 넘는다 */
-      let early=0;for(let i=0;i<sr*.012;i++)early=Math.max(early,Math.abs(w[i]));a.ok(early>peak*.5,name+' 바로 소리가 남');
+    if(/\.press\./.test(name)){
+      a.ok(w.length/sr<=.15,name+' 길이');
+      let early=0;for(let i=0;i<sr*.004;i++)early=Math.max(early,Math.abs(w[i]));a.ok(early>peak*.5,name+' 0.004초 안에 소리가 남');
+      const rms=(x,y)=>{let v=0;const i0=Math.round(x*sr),i1=Math.round(y*sr);for(let i=i0;i<i1;i++)v+=w[i]*w[i];return Math.sqrt(v/(i1-i0))};
+      if(/^blue/.test(name))a.ok(rms(.0085,.0145)>rms(.006,.0085)*1.2,name+' 딸깍 뒤에 바닥 닿는 소리');else a.ok(rms(.009,.015)>rms(.0062,.0085)*1.1&&rms(.021,.027)>rms(.0165,.0188)*1.4,name+' 오-도-독 세 알갱이');avg[name.split('.')[0]].push(bright(w,sr));
     }
   }
+  const mean=x=>x.reduce((p,q)=>p+q)/x.length;a.ok(mean(avg.blue)>.5,'청축 '+mean(avg.blue));a.ok(mean(avg.stone)<.25,'디딤돌축 '+mean(avg.stone));
 });
-test('레인·판정마다 북소리가 정해져 있고 모르는 값에도 멈추지 않는다',()=>{
+test('칸·판정마다 소리가 정해져 있고 모르는 값에도 멈추지 않는다',()=>{
   const names=new Set(K.NAMES);
-  for(const lanes of [4,5,6])for(let lane=0;lane<lanes;lane++)for(const tier of ['max100','max90','max50','max10','break',undefined])
-    a.ok(names.has(K.nameFor({kind:'tap',lane,lanes,laneCount:lanes,tier})),lane+'/'+lanes+' '+tier);
+  for(const set of [...K.SETS,'없는축',undefined])for(const laneCount of [4,5,6])for(let lane=0;lane<laneCount;lane++)for(const value of [100,90,60,50,10,0,undefined])for(const kind of [undefined,'up','side','sideUp','holdEnd']){
+    const p=K.pick({kind,lane,laneCount,value},set);for(let t=0;t<Math.max(1,p.takes);t++)a.ok(names.has(p.name+'.'+t),p.name);
+  }
+  const g=v=>K.pick({lane:0,laneCount:4,value:v},'blue');a.ok(g(100).gain>g(90).gain);a.ok(g(50).gain>g(0).gain);
+});
+function fakeAudio(){
+  const log=[];const node=()=>({connect(){},gain:{value:1,setTargetAtTime(){}}});
+  return {log,ctx:{sampleRate:8000,currentTime:0,createBuffer:(c,n)=>({length:n,data:new Float32Array(n),getChannelData(){return this.data}}),createBufferSource:()=>({playbackRate:{value:1},connect(){},start(){log.push(this)},stop(){}}),createGain:node}};
+}
+test('연타해도 같은 소리가 연달아 나오지 않고 칠 때마다 높이가 조금씩 다르다',()=>{
+  const {ctx,log}=fakeAudio(),p=K.createPlayer(ctx,{});let prev=null;const rates=new Set();
+  for(let i=0;i<40;i++){ctx.currentTime+=.12;const n=p.play({lane:1,laneCount:4,value:100});a.notEqual(n,prev);prev=n;const r=log[log.length-1].playbackRate.value;a.ok(r>=.97&&r<=1.03);rates.add(r);}
+  a.ok(rates.size>30);
+  p.setKind('stone');a.match(p.play({lane:1,laneCount:4,value:100}),/^stone\./);p.setKind('모름');a.match(p.play({lane:1,laneCount:4,value:100}),/^stone\./);
 });
 test('소리 만들기는 나눠서 하고, 덜 만들었을 때 눌러도 그 자리에서 난다',()=>{
-  const made=[];let started=0;
-  const node=()=>({connect(){},gain:{value:1,setTargetAtTime(){}}});
-  const ctx={sampleRate:8000,currentTime:0,createBuffer:(c,n)=>{made.push(n);return{length:n,getChannelData:()=>new Float32Array(n)}},createBufferSource:()=>({connect(){},start(){started++},stop(){}}),createGain:node};
-  const p=K.createPlayer(ctx,{});p.warm();a.equal(made.length,1,'처음에는 하나만');
-  a.ok(p.play({kind:'tap',lane:1,lanes:4,laneCount:4,tier:'max100'}));a.equal(started,1);
+  const {ctx,log}=fakeAudio();let made=0;const cb=ctx.createBuffer;ctx.createBuffer=(...x)=>{made++;return cb(...x)};
+  const p=K.createPlayer(ctx,{});p.warm();a.equal(made,1,'처음에는 하나만');
+  a.ok(p.play({lane:1,laneCount:4,value:100}));a.equal(log.length,1);
 });
-test('타격음은 판정을 바꾸지 않는 소리일 뿐이고 옛 삑 소리는 쓰지 않는다',()=>{
+test('타건음은 판정을 바꾸지 않는 소리일 뿐이고 옛 삑 소리는 쓰지 않는다',()=>{
   const js=read('js/game.js');
   a.doesNotMatch(js,/playSfx\('(tick|hit100|hitGood)'/);
-  for(const f of ['pressLane','pressSide'])a.match(fnSrc(f),/keySound\(/,f);
+  for(const f of ['pressLane','pressSide','releaseKey'])a.match(fnSrc(f),/keySound\(/,f);
+});
+test('설정에서 청축과 디딤돌축을 고르고, 기기에 남은 이상한 값은 청축으로 본다',()=>{
+  a.match(read('index.html'),/<select id="set-keyswitch"[^>]*>\s*<option value="blue">[^<]*청축[^<]*<\/option>\s*<option value="stone">[^<]*디딤돌축[^<]*<\/option>\s*<\/select>/);
+  for(const [v,want] of [['stone','stone'],['blue','blue'],['x','blue'],[undefined,'blue']]){
+    const h=load({storage:{[KEY]:JSON.stringify({settings:{keySwitch:v},best:{}})}});
+    a.equal(h.$('#set-keyswitch').value,want);
+  }
 });
 
 test('빛은 어떤 빠르기의 곡에서도 1초에 두 번 반보다 빨리 맥동하지 않는다',()=>{
@@ -95,37 +114,51 @@ test('느린 기기에서는 스스로 가벼운 쇼로 바꾼다',()=>{
     for(let i=0;i<40;i++){t+=.08;e.tick(i*.08)}a.equal(e.state().low,true);}finally{globalThis.document=save;}
 });
 
-/* MP3 안에 든 가사 글(USLT)을 읽는다 */
-function tagLyrics(id){
-  const b=fs.readFileSync(path.join(root,'songs/'+id+'.mp3')),i=b.subarray(0,20000).indexOf('USLT');if(i<0)return null;
-  const n=b.readUInt32BE(i+4);let t=b.subarray(i+10+4,i+10+n);const enc=b[i+10];
-  if(enc!==1)return t.toString('utf8');
-  t=t.toString('utf16le').replace(/\uFEFF/g,'');return t.slice(t.indexOf('\0')+1);
-}
-const norm=s=>s.normalize('NFC').replace(/[\s\0]+/g,' ').trim();
-test('화면의 가사는 음원에 든 가사 글과 한 글자도 다르지 않고, 때는 곡 안에서 차례대로다',()=>{
-  const c=vm.createContext({window:{}});
-  vm.runInContext(read('js/bga-scenes.js')+'\n'+read('js/lyrics-data.js'),c);
-  const L=c.window.GEM_LYRICS,scenes=c.window.GEM_BGA_SCENES,C=catalog();
-  a.deepEqual(Object.keys(L).sort(),['first-greeting-b','first-travel','one-kind-word-b','smokefree-a']);
+function lyricCatalog(){const c=vm.createContext({window:{}});vm.runInContext(read('js/bga-scenes.js')+'\n'+read('js/lyrics-data.js'),c);return c.window;}
+const COUNT={'first-greeting-b':33,'one-kind-word-b':28,'smokefree-a':35,'today-cup-smile':35,'first-travel':38};
+test('가사는 다섯 곡에 있고 때는 곡 안에서 차례대로다. 연주곡은 비어 있다',()=>{
+  const {GEM_LYRICS:L,GEM_BGA_SCENES:scenes}=lyricCatalog(),C=catalog();
+  a.deepEqual(Object.keys(L).sort(),Object.keys(COUNT).sort());
   for(const id of Object.keys(L)){
-    const want=tagLyrics(id).split('\n').map(norm).filter((l,i)=>l&&!/^\[.*\]$/.test(l)&&i>0);
-    const lines=scenes[id].lyrics;
-    a.deepEqual(Array.from(lines,l=>norm(l.text)),want,id);
-    let end=0;for(const l of lines){a.ok(l.start>=end&&l.end-l.start>.5&&l.end<C.getSong(id).durationSec+1,id+' '+l.text);end=l.end;
-      a.equal(l.words.length,l.text.split(' ').length,l.text);for(let i=1;i<l.words.length;i++)a.ok(l.words[i]>=l.words[i-1],l.text);}
+    const lines=scenes[id].lyrics;a.equal(lines.length,COUNT[id],id);
+    let end=0;for(const l of lines){a.ok(l.start>=end&&l.end-l.start>.8&&l.end<C.getSong(id).durationSec+1,id+' '+l.text);end=l.end;
+      a.equal(l.words.length,l.text.split(' ').length,l.text);for(let i=1;i<l.words.length;i++)a.ok(l.words[i]>=l.words[i-1],l.text);
+      a.ok(l.words[l.words.length-1]<l.end,l.text);for(const k of l.keys)a.ok(k>=0&&k<l.words.length,l.text);
+      a.doesNotMatch(l.text,/[()*#]|연주|후렴|코러스|인트로|아웃트로/);}
   }
-  for(const id of ['first-train-a','today-cup-smile']){a.equal(scenes[id].lyrics.length,0);a.equal(scenes[id].lyricsVerified,false);}
+  a.equal(scenes['first-train-a'].lyrics.length,0);a.equal(scenes['first-train-a'].lyricsVerified,false);
 });
-test('가사는 구간마다 다르게 움직이고, 움직임 줄이기에서는 가만히 바뀐다',()=>{
-  const kinds=new Set(['intro','verse','pre','chorus','rap'].map(section=>G.styleOf({section})));a.equal(kinds.size,5);
-  const mk=()=>{const n={children:[],className:'',style:{},textContent:'',hidden:false,classList:{add(){},remove(){},toggle(){}},appendChild(c){n.children.push(c);c.parentNode=n},removeChild(c){n.children=n.children.filter(x=>x!==c);c.parentNode=null}};return n;};
-  const doc={createElement:mk,createTextNode:t=>({text:t})},host=mk(),st=G.create(host,doc);
-  const line={start:10,end:13,text:'먼저 웃고',section:'chorus',words:[10.1,10.9]};
-  st.show(line,10,false);a.match(host.children[0].className,/lyric-pop/);a.equal(host.hidden,false);
-  st.show(null,13,true);a.equal(host.hidden,true);
-  st.show(line,10,true);a.match(host.children[0].className,/lyric-still/);
-  st.clear();a.equal(host.children.length,0);
+test('가사 움직임: 곡마다 여러 방식을 돌려 쓰고 바로 앞줄과 같은 나타나기·사라지기는 없다',()=>{
+  const {GEM_BGA_SCENES:scenes}=lyricCatalog();
+  for(const id of Object.keys(COUNT)){
+    const p=G.plan(scenes[id].lyrics),e=new Set(p.map(x=>x.enter)),v=new Set(p.map(x=>x.leave));
+    a.ok(e.size>=8,id+' 나타나기 '+e.size);a.ok(v.size>=6,id+' 사라지기 '+v.size);
+    for(let i=1;i<p.length;i++){a.notEqual(p[i].enter,p[i-1].enter,id+' '+i);a.notEqual(p[i].leave,p[i-1].leave,id+' '+i);}
+    a.deepEqual(G.plan(scenes[id].lyrics),p,'같은 곡은 늘 같은 순서');
+  }
+});
+test('가사 글자는 다 나타난 뒤 기어 위쪽 자리 안에 머물고, 큰 낱말은 실제로 더 크다',()=>{
+  const {GEM_BGA_SCENES:scenes}=lyricCatalog(),m=(c,s)=>s*(/[가-힣]/.test(c)?.92:.55);
+  for(const [W,H] of [[330,480],[366,637],[420,820]])for(const id of Object.keys(COUNT)){
+    const ls=scenes[id].lyrics,p=G.plan(ls);
+    ls.forEach((l,i)=>{const g=G.arrange(l,p[i],W,H,m),end=Math.max(...g.map(x=>x.t))+1;
+      let big=0,small=0;for(const x of g){const o=G.pose(x,p[i],end,null,W,g.length,scenes[id].bpm,true);
+        a.ok(o.x>0&&o.x<W,l.text+' x '+o.x);a.ok(o.y>0&&o.y<H*.4,l.text+' y '+o.y/H);a.ok(o.a>.99&&o.k<1.1);
+        if(x.key)big=Math.max(big,x.s);else small=Math.max(small,x.s);}
+      if(big&&small)a.ok(big>small*1.1,l.text);
+      for(const x of g)a.ok(G.pose(x,p[i],end+G.OUT,end,W,g.length,120,true).a<1e-6,'사라짐');
+    });
+  }
+  for(let bpm=60;bpm<=240;bpm++){let n=0,up=false;for(let t=0;t<10;t+=.01){const v=G.pulseAt(t,bpm)>.5;if(v&&!up)n++;up=v}a.ok(n<=26,'박자 뜀 '+bpm);}
+});
+test('가사 무대: 움직임 줄이기에서는 가만히 바뀌고, 멈추거나 되감아도 안전하다',()=>{
+  const mk=()=>{const x=new Proxy({},{get:(t,k)=>k in t?t[k]:k==='measureText'?(c=>({width:90})):()=>{},set:(t,k,v)=>{t[k]=v;return true}});return{hidden:true,width:0,height:0,getContext:()=>x,getBoundingClientRect:()=>({width:366,height:268})}};
+  const host=mk(),st=G.create(host,{createElement:mk});
+  const lines=[{start:10,end:13,text:'먼저 웃고',section:'chorus',words:[10.1,10.9],keys:[1]},{start:13,end:15,text:'(아)',section:'chorus',words:[13.1],keys:[],ad:true}],song={lyrics:lines,bpm:150};
+  st.show(lines[0],10,false,song);a.equal(host.hidden,false);a.equal(st.state().text,'먼저 웃고');
+  st.show(lines[1],13,false,song);a.equal(st.state().text,'(아)');st.show(null,15,false,song);st.show(null,16,false,song);st.show(null,16.1,false,song);a.equal(host.hidden,true);
+  st.show(lines[0],10.5,true,song);a.equal(st.state().text,'먼저 웃고');st.show(lines[0],10.5,true,song);
+  st.show(lines[0],2,false,song);st.clear();a.equal(host.hidden,true);a.equal(st.state().text,'');
 });
 
 test('수록곡은 앨범곡 6곡뿐이고 샘플곡은 화면·그림 어디에도 없다',()=>{

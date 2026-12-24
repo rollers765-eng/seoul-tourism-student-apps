@@ -1,18 +1,20 @@
-/* keysound.js — 13번 DJ서광비트Gem 타격음 (2026-12-24, 클로드 듀엣)
+/* keysound.js — 13번 DJ서광비트Gem 타건음 (2026-12-24, 클로드 듀엣)
  *
- * 누를 때 나는 소리를 여기서 직접 계산해 만든다. 외부 음원·샘플은 쓰지 않는다.
- *  - 바탕은 85~150Hz대의 짧은 북소리. 왼쪽 칸이 낮고 오른쪽 칸이 높아 노트를 따라 치면 북 리듬이 된다.
- *  - 휴대폰 스피커는 300Hz 아래를 거의 못 내므로, 북소리를 살짝 찌그러뜨려 생기는 배음(300~900Hz)과
- *    나무를 치는 듯한 '탁'을 얹어 작은 스피커에서도 누른 느낌이 남게 한다.
- *  - 첫 표본부터 바로 울린다(앞에 빈 시간이 없음).
- *  - MAX 100%는 가장 단단하고, 판정이 낮을수록 둔하고 작다. 노트가 없는 곳을 누르면 작은 '톡'.
+ * 누르고 뗄 때 나는 기계식 키보드 소리를 여기서 직접 계산해 만든다. 녹음이나 남의 음원·샘플은 쓰지 않는다.
+ *  - blue(청축): 안쪽 딸깍이가 튕기는 높고 또렷한 '찰'(3~8kHz)이 먼저, 0.01초쯤 뒤 키가 바닥에 닿는 '칵'이 이어진다.
+ *    뗄 때는 딸깍이가 되돌아오는 작고 가벼운 '틱'.
+ *  - stone(디딤돌축): 딸깍이가 없는 축. 자갈끼리 부딪치듯 둥글고 단단한 중저음 알갱이 세 개가 0.03초 안에 '오-도-독' 이어진다.
+ *    뗄 때는 가벼운 '톡'.
+ *  - 진짜 키보드처럼 칸마다 높이가 조금씩 다르고(왼쪽이 낮음), 같은 칸도 세 가지 소리를 번갈아 쓰며 칠 때마다 높이와 크기가 살짝 달라진다.
+ *  - 휴대폰 스피커가 잘 내는 500Hz 위쪽에 힘을 실었고, 첫 표본부터 바로 울린다(앞에 빈 시간이 없음).
+ *  - MAX 100%는 또렷하게, 판정이 낮을수록 살살 누른 듯 둔하고 작게. 노트가 없는 곳을 누르면 아주 작게.
  */
 (function (root) {
   'use strict';
 
-  var LANES = 6;
-  /* 칸별 북 높이(Hz). 4·5칸 모드도 양 끝이 가장 낮은 북과 가장 높은 북이 되게 나눠 쓴다. */
-  var DRUM_HZ = [86, 98, 110, 123, 138, 154];
+  var LANES = 6, TAKES = 3, SETS = ['blue', 'stone'];
+  /* 칸별 높이 배율. 키캡 크기와 자리가 달라 소리가 조금씩 다른 것을 흉내 낸다. */
+  var LANE_TUNE = [0.89, 0.94, 0.98, 1.03, 1.08, 1.14];
 
   function noise(seed) {
     var s = seed >>> 0 || 1;
@@ -68,51 +70,112 @@
     return out;
   }
 
-  function mix(parts, sr) {
-    var n = 0;
-    parts.forEach(function (p) { n = Math.max(n, Math.ceil(p.at * sr) + p.wave.length); });
-    var out = new Float32Array(n);
-    parts.forEach(function (p) { var s = Math.ceil(p.at * sr); for (var i = 0; i < p.wave.length; i++) out[s + i] += p.wave[i] * p.gain; });
+  /* 단단한 물체가 한 번 부딪히는 소리: 어울리지 않는 울림 몇 개 + 닿는 순간의 짧은 잡음 */
+  function knock(out, sr, at, o, rnd) {
+    var s0 = Math.floor(at * sr), i, m;
+    for (m = 0; m < o.modes.length; m++) {
+      var hz = o.modes[m][0] * o.tune * (1 + 0.012 * rnd()), amp = o.modes[m][1] * o.gain, tau = o.modes[m][2], w = 2 * Math.PI * hz / sr;
+      if (hz > sr * 0.45) continue;
+      var end = Math.min(out.length, s0 + Math.ceil(sr * tau * 7));
+      for (i = s0; i < end; i++) out[i] += Math.cos(w * (i - s0)) * amp * Math.exp(-(i - s0) / sr / tau);
+    }
+    var n = Math.min(out.length - s0, Math.ceil(sr * o.noise[2] * 7)); if (n <= 0) return;
+    var x = new Float32Array(n);
+    for (i = 0; i < n; i++) x[i] = rnd() * Math.exp(-i / sr / o.noise[2]);
+    filter(x, sr, 'bp', o.noise[0] * o.tune, o.noise[3] || 0.7);
+    for (i = 0; i < n; i++) out[s0 + i] += x[i] * o.noise[1] * o.gain;
+  }
+  /* 부품별 울림: [Hz, 세기, 줄어드는 시간(초)] · noise: [가운데 Hz, 세기, 시간, 폭] */
+  var CLICK = { modes: [[3150, 0.62, 0.0036], [4420, 0.5, 0.0028], [6050, 0.32, 0.002], [1980, 0.22, 0.004]], noise: [5200, 1.7, 0.0016] };
+  var BOTTOM = { modes: [[1240, 0.62, 0.0085], [1830, 0.46, 0.006], [2650, 0.26, 0.004], [430, 0.24, 0.013], [225, 0.16, 0.016]], noise: [2300, 0.9, 0.0028] };
+  var RESET = { modes: [[3700, 0.5, 0.0026], [5200, 0.3, 0.002], [1650, 0.4, 0.005]], noise: [4600, 1.0, 0.0014] };
+  var PEBBLE = { modes: [[540, 0.8, 0.017], [910, 0.62, 0.011], [1390, 0.42, 0.0075], [2050, 0.22, 0.0045], [205, 0.36, 0.026]], noise: [1700, 0.85, 0.0026] };
+  var GRAIN = { modes: [[1080, 0.6, 0.0065], [1620, 0.5, 0.005], [2440, 0.32, 0.0032], [640, 0.4, 0.008]], noise: [2600, 1.0, 0.0018] };
+
+  function part(p, tune, gain) { return { modes: p.modes, noise: p.noise, tune: tune, gain: gain }; }
+  function finish(out, sr, level, dull) {
+    filter(out, sr, 'hp', 110, 0.7);
+    if (dull) filter(out, sr, 'lp', dull, 0.7);
+    var n = out.length, fade = Math.floor(sr * 0.01), rise = Math.max(1, Math.floor(sr * 0.0003)), peak = 0, i;
+    for (i = 0; i < n; i++) {
+      if (i < rise) out[i] *= (i + 1) / rise;
+      if (i >= n - fade) out[i] *= (n - i) / fade;
+      out[i] = Math.tanh(1.5 * out[i]);              /* 꼭대기만 눌러 작은 스피커에서도 단단하게 */
+      peak = Math.max(peak, Math.abs(out[i]));
+    }
+    for (i = 0; i < n; i++) out[i] *= level / (peak || 1);
     return out;
   }
 
-  /* 이름 → 만드는 법. 같은 이름은 늘 같은 소리가 난다. */
+  /* 이름 꼴: 세트.종류.칸.번째  예) blue.press.2.0 / stone.up.5.1 / blue.side.0.0 / fever */
   function recipe(name, sr) {
-    var m = /^(max|good|low|empty)(\d)$/.exec(name);
-    if (m) {
-      var lane = Number(m[2]), hz = DRUM_HZ[lane];
-      if (m[1] === 'max') return drum(sr, { hz: hz, len: 0.24, decay: 0.07, sweep: 1.7, drive: 2.8, knock: 1.35, click: 2.6, level: 0.95, seed: 11 + lane });
-      if (m[1] === 'good') return drum(sr, { hz: hz, len: 0.2, decay: 0.056, sweep: 1.4, drive: 2.4, knock: 1.05, click: 1.4, level: 0.74, dull: 4200, seed: 21 + lane });
-      if (m[1] === 'low') return drum(sr, { hz: hz * 0.92, len: 0.15, decay: 0.04, sweep: 1.0, drive: 1.8, knock: 0.6, click: 0.5, level: 0.5, dull: 1500, seed: 31 + lane });
-      return drum(sr, { hz: hz * 1.5, len: 0.08, decay: 0.018, sweep: 0.6, drive: 1.3, knock: 0.8, click: 0.5, level: 0.3, dull: 1600, seed: 41 + lane });
-    }
-    if (name === 'side') return drum(sr, { hz: 66, len: 0.42, decay: 0.13, sweep: 1.8, drive: 3.2, knock: 1.3, knockHz: 330, knockDecay: 0.06, click: 2.2, level: 1, air: { hz: 900, decay: 0.07, level: 0.22 }, seed: 61 });
-    if (name === 'holdEnd') return mix([
-      { at: 0, gain: 0.8, wave: drum(sr, { hz: 82, len: 0.26, decay: 0.08, sweep: 1.6, drive: 2.6, knock: 1.1, click: 1.6, level: 0.9, seed: 71 }) },
-      { at: 0.07, gain: 0.7, wave: drum(sr, { hz: 164, len: 0.2, decay: 0.05, sweep: 1.0, drive: 2.0, knock: 1.4, click: 2.4, level: 0.9, seed: 72 }) }
-    ], sr);
     if (name === 'fever') return drum(sr, { hz: 54, len: 0.95, decay: 0.26, sweep: 2.6, drive: 3.4, knock: 1.1, knockHz: 300, knockDecay: 0.09, click: 2.2, level: 1, air: { hz: 3200, decay: 0.3, level: 0.5 }, seed: 81 });
-    return null;
+    var m = /^(blue|stone)\.(press|soft|up|side|sideUp|holdEnd)\.(\d)\.(\d)$/.exec(name);
+    if (!m) return null;
+    var blue = m[1] === 'blue', kind = m[2], lane = Number(m[3]), take = Number(m[4]);
+    var rnd = noise((blue ? 1000 : 2000) + kind.length * 131 + lane * 17 + take * 7919 + 5), k;
+    for (k = 0; k < 9; k++) rnd();
+    var wob = function (v, r) { return v * (1 + r * rnd()); };
+    var tune = LANE_TUNE[lane] * wob(1, 0.02), big = kind === 'side' || kind === 'sideUp' || kind === 'holdEnd';
+    if (big) tune = kind === 'holdEnd' ? 1 : 0.72;   /* 스페이스 바처럼 크고 낮은 키 */
+    var out = new Float32Array(Math.ceil(sr * (big ? 0.2 : 0.14)));
+    var up = kind === 'up' || kind === 'sideUp';
+    if (blue) {
+      if (up) {
+        knock(out, sr, 0, part(RESET, tune, 0.8), rnd);
+        knock(out, sr, wob(0.009, 0.2), part(BOTTOM, tune * 1.32, 0.42), rnd);
+        return finish(out, sr, kind === 'up' ? 0.3 : 0.38);
+      }
+      var soft = kind === 'soft';
+      knock(out, sr, 0, part(CLICK, tune, soft ? 0.8 : 1.5), rnd);
+      knock(out, sr, 0.0028, part(CLICK, tune * 1.13, soft ? 0.35 : 0.8), rnd);
+      knock(out, sr, wob(big ? 0.013 : 0.0105, 0.16), part(BOTTOM, tune, soft ? 0.5 : 0.8), rnd);
+      if (big) knock(out, sr, 0.026, part(GRAIN, 0.95, 0.35), rnd);
+      if (kind === 'holdEnd') { knock(out, sr, 0.052, part(RESET, 1.12, 1.0), rnd); knock(out, sr, 0.06, part(BOTTOM, 1.35, 0.8), rnd); }
+      return finish(out, sr, soft ? 0.6 : 0.8, soft ? 6500 : 0);
+    }
+    if (up) {
+      knock(out, sr, 0, part(GRAIN, tune * 0.92, 0.75), rnd);
+      return finish(out, sr, kind === 'up' ? 0.24 : 0.32, 4200);
+    }
+    var light = kind === 'soft';
+    knock(out, sr, 0, part(GRAIN, tune * 0.93, light ? 0.55 : 0.95), rnd);
+    knock(out, sr, wob(0.01, 0.12), part(GRAIN, tune * 1.17, light ? 0.36 : 0.85), rnd);
+    knock(out, sr, wob(0.021, 0.1), part(PEBBLE, tune, light ? 0.7 : 1.0), rnd);
+    if (big) knock(out, sr, 0.04, part(PEBBLE, 0.86, 0.6), rnd);
+    if (kind === 'holdEnd') { knock(out, sr, 0.062, part(GRAIN, 1.2, 0.7), rnd); knock(out, sr, 0.074, part(PEBBLE, 1.3, 1.0), rnd); }
+    return finish(out, sr, light ? 0.42 : 0.56, light ? 3200 : 5600);
   }
 
-  var NAMES = ['side', 'holdEnd', 'fever'];
-  ['max', 'good', 'low', 'empty'].forEach(function (k) { for (var i = 0; i < LANES; i++) NAMES.push(k + i); });
+  function namesOf(set) {
+    var a = [], i, t;
+    ['press', 'soft', 'up'].forEach(function (k) { for (i = 0; i < LANES; i++) for (t = 0; t < (k === 'press' ? TAKES : 2); t++) a.push(set + '.' + k + '.' + i + '.' + t); });
+    ['side', 'holdEnd', 'sideUp'].forEach(function (k) { a.push(set + '.' + k + '.0.0'); });
+    return a;
+  }
+  var NAMES = namesOf('blue').concat(namesOf('stone'), 'fever');
 
-  /* 칸 수가 달라도 왼쪽 끝은 가장 낮은 북, 오른쪽 끝은 가장 높은 북 */
-  function drumOfLane(lane, laneCount) {
+  /* 칸 수가 달라도 왼쪽 끝은 가장 낮은 키, 오른쪽 끝은 가장 높은 키 */
+  function keyOfLane(lane, laneCount) {
     var n = Math.max(2, Number(laneCount) || LANES);
     return Math.max(0, Math.min(LANES - 1, Math.round((Number(lane) || 0) * (LANES - 1) / (n - 1))));
   }
-  function nameFor(hit) {
-    hit = hit || {};
-    if (hit.kind === 'side' || hit.kind === 'holdEnd' || hit.kind === 'fever') return hit.kind;
-    var v = Number(hit.value) || 0;
-    return (v === 100 ? 'max' : v >= 60 ? 'good' : v > 0 ? 'low' : 'empty') + drumOfLane(hit.lane, hit.laneCount);
+  /* 누른 상황 → {소리 이름 앞부분, 크기, 번갈아 쓸 가짓수}. */
+  function pick(hit, set) {
+    hit = hit || {}; set = SETS.indexOf(set) >= 0 ? set : SETS[0];
+    if (hit.kind === 'fever') return { name: 'fever', gain: 1, takes: 0 };
+    if (hit.kind === 'side' || hit.kind === 'holdEnd' || hit.kind === 'sideUp') return { name: set + '.' + hit.kind + '.0', gain: 1, takes: 1 };
+    var k = keyOfLane(hit.lane, hit.laneCount), v = Number(hit.value) || 0;
+    if (hit.kind === 'up') return { name: set + '.up.' + k, gain: 1, takes: 2 };
+    if (v === 100) return { name: set + '.press.' + k, gain: 1, takes: TAKES };
+    if (v >= 60) return { name: set + '.press.' + k, gain: 0.76, takes: TAKES };
+    return { name: set + '.soft.' + k, gain: v > 0 ? 0.8 : 0.45, takes: 2 };
   }
 
-  /* 재생기: 같은 칸을 빠르게 이어 치면 앞 소리를 짧게 접어 뭉개지지 않게 한다. */
-  function createPlayer(ctx, dest) {
-    var buffers = {}, last = {}, sr = ctx.sampleRate;
+  /* 재생기. 같은 칸을 빠르게 이어 치면 앞 소리를 짧게 접어 뭉개지지 않게 하고, 같은 소리가 연달아 나오지 않게 고른다. */
+  function createPlayer(ctx, dest, random) {
+    var buffers = {}, last = {}, turn = {}, sr = ctx.sampleRate, set = SETS[0], warming = 0;
+    var rand = random || Math.random;
     function bufferOf(name) {
       if (buffers[name]) return buffers[name];
       var wave = recipe(name, sr); if (!wave) return null;
@@ -120,23 +183,33 @@
       b.getChannelData(0).set(wave);
       return (buffers[name] = b);
     }
+    /* 휴대폰에서 화면이 멈칫하지 않게 소리 하나씩 나눠 만든다. 그 사이에 누르면 그 소리만 바로 만든다. */
+    function warm() {
+      var list = namesOf(set).concat('fever'), i = 0, me = ++warming;
+      (function next() {
+        while (i < list.length && buffers[list[i]]) i++;
+        if (i >= list.length || me !== warming) return;
+        bufferOf(list[i++]);
+        if (typeof setTimeout === 'function') setTimeout(next, 12); else next();
+      })();
+    }
     return {
-      /* 휴대폰에서 화면이 멈칫하지 않게 소리 하나씩 나눠 만든다. 그 사이에 누르면 그 소리만 바로 만든다. */
-      warm: function () {
-        var i = 0;
-        (function next() {
-          if (i >= NAMES.length) return;
-          bufferOf(NAMES[i++]);
-          if (typeof setTimeout === 'function') setTimeout(next, 12); else next();
-        })();
-      },
+      warm: warm,
+      setKind: function (s) { if (SETS.indexOf(s) >= 0 && s !== set) { set = s; if (warming) warm(); } return set; },
       play: function (hit) {
-        var name = nameFor(hit), buffer = bufferOf(name); if (!buffer) return null;
-        var now = ctx.currentTime, slot = name.replace(/^[a-z]+(?=\d)/, 'lane');
+        var p = pick(hit, set), name = p.name;
+        if (p.takes) {
+          var t = p.takes > 1 && turn[name] != null ? (turn[name] + 1 + Math.floor(rand() * (p.takes - 1))) % p.takes : Math.floor(rand() * p.takes);
+          turn[name] = t; name += '.' + t;
+        }
+        var buffer = bufferOf(name); if (!buffer) return null;
+        var now = ctx.currentTime, slot = name === 'fever' ? 'fever' : hit.kind === 'side' || hit.kind === 'sideUp' || hit.kind === 'holdEnd' ? hit.kind : 'lane' + keyOfLane(hit.lane, hit.laneCount);
         var prev = last[slot];
         if (prev && prev.end > now) { try { prev.gain.gain.setTargetAtTime(0, now, 0.006); prev.src.stop(now + 0.04); } catch (e) {} }
         var src = ctx.createBufferSource(), gain = ctx.createGain();
-        src.buffer = buffer; src.connect(gain); gain.connect(dest); src.start();
+        src.buffer = buffer;
+        if (p.takes) { gain.gain.value = p.gain * (0.9 + 0.1 * rand()); if (src.playbackRate) src.playbackRate.value = 0.975 + 0.05 * rand(); }
+        src.connect(gain); gain.connect(dest); src.start();
         last[slot] = { src: src, gain: gain, end: now + buffer.length / sr };
         return name;
       }
@@ -155,7 +228,7 @@
     return c;
   }
 
-  var api = { NAMES: NAMES, DRUM_HZ: DRUM_HZ, render: recipe, nameFor: nameFor, drumOfLane: drumOfLane, createPlayer: createPlayer, limiterCurve: limiterCurve };
+  var api = { SETS: SETS, NAMES: NAMES, namesOf: namesOf, render: recipe, pick: pick, keyOfLane: keyOfLane, createPlayer: createPlayer, limiterCurve: limiterCurve };
   root.GemKeySound = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

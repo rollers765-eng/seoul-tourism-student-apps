@@ -834,7 +834,7 @@
       if (frozen && !dirty) return !canvas.hidden;
       const t = frozen ? last : Math.max(0, clock());
       const cut = cutAt(scene,Math.min(t,scene.durationSec - .0001));
-      if (stage && options.lyrics) stage.show(lyricLine(scene,t + .15), t, options.reduced);
+      if (stage && options.lyrics) stage.show(lyricLine(scene,t + .15), t, options.reduced, scene);
       const text = options.lyrics && !stage ? lyricAt(scene,t) : '';
       if (caption.textContent !== text) caption.textContent = text;
       if (caption.hidden !== !text) caption.hidden = !text;
@@ -877,8 +877,8 @@
     }
     stop();
     return {start,stop,configure,tick:safeTick,
-      pause() { if (clock) last = clock(); frozen = true; if (stage) stage.pause(true); },
-      resume() { frozen = false; dirty = true; if (stage) stage.pause(false); },
+      pause() { if (clock) last = clock(); frozen = true; },
+      resume() { frozen = false; dirty = true; },
       resize() { dirty = true; },
       state() {
         return {active:!!scene && !canvas.hidden, paused:!!scene && frozen,

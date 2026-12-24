@@ -7,7 +7,7 @@
 
   var AC = window.AudioContext || window.webkitAudioContext;
   var ctx = null, master = null, sfxGain = null, keyGain = null, noiseBuf = null, resumePromise = null;
-  var KEYS = window.GemKeySound || null, keyPlayer = null, bigPlayer = null; /* 타격음(js/keysound.js) */
+  var KEYS = window.GemKeySound || null, keyPlayer = null, bigPlayer = null, keyKind = 'blue'; /* 타건음(js/keysound.js) */
   var volumes = { master: 0.8, sfx: 1, keySfx: 0.7 };
   var flags = { sfx: true, keySfx: true };
 
@@ -27,7 +27,7 @@
       for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       keyPlayer = bigPlayer = null;
       if (KEYS) {
-        keyPlayer = KEYS.createPlayer(ctx, keyGain); bigPlayer = KEYS.createPlayer(ctx, sfxGain);
+        keyPlayer = KEYS.createPlayer(ctx, keyGain); bigPlayer = KEYS.createPlayer(ctx, sfxGain); keyPlayer.setKind(keyKind);
         /* 첫 타격이 늦지 않게 미리 만들어 둠(전부 0.2초 안쪽). 화면이 먼저 넘어가도록 한 박자 뒤에 */
         if (typeof setTimeout === 'function') { var warming = keyPlayer; setTimeout(function () { if (warming === keyPlayer) warming.warm(); }, 60); }
       }
@@ -182,14 +182,16 @@
       default: break;
     }
   }
-  /* 누를 때 나는 타격음. hit: {lane, laneCount, value(판정값, 0이면 빈 칸), kind:'side'|'holdEnd'}.
+  /* 누르고 뗄 때 나는 타건음. hit: {lane, laneCount, value(판정값, 0이면 빈 칸), kind:'up'|'side'|'sideUp'|'holdEnd'}.
    * 「타격음」 설정(keySfx)을 따르고, 소리 엔진이 깨어 있을 때 바로 냅니다(기다렸다 늦게 내지 않음). */
   function playKey(hit) {
     if (!ensure() || !flags.keySfx) return;
     if (ctx.state !== 'running') { resume(); return; }
     if (keyPlayer) { try { if (keyPlayer.play(hit)) return; } catch (e) { keyPlayer = null; } }
-    playSfxNow('tick');
+    if (!hit || (hit.kind !== 'up' && hit.kind !== 'sideUp')) playSfxNow('tick');
   }
+  /* 'blue'(청축) | 'stone'(디딤돌축) */
+  function setKeyKind(k) { keyKind = k; if (keyPlayer) keyPlayer.setKind(k); }
   function playSfx(name) {
     if (!ensure()) return;
     if (ctx.state === 'running') { playSfxNow(name); return; }
@@ -421,7 +423,7 @@
 
   window.GEM_AUDIO = {
     ensure: ensure, resume: resume, createTransport: createTransport,
-    playSfx: playSfx, playKey: playKey, setVolumes: setVolumes, setFlags: setFlags,
+    playSfx: playSfx, playKey: playKey, setKeyKind: setKeyKind, setVolumes: setVolumes, setFlags: setFlags,
     decodeFile: decodeFile, analyzeOnsets: analyzeOnsets,
     getContext: function () { return ctx; },
     isReady: function () { return !!ctx && ctx.state === 'running'; }

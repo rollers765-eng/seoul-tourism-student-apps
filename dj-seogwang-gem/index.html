@@ -31,23 +31,23 @@
 <script src="songs/smokefree-a.js?v=dot1223touch2" defer></script>
 <script src="songs/today-cup-smile.js?v=dot1222cupalign" defer></script>
 <script src="songs/first-travel.js?v=dot1222travel" defer></script>
-<script src="js/charts.js?v=show1224" defer></script>
-<script src="js/keysound.js?v=show1224" defer></script>
-<script src="js/audio.js?v=show1224" defer></script>
+<script src="js/charts.js?v=show1224b" defer></script>
+<script src="js/keysound.js?v=show1224b" defer></script>
+<script src="js/audio.js?v=show1224b" defer></script>
 <link rel="stylesheet" href="album-select.css?v=dot1223wheel">
-<script src="js/album-select.js?v=show1224" defer></script>
+<script src="js/album-select.js?v=show1224b" defer></script>
 <link rel="stylesheet" href="sync-calibration.css?v=dot1222sync">
 <script src="js/sync-calibration.js?v=dot1222sync" defer></script>
 <link rel="stylesheet" href="bga.css?v=pad1223">
 <link rel="stylesheet" href="hitfeel.css?v=care1224">
-<link rel="stylesheet" href="showtime.css?v=show1224">
-<script src="js/bga-scenes.js?v=show1224" defer></script>
-<script src="js/lyrics-data.js?v=show1224" defer></script>
-<script src="js/lyrics.js?v=show1224" defer></script>
-<script src="js/bga.js?v=show1224" defer></script>
-<script src="js/showtime.js?v=show1224" defer></script>
+<link rel="stylesheet" href="showtime.css?v=show1224b">
+<script src="js/bga-scenes.js?v=show1224b" defer></script>
+<script src="js/lyrics-data.js?v=show1224b" defer></script>
+<script src="js/lyrics.js?v=show1224b" defer></script>
+<script src="js/bga.js?v=show1224b" defer></script>
+<script src="js/showtime.js?v=show1224b" defer></script>
 <script src="js/hitfeel.js?v=care1224" defer></script>
-<script src="js/game.js?v=show1224" defer></script>
+<script src="js/game.js?v=show1224b" defer></script>
 <script src="/seoul-tourism-student-apps/assets/sths-usage.js?v=20261223a" data-usage-app="arcade-13" defer></script>
 <link rel="privacy-policy" href="/seoul-tourism-student-apps/usage-privacy/">
 </head>
@@ -226,7 +226,7 @@
         <div id="side-alarm-L" class="side-alarm left" aria-hidden="true">SIDE ◀</div>
         <div id="side-alarm-R" class="side-alarm right" aria-hidden="true">SIDE ▶</div>
         <div id="gear-stage" class="gear-stage">
-          <div id="lyric-stage" class="lyric-stage" aria-hidden="true" hidden></div>
+          <canvas id="lyric-canvas" aria-hidden="true" hidden></canvas>
           <canvas id="gear-canvas" class="gear-canvas" data-testid="gear-canvas" aria-label="리듬게임 노트 기어"></canvas>
           <div class="gear-overlay" aria-hidden="true">
             <div id="gear-combo" class="gear-combo num">0</div>
@@ -358,7 +358,11 @@
       <label class="set-row"><span>기어 바탕 진하기 <strong id="set-opacity-val" class="num">60%</strong></span><input id="set-opacity" type="range" min="0" max="100" step="5" value="60"></label>
       <label class="set-row"><span>배경 밝기 <strong id="set-brightness-val" class="num">85%</strong></span><input id="set-brightness" type="range" min="20" max="100" step="5" value="85"></label>
       <label class="set-check"><input id="set-sfx" type="checkbox" checked><span>판정 효과음</span></label>
-      <label class="set-check"><input id="set-keysfx" type="checkbox" checked><span>타격음 (누를 때 북소리)</span></label>
+      <label class="set-check"><input id="set-keysfx" type="checkbox" checked><span>타격음 (키보드 누르는 소리)</span></label>
+      <label class="set-row"><span>타격음 종류</span><select id="set-keyswitch" aria-label="누를 때 나는 키보드 소리">
+        <option value="blue">청축 (찰칵)</option>
+        <option value="stone">디딤돌축 (오도독)</option>
+      </select></label>
       <label class="set-check"><input id="set-fastslow" type="checkbox" checked><span>FAST / SLOW 표시</span></label>
       <label class="set-check"><input id="set-sidealarm" type="checkbox" checked><span>SIDE 트랙 경고등</span></label>
       <label class="set-check"><input id="set-haptic" type="checkbox"><span>진동 (모바일)</span></label>

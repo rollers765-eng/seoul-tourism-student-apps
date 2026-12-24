@@ -40,7 +40,7 @@
     bgaOn: true, lyricsOn: true, showOn: true,
     speed: 4.0, offsetMs: 0, gearOpacity: 60, bgBrightness: 0.85,
     volume: 0.8, keySfx: true, sfx: true, showFastSlow: true, showSideAlarm: true, haptic: false,
-    muted: false, easySide: true, reduceMotion: false, previewOn: true, hitShape: 'gem'
+    muted: false, easySide: true, reduceMotion: false, previewOn: true, hitShape: 'gem', keySwitch: 'blue'
   };
   var headphoneSync = SYNC ? SYNC.createSession() : null;
   var syncMeter = SYNC ? SYNC.createMeter() : null, syncBeats = null, syncRequest = 0, sinkContext = null;
@@ -459,6 +459,7 @@
     setRange('#set-volume', '#set-volume-val', settings.volume * 100, function (v) { return Math.round(v) + '%'; });
     var setCheck = function (sel, val) { var e = $(sel); if (e) e.checked = !!val; };
     setCheck('#set-sfx', settings.sfx); setCheck('#set-keysfx', settings.keySfx);
+    var keySwitchEl = $('#set-keyswitch'); if (keySwitchEl) keySwitchEl.value = keySwitchOf();
     setCheck('#set-fastslow', settings.showFastSlow); setCheck('#set-sidealarm', settings.showSideAlarm); setCheck('#set-haptic', settings.haptic);
     var hitShapeEl = $('#set-hitshape'); if (hitShapeEl) hitShapeEl.value = GEM_LOOKS[settings.hitShape] ? settings.hitShape : 'gem';
     setCheck('#set-easyside', settings.easySide);
@@ -479,6 +480,7 @@
     stage.style.setProperty('--bga-glass', 'rgba(10,8,28,' + (.16 + level * .08).toFixed(2) + ')');
   }
   function applySettings() {
+    if (AUDIO.setKeyKind) AUDIO.setKeyKind(keySwitchOf());
     AUDIO.setVolumes({ master: settings.muted ? 0 : settings.volume, sfx: 1, keySfx: 0.85, sfxOn: settings.sfx, keySfxOn: settings.keySfx });
     applyMotionClass();
     if (gearStageEl) updateGlass(gearStageEl);
@@ -940,6 +942,7 @@
     if (!play.playing || paused) return;
     var now = play.transport ? play.transport.time() : 0;
     var isSide = keyId === 'SL' || keyId === 'SR';
+    play.saidRelease = false;
     if (isSide) releaseSide(keyId === 'SL' ? 'L' : 'R', now);
     else {
       var lane = Number(keyId.slice(1));
@@ -952,6 +955,8 @@
       }
       releaseLane(lane, now);
     }
+    /* 손을 뗄 때의 작은 소리. 롱노트 끝을 맞혔으면 그 소리로 대신한다 */
+    if (!play.saidRelease) keySound(isSide ? { kind: 'sideUp' } : { kind: 'up', lane: Number(keyId.slice(1)) });
   }
   function setPadDown(keyId, down) {
     var el = null;
@@ -966,7 +971,8 @@
     }
   }
 
-  /* 타격음(js/keysound.js). 판정·점수와 무관한 소리만 담당 */
+  function keySwitchOf() { return settings.keySwitch === 'stone' ? 'stone' : 'blue'; } /* 청축 | 디딤돌축 */
+  /* 타건음(js/keysound.js). 판정·점수와 무관한 소리만 담당 */
   function keySound(hit) {
     if (typeof AUDIO === 'undefined' || !AUDIO.playKey) return;
     if (play) hit.laneCount = play.laneCount;
@@ -1004,7 +1010,7 @@
   /* 롱노트·SIDE를 끝까지 잡아 성공했을 때: 가장 큰 터짐 + 기어 반동 + 톡톡 진동 (판정 값은 이미 정해진 뒤) */
   function finishHoldFx(kind, laneOrSide, val) {
     if (!(val > 0) || !play) return;
-    keySound({ kind: 'holdEnd' });
+    keySound({ kind: 'holdEnd' }); play.saidRelease = true;
     if (typeof HITFEEL !== 'undefined' && HITFEEL) HITFEEL.holdEnd();
     /* 터짐 크기는 콤보 400 이상일 때와 같은 최대 크기 */
     if (typeof addHitEffect === 'function') { var h = addHitEffect(kind === 'side' ? 'side' : 'tap', laneOrSide, val, Math.max(play.combo, 400)); if (h) h.val = val; }
@@ -2181,6 +2187,11 @@
     });
     bindCheck('#set-sfx', 'sfx'); bindCheck('#set-keysfx', 'keySfx'); bindCheck('#set-fastslow', 'showFastSlow');
     bindCheck('#set-sidealarm', 'showSideAlarm'); bindCheck('#set-haptic', 'haptic');
+    var keySwitchSel = $('#set-keyswitch');
+    if (keySwitchSel) keySwitchSel.addEventListener('change', function () {
+      settings.keySwitch = keySwitchSel.value === 'stone' ? 'stone' : 'blue'; applySettings();
+      if (AUDIO.playKey) AUDIO.playKey({ lane: 2, value: 100 }); /* 고르면 바로 한 번 들려줌 */
+    });
     var hitShapeSel = $('#set-hitshape');
     if (hitShapeSel) hitShapeSel.addEventListener('change', function () { settings.hitShape = GEM_LOOKS[hitShapeSel.value] ? hitShapeSel.value : 'gem'; applySettings(); });
     bindCheck('#set-easyside', 'easySide');
@@ -2442,7 +2453,7 @@
     loadStore();
     if (window.GEM_BGA && window.GEM_BGA_SCENES && $('#bga-canvas') && $('#bga-lyrics')) {
       bga = window.GEM_BGA.create($('#bga-canvas'), $('#bga-lyrics'), window.GEM_BGA_SCENES,
-        window.GEM_LYRIC_STAGE && $('#lyric-stage') ? window.GEM_LYRIC_STAGE.create($('#lyric-stage')) : null);
+        window.GEM_LYRIC_STAGE && $('#lyric-canvas') ? window.GEM_LYRIC_STAGE.create($('#lyric-canvas')) : null);
     }
     if (window.GEM_SHOW && $('#show-canvas')) {
       show = window.GEM_SHOW.create($('#show-canvas'), { gearRect: function () { var g = $('#gear-stage'); return g ? g.getBoundingClientRect() : null; } });
