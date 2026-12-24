@@ -64,13 +64,13 @@
     floorFriction: 0.85,
     fingerFriction: 1.9,
     fingerDensity: 360,     // 발톱 밀도 — 반지름 50% 로 줄어 부피가 1/4 이라 4배로 올려 질량을 유지
-    clawForce: 2.6,         // 발톱 모터 최대 토크(N·m) = 집게 힘 (가늘어진 발톱이 인형을 놓치지 않게)
+    clawForce: 6.0,         // 발톱 모터 최대 토크(N·m) = 집게 힘 (가늘어진 발톱이 인형을 놓치지 않게)
     clawForceLeft: 0.95,    // 다 올라간 뒤 남는 힘 비율
     motorStiffness: 130,    // 발톱 모터 스프링 강성 (가벼운 관절이 목표 각을 단단히 물게)
     motorDamping: 3.6,      // 발톱 모터 감쇠 (찰랑거리며 떨지 않게)
     clawCloseSpeed: 2.2,    // 목표 각이 움직이는 속도(rad/s)
     clawOpenSpeed: 3.2,
-    closeAngle: 0.10,
+    closeAngle: 0.0,
     openAngle: 0.46,
     cableDamping: 4.2,      // 허브 흔들림 감쇠 (출발·정지 때 찰랑거림 억제)
     hubUpright: 0,          // 허브 수평 복원 토크 — 켜면 발톱이 인형을 밀어내 잡기 힘이 약해진다(끔)

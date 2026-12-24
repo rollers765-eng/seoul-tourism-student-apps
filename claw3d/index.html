@@ -206,7 +206,7 @@
   </div>
 </section>
 <script src="vendor/three.min.js"></script>
-<script src="physics.js?v=claw3d-chute-20261224"></script>
+<script src="physics.js?v=claw3d-grip-20261224"></script>
 <script src="rank.js?v=claw3d-keep-20261224"></script>
 <script type="module">
   // Rapier(웹어셈블리) 초기화가 끝난 뒤에 게임을 시작한다
@@ -216,7 +216,7 @@
     window.RAPIER = RAPIER;
     const s = document.createElement('script');
     s.onerror = fail;
-    s.src = 'game.js?v=claw3d-keep-20261224';
+    s.src = 'game.js?v=claw3d-grip-20261224';
     document.body.appendChild(s);
   }).catch(fail);
   document.getElementById('graphicsRetry').addEventListener('click', function () { location.reload(); });

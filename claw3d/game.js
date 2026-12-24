@@ -58,13 +58,13 @@
       floorFriction: 0.85,
       fingerFriction: 1.9,   // 발톱 마찰
       fingerDensity: 360,    // 발톱 밀도 — 반지름 50% 축소로 줄어든 질량을 4배 밀도로 보충
-      clawForce: 2.6,        // 집게 힘 — 발톱 모터 최대 토크(N·m)
+      clawForce: 6.0,        // 집게 힘 — 발톱 모터 최대 토크(N·m)
       clawForceLeft: 0.95,   // 다 올라간 뒤 남는 힘 비율
       motorStiffness: 130,   // 발톱 모터 스프링 강성
       motorDamping: 3.6,     // 발톱 모터 감쇠 — 찰랑거림 억제
       clawCloseSpeed: 2.2,   // 닫는 속도(rad/s)
       clawOpenSpeed: 3.2,
-      closeAngle: 0.10,      // 다 닫힌 발톱 각(고리가 안쪽까지 말림)
+      closeAngle: 0.0,       // 다 닫힌 발톱 각(고리가 안쪽까지 말림)
       openAngle: 0.46,       // 최대 열린 발톱 각
       cableDamping: 4.2,     // 케이블 흔들림 감쇠 (출발·정지 때 찰랑거림 억제)
       hubUpright: 0,         // 허브 수평 복원 토크(끔 — 켜면 발톱이 인형을 밀어낸다)
@@ -2904,7 +2904,7 @@
     box.appendChild(title);
 
     const rows = [
-      ['clawForce', '집게 힘', 0.2, 3, 0.05, false],
+      ['clawForce', '집게 힘', 0.2, 8, 0.05, false],
       ['clawForceLeft', '올린 뒤 힘 비율', 0.2, 1, 0.05, false],
       ['fingerFriction', '발톱 마찰', 0.2, 2, 0.05, false],
       ['dollFriction', '인형 마찰', 0.2, 2, 0.05, false],
