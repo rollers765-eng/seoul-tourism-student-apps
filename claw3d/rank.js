@@ -547,6 +547,17 @@
     onChange,              // 전송 상태가 바뀔 때 결과 화면 문구를 다시 그리게 알린다
   };
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { bind(); render(); });
-  else { bind(); render(); }
+  // 연결이 끊겨 남은 판은 게임을 열 때와 인터넷이 돌아왔을 때 바로 올린다.
+  function sendWaiting() {
+    if (queue.length) flush().then(render).catch(() => {});
+  }
+  function begin() {
+    bind();
+    render();
+    sendWaiting();
+    window.addEventListener?.('online', sendWaiting);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', begin);
+  else begin();
 })();

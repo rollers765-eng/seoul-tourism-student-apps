@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#fff8e8">
 <meta name="game-release" content="claw3d-count-20261224">
 <title>왔다가게 인형뽑기 · 서광 오락실</title>
-<link rel="stylesheet" href="style.css?v=claw3d-audit-20261219">
+<link rel="stylesheet" href="style.css?v=claw3d-keep-20261224">
 <link rel="stylesheet" href="../arcade/arcade-touch.css?v=1">
 <script defer src="../arcade/arcade-touch.js?v=1" data-drag='#stage, #stick, #dropBtn' data-strong='#stage, #stick, #dropBtn'></script>
 <script src="/seoul-tourism-student-apps/assets/sths-usage.js?v=20261223a" data-usage-app="arcade-08" defer></script>
@@ -99,8 +99,8 @@
       <li><b>30초</b> 안에 조준, 무료 <b>5회</b>, 도감은 <b>10종</b>! 잡으면 배출구로 자동 배송돼요.</li>
     </ul>
     <div class="start-cta">
-      <button type="button" class="cta" id="startBtn">시작하기</button>
-      <a class="lobby-link" href="../arcade/">‹ 서광 오락실</a>
+      <button type="button" class="cta" id="startBtn" disabled aria-live="polite">인형 채우는 중…</button>
+      <a class="lobby-link" href="../arcade/#claw-machine-3d">‹ 서광 오락실</a>
       <p class="fine">결제·코인 없음 · 별명을 정하면 누적 순위에 올라가요</p>
     </div>
   </div>
@@ -147,7 +147,7 @@
       <button type="button" class="ghost" id="overClose">도감 보기</button>
       <button type="button" class="ghost" id="overRankBtn">누적 순위 보기</button>
     </div>
-    <a class="lobby-link" href="../arcade/">‹ 서광 오락실로</a>
+    <a class="lobby-link" href="../arcade/#claw-machine-3d">‹ 서광 오락실로</a>
   </div>
 </section>
 
@@ -202,27 +202,31 @@
     <h2 id="graphicsTitle">화면을 열지 못했어요</h2>
     <p class="lead" id="graphicsNote">Safari나 Chrome에서 다시 열어 보세요. PC에서는 브라우저 설정에서 그래픽 가속을 켜면 도움이 될 수 있어요.</p>
     <button type="button" class="cta" id="graphicsRetry">다시 시도</button>
-    <a class="ghost" id="graphicsHome" href="../arcade/">서광 오락실로 돌아가기</a>
+    <a class="ghost" id="graphicsHome" href="../arcade/#claw-machine-3d">서광 오락실로 돌아가기</a>
   </div>
 </section>
 <script src="vendor/three.min.js"></script>
 <script src="physics.js?v=claw3d-chute-20261224"></script>
-<script src="rank.js?v=claw3d-audit-20261219"></script>
+<script src="rank.js?v=claw3d-keep-20261224"></script>
 <script type="module">
   // Rapier(웹어셈블리) 초기화가 끝난 뒤에 게임을 시작한다
-  import * as RAPIER from './vendor/rapier3d-compat.mjs';
-  window.RAPIER = RAPIER;
-  RAPIER.init().then(function () {
+  // 파일을 받다가 끊겨도 아래 catch가 안내하도록 필요한 때 불러온다.
+  let RAPIER;
+  import('./vendor/rapier3d-compat.mjs').then(function (m) { RAPIER = m; return m.init(); }).then(function () {
+    window.RAPIER = RAPIER;
     const s = document.createElement('script');
-    s.src = 'game.js?v=claw3d-count-20261224';
+    s.onerror = fail;
+    s.src = 'game.js?v=claw3d-keep-20261224';
     document.body.appendChild(s);
-  }).catch(function (err) {
+  }).catch(fail);
+  document.getElementById('graphicsRetry').addEventListener('click', function () { location.reload(); });
+  function fail(err) {
     window.__rapierError = String(err);
     const note = document.getElementById('graphicsNote');
-    if (note) note.textContent = '물리 엔진을 불러오지 못했어요. 새로고침해서 다시 시도해 주세요.';
+    if (note) note.textContent = '게임 파일을 다 받지 못했어요. 인터넷을 확인하고 「다시 시도」를 눌러 주세요.';
     const g = document.getElementById('graphicsScreen');
     if (g) g.hidden = false;
-  });
+  }
 </script>
 </body>
 </html>

@@ -415,3 +415,11 @@ body.prestart #controls,body.prestart #timer{opacity:0;pointer-events:none;trans
   .over-book{gap:2px}
   .over-book img{width:22px;height:22px;justify-self:center}
 }
+
+/* 손가락 영역은 44px로(보이는 크기는 그대로) */
+@media (pointer:coarse){
+  .icon-btn{position:relative}
+  .icon-btn::after{content:"";position:absolute;inset:-3px}
+  .seg button{min-height:44px}
+}
+.cta:disabled{filter:grayscale(.35);opacity:.75;cursor:progress}

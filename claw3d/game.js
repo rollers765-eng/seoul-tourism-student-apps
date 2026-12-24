@@ -351,8 +351,20 @@
         this.el.volume = this.VOLUME;
         this.el.preload = 'auto';
         this.el.muted = !soundOn;
+        this.softenOnIos();
       } catch (e) { this.el = null; }
       return this.el;
+    },
+    // 아이폰은 음악 요소의 크기 조절을 따르지 않아 100%로 나온다. 그런 기기에서만 볼륨 장치를 거치게 한다.
+    softenOnIos() {
+      const el = this.el, ctx = Sound.ctx;
+      if (!ctx || this.routed || Math.abs(el.volume - this.VOLUME) < 0.02) return;
+      try {
+        const gain = ctx.createGain();
+        gain.gain.value = this.VOLUME;
+        ctx.createMediaElementSource(el).connect(gain).connect(ctx.destination);
+        this.routed = true;
+      } catch (_) {}
     },
     play() {
       const el = this.ensure();
@@ -2706,6 +2718,11 @@
     dom.rankBtn.addEventListener('click', () => { Sound.click(); openRank(); });
     dom.overRankBtn.addEventListener('click', () => { Sound.click(); closeScreen('overScreen'); state.returnToOver = true; openRank(); });
     dom.soundBtn.addEventListener('click', toggleSound);
+    // 마우스로 누른 위쪽 버튼에 초점이 남으면 스페이스가 집게 대신 그 버튼을 누른다.
+    document.addEventListener('click', (e) => {
+      const b = e.detail ? e.target.closest?.('.tools button') : null;
+      if (b && !anyScreenOpen()) b.blur();
+    });
     dom.winNext.addEventListener('click', () => { Sound.click(); closeWin(); });
     dom.retryBtn.addEventListener('click', () => { Sound.click(); retryRound(); });
     if (window.ClawRank && window.ClawRank.onChange) {
@@ -2859,6 +2876,8 @@
     setPhase('ready');
     state.phase = 'ready';
     dom.dropBtn.disabled = true;
+    dom.startBtn.disabled = false;
+    dom.startBtn.textContent = '시작하기';
 
     lastFrame = performance.now();
     requestAnimationFrame(loop);

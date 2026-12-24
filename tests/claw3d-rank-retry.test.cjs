@@ -41,3 +41,18 @@ for (const mode of ['normal','refresh']) {
   assert.equal(result.waiting,0);
  });
 }
+
+test('지난번에 끊겨 남은 판은 게임을 다시 열거나 인터넷이 돌아오면 바로 올라간다', async () => {
+ const saved=new Map(), sent=[]; let online=false, key=0;
+ const boot=async()=>{
+  const on={}, window={addEventListener:(t,f)=>on[t]=f}, document={readyState:'complete',getElementById:()=>null,addEventListener(){}};
+  const fetch=async(u,o)=>{if(!online)throw Error('off');const fn=u.split('/').pop();if(fn==='claw3d_submit_round')sent.push(JSON.parse(o.body).p_round_id);return {ok:true,json:async()=>fn==='claw3d_leaderboard'?[]:{ok:true}};};
+  new Function('window','document','location','localStorage','crypto','fetch','setTimeout','clearTimeout','Date','AbortController',src)(window,document,{hostname:'rollers765-eng.github.io',search:''},
+   {getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)},{randomUUID:()=>'r'+(++key),getRandomValues:x=>x.fill(1)},fetch,()=>1,()=>{},Date,undefined);
+  const tick=async()=>{for(let i=0;i<40;i++)await Promise.resolve();};await tick();return {r:window.ClawRank,on,tick};
+ };
+ let g=await boot();online=true;await g.r.saveNickname('테스트');online=false;
+ g.r.recordRound({caught:1,attempts:5,kinds:1});await g.tick();assert.deepEqual(sent,[]);
+ g=await boot();assert.deepEqual(sent,[]);online=true;g.on.online();await g.tick();assert.equal(sent.length,1);
+ online=false;g.r.recordRound({caught:2,attempts:5,kinds:1});await g.tick();online=true;g=await boot();assert.equal(sent.length,2);assert.notEqual(sent[0],sent[1]);
+});
