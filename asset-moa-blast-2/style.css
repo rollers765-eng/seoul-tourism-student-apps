@@ -3152,3 +3152,6 @@ body::before {
   .score-pop, .float-banner, .float-banner.moa-milestone, .float-banner.gem-burst, .float-banner.combo-milestone, .float-banner.all-clear { animation: none; opacity: 1; }
   .score-pop { transform: translateX(-50%); }
 }
+
+/* 줄을 한 번 놓쳐 콤보가 끊기기 직전일 때 */
+.combo-badge[data-grace="true"] { opacity: 0.55; outline: 2px dashed currentColor; outline-offset: 2px; }

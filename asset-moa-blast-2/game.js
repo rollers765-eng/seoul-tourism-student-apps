@@ -46,6 +46,7 @@
     { from: 5, bonus: 2 },
     { from: 8, bonus: 3 },
   ];
+  const COMBO_GRACE = 1;
   const COMBO_MILESTONE_BONUS = { 3: 500, 5: 1200, 8: 2500, 12: 5000 };
   const COMBO_MILESTONE_MESSAGES = {
     3: '콤보 불붙었어요!',
@@ -170,6 +171,7 @@
     bestCombo: 0,
     bestLines: 0,
     combo: 0,
+    comboMiss: 0,
     maxComboThisGame: 0,
     linesThisGame: 0,
     gems: createGemGrid(),
@@ -772,8 +774,9 @@
     if (dom.comboBadge) {
       dom.comboBadge.dataset.active = active ? 'true' : 'false';
       dom.comboBadge.dataset.tier = String(tier);
+      dom.comboBadge.dataset.grace = active && state.comboMiss > 0 ? 'true' : 'false';
       dom.comboBadge.setAttribute('aria-label', active
-        ? `콤보 ${state.combo}연속 · 점수 ${multiplier}배`
+        ? `콤보 ${state.combo}연속 · 점수 ${multiplier}배${state.comboMiss > 0 ? ' · 한 번 더 놓치면 끊겨요' : ''}`
         : '콤보 없음 · 점수 1배');
       if (state.combo !== lastComboShown) {
         lastComboShown = state.combo;
@@ -1122,7 +1125,9 @@
     if (totalLines > 0) {
       executeLineClear(fullRows, fullCols);
     } else {
-      state.combo = 0;
+      // 한 번은 줄을 못 지워도 콤보가 이어진다. 연달아 두 번이면 끊긴다.
+      state.comboMiss += 1;
+      if (state.comboMiss > COMBO_GRACE) state.combo = 0;
       updateComboUI();
       afterTurnResolved();
     }
@@ -1133,6 +1138,7 @@
     if (dom.boardWrap) dom.boardWrap.classList.remove('is-danger');
     const totalLines = fullRows.length + fullCols.length;
     state.combo += 1;
+    state.comboMiss = 0;
     state.linesThisGame += totalLines;
     const completedRounds = advanceRounds(totalLines);
     if (state.combo > state.maxComboThisGame) state.maxComboThisGame = state.combo;
@@ -1823,6 +1829,7 @@
     state.score = 0;
     state.displayScore = 0;
     state.combo = 0;
+    state.comboMiss = 0;
     state.maxComboThisGame = 0;
     state.linesThisGame = 0;
     state.gems = createGemGrid();

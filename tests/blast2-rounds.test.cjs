@@ -726,3 +726,20 @@ test('축하 카드는 누르면 바로 닫히고 다음 조각을 놓을 수 �
   assert.equal(state.round, 3);
   assert.equal(document.listeners.filter((x) => x[0] === 'pointerdown').length, 0);
 });
+
+test('줄을 한 번 놓쳐도 콤보가 이어지고, 연달아 두 번 놓치면 끊긴다', () => {
+  const game = loadEngine();
+  game.buildBoardDOM(); game.startNewGame(); game.runTimeouts();
+  const dot = { shape: [[1]], color: 'c1' };
+  const clear = () => {
+    game.state.grid = game.createEmptyGrid();
+    for (let c = 0; c < 7; c++) game.state.grid[0][c] = 'c1';
+    game.placePiece(0, dot, 0, 7); game.runTimeouts();
+  };
+  const miss = () => { game.state.grid = game.createEmptyGrid(); game.placePiece(0, dot, 4, 4); game.runTimeouts(); };
+  clear(); assert.equal(game.state.combo, 1);
+  miss(); assert.equal(game.state.combo, 1); assert.equal(game.elements.get('combo-badge').dataset.grace, 'true');
+  clear(); assert.equal(game.state.combo, 2); assert.equal(game.elements.get('combo-badge').dataset.grace, 'false');
+  miss(); clear(); assert.equal(game.state.combo, 3);
+  miss(); miss(); assert.equal(game.state.combo, 0); assert.equal(game.state.maxComboThisGame, 3);
+});
