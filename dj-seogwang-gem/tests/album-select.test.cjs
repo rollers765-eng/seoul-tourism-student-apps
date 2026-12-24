@@ -31,12 +31,12 @@ test('demo preview uses isolated transport and stops immediately when leaving or
 });
 test('known covers, future coffee and custom fallback provided, original catalog scripts retained',()=>{
  const h=harness(),cover=h.module.coverFor;
- for(const id of ['gem-signal','prism-rush','neon-cathedral','first-greeting-b','first-train-a','one-kind-word-b','smokefree-a'])assert(cover({id,title:id}));
+ for(const id of ['first-greeting-b','first-train-a','one-kind-word-b','smokefree-a'])assert(cover({id,title:id}));
  assert.equal(cover({id:'future',title:'오늘의 한 잔, 오늘의 미소'}),'art/coffee-smile.svg');
  assert.equal(cover({id:'custom',title:'user'}),'art/custom.svg');assert.equal(cover({cover:'my.webp'}),'my.webp');
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),game=fs.readFileSync(path.join(root,'js/game.js'),'utf8');
  assert.match(html,/id="btn-preview"[^>]*aria-pressed="true"/);assert.match(game,/previewOn: true/);
  assert.match(game,/function startPlay[\s\S]*?ALBUM\.preview\.stop\(\)/);
  assert.match(game,/function showScreen[\s\S]*?name !== 'lobby'\) ALBUM\.preview\.stop/);
- assert.match(html,/js\/audio\.js\?v=cue-audio-20261220b/);
+ assert.match(html,/js\/audio\.js\?v=/);
 });

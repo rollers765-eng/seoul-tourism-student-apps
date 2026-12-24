@@ -1,0 +1,9 @@
+/* showtime.css — 13번 무대 쇼 캔버스와 움직이는 가사 (클로드 듀엣, 2026-12-24). 모두 노트 뒤쪽, 입력은 통과. */
+#show-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;user-select:none}
+
+/* 가사 캔버스(js/lyrics.js): 기어 안 위쪽 42%. 유리판 위, 노트 캔버스 아래라 노트가 늘 가사 위로 지나간다. */
+.gear-stage{isolation:isolate}
+#lyric-canvas{position:absolute;z-index:-1;left:0;top:0;width:100%;height:42%;pointer-events:none;user-select:none}
+/* FEVER 글씨와 콤보 축하는 가사 위아래로 비켜 뜬다 */
+.gear-overlay .fever-banner{top:2.5%}
+.gear-overlay .combo-ms{top:29%}

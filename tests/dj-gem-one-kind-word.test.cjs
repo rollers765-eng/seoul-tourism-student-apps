@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),vm=require(
 const root=path.join(__dirname,'../dj-seogwang-gem');const ctx={window:{}};vm.createContext(ctx);
 for(const f of ['songs/first-greeting-b.js','songs/first-train-a.js','songs/one-kind-word-b.js','js/charts.js'])vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx);
 const C=ctx.window.GEM_CHARTS,song=C.getSong('one-kind-word-b'),raw=ctx.window.GEM_ONE_KIND_WORD_B;
-test('new track and previous album coexist; lazy full-length audio',()=>{assert.equal(C.SONGS.length,6);assert(C.getSong('first-greeting-b'));assert(C.getSong('first-train-a'));assert.equal(song.audio,'songs/one-kind-word-b.mp3');assert.equal(song.audioBuffer,null);assert.equal(song.music,null);assert.equal(C.validateSunoChart(raw).ok,true);assert.equal(song.charts.length,9);assert.equal(song.bpm,136.9);assert(song.durationSec>129&&song.durationSec<130)});
+test('new track and previous album coexist; lazy full-length audio',()=>{assert.equal(C.SONGS.length,3);assert(C.getSong('first-greeting-b'));assert(C.getSong('first-train-a'));assert.equal(song.audio,'songs/one-kind-word-b.mp3');assert.equal(song.audioBuffer,null);assert.equal(song.music,null);assert.equal(C.validateSunoChart(raw).ok,true);assert.equal(song.charts.length,9);assert.equal(song.bpm,136.9);assert(song.durationSec>129&&song.durationSec<130)});
 for(const mode of C.MODES)test(mode+' nested difficulty, all lanes and max two fingers with holds/SIDE',()=>{
  let prior=null;
  for(const diff of C.DIFFS){const c=C.getChart(song,mode,diff),notes=c.notes

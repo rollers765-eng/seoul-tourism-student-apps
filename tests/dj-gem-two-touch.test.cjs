@@ -11,5 +11,5 @@ function checkTwo(notes,label){
   for(const e of events){active+=e.delta;assert.ok(active<=2,`${label}: ${active} fingers at ${e.t.toFixed(4)}s`);assert.ok(active>=0);}
   assert.equal(active,0);
 }
-test('catalog contains nine songs and 63 available charts',()=>{assert.equal(C.SONGS.length,9);assert.equal(C.SONGS.reduce((sum,s)=>sum+s.charts.length,0),63);});
+test('catalog contains six album songs and 54 available charts',()=>{assert.equal(C.SONGS.length,6);assert.equal(C.SONGS.reduce((sum,s)=>sum+s.charts.length,0),54);});
 for(const song of C.SONGS)for(const chart of song.charts)test(`${song.title} ${chart.mode} ${chart.difficulty} two-finger transition safety`,()=>checkTwo(chart.notes,`${song.id} ${chart.mode} ${chart.difficulty}`));

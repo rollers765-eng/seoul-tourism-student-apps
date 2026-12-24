@@ -2,9 +2,6 @@
 (function () {
   'use strict';
   var covers = {
-    'gem-signal': 'art/gem-signal.svg',
-    'prism-rush': 'art/prism-rush.svg',
-    'neon-cathedral': 'art/neon-cathedral.svg',
     'first-greeting-b': 'art/first-greeting-b.webp',
     'first-train-a': 'art/first-train-a.webp',
     'one-kind-word-b': '../beat/art/cover-one-kind-word.webp',

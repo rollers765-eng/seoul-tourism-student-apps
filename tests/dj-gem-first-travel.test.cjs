@@ -3,7 +3,7 @@ const root=path.join(__dirname,'../dj-seogwang-gem'),ctx={window:{}};vm.createCo
 for(const f of ['songs/first-greeting-b.js','songs/first-train-a.js','songs/one-kind-word-b.js','songs/smokefree-a.js','songs/today-cup-smile.js','songs/first-travel.js','js/charts.js','js/album-select.js'])vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx);
 const C=ctx.window.GEM_CHARTS,song=C.getSong('first-travel'),raw=ctx.window.GEM_FIRST_TRAVEL;
 test('sixth song and five prior tracks, exact packaged file, cover and sync retained',()=>{
- assert.equal(C.SONGS.length,9);for(const id of ['first-greeting-b','first-train-a','one-kind-word-b','smokefree-a','today-cup-smile'])assert(C.getSong(id));
+ assert.equal(C.SONGS.length,6);for(const id of ['first-greeting-b','first-train-a','one-kind-word-b','smokefree-a','today-cup-smile'])assert(C.getSong(id));
  assert.equal(song.audio,'songs/first-travel.mp3'); assert.equal(fs.statSync(path.join(root,song.audio)).size,3247102);assert.equal(song.audioBuffer,null);assert.equal(C.validateSunoChart(raw).ok,true);assert.equal(song.charts.length,9);assert(song.durationSec>134&&song.durationSec<136);assert.equal(song.bpm,186.4);assert.equal(song.offsetMs,0);
  assert(fs.existsSync(path.join(root,'art/first-travel.webp')));const index=fs.readFileSync(path.join(root,'index.html'),'utf8');assert(index.includes('sync-calibration.js')&&index.includes('noindex, nofollow'));assert(index.indexOf('songs/first-travel.js')<index.indexOf('js/charts.js'));assert(index.includes('songs/today-cup-smile.js'));
 });
