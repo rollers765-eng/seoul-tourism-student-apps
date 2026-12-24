@@ -251,6 +251,10 @@ const comboRate=()=>(1+Math.min(20,run.combo)*.05)*(run.fever>0?2:1);
 const capacity=()=>SHOWCASE_CAPS[Math.max(0,Math.min(SHOWCASE_CAPS.length-1,Number(levels[4])||0))];
 const moldCount=()=>MOLD_COUNTS[Math.min(MOLD_COUNTS.length-1,Math.max(0,levels[0]||0))];
 const unlocked=i=>i<3||levels[i-2]>0;
+// 보온함 칠판: 맛별 남은 개수(열린 맛은 0개도, 잠긴 맛은 보관 중일 때만)
+function chalkLines(tray){
+  return [1,2,3,4].map(f=>({flavor:f,label:names[f],n:(tray||[]).filter(x=>x.flavor===f).length})).filter(l=>unlocked(l.flavor)||l.n>0);
+}
 // 손님 인내심: 기존(1일차 1개 약 12초)보다 약 2배 이상 넉넉하게
 // 2026-12-22 선생님 지시로 다시 두 배: 최소 32초, 1일차 48초에서 하루 1초씩 줄고 주문 1개당 4.4초
 function patienceFor(day,count){ return Math.max(32,48-day)+count*4.4; }
@@ -560,9 +564,11 @@ function sizeShowcase(tray){
   const key=scBox.w+'x'+scBox.h;
   if(key===scKey)return;scKey=key;
   const caseW=Math.max(60,scBox.w*.94-8),caseH=Math.max(30,scBox.h-16-3);
-  const rw=Math.min(caseW,caseH*SC_ASPECT),rh=rw/SC_ASPECT;
+  // 왼쪽에 칠판 자리를 두고 트레이는 오른쪽으로(칠판은 최소 52px, 남는 자리는 칠판이 넓게)
+  const rw=Math.min(caseW-56,caseH*SC_ASPECT),rh=rw/SC_ASPECT,boardW=Math.max(52,Math.min(caseW-rw-8,110));
   tray.style.setProperty('--rw',rw.toFixed(1)+'px');
   tray.style.setProperty('--rh',rh.toFixed(1)+'px');
+  tray.style.setProperty('--bw',boardW.toFixed(1)+'px');
 }
 function markup(el,html){
   if(el._markup!==html){el.innerHTML=html;el._markup=html}
@@ -640,7 +646,7 @@ function render(){
   const layers='<div class="sc-layer sc-lower"></div>'+(stage>=1?'<div class="sc-layer sc-upper-left"></div>':'')+(stage>=2?'<div class="sc-layer sc-upper-right"></div>':'');
   const bunHtml=view.buns.map(b=>{const [l,t,w,h,tier,row]=SC_SLOTS[b.slot];
     return `<div class="sc-bun" data-q="${b.q}" data-flavor="${flavorKeys[b.flavor]}" style="left:${(l*100).toFixed(2)}%;top:${(t*100).toFixed(2)}%;width:${(w*100).toFixed(2)}%;height:${(h*100).toFixed(2)}%;z-index:${tier?40-row*2:20-row*2}"></div>`;}).join('');
-  const trayHtml=`<b>보온함 ${tn}/${tcap}</b><div class="showcase-case"><div class="showcase-lamp" aria-hidden="true"></div><div class="sc-rack">${layers}${bunHtml}</div><div class="showcase-glass" aria-hidden="true"></div></div>`;
+  const trayHtml=`<b>보온함 ${tn}/${tcap}</b><div class="showcase-case"><div class="showcase-lamp" aria-hidden="true"></div><div class="sc-board" aria-hidden="true">${chalkLines(run.tray).map(l=>`<div class="sc-chalk${l.n?'':' zero'}">${l.label} ${l.n}</div>`).join('')}</div><div class="sc-rack">${layers}${bunHtml}</div><div class="showcase-glass" aria-hidden="true"></div></div>`;
   markup(tray,trayHtml);
   tray.setAttribute('aria-label','보온함 '+tn+'/'+tcap+(view.tags.length?' · '+[1,2,3,4].map(f=>{const k=run.tray.filter(x=>x.flavor===f).length;return k?names[f]+' '+k+'개':''}).filter(Boolean).join(', '):''));
   const binBtn=document.querySelector('[data-action="trash"]'),bin=run.bin||0;

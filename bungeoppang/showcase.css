@@ -17,7 +17,7 @@
 @keyframes scLamp{from{opacity:.85}to{opacity:1}}
 /* 진열대: 금속 트레이(구멍·골·앞턱) 아래층 1장, 업그레이드하면 위층 트레이가 왼쪽 절반, 오른쪽 절반 순서로 세워진다.
    붕어빵은 배를 아래로 세워 트레이 줄을 따라 3줄로 나란히 놓이고, 뒷줄은 원근으로 조금 작다 */
-#tray.showcase .sc-rack{position:absolute;left:50%;bottom:3px;width:var(--rw,260px);height:var(--rh,90px);transform:translateX(-50%)}
+#tray.showcase .sc-rack{position:absolute;right:4px;bottom:3px;width:var(--rw,260px);height:var(--rh,90px)}
 #tray.showcase .sc-layer{position:absolute;inset:0;background:center/100% 100% no-repeat;pointer-events:none}
 #tray.showcase .sc-lower{background-image:url(assets/showcase/rack-lower.png);z-index:1}
 #tray.showcase .sc-upper-left{background-image:url(assets/showcase/rack-upper-left.png);z-index:30}
@@ -35,6 +35,16 @@
 #tray.showcase .sc-bun[data-q=perfect]{filter:drop-shadow(0 0 4px #ffc21f) drop-shadow(0 0 1.5px #ffe98a);animation:scIn .28s both,scGlow 2.2s ease-in-out .3s infinite alternate}
 @keyframes scIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 @keyframes scGlow{from{filter:drop-shadow(0 0 3px #ffc21f) drop-shadow(0 0 1px #ffe98a)}to{filter:drop-shadow(0 0 6px #ffcf3a) drop-shadow(0 0 2px #fff0a8)}}
+/* 트레이 왼쪽 작은 칠판: 분필 글씨로 맛별 남은 개수(나눔손글씨 펜, SIL OFL 1.1, 쓰는 글자만 담은 4KB 파일). 글꼴을 못 받아도 읽힘 */
+@font-face{font-family:'SeogwangChalk';src:url(assets/fonts/nanum-pen-chalk.woff2) format('woff2');font-display:swap}
+#tray.showcase .sc-board{position:absolute;left:5px;top:9px;bottom:5px;width:var(--bw,60px);z-index:3;pointer-events:none;box-sizing:border-box;
+  display:flex;flex-direction:column;justify-content:center;gap:0;padding:3px 4px 3px 6px;border-radius:4px;
+  background:radial-gradient(120% 90% at 30% 20%,#3d5a48,#24392d 70%,#1c2c23);
+  border:3px solid #8a5a2e;box-shadow:inset 0 0 0 1px #c9925566,inset 0 0 8px #0008,0 2px 4px #0007;transform:rotate(-1.5deg)}
+#tray.showcase .sc-chalk{font-family:'SeogwangChalk','Nanum Pen Script',cursive,sans-serif;font-size:clamp(12px,3.6vw,16px);line-height:1.02;white-space:nowrap;
+  color:#f4f1e6;text-shadow:0 0 1px #fff9,0 0 2px #ffffff40;letter-spacing:.3px;overflow:hidden}
+#tray.showcase .sc-chalk.zero{opacity:.38}
+@media (orientation:landscape) and (min-width:640px){#tray.showcase .sc-board{display:grid;grid-template-columns:1fr 1fr;align-content:center;column-gap:6px}#tray.showcase .sc-chalk{font-size:clamp(11px,1.5vw,15px)}}
 /* 앞 유리: 비스듬한 반사광, 위쪽 김 서림, 유리 테두리 */
 #tray.showcase .showcase-glass{position:absolute;inset:0;z-index:4;border-radius:9px;
   background:linear-gradient(112deg,#ffffff38 0 7%,transparent 7% 26%,#ffffff1c 26% 31%,transparent 31% 78%,#ffffff14 78% 80%,transparent 80%),linear-gradient(#ffffff1a,transparent 30%);

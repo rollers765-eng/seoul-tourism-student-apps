@@ -496,7 +496,7 @@ function bungeoCoreHarness(extra = {}) {
     globalThis.api={run,tapMold,tick,serveCustomer,finishDayNow,commitRecord,addVip,openScreen,toasts,audioCalls,data,store,screen:()=>screen,COOK,MOOD,patienceFor,moodOf,moldInfo,bakeStage,timePhase,empty,levels,capacity,moldCount,unlocked,VIP,VIP_NAMES,VIP_KEYS,MOLD_COUNTS,prices,
       QUALITY:typeof QUALITY!=='undefined'?QUALITY:undefined,bakeQuality:typeof bakeQuality!=='undefined'?bakeQuality:undefined,lowestQualityIndex:typeof lowestQualityIndex!=='undefined'?lowestQualityIndex:undefined,
       BUZZ:typeof BUZZ!=='undefined'?BUZZ:undefined,buzzLevel:typeof buzzLevel!=='undefined'?buzzLevel:undefined,spawnGap:typeof spawnGap!=='undefined'?spawnGap:undefined,maxGuests:typeof maxGuests!=='undefined'?maxGuests:undefined,orderMax:typeof orderMax!=='undefined'?orderMax:undefined,
-      freeSlot:typeof freeSlot!=='undefined'?freeSlot:undefined,showcaseView:typeof showcaseView!=='undefined'?showcaseView:undefined,trayLayout:typeof trayLayout!=='undefined'?trayLayout:undefined,BIN:typeof BIN!=='undefined'?BIN:undefined,celebrateTier:typeof celebrateTier!=='undefined'?celebrateTier:undefined,vipDue:typeof vipDue!=='undefined'?vipDue:undefined,VIP_PLAN:typeof VIP_PLAN!=='undefined'?VIP_PLAN:undefined};
+      freeSlot:typeof freeSlot!=='undefined'?freeSlot:undefined,showcaseView:typeof showcaseView!=='undefined'?showcaseView:undefined,trayLayout:typeof trayLayout!=='undefined'?trayLayout:undefined,BIN:typeof BIN!=='undefined'?BIN:undefined,chalkLines:typeof chalkLines!=='undefined'?chalkLines:undefined,celebrateTier:typeof celebrateTier!=='undefined'?celebrateTier:undefined,vipDue:typeof vipDue!=='undefined'?vipDue:undefined,VIP_PLAN:typeof VIP_PLAN!=='undefined'?VIP_PLAN:undefined};
   `, sandbox);
   return sandbox.api;
 }
@@ -1582,4 +1582,25 @@ test('14번 보관함 다듬기: 버리기 글자가 겹치지 않고, 진열 �
   const pre = gameJs.slice(gameJs.indexOf('function preloadArt'), gameJs.indexOf('function pourFx'));
   assert.match(pre, /'showcase\/rack-lower'/);
   assert.match(pre, /'showcase\/bun-'\+f\+'-golden'/);
+});
+
+test('14번 보온함 칠판: 트레이 왼쪽 작은 칠판에 맛별 남은 개수를 분필 글씨로, 열린 맛만, 0개는 흐리게', () => {
+  const api = bungeoCoreHarness();
+  assert.equal(typeof api.chalkLines, 'function');
+  api.levels[1] = 0; api.levels[2] = 0;   // 고구마·피자 잠김
+  const tray = [{ flavor: 1, quality: 1 }, { flavor: 1, quality: 1.2 }, { flavor: 2, quality: .8 }];
+  assert.deepEqual(JSON.parse(JSON.stringify(api.chalkLines(tray))), [{ flavor: 1, label: '팥', n: 2 }, { flavor: 2, label: '슈크림', n: 1 }]);
+  api.levels[1] = 1; api.levels[2] = 1;
+  assert.deepEqual(JSON.parse(JSON.stringify(api.chalkLines(tray))).map(x => x.label + ' ' + x.n), ['팥 2', '슈크림 1', '고구마 0', '피자 0'], '열린 맛은 0개도 적음');
+  api.levels[2] = 0;
+  assert.deepEqual(JSON.parse(JSON.stringify(api.chalkLines([{ flavor: 4, quality: 1 }]))).map(x => x.label + ' ' + x.n), ['팥 0', '슈크림 0', '고구마 0', '피자 1'], '잠긴 맛이라도 보관 중이면 적음');
+  assert.match(gameJs, /class="sc-board" aria-hidden="true"/);
+  assert.match(gameJs, /class="sc-chalk\$\{l\.n\?'':' zero'\}"/);
+  assert.match(showcaseCss, /@font-face\{font-family:'SeogwangChalk';src:url\(assets\/fonts\/nanum-pen-chalk\.woff2\) format\('woff2'\);font-display:swap/);
+  assert.match(showcaseCss, /\.sc-chalk\.zero\{opacity:/);
+  assert.match(showcaseCss, /\.sc-board\{[^}]*pointer-events:none/);
+  assert.ok(existsSync(join(dir, 'assets/fonts/nanum-pen-chalk.woff2')));
+  assert.ok(statSync(join(dir, 'assets/fonts/nanum-pen-chalk.woff2')).size < 20000, '글꼴은 쓰는 글자만 담아 가볍게');
+  assert.match(readFileSync(join(dir, 'assets/fonts/NanumPenScript-OFL.txt'), 'utf8'), /SIL Open Font License/);
+  assert.match(gameJs, /boardW=Math\.max\(52,/, '칠판 자리만큼 트레이를 오른쪽으로');
 });
