@@ -64,7 +64,7 @@ test('14번 정식 오픈 규칙: 비공개 테스트용 noindex 제거, 오락�
   assert.match(html, /viewport-fit=cover/);
   assert.match(html, /<link rel="stylesheet" href="\.\.\/arcade\/arcade-touch\.css">/);
   assert.match(html, /<script src="\.\.\/arcade\/arcade-touch\.js"><\/script>/);
-  assert.ok((html.match(/href="\.\.\/arcade\/"/g) || []).length >= 3, '타이틀·최종·기록 화면에 오락실 복귀 링크');
+  assert.ok((html.match(/href="\.\.\/arcade\/#seogwang-bungeoppang-tycoon"/g) || []).length >= 3, '타이틀·최종·기록 화면에 오락실 복귀 링크');
   for (const src of [html, css, audioJs, gameJs]) {
     assert.doesNotMatch(src, /@import|cdn\./i, '외부 CDN·폰트 금지');
     assert.doesNotMatch(src, /onionmania/i, '원작(라이선스 없는) 코드·에셋 참조 금지');

@@ -193,7 +193,7 @@ main[data-view=play] .hud{flex-wrap:wrap}
 <link rel="privacy-policy" href="/seoul-tourism-student-apps/usage-privacy/">
 </head><body><main id="shell" data-view="cover">
 <section id="cover" aria-labelledby="coverTitle">
- <div class="cover-top"><a href="https://rollers765-eng.github.io/seoul-tourism-student-apps/arcade/">← 서광 오락실</a><span>서광 오락실 04</span></div>
+ <div class="cover-top"><a href="https://rollers765-eng.github.io/seoul-tourism-student-apps/arcade/#seoul-tour-airport">← 서광 오락실</a><span>서광 오락실 04</span></div>
  <div class="cover-copy">
   <p class="cover-kicker"><span></span> SEOUL TOUR AIRPORT</p>
   <h1 id="coverTitle">서광 타워<span>착륙 허가!</span></h1>
@@ -206,7 +206,7 @@ main[data-view=play] .hud{flex-wrap:wrap}
   <p id="coverTip" class="cover-tip" role="status" aria-live="polite"></p>
  </div>
 </section>
-<div id="staTop"><header><a aria-label="서광 오락실로 돌아가기" href="https://rollers765-eng.github.io/seoul-tourism-student-apps/arcade/">← 서광 오락실</a><span id="stageSwitch" class="stage-chip"></span><button id="sound" aria-pressed="false">🔊 무전 켜짐</button></header>
+<div id="staTop"><header><a aria-label="서광 오락실로 돌아가기" href="https://rollers765-eng.github.io/seoul-tourism-student-apps/arcade/#seoul-tour-airport">← 서광 오락실</a><span id="stageSwitch" class="stage-chip"></span><button id="sound" aria-pressed="false">🔊 무전 켜짐</button></header>
 <p class="portrait">가로 화면에서 공항 전체를 더 크게 볼 수 있어요.</p>
 <section id="play" aria-label="관제 정보" hidden><div class="hud">
 <div><small id="timeLabel">남은 시간</small><b id="clock">3:00</b></div><div><small>누적 점수</small><b id="points">0</b></div><div><small>이번 공항</small><b id="stagePoints">0</b></div><div><small>이륙</small><b id="departures">0</b></div><div><small>착륙</small><b id="arrivals">0</b></div><div id="etaBox"><small>다음 접지</small><b id="eta">—</b></div>
@@ -233,7 +233,7 @@ main[data-view=play] .hud{flex-wrap:wrap}
 <div class="buttons"><button id="take" class="primary" hidden>이륙 허가</button><button id="lineup" hidden>활주로 진입</button><button id="wait" hidden>대기</button><button id="slow" hidden>감속</button><button id="normal" hidden>보통</button><button id="fast" hidden>가속</button><button id="around" class="amber" hidden>복행</button><button id="landA" class="primary" hidden>A 착륙 허가</button><button id="landB" class="primary" hidden>B 착륙 허가</button><button id="landC" class="primary" hidden>C 착륙 허가</button><button id="landD" class="primary" hidden>D 착륙 허가</button><button id="landE" hidden>E 착륙 허가</button><button id="landF" hidden>F 착륙 허가</button><button id="landG" hidden>G 착륙 허가</button><button id="landH" hidden>H 착륙 허가</button><button id="landI" hidden>I 착륙 허가</button><button id="landJ" hidden>J 착륙 허가</button><button id="landClear" class="primary" hidden>착륙 허가</button></div>
 <h3 id="flightHeading">항공편 <span>편명을 눌러 관제</span></h3><div id="flights" class="flights" aria-labelledby="flightHeading"></div></section></div>
 <section id="results" class="panel" hidden><p class="eyebrow">관제 리포트</p><h2 id="outcome"></h2><p id="totals"></p><div id="grade" hidden><b id="gradeLetter">A</b><p id="gradeNote"></p></div><p id="airportBest" hidden></p><p id="summary"></p><p id="satisResult"></p><p id="roundRule"></p><p id="status" role="status"></p><p id="nextHint" role="status" hidden></p><form id="publishScore" hidden><label for="nickname">공유 순위에 올릴 별명</label><input id="nickname" required minlength="2" maxlength="10" autocomplete="off" placeholder="한글·영문·숫자 2~10자"><button type="submit">순위 등록</button><p id="publishStatus" role="status"></p></form><div class="sta-actions"><button id="nextStage" class="primary" hidden>다음 공항 바로가기 ▸</button> <button id="retry" class="primary">다시 도전</button> <button id="resultBoard">순위와 기록</button> <button id="home">타이틀로</button></div></section>
-<section id="board" class="panel" hidden><p class="eyebrow" id="boardWeek"></p><h2 id="boardTitle">이번 주 누적 순위</h2><div id="soloNav" hidden><label for="soloAirport">공항 선택</label> <select id="soloAirport"></select> <a id="soloPlay">이 공항 단판 도전</a><p><button id="backCampaignBoard" type="button">5공항 누적 순위</button></p></div><ol id="publicBoard" aria-label="공유 순위"></ol><p id="rankStatus" role="status"></p><p id="boardStatus" role="status"></p><button id="archiveBoard" hidden>이전 버전 순위</button> <button id="closeBoard">닫기</button></section>
+<section id="board" class="panel" hidden><p class="eyebrow" id="boardWeek"></p><h2 id="boardTitle">이번 주 누적 순위</h2><div id="soloNav" hidden><label for="soloAirport">공항 선택</label> <select id="soloAirport"></select> <a id="soloPlay" style="display:inline-flex;align-items:center;min-height:44px;color:#ffe08a;font-weight:800">이 공항 단판 도전</a><p><button id="backCampaignBoard" type="button">5공항 누적 순위</button></p></div><ol id="publicBoard" aria-label="공유 순위"></ol><p id="rankStatus" role="status"></p><p id="boardStatus" role="status"></p><button id="archiveBoard" hidden>이전 버전 순위</button> <button id="closeBoard">닫기</button></section>
 </main><script>
 // Deterministic fixed-step simulation; rendering can use requestAnimationFrame.
 const FPS=30, HALF=180*FPS, VERSION='sta-crossing-v1', WIDTH=1200;

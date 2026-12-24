@@ -32,7 +32,7 @@ if(process.env.METADATA){console.log(JSON.stringify(meta.map(({s,d,count,max})=>
    assert.equal(vm.runInNewContext(rankFilter+"['stand','stand-muse','bell-muse','bell-g','stand-g'].filter(isActiveRankSong).join(',')"),'stand,bell-g,stand-g');
    assert.match(h,/rows\.filter\(r=>isActiveRankSong\(r.song_id\)\)/);
    assert.match(h,/if\(!isLocked\(game.song\)\)\{[\s\S]{0,120}submitScore/);
-   assert.match(h,/if\(isSharedRelease\(song\)&&!AudioEngine.buffers/);
+   assert.match(h,/if\(song\.real&&!AudioEngine\.buffers\[song\.id\]\)\{\s*if\(ui\.screen/); // 음원이 없으면 모든 곡에서 시작하지 않는다
    assert.match(h,/if\(isSharedRelease\(game.song\)&&!game\.song\.karaokeAligned\)/);
    assert.match(h,/p_song_id:rankSongId\(game.song\)/);
    assert.match(h,/r.song_id===rankSongId\(song\)/);
