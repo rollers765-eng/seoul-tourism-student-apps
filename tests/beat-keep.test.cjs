@@ -31,3 +31,11 @@ test('0점은 순위에 보내지 않고, 칭찬은 A등급부터, 구름은 타
  assert.match(html,/ctx2d\.moveTo\(x\+q\[0\]\*cw\+q\[2\]\*cw,y\+q\[1\]\*cw\);ctx2d\.ellipse\(/);
  assert.match(html,/if\(song\.real&&!AudioEngine\.buffers\[song\.id\]\)\{\s*if\(ui\.screen!=='select'\)stopToSelect\(\);/);
 });
+test('스핀 구간에서 휴대폰 휠을 꾹 눌러도 키보드와 같은 빠르기로 찬다',()=>{
+ const run=(key,touch)=>{const zone={start:0,end:7,progress:0,done:false,announced:true},el={classList:{add(){},remove(){},toggle(){}},style:{},textContent:''},nop=()=>{};let jp=0;
+  const ctx={game:{spinZones:[zone],spinIdx:0,keyHeld:[0,0,0,0,0,key],padPointers:[0,1,2,3,4].map(()=>new Set()).concat(new Set(touch)),song:{},earned:0,gauge:0,combo:0,maxCombo:0,vinylVel:0},$:()=>el,matchMedia:()=>({matches:true}),judgePos:()=>jp,
+   clamp:(v,a,b)=>Math.min(b,Math.max(a,v)),AudioEngine:{sfx:nop},setJudge:nop,setTimeout:nop,spawnBurst:nop,spawnParticles:nop,spawnConfetti:nop,spawnCo2Jet:nop,updateHud:nop,approachTime:()=>2};
+  vm.createContext(ctx);vm.runInContext(cut('const SPIN_TARGET_ROT','// Mirror only'),ctx);
+  for(let i=0;i<90;i++){jp=i/60;ctx.updateSpin(jp,1/60);}return [+zone.progress.toFixed(6),ctx.game.earned];};
+ assert.deepEqual(run(false,[]),[0,0]);assert.ok(run(true,[])[0]>.7);assert.deepEqual(run(false,[1]),run(true,[]));assert.deepEqual(run(true,[1]),run(true,[]));
+});

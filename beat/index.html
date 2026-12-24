@@ -2919,14 +2919,15 @@ function updateSpin(jp,dt){
     if(game.spinHot){game.spinHot=false;turnPad.classList.remove('beat-spin-hot')}
     return;
   }
-  if(zone&&game.keyHeld[5]&&dt>0){addSpin(dt*(game.song.edition==='shared-release'?SPIN_TARGET_ROT/((zone.end-zone.start)*.86):.60));game.scratchAt=(game.scratchAt||0)+dt;if(game.scratchAt>0.16){game.scratchAt=0;AudioEngine.sfx('scratch')}}
+  // 키보드의 꾹 누르기와 휴대폰에서 휠을 꾹 누르는 것을 똑같이 인정한다.
+  if(zone&&(game.keyHeld[5]||game.padPointers[5].size>0)&&dt>0){addSpin(dt*(game.song.edition==='shared-release'?SPIN_TARGET_ROT/((zone.end-zone.start)*.86):.60));game.scratchAt=(game.scratchAt||0)+dt;if(game.scratchAt>0.16){game.scratchAt=0;AudioEngine.sfx('scratch')}}
   if(!game.spinMeterOn){game.spinMeterOn=true;meter.classList.add('beat-on')}
   const hot=!!zone&&!zone.done;
   if(game.spinHot!==hot){game.spinHot=hot;turnPad.classList.toggle('beat-spin-hot',hot)}
   const pct=Math.round(shown.progress*100);
   if(pct!==game.spinPctShown){game.spinPctShown=pct;$('beat-spin-fill').style.width=pct+'%'}
-  // 휴대폰에서는 휠을 꾹 누르지 않고 문질러야 찬다는 것을 구간 직전에 알려 준다.
-  const label=shown.done?'삐끼삐끼 완료':coarseInput.matches&&!zone?'곧 휠을 문질러요!':coarseInput.matches&&shown.progress<.25?'빙글빙글 문질러요!':'삐끼삐끼 '+Math.floor(shown.progress*4+1e-7)+'/4';
+  // 휴대폰에서는 휠을 꾹 누르거나 문지르면 찬다는 것을 구간 직전에 알려 준다.
+  const label=shown.done?'삐끼삐끼 완료':coarseInput.matches&&!zone?'곧 휠을 꾹 눌러요!':coarseInput.matches&&shown.progress<.25?'꾹 누르거나 문질러요!':'삐끼삐끼 '+Math.floor(shown.progress*4+1e-7)+'/4';
   if(label!==game.spinLabel){game.spinLabel=label;$('beat-spin-pct').textContent=label}
 }
 // Mirror only the chart's interior half-beats. Score ticks retain their own cursor.
