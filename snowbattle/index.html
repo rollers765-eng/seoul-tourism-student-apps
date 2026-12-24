@@ -516,7 +516,7 @@
     #throw-skill {position:fixed;z-index:11;left:max(10px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));min-height:44px;padding:6px 10px;border:1px solid #b3edff;border-radius:12px;background:#15486c;color:#fff;font:inherit;font-size:12px;font-weight:800;line-height:1.2;cursor:pointer;touch-action:manipulation;}
     #throw-skill:disabled {background:#2a4058;color:#f0f5fb;border-color:#89a7b9;cursor:default;}
     #throw-skill:focus-visible {outline:2px solid #ffdc85;outline-offset:2px;}
-    #zoom-controls button {background:#edf5fc;border:0;border-radius:8px;color:#19334e;font-size:15px;font-weight:800;min-width:36px;min-height:36px;padding:4px;cursor:pointer;}
+    #zoom-controls button {background:#edf5fc;border:0;border-radius:8px;color:#19334e;font-size:15px;font-weight:800;min-width:44px;min-height:44px;padding:4px;cursor:pointer;}
     #zoom-controls button:focus-visible {outline:2px solid #ffdc85;outline-offset:2px;}
     #start-best-score {color:#315a78;font-size:13px;font-weight:800;margin:0 0 10px;}
     #aim-status {position:fixed;z-index:9;left:50%;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 76px);transform:translateX(-50%);display:flex;align-items:center;gap:7px;max-width:calc(100vw - 18px);padding:6px 9px;border-radius:10px;background:#172b42;color:#fff;font-size:11px;font-weight:800;pointer-events:none;white-space:nowrap;}
@@ -525,27 +525,28 @@
     #aim-status[data-result="blocked"] {background:#734d1b;}
     #aim-gauge {width:64px;height:8px;accent-color:#99e2ff;}
     #aim-status[data-result="hit"] #aim-gauge {accent-color:#83efaf;}
-    #btn-close-audio {min-height:38px;border:0;border-radius:8px;color:#1a3d61;background:#e2f1fb;font-weight:800;cursor:pointer;}
-    #zoom-controls:not([hidden]) ~ #control-tip {bottom:calc(max(12px,env(safe-area-inset-bottom)) + 47px);}
+    #btn-close-audio {min-height:44px;border:0;border-radius:8px;color:#1a3d61;background:#e2f1fb;font-weight:800;cursor:pointer;}
+    #zoom-controls:not([hidden]) ~ #control-tip {bottom:calc(max(12px,env(safe-area-inset-bottom)) + 55px);}
 
     #start-overlay .modal {display:flex;flex-direction:column;overflow:hidden;min-height:0}
     #start-form {min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:2px 4px}
     .entry-actions {flex:none;border-top:1px solid #dbe7f3;padding-top:7px}
     .entry-actions .secondary-link {margin-top:2px;padding:6px}
-    #snow-help-open {position:fixed;z-index:11;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}
-    .sb-small {background:#edf5ff;color:#1c3955;border:1px solid #afc8df;border-radius:9px;padding:6px 9px;font-size:12px;font-weight:900;min-height:34px;cursor:pointer}
+    #snow-help-open {position:fixed;z-index:11;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);min-width:44px;font-size:16px}
+    @media (max-width:350px) {#snow-help-open {bottom:calc(max(12px,env(safe-area-inset-bottom)) + 104px);left:auto;right:10px;transform:none}}
+    .sb-small {background:#edf5ff;color:#1c3955;border:1px solid #afc8df;border-radius:9px;padding:6px 9px;font-size:12px;font-weight:900;min-height:44px;cursor:pointer}
     #snow-practice {position:fixed;z-index:12;top:max(70px,calc(env(safe-area-inset-top) + 63px));left:50%;transform:translateX(-50%);width:min(340px,calc(100% - 24px));padding:8px 10px;background:#172e48;color:#fff;border:1px solid #8cbbdd;border-radius:12px;text-align:center;pointer-events:none;font-size:12px}
     #snow-practice strong {display:block;color:#ffe6a0;margin-bottom:3px}
     #snow-practice button {pointer-events:auto;margin:5px 2px 0}
     #snow-practice-next {background:#ffdf90;color:#302113}
     #snow-practice[hidden],#snow-help-open[hidden],#ally-picker[hidden] {display:none}
     #snow-help {z-index:26}
-    #ally-picker {display:flex;justify-content:flex-end;gap:4px;margin-top:4px;pointer-events:auto}
+    #ally-picker {position:fixed;z-index:11;top:max(70px,calc(env(safe-area-inset-top) + 63px));right:max(8px,env(safe-area-inset-right));display:flex;gap:6px;pointer-events:auto}
     #ally-picker button {padding:3px 7px;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center}
     #ally-picker button[aria-pressed="true"] {color:#231a03;background:#ffe066;border-color:#262d40}
     #ally-picker button:disabled {opacity:.45}
     @media (max-height:480px) {
-      #ally-picker button {min-height:40px;min-width:40px;padding:3px 9px}
+      #ally-picker button {padding:3px 9px}
       #start-overlay .modal {padding:8px 10px;max-width:460px}
       #start-form .dept-grid {margin-bottom:6px}
       #start-form .dept-btn {padding:4px 8px}
@@ -554,6 +555,10 @@
       .entry-actions .btn-primary {padding:7px 12px}
       .entry-actions .secondary-link {font-size:11px;padding:3px 6px}
     }
+
+    /* 작게 보이는 소리 버튼도 손가락 영역은 44px로 */
+    .btn-mute,.btn-audio-settings {position:relative}
+    .btn-mute::after,.btn-audio-settings::after {content:"";position:absolute;inset:-7px -2px}
 
     /* ---- 2026-12-18 7번 야간 점검: 시작 오버레이·HUD·결과 오버레이·첫 조작 안내 ---- */
     /* 학과 3개를 한 줄로: 가로·소형 세로에서도 학과 선택이 스크롤 밖으로 밀리지 않게 한다. */
@@ -641,7 +646,7 @@
     }
   </style>
   <link rel="stylesheet" href="matchup.css?v=20261210-muse">
-  <link rel="stylesheet" href="story.css?v=20261210-story">
+  <link rel="stylesheet" href="story.css?v=20261224-keep">
   <link rel="stylesheet" href="butterfly.css?v=20261210-championship">
 <link rel="stylesheet" href="../arcade/arcade-touch.css?v=1">
 <script defer src="../arcade/arcade-touch.js?v=1" data-drag='#game-container canvas, #throw-skill' data-strong='#game-container canvas, #throw-skill'></script>
@@ -691,13 +696,13 @@
       <div class="hud-pips" id="ally-pips">
         <span class="hud-count-text" id="ally-count">1</span>
       </div>
-      <div id="ally-picker" aria-label="조작할 학생" role="group" hidden>
-        <button class="sb-small" data-ally="ally-1" type="button" aria-label="1번 학생 선택" aria-pressed="false">1</button>
-        <button class="sb-small" data-ally="ally-2" type="button" aria-label="2번 학생 선택" aria-pressed="false">2</button>
-      </div>
     </div>
   </div>
 
+  <div id="ally-picker" aria-label="조작할 학생" role="group" hidden>
+    <button class="sb-small" data-ally="ally-1" type="button" aria-label="1번 학생 선택" aria-pressed="false">1</button>
+    <button class="sb-small" data-ally="ally-2" type="button" aria-label="2번 학생 선택" aria-pressed="false">2</button>
+  </div>
   <div id="zoom-controls" role="group" aria-label="전장 화면 크기" hidden>
     <button id="zoom-out" type="button" aria-label="축소">−</button>
     <button id="zoom-reset" type="button" aria-label="전체 전장 보기">전체</button>
@@ -707,7 +712,7 @@
   <button id="throw-skill" type="button" title="눈덩이를 누른 채 다른 손가락으로 탭 · PC는 Shift" hidden></button>
   <div id="aim-status" hidden><span id="aim-reading"></span><progress id="aim-gauge" max="100" value="0" aria-label="투척 거리"></progress></div>
   <div id="control-tip">내 캐릭터를 끌어 자리를 잡고, 초록 점선이 상대에게 닿을 때 손을 떼세요</div>
-  <button id="snow-help-open" class="sb-small" type="button" hidden>조작 도움</button>
+  <button id="snow-help-open" class="sb-small" type="button" aria-label="잠깐 멈춤과 조작법" title="잠깐 멈춤 · 조작법" hidden>⏸</button>
   <section id="snow-practice" aria-label="첫 투척 연습" hidden>
     <strong id="snow-practice-step">1/3 · 자리 잡기</strong>
     <p id="snow-practice-text" aria-live="polite"></p>
@@ -779,6 +784,7 @@
       <p class="sb-story-tip" id="story-matchup"></p>
       <div class="sb-bracket" id="story-bracket" aria-label="토너먼트 대진표"></div>
       <button class="btn-primary" id="btn-story-play" type="button">경기 시작</button>
+      <button class="secondary-link" id="btn-story-new" type="button" hidden>새 대진표로 다시 시작</button>
       <button class="secondary-link" id="btn-story-back" type="button">팀 선택으로</button>
     </div>
   </div>
@@ -834,13 +840,13 @@
   </div>
 
   <script src="vendor/three.min.js"></script>
-  <script src="tournament.js?v=20261210-championship"></script>
-  <script src="rules.js?v=20261210-forward-practice"></script>
+  <script src="tournament.js?v=20261224-keep"></script>
+  <script src="rules.js?v=20261224-keep"></script>
   <script src="campus-road.js?v=20261210-story"></script>
   <script src="matchup.js?v=20261218-copy7"></script>
   <script src="ko-gear.js?v=20261210-seat"></script>
-  <script src="audio.js?v=20261210-muse"></script>
+  <script src="audio.js?v=20261224-keep"></script>
   <script src="celebration.js?v=20261210-championship"></script>
-  <script src="world3d.js?v=20261220-audit7"></script>
+  <script src="world3d.js?v=20261224-keep"></script>
 </body>
 </html>

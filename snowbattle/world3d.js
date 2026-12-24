@@ -14,6 +14,29 @@
   let selectedDeptId = 'cafe';
   let selectedGrade = 1, selectedMode = 'solo';
   let tournament = null, storyResult = null, activeStoryEnemy = null;
+  // 진행 중인 토너먼트와 우승 기록은 이 기기에만 남긴다.
+  const BRACKET_KEY='snowbattle_tournament_v1', TROPHY_KEY='snowbattle_trophies_v1';
+  let resumedScore=null;
+  function readSaved(key) {
+    try { return JSON.parse(localStorage.getItem(key)||'null'); } catch (_) { return null; }
+  }
+  function writeSaved(key,value) {
+    try { if(value===null) localStorage.removeItem(key); else localStorage.setItem(key,JSON.stringify(value)); } catch (_) {}
+  }
+  function saveStoryProgress(result) {
+    if(result.status==='champion') {
+      const old=readSaved(TROPHY_KEY);
+      writeSaved(TROPHY_KEY,{count:(Number.isSafeInteger(old?.count)?old.count:0)+1,team:getAllyDept().label,date:new Date().toISOString()});
+    }
+    writeSaved(BRACKET_KEY,tournament.current ? {bracket:tournament.toJSON(),score:game.score,allyWins:game.allyWins,enemyWins:game.enemyWins} : null);
+  }
+  function trophyText() {
+    const saved=readSaved(TROPHY_KEY);
+    if(!Number.isSafeInteger(saved?.count)||saved.count<1) return '토너먼트 우승 · 아직 없어요. 첫 우승에 도전해 보세요!';
+    const d=new Date(saved.date);
+    const when=Number.isNaN(d.getTime())?'':` (${d.getMonth()+1}월 ${d.getDate()}일)`;
+    return `🏆 이 기기 토너먼트 우승 ${saved.count}번 · 최근 ${String(saved.team||'').slice(0,20)}${when}`;
+  }
   const TEAM_PREFS = 'snowbattle_team_preferences_v1';
   try {
     const stored = localStorage.getItem(DEPT_KEY);
@@ -281,6 +304,8 @@
   zoomReset.addEventListener('click', resetGameplayCamera);
   document.getElementById('zoom-in').addEventListener('click', () => setViewZoom(viewZoom * 1.17));
   document.getElementById('zoom-out').addEventListener('click', () => setViewZoom(viewZoom / 1.17));
+  // 마우스로 누른 버튼에 초점이 남으면 방향키·스페이스가 버튼으로 가 버린다. 누른 뒤 게임으로 돌려준다.
+  for (const button of document.querySelectorAll('#zoom-controls button, #btn-mute')) button.addEventListener('click', e => { if (e.detail) button.blur(); });
 
   let shakeTimer = 0;
   let shakeDuration = 0.2;
@@ -1888,6 +1913,7 @@
   const helpClose=document.getElementById('snow-help-close');
   const allyPicker=document.getElementById('ally-picker');
   const allyButtons=[...allyPicker.querySelectorAll('button')];
+  const helpTitle=document.getElementById('snow-help-title');
   const helpOpen=()=>!helpPanel.classList.contains('hidden');
 
   function practiceMessage(step, message) {
@@ -1962,10 +1988,14 @@
   practiceNext.addEventListener('click',exitPractice);
   document.getElementById('snow-practice-skip').addEventListener('click',exitPractice);
   document.getElementById('btn-practice').addEventListener('click',()=>beginPractice(false));
-  helpButton.addEventListener('click',()=>{
-    cancelActiveInput();helpPanel.classList.remove('hidden');helpClose.focus();
-  });
-  function closeHelp() {helpPanel.classList.add('hidden');if(document.activeElement===helpClose) helpClose.blur();}
+  function openPause(title) {
+    cancelActiveInput();helpTitle.textContent=title;helpPanel.classList.remove('hidden');helpClose.focus();
+  }
+  helpButton.addEventListener('click',()=>openPause('잠깐 멈췄어요 · 조작법'));
+  function closeHelp() {
+    helpPanel.classList.add('hidden');if(document.activeElement===helpClose) helpClose.blur();
+    if(game.phase==='playing'&&!introActive&&!game.practice&&!SoundFX.bgmVoice) SoundFX.startBgm(game.round);
+  }
   helpClose.addEventListener('click',closeHelp);
 
   function pickAllyCharacter(e) {
@@ -2227,7 +2257,9 @@
     if (document.hidden) {
       cancelActiveInput();
       SoundFX.stopBgmLoop();
-    } else if (game.phase === 'playing' && !introActive) {
+      // 돌아오자마자 맞지 않도록, 경기 중에 나갔다 오면 「경기 계속하기」를 누를 때까지 멈춰 둔다.
+      if (game.phase === 'playing' && !introActive && !game.practice && settingsPanel.hidden && !helpOpen()) openPause('잠깐 멈췄어요');
+    } else if (!helpOpen() && game.phase === 'playing' && !introActive) {
       SoundFX.startBgm(game.round);
     }
   });
@@ -2307,7 +2339,7 @@
     document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===selectedMode)));
     document.querySelectorAll('[data-grade]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.grade)===selectedGrade)));
     btnStart.textContent = selectedMode==='story' ? '토너먼트 대진표 보기' : '1단계 눈싸움 시작';
-    startBest.hidden = selectedMode==='story';
+    if(selectedMode==='story') startBest.textContent=trophyText(); else showPersonalBest();
   }
 
   function paintBracket(container) {
@@ -2324,11 +2356,19 @@
     ][stage] || '';
   }
 
-  function openStoryBracket() {
-    tournament=new global.SnowbattleTournament.Bracket(getAllyDept().key);
+  function openStoryBracket(fresh=false) {
+    const saved=fresh?null:readSaved(BRACKET_KEY);
+    tournament=null;resumedScore=null;
+    if(saved?.bracket?.team===getAllyDept().key) {
+      try { tournament=global.SnowbattleTournament.Bracket.restore(saved.bracket); resumedScore=saved; } catch (_) { tournament=null; }
+    }
+    tournament??=new global.SnowbattleTournament.Bracket(getAllyDept().key);
     storyResult=null;
-    document.getElementById('story-matchup').textContent =
-      `${tournament.team.label}의 도전 · 첫 상대는 ${tournament.opponent.label}! 조작 2명 + AI 팀원 3명으로 출전합니다. ${storyBeat(tournament.current.stage)}`;
+    document.getElementById('btn-story-new').hidden=!resumedScore;
+    document.getElementById('btn-story-play').textContent=resumedScore?'이어서 하기':'경기 시작';
+    document.getElementById('story-matchup').textContent = resumedScore
+      ? `${tournament.team.label}의 도전을 이어서 해요. ${tournament.current.name} ${tournament.gameNumber}경기, 상대는 ${tournament.opponent.label}! ${storyBeat(tournament.current.stage)}`
+      : `${tournament.team.label}의 도전 · 첫 상대는 ${tournament.opponent.label}! 조작 2명 + AI 팀원 3명으로 출전합니다. ${storyBeat(tournament.current.stage)}`;
     paintBracket(document.getElementById('story-bracket'));
     startOverlay.classList.add('hidden');
     document.getElementById('story-overlay').classList.remove('hidden');
@@ -2735,7 +2775,10 @@
       game.storyStage=tournament.current.stage;
       game.round=game.storyStage;
       game.setTeamGrades(selectedGrade,activeStoryEnemy.grade);
-      if (!storyResult) {game.score=0;game.allyWins=0;game.enemyWins=0;}
+      if (!storyResult) {
+        const n=key=>Number.isSafeInteger(resumedScore?.[key])?resumedScore[key]:0;
+        game.score=n('score');game.allyWins=n('allyWins');game.enemyWins=n('enemyWins');resumedScore=null;
+      }
       game.resetRound('playing');
       storyResult=null;
     } else {
@@ -2784,11 +2827,12 @@
   document.getElementById('btn-story-play').addEventListener('click',()=>{
     document.getElementById('story-overlay').classList.add('hidden');startRoundUI('story');
   });
+  document.getElementById('btn-story-new').addEventListener('click',()=>{writeSaved(BRACKET_KEY,null);openStoryBracket(true);});
   document.getElementById('btn-story-back').addEventListener('click',()=>{
     document.getElementById('story-overlay').classList.add('hidden');startOverlay.classList.remove('hidden');btnStart.focus();
   });
   btnResultAction.addEventListener('click', () => {
-    if(lastResultAction==='story-restart') {clearVictoryCeremony();resultOverlay.classList.add('hidden');openStoryBracket();}
+    if(lastResultAction==='story-restart') {clearVictoryCeremony();resultOverlay.classList.add('hidden');openStoryBracket(true);}
     else startRoundUI(lastResultAction);
   });
   btnChangeTeam.addEventListener('click', () => {
@@ -2802,6 +2846,7 @@
     initCharacterVisuals();
     updateHUD();
     resultOverlay.classList.add('hidden');
+    refreshEntry();
     startOverlay.classList.remove('hidden');
     btnStart.focus({preventScroll:true});
   });
@@ -2901,7 +2946,7 @@
           SoundFX.bgmRunning = false;
           SoundFX.stopBgmLoop(0.06);
           const summary = ev;
-          if (game.storyStage) storyResult=tournament.play(summary.result==='victory');
+          if (game.storyStage) {storyResult=tournament.play(summary.result==='victory');saveStoryProgress(storyResult);}
           if (summary.result === 'victory') {
             startVictoryCeremony(summary);
           } else {

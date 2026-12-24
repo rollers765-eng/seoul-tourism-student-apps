@@ -863,6 +863,7 @@
       }
 
       if (this.phase !== 'playing') {
+        this._dropSnowballs(stepDt);
         return;
       }
 
@@ -1132,6 +1133,20 @@
       }
     }
 
+    // 승부가 난 뒤 날아가던 눈덩이는 판정 없이 땅까지 떨어뜨린다(공중에 멈춰 보이지 않게).
+    _dropSnowballs(dt) {
+      if (!this.snowballs.length) return;
+      this.ballAccumulator += dt;
+      while (this.ballAccumulator >= CONFIG.FIXED_STEP) {
+        this.ballAccumulator -= CONFIG.FIXED_STEP;
+        this.snowballs = this.snowballs.filter(b => {
+          const res = b.alive && stepSnowball(b, CONFIG.FIXED_STEP, this.obstacles, []);
+          if (res) this.events.push({ type: 'hit_ground', x: res.x, y: res.y, z: res.z });
+          return b.alive && !res;
+        });
+      }
+    }
+
     _stepAllSnowballs(fixedDt) {
       for (let i = this.snowballs.length - 1; i >= 0; i--) {
         const b = this.snowballs[i];
@@ -1213,7 +1228,12 @@
     }
 
     _applyHit(target, hitPos, shooterTeam, ballVx, ballVz) {
-      if (this.practice) return;
+      if (this.practice) {
+        // 연습에서는 체력·점수는 그대로 두고, 맞았다는 반응만 보여 준다.
+        target.hitRecoil = 1.0;
+        this.events.push({ type: 'char_hit', charId: target.id, team: target.team, hpLeft: target.hp, practice: true, x: target.x, y: target.y + 0.9, z: target.z });
+        return;
+      }
       target.hp = Math.max(0, target.hp - 1);
       target.charge = 0;
       target.fullChargeNotified = false;

@@ -52,7 +52,7 @@
     bgmRunning: false,
     currentStage: 1,
     bgmVoice: null,
-    failedAssets: new Set(),
+    failedAssets: new Map(), // 못 받은 소리 → 실패한 시각. 잠시 뒤 다시 받아 본다.
     pendingBgm: null,
     decodePromises: new Map(),
     voices: new Map(),
@@ -124,7 +124,7 @@
         this.sfxVolume = clamp(Number(value) || 0, 0, MAX_SFX_VOLUME);
         this._rampGain(this.sfxBus, this.sfxVolume);
       }
-      if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+      if (ctx && this._stopped(ctx)) ctx.resume().catch(() => {});
       this._persist();
       this._syncControls();
     },
@@ -134,7 +134,7 @@
       const ctx = this.ensureContext();
       if (ctx) {
         this._rampGain(this.masterBus, this.muted ? 0 : 1, 0.025);
-        if (!this.muted && ctx.state === 'suspended') ctx.resume().catch(() => {});
+        if (!this.muted && this._stopped(ctx)) ctx.resume().catch(() => {});
       }
       this._persist();
       this._syncControls();
@@ -145,9 +145,13 @@
       this.setMuted(!this.muted);
     },
 
+    // 아이폰은 전화·잠금 뒤 'suspended'가 아니라 'interrupted'로 멈춘다.
+    _stopped(ctx) { return ctx.state !== 'running' && ctx.state !== 'closed'; },
+    _recentlyFailed(id) { return Date.now() - (this.failedAssets.get(id) ?? -Infinity) < 8000; },
+
     unlock() {
       const ctx = this.ensureContext();
-      if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+      if (ctx && this._stopped(ctx)) ctx.resume().catch(() => {});
       return ctx;
     },
 
@@ -161,7 +165,7 @@
 
     _loadAsset(id) {
       const ctx = this.ensureContext();
-      if (!ctx || this.failedAssets.has(id)) return Promise.resolve(null);
+      if (!ctx || this._recentlyFailed(id)) return Promise.resolve(null);
       if (decodedAssets.has(id)) return Promise.resolve(decodedAssets.get(id));
       if (this.decodePromises.has(id)) return this.decodePromises.get(id);
       const path = EFFECTS[id] || MUSIC[Number(id.slice(6))];
@@ -173,9 +177,10 @@
           if (!response.ok) throw new Error(`HTTP ${response.status}`);
           const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
           decodedAssets.set(id, buffer);
+          this.failedAssets.delete(id);
           return buffer;
         } catch (error) {
-          this.failedAssets.add(id);
+          this.failedAssets.set(id, Date.now());
           console.warn(`[SnowbattleAudio] Could not load ${path}`, error);
           return null;
         } finally {
@@ -200,7 +205,7 @@
       const stage = this.currentStage;
       const buffer = decodedAssets.get(`stage-${stage}`);
       if (!buffer) {
-        if (this.pendingBgm === stage || this.failedAssets.has(`stage-${stage}`)) return;
+        if (this.pendingBgm === stage || this._recentlyFailed(`stage-${stage}`)) return;
         this.pendingBgm = stage;
         this._loadAsset(`stage-${stage}`).then(result => {
           if (this.pendingBgm === stage) this.pendingBgm = null;
@@ -252,7 +257,7 @@
       if (this.muted) return;
       const ctx = this.ensureContext();
       if (!ctx) return;
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      if (this._stopped(ctx)) ctx.resume().catch(() => {});
       const buffer = decodedAssets.get(id);
       if (!buffer) {
         const requestedAt = performance.now();

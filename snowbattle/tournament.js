@@ -62,6 +62,25 @@
       }
       return {status, name:m.name, score:[m.score[mine],m.score[1-mine]], opponent:m.teams[1-mine]};
     }
+    // 새로고침하거나 나갔다 와도 이어 할 수 있게 대진표를 저장용 자료로 바꾸고, 다시 되살린다.
+    toJSON() {
+      return {team:this.team.key,matches:this.matches.map(m=>({teams:m.teams.map(t=>t?.key||null),winner:m.winner?.key||null,score:m.score.slice()}))};
+    }
+    static restore(data,random=Math.random) {
+      const find=key=>TEAMS.find(t=>t.key===key)||null;
+      const b=new Bracket(data.team,random);
+      if(!Array.isArray(data.matches)||data.matches.length!==b.matches.length) throw new Error('bad bracket');
+      b.matches.forEach((m,i)=>{
+        const saved=data.matches[i];
+        m.teams=[find(saved.teams[0]),find(saved.teams[1])];
+        m.winner=find(saved.winner);
+        m.score=[0,1].map(n=>[0,1,2].includes(saved.score[n])?saved.score[n]:0);
+        if(m.winner&&!m.teams.includes(m.winner)) throw new Error('bad bracket');
+      });
+      b.settle();
+      if(!b.current) throw new Error('finished bracket');
+      return b;
+    }
     rows() { return this.matches.map(m=>({...m,teams:m.teams.slice(),score:m.score.slice()})); }
   }
   // Columns mirror each other: quarters feed the semis, then the center final.
