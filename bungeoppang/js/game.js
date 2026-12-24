@@ -26,7 +26,7 @@ const goods=[
  ['고구마 소',[6000]],
  ['피자 소',[10000]],
  ['굽는 속도 향상',[4000,7500,12000]],
- ['보온함 한 칸 더(+10개)',[3500,7000]]
+ ['보온 트레이 넓히기(+6개)',[3500,7000]]
 ];
 const MOLD_COUNTS=[4,6,9];
 // 손님 13종: 기존 5종 + 학생·아이·아주머니·회사원·대학생·할아버지·할머니·아저씨 (기존 0~4번 순서·방문 기록 유지)
@@ -153,7 +153,7 @@ function preloadArt(){
   const core=['grill-base','mold-empty','mold-batter','mold-filling','mold-filling-custard','mold-filling-sweetpotato','mold-filling-pizza','mold-flour','mold-cooked','mold-golden','mold-overcooked','mold-burnt','trash-bin','bungeo-icon','tool-batter','ing-redbean','ing-custard','ing-sweetpotato','ing-pizza'];
   const guests=CUSTOMER_NAMES.map((_,i)=>'customer-'+(i+1)).concat(VIP_KEYS.map(k=>'customer-vip-'+k));
   const load=list=>list.forEach(n=>{try{const im=new Image();im.decoding='async';im.src='assets/'+n+'.png';}catch{}});
-  load(core);load(['showcase/tray'].concat(['redbean','custard','sweetpotato','pizza'].flatMap(f=>['showcase/bun-'+f+'-golden','showcase/bun-'+f+'-plain'])));setTimeout(()=>load(guests),1200);
+  load(core);load(['showcase/rack-lower','showcase/rack-upper-left','showcase/rack-upper-right'].concat(['redbean','custard','sweetpotato','pizza'].flatMap(f=>['showcase/bun-'+f+'-golden','showcase/bun-'+f+'-plain'])));setTimeout(()=>load(guests),1200);
 }
 // 2026-12-22 주전자로 반죽 붓기 연출. 틀 버튼 안은 render()가 다시 그리므로 불판 위에 따로 띄운다.
 function pourFx(i){
@@ -194,21 +194,22 @@ function pourFx(i){
 }
 // 손님 자리 3칸: 손님이 떠나도 나머지는 제자리, 새 손님은 빈 칸에 선다(터치 중 손님이 밀려 잘못 누르던 문제)
 function freeSlot(){const used=new Set(run.customers.map(c=>c.slot));for(let i=0;i<SLOTS;i++)if(!used.has(i))return i;return -1;}
-// 2026-12-24 보온 유리 진열장: 보온함 한 칸(선반)에 10개, 최대 3칸 30개.
-// 실제 가게처럼 맛별로 모아 줄 세우고(팥 → 슈크림 → 고구마 → 피자, 같은 맛은 잘 구운 빵부터), 맛 이름은 빵이 아닌 선반 앞 가격표에 단다.
-const SHELF_SIZE=10;
-function showcaseView(tray,shelves){
-  const n=Math.max(1,Math.min(3,Number(shelves)||1));
+// 2026-12-24 보온 유리 진열장(선생님 말씀): 아래 트레이 10개, 업그레이드하면 위층 트레이를 절반씩 세워 6개씩 더(16·22개).
+// 보관 수는 SHOWCASE_CAPS 한 줄만 바꾸면 된다(자리 수 22개 안에서). 실제 가게처럼 맛별로 모아(팥 → 슈크림 → 고구마 → 피자,
+// 같은 맛은 잘 구운 빵부터) 아래 트레이 앞줄부터 채운다. 빵 위에 글자·스티커는 없고, 맛은 껍질 아래로 비치는 속 색으로 보인다.
+const SHOWCASE_CAPS=[10,16,22];
+// 진열 자리(assets/showcase/를 3D로 그린 같은 카메라에서 잰 값): [왼쪽, 위, 폭, 높이(진열대 그림 비율), 층(0 아래·1 위), 줄(0 앞)]
+const SC_SLOTS=[[0.0677,0.5451,0.1997,0.3701,0,0],[0.2881,0.5451,0.1997,0.3701,0,0],[0.5085,0.5451,0.1997,0.3701,0,0],[0.729,0.5451,0.1997,0.3701,0,0],[0.1907,0.4764,0.1918,0.3555,0,1],[0.4023,0.4764,0.1918,0.3555,0,1],[0.614,0.4764,0.1918,0.3555,0,1],[0.2025,0.413,0.1845,0.3419,0,2],[0.4061,0.413,0.1845,0.3419,0,2],[0.6097,0.413,0.1845,0.3419,0,2],[0.0498,0.1043,0.2037,0.3775,1,0],[0.2598,0.1043,0.2037,0.3775,1,0],[0.0666,0.0562,0.1961,0.3635,1,1],[0.2688,0.0562,0.1961,0.3635,1,1],[0.0822,0.0115,0.189,0.3504,1,2],[0.2771,0.0115,0.189,0.3504,1,2],[0.5328,0.1043,0.2037,0.3775,1,0],[0.7427,0.1043,0.2037,0.3775,1,0],[0.5315,0.0562,0.1961,0.3635,1,1],[0.7337,0.0562,0.1961,0.3635,1,1],[0.5304,0.0115,0.189,0.3504,1,2],[0.7253,0.0115,0.189,0.3504,1,2]],SC_ASPECT=2.8372;
+function showcaseView(tray,cap){
+  const n=Math.max(0,Math.min(SC_SLOTS.length,Number(cap)||SHOWCASE_CAPS[0]));
   const sorted=(tray||[]).map((x,i)=>({x,i})).sort((a,b)=>(a.x.flavor-b.x.flavor)||(qualityOf(b.x)-qualityOf(a.x))||(a.i-b.i));
-  const rows=Array.from({length:n},()=>[]),tags=[];
-  sorted.forEach(({x,i},k)=>{
-    const s=Math.min(n-1,Math.floor(k/SHELF_SIZE)),col=k-s*SHELF_SIZE;
-    rows[s].push({flavor:x.flavor,q:qualityKey(x),col,shelf:s,i});
+  const buns=[],tags=[];
+  sorted.slice(0,n).forEach(({x,i},slot)=>{
+    buns.push({flavor:x.flavor,q:qualityKey(x),slot,i});
     const t=tags[tags.length-1];
-    if(t&&t.shelf===s&&t.flavor===x.flavor){t.to=col;t.n++;}
-    else tags.push({shelf:s,from:col,to:col,flavor:x.flavor,label:names[x.flavor],n:1});
+    if(t&&t.flavor===x.flavor){t.to=slot;t.n++;}else tags.push({from:slot,to:slot,flavor:x.flavor,label:names[x.flavor],n:1});
   });
-  return {shelves:rows,tags};
+  return {buns,tags,hidden:Math.max(0,sorted.length-n)};
 }
 function dayProgress(){
   if(run.mode==='endless'){const L=Number(run.dayLen)||60;return (((run.time-90)%L)+L)%L/L;}
@@ -247,7 +248,7 @@ function celebrate(tier,light){
   setTimeout(()=>box.remove(),tier===4?5200:3600);
 }
 const comboRate=()=>(1+Math.min(20,run.combo)*.05)*(run.fever>0?2:1);
-const capacity=()=>SHELF_SIZE*(1+Math.max(0,Math.min(2,Number(levels[4])||0)));
+const capacity=()=>SHOWCASE_CAPS[Math.max(0,Math.min(SHOWCASE_CAPS.length-1,Number(levels[4])||0))];
 const moldCount=()=>MOLD_COUNTS[Math.min(MOLD_COUNTS.length-1,Math.max(0,levels[0]||0))];
 const unlocked=i=>i<3||levels[i-2]>0;
 // 손님 인내심: 기존(1일차 1개 약 12초)보다 약 2배 이상 넉넉하게
@@ -548,24 +549,20 @@ function rescueEndless(){
 }
 // 진열장 크기: 선반 높이에 맞춰 붕어빵 크기와 겹치는 간격을 정한다(화면 크기가 바뀔 때만 다시 잰다)
 let scBox=null,scKey='';
-// 진열장 그림(assets/showcase/, 3D로 미리 그린 그림): 트레이 폭을 1로 본 붕어빵 자리(왼쪽 위)와 한 층 높이
-const SC_POS=[[0.0444,0.0754],[0.1124,0.0671],[0.1804,0.0588],[0.2485,0.0504],[0.3165,0.0421],[0.3845,0.0338],[0.4526,0.0255],[0.5206,0.0172],[0.5887,0.0089],[0.6567,0.0006]],SC_TIER_H=0.2962;
 if(typeof ResizeObserver==='function'&&typeof document!=='undefined'){
   const t=document.getElementById('tray');
   if(t)new ResizeObserver(()=>{scBox=null;scKey='';}).observe(t);
 }
 if(typeof addEventListener==='function')addEventListener('resize',()=>{scBox=null;});
-function sizeShowcase(tray,shelves){
+// 진열대 그림은 비율이 정해져 있어, 유리장 안에 꽉 차게 맞춘다(유리장 틀 크기는 단계와 상관없이 같다)
+function sizeShowcase(tray){
   if(!scBox){const r=tray.getBoundingClientRect();scBox={w:r.width,h:r.height};}
-  const key=scBox.w+'x'+scBox.h+'x'+shelves;
+  const key=scBox.w+'x'+scBox.h;
   if(key===scKey)return;scKey=key;
-  // 층마다 트레이 한 장: 유리장 안에 꽉 차게, 층 사이 빈틈 없이
-  const caseW=Math.max(60,scBox.w*.94-10),caseH=Math.max(30,scBox.h-21-8);
-  const tw=Math.min(caseW,caseH/shelves/SC_TIER_H),th=tw*SC_TIER_H;
-  tray.style.setProperty('--tw',tw.toFixed(1)+'px');
-  tray.style.setProperty('--th',th.toFixed(1)+'px');
-  tray.style.setProperty('--tx',(5+(caseW-tw)/2).toFixed(1)+'px');
-  tray.style.setProperty('--ty',(6+(caseH-th*shelves)/2).toFixed(1)+'px');
+  const caseW=Math.max(60,scBox.w*.94-8),caseH=Math.max(30,scBox.h-16-3);
+  const rw=Math.min(caseW,caseH*SC_ASPECT),rh=rw/SC_ASPECT;
+  tray.style.setProperty('--rw',rw.toFixed(1)+'px');
+  tray.style.setProperty('--rh',rh.toFixed(1)+'px');
 }
 function markup(el,html){
   if(el._markup!==html){el.innerHTML=html;el._markup=html}
@@ -636,14 +633,14 @@ function render(){
     }
     el.querySelector('.mood-bubble').textContent=mood==='leave'?'그냥 갈게요':mood==='angry'?'빨리요!':mood==='neutral'?'…':'';
   }
-  const tray=$('tray'),tn=run.tray.length,tcap=capacity(),shelves=Math.max(1,Math.round(tcap/SHELF_SIZE));
-  const view=showcaseView(run.tray,shelves);
-  tray.className='showcase shelves-'+shelves+(tn>=tcap?' full':'');
-  const playEl=$('play');if(playEl&&playEl.dataset.case!==String(shelves)){playEl.dataset.case=String(shelves);scBox=null;}
-  sizeShowcase(tray,shelves);
-  const shelfHtml=view.shelves.map((row,si)=>`<div class="sc-tier" style="--s:${si}"><div class="sc-tray"></div>`+
-    row.map(b=>`<div class="sc-bun" data-q="${b.q}" data-flavor="${flavorKeys[b.flavor]}" style="--x:${SC_POS[b.col][0]};--y:${SC_POS[b.col][1]};z-index:${20-b.col}"></div>`).join('')+'</div>').join('');
-  const trayHtml=`<b>보온함 ${tn}/${tcap}</b><div class="showcase-case"><div class="showcase-lamp" aria-hidden="true"></div>${shelfHtml}<div class="showcase-glass" aria-hidden="true"></div></div>`;
+  const tray=$('tray'),tn=run.tray.length,tcap=capacity(),stage=Math.max(0,SHOWCASE_CAPS.indexOf(tcap));
+  const view=showcaseView(run.tray,tcap);
+  tray.className='showcase stage-'+(stage+1)+(tn>=tcap?' full':'');
+  sizeShowcase(tray);
+  const layers='<div class="sc-layer sc-lower"></div>'+(stage>=1?'<div class="sc-layer sc-upper-left"></div>':'')+(stage>=2?'<div class="sc-layer sc-upper-right"></div>':'');
+  const bunHtml=view.buns.map(b=>{const [l,t,w,h,tier,row]=SC_SLOTS[b.slot];
+    return `<div class="sc-bun" data-q="${b.q}" data-flavor="${flavorKeys[b.flavor]}" style="left:${(l*100).toFixed(2)}%;top:${(t*100).toFixed(2)}%;width:${(w*100).toFixed(2)}%;height:${(h*100).toFixed(2)}%;z-index:${tier?40-row*2:20-row*2}"></div>`;}).join('');
+  const trayHtml=`<b>보온함 ${tn}/${tcap}</b><div class="showcase-case"><div class="showcase-lamp" aria-hidden="true"></div><div class="sc-rack">${layers}${bunHtml}</div><div class="showcase-glass" aria-hidden="true"></div></div>`;
   markup(tray,trayHtml);
   tray.setAttribute('aria-label','보온함 '+tn+'/'+tcap+(view.tags.length?' · '+[1,2,3,4].map(f=>{const k=run.tray.filter(x=>x.flavor===f).length;return k?names[f]+' '+k+'개':''}).filter(Boolean).join(', '):''));
   const binBtn=document.querySelector('[data-action="trash"]'),bin=run.bin||0;

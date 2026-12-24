@@ -136,7 +136,7 @@ test('14번 밸런스: 2026-12-24 하루 2배 — 1일차 6,000원·하루 +5,00
 
   assert.match(gameJs, /const prices=\[0,500,600,800,1000\];/, '6차 재료별 판매가(팥 500 < 슈크림 600 < 고구마 800 < 피자 1,000)');
   assert.match(gameJs, /\['불판 추가\(4→6→9칸\)',\[8000,14000\]\],\s*\['고구마 소',\[6000\]\],\s*\['피자 소',\[10000\]\]/);
-  assert.match(gameJs, /\['굽는 속도 향상',\[4000,7500,12000\]\],\s*\['보온함 한 칸 더\(\+10개\)',\[3500,7000\]\]/);
+  assert.match(gameJs, /\['굽는 속도 향상',\[4000,7500,12000\]\],\s*\['보온 트레이 넓히기\(\+6개\)',\[3500,7000\]\]/);
   assert.match(gameJs, /const MOLD_COUNTS=\[4,6,9\];/);
   assert.match(gameJs, /combo\)\*\.05|combo\*\.05|\*\.05/, '콤보 5% 배율 유지');
   assert.match(gameJs, /run\.fever=8|fever=8/, '피버 8초 유지');
@@ -720,7 +720,7 @@ test('14번 6차 상점·단가: 불판 4→6→9칸, 굽는 속도, 고구마·
   assert.equal(api.unlocked(3), false); assert.equal(api.unlocked(4), false);
   api.levels[1] = 1; api.levels[2] = 1;
   assert.equal(api.unlocked(3), true); assert.equal(api.unlocked(4), true);
-  assert.match(gameJs, /const goods=\[[\s\S]*?\['불판 추가\(4→6→9칸\)',\[8000,14000\]\][\s\S]*?\['고구마 소',\[6000\]\],\s*\['피자 소',\[10000\]\][\s\S]*?\['굽는 속도 향상',\[4000,7500,12000\]\][\s\S]*?\['보온함 한 칸 더\(\+10개\)',\[3500,7000\]\]/);
+  assert.match(gameJs, /const goods=\[[\s\S]*?\['불판 추가\(4→6→9칸\)',\[8000,14000\]\][\s\S]*?\['고구마 소',\[6000\]\],\s*\['피자 소',\[10000\]\][\s\S]*?\['굽는 속도 향상',\[4000,7500,12000\]\][\s\S]*?\['보온 트레이 넓히기\(\+6개\)',\[3500,7000\]\]/);
   assert.match(gameJs, /if\(\+buy===0\)\{[\s\S]*?const want=moldCount\(\);while\(r\.molds\.length<want\)r\.molds\.push\(empty\(\)\);/);
   assert.match(gameJs, /const gridClass='mold-grid--'\+\(run\.molds\.length===4\?'2x2':run\.molds\.length===6\?'3x2':'3x3'\);/);
   assert.match(css, /#molds\.mold-grid--3x3\{[^}]*repeat\(3,1fr\)/);
@@ -799,23 +799,24 @@ test('14번 6차 굽기 5단계 색 변화: 밀가루색→구워진색→황금
   assert.match(css, /\.burnt\{background-image:url\(assets\/mold-burnt\.png\)\}/);
 });
 
-test('14번 보온 유리 진열장: 트레이 1개 10개·2개 20개·3개 30개, 맛별로 줄 세우고 스티커 없음', () => {
+test('14번 보온 유리 진열장: 아래 트레이 10개, 위층 트레이 절반씩 6개 더(16·22개), 맛별로 모아 세우고 글자·스티커 없음', () => {
   const api = bungeoCoreHarness();
   api.levels[4] = 0; assert.equal(api.capacity(), 10);
-  api.levels[4] = 1; assert.equal(api.capacity(), 20);
-  api.levels[4] = 2; assert.equal(api.capacity(), 30);
+  api.levels[4] = 1; assert.equal(api.capacity(), 16);
+  api.levels[4] = 2; assert.equal(api.capacity(), 22);
+  api.levels[4] = 9; assert.equal(api.capacity(), 22, '옛 저장의 큰 단계 값도 최대 22개');
+  assert.match(gameJs, /const SHOWCASE_CAPS=\[10,16,22\];/, '보관 수는 한 줄에서 바꿈');
   const tray = [{ flavor: 2, quality: 1 }, { flavor: 1, quality: .8 }, { flavor: 1, quality: 1.2 }, { flavor: 4, quality: 1 }, { flavor: 1, quality: 1 }, { flavor: 2, quality: 1.2 }];
-  const v = api.showcaseView(tray, 1);
-  assert.equal(v.shelves.length, 1);
-  assert.deepEqual([...v.shelves[0].map(b => b.flavor)], [1, 1, 1, 2, 2, 4], '팥 → 슈크림 → 고구마 → 피자 순으로 모아 세움');
-  assert.deepEqual([...v.shelves[0].slice(0, 3).map(b => b.q)], ['perfect', 'golden', 'plain'], '같은 맛 안에서는 잘 구운 빵부터');
-  const many = Array.from({ length: 25 }, (_, k) => ({ flavor: 1 + (k % 4), quality: 1 }));
-  const v3 = api.showcaseView(many, 3);
-  assert.deepEqual([...v3.shelves.map(r => r.length)], [10, 10, 5], '한 칸에 10개씩');
-  assert.ok(v3.shelves.every(r => r.every(b => b.col < 10)));
-  const tags = api.showcaseView(tray, 1).tags;
-  assert.deepEqual(JSON.parse(JSON.stringify(tags)), [{ shelf: 0, from: 0, to: 2, flavor: 1, label: '팥', n: 3 }, { shelf: 0, from: 3, to: 4, flavor: 2, label: '슈크림', n: 2 }, { shelf: 0, from: 5, to: 5, flavor: 4, label: '피자', n: 1 }], '맛 묶음(화면 읽기용 이름에 씀)');
-  // 2026-12-24 선생님 말씀: 맛 글자·스티커 없이 붕어빵 배 쪽에 속 색이 살짝 비치게
+  const v = api.showcaseView(tray, 10);
+  assert.deepEqual([...v.buns.map(b => b.flavor)], [1, 1, 1, 2, 2, 4], '팥 → 슈크림 → 고구마 → 피자 순으로 모아 세움');
+  assert.deepEqual([...v.buns.slice(0, 3).map(b => b.q)], ['perfect', 'golden', 'plain'], '같은 맛 안에서는 잘 구운 빵부터');
+  assert.deepEqual([...v.buns.map(b => b.slot)], [0, 1, 2, 3, 4, 5], '아래 트레이 앞줄부터 채움');
+  // 옛 저장에서 22개보다 많이 담긴 판: 빵은 지우지 않고(팔 수 있음) 자리만큼 보여 줌
+  const many = Array.from({ length: 28 }, (_, k) => ({ flavor: 1 + (k % 4), quality: 1 }));
+  const v3 = api.showcaseView(many, 22);
+  assert.equal(v3.buns.length, 22); assert.equal(v3.hidden, 6);
+  assert.ok(v3.buns.every(b => b.slot < 22));
+  assert.match(gameJs, /const SC_SLOTS=\[(\[[0-9.\-]+,[0-9.\-]+,[0-9.]+,[0-9.]+,[01],[012]\],?){22}\]/, '자리 22개(아래 10, 위 왼쪽 6, 위 오른쪽 6)');
   assert.doesNotMatch(gameJs, /data-short=/);
   assert.doesNotMatch(gameJs, /tray-labels/);
   assert.doesNotMatch(gameJs, /class="sc-tag"/, '맛 가격표 글자도 없음');
@@ -831,7 +832,6 @@ test('14번 보온 유리 진열장: 트레이 1개 10개·2개 20개·3개 30�
     assert.ok(existsSync(join(dir, 'assets', file)), file + ' 있음');
     assert.ok(showcaseCss.includes('assets/' + file), file + ' 진열장에서 씀');
   }
-  assert.match(showcaseCss, /\.sc-bun\[data-q=plain\]\[data-flavor=custard\]/);
 });
 
 test('14번 6차 특별 손님 4명: 랜덤 방문·대량주문 5개·줄 때까지 기다림·VIP 배지/이름표', () => {
@@ -1265,12 +1265,15 @@ test('14번 손님 자리 고정: 손님이 빠져도 나머지는 제자리, �
   assert.match(gameJs, /function spawn\(\)\{[\s\S]*?slot:freeSlot\(\)/);
 });
 
-test('14번 보온함 업그레이드: 한 칸 → 두 칸 → 세 칸 선반, 상점 이름도 보온함', () => {
-  const api = bungeoCoreHarness();
-  for (const [lv, n] of [[0, 1], [1, 2], [2, 3]]) assert.equal(api.showcaseView([], lv + 1).shelves.length, n);
-  assert.match(gameJs, /tray\.className='showcase shelves-'\+shelves/);
+test('14번 보온함 업그레이드: 1단계 아래 트레이, 2단계 위층 왼쪽 절반, 3단계 오른쪽 절반(유리장 크기는 그대로)', () => {
+  assert.match(gameJs, /stage>=1\?'<div class="sc-layer sc-upper-left"><\/div>'/);
+  assert.match(gameJs, /stage>=2\?'<div class="sc-layer sc-upper-right"><\/div>'/);
   assert.match(gameJs, /보온함 \$\{tn\}\/\$\{tcap\}/);
-  assert.match(showcaseCss, /\.sc-tier\{[^}]*var\(--s\) \* var\(--th/, "층마다 트레이 한 장씩 위에서 아래로");
+  for (const f of ['rack-lower', 'rack-upper-left', 'rack-upper-right']) {
+    assert.ok(existsSync(join(dir, 'assets/showcase', f + '.png')), f);
+    assert.ok(showcaseCss.includes('assets/showcase/' + f + '.png'));
+  }
+  assert.doesNotMatch(showcaseCss, /margin-top:-\d+vh/, '유리장이 손님 쪽으로 늘어나지 않음');
 });
 
 test('14번 손님 속도: 2일차부터는 첫 손님 전에 미리 구울 시간 5초, 서빙 뒤 다음 손님은 2.5초 안쪽', () => {
@@ -1574,12 +1577,9 @@ test('14번 손님 음성 연결: 손님·특별 손님이 올 때 말하고, �
   assert.match(credits, /흉내/);
 });
 
-test('14번 보관함 다듬기: 두 칸 이상이면 진열장 줄을 높이고, 버리기 글자가 겹치지 않으며, 진열 빵 그림을 미리 받는다', () => {
-  assert.match(gameJs, /playEl\.dataset\.case=String\(shelves\)/);
-  assert.match(showcaseCss, /#play\[data-case="3"\] #tray\.showcase\{margin-top:-14vh;pointer-events:none\}/, '세 층이면 유리장이 위로 높아지고 손님 누르기를 막지 않음');
-  assert.ok(existsSync(join(dir, 'assets/showcase/tray.png')));
+test('14번 보관함 다듬기: 버리기 글자가 겹치지 않고, 진열 그림을 미리 받는다', () => {
   assert.match(showcaseCss, /\.counter button\[data-action=trash\]\{padding-bottom:/);
   const pre = gameJs.slice(gameJs.indexOf('function preloadArt'), gameJs.indexOf('function pourFx'));
-  assert.match(pre, /'showcase\/tray'/);
+  assert.match(pre, /'showcase\/rack-lower'/);
   assert.match(pre, /'showcase\/bun-'\+f\+'-golden'/);
 });
