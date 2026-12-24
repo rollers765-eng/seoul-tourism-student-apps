@@ -1684,6 +1684,8 @@
     var rank = rankForRate(rate);
     var pp = (play.breaks === 0 && play.sum === total * 100);
     var fc = (play.breaks === 0 && play.judged === total && total > 0);
+    /* 놓친 SIDE·롱노트 끝은 BREAK 대신 MAX 1%로 셉니다. 배지와 기록은 그대로 두고, 「FULL COMBO!」 축하만 하나도 놓치지 않았을 때 띄웁니다. */
+    var missed = play.counts['1'] || 0;
     var key = bestKey(play.song.id, play.mode, play.diff);
     pullStoredBest();
     var rawPrev = best[key];
@@ -1724,6 +1726,8 @@
     if (nextEl) {
       var msg;
       if (pp) msg = 'PERFECT PLAY! 모든 노트 MAX 100%예요. 💎';
+      else if (fc && missed) msg = 'BREAK 0이에요! 놓친 SIDE나 롱노트 끝까지 맞히면 FULL COMBO예요.';
+      else if (fc && rank === 'S') msg = 'FULL COMBO! 이제 모든 노트를 MAX 100%로 맞혀 보세요.';
       else if (rank === 'S') msg = 'S등급 달성! 이제 BREAK 0으로 MAX COMBO에 도전해 보세요.';
       else {
         var target = rank === 'A' ? 97 : rank === 'B' ? 90 : 80;
@@ -1752,7 +1756,7 @@
     $('#result-judges').innerHTML = rows.join('');
     showScreen('result');
     AUDIO.playSfx('result');
-    if (typeof HITFEEL !== 'undefined' && HITFEEL) HITFEEL.result({ rank: rank, fc: fc, pp: pp });
+    if (typeof HITFEEL !== 'undefined' && HITFEEL) HITFEEL.result({ rank: rank, fc: fc && !missed, pp: pp });
   }
 
   /* ---------------- 키보드 / 포인터 ---------------- */

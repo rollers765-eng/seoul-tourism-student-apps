@@ -91,3 +91,11 @@ test('움직임 줄이기에서는 반복 애니메이션이 한 번으로 끝�
   a.equal((css.match(/animation-iteration-count:1 !important/g)||[]).length,2);
   a.match(hit,/body\.reduce-motion #bga-canvas ~ \.play-stage #gear-stage\.fever-5\{animation:none/);
 });
+test('SIDE를 놓친 판은 배지와 기록은 그대로지만 FULL COMBO라고 축하하지 않는다', async()=>{
+  const run=async(ones,all100)=>{const h=load({debug:true,storage:{[KEY]:JSON.stringify({best:{}})}});await start(h);const p=h.play,n=p.totalJudge;
+    p.judged=n;p.breaks=0;p.counts['1']=ones;p.counts[all100?'100':'90']=n-ones;p.sum=(n-ones)*(all100?100:98)+ones;h.end();
+    return {msg:h.$('#result-next').textContent,badge:!h.$('#badge-m').hidden,saved:JSON.parse(h.storage.get(KEY)).best[K].fc};};
+  const miss=await run(2,false);a.match(miss.msg,/놓친 SIDE나 롱노트/);a.equal(miss.badge,true);a.equal(miss.saved,true);
+  const full=await run(0,false);a.match(full.msg,/^FULL COMBO!/);a.equal(full.badge,true);
+  a.match((await run(0,true)).msg,/PERFECT PLAY/);
+});

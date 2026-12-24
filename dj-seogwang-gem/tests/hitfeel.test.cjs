@@ -246,7 +246,7 @@ test('3차 연결: 재생이 실제로 시작된 뒤 READY→GO, 결과 계산·
   assert.match(sp, /startingPlay\.startWall = performance\.now\(\);\s*if \(typeof HITFEEL !== 'undefined' && HITFEEL\) HITFEEL\.intro\(\);/);
   assert.match(sp, /transport\.play\(0\)/, '음악 시작 시각은 그대로');
   const fs2 = gameJs.slice(gameJs.indexOf('  function finishSong('), gameJs.indexOf('  /* ---------------- 키보드 / 포인터'));
-  assert.ok(fs2.indexOf("HITFEEL.result({ rank: rank, fc: fc, pp: pp })") > fs2.indexOf("showScreen('result')"));
+  assert.ok(fs2.indexOf("HITFEEL.result({ rank: rank, fc: fc && !missed, pp: pp })") > fs2.indexOf("showScreen('result')"));
   assert.match(fs2, /var pp = \(play\.breaks === 0 && play\.sum === total \* 100\);/);
   assert.match(fs2, /var fc = \(play\.breaks === 0 && play\.judged === total && total > 0\);/);
   assert.match(html, /<div id="gem-intro" class="gem-intro"><span class="r">READY<\/span><span class="g">GO!<\/span><\/div>/);
