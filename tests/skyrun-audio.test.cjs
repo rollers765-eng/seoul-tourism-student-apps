@@ -9,19 +9,19 @@ const ctx={currentTime:0,decodeAudioData:async data=>({duration:8,source:data.to
 (async()=>{
  const music=SkyBgm.create(ctx,{name:'master'},{gain:.038,crossfadeSeconds:.01,leadSeconds:.1});
  await music.start();
- assert.equal(requests.length,3,'세 트랙을 모두 읽는다');
- assert.deepEqual(requests.map(p=>p.split('/').pop().split('?')[0]),SkyBgm.TRACKS);
+ assert.equal(requests.length,1,'첫 곡만 먼저 읽는다');
  assert.equal(sources.length,1,'재생 시작 시 첫 곡');
  assert.equal(sources[0].buffer.source.toString(),'audio/sky-flight-1.mp3');
- sources[0].onended();
+ sources[0].onended();await new Promise(r=>setTimeout(r,5));
  assert.equal(sources.length,2,'첫 곡 뒤 두 번째 곡');
  assert.equal(sources[1].buffer.source.toString(),'audio/sky-flight-2.mp3');
- sources[1].onended();
+ sources[1].onended();await new Promise(r=>setTimeout(r,5));
  assert.equal(sources.length,3,'두 번째 곡 뒤 세 번째 곡');
  assert.equal(sources[2].buffer.source.toString(),'audio/sky-flight-3.mp3');
- sources[2].onended();
+ sources[2].onended();await new Promise(r=>setTimeout(r,5));
  assert.equal(sources.length,4,'세 번째 곡 뒤 다시 첫 곡으로 순환');
  assert.equal(sources[3].buffer.source.toString(),'audio/sky-flight-1.mp3');
+ assert.deepEqual(requests.map(p=>p.split('/').pop().split('?')[0]),SkyBgm.TRACKS,'곡마다 한 번씩만 받는다');
  music.setGain(.03);assert.equal(sources[3].destination.gain.value,.03,'음량 게인 변경 적용');
  music.stop();assert.equal(music.isPlaying,false,'정지하면 다음 곡 전환이 중단됨');
  assert.equal(sources[3].onended,null,'정지 후 이벤트가 새 곡을 시작하지 않음');

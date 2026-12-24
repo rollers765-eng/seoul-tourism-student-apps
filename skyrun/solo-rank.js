@@ -14,14 +14,21 @@
     const started=now();
     try { return await start(); }
     catch (error) { if (error?.noRetry) return null; }
-    // The second request may only start early in the 1.2 s flight countdown.
-    const retryDelay=180,retryBudget=500;
-    if(!isCurrent()||now()-started+retryDelay>650)return null;
-    await wait(retryDelay);
-    if(!isCurrent()||now()-started>650)return null;
-    try { return await start(retryBudget); } catch { return null; }
+    // 느린 와이파이에서도 등록할 수 있게, 이륙 준비 1.2초와 서버가 봐주는 2초 안(3초)까지 몇 번 더 시도한다.
+    const deadline=3000,least=250;
+    for(const pause of [180,350,600,900]){
+      if(!isCurrent()||now()-started+pause+least>deadline)return null;
+      await wait(pause);
+      const left=deadline-(now()-started);
+      if(!isCurrent()||left<least)return null;
+      try { return await start(Math.min(1500,left)); }
+      catch (error) { if (error?.noRetry) return null; }
+    }
+    return null;
   }
-  if (typeof module === 'object') {module.exports={capture,report,requestStartTicket};return;}
+  // 자동 별명에 숫자가 네 개 이상 이어지면 학번처럼 보이므로 사이에 글자를 섞는다.
+  const softName=name=>name.replace(/\d{4,}/g,run=>run.replace(/(\d\d)(\d)/g,(_,a,b)=>a+'abcdefghij'[b]));
+  if (typeof module === 'object') {module.exports={capture,report,requestStartTicket,softName};return;}
   const endpoint='https://tstjreubarmklckjhelv.supabase.co/rest/v1/rpc/';
   const apiKey='sb_publishable_F3v2CpBvmOtrrHJkWe-fRw_Ia6hc1cN';
   const doc=root.document;
@@ -33,7 +40,7 @@
       if (/^[0-9a-f]{64}$/.test(saved?.token||'')) return saved;
     } catch {}
     const token=Array.from(root.crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
-    return {token,nickname:'윙'+token.slice(0,8)};
+    return {token,nickname:softName('윙'+token.slice(0,8))};
   }
   let owner;try{owner=identity();remember();}catch{}
   function remember(){try{root.localStorage.setItem(identityKey,JSON.stringify(owner));}catch{}}
@@ -110,7 +117,7 @@
     ++revision;lastFocus=source;shownFromResult=!!fromResult;
     if(fromResult&&round)watchTicket(round);
     syncForm();
-    if(owner)nickname.value=owner.nickname;
+    if(owner)nickname.value=/^윙[0-9a-f]{8}$/.test(owner.nickname)?softName(owner.nickname):owner.nickname;
     if(!dialog.open)dialog.showModal();
     refresh();
   }
@@ -124,6 +131,7 @@
     if(saving||!round||!owner||!flightResult)return;
     const name=nickname.value.trim();
     if(!/^[가-힣a-zA-Z0-9_-]{2,12}$/.test(name)){notice.textContent='한글·영문·숫자·-_로 별명 2~12자를 입력해 주세요.';return;}
+    if(/\d{4,}/.test(name)){notice.textContent='숫자가 네 개 이상 이어지면 학번처럼 보여요. 다른 별명을 써 주세요.';return;}
     const id=revision,current=round,stats=flightResult;
     saving=true;save.disabled=true;notice.textContent='기록을 등록하고 있어요…';
     try{
@@ -131,9 +139,11 @@
       if(!start?.ticket){if(id===revision)notice.textContent='이 판의 온라인 연결을 시작하지 못했어요. 기기 기록은 남아 있어요.';return;}
       if(round!==current)return;
       const data=await rpc('skyrun_submit_round',{p_owner:owner.token,p_ticket:start.ticket,p_nickname:name,...stats});
-      if(data?.ok){owner.nickname=data.nickname;remember();if(id===revision){
-        submitted=true;form.hidden=true;
-        notice.textContent='등록 완료 · 내 최고 '+Number(data.score).toLocaleString('ko-KR')+'점 · '+data.place+'위';await refresh(id,true);
+      if(data?.ok){owner.nickname=data.nickname;remember();
+        // 저장 중에 창을 닫았다 다시 열어도 같은 판을 또 등록하게 하지 않는다.
+        if(round===current){submitted=true;form.hidden=true;}
+        if(id===revision||(round===current&&dialog.open&&shownFromResult)){
+        notice.textContent='「'+data.nickname+'」으로 등록했어요 · 내 최고 '+Number(data.score).toLocaleString('ko-KR')+'점 · '+data.place+'위';await refresh(revision,true);
       }}
       else if(id===revision)notice.textContent=data?.reason==='nickname_in_use'?'이미 쓰는 별명이에요. 다른 별명을 입력해 주세요.':data?.reason==='nickname_invalid'?'다른 별명을 입력해 주세요. 실명·학번은 쓰지 마세요.':'이 판은 온라인 순위에 올리지 못했어요. 기기 기록은 유지됩니다.';
     }catch{if(id===revision)notice.textContent='연결이 끊겼어요. 다시 등록해도 같은 판은 중복 저장되지 않아요.';}

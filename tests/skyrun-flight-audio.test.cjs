@@ -22,7 +22,7 @@ vm.runInNewContext(fs.readFileSync('skyrun/flight-sound.js','utf8'),scope);
  const sound=scope.SkySound;sound.init();sound.startEngine();sound.startMusic();
  await sound.playlist.start();
  assert.ok(sound.engine,'비행 엔진 시작');assert.equal(sound.engine.g.gain.value,.022,'엔진 기존 게인 보존');
- assert.equal(sound.playlist.trackCount,3,'세 곡 로딩');assert.equal(effects.filter(e=>e==='bgm-start').length,1,'음악은 중복 없이 시작');
+ assert.equal(sound.playlist.trackCount,1,'첫 곡만 로딩');assert.equal(effects.filter(e=>e==='bgm-start').length,1,'음악은 중복 없이 시작');
  sound.updateEngine(30);sound.setMuted(true);assert.equal(sound.master.gain.value,0,'기존 음소거 유지');
  sound.setMuted(false);assert.equal(sound.master.gain.value,.8,'음소거 해제');
  sound.stopAll();assert.equal(sound.playlist.isPlaying,false,'일시정지 시 음악 정지');assert.equal(sound.engine,null,'일시정지 시 엔진 정지');

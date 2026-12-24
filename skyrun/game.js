@@ -467,7 +467,7 @@ const Sound={
   for(const name of ['start','perfect','end','record'])
    fetch(`audio/${name}.mp3`).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>this.ctx.decodeAudioData(b)).then(buf=>{this.buffers[name]=buf;}).catch(()=>{});
  },
- resume(){if(this.ctx&&this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});},
+ resume(){if(this.ctx&&this.ctx.state!=='running'&&this.ctx.state!=='closed')this.ctx.resume().catch(()=>{});},
  setMuted(m){this.muted=m;storage.setItem('sts-muted',m?'1':'0');if(this.master)this.master.gain.setTargetAtTime(m?0:.8,this.ctx.currentTime,.03);},
  clip(name,vol=.5){const b=this.buffers[name];if(!b||!this.ctx)return false;const s=this.ctx.createBufferSource(),g=this.ctx.createGain();g.gain.value=vol;s.buffer=b;s.connect(g).connect(this.master);s.start();return true;},
  tone(freq,dur,{type='sine',vol=.12,to=null,at=0}={}){
