@@ -394,3 +394,7 @@ body.reduce-motion *{animation-duration:.001s !important;animation-iteration-cou
 #pause-overlay.counting .overlay-card{display:none}
 #pause-overlay.counting .resume-count{display:block}
 .title-back{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;color:var(--ink-dim);font-size:13px;font-weight:800;text-decoration:none}
+/* 전체화면 버튼 (2026-12-25): 시작 화면·곡 선택·일시정지. 좁은 화면의 곡 선택 줄에서는 그림만 보인다 */
+.btn-full-title{min-height:44px;padding:8px 18px;font-size:14px;margin-top:10px}
+.btn-full[aria-pressed="true"]{border-color:rgba(56,232,255,.6);color:#c9f7ff}
+@media(max-width:480px){.lobby-actions .btn-full{padding:0}.lobby-actions .btn-full .btn-label-sm{display:none}}

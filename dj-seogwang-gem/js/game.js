@@ -40,7 +40,7 @@
     bgaOn: true, lyricsOn: true, showOn: true,
     speed: 4.0, offsetMs: 0, gearOpacity: 60, bgBrightness: 0.85,
     volume: 0.8, keySfx: true, sfx: true, showFastSlow: true, showSideAlarm: true, haptic: false,
-    muted: false, easySide: true, reduceMotion: false, previewOn: true, hitShape: 'gem', keySwitch: 'basic'
+    muted: false, easySide: true, reduceMotion: false, previewOn: true, hitShape: 'gem', keySwitch: 'drum'
   };
   var headphoneSync = SYNC ? SYNC.createSession() : null;
   var syncMeter = SYNC ? SYNC.createMeter() : null, syncBeats = null, syncRequest = 0, sinkContext = null;
@@ -296,7 +296,8 @@
   function bestKey(songId, mode, diff) {
     var key = legacyBestKey(songId, mode, diff);
     var song = findSong(songId), chart = song && CHARTS.getChart(song, mode, diff);
-    return chart && chart.notes.some(function (n) { return !!n.side; }) ? key + '|pair1' : key;
+    if (chart && chart.notes.some(function (n) { return !!n.side; })) key += '|pair1';
+    return song && song.chartRev > 1 ? key + '|c' + song.chartRev : key; /* 채보를 새로 만든 곡은 기록도 새 칸에 */
   }
   function finiteOr(v, d) { var n = Number(v); return (v !== null && v !== '' && isFinite(n)) ? n : d; }
   /* 저장된 베스트 한 항목을 화면용으로 정리. rate가 숫자가 아니면 기록 없음(null). 원본은 바꾸지 않음. */
@@ -320,9 +321,13 @@
     /* 표시 전용: 옛 키(|pair1 없음)와 새 키 중 높은 기록을 보여 주고, 플레이 횟수는 합쳐서 보여 줍니다.
      * 저장 데이터는 합치거나 다시 계산하지 않습니다. */
     var cur = cleanBest(best[key]);
-    var old = key !== oldKey ? cleanBest(best[oldKey]) : null;
+    var old = null, plays = cur ? cur.playCount : 0;
+    (key.indexOf('|c') > 0 ? [oldKey, oldKey + '|pair1'] : [oldKey]).forEach(function (k) {
+      var o = k !== key ? cleanBest(best[k]) : null; if (!o) return;
+      plays += o.playCount;
+      if (!old || o.rate > old.rate || (o.rate === old.rate && o.score > old.score)) old = o;
+    });
     if (!old) return cur;
-    var plays = (cur ? cur.playCount : 0) + old.playCount;
     var useOld = !cur || old.rate > cur.rate || (old.rate === cur.rate && old.score > cur.score);
     var shown = useOld ? Object.assign(old, { previousRules: true }) : cur;
     shown.playCount = plays;
@@ -449,11 +454,11 @@
   }
   function syncQuickControls() {
     setRange('#quick-speed', '#quick-speed-val', settings.speed, function (v) { return Number(v).toFixed(1); });
-    setRange('#quick-offset', '#quick-offset-val', effectiveOffset(), function (v) { return (v > 0 ? '+' : '') + Math.round(v) + 'ms'; });
+    setRange('#quick-offset', '#quick-offset-val', effectiveOffset(), offsetLabel);
     setRange('#quick-opacity', '#quick-opacity-val', settings.gearOpacity, function (v) { return Math.round(v) + '%'; });
     setRange('#quick-brightness', '#quick-brightness-val', settings.bgBrightness * 100, function (v) { return Math.round(v) + '%'; });
     setRange('#set-speed', '#set-speed-val', settings.speed, function (v) { return Number(v).toFixed(1); });
-    setRange('#set-offset', '#set-offset-val', effectiveOffset(), function (v) { return (v > 0 ? '+' : '') + Math.round(v) + 'ms'; });
+    setRange('#set-offset', '#set-offset-val', effectiveOffset(), offsetLabel);
     setRange('#set-opacity', '#set-opacity-val', settings.gearOpacity, function (v) { return Math.round(v) + '%'; });
     setRange('#set-brightness', '#set-brightness-val', settings.bgBrightness * 100, function (v) { return Math.round(v) + '%'; });
     setRange('#set-volume', '#set-volume-val', settings.volume * 100, function (v) { return Math.round(v) + '%'; });
@@ -469,6 +474,8 @@
     if (SYNC) syncTemporaryLabel();
     var mute = $('#btn-mute'); if (mute) { mute.textContent = settings.muted ? '🔇' : '🔊'; mute.setAttribute('aria-pressed', settings.muted ? 'true' : 'false'); }
   }
+  /* 0은 '자동': 브라우저가 알려 주는 스피커 지연을 스스로 뺀다. 다른 값은 직접 맞춘 것 */
+  function offsetLabel(v) { v = Math.round(v); return v === 0 ? '자동' : (v > 0 ? '+' : '') + v + 'ms'; }
   function setRange(sel, valSel, val, fmt) {
     var el = $(sel), lab = $(valSel);
     if (el && Number(el.value) !== Number(val)) el.value = val;
@@ -481,7 +488,7 @@
   }
   function applySettings() {
     if (AUDIO.setKeyKind) AUDIO.setKeyKind(keySwitchOf());
-    AUDIO.setVolumes({ master: settings.muted ? 0 : settings.volume, sfx: 1, keySfx: keySwitchOf() === 'basic' ? 0.7 : 0.72, sfxOn: settings.sfx, keySfxOn: settings.keySfx });
+    AUDIO.setVolumes({ master: settings.muted ? 0 : settings.volume, sfx: 1, keySfx: 0.72, sfxOn: settings.sfx, keySfxOn: settings.keySfx });
     applyMotionClass();
     if (gearStageEl) updateGlass(gearStageEl);
     saveStore();
@@ -632,6 +639,7 @@
     var transport = AUDIO.createTransport(song, {
       offsetMs: (Number(song.offsetMs) || 0) + effectiveOffset(),
       volume: 1,
+      autoLatency: effectiveOffset() === 0, /* 직접 맞춘 값이 없을 때만 기기의 소리 지연을 자동으로 뺀다 */
       onended: function () { if (play && play.playing) finishSong(); }
     });
     if (!transport) { toast('이 브라우저에서 Web Audio를 사용할 수 없어 곡을 시작하지 못했습니다.'); return; }
@@ -647,9 +655,9 @@
       if (n.side) {
         sides.push({ type: 'side', side: n.side, t: n.t, end: n.t + n.hold, state: 'pending', headVal: 0, nextTick: 0 });
       } else if (n.hold && n.hold > 0) {
-        lanes[n.lane].push({ type: 'hold', lane: n.lane, t: n.t, end: n.t + n.hold, state: 'pending', headVal: 0, nextTick: 0 });
+        lanes[n.lane].push({ type: 'hold', lane: n.lane, t: n.t, end: n.t + n.hold, d: n.d, state: 'pending', headVal: 0, nextTick: 0 });
       } else {
-        lanes[n.lane].push({ type: 'tap', lane: n.lane, t: n.t, end: n.t, state: 'pending', headVal: 0, nextTick: 0 });
+        lanes[n.lane].push({ type: 'tap', lane: n.lane, t: n.t, end: n.t, d: n.d, state: 'pending', headVal: 0, nextTick: 0 });
       }
     });
     markDense(lanes);
@@ -788,8 +796,7 @@
     play.lastJudgeAt = Date.now();
     if (!silent) {
       showJudgePopup(value);
-      if (isBreak) AUDIO.playSfx('break');
-      else if (keySwitchOf() === 'basic' && value >= 60) AUDIO.playSfx(value === 100 ? 'hit100' : 'hitGood'); /* 기본 소리: 판정 소리와 누르는 소리가 함께 난다 */ /* 맞힌 소리는 누른 순간의 타격음(keySound)이 맡음 */
+      if (isBreak) AUDIO.playSfx('break'); /* 맞힌 소리는 누른 순간의 타격음(keySound)이 맡음 */
       if (isBreak) vibrate(60);
       popCombo(isBreak);
       if (typeof HITFEEL !== 'undefined' && HITFEEL) HITFEEL.judge(value, play.combo);
@@ -973,8 +980,8 @@
     }
   }
 
-  /* 기본 소리 | 청축 | 디딤돌축. 없어진 '노래 소리'(song)를 쓰던 기기는 기본 소리로 */
-  function keySwitchOf() { return settings.keySwitch === 'stone' || settings.keySwitch === 'blue' ? settings.keySwitch : 'basic'; }
+  /* 드럼 | 청축 | 디딤돌축. 없어진 '노래 소리'(song)와 '기본 소리'(basic)를 쓰던 기기는 드럼으로 */
+  function keySwitchOf() { return settings.keySwitch === 'stone' || settings.keySwitch === 'blue' ? settings.keySwitch : 'drum'; }
   /* 타건음(js/keysound.js). 판정·점수와 무관한 소리만 담당 */
   function keySound(hit) {
     if (typeof AUDIO === 'undefined' || !AUDIO.playKey) return;
@@ -994,14 +1001,14 @@
       if (val === 0) continue;
       if (it.type === 'tap') {
         it.state = 'done';
-        keySound({ lane: lane, value: val }); /* 화면 계산보다 먼저: 누른 순간과 소리 사이를 줄임 */
+        keySound({ lane: lane, value: val, d: it.d }); /* 화면 계산보다 먼저: 누른 순간과 소리 사이를 줄임 */
         applyJudge(val, dt, { hit: true });
         addHitEffect('tap', lane, val, play.combo);
         return;
       }
       if (it.type === 'hold') {
         it.state = 'holding'; it.headVal = val; it.nextTick = now + 0.25; it.dt = dt;
-        keySound({ lane: lane, value: val });
+        keySound({ lane: lane, value: val, d: it.d });
         applyJudge(val, dt, { hit: true });
         addHitEffect('tap', lane, val, play.combo);
         return;
@@ -1760,7 +1767,7 @@
     if (!play || !play.playing) return;
     if (bga) bga.stop();
     play.playing = false;
-    var tr = play.transport; if (tr) { try { tr.stop(); } catch (e) {} play.transport = null; }
+    var tr = play.transport; if (tr) { play.autoLateMs = tr.latencyMs ? tr.latencyMs() : 0; try { tr.stop(); } catch (e) {} play.transport = null; }
     if (play.autoTimers) { play.autoTimers.forEach(clearTimeout); play.autoTimers = []; }
     releaseAllKeys();
     paused = false; $('#pause-overlay').hidden = true;
@@ -1808,7 +1815,7 @@
     $('#result-fast').textContent = play.fast;
     $('#result-slow').textContent = play.slow;
     $('#result-newbest').hidden = !isNew;
-    var advice=offsetAdvice(play.offSum, play.offN, play.offsetAtStart); advice.sessionOnly=play.sessionOffsetAtStart;
+    var advice=offsetAdvice(play.offSum, play.offN, play.offsetAtStart + (play.autoLateMs || 0)); /* 자동으로 빼고 있던 지연까지 합친 값을 제안 */ advice.sessionOnly=play.sessionOffsetAtStart;
     renderOffsetAdvice(advice);
     /* 다음 목표 한 줄 (표시 전용) */
     var nextEl = $('#result-next');
@@ -2281,6 +2288,14 @@
       if (document.hidden) interruptInput();
     });
     window.addEventListener('resize', function () { if (screenName === 'play') resizeGear(); });
+    /* 전체화면을 켜고 끄거나 주소창이 접힐 때처럼 노트 판 크기만 바뀌는 경우에도 판정선과 터치 칸을 바로 다시 맞춘다. 노래 시계는 그대로 흐른다 */
+    var stageBox = $('#gear-stage');
+    if (stageBox && typeof ResizeObserver === 'function') new ResizeObserver(function () {
+      if (screenName !== 'play') return;
+      var r = stageBox.getBoundingClientRect();
+      if (Math.abs(r.width - geom.w) > 0.5 || Math.abs(r.height - geom.h) > 0.5) resizeGear();
+    }).observe(stageBox);
+    if (typeof window.GemFullscreen !== 'undefined') window.GemFullscreen.create(document, Array.prototype.slice.call(document.querySelectorAll('.btn-full')), toast);
     document.addEventListener('pointerup', function (e) {
       var keyId = pointerKeys[e.pointerId];
       if (keyId) { delete pointerKeys[e.pointerId]; pointerCounts[keyId] = Math.max(0, (pointerCounts[keyId] || 0) - 1); if (!heldKey(keyId)) releaseKey(keyId); }
@@ -2310,6 +2325,7 @@
     if (play && play.playing && play.transport) {
       if (!paused) pauseGame();
       play.transport.setOffsetMs((Number(play.song.offsetMs)||0)+effectiveOffset());
+      if (play.transport.setAutoLatency) play.transport.setAutoLatency(effectiveOffset() === 0);
       play.offsetAtStart=effectiveOffset();play.sessionOffsetAtStart=false;play.offSum=0;play.offN=0;
     }
     if (message) toast(message,3200);

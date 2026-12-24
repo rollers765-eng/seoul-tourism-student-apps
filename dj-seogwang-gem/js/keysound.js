@@ -1,6 +1,8 @@
 /* keysound.js — 13번 DJ서광비트Gem 타건음 (2026-12-24, 클로드 듀엣)
  *
- * 누르고 뗄 때 나는 기계식 키보드 소리를 여기서 직접 계산해 만든다. 녹음이나 남의 음원·샘플은 쓰지 않는다.
+ * 누르고 뗄 때 나는 소리를 여기서 직접 계산해 만든다. 녹음이나 남의 음원·샘플은 쓰지 않는다.
+ *  - drum(드럼, 기본, 2026-12-25): 실제 드럼 세트처럼 킥 '쿵', 스네어 '짝', 닫힌 하이햇 '치', 열린 하이햇 '쨍'.
+ *    노트마다 그 자리에서 노래의 드럼이 내는 것과 같은 종류가 울린다(채보의 d). 노래 소리는 건드리지 않고 위에 얹기만 한다.
  *  - blue(청축): 안쪽 딸깍이가 튕기는 높고 또렷한 '찰'(3~8kHz)이 먼저, 0.01초쯤 뒤 키가 바닥에 닿는 '칵'이 이어진다.
  *    뗄 때는 딸깍이가 되돌아오는 작고 가벼운 '틱'.
  *  - stone(디딤돌축): 딸깍이가 없는 축. 자갈끼리 부딪치듯 둥글고 단단한 중저음 알갱이 세 개가 0.03초 안에 '오-도-독' 이어진다.
@@ -12,7 +14,8 @@
 (function (root) {
   'use strict';
 
-  var LANES = 6, TAKES = 3, SETS = ['blue', 'stone'];
+  var LANES = 6, TAKES = 3, SETS = ['drum', 'blue', 'stone'];
+  var DRUMS = ['kick', 'snare', 'hat', 'open'], DRUM_GAIN = [0.54, 0.56, 0.88, 0.72]; /* 채보의 d: 0 쿵, 1 짝, 2 치, 3 쨍 */
   /* 칸별 높이 배율. 키캡 크기와 자리가 달라 소리가 조금씩 다른 것을 흉내 낸다. */
   var LANE_TUNE = [0.89, 0.94, 0.98, 1.03, 1.08, 1.14];
 
@@ -92,6 +95,36 @@
   var PEBBLE = { modes: [[540, 0.8, 0.017], [910, 0.62, 0.011], [1390, 0.42, 0.0075], [2050, 0.22, 0.0045], [205, 0.36, 0.026]], noise: [1700, 0.85, 0.0026] };
   var GRAIN = { modes: [[1080, 0.6, 0.0065], [1620, 0.5, 0.005], [2440, 0.32, 0.0032], [640, 0.4, 0.008]], noise: [2600, 1.0, 0.0018] };
 
+  /* 금속판 울림: 어울리지 않는 네모파 여섯 개. 하이햇과 심벌의 '치-' 바탕 */
+  function metal(n, sr, tune, rnd) {
+    var hz = [205.3, 304.4, 369.6, 522.7, 540, 800], x = new Float32Array(n), ph = hz.map(function () { return 0.5 + 0.5 * rnd(); });
+    for (var i = 0; i < n; i++) { var v = 0; for (var k = 0; k < 6; k++) v += ((ph[k] + i * hz[k] * tune * 1.62 / sr) % 1) < 0.5 ? 1 : -1; x[i] = v / 6; }
+    return x;
+  }
+  function drumKit(sr, kind, take) {
+    var rnd = noise(3000 + kind.length * 97 + kind.charCodeAt(0) * 13 + take * 7919), i, t, n, out, x, tune = 1 + (take - 1) * 0.018;
+    for (i = 0; i < 9; i++) rnd();
+    if (kind === 'kick') return drum(sr, { hz: 51 * tune, len: 0.3, decay: 0.105, sweep: 3.4, drive: 2.8, knock: 0.62, knockHz: 440 * tune, knockDecay: 0.016, click: 2.6, clickHz: 3400, level: 0.95, seed: 301 + take });
+    if (kind === 'snare') {
+      n = Math.ceil(sr * 0.24); out = new Float32Array(n); x = new Float32Array(n);
+      var a = 0, b = 0;
+      for (i = 0; i < n; i++) {
+        t = i / sr; var bend = 1 + 0.5 * Math.exp(-t / 0.007);
+        a += 2 * Math.PI * 192 * tune * bend / sr; b += 2 * Math.PI * 338 * tune * bend / sr;
+        out[i] = 0.75 * Math.sin(a) * Math.exp(-t / 0.05) + 0.42 * Math.sin(b) * Math.exp(-t / 0.032);
+        x[i] = rnd() * (0.85 * Math.exp(-t / 0.058) + 1.3 * Math.exp(-t / 0.0045));
+      }
+      filter(x, sr, 'hp', 1500, 0.7); filter(x, sr, 'lp', 9500, 0.7);
+      for (i = 0; i < n; i++) out[i] += 1.15 * x[i];
+      return finish(out, sr, 0.82);
+    }
+    var open = kind === 'open';
+    n = Math.ceil(sr * (open ? 0.42 : 0.09)); out = metal(n, sr, tune, rnd);
+    for (i = 0; i < n; i++) { t = i / sr; out[i] = (out[i] + 0.55 * rnd()) * (Math.exp(-t / (open ? 0.12 : 0.017)) + 0.9 * Math.exp(-t / 0.0025)); }
+    filter(out, sr, 'hp', open ? 5200 : 6200, 0.8); filter(out, sr, 'hp', 3000, 0.7);
+    return finish(out, sr, open ? 0.42 : 0.44);
+  }
+
   function part(p, tune, gain) { return { modes: p.modes, noise: p.noise, tune: tune, gain: gain }; }
   function finish(out, sr, level, dull) {
     filter(out, sr, 'hp', 110, 0.7);
@@ -110,6 +143,8 @@
   /* 이름 꼴: 세트.종류.칸.번째  예) blue.press.2.0 / stone.up.5.1 / blue.side.0.0 / fever */
   function recipe(name, sr) {
     if (name === 'fever') return drum(sr, { hz: 54, len: 0.95, decay: 0.26, sweep: 2.6, drive: 3.4, knock: 1.1, knockHz: 300, knockDecay: 0.09, click: 2.2, level: 1, air: { hz: 3200, decay: 0.3, level: 0.5 }, seed: 81 });
+    var d = /^drum\.(kick|snare|hat|open)\.(\d)$/.exec(name);
+    if (d) return drumKit(sr, d[1], Number(d[2]));
     var m = /^(blue|stone)\.(press|soft|up|side|sideUp|holdEnd)\.(\d)\.(\d)$/.exec(name);
     if (!m) return null;
     var blue = m[1] === 'blue', kind = m[2], lane = Number(m[3]), take = Number(m[4]);
@@ -149,21 +184,33 @@
 
   function namesOf(set) {
     var a = [], i, t;
+    if (set === 'drum') { DRUMS.forEach(function (k) { for (t = 0; t < TAKES; t++) a.push('drum.' + k + '.' + t); }); return a; }
     ['press', 'soft', 'up'].forEach(function (k) { for (i = 0; i < LANES; i++) for (t = 0; t < (k === 'press' ? TAKES : 2); t++) a.push(set + '.' + k + '.' + i + '.' + t); });
     ['side', 'holdEnd', 'sideUp'].forEach(function (k) { a.push(set + '.' + k + '.0.0'); });
     return a;
   }
-  var NAMES = namesOf('blue').concat(namesOf('stone'), 'fever');
+  var NAMES = namesOf('drum').concat(namesOf('blue'), namesOf('stone'), 'fever');
 
   /* 칸 수가 달라도 왼쪽 끝은 가장 낮은 키, 오른쪽 끝은 가장 높은 키 */
   function keyOfLane(lane, laneCount) {
     var n = Math.max(2, Number(laneCount) || LANES);
     return Math.max(0, Math.min(LANES - 1, Math.round((Number(lane) || 0) * (LANES - 1) / (n - 1))));
   }
+  /* DRUM_GAIN: 노래보다 살짝 작게 얹히도록 여섯 곡에서 재어 정한 크기 */
+  /* 드럼: 노트에 적힌 종류(d)를 친다. 적혀 있지 않은 채보(직접 넣은 곡)는 왼쪽부터 쿵·짝·치. 뗄 때는 소리 없음 */
+  function pickDrum(hit) {
+    if (hit.kind === 'up' || hit.kind === 'sideUp') return { name: '', gain: 0, takes: 0 };
+    if (hit.kind === 'side') return { name: 'drum.kick', gain: DRUM_GAIN[0], takes: TAKES, with: { name: 'drum.open', gain: DRUM_GAIN[3], takes: TAKES } };
+    if (hit.kind === 'holdEnd') return { name: 'drum.hat', gain: 0.6, takes: TAKES };
+    var v = Number(hit.value) || 0, d = DRUMS[hit.d] ? hit.d : [0, 0, 1, 1, 2, 2][keyOfLane(hit.lane, hit.laneCount)];
+    if (!v) return { name: 'drum.hat', gain: 0.35, takes: TAKES };
+    return { name: 'drum.' + DRUMS[d], gain: DRUM_GAIN[d] * (v === 100 ? 1 : v >= 60 ? 0.85 : 0.6), takes: TAKES };
+  }
   /* 누른 상황 → {소리 이름 앞부분, 크기, 번갈아 쓸 가짓수}. */
   function pick(hit, set) {
     hit = hit || {}; set = SETS.indexOf(set) >= 0 ? set : SETS[0];
     if (hit.kind === 'fever') return { name: 'fever', gain: 1, takes: 0 };
+    if (set === 'drum') return pickDrum(hit);
     if (hit.kind === 'side' || hit.kind === 'holdEnd' || hit.kind === 'sideUp') return { name: set + '.' + hit.kind + '.0', gain: 1, takes: 1 };
     var k = keyOfLane(hit.lane, hit.laneCount), v = Number(hit.value) || 0;
     if (hit.kind === 'up') return { name: set + '.up.' + k, gain: 1, takes: 2 };
@@ -197,13 +244,19 @@
       warm: warm,
       setKind: function (s) { if (SETS.indexOf(s) >= 0 && s !== set) { set = s; if (warming) warm(); } return set; },
       play: function (hit) {
-        var p = pick(hit, set), name = p.name;
+        return sound(pick(hit, set), hit);
+      }
+    };
+    function sound(p, hit) {
+        var name = p.name;
+        if (!name) return 'none';
+        if (p.with) sound(p.with, hit);
         if (p.takes) {
           var t = p.takes > 1 && turn[name] != null ? (turn[name] + 1 + Math.floor(rand() * (p.takes - 1))) % p.takes : Math.floor(rand() * p.takes);
           turn[name] = t; name += '.' + t;
         }
         var buffer = bufferOf(name); if (!buffer) return null;
-        var now = ctx.currentTime, slot = name === 'fever' ? 'fever' : hit.kind === 'side' || hit.kind === 'sideUp' || hit.kind === 'holdEnd' ? hit.kind : 'lane' + keyOfLane(hit.lane, hit.laneCount);
+        var now = ctx.currentTime, slot = name === 'fever' ? 'fever' : /^drum/.test(name) ? name.split('.')[1].replace('open', 'hat') : hit.kind === 'side' || hit.kind === 'sideUp' || hit.kind === 'holdEnd' ? hit.kind : 'lane' + keyOfLane(hit.lane, hit.laneCount);
         var prev = last[slot];
         if (prev && prev.end > now) { try { prev.gain.gain.setTargetAtTime(0, now, 0.006); prev.src.stop(now + 0.04); } catch (e) {} }
         var src = ctx.createBufferSource(), gain = ctx.createGain();
@@ -212,8 +265,7 @@
         src.connect(gain); gain.connect(dest); src.start();
         last[slot] = { src: src, gain: gain, end: now + buffer.length / sr };
         return name;
-      }
-    };
+    }
   }
 
   /* 노래와 타격음이 겹쳐 소리가 깨지지 않게 하는 곡선. 0.8까지는 그대로 지나가고 그 위만 부드럽게 눌린다(지연 없음).

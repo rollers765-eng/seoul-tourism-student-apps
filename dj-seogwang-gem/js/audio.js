@@ -7,7 +7,7 @@
 
   var AC = window.AudioContext || window.webkitAudioContext;
   var ctx = null, master = null, sfxGain = null, keyGain = null, noiseBuf = null, resumePromise = null;
-  var KEYS = window.GemKeySound || null, keyPlayer = null, bigPlayer = null, keyKind = 'basic'; /* 타건음(js/keysound.js) */
+  var KEYS = window.GemKeySound || null, keyPlayer = null, bigPlayer = null, keyKind = 'drum'; /* 타건음(js/keysound.js) */
   var volumes = { master: 0.8, sfx: 1, keySfx: 0.7 };
   var flags = { sfx: true, keySfx: true };
 
@@ -187,10 +187,10 @@
   function playKey(hit) {
     if (!ensure() || !flags.keySfx) return;
     if (ctx.state !== 'running') { resume(); return; }
-    if (keyPlayer && keyKind !== 'basic') { try { if (keyPlayer.play(hit)) return; } catch (e) { keyPlayer = null; } }
+    if (keyPlayer) { try { if (keyPlayer.play(hit)) return; } catch (e) { keyPlayer = null; } }
     if (!hit || (hit.kind !== 'up' && hit.kind !== 'sideUp' && hit.kind !== 'holdEnd')) playSfxNow('tick');
   }
-  /* 'basic'(기본 소리) | 'blue'(청축) | 'stone'(디딤돌축) */
+  /* 'drum'(드럼) | 'blue'(청축) | 'stone'(디딤돌축) */
   function setKeyKind(k) { keyKind = k; if (keyPlayer) keyPlayer.setKind(k); }
   function playSfx(name) {
     if (!ensure()) return;
@@ -221,12 +221,30 @@
     var arrangement = song.id || '';
     if (ctx) { out = ctx.createGain(); out.gain.value = (opts.volume == null ? 1 : opts.volume); out.connect(master); }
 
+    /* 스피커 지연: 소리는 ctx.currentTime보다 조금 늦게 귀에 닿는다(휴대폰 스피커 수십 ms, 블루투스는 더 김).
+     * 브라우저가 알려 주는 그 시간을 빼서, 노트가 판정선에 닿는 때와 귀에 들리는 때를 맞춘다. 직접 맞춘 오프셋이 있으면 쓰지 않는다. */
+    var auto = !!opts.autoLatency, late = 0, lateGoal = 0;
+    function deviceLate() {
+      var v = Number(ctx.outputLatency);
+      if (!(v > 0)) v = Number(ctx.baseLatency) || 0;
+      return Math.min(0.3, Math.max(0, v));
+    }
+    /* 첫 노트 전 1초 안에는 빠르게, 그 뒤에는 노트가 튀어 보이지 않게 아주 천천히 따라간다 */
+    function followLatency(first) {
+      if (!auto) { late = 0; return; }
+      var v = deviceLate();
+      lateGoal = first ? v : lateGoal + (v - lateGoal) * 0.12;
+      var step = first ? 1 : rawTime() < 0.9 ? 0.005 : 0.0002;
+      late += Math.max(-step, Math.min(step, lateGoal - late));
+    }
+    function setAutoLatency(on) { auto = !!on; followLatency(true); }
+
     function rawTime() {
       if (!ctx) return 0;
       if (state === 'idle') return 0;
       return ctx.currentTime - origin;
     }
-    function time() { return rawTime() - offsetSec; }
+    function time() { return rawTime() - offsetSec - late; }
     function setOffsetMs(ms) { offsetSec = (Number(ms) || 0) / 1000; }
 
     function scheduleStep(i, t) {
@@ -259,6 +277,7 @@
     }
     function tickLoop() {
       if (state !== 'playing') return;
+      followLatency(false);
       var horizon = ctx.currentTime + 0.12;
       if (!isBuffer) {
         while (origin + nextStep * stepDur < horizon) {
@@ -301,6 +320,7 @@
           src.start(startTime, requestedStart);
         }
         state = 'playing';
+        followLatency(true);
         timer = setInterval(tickLoop, 25);
         return true;
       }).catch(function () {
@@ -346,7 +366,7 @@
     return {
       play: play, pause: pause, resume: resumePlay, stop: stop,
       time: time, duration: function () { return dur; },
-      setOffsetMs: setOffsetMs, setVolume: function (v) { if (out) out.gain.value = v; },
+      setOffsetMs: setOffsetMs, setAutoLatency: setAutoLatency, latencyMs: function () { return Math.round(late * 1000); }, setVolume: function (v) { if (out) out.gain.value = v; },
       getState: function () { return state; },
       isBuffer: isBuffer
     };

@@ -35,7 +35,7 @@ test('타건음은 모두 짧고 누른 자리에서 바로 난다. 청축은 �
 test('칸·판정마다 소리가 정해져 있고 모르는 값에도 멈추지 않는다',()=>{
   const names=new Set(K.NAMES);
   for(const set of [...K.SETS,'없는축',undefined])for(const laneCount of [4,5,6])for(let lane=0;lane<laneCount;lane++)for(const value of [100,90,60,50,10,0,undefined])for(const kind of [undefined,'up','side','sideUp','holdEnd']){
-    const p=K.pick({kind,lane,laneCount,value},set);for(let t=0;t<Math.max(1,p.takes);t++)a.ok(names.has(p.name+'.'+t),p.name);
+    const p=K.pick({kind,lane,laneCount,value},set);if(!p.name){a.ok(p.gain===0&&/^(up|sideUp)$/.test(kind));continue}for(let t=0;t<Math.max(1,p.takes);t++)a.ok(names.has(p.name+'.'+t),p.name);
   }
   const g=v=>K.pick({lane:0,laneCount:4,value:v},'blue');a.ok(g(100).gain>g(90).gain);a.ok(g(50).gain>g(0).gain);
 });
@@ -54,14 +54,14 @@ test('소리 만들기는 나눠서 하고, 덜 만들었을 때 눌러도 그 �
   const p=K.createPlayer(ctx,{});p.warm();a.equal(made,1,'처음에는 하나만');
   a.ok(p.play({lane:1,laneCount:4,value:100}));a.equal(log.length,1);
 });
-test('타건음은 판정을 바꾸지 않는 소리일 뿐이고, 판정 소리는 기본 소리를 고른 때만 난다',()=>{
+test('타건음은 판정을 바꾸지 않는 소리일 뿐이고 옛 삑 소리는 쓰지 않는다',()=>{
   const js=read('js/game.js');
-  a.match(js,/keySwitchOf\(\) === 'basic' && value >= 60\) AUDIO\.playSfx\(value === 100 \? 'hit100' : 'hitGood'\)/);a.equal(js.split("'hit100'").length,2);
+  a.doesNotMatch(js,/playSfx\('(tick|hit100|hitGood)'/);
   for(const f of ['pressLane','pressSide','releaseKey'])a.match(fnSrc(f),/keySound\(/,f);
 });
-test('타격음은 기본 소리가 기본이고, 없어진 노래 소리를 쓰던 기기도 기본 소리로 넘어간다',()=>{
-  a.match(read('index.html'),/<select id="set-keyswitch"[^>]*>\s*<option value="basic">[^<]*기본 소리[^<]*<\/option>\s*<option value="blue">[^<]*청축[^<]*<\/option>\s*<option value="stone">[^<]*디딤돌축[^<]*<\/option>\s*<\/select>/);
-  for(const [v,want] of [['stone','stone'],['blue','blue'],['song','basic'],['x','basic'],[undefined,'basic']]){
+test('타격음은 드럼이 기본이고, 없어진 노래 소리와 기본 소리를 쓰던 기기도 드럼으로 넘어간다',()=>{
+  a.match(read('index.html'),/<select id="set-keyswitch"[^>]*>\s*<option value="drum">[^<]*드럼[^<]*<\/option>\s*<option value="blue">[^<]*청축[^<]*<\/option>\s*<option value="stone">[^<]*디딤돌축[^<]*<\/option>\s*<\/select>/);
+  for(const [v,want] of [['stone','stone'],['blue','blue'],['song','drum'],['basic','drum'],['x','drum'],[undefined,'drum']]){
     const h=load({storage:{[KEY]:JSON.stringify({settings:{keySwitch:v},best:{}})}});
     a.equal(h.$('#set-keyswitch').value,want);
   }

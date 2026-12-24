@@ -10,6 +10,9 @@
   var MODES = ['4B', '5B', '6B'];
   var DIFFS = ['NORMAL', 'HARD', 'MAXIMUM'];
 
+  /* 앨범곡 채보 판 번호. 채보를 새로 만들면 올린다(기록을 옛 채보와 따로 저장하는 데 씀). 2: 2026-12-25 노래의 드럼·목소리를 따라 새로 만든 채보 */
+  var CHART_REV = 2;
+
   function mulberry32(seed) {
     var a = seed >>> 0;
     return function () {
@@ -70,6 +73,7 @@
           if (isNaN(hold) || hold < 0) { bad++; return; }
           var o = { t: r4(t), lane: lane };
           if (hold > 0) o.hold = r4(hold);
+          if (nt.d === 0 || nt.d === 1 || nt.d === 2 || nt.d === 3) o.d = nt.d; /* 쳤을 때 울릴 드럼: 0 쿵, 1 짝, 2 치, 3 쨍 */
           notes.push(o);
         }
       });
@@ -98,7 +102,7 @@
     var album = validateSunoChart(window.GEM_FIRST_GREETING_B);
     if (album.ok) SONGS.push(Object.assign(album.song, {
       hue2: '#ffde81', style: '청춘의 8비트 · 먼저 인사해 B', custom: true,
-      audioBuffer: null, music: null, charts: album.charts
+      audioBuffer: null, music: null, chartRev: CHART_REV, charts: album.charts
     }));
   }
 
@@ -107,7 +111,7 @@
     var train = validateSunoChart(window.GEM_FIRST_TRAIN_A);
     if (train.ok) SONGS.push(Object.assign(train.song, {
       hue2: '#ff7ac4', style: '청춘의 8비트 · 브레이크왈츠 3/4', custom: true,
-      audioBuffer: null, music: null, charts: train.charts
+      audioBuffer: null, music: null, chartRev: CHART_REV, charts: train.charts
     }));
   }
 
@@ -116,7 +120,7 @@
     var kindWord = validateSunoChart(window.GEM_ONE_KIND_WORD_B);
     if (kindWord.ok) SONGS.push(Object.assign(kindWord.song, {
       hue2: '#79e4ff', style: '청춘의 8비트 · 뒷말 대신 한마디 B', custom: true,
-      audioBuffer: null, music: null, charts: kindWord.charts
+      audioBuffer: null, music: null, chartRev: CHART_REV, charts: kindWord.charts
     }));
   }
 
@@ -125,7 +129,7 @@
     var smokeFree = validateSunoChart(window.GEM_SMOKEFREE_A);
     if (smokeFree.ok) SONGS.push(Object.assign(smokeFree.song, {
       hue2: '#f6d56b', style: '청춘의 8비트 · 연기 없이 더 멋져 A', custom: true,
-      audioBuffer: null, music: null, charts: smokeFree.charts
+      audioBuffer: null, music: null, chartRev: CHART_REV, charts: smokeFree.charts
     }));
   }
 
@@ -134,7 +138,7 @@
     var cupSmile = validateSunoChart(window.GEM_TODAY_CUP_SMILE);
     if (cupSmile.ok) SONGS.push(Object.assign(cupSmile.song, {
       hue2: '#a6fff0', style: '청춘의 8비트 · 오늘의 한 잔, 오늘의 미소', custom: true,
-      audioBuffer: null, music: null, charts: cupSmile.charts
+      audioBuffer: null, music: null, chartRev: CHART_REV, charts: cupSmile.charts
     }));
   }
 
@@ -143,7 +147,7 @@
     var travel = validateSunoChart(window.GEM_FIRST_TRAVEL);
     if (travel.ok) SONGS.push(Object.assign(travel.song, {
       hue2: '#ffd46d', style: '청춘의 8비트 · 여행의 첫인사', custom: true,
-      audioBuffer: null, music: null, charts: travel.charts
+      audioBuffer: null, music: null, chartRev: CHART_REV, charts: travel.charts
     }));
   }
 
