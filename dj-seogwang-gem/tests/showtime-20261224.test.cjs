@@ -59,9 +59,9 @@ test('타건음은 판정을 바꾸지 않는 소리일 뿐이고 옛 삑 소리
   a.doesNotMatch(js,/playSfx\('(tick|hit100|hitGood)'/);
   for(const f of ['pressLane','pressSide','releaseKey'])a.match(fnSrc(f),/keySound\(/,f);
 });
-test('설정에서 청축과 디딤돌축을 고르고, 기기에 남은 이상한 값은 청축으로 본다',()=>{
-  a.match(read('index.html'),/<select id="set-keyswitch"[^>]*>\s*<option value="blue">[^<]*청축[^<]*<\/option>\s*<option value="stone">[^<]*디딤돌축[^<]*<\/option>\s*<\/select>/);
-  for(const [v,want] of [['stone','stone'],['blue','blue'],['x','blue'],[undefined,'blue']]){
+test('타격음은 노래 소리가 기본이고, 설정에서 청축과 디딤돌축도 고를 수 있다',()=>{
+  a.match(read('index.html'),/<select id="set-keyswitch"[^>]*>\s*<option value="song">[^<]*노래 소리[^<]*<\/option>\s*<option value="blue">[^<]*청축[^<]*<\/option>\s*<option value="stone">[^<]*디딤돌축[^<]*<\/option>\s*<\/select>/);
+  for(const [v,want] of [['stone','stone'],['blue','blue'],['song','song'],['x','song'],[undefined,'song']]){
     const h=load({storage:{[KEY]:JSON.stringify({settings:{keySwitch:v},best:{}})}});
     a.equal(h.$('#set-keyswitch').value,want);
   }
