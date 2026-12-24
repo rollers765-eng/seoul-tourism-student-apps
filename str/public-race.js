@@ -119,7 +119,7 @@ const PublicRace=(()=>{
    const gap=leader&&ms!==null?(own?.rank===1?' · 현재 1위!':ms>leader.ms?' · 1위까지 '+fmtMs(ms-leader.ms)+' 단축':ms===leader.ms?' · 1위와 같은 랩타임':' · 1위보다 빠름 · 공개 기록 미반영'):'';
    self.textContent=base+gap;card.append(title,list,self);rows.push(card);
   }
-  host.replaceChildren(...rows);status.textContent=v3?'코스별 누적 랩타임 · 같은 사람이 여러 번 표시될 수 있어요 · C 커리어 / S 싱글 / T 혼자달리기':'별명·학과·기기별 최고 랩 기준';
+  host.replaceChildren(...rows);status.textContent=v3?'코스별 누적 랩타임 · 같은 별명은 최고 기록 하나만 보여요 · C 커리어 / S 싱글 / T 혼자달리기':'별명·학과·기기별 최고 랩 기준';
   summary.yard=data['yard-v8c']?.entries?.[0]?.ms??null;paintPitSummary();
  }
  // B4 — 차고 상단에 학과 1위·본관 1위·내 최고를 한 줄로 보여 준다.
