@@ -129,6 +129,6 @@ test('stamp stays silent with sound disabled, hidden tab, or no Web Audio suppor
 });
 
 test('updated cache keys point from layout to UI and from UI to audio',()=>{
- assert.match(html,/ui\.mjs\?v=20261224-rules/);
+ assert.match(html,/ui\.mjs\?v=20261224-names/);
  assert.match(ui,/shop-audio\.mjs\?v=20261220-stamp1/);
 });

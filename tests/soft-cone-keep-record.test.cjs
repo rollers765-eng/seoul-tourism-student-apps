@@ -75,3 +75,17 @@ test('서버가 같은 그림이라고 답하면 이유를 알려 주고 다시 
  g.pour(45);g.lift();g.tick(200);g.$('share').onclick();g.$('nickname').value='시험이';g.$('shareForm').fire('submit');await flush();
  assert.equal(g.sent.length,1);assert.match(g.$('recordType').textContent,/똑같은 그림/);assert.equal(g.$('share').disabled,true);assert.equal(store.has('watdaga-soft-public-pending-v1'),false);
 });
+test('한 기기에서 별명마다 번호를 따로 써서 앞 친구의 줄이 그대로 남는다',async()=>{
+ const legacy='11111111-1111-4111-8111-111111111111',store=new Map([['watdaga-soft-public-device-v3',legacy]]);
+ const rows=new Map(),reply=b=>{if(b.action!=='submit')return null;rows.set(b.device,b.nickname);return null;};
+ const play=async(name,auto=false)=>{const g=await boot({store,reply});g.pour(40);g.lift();g.tick(200);g.$('share').onclick();g.$('nickname').value=name;g.$('autoShare').checked=auto;g.$('shareForm').fire('submit');await flush();return g;};
+ await play('가나다');await play('라마바');await play('가나다');
+ assert.deepEqual([...rows.values()],['가나다','라마바']);assert.equal(rows.get(legacy),'가나다');
+});
+test('자동 등록을 켜 둔 기기는 누구 별명으로 올리는지 보여 주고, 다른 별명으로도 올릴 수 있다',async()=>{
+ const legacy='11111111-1111-4111-8111-111111111111',store=new Map([['watdaga-soft-public-device-v3',legacy],['watdaga-soft-public-auto-v1','가나다']]);
+ const g=await boot({store});g.pour(40);g.lift();g.tick(200);assert.match(g.$('share').textContent,/「가나다」/);assert.equal(g.$('shareOther').hidden,false);
+ g.$('shareOther').onclick();g.$('nickname').value='라마바';g.$('shareForm').fire('submit');await flush();
+ assert.equal(g.sent[0].nickname,'라마바');assert.notEqual(g.sent[0].device,legacy);assert.equal(g.$('shareOther').hidden,true);
+ const h=await boot({store});h.pour(40);h.lift();h.tick(200);assert.equal(h.sent.length,0);await flush();assert.deepEqual([h.sent.length,h.sent[0].nickname,h.sent[0].device],[1,'가나다',legacy]);
+});

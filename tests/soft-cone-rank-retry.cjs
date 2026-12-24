@@ -14,7 +14,7 @@ function harness(responses){
  const get=id=>{if(!fields.has(id))fields.set(id,{textContent:'',disabled:false});return fields.get(id);};
  const ctx={
   $:get,dialog:{open:true},submitting:false,rankRevision:0,submitted:false,autoName:null,
-  attempt:'test-attempt',frames:[[1,2,3]],VERSION:3,anonDevice:'test-device',
+  attempt:'test-attempt',deviceFor:()=>'test-device',frames:[[1,2,3]],VERSION:3,anonDevice:'test-device',
   MONTHLY_ENDPOINT:'https://rank.invalid',RANK_PUBLISHABLE_KEY:'test',
   localStorage:{setItem(){}},AbortController,setTimeout:(fn,ms)=>setTimeout(fn,ms===450?0:ms),clearTimeout,
   showRank(){},fetch:async (url,options)=>{

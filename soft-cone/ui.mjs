@@ -51,6 +51,19 @@ $('stopAuto').onclick=()=>{
 };
 let anonDevice=null;
 if(MONTHLY_ENDPOINT)try{anonDevice=localStorage.getItem(deviceStorage);if(!/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(anonDevice??'')){anonDevice=crypto.randomUUID();localStorage.setItem(deviceStorage,anonDevice);}}catch{anonDevice=crypto.randomUUID();}
+// 한 기기를 여럿이 쓸 때 앞 친구의 줄이 바뀌지 않도록 별명마다 번호를 따로 쓴다.
+// 이 기기에서 처음 쓰는 별명은 지금까지의 번호를 그대로 이어 쓰므로 이미 올린 기록과 연결된다.
+const namesStorage='watdaga-soft-public-names-v1';
+let nameDevices=[];
+try{const saved=JSON.parse(localStorage.getItem(namesStorage));if(Array.isArray(saved))nameDevices=saved.filter(x=>Array.isArray(x)&&typeof x[0]==='string'&&/^[\da-f-]{36}$/i.test(x[1])).slice(-60);}catch{}
+function deviceFor(nickname){
+ const known=nameDevices.find(x=>x[0]===nickname);if(known)return known[1];
+ const id=nameDevices.length?crypto.randomUUID():anonDevice;
+ nameDevices=[...nameDevices,[nickname,id]].slice(-60);
+ try{localStorage.setItem(namesStorage,JSON.stringify(nameDevices));}catch{}
+ return id;
+}
+if(autoName&&!nameDevices.length)deviceFor(autoName);
 let topPrice=0;
 const scoreMm=x=>(x/10).toFixed(1)+' cm';
 const won=x=>x.toLocaleString('ko-KR')+'원';
@@ -114,7 +127,7 @@ function show(){
  clearStampCue();
  pad.classList.remove('active');keyRun=false;pid=null;result.hidden=false;
  result.classList.toggle('is-failed',s.state!=='done');
- const share=$('share');share.hidden=!(s.state==='done'&&MONTHLY_ENDPOINT&&!byKey);share.disabled=submitted;share.textContent=submitted?'등록 확인 완료':'순위 등록';
+ const share=$('share');share.hidden=!(s.state==='done'&&MONTHLY_ENDPOINT&&!byKey);share.disabled=submitted;share.textContent=submitted?'등록 확인 완료':autoName?'「'+autoName+'」 별명으로 등록':'순위 등록';$('shareOther').hidden=share.hidden||submitted||!autoName;
  challenge.hidden=s.state!=='done';
  const actions=result.querySelector('.result-actions');if(actions)actions.classList.toggle('single',share.hidden);
  if(s.state==='done'){
@@ -165,8 +178,17 @@ function show(){
    '다음엔 윗단을 조금 작게 감고, 무너지기 전에 손을 떼 보세요.';
  }
  $('scoreDetail').hidden=s.state!=='done';hud();
- if(s.state==='done'&&autoName&&!byKey&&!submitted&&!submitting)void publishRecord(autoName,false);
+ if(s.state==='done'&&autoName&&!byKey&&!submitted&&!submitting)waitAuto();
 }
+// 자동 등록 전에 3초 동안 누구 별명인지 보여 준다. 다른 친구가 했으면 그 사이 별명을 바꿀 수 있다.
+let autoWait=0;
+function waitAuto(){
+ submitting=true;$('retry').disabled=true;$('shareOther').hidden=false;
+ $('recordType').textContent='「'+autoName+'」 별명으로 곧 자동 등록해요. 다른 친구가 했으면 「다른 별명으로 등록」을 눌러 주세요.';
+ autoWait=setTimeout(sendAuto,3000);
+}
+function endAutoWait(){if(!autoWait)return false;clearTimeout(autoWait);autoWait=0;submitting=false;$('retry').disabled=false;return true;}
+function sendAuto(){if(endAutoWait()&&autoName)void publishRecord(autoName,false);}
 function start(x,y,fromKey=false){
  if(!available||rankDialog.open||!['idle','done','short','failed'].includes(s.state)||submitting||dialog.open)return false;
  // 결과가 뜬 순간 손가락이 조작판에 닿아 새 판이 시작되지 않게 잠깐 막는다.
@@ -306,11 +328,16 @@ $('closeRank').onclick=()=>{
  $('openRank').focus();
 };
 $('share').onclick=()=>{
+ if(autoWait){sendAuto();return;}
+ if(autoName&&s.state==='done'&&MONTHLY_ENDPOINT&&!byKey&&!submitting&&!submitted){void publishRecord(autoName,false);return;}
+ openShare();
+};
+$('shareOther').onclick=()=>{endAutoWait();openShare();};
+function openShare(){
  if(s.state!=='done'||!MONTHLY_ENDPOINT||byKey||submitting||submitted)return;
- if(autoName){void publishRecord(autoName,false);return;}
  sharing=null;$('shareHeight').textContent='이번 성공 기록 · '+scoreMm(s.result)+' · '+won(s.score().price);$('shareStatus').textContent='';
  if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');$('nickname').focus?.();
-};
+}
 $('closeShare').onclick=closeShare;
 $('pendingRank').onclick=()=>{
  if(!pending||submitting)return;
@@ -326,13 +353,13 @@ $('shareForm').addEventListener('submit',e=>{
 });
 async function publishRecord(nickname,enableAuto,kept=null){
  const share=$('share'),retry=$('retry'),publish=$('publish'),recordType=$('recordType'),shareStatus=$('shareStatus');
- submitting=true;rankRevision++;share.disabled=retry.disabled=publish.disabled=true;
+ submitting=true;rankRevision++;$('shareOther').hidden=true;share.disabled=retry.disabled=publish.disabled=true;
  const status=text=>{recordType.textContent=text;if(dialog.open)shareStatus.textContent=text;};
  status('공개 순위에 기록을 확인하고 있어요…');
  try{
   // Replay the identical submission only on an ambiguous/transient failure.
   // The server de-duplicates by device and attempt, including a lost response after save.
-  const mineAttempt=kept?.attempt??attempt,submission={nickname,attempt:mineAttempt,proof:{version:VERSION,frames:kept?.frames??frames}};
+  const mineAttempt=kept?.attempt??attempt,submission={device:deviceFor(nickname),nickname,attempt:mineAttempt,proof:{version:VERSION,frames:kept?.frames??frames}};
   let j;
   try{j=await rankRequest('submit',submission);}
   catch(err){
@@ -363,7 +390,7 @@ async function publishRecord(nickname,enableAuto,kept=null){
   const note=err.status===429?'요청이 많아요. 잠시 뒤 다시 눌러 주세요.':err.status===400?'기록을 확인하지 못했어요. 다른 별명이나 새 도전으로 다시 시도해 주세요.':'아직 서버 등록을 확인하지 못했어요. 연결을 확인한 뒤 다시 등록해 주세요.';
   share.textContent='순위 다시 등록';
   status(note);
- }finally{submitting=false;retry.disabled=false;share.disabled=submitted;publish.disabled=kept?!pending:submitted;paintPending();}
+ }finally{submitting=false;retry.disabled=false;share.disabled=submitted;$('shareOther').hidden=share.hidden||submitted||!autoName;publish.disabled=kept?!pending:submitted;paintPending();}
 }
 // 아직 등록하지 않은 가장 좋은 기록 하나를 이 기기에 남겨 두었다가 순위 창에서 다시 보낼 수 있게 한다.
 // 서버가 판 번호로 중복을 막으므로 같은 기록을 다시 보내도 두 번 저장되지 않는다.
