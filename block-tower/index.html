@@ -511,10 +511,12 @@ function drop(){if(!s||s.ended)return;const elapsed=Math.floor(performance.now()
 function open(){RANK.hide();mode.textContent='한 판을 끝내면 이번 주 순위를 확인할 수 있어요.';if(AUDIO)void AUDIO.unlock().then(()=>{if(!E.game.hidden&&!s)AUDIO.play('menu');});E.lobby.hidden=true;E.game.hidden=false;window.scrollTo(0,0);render(0);outputs(0);E.gameTitle.focus();}
 function close(){startVersion++;rankedRound=null;RANK.hide();AUDIO?.stopMusic();AUDIO?.play('menu');sparkle=null;cancelAnimationFrame(raf);raf=0;s=null;E.overlay.hidden=false;E.result.textContent='준비되면 시작!';E.detail.textContent='움직이는 블록을 탑 위에 맞춰요.';E.start.textContent='시작';E.start.disabled=false;E.drop.disabled=true;E.feedback.textContent='';E.game.hidden=true;E.lobby.hidden=false;window.scrollTo(0,0);E.enter.focus();}
 if(location.pathname.split('/').includes('seogwang-arcade'))E.portal.href='../';
-E.enter.addEventListener('click',open);E.back.addEventListener('click',close);E.start.addEventListener('click',begin);E.drop.addEventListener('click',drop);E.canvas.addEventListener('click',drop);
+E.enter.addEventListener('click',open);E.back.addEventListener('click',()=>{location.href='../arcade/#featured-block-tower-2';});E.start.addEventListener('click',begin);E.drop.addEventListener('click',drop);E.canvas.addEventListener('click',drop);
 document.addEventListener('keydown',e=>{if(e.code!=='Space'||E.game.hidden||!s||s.ended||e.ctrlKey||e.altKey||e.metaKey)return;e.preventDefault();if(!e.repeat)drop();});
 for(const el of document.querySelectorAll('[data-audio]')){const key=el.dataset.audio;el.setAttribute('aria-pressed',String(!!AUDIO?.get(key)));el.disabled=!AUDIO;el.addEventListener('click',()=>{AUDIO?.unlock();const on=!AUDIO.get(key);AUDIO.set(key,on);el.setAttribute('aria-pressed',String(on));if(key==='music'&&on&&s&&!s.ended)AUDIO.startMusic();});}
 record();
+// 이 페이지는 1탄만 한다. 안에 남아 있는 옛 오락실 대신 게임 화면을 바로 연다.
+open();
 })();
 const POP=(()=>{
  const N=8, CELLS=N*N, K=6, EXPANDED_K=8, SEED_V2=0x100000000, SEED_V3=0x200000000, SEED_V4=0x300000000, SEED_V5=0x400000000;

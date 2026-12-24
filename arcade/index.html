@@ -300,7 +300,7 @@ body{min-height:100vh;background-repeat:no-repeat}
 .bt2-lobby-old a{display:inline-flex;align-items:center;min-height:44px;padding:0 2px;color:#bcd6f5;text-decoration:underline;text-underline-offset:3px}
 </style><link rel="stylesheet" href="./arcade-touch.css?v=1">
 <script defer src="./arcade-touch.js?v=1" data-drag='#popBoard, #canvas, #drop'></script>
-<link rel="stylesheet" href="./popularity.css?v=1">
+<link rel="stylesheet" href="./popularity.css?v=2">
 <script defer src="./popularity.js?v=6"></script>
 <script src="/seoul-tourism-student-apps/assets/sths-usage.js?v=20261223a" data-usage-app="arcade" defer></script>
 <link rel="privacy-policy" href="/seoul-tourism-student-apps/usage-privacy/">
@@ -320,7 +320,7 @@ body{min-height:100vh;background-repeat:no-repeat}
 </section>
 <div class="section" id="arcade-all-games"><h2>1번 오락기</h2><span class="lcd">CARTRIDGE 01</span></div>
 <article class="feature renewal-feature" id="featured-block-tower-2">
-<div class="art renewal-art"><img id="featuredRenewalThumb" src="./art/block-tower-renewal-thumb-a.webp" width="960" height="540" alt="레트로 오락실 캐비닛 안에 쌓인 컬러 블록 탑"><span class="badge">▰ BLOCK TOWER / RENEWAL</span></div>
+<div class="art renewal-art"><img id="featuredRenewalThumb" src="./art/block-tower-renewal-thumb-960.webp" width="960" height="540" alt="레트로 오락실 캐비닛 안에 쌓인 컬러 블록 탑"><span class="badge">▰ BLOCK TOWER / RENEWAL</span></div>
 <div class="copy"><span class="over">1번 오락기 · 60초</span><h2>60초 블록 탑 : 리뉴얼</h2><p>1인 주간 랭킹과 2인 모드, 황금 블록·바람 이벤트에 도전하세요.</p>
 <div class="lobby-card-actions bt2-lobby-actions">
 <div class="lobby-play"><p class="loc">내 최고 <strong id="bt2LobbyBest">0</strong>점</p><a class="primary" href="../block-tower-2/" data-launch="2">▶ 2탄 리뉴얼 플레이</a></div>
@@ -373,7 +373,7 @@ body{min-height:100vh;background-repeat:no-repeat}
     <h2 id="sta-release-title">서광 타워: 착륙 허가! <small>(STA)</small></h2>
     <p>이륙과 착륙을 지시하고, 무사고로 5개 공항을 완주해 누적 점수에 도전!</p>
     <div class="lobby-card-actions"><a class="primary str-release-play" href="../sta/?v=ux2">플레이하기</a><button type="button" class="lobby-rank" data-lobby-rank="sta" aria-label="서광 타워 착륙 허가 주간 누적 순위 1~20위" aria-haspopup="dialog"><span class="lobby-rank-top"><b>주간 순위</b><span>TOP 20 ›</span></span><span class="lobby-rank-medals"><span><span aria-label="1위 금메달">🥇</span><span data-name>…</span></span><span><span aria-label="2위 은메달">🥈</span><span data-name>…</span></span><span><span aria-label="3위 동메달">🥉</span><span data-name>…</span></span></span></button></div>
-    <p class="sta-lobby-tip">쉬는 시간엔 <a href="../sta/?practice=1&amp;v=ux2">1번 공항 3분 연습</a> · 5개 공항 무사고 완주는 주간 누적 순위!</p>
+    <p class="sta-lobby-tip"><b id="staLobbyBest">첫 도전을 기다려요</b> · 쉬는 시간엔 <a href="../sta/?practice=1&amp;v=ux2">1번 공항 3분 연습</a> · 5개 공항 무사고 완주는 주간 누적 순위!</p>
   </div>
 </article>
 <div class="section"><h2>5번 오락기</h2><span class="lcd">CARTRIDGE 05</span></div>
@@ -387,13 +387,13 @@ body{min-height:100vh;background-repeat:no-repeat}
     <h2 id="soft-coming-title">왔다가게 소프트콘 챌린지</h2>
     <p>콘을 움직여 아이스크림을 높이 쌓고, 손을 뗀 뒤 2초 동안 버티면 기록 인정!</p>
     <div class="lobby-card-actions"><a class="primary str-release-play" href="../soft-cone/layout.html?v=ux2">플레이하기</a><button type="button" class="lobby-rank" data-lobby-rank="soft" aria-label="왔다가게 소프트콘 챌린지 주간 순위 1~20위" aria-haspopup="dialog"><span class="lobby-rank-top"><b>주간 순위</b><span>TOP 20 ›</span></span><span class="lobby-rank-medals"><span><span aria-label="1위 금메달">🥇</span><span data-name>…</span></span><span><span aria-label="2위 은메달">🥈</span><span data-name>…</span></span><span><span aria-label="3위 동메달">🥉</span><span data-name>…</span></span></span></button></div>
-    <p class="sta-lobby-tip">한 판 30초~1분 · 손을 떼고 2초 버티면 기록 인정 · 높이 57cm가 벽!</p>
+    <p class="sta-lobby-tip"><b id="softLobbyBest">첫 도전을 기다려요</b> · 한 판 30초~1분 · 손을 떼고 2초 버티면 기록 인정 · 높이 57cm가 벽!</p>
   </div>
 </article>
 <div class="section"><h2>6번 오락기</h2><span class="lcd">CARTRIDGE 06</span></div>
 <article class="pop-card str-release-card arcade-upcoming-card" id="asset-moa-blast-2" aria-labelledby="asset-moa-blast-2-title">
   <div class="pop-poster str-release-poster">
-    <img src="./art/arcade-blast2-moa-title.jpg" width="1920" height="1012" loading="lazy" decoding="async" alt="자산모아블록모아 Blast 2 게임 배너와 퍼즐판, 민트색 모아 캐릭터">
+    <img src="./art/arcade-blast2-moa-title-960.webp" width="1920" height="1012" loading="lazy" decoding="async" alt="자산모아블록모아 Blast 2 게임 배너와 퍼즐판, 민트색 모아 캐릭터">
     <span class="str-release-badge">BLAST 2 / 06</span>
   </div>
   <div class="pop-card-copy">
@@ -489,7 +489,7 @@ body{min-height:100vh;background-repeat:no-repeat}
     <h2 id="dj-seogwang-gem-title">DJ서광비트Gem</h2>
     <p>4B·5B·6B 건반과 SIDE TRACK으로 빛나는 세로 무대를 연주하세요. 서광 오리지널 6곡과 연주곡 3곡, 3단계 난이도, FEVER ×5에 도전!</p>
     <a class="str-release-play arcade-gem-start" href="../dj-seogwang-gem/" aria-label="DJ서광비트Gem 시작하기"><svg viewBox="0 0 32 32" width="27" height="27" aria-hidden="true" focusable="false"><path fill="#d8b5ff" stroke="#faf0ff" stroke-width="1.1" d="M16 2 29 12 16 30 3 12Z"/><path fill="#9060f4" d="M3 12 11 12 16 30Z"/><path fill="#ad7aff" d="M21 12 29 12 16 30Z"/><path fill="#f3defe" d="M16 2 21 12 16 30 11 12Z"/><path fill="none" stroke="#fff8" d="M3 12h26"/></svg><span>시작하기</span><span aria-hidden="true">▶</span></a>
-    <p class="sta-lobby-tip">모바일 터치·PC 키보드 · 곡별 개인 최고 기록</p>
+    <p class="sta-lobby-tip"><b id="gemLobbyBest">첫 도전을 기다려요</b> · 모바일 터치·PC 키보드 · 곡별 개인 최고 기록</p>
   </div>
 </article>
 <div class="section"><h2>14번 오락기</h2><span class="lcd">CARTRIDGE 14</span></div>
@@ -529,7 +529,7 @@ body{min-height:100vh;background-repeat:no-repeat}
 <section class="pop-rank-content"><p id="lobbyRankWeek" class="pop-rank-week"></p><p id="lobbyRankStatus" class="pop-rank-msg" role="status"></p><button id="lobbyRankRetry" class="ghost" type="button" hidden>다시 불러오기</button><ol id="lobbyRankList" class="pop-rank-list" aria-label="주간 상위 20위"></ol></section>
 </dialog>
 <footer>서울관광고 학생용 웹앱 · 서광 오락실</footer>
-</main><script src="./audio.js?v=pop-classic10"></script><script src="./pop-audio.js"></script><script>
+</main><script src="./audio.js?v=pop-classic10"></script><script src="./pop-audio.js?v=20261224-keep"></script><script>
 const CORE=(()=>{
   const W=320, ROUND=60000;
   const initial=now=>({start:now,move:now,blocks:[{x:100,width:120}],score:0,streak:0,ended:null});
@@ -1050,8 +1050,11 @@ const stageCount=POP.classicTargets.length,stageMs=POP.STAGE_MS,key='seogwang.ar
 let gridSize=8,stage=0,stageScores=[],retry=false,complete=false,stageMoveStart=0,iceStart=POP.classicIce[0];
 let rootSeed=POP.SEED_V5+1,seed=0,startedAt=0,roundStart=0,moves=[],rankTicket=null,preparing=false,streak=0,bestChain=0;
 let best=0,session=null,ice=new Set(iceStart),b,rng,selected=-1,focus=0,hinted=new Set(),clock=0,deadline=0,score=0,busy=false,playing=false,round=0,pointer=null,suppress=0,comboTimer=0,sound=true,finishing=false,shakeTimer=0;
-try {const o=JSON.parse(localStorage.getItem(key)||'{}');const prev=JSON.parse(localStorage.getItem('seogwang.arcade.anipangpanggo.v4')||localStorage.getItem('seogwang.arcade.anipangpanggo.v3')||localStorage.getItem('seogwang.arcade.anipangpanggo.v2')||localStorage.getItem('seogwang.arcade.anipangpanggo.v1')||'{}');if(Number.isSafeInteger(o.best)&&o.best>=0)best=o.best;sound=(o.sound??prev.sound)!==false;}catch{}
-function save(){try{localStorage.setItem(key,JSON.stringify({best,sound}));}catch{}}
+// 옛 버전 저장값이 깨져 있어도 지금 최고 점수는 따로 읽고, 다른 창이 올려 둔 최고 점수를 낮은 값으로 덮어쓰지 않는다.
+function savedPop(name){try{const o=JSON.parse(localStorage.getItem(name)||'null');return o&&typeof o==='object'?o:{};}catch{return {};}}
+const savedBest=()=>{const v=savedPop(key).best;return Number.isSafeInteger(v)&&v>=0?v:0;};
+{const old=['v4','v3','v2','v1'].map(v=>savedPop('seogwang.arcade.anipangpanggo.'+v)).find(o=>'sound' in o);best=savedBest();sound=(savedPop(key).sound??old?.sound)!==false;}
+function save(){best=Math.max(best,savedBest());try{localStorage.setItem(key,JSON.stringify({best,sound}));}catch{}}
 function snd(k,n){if(!sound)return;const fx=popAudio();if(fx&&['pop','combo','perfect','good','nice','end','special-row','special-burst','special-star','ice','tick','tick-final'].includes(k))fx.play(k,n);else pico?.play(({pop:'place',combo:'perfect',good:'place',nice:'perfect',end:'time'})[k]||k);}
 function unlock(){return Promise.allSettled([pico?.unlock(),popAudio()?.unlock()]);}
 function startMusic(){const fx=popAudio();if(!fx?.startMusic){pico?.startMusic(stage+1);return;}void fx.startMusic(stage+1).then(ok=>{if(!ok&&sound&&playing)pico?.startMusic(stage+1);});}
@@ -1087,7 +1090,7 @@ function resetRun(){
  stage=0;stageScores=[];moves=[];retry=false;complete=false;rootSeed=POP.SEED_V5+(((Math.random()*4294967295)>>>0)||1);rankTicket=null;prepare();
 }
 function show(){
- $('lobby').hidden=true;$('game').hidden=true;$('popGame').hidden=false;
+ $('lobby').hidden=true;$('game').hidden=true;$('popGame').hidden=false;hushSiteBgm();
  overlay.hidden=false;$('popOverlayStart').textContent='게임 시작';$('popResult').textContent='팡팡, 준비됐나요?';$('popDesc').textContent='서광 친구들과 10단계에 도전! 각 단계는 60초예요.';$('popHint').disabled=true;
  for(const id of ['popOverlaySubmit','popOverlayRank','popOverlayShare']){const el=$(id);if(el)el.hidden=true;}
  if(!history.state?.popGame)history.pushState({popGame:true},'');
@@ -1096,6 +1099,11 @@ function show(){
 }
 // 휴대폰 뒤로가기도 「‹ 오락실」과 같은 길로 나가게 한다(오락실 밖으로 나가 판을 잃지 않도록).
 let skipPop=false;
+// 학생용 웹앱 위쪽의 배경음악을 켜 둔 학생은 두 음악이 겹쳐 들린다. 게임하는 동안만 멈췄다가 나가면 되돌린다.
+let siteBgm=null;
+function keepQuiet(){if(siteBgm){siteBgm.audio.pause();siteBgm.was=true;}}
+function hushSiteBgm(){const audio=document.querySelector('.sths-shared-audio');if(!audio||siteBgm)return;siteBgm={audio,was:!audio.paused};audio.pause();audio.addEventListener('play',keepQuiet);}
+function restoreSiteBgm(){if(!siteBgm)return;const {audio,was}=siteBgm;siteBgm=null;audio.removeEventListener('play',keepQuiet);if(was)void audio.play()?.catch?.(()=>{});}
 addEventListener('popstate',()=>{
  if(skipPop){skipPop=false;return;}
  if($('popGame').hidden)return;
@@ -1110,7 +1118,7 @@ function leave(){
  if(playing){if(!confirm('진행 중인 판을 나갈까요?\n지금 점수는 주간 기록으로 올라가지 않아요.'))return false;}
  else if(waiting&&!confirm('아직 올리지 않은 기록 '+fmt(waiting)+'점이 있어요.\n올리지 않고 나갈까요?'))return false;
  round++;playing=false;busy=false;preparing=false;finishing=false;session=null;stageScores=[];clearDrag();fxLayer.replaceChildren();$('popOverlayStart').disabled=false;clearInterval(clock);clearTimeout(comboTimer);$('popCombo').classList.remove('shown');document.querySelector('#popGame .pop-machine')?.classList.remove('hurry','finish');pico?.stopPopCall?.();popAudio()?.stopMusic();pico?.stopMusic();snd('menu');
- $('popGame').hidden=true;$('lobby').hidden=false;window.scrollTo(0,0);$('popEnter').focus();
+ $('popGame').hidden=true;$('lobby').hidden=false;restoreSiteBgm();window.scrollTo(0,0);$('popEnter').focus();
  return true;
 }
 function timer(){
@@ -1161,7 +1169,7 @@ function finishStage(passed){
   if(cumulative>0)window.PopRank?.finish?.({session:rankTicket,moves:moves.slice(),score:cumulative,outcome:'timeout',reached:stage+1});
   moves.length=stageMoveStart;report();$('popScore').textContent=fmt(cumulative);
   $('popResult').textContent=(stage+1)+'단계 시간 종료';
-  $('popDesc').textContent='여기까지 '+fmt(cumulative)+'점, 한 단계만 더! 목표까지 '+fmt(POP.classicTargets[stage]-score)+'점이 남았어요.'+(rankTicket&&cumulative>0?' · 3단계만 해도 주간 기록을 올릴 수 있어요.':rankTicket?'':' · 내 기기에만 기록했어요.');
+  $('popDesc').textContent='여기까지 '+fmt(cumulative)+'점, 한 단계만 더! 목표까지 '+fmt(POP.classicTargets[stage]-score)+'점이 남았어요.'+(rankTicket&&cumulative>0?' · 이 점수도 아래 「기록 올리기」로 바로 올릴 수 있어요.':rankTicket?'':' · 내 기기에만 기록했어요.');
   $('popOverlayStart').textContent='이 단계 다시 도전';
   snd('end');overlay.hidden=false;$('popOverlayStart').focus({preventScroll:true});return;
  }
@@ -1370,7 +1378,8 @@ report();
   const dateFormat = new Intl.DateTimeFormat('ko-KR',{month:'numeric',day:'numeric',timeZone:'Asia/Seoul'});
   const scoreFormat = new Intl.NumberFormat('ko-KR');
   const medals = ['🥇','🥈','🥉'];
-  const buttons = document.querySelectorAll('[data-lobby-rank]');
+  // 숨겨 둔 카드의 순위는 묻지 않는다.
+  const buttons = [...document.querySelectorAll('[data-lobby-rank]')].filter(b => !b.closest('article[hidden]'));
   const cache = new Map();
   const pending = new Map();
   let active = null, sequence = 0;
@@ -1502,6 +1511,29 @@ report();
   refresh();
   window.addEventListener('pageshow', refresh);
   window.addEventListener('storage', e => { if (e.key === KEY) refresh(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+})();
+</script><script>
+;(() => { // 4·5·13번 「내 최고」: 게임이 이 기기에 남긴 값을 읽기만 한다.
+  'use strict';
+  const format = new Intl.NumberFormat('ko-KR');
+  const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
+  const parse = key => { try { return JSON.parse(read(key) || 'null'); } catch { return null; } };
+  const top = values => values.map(Number).filter(v => Number.isFinite(v) && v > 0).reduce((a, b) => Math.max(a, b), 0);
+  const lines = {
+    staLobbyBest: () => { const v = top(Object.values(parse('sta-campaign-best-v8') || {})); return v && '5개 공항 내 최고 ' + format.format(v) + '점'; },
+    softLobbyBest: () => { const v = top([read('watdaga-soft-public-best-v4')]); return v && '내 최고 ' + format.format(v) + '원'; },
+    gemLobbyBest: () => { const v = top(Object.values((parse('dj_seogwang_gem_v1') || {}).best || {}).map(row => row && row.score)); return v && '내 최고 ' + format.format(v) + '점'; },
+  };
+  function refresh(){
+    for (const [id, line] of Object.entries(lines)) {
+      const el = document.getElementById(id), text = line() || '첫 도전을 기다려요';
+      if (el && el.textContent !== text) el.textContent = text;
+    }
+  }
+  refresh();
+  window.addEventListener('pageshow', refresh);
+  window.addEventListener('storage', refresh);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
 })();
 </script><script>

@@ -7,7 +7,7 @@ const CROSSFADE_SECONDS=2.4;
 const voc=Object.create(null);
 const base=document.currentScript?.src || document.baseURI;
 let ctx,effects,speech,master,fuzz,speaking,prepared=false,lastPop=-Infinity,lastLine=-Infinity;
-let musicFilter,musicGain,musicRunning=false,musicStage=1,musicStartIndex=0,musicTimer=0,musicRequest=0,musicStartPromise=null,musicPreparingNext=null,musicCurrent=null,musicNext=null;
+let musicFilter,musicGain,musicRunning=false,musicStage=1,musicStartIndex=null,musicTimer=0,musicRequest=0,musicStartPromise=null,musicPreparingNext=null,musicCurrent=null,musicNext=null;
 const musicBufferCache=new Map(),musicLoadCache=new Map();
 const enabled=id=>window.ArcadeAudio?.get?.(id)!==false;
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
@@ -45,18 +45,22 @@ function loadMusicTrack(index){
   .catch(()=>{musicLoadCache.delete(index);return null});
  musicLoadCache.set(index,promise);return promise;
 }
-function preloadNext(index){void loadMusicTrack((index+1)%musicFiles.length);}
+// 한 단계는 60초라 곡이 끝나지 않는다. 1~3단계는 1번, 4~7단계는 2번, 8~10단계는 3번 곡을 튼다.
+const stageTrack=stage=>stage<=3?0:stage<=7?1:2;
+// 다음 곡은 지금 곡이 30초 안으로 남았을 때만 받는다.
+function preloadNext(index){if(musicCurrent&&musicCurrent.endAt-ctx.currentTime<30)void loadMusicTrack((index+1)%musicFiles.length);}
+function keepOnly(index){for(const key of [...musicBufferCache.keys()])if(key!==index)musicBufferCache.delete(key);}
 function tuneMusicStage(){
  if(!ctx||!musicFilter||!musicGain)return;
  const level=clamp(musicStage,1,10),now=ctx.currentTime;
  musicFilter.frequency.setTargetAtTime(2500+(level-1)*520,now,.55);
  musicGain.gain.setTargetAtTime(.245+(level-1)*.0105,now,.45);
 }
-function releaseTrack(track){
+function releaseTrack(track,keep=false){
  if(!track)return;
  try{track.source.onended=null;track.source.stop()}catch{}
  try{track.source.disconnect();track.gain.disconnect();track.source.buffer=null}catch{}
- musicBufferCache.delete(track.index);
+ if(!keep)musicBufferCache.delete(track.index);
 }
 function makeTrack(index,when,startGain,fadeSeconds,buffer){
  const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=buffer;source.loop=false;
@@ -79,6 +83,7 @@ function makeTrack(index,when,startGain,fadeSeconds,buffer){
 function scheduleNextTrack(){
  if(!musicRunning||!musicCurrent||musicNext||musicPreparingNext!==null||!ctx||ctx.state!=='running'||document.visibilityState==='hidden')return;
  const current=musicCurrent;
+ preloadNext(current.index);
  if(current.endAt-ctx.currentTime>CROSSFADE_SECONDS+.1)return;
  const index=(current.index+1)%musicFiles.length,request=musicRequest;musicPreparingNext=index;
  void loadMusicTrack(index).then(buffer=>{
@@ -95,25 +100,27 @@ function startMusic(stage=1){
  if(musicCurrent)return Promise.resolve(true);
  if(musicRunning&&musicStartPromise)return musicStartPromise;
  musicRunning=true;const request=++musicRequest;
- musicStartPromise=loadMusicTrack(musicStartIndex).then(buffer=>{
+ if(musicStartIndex===null)musicStartIndex=stageTrack(musicStage);
+ const first=musicStartIndex;keepOnly(first);
+ musicStartPromise=loadMusicTrack(first).then(buffer=>{
   if(!buffer||request!==musicRequest||!musicRunning||!enabled('music')||ctx.state!=='running'){
    if(request===musicRequest){if(!buffer)musicRunning=false;musicStartPromise=null}return false;
   }
   musicGain.gain.cancelScheduledValues(ctx.currentTime);musicGain.gain.setValueAtTime(.0001,ctx.currentTime);tuneMusicStage();
-  musicCurrent=makeTrack(musicStartIndex,ctx.currentTime+.025,1,0,buffer);musicStartPromise=null;preloadNext(musicStartIndex);
+  musicCurrent=makeTrack(first,ctx.currentTime+.025,1,0,buffer);musicStartPromise=null;
   if(!musicTimer)musicTimer=setInterval(scheduleNextTrack,100);
   return true;
  }).catch(()=>{if(request===musicRequest){musicStartPromise=null;musicRunning=false}return false});
  return musicStartPromise;
 }
 function stopMusic(){
- musicRunning=false;const token=++musicRequest;musicStartIndex=0;musicStartPromise=null;musicPreparingNext=null;
+ musicRunning=false;++musicRequest;musicStartIndex=null;musicStartPromise=null;musicPreparingNext=null;
  if(musicTimer){clearInterval(musicTimer);musicTimer=0}
  const current=musicCurrent,next=musicNext;musicCurrent=null;musicNext=null;
  // 0.2초 페이드 후 해제 — 'end' 징글과 겹치지 않게, 재시작 시 새 트랙은 건드리지 않는다.
  if(ctx&&musicGain&&(current||next)){const now=ctx.currentTime;musicGain.gain.cancelScheduledValues(now);musicGain.gain.setValueAtTime(musicGain.gain.value,now);musicGain.gain.linearRampToValueAtTime(.0001,now+.2);
-  setTimeout(()=>{releaseTrack(current);if(next)releaseTrack(next);if(token===musicRequest){musicBufferCache.clear();musicLoadCache.clear();}},230);}
- else{releaseTrack(current);if(next)releaseTrack(next);musicBufferCache.clear();musicLoadCache.clear();}
+  setTimeout(()=>{releaseTrack(current,true);if(next)releaseTrack(next);},230);} // 방금 튼 곡은 남겨 두어 다음 단계에서 다시 받고 풀지 않는다
+ else{releaseTrack(current,true);if(next)releaseTrack(next);}
 }
 function setGoal(ratio){ // 목표 임박 시 BGM 필터 상승
  if(!ctx||!musicFilter)return;const r=clamp(Number(ratio)||0,0,1),base=2500+(clamp(musicStage,1,10)-1)*520;
