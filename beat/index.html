@@ -201,6 +201,8 @@ button{font-family:inherit;touch-action:none;cursor:pointer}
 /* ---------- 결과 / 일시정지 / 랭킹 ---------- */
 .beat-overlay{position:absolute;inset:0;z-index:40;display:none;place-items:center;background:#140b05cc;padding:18px}
 .beat-overlay.beat-on{display:grid}
+.beat-resume-count{position:absolute;inset:0;z-index:39;display:grid;place-items:center;pointer-events:none;font-size:clamp(72px,24vmin,180px);font-weight:1000;color:#ffe45c;text-shadow:0 4px 0 #3a2415,0 0 28px #000}
+.beat-resume-count[hidden]{display:none}
 .beat-modal{width:min(560px,96vw);max-height:92vh;overflow-y:auto;touch-action:pan-y;background:linear-gradient(180deg,#3d2716,#241608);border:2px solid #f4b23c;border-radius:24px;padding:26px clamp(18px,4vw,36px);box-shadow:0 30px 80px #000;scrollbar-width:thin}
 .beat-modal h2{margin:0 0 4px;font-size:clamp(26px,4.4vw,38px);font-weight:1000;letter-spacing:-.02em;text-align:center}
 .beat-result-grade{font-size:clamp(74px,14vw,118px);font-weight:1000;line-height:1;text-align:center;margin:6px 0 0;
@@ -1115,6 +1117,7 @@ html,body{height:100%}
     </div>
   </div>
 
+  <div class="beat-resume-count" id="beat-resume-count" role="status" aria-label="곧 이어져요" hidden></div>
   <!-- ===== 일시정지 모달 ===== -->
   <div class="beat-overlay" id="beat-pause" role="dialog" aria-modal="true" aria-labelledby="beat-pause-title">
     <div class="beat-modal" style="width:min(440px,96vw)">
@@ -1650,7 +1653,7 @@ const AudioEngine={
       const d=this.noiseBuf.getChannelData(0);
       for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
     }
-    if(this.ctx.state==='suspended')this.ctx.resume();
+    if(this.stopped())this.ctx.resume();
     return true;
   },
   /* 들리는 위치: 출력 레이턴시만큼 앞선 예약 시각이 아니라, 지금 스피커에서
@@ -1676,7 +1679,7 @@ const AudioEngine={
   },
   async ready(){
     if(!this.ensure())return false;
-    if(this.ctx.state==='suspended'){
+    if(this.stopped()){
       try{await Promise.race([this.ctx.resume(),new Promise(r=>setTimeout(r,350))])}catch(e){}
     }
     return true;
@@ -1690,12 +1693,33 @@ const AudioEngine={
       this.bufferOrder.delete(old);delete this.buffers[old];
     }
   },
+  // 느려도 조금씩 오고 있으면 기다리고, 15초 동안 한 조각도 안 오면 끊어서 안내한다.
+  async fetchAudio(url){
+    const control=typeof AbortController==='function'?new AbortController():null;
+    let timer=null;
+    const wait=()=>{clearTimeout(timer);timer=setTimeout(()=>control?.abort(),15000)};
+    wait();
+    try{
+      const r=await fetch(url,control?{signal:control.signal}:undefined);
+      if(!r.ok)throw new Error('audio '+r.status);
+      if(!r.body?.getReader)return await r.arrayBuffer();
+      const reader=r.body.getReader(),parts=[];let size=0;
+      for(;;){
+        const {done,value}=await reader.read();
+        if(done)break;
+        parts.push(value);size+=value.length;wait();
+      }
+      const all=new Uint8Array(size);let at=0;
+      for(const part of parts){all.set(part,at);at+=part.length}
+      return all.buffer;
+    }finally{clearTimeout(timer)}
+  },
   loadBuffer(song){
     if(!song.real)return Promise.resolve(null);
     if(this.buffers[song.id]){this.touchBuffer(song.id);return Promise.resolve(this.buffers[song.id])}
     if(this.bufferLoading[song.id])return this.bufferLoading[song.id];
     if(!this.ensure())return Promise.resolve(null);
-    const p=fetch(song.audio).then(r=>{if(!r.ok)throw new Error('audio '+r.status);return r.arrayBuffer()})
+    const p=this.fetchAudio(song.audio)
       .then(ab=>this.ctx.decodeAudioData(ab))
       .then(buf=>{this.buffers[song.id]=buf;this.touchBuffer(song.id);delete this.bufferLoading[song.id];return buf})
       .catch(()=>{delete this.bufferLoading[song.id];return null});
@@ -1752,7 +1776,9 @@ const AudioEngine={
     if(this.musicBus){try{this.musicBus.disconnect()}catch(e){}this.musicBus=null}
   },
   pause(){if(this.ctx&&this.ctx.state==='running')this.ctx.suspend()},
-  resume(){if(this.ctx&&this.ctx.state==='suspended')this.ctx.resume()},
+  // 아이폰은 전화·시리 뒤 'suspended'가 아니라 'interrupted'로 멈춘다.
+  stopped(){return !!this.ctx&&this.ctx.state!=='running'&&this.ctx.state!=='closed'},
+  resume(){if(this.stopped())this.ctx.resume()},
   scheduleCountIn(){
     const song=this.song;
     for(let i=0;i<LEAD_BEATS;i++){
@@ -2131,7 +2157,7 @@ function initTopBar(){
   });
   toggle.addEventListener('click',()=>{
     if(!menu.hidden){closeTopMenu();toggle.blur();return;}
-    if(game.active&&!game.paused&&!game.finished)openPause();
+    if(game.active&&(!game.paused||resumeCount)&&!game.finished)openPause();
     menu.querySelector('[data-action="restart"]').disabled=isLocked(SONGS[ui.songIdx]);
     menu.hidden=false;toggle.setAttribute('aria-expanded','true');
   });
@@ -2317,11 +2343,11 @@ function renderSelect(){
   $('beat-song-intro').textContent=(song===picks.hot?'🔥 오늘의 핫곡 · ':song===picks.week?'🏆 이번 주 도전곡 · ':'')+song.intro;
   $('beat-demo-note').textContent=isLocked(song)?'🔒 미출시 트랙이에요. 정식 음원이 완성되면 열립니다.':((song.edition==='shared-release'?'🎵 해당 버전의 정식 음원 · 공유 순위에 반영돼요.':'🎵 정식 음원(Suno)으로 플레이해요.')+(song.bonus?' 보너스 트랙이에요.':''));
   $('beat-start-btn').disabled=isLocked(song);
-  $('beat-start-btn').textContent=isLocked(song)?'미출시 트랙':'연주 시작';
+  $('beat-start-btn').textContent=isLocked(song)?'미출시 트랙':startPending&&startSong===song?'음원 불러오는 중…':'연주 시작';
   document.querySelectorAll('#beat-diff-row .beat-diff-card').forEach(card=>{
     const k=card.dataset.diff;
     card.classList.toggle('beat-sel',k===ui.diff);
-    card.querySelector('[data-count]').textContent=isLocked(song)?'—':song.charts[k].count;
+    card.querySelector('[data-count]').textContent=isLocked(song)?'—':playableCount(song,k);
     const best=bestOf(song.id,k);
     card.querySelector('[data-best]').textContent=best?('🏅 '+fmtScore(best.score)+' · '+best.grade):'';
   });
@@ -2346,7 +2372,7 @@ async function supabaseRpc(fn,args){
     headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Content-Type':'application/json'},
     body:JSON.stringify(args||{})
   });
-  if(!res.ok)throw new Error('supabase '+res.status);
+  if(!res.ok)throw Object.assign(new Error('supabase '+res.status),{status:res.status});
   const text=await res.text();
   return text?JSON.parse(text):null;
 }
@@ -2382,8 +2408,10 @@ async function submitScore(entry){
     rankRows=null; // 다음 점수표 열 때 새로 받는다
     return true;
   }catch(err){
-    queueSubmit(entry); // 다음 접속·온라인 복귀 때 재전송
-    return false;
+    // 서버가 받지 않은 기록(400대)은 다시 보내도 같으므로 남겨 두지 않는다. 연결 문제일 때만 다음에 다시 보낸다.
+    if(err.status>=400&&err.status<500&&err.status!==408&&err.status!==429)return false;
+    queueSubmit(entry);
+    return submitQueue().some(e=>e.p_song_id===entry.p_song_id&&e.p_difficulty===entry.p_difficulty&&e.p_nickname===entry.p_nickname)?'queued':false;
   }
 }
 function localRankRows(){
@@ -2624,20 +2652,36 @@ function shortSpinEnd(start,end,spb,markers=[]){
     if(note.t>=start+2.4&&note.t<=cap)tail=Math.max(tail,note.t);
   return tail||Math.min(cap,start+spb*Math.max(1,Math.floor((cap-start)/spb+1e-9)));
 }
-let startPending=false, startGeneration=0;
+// 난이도 카드에는 실제로 떨어지는(휴대폰용으로 정리한) 노트 수를 보여 준다.
+const playableCounts=new Map();
+function playableCount(song,k){
+  const key=song.id+'|'+k;
+  if(!playableCounts.has(key)){
+    const zones=(song.spinZones||[]).map(([start,end])=>({start,end:shortSpinEnd(start,end,song.spb,song.charts.normal.notes)}));
+    playableCounts.set(key,shapeMobileChart(song,song.charts[k],zones,k).count);
+  }
+  return playableCounts.get(key);
+}
+let startPending=false, startGeneration=0, startSong=null;
+// 음원이 준비된 순간 화면을 보고 있지 않으면(다른 앱·순위표) 혼자 시작하지 않는다.
+function startBlocked(){return document.hidden||$('beat-ranking').classList.contains('beat-on')}
 async function startPlay(){
-  if(startPending)return;
   const song=SONGS[ui.songIdx];const screenBefore=ui.screen;
+  // 같은 곡을 받는 중이면 기다리고, 곡을 바꿨으면 앞 곡은 놓아두고 새 곡을 시작한다.
+  if(startPending&&startSong===song)return;
+  clearResumeCount();
   if(isLocked(song))return;
   stopAlbumPreview();
   const attempt=++startGeneration;
-  startPending=true;
+  startPending=true;startSong=song;
+  let loaded=false;
   try{
     await AudioEngine.ready();
     if(attempt!==startGeneration||screenBefore!==ui.screen||SONGS[ui.songIdx]!==song)return;
     if(song.real&&!AudioEngine.buffers[song.id]){
       $('beat-start-btn').textContent='음원 불러오는 중…';
       await AudioEngine.loadBuffer(song);
+      loaded=true;
     }
     if(attempt!==startGeneration||screenBefore!==ui.screen||SONGS[ui.songIdx]!==song)return;
   }finally{
@@ -2646,8 +2690,14 @@ async function startPlay(){
       $('beat-start-btn').textContent=isLocked(SONGS[ui.songIdx])?'미출시 트랙':'연주 시작';
     }
   }
-  if(isSharedRelease(song)&&!AudioEngine.buffers[song.id]){
-    $('beat-demo-note').textContent='음원을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+  // 음원 없이 다른 채보로 시작하면 그 점수가 진짜 순위에 섞인다. 모든 곡에서 멈추고 알려 준다.
+  if(song.real&&!AudioEngine.buffers[song.id]){
+    if(ui.screen!=='select')stopToSelect();
+    $('beat-demo-note').textContent='음원을 불러오지 못했어요. 인터넷을 확인하고 「연주 시작」을 다시 눌러 주세요.';
+    return;
+  }
+  if(loaded&&startBlocked()){
+    $('beat-demo-note').textContent='음원이 준비됐어요. 「연주 시작」을 누르면 바로 시작해요.';
     return;
   }
   game.song=song;game.diffKey=ui.diff;
@@ -2681,7 +2731,7 @@ async function startPlay(){
   game.combo=0;game.maxCombo=0;game.longBreaks=0;
   game.counts={perfect:0,good:0,ok:0,miss:0};
   game.earned=0;game.gauge=50;game.particles=[];game.bursts=[];game.confetti=[];game.jets=[];game.pyro=[];game.pyroFlip=false;game.judgeTiming='';game.milestoneAt=0;game.milestoneCombo=0;game.lastFxBeat=-1;
-  game.fever=false;game.lastSectionKind='';game.fxRenderEma=0;game.fxSlowFrames=0;game.fxFastFrames=0;game.fxLastNow=0;
+  game.fever=false;game.lastSectionKind='';game.fxRenderEma=0;game.fxSlowFrames=0;game.fxFastFrames=0;game.fxLastNow=0;game.stepLast=0;
   game.fxQuality=Math.min(viewW,viewH)<560?0.78:1;
   if(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)game.fxQuality=Math.min(game.fxQuality,0.65);
   if(quietRim.matches)game.fxQuality=Math.min(game.fxQuality,0.65); // 동작 줄이기 설정 심화
@@ -2733,14 +2783,14 @@ async function startPlay(){
 }
 function stopToSelect(){
   clearSustainLights(true);resetDrumPulse(null);
-  ++startGeneration;startPending=false;
+  ++startGeneration;startPending=false;clearResumeCount();
   game.active=false;game.paused=false;game.spinIdx=-1;game.fever=false;game.confetti=[];game.jets=[];game.pyro=[];
   $('beat-fever-tag').classList.remove('beat-on');
   $('beat-spin-meter').classList.remove('beat-on');
   $('beat-pad-turn').classList.remove('beat-spin-hot');
   cancelAnimationFrame(game.raf);
   AudioEngine.stopSong();
-  if(AudioEngine.ctx&&AudioEngine.ctx.state==='suspended')AudioEngine.resume();
+  AudioEngine.resume();
   $('beat-pause').classList.remove('beat-on');
   $('beat-result').classList.remove('beat-on');
   showScreen('select');
@@ -2848,6 +2898,7 @@ function addSpin(rotations){
   }
   return true;
 }
+const coarseInput=matchMedia('(pointer:coarse)');
 function updateSpin(jp,dt){
   const zone=activeSpinZone(jp);
   const idx=zone?game.spinZones.indexOf(zone):-1;
@@ -2873,7 +2924,10 @@ function updateSpin(jp,dt){
   const hot=!!zone&&!zone.done;
   if(game.spinHot!==hot){game.spinHot=hot;turnPad.classList.toggle('beat-spin-hot',hot)}
   const pct=Math.round(shown.progress*100);
-  if(pct!==game.spinPctShown){game.spinPctShown=pct;$('beat-spin-fill').style.width=pct+'%';$('beat-spin-pct').textContent=shown.done?'삐끼삐끼 완료':'삐끼삐끼 '+Math.floor(shown.progress*4+1e-7)+'/4'}
+  if(pct!==game.spinPctShown){game.spinPctShown=pct;$('beat-spin-fill').style.width=pct+'%'}
+  // 휴대폰에서는 휠을 꾹 누르지 않고 문질러야 찬다는 것을 구간 직전에 알려 준다.
+  const label=shown.done?'삐끼삐끼 완료':coarseInput.matches&&!zone?'곧 휠을 문질러요!':coarseInput.matches&&shown.progress<.25?'빙글빙글 문질러요!':'삐끼삐끼 '+Math.floor(shown.progress*4+1e-7)+'/4';
+  if(label!==game.spinLabel){game.spinLabel=label;$('beat-spin-pct').textContent=label}
 }
 // Mirror only the chart's interior half-beats. Score ticks retain their own cursor.
 const holdGrace=.25, holdTail=.18;
@@ -2954,11 +3008,12 @@ function finishPlay(){
   const publishGeneration=++resultPublishGeneration;
   const shareStatus=$('beat-result-share');
   shareStatus.textContent='';
-  if(!isLocked(game.song)){
+  if(score===0)shareStatus.textContent='0점 판은 공유 순위에 올리지 않아요.';
+  else if(!isLocked(game.song)){
     shareStatus.textContent='공유 순위에 기록 중…';
     submitScore({p_nickname:nickname,p_song_id:rankSongId(game.song),p_difficulty:game.diffKey,p_score:score,p_grade:grade,p_max_combo:game.maxCombo}).then(saved=>{
-      if(publishGeneration===resultPublishGeneration)shareStatus.textContent=saved?
-        '공유 순위 기록을 확인했어요.':'기기에는 저장됐어요. 다시 연결되면 공유 순위에 반영해요.';
+      if(publishGeneration===resultPublishGeneration)shareStatus.textContent=saved===true?
+        '공유 순위 기록을 확인했어요.':saved==='queued'?'지금은 연결이 끊겼어요. 다시 연결되면 공유 순위에 반영해요.':'공유 순위에는 올리지 못했어요. 이 화면의 점수는 그대로예요.';
     });
   }
   $('beat-result-grade').textContent=grade;
@@ -2978,11 +3033,11 @@ function finishPlay(){
     :('🏅 내 최고 '+fmtScore(prev.score)+'점 ('+prev.grade+') · '+(grade==='S'?'내 최고까지 '+fmtScore(prev.score-score)+'점':gapText));
   bestLine.classList.add('beat-on');
   const c=game.counts,comment=$('beat-result-comment');
-  comment.textContent=!prev?(isLocked(game.song)?'첫 기록이에요! 이 기기에 저장했어요.':'첫 기록이에요! 별명 「'+nickname+'」으로 명예의 전당에 올라가요. 곡 선택에서 별명을 바꿀 수 있어요.')
+  comment.textContent=score===0?'노트가 판정선에 닿는 순간 건반을 눌러 보세요. 한 판 더 하면 감이 와요.':!prev?(isLocked(game.song)?'첫 기록이에요! 이 기기에 저장했어요.':'첫 기록이에요! 별명 「'+nickname+'」으로 명예의 전당에 올라가요. 곡 선택에서 별명을 바꿀 수 있어요.')
     :c.miss===0&&game.longBreaks>0?'MISS는 없었어요. 롱노트만 끝까지 붙잡으면 콤보도 완성돼요.'
     :c.miss===0&&grade==='S'?'MISS 없이 S등급! 무대를 완전히 장악했어요.'
     :c.miss===0?'MISS 없이 완주! 콤보가 끝까지 살아 있었어요.'
-    :c.perfect>=c.good+c.ok?'완벽 판정이 제일 많아요. 박자가 몸에 붙었어요.'
+    :c.perfect>=c.good+c.ok&&acc>=0.88?'완벽 판정이 제일 많아요. 박자가 몸에 붙었어요.'
     :c.ok+c.miss>c.perfect?'아쉬운 판정이 많았어요. 노트 속도를 한 단계 낮춰 감을 잡아 봐요.'
     :grade==='A'?'S등급이 코앞이에요. 후렴 구간만 더 붙잡아 봐요.'
     :'한 판 더 하면 감이 와요. 같은 곡 재도전이 제일 빨라요.';
@@ -3646,7 +3701,7 @@ function drawCloudRow(t,W,H,count,baseW,stepW,speedBase,speedStep,baseY,stepY,qw
     const cw=W*(baseW+i*stepW);
     const x=((t*(speedBase+i*speedStep)+i*W*qw)%(W+cw))-cw/2;
     const y=H*(baseY+i*stepY);
-    for(let j=0;j<4;j++){const q=CLOUD_PUFFS[j];ctx2d.ellipse(x+q[0]*cw,y+q[1]*cw,q[2]*cw,q[3]*cw,0,0,Math.PI*2)}
+    for(let j=0;j<4;j++){const q=CLOUD_PUFFS[j];ctx2d.moveTo(x+q[0]*cw+q[2]*cw,y+q[1]*cw);ctx2d.ellipse(x+q[0]*cw,y+q[1]*cw,q[2]*cw,q[3]*cw,0,0,Math.PI*2)}
   }
   ctx2d.fill();ctx2d.globalAlpha=1;
 }
@@ -4159,7 +4214,9 @@ function renderHighway(pos){
   drawStageFx(geo,pos,now,Math.min(1.35,pulse),sectionKind,beatPhase);
   drawRoundStageSpots(geo,pos/song.spb-LEAD_BEATS,sectionKind);
   if(game.fever&&sectionKind==='chorus')spawnFeverFountain();
-  drawCo2Jets(1/60);drawPyro(1/60);
+  // 120Hz 화면에서도 불꽃·빛이 같은 빠르기로 사라지게 실제로 지난 시간을 쓴다.
+  const fxStep=game.stepLast?clamp((now-game.stepLast)/1000,0,.05):1/60;game.stepLast=now;
+  drawCo2Jets(fxStep);drawPyro(fxStep);
   // 턴테이블 노트 접근 글로우 강도
   let ttGlow=0;
   const fromNote=firstVisibleIndex(game.notes,pos-.22*approach-1e-6);
@@ -4172,7 +4229,7 @@ function renderHighway(pos){
   }
   // 레인 눌림 플래시 (6열: 턴테이블+건반 5)
   for(const lane of [5,0,1,2,3,4]){
-    game.laneFlash[lane]=Math.max(0,game.laneFlash[lane]-0.085);
+    game.laneFlash[lane]=Math.max(0,game.laneFlash[lane]-5.1*fxStep);
     const sustained=holdLit(lane,holdPos);
     setSustainLight(lane,sustained);
     const f=Math.max(game.laneFlash[lane],sustained?.95:0);
@@ -4298,7 +4355,7 @@ function renderHighway(pos){
     const pt=game.particles[pi];
     if(!(pt.life>0))continue;
     game.particles[pw++]=pt;
-    pt.life-=1/60;pt.x+=pt.vx/60;pt.y+=pt.vy/60;pt.vy+=520/60;
+    pt.life-=fxStep;pt.x+=pt.vx*fxStep;pt.y+=pt.vy*fxStep;pt.vy+=520*fxStep;
     ctx2d.globalAlpha=clamp(pt.life/pt.max,0,1);
     if(pt.streak){
       ctx2d.strokeStyle=pt.color;ctx2d.lineWidth=Math.max(1.4,pt.r*0.55);
@@ -4858,9 +4915,10 @@ document.addEventListener('keydown',e=>{
     }
     if(e.key==='Escape'){
       e.preventDefault();
-      if(game.paused)resumePlay();else openPause();
+      if(game.paused&&!resumeCount)resumePlay();else openPause();
       return;
     }
+    if(resumeCount&&!e.repeat){const held=beatKeyCodes.indexOf(e.code);if(held>=0){e.preventDefault();game.keyHeld[held]=true;refreshHeld(held,e.timeStamp)}}
     if(game.paused)return;
     if(e.ctrlKey||e.metaKey||e.altKey)return;
     const lane=beatKeyCodes.indexOf(e.code);
@@ -4909,6 +4967,7 @@ function renderPauseToggles(){
 }
 function openPause(){
   if(!game.active||game.finished)return;
+  if(resumeCount){clearResumeCount();$('beat-pause').classList.add('beat-on');return;}
   if(game.paused)return;
   game.pausePerf=performance.now();
   game.pausedJp=Math.max(0,rawPos()-settings.sync/1000);
@@ -4922,8 +4981,25 @@ function openPause(){
   renderPauseToggles();
   $('beat-pause').classList.add('beat-on');
 }
+// 「계속하기」를 누르면 3·2·1을 센 뒤 이어진다. 세는 동안 롱노트를 미리 다시 눌러 둘 수 있다.
+let resumeCount=null;
+function clearResumeCount(){
+  if(resumeCount){clearInterval(resumeCount);resumeCount=null}
+  $('beat-resume-count').hidden=true;
+}
 function resumePlay(){
+  if(!game.paused||resumeCount)return;
   $('beat-pause').classList.remove('beat-on');
+  const box=$('beat-resume-count');let left=3;
+  box.textContent=left;box.hidden=false;
+  resumeCount=setInterval(()=>{
+    left--;
+    if(left>0){box.textContent=left;return}
+    clearResumeCount();
+    if(game.active&&game.paused&&!game.finished)continuePlay();
+  },700);
+}
+function continuePlay(){
   if(!AudioEngine.ctx&&game.pausePerf!=null)game.startPerf+=performance.now()-game.pausePerf;
   game.pausePerf=null;game.paused=false;game.lastFramePerf=0;game.lastJp=null;
   AudioEngine.ensure();
@@ -4933,7 +5009,7 @@ function initPlayButtons(){
   $('beat-play-pause').addEventListener('click',openPause);
   $('beat-play-rotate').addEventListener('click',()=>{AudioEngine.sfx('ui');toggleLayout()});
   $('beat-play-close').addEventListener('click',()=>{AudioEngine.sfx('ui');stopToSelect()});
-  $('beat-pause-resume').addEventListener('click',()=>{AudioEngine.sfx('ui');resumePlay()});
+  $('beat-pause-resume').addEventListener('click',resumePlay); // 버튼 소리를 내면 멈춘 곡까지 깨어나므로 소리 없이 센다
   $('beat-pause-restart').addEventListener('click',()=>{AudioEngine.sfx('ui');startPlay()});
   $('beat-pause-select').addEventListener('click',()=>{AudioEngine.sfx('ui');stopToSelect()});
   $('beat-pause-sfx').addEventListener('click',()=>{
@@ -4948,7 +5024,7 @@ function initPlayButtons(){
   $('beat-res-select').addEventListener('click',()=>{AudioEngine.sfx('ui');stopToSelect()});
 }
 window.addEventListener('resize',queueViewport);
-function interruptBeat(){stopAlbumPreview();if(game.active&&!game.paused&&!game.finished)openPause()}
+function interruptBeat(){stopAlbumPreview();if(game.active&&!game.finished&&(!game.paused||resumeCount))openPause()}
 function resumeAlbumPreview(){
   if(ui.screen==='select'&&albumPreviewEnabled&&!albumAudio&&!albumPreviewTimer&&!document.hidden&&document.hasFocus())previewAlbumSong();
 }
