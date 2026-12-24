@@ -9,6 +9,7 @@ const vm = require('node:vm');
 const dir = join(__dirname, '../bungeoppang');
 const html = readFileSync(join(dir, 'index.html'), 'utf8');
 const css = readFileSync(join(dir, 'style.css'), 'utf8');
+const showcaseCss = (() => { try { return readFileSync(join(dir, 'showcase.css'), 'utf8'); } catch { return ''; } })();
 const audioJs = readFileSync(join(dir, 'js/audio.js'), 'utf8');
 const rankJs = readFileSync(join(dir, 'js/rank.js'), 'utf8');
 const gameJs = readFileSync(join(dir, 'js/game.js'), 'utf8');
@@ -118,24 +119,24 @@ test('14번 game.js: 저장 키·테스트 훅·문법·토스트 3개 제한', 
   assert.doesNotThrow(() => new vm.Script(gameJs, { filename: 'bungeoppang/js/game.js' }));
 });
 
-test('14번 밸런스: 1일차 6,000원·하루 +2,500원(10일 28,500원), 하루 길이 60초부터 최대 90초, 기존 상점 가격', () => {
+test('14번 밸런스: 2026-12-24 하루 2배 — 1일차 6,000원·하루 +5,000원(10일 57,000원), 하루 120초부터 최대 180초, 상점 가격 유지', () => {
   const goalSrc = gameJs.match(/function getDayGoal\(day\)\s*\{[^\n]*\}/);
   assert.ok(goalSrc, 'getDayGoal 없음');
   const daySrc = gameJs.match(/function daySeconds\(day\)\s*\{[^\n]*\}/);
   assert.ok(daySrc, 'daySeconds 없음');
   const ctx = vm.createContext({});
   vm.runInContext(goalSrc[0] + ';' + daySrc[0] + '; globalThis.__goal = getDayGoal; globalThis.__sec = daySeconds;', ctx);
-  assert.equal(ctx.__goal(1), 3000, '2026-12-22 선생님 지시: 1일차는 익숙해지는 날, 목표 3,000원');
-  assert.equal(ctx.__goal(2), 8500);
-  assert.equal(ctx.__goal(10), 28500);
+  assert.equal(ctx.__goal(1), 6000, '1일차는 익숙해지는 날(하루가 2배라 목표도 2배)');
+  assert.equal(ctx.__goal(2), 17000);
+  assert.equal(ctx.__goal(10), 57000);
   for (let d = 2; d <= 10; d++) assert.ok(ctx.__goal(d) > ctx.__goal(d - 1));
-  assert.equal(ctx.__sec(1), 60);
-  assert.equal(ctx.__sec(10), 87);
-  assert.equal(ctx.__sec(20), 90, '최대 90초 상한');
+  assert.equal(ctx.__sec(1), 120, '2026-12-24 선생님 지시: 하루 2배');
+  assert.equal(ctx.__sec(10), 174);
+  assert.equal(ctx.__sec(20), 180, '최대 180초 상한');
 
   assert.match(gameJs, /const prices=\[0,500,600,800,1000\];/, '6차 재료별 판매가(팥 500 < 슈크림 600 < 고구마 800 < 피자 1,000)');
   assert.match(gameJs, /\['불판 추가\(4→6→9칸\)',\[8000,14000\]\],\s*\['고구마 소',\[6000\]\],\s*\['피자 소',\[10000\]\]/);
-  assert.match(gameJs, /\['굽는 속도 향상',\[4000,7500,12000\]\],\s*\['트레이 \+2',\[3500,7000\]\]/);
+  assert.match(gameJs, /\['굽는 속도 향상',\[4000,7500,12000\]\],\s*\['보온함 한 칸 더\(\+10개\)',\[3500,7000\]\]/);
   assert.match(gameJs, /const MOLD_COUNTS=\[4,6,9\];/);
   assert.match(gameJs, /combo\)\*\.05|combo\*\.05|\*\.05/, '콤보 5% 배율 유지');
   assert.match(gameJs, /run\.fever=8|fever=8/, '피버 8초 유지');
@@ -171,8 +172,8 @@ test('14번 저장 호환: 1차 버전 records({nickname,sales,...})와 savedTen
   assert.equal(w.cash, 12000);
   assert.deepEqual([...w.levels], [1, 0, 0, 2, 1]);
   assert.equal(w.run.day, 3);
-  assert.equal(w.run.goal, 11000);
-  assert.equal(w.run.time, 66);
+  assert.equal(w.run.goal, 22000);
+  assert.equal(w.run.time, 132);
   assert.equal(w.run.molds.length, 6, '틀 확장 업그레이드 반영');
   assert.equal(w.sound, false);
 });
@@ -495,7 +496,7 @@ function bungeoCoreHarness(extra = {}) {
     globalThis.api={run,tapMold,tick,serveCustomer,finishDayNow,commitRecord,addVip,openScreen,toasts,audioCalls,data,store,screen:()=>screen,COOK,MOOD,patienceFor,moodOf,moldInfo,bakeStage,timePhase,empty,levels,capacity,moldCount,unlocked,VIP,VIP_NAMES,VIP_KEYS,MOLD_COUNTS,prices,
       QUALITY:typeof QUALITY!=='undefined'?QUALITY:undefined,bakeQuality:typeof bakeQuality!=='undefined'?bakeQuality:undefined,lowestQualityIndex:typeof lowestQualityIndex!=='undefined'?lowestQualityIndex:undefined,
       BUZZ:typeof BUZZ!=='undefined'?BUZZ:undefined,buzzLevel:typeof buzzLevel!=='undefined'?buzzLevel:undefined,spawnGap:typeof spawnGap!=='undefined'?spawnGap:undefined,maxGuests:typeof maxGuests!=='undefined'?maxGuests:undefined,orderMax:typeof orderMax!=='undefined'?orderMax:undefined,
-      freeSlot:typeof freeSlot!=='undefined'?freeSlot:undefined,trayLayout:typeof trayLayout!=='undefined'?trayLayout:undefined,BIN:typeof BIN!=='undefined'?BIN:undefined,celebrateTier:typeof celebrateTier!=='undefined'?celebrateTier:undefined,vipDue:typeof vipDue!=='undefined'?vipDue:undefined,VIP_PLAN:typeof VIP_PLAN!=='undefined'?VIP_PLAN:undefined};
+      freeSlot:typeof freeSlot!=='undefined'?freeSlot:undefined,showcaseView:typeof showcaseView!=='undefined'?showcaseView:undefined,trayLayout:typeof trayLayout!=='undefined'?trayLayout:undefined,BIN:typeof BIN!=='undefined'?BIN:undefined,celebrateTier:typeof celebrateTier!=='undefined'?celebrateTier:undefined,vipDue:typeof vipDue!=='undefined'?vipDue:undefined,VIP_PLAN:typeof VIP_PLAN!=='undefined'?VIP_PLAN:undefined};
   `, sandbox);
   return sandbox.api;
 }
@@ -719,7 +720,7 @@ test('14번 6차 상점·단가: 불판 4→6→9칸, 굽는 속도, 고구마·
   assert.equal(api.unlocked(3), false); assert.equal(api.unlocked(4), false);
   api.levels[1] = 1; api.levels[2] = 1;
   assert.equal(api.unlocked(3), true); assert.equal(api.unlocked(4), true);
-  assert.match(gameJs, /const goods=\[[\s\S]*?\['불판 추가\(4→6→9칸\)',\[8000,14000\]\][\s\S]*?\['고구마 소',\[6000\]\],\s*\['피자 소',\[10000\]\][\s\S]*?\['굽는 속도 향상',\[4000,7500,12000\]\][\s\S]*?\['트레이 \+2',\[3500,7000\]\]/);
+  assert.match(gameJs, /const goods=\[[\s\S]*?\['불판 추가\(4→6→9칸\)',\[8000,14000\]\][\s\S]*?\['고구마 소',\[6000\]\],\s*\['피자 소',\[10000\]\][\s\S]*?\['굽는 속도 향상',\[4000,7500,12000\]\][\s\S]*?\['보온함 한 칸 더\(\+10개\)',\[3500,7000\]\]/);
   assert.match(gameJs, /if\(\+buy===0\)\{[\s\S]*?const want=moldCount\(\);while\(r\.molds\.length<want\)r\.molds\.push\(empty\(\)\);/);
   assert.match(gameJs, /const gridClass='mold-grid--'\+\(run\.molds\.length===4\?'2x2':run\.molds\.length===6\?'3x2':'3x3'\);/);
   assert.match(css, /#molds\.mold-grid--3x3\{[^}]*repeat\(3,1fr\)/);
@@ -740,7 +741,7 @@ test('14번 6차 아날로그 타이머·시간대 5단계 배경: 아침→낮�
   const maps = [[0, 'morning', '아침'], [.19, 'morning', '아침'], [.2, 'day', '낮'], [.39, 'day', '낮'], [.4, 'sunset', '노을'], [.59, 'sunset', '노을'], [.6, 'evening', '저녁'], [.79, 'evening', '저녁'], [.8, 'night', '밤'], [1, 'night', '밤']];
   for (const [f, key, label] of maps) { const p = api.timePhase(f); assert.equal(p.key, key, 'f=' + f); assert.equal(p.label, label); }
   assert.deepEqual([0, .25, .5, .7, .9].map(f => api.timePhase(f).key), ['morning', 'day', 'sunset', 'evening', 'night']);
-  assert.match(gameJs, /const total=daySeconds\(run\.day\);\s*return Math\.min\(1,Math\.max\(0,1-run\.time\/total\)\);/);
+  assert.match(gameJs, /const total=Number\(run\.dayLen\)\|\|daySeconds\(run\.day\);\s*return Math\.min\(1,Math\.max\(0,1-run\.time\/total\)\);/);
   assert.match(gameJs, /play\.dataset\.timeofday=ph\.key;/);
   assert.match(gameJs, /arc\.style\.strokeDashoffset=String\(100-f\*100\)/);
   assert.match(gameJs, /hour\.style\.transform='rotate\('\+\((180\+f\*540)\)\+'deg\)'/);
@@ -798,34 +799,33 @@ test('14번 6차 굽기 5단계 색 변화: 밀가루색→구워진색→황금
   assert.match(css, /\.burnt\{background-image:url\(assets\/mold-burnt\.png\)\}/);
 });
 
-test('14번 6차 보온 트레이: 겹쳐 놓기·팥/슈크림/고구마/피자 4종 구분', () => {
-  assert.match(gameJs, /<div class="tray-stack">/);
-  assert.match(gameJs, /\(tn===1\?50:12\+i\*\(76\/\(tn-1\)\)\)/, '1층 트레이는 기존처럼 겹쳐 놓기'); // 2026-12-22 오후: 2·3층은 층별 배치
-  assert.match(gameJs, /style="--x:\$\{left\.toFixed\(1\)\}%;--rot:\$\{rot\}deg;--lift:\$\{lift\}px;--tier:\$\{row\};z-index:\$\{i\+1\}"/); // 2026-12-22 오후: 층(--tier) 추가
-  assert.match(gameJs, /<em data-flavor=\"\$\{flavorKeys\[x\.flavor\]\}\" data-q=\"\$\{qualityKey\(x\)\}\" style=\"--x:\$\{left\.toFixed\(1\)\}%;--row:\$\{i%2\}\">\$\{qualityKey\(x\)==='perfect'\?'✦':''\}\$\{names\[x\.flavor\]\}<\/em>/); // 2026-12-22 품질 표시
-  assert.match(gameJs, /<div class=\"tray-labels\">/);
-  assert.match(css, /#tray \.tray-stack\{position:absolute;inset:0/);
-  assert.match(css, /#tray \.tray-labels\{position:absolute;inset:0;z-index:5/);
-  assert.match(css, /#tray span\{position:absolute;left:var\(--x\);top:6%;bottom:24%;width:clamp\(38px,18%,64px\)/);
-  assert.match(css, /#tray span\{[\s\S]*?transform:translateX\(-50%\) rotate\(var\(--rot\)\)/);
-  const flavorColors = {};
-  for (const k of ['redbean', 'custard', 'sweetpotato', 'pizza']) {
-    const m = css.match(new RegExp('#tray \\.tray-labels em\\[data-flavor=' + k + '\\]\\{--fc:(#[0-9a-f]{6})'));
-    assert.ok(m, k + ' 색 띠'); flavorColors[k] = m[1];
-  }
-  assert.equal(new Set(Object.values(flavorColors)).size, 4, '4종 맛 색 상이');
-  assert.match(css, /#tray \.tray-labels em\{[\s\S]*?background:var\(--fc/);
-  assert.match(css, /#tray span:before\{[\s\S]*?background:var\(--fc/);
-  // 8~12개가 서로 겹치면서도 트레이(폭 19%) 안에 들어온다
-  for (const n of [8, 9, 12]) {
-    const gap = 76 / (n - 1);
-    assert.ok(gap < 18, n + '개는 겹침');
-    const x0 = 12 / 100, xn = 88 / 100;
-    assert.ok(x0 - 18 / 200 >= 0 && xn + 18 / 200 <= 1, n + '개 트레이 범위');
-  }
+test('14번 보온 유리 진열장: 트레이 1개 10개·2개 20개·3개 30개, 맛별로 줄 세우고 스티커 없음', () => {
   const api = bungeoCoreHarness();
-  api.levels[4] = 2; assert.equal(api.capacity(), 12);
-  assert.match(gameJs, /const rot=tn===1\?0:\(i%2\?4:-4\);/);
+  api.levels[4] = 0; assert.equal(api.capacity(), 10);
+  api.levels[4] = 1; assert.equal(api.capacity(), 20);
+  api.levels[4] = 2; assert.equal(api.capacity(), 30);
+  const tray = [{ flavor: 2, quality: 1 }, { flavor: 1, quality: .8 }, { flavor: 1, quality: 1.2 }, { flavor: 4, quality: 1 }, { flavor: 1, quality: 1 }, { flavor: 2, quality: 1.2 }];
+  const v = api.showcaseView(tray, 1);
+  assert.equal(v.shelves.length, 1);
+  assert.deepEqual([...v.shelves[0].map(b => b.flavor)], [1, 1, 1, 2, 2, 4], '팥 → 슈크림 → 고구마 → 피자 순으로 모아 세움');
+  assert.deepEqual([...v.shelves[0].slice(0, 3).map(b => b.q)], ['perfect', 'golden', 'plain'], '같은 맛 안에서는 잘 구운 빵부터');
+  const many = Array.from({ length: 25 }, (_, k) => ({ flavor: 1 + (k % 4), quality: 1 }));
+  const v3 = api.showcaseView(many, 3);
+  assert.deepEqual([...v3.shelves.map(r => r.length)], [10, 10, 5], '한 칸에 10개씩');
+  assert.ok(v3.shelves.every(r => r.every(b => b.col < 10)));
+  const tags = api.showcaseView(tray, 1).tags;
+  assert.deepEqual(JSON.parse(JSON.stringify(tags)), [{ shelf: 0, from: 0, to: 2, flavor: 1, label: '팥', n: 3 }, { shelf: 0, from: 3, to: 4, flavor: 2, label: '슈크림', n: 2 }, { shelf: 0, from: 5, to: 5, flavor: 4, label: '피자', n: 1 }], '맛 이름은 빵이 아니라 선반 앞 가격표에');
+  // 빵 위에 붙던 맛 스티커(한 글자 동그라미·색 띠)는 없음
+  assert.doesNotMatch(gameJs, /data-short=/);
+  assert.doesNotMatch(gameJs, /tray-labels/);
+  assert.match(gameJs, /class="showcase-case"/);
+  assert.match(gameJs, /class="showcase-glass"/);
+  assert.match(gameJs, /class="showcase-lamp"/);
+  assert.match(showcaseCss, /\.sc-bun\[data-q=perfect\]/);
+  assert.match(showcaseCss, /\.sc-bun\[data-q=golden\]/);
+  assert.doesNotMatch(showcaseCss, /\.sc-bun\[data-q=plain\][^}]*drop-shadow\(0 0/, '진한 갈색 빵은 빛나지 않음');
+  assert.match(showcaseCss, /assets\/bun-golden\.png/);
+  assert.match(showcaseCss, /assets\/bun-plain\.png/);
 });
 
 test('14번 6차 특별 손님 4명: 랜덤 방문·대량주문 5개·줄 때까지 기다림·VIP 배지/이름표', () => {
@@ -1144,11 +1144,11 @@ test('14번 개편 특별 손님: 부분 서빙한 빵 값은 바로 받고, 다
 });
 
 test('14번 개편 화면: 트레이 빵 품질 표시·정산 문구·캐시 마커', () => {
-  assert.match(gameJs, /data-q="\$\{qualityKey\(x\)\}"/);
-  assert.match(css, /#tray span\[data-q=perfect\]/);
-  assert.match(css, /#tray span\[data-q=plain\]/);
+  assert.match(gameJs, /class="sc-bun" data-q="\$\{b\.q\}"/);
+  assert.match(showcaseCss, /\.sc-bun\[data-q=perfect\]/);
+  assert.match(showcaseCss, /\.sc-bun\[data-q=plain\]/);
   assert.match(gameJs, /진한 갈색 \$\{run\.overcooked\|\|0\}개/);
-  for (const f of ['style.css', 'js/rank.js', 'js/audio.js', 'js/game.js']) {
+  for (const f of ['style.css', 'showcase.css', 'js/rank.js', 'js/audio.js', 'js/voice.js', 'js/game.js']) {
     assert.match(html, new RegExp('(href|src)="' + f.replace(/[.]/g, '\\.') + '\\?v=[a-z0-9]+"'), f + ' 캐시 마커');
   }
 });
@@ -1259,17 +1259,12 @@ test('14번 손님 자리 고정: 손님이 빠져도 나머지는 제자리, �
   assert.match(gameJs, /function spawn\(\)\{[\s\S]*?slot:freeSlot\(\)/);
 });
 
-test('14번 보온 트레이 업그레이드: 1층 → 2층 → 3층 보관함으로 쌓인다', () => {
+test('14번 보온함 업그레이드: 한 칸 → 두 칸 → 세 칸 선반, 상점 이름도 보온함', () => {
   const api = bungeoCoreHarness();
-  assert.deepEqual({ ...api.trayLayout(0, 0) }, { tiers: 1, perRow: 8, row: 0, col: 0 });
-  api.levels[4] = 1;
-  assert.equal(api.trayLayout(9, 1).tiers, 2);
-  assert.deepEqual({ ...api.trayLayout(5, 1) }, { tiers: 2, perRow: 5, row: 1, col: 0 }, '10칸 2층: 6번째 빵은 2층 첫 칸');
-  assert.deepEqual({ ...api.trayLayout(11, 2) }, { tiers: 3, perRow: 4, row: 2, col: 3 }, '12칸 3층: 12번째 빵은 3층 끝 칸');
-  assert.match(gameJs, /tray\.className='tier-'\+layout0\.tiers/);
-  assert.match(css, /#tray\.tier-2 span,#tray\.tier-3 span\{/);
-  assert.match(css, /#tray\.tier-3 \.tray-stack\{/);
-  assert.match(gameJs, /보온 \$\{tiers>1\?tiers\+'층 ':''\}\$\{tn\}\/\$\{tcap\}/);
+  for (const [lv, n] of [[0, 1], [1, 2], [2, 3]]) assert.equal(api.showcaseView([], lv + 1).shelves.length, n);
+  assert.match(gameJs, /tray\.className='showcase shelves-'\+shelves/);
+  assert.match(gameJs, /보온함 \$\{tn\}\/\$\{tcap\}/);
+  assert.match(showcaseCss, /#tray\.showcase\.shelves-3/);
 });
 
 test('14번 손님 속도: 2일차부터는 첫 손님 전에 미리 구울 시간 5초, 서빙 뒤 다음 손님은 2.5초 안쪽', () => {
@@ -1487,10 +1482,88 @@ test('14번 10일 장사 기록은 성공한 날의 서빙을 모두 더하고 �
   assert.equal(api.run.record.maxCombo, 21);
 });
 
-test('14번 순위표·안내·연출: 내 줄만 (나), 못 채운 날 안내, 무한 장사는 카드 없이 축하, 트레이 한 글자', () => {
+test('14번 순위표·안내·연출: 내 줄만 (나), 못 채운 날 안내, 무한 장사는 카드 없이 축하', () => {
   assert.match(gameJs, /mine=!!me&&Number\(me\.place\)===Number\(row\.place\)&&Number\(me\.sales\)===Number\(row\.sales\)/);
   assert.match(gameJs, /오늘 기록을 쌓아 두었어요\. 순위표에는 목표를 채운 날 올라가요\./);
   assert.match(gameJs, /celebrate\(celebrateTier\(was,'endless'\),true\)/);
   assert.match(gameJs, /function rescueEndless\(\)/);
-  assert.match(css, /#tray\.tier-2 span:before,#tray\.tier-3 span:before\{content:attr\(data-short\)/);
+});
+
+// ---------------- 2026-12-24 하루 2배·손님 음성 ----------------
+test('14번 하루 2배: 무한 장사 하루도 120초, 옛 저장 판(60초)은 저장된 길이 그대로 이어서', () => {
+  assert.match(gameJs, /const ENDLESS_DAY=120;/);
+  assert.match(gameJs, /dayLen:mode==='endless'\?ENDLESS_DAY:daySeconds\(day\)/);
+  const api = bungeoCoreHarness();
+  Object.assign(api.run, { mode: 'endless', day: 1, dayLen: 120, time: 90 + 119.9, customers: [], molds: [], sales: 100 });
+  api.tick(0.05); assert.equal(api.run.day, 1, '120초가 안 됐으면 아직 1일째');
+  api.tick(0.1); assert.equal(api.run.day, 2, '120초가 지나면 2일째');
+  const old = bungeoCoreHarness();
+  Object.assign(old.run, { mode: 'endless', day: 1, dayLen: 60, time: 90 + 59.95, customers: [], molds: [] });
+  old.tick(0.1); assert.equal(old.run.day, 2, '옛 판은 60초 하루 그대로');
+});
+
+const voiceJs = (() => { try { return readFileSync(join(dir, 'js/voice.js'), 'utf8'); } catch { return ''; } })();
+function voiceRig({ voices = [{ lang: 'ko-KR', name: 'Google 한국의' }], speaking = false } = {}) {
+  const spoken = []; let cancels = 0;
+  const synth = { speaking, pending: false, getVoices: () => voices, speak: u => { spoken.push(u); }, cancel: () => { cancels++; spoken.length = 0; }, addEventListener() {} };
+  function Utterance(text) { this.text = text; }
+  const ctx = { speechSynthesis: synth, SpeechSynthesisUtterance: Utterance, console };
+  ctx.window = ctx;
+  vm.runInNewContext(voiceJs, ctx, { filename: 'bungeoppang/js/voice.js' });
+  let on = true;
+  const v = ctx.BungeoVoice.create({ enabled: () => on });
+  return { v, spoken, synth, cancels: () => cancels, setOn: x => { on = x; } };
+}
+
+test('14번 손님 음성: 손님이 오면 "사랑합니다. 무엇을 드릴까요?" 다음에 손님이 주문을 말한다', () => {
+  assert.ok(voiceJs, 'js/voice.js 있음');
+  const r = voiceRig();
+  assert.equal(r.v.arrive({ person: 6, flavorName: '슈크림', count: 2 }), true);
+  assert.equal(r.spoken[0].text, '사랑합니다. 무엇을 드릴까요?');
+  assert.match(r.spoken[1].text, /^슈크림/);
+  assert.match(r.spoken[1].text, /두 개/);
+  assert.equal(r.spoken[0].lang, 'ko-KR');
+  assert.ok(r.spoken[0].rate < 1, '편안하게 조금 느리게');
+  assert.ok(r.spoken[1].pitch > r.spoken[0].pitch, '아이 손님은 목소리가 높다');
+  for (const n of [1, 3, 4, 5]) assert.match(r.v.orderLine('팥', n), new RegExp(['', '한 개', '', '세 개', '네 개', '다섯 개'][n]));
+});
+
+test('14번 손님 음성: 특별 손님(실제 선생님)은 본인 목소리를 흉내 내지 않고 기본 목소리, 손님이 몰리면 겹치지 않게 건너뜀', () => {
+  const r = voiceRig();
+  r.v.arrive({ vip: 1, flavorName: '팥', count: 5 });
+  assert.equal(r.spoken[1].pitch, 1); assert.equal(r.spoken[1].rate, r.spoken[0].rate);
+  const busy = voiceRig({ speaking: true });
+  busy.synth.pending = true;
+  assert.equal(busy.v.arrive({ person: 0, flavorName: '팥', count: 1 }), false, '앞 손님 말이 밀려 있으면 이번 손님은 말없이 말풍선만');
+  assert.equal(busy.spoken.length, 0);
+  const one = voiceRig({ speaking: true });
+  one.v.arrive({ person: 0, flavorName: '팥', count: 1 });
+  assert.equal(one.spoken.length, 1, '앞 말이 아직 나오는 중이면 인사는 빼고 주문만');
+});
+
+test('14번 손님 음성: 효과음을 끄거나 한국어 목소리가 없는 기기·음성 기능이 없는 브라우저에서는 조용히', () => {
+  const off = voiceRig(); off.setOn(false);
+  assert.equal(off.v.arrive({ person: 0, flavorName: '팥', count: 1 }), false);
+  assert.equal(off.spoken.length, 0);
+  const noKo = voiceRig({ voices: [{ lang: 'en-US', name: 'Samantha' }] });
+  assert.equal(noKo.v.arrive({ person: 0, flavorName: '팥', count: 1 }), false, '영어 목소리로 한국어를 읽게 두지 않음');
+  const ctx = { console }; ctx.window = ctx;
+  vm.runInNewContext(voiceJs, ctx);
+  assert.equal(ctx.BungeoVoice.create({ enabled: () => true }).arrive({ person: 0, flavorName: '팥', count: 1 }), false);
+  const r = voiceRig(); r.v.arrive({ person: 0, flavorName: '팥', count: 1 }); r.v.stop();
+  assert.equal(r.cancels(), 1, '일시정지·장사 마감 때 말 멈춤');
+});
+
+test('14번 손님 음성 연결: 손님·특별 손님이 올 때 말하고, 일시정지·화면 이동 때 멈추며, 출처를 남긴다', () => {
+  assert.match(html, /<script src="js\/voice\.js(\?v=[a-z0-9]+)?"><\/script>/);
+  assert.ok(html.indexOf('js/voice.js') < html.indexOf('js/game.js'));
+  assert.match(gameJs, /function speakArrival\(c\)/);
+  const sp = gameJs.slice(gameJs.indexOf('function spawn()'), gameJs.indexOf('function start('));
+  assert.match(sp, /speakArrival\(/);
+  const av = gameJs.slice(gameJs.indexOf('function addVip('), gameJs.indexOf('function spawn()'));
+  assert.match(av, /speakArrival\(c\)/);
+  assert.match(gameJs, /if\(name!=='play'\)\s*voice\.stop\(\)/);
+  const credits = readFileSync(join(dir, 'assets/audio/CREDITS.md'), 'utf8');
+  assert.match(credits, /Web Speech API/);
+  assert.match(credits, /흉내/);
 });

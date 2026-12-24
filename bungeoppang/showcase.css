@@ -1,0 +1,42 @@
+/* showcase.css — 14번 보온 유리 진열장 (2026-12-24, 클로드 듀엣)
+ * 은은한 전구 아래 유리로 둘러싼 보온함. 붕어빵은 실제 가게처럼 맛별로 모아 겹겹이 세워 줄을 맞춘다.
+ * 맛 이름은 빵 위 스티커가 아니라 선반 앞 작은 가격표에 붙인다. 황금·완벽 붕어빵만 빛이 난다.
+ * 크기(--sh 선반 높이, --bh·--bw 빵 크기, --step 겹치는 간격)는 game.js sizeShowcase가 정한다. */
+#tray.showcase{padding:0;background:linear-gradient(#5b2e1a,#3d1d10);box-shadow:0 3px 6px #1d0d0b,inset 0 0 0 2px #b9853f,inset 0 0 0 4px #4a2414}
+#tray.showcase>b{z-index:6}
+#tray.showcase .showcase-case{position:absolute;left:3%;right:3%;top:16px;bottom:5px;border-radius:9px;overflow:hidden;
+  background:radial-gradient(120% 70% at 50% 0%,#7a3d1c 0%,#4a2212 55%,#2b130a 100%);
+  box-shadow:inset 0 0 0 2px #c99a4e,inset 0 0 0 3px #3a1a0e,inset 0 -8px 14px #12070488;pointer-events:none}
+/* 위쪽 보온 전구: 은은한 호박색 빛이 천천히 숨 쉬듯 */
+#tray.showcase .showcase-lamp{position:absolute;left:0;right:0;top:0;height:100%;
+  background:linear-gradient(#ffd98a 0,#ffbe55 3px,#a85a1f 5px,transparent 6px),radial-gradient(70% 55% at 50% 0%,#ffcf6e66,#ff9a3a22 55%,transparent 75%);
+  animation:scLamp 4.2s ease-in-out infinite alternate}
+@keyframes scLamp{from{opacity:.82}to{opacity:1}}
+#tray.showcase .sc-shelf{position:absolute;left:0;right:0;top:calc(var(--top0,14px) + var(--s) * var(--sh,40px));height:var(--sh,40px)}
+/* 유리 선반 */
+#tray.showcase .sc-shelf:after{content:'';position:absolute;left:0;right:0;bottom:0;height:4px;
+  background:linear-gradient(#fff6dccc,#e9c98a66 40%,#6b3a1a99);box-shadow:0 1px 3px #0008;z-index:1}
+/* 붕어빵: 머리를 위로 세워 같은 방향으로 살짝 기대 겹쳐 세운다 */
+#tray.showcase .sc-bun{position:absolute;bottom:2px;left:calc(var(--off,4px) + var(--c) * var(--step,14px));width:var(--bw,24px);height:var(--bh,36px);
+  background:url(assets/bun-golden.png) center bottom/contain no-repeat;transform:rotate(7deg);transform-origin:50% 100%;
+  filter:drop-shadow(-2px 1px 1.5px #1a0a0499);animation:scIn .28s both;z-index:2}
+#tray.showcase .sc-bun[data-q=plain]{background-image:url(assets/bun-plain.png);filter:drop-shadow(-2px 1px 1.5px #1a0a04aa)}
+#tray.showcase .sc-bun[data-q=golden]{filter:drop-shadow(0 0 3px #ffc95ccc) drop-shadow(-2px 1px 1.5px #1a0a0466)}
+#tray.showcase .sc-bun[data-q=perfect]{filter:drop-shadow(0 0 5px #ffd75e) drop-shadow(0 0 2px #fff3b0);animation:scIn .28s both,scGlow 2.4s ease-in-out .3s infinite alternate}
+@keyframes scIn{from{opacity:0;transform:translateY(-8px) rotate(7deg)}to{opacity:1;transform:rotate(7deg)}}
+@keyframes scGlow{from{filter:drop-shadow(0 0 4px #ffd75e) drop-shadow(0 0 1px #fff3b0)}to{filter:drop-shadow(0 0 8px #ffe27a) drop-shadow(0 0 3px #fff8d0)}}
+/* 맛 가격표: 선반 앞에 붙은 작은 이름표(빵에는 아무것도 붙이지 않음) */
+#tray.showcase .sc-tag{position:absolute;bottom:calc(var(--bh,36px) - 5px);left:calc(var(--off,4px) + (var(--a) + var(--b)) / 2 * var(--step,14px) + var(--bw,24px) / 2);translate:-50% 0;z-index:3;
+  display:block;padding:0 5px;border-radius:3px;font-size:clamp(8px,2.3vw,10.5px);font-weight:800;line-height:1.35;white-space:nowrap;
+  color:#3a1a0a;background:linear-gradient(#fff8e4,#f0dcb0);border-top:2px solid var(--fc,#a5394a);box-shadow:0 1px 2px #0009}
+#tray.showcase .sc-tag[data-flavor=redbean]{--fc:#a5394a}
+#tray.showcase .sc-tag[data-flavor=custard]{--fc:#e8b33a}
+#tray.showcase .sc-tag[data-flavor=sweetpotato]{--fc:#8a4fd8}
+#tray.showcase .sc-tag[data-flavor=pizza]{--fc:#e4522a}
+/* 앞 유리: 비스듬한 반사광과 테두리 */
+#tray.showcase .showcase-glass{position:absolute;inset:0;z-index:4;border-radius:9px;
+  background:linear-gradient(115deg,#ffffff2e 0 8%,transparent 8% 30%,#ffffff14 30% 34%,transparent 34%),linear-gradient(#ffffff10,transparent 40%);
+  box-shadow:inset 0 0 0 1px #ffffff40}
+#tray.showcase.shelves-2 .sc-tag,#tray.showcase.shelves-3 .sc-tag{font-size:clamp(7.5px,2vw,9.5px);padding:0 4px}
+#tray.showcase.shelves-3 .sc-shelf:after{height:3px}
+@media (prefers-reduced-motion:reduce){#tray.showcase .showcase-lamp,#tray.showcase .sc-bun{animation:none!important}}
