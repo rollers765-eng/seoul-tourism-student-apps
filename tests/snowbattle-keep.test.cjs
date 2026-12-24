@@ -56,3 +56,9 @@ test('나갔다 오면 바로 이어지지 않고 계속하기를 눌러야 한�
  handler();assert.equal(paused,true);document.hidden=false;handler();assert.equal(bgm,0);
  paused=false;ctx.game.phase='ready';document.hidden=true;handler();assert.equal(paused,false);
 });
+
+test('조작 연습에서는 던진 눈덩이가 중간에 흩어지지 않고, 본 경기는 전과 같다',()=>{
+ const {SnowbattleGame}=load('rules.js').SnowbattleRules;const thrown=practice=>{const g=new SnowbattleGame(seeded());g.resetRound('playing');g.practice=practice;
+  const ally=g.characters.find(c=>c.team==='ally');for(let i=0;i<2000;i++)g._spawnSnowball(ally,.7,0,-1,true);return g.snowballs.filter(b=>b.flurryIn!==null).length;};
+ assert.equal(thrown(true),0);const n=thrown(false);assert.ok(n>140&&n<260,'본 경기 '+n+' / 2000');
+});

@@ -18,7 +18,7 @@
     ALLY_FULL_HOLD_TIME: 0.75,
     ALLY_CLOSE_RANGE: 6.3,
     ALLY_FULL_RANGE: 21.9,
-    FLURRY_CHANCE: 0.10,
+    FLURRY_CHANCE: 0.10, // 본 경기에서만. 조작 연습에서는 눈덩이가 흩어지지 않는다
     KO_FALL_DURATION: 0.34,
     KO_SIT_DELAY: 2.0,
     KO_SIT_TRANSITION: 0.65,
@@ -826,7 +826,7 @@
         vz: vel.vz,
         tempo: 1 + (this.teamGrades[shooter.team]-1)*.025,
         extraStep: 0,
-        flurryIn: manual && this.roll() < CONFIG.FLURRY_CHANCE ? 0.19 : null,
+        flurryIn: manual && !this.practice && this.roll() < CONFIG.FLURRY_CHANCE ? 0.19 : null,
         alive: true
       };
       this.snowballs.push(ball);

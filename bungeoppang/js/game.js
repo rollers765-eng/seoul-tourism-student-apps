@@ -204,6 +204,7 @@ function dayProgress(){
 }
 function vipDue(){
   if(run.vipDay!==run.day){run.vipDay=run.day;run.vipSeen=0;run.vipMet=[];}
+  if(run.mode==='tenDay'&&run.day<=1)return false; // 10일 장사의 첫날은 연습 날이라 특별 손님이 오지 않는다
   return (run.vipSeen||0)<VIP_PLAN.length&&dayProgress()>=VIP_PLAN[run.vipSeen||0];
 }
 const celebrateTier=(day,mode)=>{const d=mode==='endless'?((Math.max(1,day)-1)%9)+1:day;return mode!=='endless'&&d>=10?4:d<=3?1:d<=6?2:3;};

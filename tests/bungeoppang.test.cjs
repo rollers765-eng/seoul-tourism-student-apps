@@ -1295,8 +1295,11 @@ test('14번 특별 손님: 하루 22%·58% 지점에 반드시 와서 하루 2�
   assert.equal(api.run.vipSeen, 2);
   api.run.time = 10; api.tick(0.001);
   assert.equal(api.run.customers.filter(c => c.vip != null).length, 2, '계획된 2회 뒤로는 억지로 더 부르지 않음');
-  // 1일차에도 2회
-  const d1 = bungeoCoreHarness(); d1.run.day = 1; d1.run.dayLen = 60; d1.run.time = 40; d1.run.next = 999;
+  // 10일 장사의 1일차는 연습 날이라 오지 않는다(2026-12-24 선생님 결정). 무한 장사는 첫날에도 온다.
+  const practice = bungeoCoreHarness(); practice.run.mode = 'tenDay'; practice.run.day = 1; practice.run.dayLen = 60; practice.run.next = 999;
+  for (const t of [40, 20, 1]) { practice.run.time = t; practice.tick(0.001); }
+  assert.equal(practice.run.customers.length, 0); assert.ok(!practice.run.vipSeen);
+  const d1 = bungeoCoreHarness(); d1.run.mode = 'endless'; d1.run.day = 1; d1.run.time = 105; d1.run.next = 999;
   d1.tick(0.001); assert.equal(d1.run.vipSeen, 1);
 });
 
