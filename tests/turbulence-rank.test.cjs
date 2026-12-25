@@ -92,3 +92,14 @@ test('아직 이르다는 답이 거듭되면 버리지 않고 보관한다', as
   const w = world(), rank = w.rank(), run = rank.begin('cabin'); await run.ticket; w.time += 75000; w.answer = {ok: false, reason: 'too_early'};
   assert.equal((await rank.submit(run, card)).reason, 'kept'); assert.equal(held(w).length, 1);
 });
+test('자동 재전송 중 바꾼 별명은 연결이 끊겨도 다음 전송에 쓴다', async () => {
+  const w = world(), rank = w.rank();
+  const run = rank.begin('cafe'); await run.ticket; w.time += 80000;
+  w.answer = {ok: false, reason: 'nickname_in_use'};
+  await rank.submit(run, card);
+  w.online = false; w.answer = null;
+  await Promise.all([rank.flush(), rank.flush('새구름')]);
+  assert.equal(rank.pending(), 1); assert.equal(rank.needName(), 0);
+  w.online = true; const result = await w.rank().flush();
+  assert.equal(result.done.length, 1); assert.equal(w.sent().at(-1)[1].p_nickname, '새구름');
+});

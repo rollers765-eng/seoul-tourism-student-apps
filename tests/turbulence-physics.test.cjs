@@ -72,3 +72,9 @@ test('급하게 뒤집으면 물이 넘쳐 남은 양이 준다', () => {
   assert.ok(ev.some(e => e.type === 'overflow' && e.amount > 0));
   assert.ok(t.items[0].fill < 1 && t.items[0].fill >= 0);
 });
+test('중심이 정확히 겹쳐도 두 잔을 갈라 놓는다', () => {
+  const t = tray(['water', 'coffee']);
+  t.items.forEach(i => i.x = 0);
+  run(t, 1 / 60, rest, still);
+  assert.ok(Math.abs(t.items[0].x - t.items[1].x) >= Rules.RADIUS * 2 - 1e-8);
+});

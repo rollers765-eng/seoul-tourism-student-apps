@@ -8,7 +8,9 @@
   const calm = $('calm'); calm.checked = settings.calm ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
   $('music').checked = settings.music; $('sfx').checked = settings.sfx;
   const stage = $('stage'), scene = TurbScene.create(stage, venue, {calm: calm.checked});
+  let redraw = true;
   const show = name => {
+    redraw = true;
     document.body.dataset.screen = name; $('panel').scrollTop = 0; $('slow').hidden = name !== 'replay';
     document.querySelector(`#panel>[data-for="${name}"] .go`)?.focus({preventScroll: true});
   };
@@ -41,7 +43,7 @@
     }
   }
   function choose(id) {
-    venue = Venues[id]; document.body.dataset.venue = id; scene.setVenue(venue); view = round = fresh(true); pending = [];
+    redraw = true; venue = Venues[id]; document.body.dataset.venue = id; scene.setVenue(venue); view = round = fresh(true); pending = [];
     for (const b of document.querySelectorAll('[data-venue-pick]')) b.setAttribute('aria-pressed', b.dataset.venuePick === id);
     const w = WORDS[id]; put($('lead'), w.lead); put($('tip'), w.tip); put($('takeoff'), w.go); put($('best'), progress.best(id).toLocaleString('ko-KR'));
     stage.setAttribute('aria-label', venue.name + '의 통로와 쟁반');
@@ -59,6 +61,7 @@
   }
   function start(practice) {
     view = round = fresh(practice); pending = []; film = null; count = 0; log = Replay.create(); run = practice ? null : rank.begin(venue.id); run?.ticket.then(t => t && flush());
+    $('pops').replaceChildren(); jolted = false; last = performance.now();
     $('party').replaceChildren(); audio.venue(venue.id); scene.restart(); input.reset(); hint.classList.remove('gone');
     clock = TurbClock.create({
       step() { const ev = Rules.step(round, input.read()); pending.push(...ev); log.push(round, ev); tell(ev); return round.done; },
@@ -73,7 +76,7 @@
     $('record').hidden = !got.isBest;
     $('promoted').hidden = !got.rankUp; put($('promoted'), got.rankUp ? `승진! 이제 ${got.rankUp}이에요.` : '');
     $('newbies').hidden = !got.newGuests.length; put($('newbies'), `새 손님 ${got.newGuests.length}명: ${got.newGuests.map(id => names.get(id)).join(', ')}`);
-    $('register').hidden = !round.score; $('nickname').value = settings.nickname; put($('sent'), round.score ? '' : '0점인 판은 순위에 올릴 수 없어요.');
+    $('send').disabled = false; $('register').hidden = !round.score; $('nickname').value = settings.nickname; put($('sent'), round.score ? '' : '0점인 판은 순위에 올릴 수 없어요.');
     const mine = run; if (round.score) mine.ticket.then(t => { if (!t && mine === run) { $('register').hidden = true; put($('sent'), Rank.say({reason: 'no_ticket'})); } });
     put($('final'), round.score.toLocaleString('ko-KR')); put($('r-delivered'), round.delivered + '건');
     put($('r-streak'), round.bestStreak + '번'); put($('r-spilled'), round.spilled + '개');
@@ -129,9 +132,9 @@
     if (!dept) { put($('sent'), '학과를 골라 주세요.'); return; }
     $('send').disabled = true; put($('sent'), '기록을 올리고 있어요…');
     const r = await rank.submit(mine, {nickname, dept, score: round.score, delivered: round.delivered});
-    $('send').disabled = false;
+    if (mine === run) $('send').disabled = false;
     // 앞서 보관한 판도 방금 정한 별명으로 함께 올린다.
-    if (r.ok) { progress.set('nickname', r.nickname); flush(r.nickname); }
+    if (r.ok && mine === run) { progress.set('nickname', r.nickname); flush(r.nickname); }
     $('rename-open').hidden = !rank.needName();
     if (mine !== run) return;
     if (r.reason !== 'nickname_in_use' && r.reason !== 'nickname_invalid') $('register').hidden = true;
@@ -165,19 +168,22 @@
       put(order.children[1], round.mop > 0 && w.mode === 'serve' ? '쏟은 것 닦는 중…' : w.mode === 'walk' ? (w.guest.urgent ? '급해요!' : '주문') : w.guest.urgent ? `급해요! ${Math.ceil(w.left)}초` : `${Math.ceil(w.left)}초 기다려요`);
       order.style.setProperty('--hold', Math.min(1, w.settled));
       const half = order.offsetWidth / 2 + 8, x = Math.max(half, Math.min(innerWidth - half, spot.x));
-      order.style.transform = `translate(${x - half + 8}px,${Math.max(112, spot.y - order.offsetHeight)}px)`;
+      order.style.transform = `translate(${x - half + 8}px,${Math.max((cue.hidden ? $('hud') : cue).getBoundingClientRect().bottom + 6, spot.y - order.offsetHeight)}px)`;
     }
     if (input.read().active) hint.classList.add('gone');
   }
   function frame(now) {
-    const ms = Math.min(250, now - last || 16); last = now;
+    const ms = Math.max(0, Math.min(250, now - last)); last = now;
+    const screen = document.body.dataset.screen;
+    if (!redraw && screen !== 'play' && !film) { requestAnimationFrame(frame); return; }
+    redraw = false;
     if (document.body.dataset.screen === 'play') {
       clock.tick(ms);
       if (clock.state === 'done') finish();
     }
     if (film) { const f = film.tick(ms); view = f.round; pending = f.events; if (f.done) results(); }
     const spot = scene.draw(view, pending, ms / 1000 * (film ? .4 : 1)); pending = [];
-    paint(spot);
+    if (document.body.dataset.screen === 'play') paint(spot);
     requestAnimationFrame(frame);
   }
   document.addEventListener('click', e => {
@@ -193,9 +199,11 @@
     else if (b.id === 'board-back') { if (fromDone) show('done'); else home(); }
     else if (b.dataset.start) start(b.dataset.start === 'same' ? round.practice : b.dataset.start === 'practice');
     else if ('home' in b.dataset) home();
-    else if (b.id === 'resume') { show('play'); audio.hold(false); clock.resume(); }
+    else if (b.id === 'resume') { last = performance.now(); show('play'); audio.hold(false); clock.resume(); }
     else if (b.id === 'pause') pause();
   });
+  const motion = () => document.body.classList.toggle('calm', calm.checked);
+  motion(); calm.addEventListener('change', motion);
   calm.addEventListener('change', () => { scene.setCalm(calm.checked); progress.set('calm', calm.checked); });
   $('music').addEventListener('change', e => { audio.setMusic(e.target.checked); progress.set('music', e.target.checked); });
   $('sfx').addEventListener('change', e => { audio.setSfx(e.target.checked); progress.set('sfx', e.target.checked); });
@@ -215,7 +223,8 @@
   });
   // 기기가 3D 화면을 거둬 가면 보이지 않는 채로 시간이 흐르지 않게 멈춘다.
   stage.addEventListener('webglcontextlost', pause);
-  addEventListener('pagehide', pause); addEventListener('resize', scene.resize);
+  addEventListener('pagehide', pause); addEventListener('resize', () => { scene.resize(); redraw = true; });
+  stage.addEventListener('webglcontextrestored', () => { redraw = true; });
   addEventListener('keydown', e => { if (e.key === 'Escape') pause(); });
   pickDept(settings.dept); home(); flush();
   requestAnimationFrame(frame);

@@ -1,6 +1,7 @@
 /* 3D 모형. 모두 코드로 만들며 외부 그림이나 상표를 쓰지 않는다. */
 (function (root) {
   'use strict';
+  if (!root.THREE) return;
   const T = root.THREE, cache = new Map();
   const once = (key, make) => { if (!cache.has(key)) cache.set(key, make()); return cache.get(key); };
   const mat = (color, rough = .75) => once('m' + color + rough, () => new T.MeshStandardMaterial({color, roughness: rough}));
@@ -155,11 +156,16 @@
     ears(look.ears, fur, look, head);
     for (const s of [-1, 1]) {
       head.add(blob(look.ears === 'panda' ? mat(0xffffff, .3) : dark, s * .16, .03, .37 + (look.ears === 'panda' ? .02 : 0), .05, look.shut ? .014 : .062, .03));
+      if (!look.shut && look.extra !== 'shades') head.add(blob(mat(look.ears === 'panda' ? 0x302431 : 0xffffff), s * .16 - .012, .05, look.ears === 'panda' ? .42 : .399, .016));
       head.add(blob(mat(0xffa79b), s * .27, -.1, .31, .065, .042, .03));
       const arm = blob(cloth, s * .36, .45, .12, .1, .22, .1); arm.rotation.z = s * .5; g.add(arm);
     }
     if (look.beak) { const b = mesh(once('beak', () => new T.ConeGeometry(.075, .17, 10)), mat(0xf6a33a, .5), 0, -.07, .46); b.rotation.x = Math.PI / 2; head.add(b); }
     else { head.add(blob(mat(0xfff8ee), 0, -.1, .35, .14, .1, .08)); head.add(blob(dark, 0, -.06, .43, .036, .026, .02)); }
+    if (!look.beak) {
+      const smile = mesh(once('smile', () => new T.TorusGeometry(.044, .009, 6, 12, Math.PI * .8)), dark, 0, -.094, .43);
+      smile.rotation.z = Math.PI * 1.1; head.add(smile);
+    }
     EXTRAS[look.extra](g, head);
     g.userData = {head};
     return g;
