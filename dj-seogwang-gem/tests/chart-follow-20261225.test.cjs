@@ -9,8 +9,8 @@ const C=w.window.GEM_CHARTS, KEY='dj_seogwang_gem_v1';
 const BEATS=JSON.parse(read('tests/fixtures/beats-20261225.json'));
 const phase=(t,b)=>{let i=0;while(i<b.length-2&&b[i+1]<=t)i++;return (t-b[i])/(b[i+1]-b[i]);};
 test('쉰네 채보 모두 노트가 노래의 박자표 위에 있고, 쉬움은 엇박보다 정박이 훨씬 많다',()=>{
-  a.equal(C.SONGS.length,7);
-  for(const s of C.SONGS.filter(s=>s.id!=='dream-checkpoint')){const b=BEATS[s.id];a.ok(b.length>200,s.id);
+  a.equal(C.SONGS.length,8);
+  for(const s of C.SONGS.filter(s=>!['dream-checkpoint','chef-rap'].includes(s.id))){const b=BEATS[s.id];a.ok(b.length>200,s.id);
     for(const ch of s.charts){let on=0,off=0,n=0;
       for(const x of ch.notes){if(x.t<b[0]||x.t>b[b.length-1])continue;const p=phase(x.t,b)*4,q=Math.round(p);a.ok(Math.abs(p-q)<.02,s.id+' '+ch.mode+ch.difficulty+' '+x.t);n++;if(q%4===0)on++;if(q%4===2)off++;}
       if(ch.difficulty==='NORMAL'){a.ok(on/n>=.65,s.id+' '+ch.mode+' 정박 '+(on/n).toFixed(2));a.ok(on>2*off);}

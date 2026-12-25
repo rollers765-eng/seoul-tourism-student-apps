@@ -151,10 +151,20 @@
     }));
   }
 
-  // Title track, separate from the existing six charts and their record keys.
+  // Department representatives flow café -> tourism -> culinary, followed by title.
+  if (window.GEM_CHEF_RAP) {
+    var chef = validateSunoChart(window.GEM_CHEF_RAP);
+    if (chef.ok) SONGS.push(Object.assign(chef.song, {
+      cover: 'art/chef-rap.webp', previewStart: 42, hue2: '#ffd166',
+      style: '청춘의 8비트 · 외식조리과 대표곡', custom: true,
+      audioBuffer: null, music: null, chartRev: CHART_REV, charts: chef.charts
+    }));
+  }
+
+  // Title track closes the album; retain its ID and existing record key.
   if (window.GEM_DREAM_CHECKPOINT) {
     var dream = validateSunoChart(window.GEM_DREAM_CHECKPOINT);
-    if (dream.ok) SONGS.unshift(Object.assign(dream.song, {
+    if (dream.ok) SONGS.push(Object.assign(dream.song, {
       cover: 'art/dream-checkpoint.webp', previewStart: 56, hue2: '#ffd166',
       style: '청춘의 8비트 · TITLE TRACK', custom: true,
       audioBuffer: null, music: null, chartRev: CHART_REV, charts: dream.charts
