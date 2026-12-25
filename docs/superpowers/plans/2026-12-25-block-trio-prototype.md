@@ -4,9 +4,9 @@
 
 **Goal:** 선생님이 휴대폰으로 세 게임을 직접 해 보고 손맛과 난이도를 판단할 수 있는 시험판을 만든다.
 
-**Architecture:** 게임마다 화면을 모르는 규칙 모듈(고정 60Hz `step()`)과 그림 모듈을 나눈다. 규칙은 일어난 일을 `events` 배열에 쌓고, `app.js`가 그것을 소리와 그림에 나눠 준다. Three.js와 Matter.js는 과일 퐁당을 고른 뒤에만 받는다.
+**Architecture:** 게임마다 화면을 모르는 규칙 모듈(고정 60Hz `step()`)과 그림 모듈을 나눈다. 규칙은 일어난 일을 `events` 배열에 쌓고, `app.js`가 그것을 소리와 그림에 나눠 준다. Three.js는 과일 퐁당을 고른 뒤에만 받는다.
 
-**Tech Stack:** 빌드 없는 HTML/CSS/JS, Canvas 2D, Three.js(`turbulence/vendor`의 것), Matter.js 0.20.0, `node --test`.
+**Tech Stack:** 빌드 없는 HTML/CSS/JS, Canvas 2D, Three.js(`turbulence/vendor`의 것), `node --test`.
 
 **Spec:** `docs/superpowers/specs/2026-12-25-block-trio-design.md`
 
@@ -61,9 +61,9 @@
 
 ### Task 4: 과일 퐁당 규칙과 물리
 
-**Files:** Create `block-trio/js/fruit.js`, `block-trio/vendor/matter.min.js`(+ `LICENSE-matter.txt`), Test `tests/block-trio-fruit.test.cjs`
+**Files:** Create `block-trio/js/fruit.js`, `block-trio/js/circles.js`(원 전용 물리, `BT.circles({W,H,corner}) -> {bodies, gx, touching, step()}`), Test `tests/block-trio-fruit.test.cjs`
 
-**Interfaces — Produces:** `BT.Fruit(Matter, rand)` → `{W:400, H:500, fruits[{id, level, r, body}], aimX, current, next, ready, score, shakes, shaking, danger(0~1), cleared, over, events, step(), aim(x), release(), shake()}`, `BT.FRUITS`(10개, `{name, r}`). y=0이 그릇 입구, y=500이 바닥이다.
+**Interfaces — Produces:** `BT.Fruit(rand)` → `{W:400, H:500, fruits[{id, level, r, x, y, a}], aimX, current, next, ready, score, shakes, shaking, danger(0~1), cleared, over, events, step(), aim(x), release(), shake()}`, `BT.FRUITS`(10개, `{name, r}`). y=0이 그릇 입구, y=500이 바닥이다.
 
 - [ ] 실패하는 시험: 같은 과일 둘은 다음 단계 하나로, 점수 n(n+1)x5 / 셋이 닿으면 하나만 합쳐짐 / 수박 둘은 사라지고 1,000점 / 벽 옆에서 합쳐져도 그릇 안 / 0.5초 안에는 다시 못 놓음 / 넘침 2초에 `over`, 1.9초에는 아님 / 멜론마다 흔들기 +1, 최대 2 / 60개를 쌓고 10초 뒤 평균 속도 0.05 미만, 겹침이 작은 반지름의 5% 이하.
 - [ ] 실패 확인 → 구현(합칠 때 6틱에 걸쳐 커지게 해 주변이 튀지 않게 함) → 통과 → 커밋
@@ -74,7 +74,7 @@
 
 **Interfaces — Produces:** 그림 모듈은 모두 `{resize(w,h,dpr), draw(game, dt), event(e), cell, dispose()}`를 돌려준다. 과일은 `toWorldX(clientX)`를 더한다. `BT.clock(step)` → `{tick(ms), reset()}`은 한 번에 최대 100ms만 흘린다.
 
-- [ ] 실패하는 시험: `BT.clock`에 60초를 한꺼번에 넣어도 6틱 / 첫 화면 HTML에 three, matter 태그 없음 / 첫 화면 파일 합 500KB 이하 / "테트리스", "tetris" 없음 / 금지한 새 문법 없음 / `localStorage` 접근이 모두 try 안.
+- [ ] 실패하는 시험: `BT.clock`에 60초를 한꺼번에 넣어도 6틱 / 첫 화면 HTML에 three 태그 없음 / 첫 화면 파일 합 500KB 이하 / "테트리스", "tetris" 없음 / 금지한 새 문법 없음 / `localStorage` 접근이 모두 try 안.
 - [ ] 실패 확인 → 구현 → 통과 → 커밋
 
 ### Task 6: 자동 플레이와 실제 화면 확인

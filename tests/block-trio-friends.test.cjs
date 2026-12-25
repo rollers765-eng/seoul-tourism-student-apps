@@ -1,0 +1,23 @@
+const test = require('node:test'), assert = require('node:assert/strict');
+const {BT} = require('./block-trio-load.cjs');
+const B = 14; let id = 5000;
+const make = (seed = 1) => BT.Friends(BT.rng(seed)), doll = (k, type = 'doll') => ({id: ++id, k, type});
+const put = (g, rows) => rows.forEach((r, i) => [...r].forEach((c, x) => { if (c !== '.') g.grid[B - rows.length + 1 + i][x] = c === 'G' ? doll(-1, 'gold') : c === 'S' ? doll(-1, 'sleep') : doll(+c); }));
+const show = (g, n) => g.grid.slice(-n).map(r => r.map(c => !c ? '.' : c.type === 'gold' ? 'G' : c.type === 'sleep' ? 'S' : c.k).join(''));
+const place = (g, col, cells) => { g.trio = {cells: cells.map(k => doll(k)), x: col, y: 2}; g.drop(); };
+const settle = g => { let n = 0; while (g.phase === 'pop' && n++ < 2000) g.step(); };
+test('셋이 모두 같은 묶음은 없다', () => { const g = make(9); for (let i = 0; i < 400; i++) { g.grid.forEach(r => r.fill(null)); assert.ok(new Set(g.trio.cells.map(c => c.k)).size > 1); g.drop(); settle(g); } });
+test('탭하면 맨 아래가 맨 위로', () => { const g = make(); g.trio.cells = [doll(0), doll(1), doll(2)]; g.rotate(); assert.deepEqual(g.trio.cells.map(c => c.k), [2, 0, 1]); });
+test('ㄱ자 셋은 터지고 대각선은 안 터진다', () => {
+  let g = make(); put(g, ['00.....']); place(g, 0, [2, 1, 0]); settle(g); assert.deepEqual(show(g, 2), ['2......', '1......']); assert.equal(g.popped, 3); assert.equal(g.score, 30);
+  g = make(); put(g, ['.0.....', '03.....']); place(g, 2, [0, 1, 2]); settle(g); assert.equal(g.popped, 0);
+});
+test('두 번 이어지면 배율 2', () => { const g = make(); put(g, ['.1.....', '.0.....', '.011...']); place(g, 0, [2, 3, 0]); settle(g); assert.deepEqual(g.events.filter(e => e.type === 'pop').map(e => e.chain), [1, 2]); assert.equal(g.score, 30 + 60); assert.equal(g.popped, 6); });
+test('여섯 이상이면 가장 아래 가장 왼쪽에 황금 교표', () => { const g = make(); put(g, ['.0.....', '.0000..']); place(g, 5, [2, 1, 0]); settle(g); assert.equal(show(g, 1)[0][1], 'G'); assert.equal(g.popped, 6); });
+test('황금 교표는 새 묶음이 닿을 때만 그 종류를 모두 터뜨린다', () => { const g = make(); put(g, ['3G...33']); place(g, 4, [2, 1, 2]); settle(g); assert.equal(g.popped, 0); place(g, 2, [1, 2, 3]); settle(g); assert.equal(g.popped, 4); assert.ok(!show(g, 3).join('').includes('G')); assert.ok(!show(g, 3).join('').includes('3')); });
+test('황금 교표가 여러 종류와 닿으면 위부터 고른다', () => { const g = make(); put(g, ['.G.....', '.S.....']); place(g, 1, [2, 1, 3]); settle(g); assert.equal(g.popped, 1); assert.ok(!show(g, 5).join('').includes('3')); });
+test('잠든 인형은 옆이 터지면 깨고, 저희끼리는 안 터진다', () => { const g = make(); put(g, ['00S...S']); place(g, 0, [2, 1, 0]); settle(g); assert.notEqual(show(g, 1)[0][2], 'S'); assert.equal(show(g, 1)[0][6], 'S'); const h = make(); put(h, ['SSSS...']); place(h, 6, [0, 1, 2]); settle(h); assert.equal(h.popped, 0); });
+test('단계와 종류와 속도', () => { const g = make(); assert.deepEqual([g.level, g.kinds, g.fallMs()], [1, 4, 700]); g.popped = 60; assert.deepEqual([g.level, g.kinds], [3, 5]); g.popped = 150; assert.deepEqual([g.level, g.kinds], [6, 6]); g.popped = 3000; assert.equal(g.fallMs(), 100); });
+test('4단계부터 묶음 열 개마다 잠든 인형 한 줄', () => { const g = make(); g.popped = 90; for (let i = 0; i < 10; i++) { g.grid.forEach(r => r.fill(null)); place(g, i % 7, [0, 1, 2]); settle(g); } assert.equal(show(g, 1)[0], 'SSSSSSS'); assert.equal(g.events.filter(e => e.type === 'rise').length, 1); });
+test('백쉰 개에 클리어', () => { const g = make(); g.popped = 148; put(g, ['00.....']); place(g, 2, [2, 1, 0]); settle(g); assert.equal(g.cleared, true); assert.equal(g.over, false); });
+test('판 위로 남으면 끝난다', () => { const g = make(); for (let i = 0; i < 11; i++) g.grid[B - i][0] = doll(i % 2); place(g, 0, [2, 3, 2]); settle(g); assert.equal(g.over, true); });
