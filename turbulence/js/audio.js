@@ -44,7 +44,7 @@
       end() { [523, 659, 784, 1047].forEach((hz, i) => tone(hz, i * .13, .4, .12, 'triangle')); },
     };
     function sync() {
-      if (!song && music && playing && songId && root.Audio) { song = new root.Audio('audio/' + songId + '.mp3'); song.loop = true; song.volume = LOUD; routed = false; soften(); }
+      if (!song && music && playing && songId && root.Audio) { song = new root.Audio('audio/' + songId + '.mp3?v=5'); song.loop = true; song.volume = LOUD; routed = false; soften(); }
       if (!song) return;
       if (music && playing) song.play().catch(() => {}); else song.pause();
     }

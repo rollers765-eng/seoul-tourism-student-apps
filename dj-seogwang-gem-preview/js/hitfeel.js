@@ -14,7 +14,7 @@
  *  (터짐 모양 고르기는 game.js의 GEM_LOOKS가 맡는다.)
  *
  *  3차 마무리(2026-12-23):
- *   8) 음악이 실제로 시작된 순간 기어 위쪽에 READY → GO!(#gem-intro.run). 화면에만 뜨고 음악·판정 시각은 그대로.
+ *   8) 곡 앞의 READY와 4·3·2·1은 js/count-in.js가 맡는다.
  *   9) 결과 화면 등급 도장(#result-rank.stamp)과 FULL COMBO / ALL MAX 100% 축하 띠(#res-celebrate).
  */
 (function (root) {
@@ -124,10 +124,6 @@
         bump('bump');
         if (!reduced() && (which === 'L' || which === 'R')) restart($('#side-bolt-' + which), 'zap');
       },
-      intro: function () {
-        if (reduced()) return;
-        restart($('#gem-intro'), 'run');
-      },
       result: function (r) {
         r = r || {};
         if (!reduced()) restart($('#result-rank'), 'stamp');
@@ -145,7 +141,7 @@
         streakClass();
         gearCombo(0, false);
         // 지난 곡의 빛 띠·번개·반동 표시를 지워 다음 곡 시작 때 다시 번쩍이지 않게
-        [['#gear-sweep', 'go'], ['#side-bolt-L', 'zap'], ['#side-bolt-R', 'zap'], ['#gear-stage', 'bump'], ['#gear-stage', 'bump-strong'], ['#gem-intro', 'run'], ['#judge-popup', 'is-shake']]
+        [['#gear-sweep', 'go'], ['#side-bolt-L', 'zap'], ['#side-bolt-R', 'zap'], ['#gear-stage', 'bump'], ['#gear-stage', 'bump-strong'], ['#judge-popup', 'is-shake']]
           .forEach(function (x) { var n = $(x[0]); if (n) n.classList.remove(x[1]); });
       },
       state: function () { return { streak: streak, lastBump: lastBump }; }
