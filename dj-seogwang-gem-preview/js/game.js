@@ -665,7 +665,6 @@
         lanes[n.lane].push({ type: 'tap', lane: n.lane, t: n.t, end: n.t, d: n.d, state: 'pending', headVal: 0, nextTick: 0 });
       }
     });
-    markDense(lanes);
     var totalJudge = 0;
     lanes.forEach(function (q) { q.forEach(function (it) { totalJudge += (it.type === 'hold') ? 2 : 1; }); });
     sides.forEach(function () { totalJudge += 2; });
@@ -1264,7 +1263,7 @@
    * 판정선(judgeY)에 닿는 순간이 MAX 100%입니다. 노트 시각 t의 기준 y는 noteRefY, 그림 사각형은 noteHeadRect. */
   function noteRefY(t, now, judgeY, pps) { return judgeY - (t - now) * pps; }
   function noteHeadRect(kind, yRef, laneW) {
-    var h = kind === 'side' ? 8 : Math.min(25, laneW * 0.575);
+    var h = Math.min(25, laneW * 0.575);
     return { y: yRef - h / 2, h: h };
   }
   function tapHighlightY(y, nh) { return y - nh / 2 + 2; }
@@ -1410,39 +1409,35 @@
     gctx.restore();
   }
 
-  /* 촘촘한 곳의 차분한 노트. 밝은 노트가 같은 칸을 1초에 세 번 넘게 지나가면 그 자리가 깜빡이는 것처럼 보이므로,
-   * 그런 곳과 앞뒤 2초의 노트는 속을 어둡게 채우고 칸 색 테두리로 또렷하게 그린다. 자리·크기·판정은 그대로다. */
-  var CALM_NOTES = 3, CALM_AROUND = 2;
-  var LANE_DEEP = ['#9c2a50', '#80501a', '#6a5f1c', '#266b48', '#1f6385', '#603a94'];
-  function markDense(lanes) {
-    var hot = [];
-    lanes.forEach(function (q) {
-      for (var i = 0; i + CALM_NOTES - 1 < q.length; i++) if (q[i + CALM_NOTES - 1].t - q[i].t < 1) hot.push([q[i].t, q[i + CALM_NOTES - 1].t]);
-    });
-    hot.sort(function (a, b) { return a[0] - b[0]; });
-    lanes.forEach(function (q) {
-      var k = 0;
-      q.forEach(function (it) {
-        while (k < hot.length && hot[k][1] + CALM_AROUND < it.t) k++;
-        it.dense = false;
-        for (var j = k; j < hot.length && hot[j][0] - CALM_AROUND <= it.t; j++) if (hot[j][1] + CALM_AROUND >= it.t) { it.dense = true; break; }
-      });
-    });
-    /* 절반 넘게 촘촘한 채보는 모양이 왔다 갔다 하지 않게 처음부터 끝까지 차분하게 */
-    var all = [].concat.apply([], lanes), n = all.filter(function (it) { return it.dense; }).length;
-    if (n * 2 > all.length) all.forEach(function (it) { it.dense = true; });
+  /* 노트 머리는 어디서나 이 블록 하나다(짧은 노트, 롱노트 머리, SIDE 머리). 칸 색으로 가득 채우고 윗면 광택과 둘레 빛을 준다.
+   * 곡, 키 수, 난이도, 피버, 노트가 촘촘한 정도, 효과를 줄인 단계에 따라 모양을 바꾸지 않는다.
+   * 둘레 빛은 매번 그리면 무거우므로 색과 크기마다 한 장으로 그려 두고 붙인다. */
+  var SIDE_COLOR = '#4fe3ff', NOTE_PAD = 20;
+  var noteSprites = {}, noteSpriteCount = 0;
+  function paintNoteBlock(c, col, x, y, w, h) {
+    c.save();
+    c.shadowColor = col; c.shadowBlur = 10 * geom.dpr; /* 흐림 크기는 확대와 무관해 화면 배율을 곱한다 */
+    c.fillStyle = col; roundRect(c, x, y, w, h, 6); c.fill(); c.fill();
+    c.shadowColor = 'transparent'; c.shadowBlur = 0;
+    c.strokeStyle = 'rgba(16,14,45,0.6)'; c.lineWidth = 3; c.stroke(); /* 같은 색 빛 위에서도 테가 보이게 */
+    var face = c.createLinearGradient(0, y, 0, y + h);
+    face.addColorStop(0, '#ffffff'); face.addColorStop(0.3, col); face.addColorStop(1, col);
+    c.fillStyle = face; c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.85)'; c.fillRect(x + 3, tapHighlightY(y + h / 2, h), w - 6, 2);
+    c.restore();
   }
-  function drawCalmHead(lane, x, y, w, h, overlay) {
-    gctx.save();
-    gctx.fillStyle = LANE_DEEP[lane]; roundRect(gctx, x, y, w, h, 6); fillHead(overlay);
-    gctx.strokeStyle = LANE_COLORS[lane]; gctx.lineWidth = 2.5; roundRect(gctx, x + 1.25, y + 1.25, w - 2.5, h - 2.5, 5); gctx.stroke();
-    gctx.restore();
+  function drawNoteBlock(col, x, y, w, h) {
+    var key = [col, w.toFixed(2), h.toFixed(2), geom.dpr].join(), s = noteSprites[key];
+    if (s === undefined) {
+      if (noteSpriteCount >= 24) { noteSprites = {}; noteSpriteCount = 0; } /* 화면 크기가 여러 번 바뀐 뒤 옛 그림을 비운다 */
+      s = document.createElement('canvas'); s.width = Math.ceil((w + NOTE_PAD * 2) * geom.dpr); s.height = Math.ceil((h + NOTE_PAD * 2) * geom.dpr);
+      var c = s.getContext && s.getContext('2d');
+      if (c && gctx.drawImage) { c.setTransform(geom.dpr, 0, 0, geom.dpr, 0, 0); paintNoteBlock(c, col, NOTE_PAD, NOTE_PAD, w, h); } else s = null;
+      noteSprites[key] = s; noteSpriteCount++;
+    }
+    if (s) gctx.drawImage(s, x - NOTE_PAD, y - NOTE_PAD, s.width / geom.dpr, s.height / geom.dpr); else paintNoteBlock(gctx, col, x, y, w, h);
   }
 
-  function fillHead(overlay) {
-    if (overlay) { gctx.strokeStyle = '#100e2d'; gctx.lineWidth = 3; gctx.stroke(); }
-    gctx.fill();
-  }
 
   /* Offline low-frequency attack timestamps (seconds) from the six source MP3s.
    * Only visual lighting uses these; never feed them into judgment or charts. */
@@ -1510,7 +1505,7 @@
     gctx.restore();
   }
 
-  /* 가사가 비켜 갈 자리: 기어 위에서 bottom까지 떠 있는 노트와 롱노트의 [x, y, 폭, 높이, 차분한 노트인지] */
+  /* 가사가 비켜 갈 자리: 기어 위에서 bottom까지 떠 있는 노트와 롱노트의 [x, y, 폭, 높이] */
   function notesAbove(bottom) {
     if (!play || !play.playing || !geom.w) return [];
     var n = play.laneCount, laneW = geom.w / n, pps = getPxPerSec(), now = play.transport ? Math.max(0, play.transport.time()) : play.time || 0, out = [], far = now + (geom.judgeY + 40) / pps, lane, k, q, it, a, b, h;
@@ -1518,7 +1513,7 @@
       it = q[k]; if (it.t > far) break; if (it.state === 'done') continue;
       h = noteHeadRect('tap', 0, laneW).h; a = noteRefY(it.t, now, geom.judgeY, pps); b = it.type === 'hold' ? noteRefY(it.end, now, geom.judgeY, pps) : a;
       if (b - h / 2 > bottom || a + h / 2 < -10) continue;
-      b = Math.max(-20, b - h / 2); a = Math.min(bottom + 20, a + h / 2); out.push([(lane + 0.11) * laneW, b, laneW * 0.78, a - b, !!it.dense]);
+      b = Math.max(-20, b - h / 2); a = Math.min(bottom + 20, a + h / 2); out.push([(lane + 0.11) * laneW, b, laneW * 0.78, a - b]);
     }
     for (k = 0; k < play.sides.length; k++) {
       it = play.sides[k]; if (it.state === 'done' || it.t > far) continue;
@@ -1575,6 +1570,12 @@
     drawBeams(wall, w, judgeY, n, reduced);
     // Render local flashes beneath upcoming notes, so high combos never cover their heads.
     drawImpacts(wall, w, judgeY, n, reduced);
+    /* BREAK 붉은 플래시: 노트보다 먼저 칠해 노트 색이 붉게 물들지 않게 한다 */
+    if (wall - flash.t0 < 0.22 && flash.lane >= 0 && flash.lane < n) {
+      var fa = 1 - (wall - flash.t0) / 0.22;
+      gctx.fillStyle = 'rgba(255,51,85,' + (fa * 0.35).toFixed(3) + ')';
+      gctx.fillRect(flash.lane * laneW, 0, laneW, h);
+    }
     /* 사이드 노트 */
     for (var s = 0; s < play.sides.length; s++) {
       var sn = play.sides[s];
@@ -1603,8 +1604,7 @@
       gctx.fillStyle = '#bafaff';
       roundRect(gctx, sx, top - 3, sw, 6, 3); gctx.fill();
       var shr = noteHeadRect('side', bot, laneW);
-      roundRect(gctx, sx, shr.y, sw, shr.h, 3);
-      fillHead(overlay);
+      drawNoteBlock(SIDE_COLOR, sx, shr.y, sw, shr.h);
     }
 
     /* 일반 노트 + 롱노트 */
@@ -1621,16 +1621,7 @@
           if (y < -30) continue;
           if (y > h + 30) continue; /* 판정선 아래로 지나간 노트: 뒤 노트는 계속 그림 */
           var tr = noteHeadRect('tap', y, laneW), nh = tr.h;
-          if (it.dense) { drawCalmHead(lane, nx, tr.y, nw, nh, overlay); continue; }
-          gctx.save();
-          gctx.shadowColor = col; gctx.shadowBlur = overlay ? 14 : 10;
-          var ng = gctx.createLinearGradient(0, tr.y, 0, tr.y + nh);
-          ng.addColorStop(0, '#ffffff'); ng.addColorStop(0.3, col); ng.addColorStop(1, hexToRgba(col, 0.85));
-          gctx.fillStyle = ng;
-          roundRect(gctx, nx, tr.y, nw, nh, 6);
-          fillHead(overlay);
-          gctx.restore();
-          gctx.fillStyle = 'rgba(255,255,255,0.85)'; gctx.fillRect(nx + 3, tapHighlightY(y, nh), nw - 6, 2);
+          drawNoteBlock(col, nx, tr.y, nw, nh);
         } else { /* hold */
           var yH = noteRefY(it.t, now, judgeY, pps);
           var yT = noteRefY(it.end, now, judgeY, pps);
@@ -1646,16 +1637,7 @@
           roundRect(gctx, nx, bodyTop, nw, Math.max(1, bodyBot - bodyTop), 6); gctx.fill();
           gctx.strokeStyle = hexToRgba(col, 0.9); gctx.lineWidth = holding2 ? 2.2 : 1.6; gctx.stroke();
           gctx.restore();
-          if (it.state === 'pending' && it.dense) {
-            var chr = noteHeadRect('hold', yH, laneW); drawCalmHead(lane, nx, Math.max(-10, chr.y), nw, chr.h, overlay);
-          } else if (it.state === 'pending') {
-            gctx.save(); gctx.shadowColor = col; gctx.shadowBlur = overlay ? 14 : 10;
-            var hhr = noteHeadRect('hold', yH, laneW);
-            var hgd = gctx.createLinearGradient(0, hhr.y, 0, hhr.y + hhr.h);
-            hgd.addColorStop(0, '#ffffff'); hgd.addColorStop(0.3, col); hgd.addColorStop(1, hexToRgba(col, 0.9));
-            gctx.fillStyle = hgd; roundRect(gctx, nx, Math.max(-10, hhr.y), nw, hhr.h, 6);
-            fillHead(overlay); gctx.restore();
-          }
+          if (it.state === 'pending') { var hhr = noteHeadRect('hold', yH, laneW); drawNoteBlock(col, nx, Math.max(-10, hhr.y), nw, hhr.h); }
           }
           /* 테일 캡 */
           gctx.fillStyle = 'rgba(255,255,255,0.85)'; roundRect(gctx, nx, Math.max(-12, yT - 5), nw, 10, 5); gctx.fill();
@@ -1676,14 +1658,6 @@
       gctx.fillStyle = hexToRgba(LANE_COLORS[p], 0.18);
       gctx.beginPath(); gctx.moveTo(pcx - laneW * 0.2, judgeY + 12); gctx.lineTo(pcx + laneW * 0.2, judgeY + 12); gctx.lineTo(pcx, judgeY + 24); gctx.closePath(); gctx.fill();
     }
-
-    /* BREAK 붉은 플래시 */
-    if (wall - flash.t0 < 0.22 && flash.lane >= 0 && flash.lane < n) {
-      var fa = 1 - (wall - flash.t0) / 0.22;
-      gctx.fillStyle = 'rgba(255,51,85,' + (fa * 0.35).toFixed(3) + ')';
-      gctx.fillRect(flash.lane * laneW, 0, laneW, h);
-    }
-
   }
   function drawStar(ctx, cx, cy, spikes, outer, inner) {
     var rot = Math.PI / 2 * 3, step = Math.PI / spikes;

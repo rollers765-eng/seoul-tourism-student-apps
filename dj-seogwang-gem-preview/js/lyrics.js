@@ -12,7 +12,7 @@
   'use strict';
   var TYPE = root.GEM_LYRIC_TYPE || (typeof require === 'function' ? require('./lyric-type.js') : null);
   var TAU = Math.PI * 2, FONT_V = 'type1225';
-  var SHY = { least: 0.55, from: 2, full: 8, calm: 0.72 }; /* 위쪽에 뜬 노트가 from개면 그대로, full개면 least까지 옅어진다. 속이 어두운 촘촘한 구간 노트가 있으면 calm을 한 번 더 곱한다 */
+  var SHY = { least: 0.55, from: 2, full: 8 }; /* 위쪽에 뜬 노트가 from개면 그대로, full개면 least까지 옅어진다. */
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function outCubic(p) { p = 1 - clamp(p, 0, 1); return 1 - p * p * p; }
@@ -85,7 +85,7 @@
   }
   /* 아래로 갈수록 옅게: 기어 높이의 35%까지 그대로, 판정선 쪽으로 가며 옅어져 50%에서 사라진다 */
   function depth(y, H) { return clamp(1 - (y / H - 0.35) / 0.15, 0, 1); }
-  function shyness(count, calm) { return (1 - (1 - SHY.least) * clamp((count - SHY.from) / (SHY.full - SHY.from), 0, 1)) * (calm ? SHY.calm : 1); }
+  function shyness(count) { return 1 - (1 - SHY.least) * clamp((count - SHY.from) / (SHY.full - SHY.from), 0, 1); }
 
   function create(canvas, doc, opts) {
     doc = doc || root.document; opts = opts || {};
@@ -218,7 +218,7 @@
       if (frozen && drawn && !fresh) return; /* 멈춘 동안에는 다시 그리지 않는다 */
       leaving = leaving.filter(function (L) { return now - L.at < OUT; });
       var rects = opts.notes ? opts.notes(H * TYPE.SHARE) || [] : [];
-      quiet += (shyness(rects.length, rects.some(function (r) { return r[4]; })) - quiet) * (1 - Math.exp(-dt / 0.45));
+      quiet += (shyness(rects.length) - quiet) * (1 - Math.exp(-dt / 0.45));
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(0, 0, canvas.width, canvas.height);
       var bpm = song && song.bpm;
       leaving.forEach(function (L) { drawLine(L, now, bpm); });
