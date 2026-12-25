@@ -19,7 +19,7 @@ function el() {
   };
 }
 function rig({ reduced = false } = {}) {
-  const nodes = { '#gear-combo': el(), '#judge-popup': el(), '#gear-stage': el(), '#gear-sweep': el(), '#side-bolt-L': el(), '#side-bolt-R': el(), '#gem-intro': el(), '#result-rank': el(), '#res-celebrate': el(), '#res-celebrate-text': el(), body: el() };
+  const nodes = { '#gear-combo': el(), '#judge-popup': el(), '#gear-stage': el(), '#gear-sweep': el(), '#side-bolt-L': el(), '#side-bolt-R': el(), '#result-rank': el(), '#res-celebrate': el(), '#res-celebrate-text': el(), body: el() };
   const vib = []; let t = 1000; let red = reduced;
   const hf = HF.create({ $: s => nodes[s] || null, body: () => nodes.body, vibrate: p => vib.push(p), reduced: () => red, now: () => t });
   return { hf, nodes, vib, tick: ms => { t += ms; }, setReduced: v => { red = v; } };
@@ -216,13 +216,6 @@ test('2차 연결: FEVER가 바뀔 때 기어 옷을 맞추고, 화면 칸과 �
 
 // ---------------- 3차 마무리 ----------------
 
-test('곡 시작 READY → GO: 음악이 시작된 순간 화면에만 한 번 뜨고, 움직임 줄이기에서는 생략', () => {
-  const r = rig(); r.hf.intro();
-  assert.ok(r.nodes['#gem-intro'].has('run'));
-  const q = rig({ reduced: true }); q.hf.intro();
-  assert.equal(q.nodes['#gem-intro'].has('run'), false);
-});
-
 test('결과 화면: 등급 도장이 쾅 찍히고, FULL COMBO·ALL MAX면 축하 띠', () => {
   const r = rig(); const rk = r.nodes['#result-rank'], cel = r.nodes['#res-celebrate'], txt = r.nodes['#res-celebrate-text'];
   r.hf.result({ rank: 'A', fc: false, pp: false });
@@ -241,17 +234,15 @@ test('결과 화면: 등급 도장이 쾅 찍히고, FULL COMBO·ALL MAX면 축�
   assert.ok(q.nodes['#res-celebrate'].has('show'), '축하 글자는 보임');
 });
 
-test('3차 연결: 재생이 실제로 시작된 뒤 READY→GO, 결과 계산·저장 뒤에 도장, 음악 시각·결과 값은 그대로', () => {
+test('3차 연결: 결과 계산·저장 뒤에 도장, 음악 시각·결과 값은 그대로', () => {
   const sp = gameJs.slice(gameJs.indexOf('  function startPlay('), gameJs.indexOf('  function stopTransport('));
-  assert.match(sp, /startingPlay\.startWall = performance\.now\(\);\s*if \(typeof HITFEEL !== 'undefined' && HITFEEL\) HITFEEL\.intro\(\);/);
-  assert.match(sp, /transport\.play\(0\)/, '음악 시작 시각은 그대로');
+  assert.match(sp, /transport\.play\(0\)/, '노래는 늘 맨 앞에서 시작');
+  assert.doesNotMatch(gameJs + html + css, /gem-intro|HITFEEL\.intro/, 'READY와 4·3·2·1은 js/count-in.js 한 곳에서만 보인다');
   const fs2 = gameJs.slice(gameJs.indexOf('  function finishSong('), gameJs.indexOf('  /* ---------------- 키보드 / 포인터'));
   assert.ok(fs2.indexOf("HITFEEL.result({ rank: rank, fc: fc && !missed, pp: pp })") > fs2.indexOf("showScreen('result')"));
   assert.match(fs2, /var pp = \(play\.breaks === 0 && play\.sum === total \* 100\);/);
   assert.match(fs2, /var fc = \(play\.breaks === 0 && play\.judged === total && total > 0\);/);
-  assert.match(html, /<div id="gem-intro" class="gem-intro"><span class="r">READY<\/span><span class="g">GO!<\/span><\/div>/);
   assert.match(html, /<div id="res-celebrate" class="res-celebrate" aria-live="polite"><strong id="res-celebrate-text"><\/strong>/);
-  assert.match(css, /\.gem-intro\{[^}]*pointer-events:none/);
   assert.match(css, /\.res-rank\.stamp\{/);
   assert.match(css, /body\.reduce-motion \.res-celebrate i/);
 });

@@ -49,6 +49,7 @@ let page = "home",
   active = false,
   frozen = 0;
 let rankingRunId = null;
+let countIn = null, countView = null;
 let token = 0,
   raf,
   timeout,
@@ -198,6 +199,7 @@ function silence() {
   clearTimeout(previewTimer);previewTimer=0;
   if(holdVoice){holdVoice=null;globalThis.speechSynthesis?.cancel();}
   active = false;
+  countView?.hide();
   cancelAnimationFrame(raf);
   clearInterval(calTimer);
   if (source) {
@@ -868,6 +870,17 @@ $("apply").onclick = () => {
   show("select");
 };
 const raw = () => ctx.currentTime - origin;
+// 곡마다 잰 [한 박(초), 첫 박(초)]. 시작 전 드럼스틱 네 박자를 노래에 맞추는 데만 쓴다(채보·판정과 무관).
+const songBeats = {
+  "growing-idol": [.4407, .4], "this-is-the-way": [.606, .494], bell: [.441, .455], "first-smile": [.4622, .298],
+  "no-dam-no-smoke": [.6171, .53], "growing-band": [.4496, .221], "stand-g": [.5436, .642], "dream-checkpoint": [.321, .159],
+};
+function countInPlan(s) {
+  const beat = 60 / s.bpm, first = s.offset > 0 ? s.offset : 0;
+  const known = songBeats[s.baseId || (s === pedalSong ? "this-is-the-way" : s.id)];
+  // 불러온 곡은 적어 둔 첫 박을 쓰되, 전주가 긴 곡은 맨 앞 박으로 당긴다.
+  return COUNT_IN.plan(...(known || [beat, first > 1.2 ? first % beat : first]));
+}
 const clock = (eventTs) => {
   const age=performance.now()-eventTs;
   return Beat.time(raw()-(eventTs>0&&age>=0&&age<=250?age/1000:0), +$("sync").value);
@@ -1027,11 +1040,17 @@ async function start(s, resuming = false) {
     Beat.validate(s, buf.duration);
     if (document.hidden || ctx.state !== "running")
       throw Error("화면과 오디오를 확인하세요.");
-    const startAt = ctx.currentTime + (s === lesson ? 1.5 : 2.1);
+    // 곡 앞에서는 드럼스틱으로 네 박자를, 하던 곡을 이어 할 때는 전처럼 세 박자를 센다.
+    countIn = frozen === 0 ? countInPlan(s) : null;
+    const startAt = ctx.currentTime + (countIn ? .1 + countIn.lead : s === lesson ? 1.5 : 2.1);
     origin = startAt - frozen;
     if (frozen < lengthSec()) play(buf, startAt, frozen, lengthSec() - frozen);
+    if (countIn) for (const node of COUNT_IN.schedule(ctx, toggles.music ? musicBus : fxBus, startAt, countIn)) {
+      effects.add(node);
+      node.onended = () => effects.delete(node);
+    }
     const gap = (startAt - ctx.currentTime) / 3;
-    for (let i = 1; i <= 3; i++)
+    if (!countIn) for (let i = 1; i <= 3; i++)
       ping(Math.max(ctx.currentTime, startAt - i * gap), i === 1 ? 900 : 670);
     active = true;
     resizeCanvas();
@@ -1068,7 +1087,7 @@ function pauseGame() {
   $("paused").hidden = false;
   $("resumeHelp").textContent = run.notes.some((n) => n.state === "held")
     ? "카운트가 끝날 때 긴 건반을 다시 눌러요."
-    : "다시 세 박자를 세고 이어져요.";
+    : frozen === 0 ? "처음부터 네 박자를 세고 시작해요." : "다시 세 박자를 세고 이어져요.";
 }
 $("pause").onclick = pauseGame;
 function interrupt() {
@@ -1338,7 +1357,11 @@ function frame(stamp) {
   if(score!==renderedScore){renderedScore=score;writeHud("score", score.toLocaleString("ko-KR"));}
   writeHud("combo", combo + " COMBO");
   if (t >= milestoneUntil && !$("cheer").hidden) $("cheer").hidden = true;
-  writeHud("count", wait > 0
+  if (countIn) {
+    (countView ??= COUNT_IN.view($("board"), "준비")).show(countIn, t, motionReduced.matches);
+    if (t >= countIn.first) countIn = null;
+  }
+  writeHud("count", wait > 0 && frozen > 0
       ? Math.min(3, Math.ceil(wait / (song === lesson ? 0.5 : 0.7)))
       : "");
   let hint =
