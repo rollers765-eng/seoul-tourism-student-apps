@@ -8,10 +8,12 @@
 <meta name="theme-color" content="#17455a">
 <meta name="description" content="흔들리는 기내, 카페, 연회장에서 쟁반을 기울여 쏟지 않고 나르는 75초 3D 게임.">
 <title>난기류 서비스 · 서광 오락실</title>
+<link rel="privacy-policy" href="/seoul-tourism-student-apps/usage-privacy/">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css?v=3">
 <link rel="stylesheet" href="../arcade/arcade-touch.css?v=1">
 <script defer src="../arcade/arcade-touch.js?v=1" data-drag="#stage" data-strong="#stage"></script>
+<script src="/seoul-tourism-student-apps/assets/sths-usage.js?v=20261223a" data-usage-app="arcade-15" defer></script>
 </head>
 <body data-screen="title">
 <canvas id="stage" aria-label="흔들리는 기내와 음료가 놓인 쟁반"></canvas>
@@ -59,7 +61,7 @@
   <section data-for="board"><h2>주간 순위</h2><div class="tabs" role="group" aria-label="순위 고르기"><button type="button" data-board="cabin">기내</button><button type="button" data-board="cafe">카페</button><button type="button" data-board="banquet">연회장</button><button type="button" data-board="depts">학과 대항</button></div><p class="small" id="board-note"></p><ol id="rows" aria-live="polite" tabindex="0"></ol><button type="button" class="go" id="board-back">처음 화면</button></section>
   <section data-for="rename"><h2>별명 바꾸기</h2><p>다른 사람이 먼저 쓴 별명이라 기록이 아직 올라가지 못했어요.</p><form id="rename"><label for="newname">새 별명</label><div class="pair name"><input id="newname" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="2~12자"><button type="submit">올리기</button></div><p id="renamed" role="status"></p></form><button type="button" data-home>처음 화면</button></section>
   <section data-for="unsupported"><h2>3D 화면을 열 수 없어요</h2><p>이 기기에서는 3D 화면을 열 수 없어요. 다른 브라우저나 기기에서 열어 주세요.</p></section>
-  <footer><label><input type="checkbox" id="music"> 음악</label><label><input type="checkbox" id="sfx"> 효과음</label><label><input type="checkbox" id="calm"> 흔들림 줄이기</label><a href="../arcade/">오락실</a></footer>
+  <footer><label><input type="checkbox" id="music"> 음악</label><label><input type="checkbox" id="sfx"> 효과음</label><label><input type="checkbox" id="calm"> 흔들림 줄이기</label><a href="../arcade/#turbulence-service">오락실</a></footer>
 </main>
 <script src="vendor/three.min.js"></script>
 <script src="js/venues.js?v=3"></script>

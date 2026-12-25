@@ -301,7 +301,7 @@ body{min-height:100vh;background-repeat:no-repeat}
 </style><link rel="stylesheet" href="./arcade-touch.css?v=1">
 <script defer src="./arcade-touch.js?v=1" data-drag='#popBoard, #canvas, #drop'></script>
 <link rel="stylesheet" href="./popularity.css?v=2">
-<script defer src="./popularity.js?v=6"></script>
+<script defer src="./popularity.js?v=7"></script>
 <script src="/seoul-tourism-student-apps/assets/sths-usage.js?v=20261223a" data-usage-app="arcade" defer></script>
 <link rel="privacy-policy" href="/seoul-tourism-student-apps/usage-privacy/">
 </head><body><main class="wrap">
@@ -314,7 +314,7 @@ body{min-height:100vh;background-repeat:no-repeat}
     <div data-top="1"><div class="arcspot-tile arcspot-wait"><b class="arcspot-rank">1</b><span>집계 확인 중</span></div></div>
     <div data-top="2"><div class="arcspot-tile arcspot-wait"><b class="arcspot-rank">2</b><span>집계 확인 중</span></div></div>
     <div data-top="3"><div class="arcspot-tile arcspot-wait"><b class="arcspot-rank">3</b><span>집계 확인 중</span></div></div>
-    <div data-new="13"><a class="arcspot-tile" href="../dj-seogwang-gem/"><span class="arcspot-poster"><img src="./art/dj-seogwang-gem-portrait.webp" alt="" decoding="async"></span><b class="arcspot-rank" aria-hidden="true">NEW</b><strong class="arcspot-name">DJ서광비트Gem</strong><small>가장 최근 출시작</small></a></div>
+    <div data-new="15"><a class="arcspot-tile" href="../turbulence/"><span class="arcspot-poster"><img src="./art/arcade-turbulence.webp" alt="" decoding="async"></span><b class="arcspot-rank" aria-hidden="true">NEW</b><strong class="arcspot-name">난기류 서비스</strong><small>가장 최근 출시작</small></a></div>
   </div>
   <p class="arcspot-status">최근 7일 · 오락실에서 게임을 실행한 횟수</p>
 </section>
@@ -504,6 +504,20 @@ body{min-height:100vh;background-repeat:no-repeat}
     <p>반죽을 붓고, 타이밍에 맞춰 뒤집고, 갓 구운 붕어빵으로 겨울 골목을 채워요. 서울관광고 후문 앞 노점에서 10일 장사와 무한 도전, 전교생 순위표에 도전!</p>
     <a class="primary str-release-play" href="../bungeoppang/">플레이하기</a>
     <p class="sta-lobby-tip"><b id="bungeoLobbyBest">첫 도전을 기다려요</b> · 하루 60초 · 10일 장사·무한 장사 · 전교생 순위</p>
+  </div>
+</article>
+<div class="section"><h2>15번 오락기</h2><span class="lcd">CARTRIDGE 15</span></div>
+<article class="pop-card str-release-card" id="turbulence-service" aria-labelledby="turbulence-service-title">
+  <div class="pop-poster str-release-poster">
+    <img src="./art/arcade-turbulence.webp" width="960" height="540" loading="lazy" decoding="async" alt="흔들리는 비행기 통로에서 음료 세 잔이 놓인 쟁반을 들고 안경 쓴 고양이 손님에게 다가가는 모습">
+    <span class="str-release-badge">BALANCE / 15 · NEW</span>
+  </div>
+  <div class="pop-card-copy">
+    <span class="pop-label">3D 쟁반 균형 게임 · 학과 대항</span>
+    <h2 id="turbulence-service-title">난기류 서비스</h2>
+    <p>흔들리는 기내, 붐비는 카페, 졸업 만찬 연회장에서 쟁반을 기울여 쏟지 않고 나르세요. 손님 24명을 만나 도감을 채우고 우리 학과의 주간 순위를 올려 보세요!</p>
+    <a class="primary str-release-play" href="../turbulence/">플레이하기</a>
+    <p class="sta-lobby-tip"><b id="turbLobbyBest">첫 도전을 기다려요</b> · 한 판 75초 · 무대 3곳 · 주간 순위</p>
   </div>
 </article>
 </section>
@@ -1514,7 +1528,7 @@ report();
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
 })();
 </script><script>
-;(() => { // 4·5·13번 「내 최고」: 게임이 이 기기에 남긴 값을 읽기만 한다.
+;(() => { // 4·5·13·15번 「내 최고」: 게임이 이 기기에 남긴 값을 읽기만 한다.
   'use strict';
   const format = new Intl.NumberFormat('ko-KR');
   const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -1524,6 +1538,7 @@ report();
     staLobbyBest: () => { const v = top(Object.values(parse('sta-campaign-best-v8') || {})); return v && '5개 공항 내 최고 ' + format.format(v) + '점'; },
     softLobbyBest: () => { const v = top([read('watdaga-soft-public-best-v4')]); return v && '내 최고 ' + format.format(v) + '원'; },
     gemLobbyBest: () => { const v = top(Object.values((parse('dj_seogwang_gem_v1') || {}).best || {}).map(row => row && row.score)); return v && '내 최고 ' + format.format(v) + '점'; },
+    turbLobbyBest: () => { const v = top(Object.values((parse('turbulence.v1.progress') || {}).best || {})); return v && '내 최고 ' + format.format(v) + '점'; },
   };
   function refresh(){
     for (const [id, line] of Object.entries(lines)) {

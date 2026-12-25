@@ -20,7 +20,8 @@ test('every public HTML route has exactly one matching nonblocking script; prote
 });
 test('SQL allowlist matches map; no raw input persists or public selects',()=>{
  const sql=fs.readFileSync('supabase/migrations/20261223143000_sths_usage_aggregate.sql','utf8');
- for(const id of new Set(Object.values(routes)))assert.ok(sql.includes("'"+id+"'"),id);
+ const latest=fs.readFileSync('supabase/migrations/20261226091000_arcade_game15.sql','utf8');
+ for(const id of new Set(Object.values(routes)))assert.ok(latest.includes("'"+id+"'"),id);
  assert.match(sql,/before insert/i);assert.match(sql,/return null/);assert.match(sql,/revoke all on public\.sths_usage_ping_v1/);assert.doesNotMatch(sql,/grant\s+select/i);
 });
 test('opt-out, GPC, cross-frame and nonproduction prevent network',async()=>{

@@ -20,3 +20,12 @@ test('임시 데이터베이스에서 SQL 시험', {skip: process.env.PGLITE ? f
   await db.exec('create schema extensions; create extension pgcrypto with schema extensions; create role anon; create role authenticated;');
   await db.exec(sql()); await db.exec(read('tests/turbulence-rank.sql'), {onNotice: n => { if (/^ok /.test(n.message)) ok++; }}); await db.close(); assert.ok(ok >= 50, String(ok));
 });
+test('임시 데이터베이스에서 15번 집계를 넓혀도 쌓인 숫자가 남는다', {skip: process.env.PGLITE ? false : 'PGLITE가 없어 건너뜀'}, async () => {
+  const {PGlite} = await import(require('node:url').pathToFileURL(path.join(process.env.PGLITE, 'dist/index.js'))), db = await PGlite.create();
+  await db.exec('create role anon; create role authenticated;'); await db.exec(read('arcade/sql/arcade-popularity-v1.sql')); await db.exec(read('supabase/migrations/20261223143000_sths_usage_aggregate.sql'));
+  const use = id => db.exec(`set role anon; insert into public.sths_usage_ping_v1 values ('${id}',1,2,3); select public.arcade_launch_v1(${Number(id.slice(-2))}); reset role;`);
+  const seen = async () => [(await db.query('select game, launches::int from public.arcade_top_v1() order by game')).rows.map(r => r.game + ':' + r.launches).join(), (await db.query('select app, views::int from sths_usage.hourly order by app')).rows.map(r => r.app + ':' + r.views).join()];
+  await use('arcade-14'); await use('arcade-15'); assert.deepEqual(await seen(), ['14:1', 'arcade-14:1']);
+  await db.exec(read('supabase/migrations/20261226091000_arcade_game15.sql')); await use('arcade-14'); await use('arcade-15'); await use('arcade-16');
+  assert.deepEqual(await seen(), ['14:2,15:1', 'arcade-14:2,arcade-15:1']); await db.close();
+});

@@ -9,8 +9,8 @@ test('game 13 is a playable cabinet with an unblocked gem start link and current
  assert.ok(fs.existsSync(path.join(__dirname,'art/dj-seogwang-gem-official.webp')));
  assert.ok(fs.existsSync(path.join(__dirname,'art/dj-seogwang-gem-portrait.webp')));
 });
-test('game 13 becomes the newest release without dropping 14 from popularity or links',()=>{
- assert.match(html,/<div data-new="13"><a[^>]*href="\.\.\/dj-seogwang-gem\/"[\s\S]*?DJ서광비트Gem/);
+test('game 13 stays in popularity and links after game 15 takes the NEW slot',()=>{
+ assert.match(html,/<div data-new="15"><a[^>]*href="\.\.\/turbulence\/"/);assert.ok(card());
  assert.match(pop,/\[13,"dj-seogwang-gem"\]/);assert.match(pop,/\[14,"seogwang-bungeoppang-tycoon"\]/);
  assert.match(html,/href="\.\.\/bungeoppang\/"[^>]*>플레이하기/);
 });
