@@ -147,3 +147,17 @@ test('연습은 10초, 점수와 도감에 남지 않는다', () => {
 test('같은 씨앗은 같은 판', () => {
   const a = make(9), b = make(9); play(a, {ideal: false}); play(b, {ideal: false}); assert.deepEqual(a, b);
 });
+test('쏟으면 3초 동안 닦느라 건네지 못하고 손님의 시간은 흐른다', () => {
+  const r = make(4); until(r, q => q.walker.mode === 'serve', hold);
+  r.walker.left = 4; r.tray.items[1].x = 5; Rules.step(r, rest);
+  assert.ok(r.mop > 2.9 && r.mop <= 3);
+  const from = r.t;
+  until(r, (q, ev) => ev.some(e => e.type === 'deliver' || e.type === 'pass'), hold);
+  assert.ok(r.t - from >= 2.9, String(r.t - from));
+});
+test('잠깐 흔들린 정도로는 멈춤이 처음부터 다시 시작되지 않는다', () => {
+  const r = make(4); until(r, q => q.walker.mode === 'serve', hold);
+  for (let n = 0; n < 48; n++) { hold(r); Rules.step(r, rest); }
+  for (let n = 0; n < 6; n++) { hold(r); r.tray.items.forEach(i => { i.vx = .3; }); Rules.step(r, rest); }
+  assert.ok(r.walker.settled > .5 && r.walker.settled < .8, String(r.walker.settled));
+});

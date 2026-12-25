@@ -2,7 +2,7 @@
    쟁반 좌표: 가로 -1~1(오른쪽 +), 세로 -0.65~0.65(내 쪽 +). 기울기 tx/tz 도 단위, +면 그쪽이 내려간다. */
 (function (root) {
   'use strict';
-  const DT = 1 / 60, MAX_TILT = 18, HALF_X = 1, HALF_Z = .65, RADIUS = .14;
+  const DT = 1 / 60, MAX_TILT = 18, HALF_X = 1, HALF_Z = .65, RADIUS = .165;
   const RAD = Math.PI / 180, PULL = 3 / Math.sin(MAX_TILT * RAD);
   const SPOTS = {
     0: [], 1: [[0, 0]], 2: [[-.35, 0], [.35, 0]],
@@ -75,15 +75,15 @@
     const on = tray.items.filter(item => item.state === 'on');
     for (const item of on) {
       const trait = venue.items[item.kind];
-      const grip = (.25 + .35 * (1 - trait.slip)) * (1 - jolt);
+      const grip = (.3 + .35 * (1 - trait.slip)) * (1 - jolt);
       const speed = Math.hypot(item.vx, item.vz);
       if (speed < .02 && push <= grip) { item.vx = 0; item.vz = 0; }
       else {
         // 멈춘 잔은 정지 한계를 넘은 만큼만 움직이기 시작하고, 움직이는 잔은 속도의 반대로 마찰을 받는다.
         const dirX = speed > .02 ? item.vx / speed : ax / (push || 1), dirZ = speed > .02 ? item.vz / speed : az / (push || 1);
         const drag = Math.min(grip * .7, speed / DT + push);
-        item.vx += (ax - dirX * drag - item.vx * 1.2) * DT;
-        item.vz += (az - dirZ * drag - item.vz * 1.2) * DT;
+        item.vx += (ax - dirX * drag - item.vx * 1.5) * DT;
+        item.vz += (az - dirZ * drag - item.vz * 1.5) * DT;
       }
       item.x += item.vx * DT; item.z += item.vz * DT;
       moveSlosh(item, trait, ax, az, events);
@@ -100,11 +100,11 @@
   }
 
   /* ── 한 판 ── */
-  const ROUND = 75, PRACTICE = 10, WALK = 2, WAIT = 4, URGENT = 2.5, SETTLE = 1, STILL = .04, WARN = 1.5;
+  const ROUND = 75, PRACTICE = 10, WALK = 2, WAIT = 4, URGENT = 2.5, SETTLE = 1, STILL = .15, MOP = 3, WARN = 1.5;
   const PHASES = [
-    {from: 0, cups: 2, power: .8, gap: 6, urgent: 0, times: 1},
-    {from: 20, cups: 3, power: 1.6, gap: 4.5, urgent: .25, times: 1},
-    {from: 50, cups: 4, power: 2.4, gap: 3, urgent: .25, times: 2},
+    {from: 0, cups: 2, power: 1.4, gap: 6, urgent: 0, times: 1},
+    {from: 20, cups: 3, power: 1.8, gap: 4.5, urgent: .25, times: 1},
+    {from: 50, cups: 4, power: 2.8, gap: 3, urgent: .25, times: 2},
   ];
   const AIM = {left: [-1, 0], right: [1, 0], front: [0, -1], back: [0, 1]};
 
@@ -141,7 +141,7 @@
   function createRound({venue, seed, practice = false}) {
     const round = {venue, practice, rng: seed | 0, n: 0, t: 0, phase: 0, score: 0, streak: 0, bestStreak: 0, delivered: 0,
       spilled: 0, tray: createTray([]), walker: null, cue: null, sway: null, force: {x: 0, z: 0, jolt: 0},
-      nextCue: practice ? 4 : 2, specialAt: practice ? Infinity : 0, refillIn: 0, lastGuest: '', met: [], done: false};
+      nextCue: practice ? 4 : 2, specialAt: practice ? Infinity : 0, refillIn: 0, mop: 0, lastGuest: '', met: [], done: false};
     if (!practice) round.specialAt = 35 + mulberry(round) * 10;
     fillTray(round);
     walk(round);
@@ -163,7 +163,7 @@
     if (!round.cue && round.t >= round.specialAt) {
       round.specialAt = Infinity;
       events.push({type: 'special', name: round.venue.special});
-      announce(round, 'front', 2.2, 1.2, 'swell', events, round.venue.special);
+      announce(round, 'front', 2.6, 1.2, 'swell', events, round.venue.special);
       round.nextCue = round.t + WARN + 3;
     } else if (!round.cue && round.t >= round.nextCue) {
       const phase = PHASES[round.phase], {sway} = round.venue;
@@ -192,6 +192,7 @@
       w.settled = 0;
     }
     w.left -= DT;
+    round.mop = Math.max(0, round.mop - DT);
     if (w.mode === 'walk') {
       if (w.left > 1e-9) return;
       w.mode = 'serve'; w.left = w.guest.urgent ? URGENT : WAIT; w.settled = 0;
@@ -200,7 +201,9 @@
     // 같은 메뉴가 둘이면 더 얌전한 잔을 건넨다.
     const speed = item => Math.hypot(item.vx, item.vz);
     const cup = left.filter(item => item.kind === w.guest.kind).sort((a, b) => speed(a) - speed(b))[0];
-    w.settled = cup && speed(cup) < STILL ? w.settled + DT : 0;
+    // 잠깐 움직이면 조금만 줄어든다. 쏟은 것을 닦는 동안에는 건네지 못한다.
+    if (round.mop > 0) w.settled = 0;
+    else w.settled = cup && speed(cup) < STILL ? w.settled + DT : Math.max(0, w.settled - DT * 1.5);
     if (w.settled >= SETTLE - 1e-9) {
       const gained = round.practice ? 0 : points(cup.fill, round.streak, round.phase);
       cup.state = 'served';
@@ -230,7 +233,7 @@
     weather(round, events);
     for (const e of stepTray(round.tray, input, round.force, round.venue)) {
       events.push(e);
-      if (e.type === 'spill') { round.streak = 0; if (!round.practice) round.spilled++; }
+      if (e.type === 'spill') { round.streak = 0; round.mop = MOP; if (!round.practice) round.spilled++; }
     }
     if (!alive(round.tray).length) {
       round.refillIn = round.refillIn || .9;
