@@ -878,6 +878,7 @@ const gradeLabels = { PERFECT: "Perfect", VERY_GOOD: "Very Good", GOOD: "Good", 
 const countLabels = [...$("counts").querySelectorAll("[data-count]")];
 const comboMilestones = new Set([10, 25, 50, 100, 150, 200, 250, 300]);
 let milestoneUntil = -Infinity;
+let prevComboShown=0, holdJudgeUntil=-Infinity, wheelEndShown=false;
 function resetComboEffects() {
   delete $("board").dataset.comboTier;
   $("cheer").hidden = true;
@@ -954,6 +955,7 @@ function feedback(grade, n, cleanTail) {
       135,
     );
   if (grade !== "MISS" && n.duration && toggles.sfx) ping(ctx.currentTime,660,.023);
+  if (n.duration) holdJudgeUntil = lastGrade + .95; // 롱노트 종료 판정은 한 번, 충분히 보이게
 }
 let wheelZone=null;
 function wheelTick(t) {
@@ -1010,6 +1012,7 @@ async function start(s, resuming = false) {
     $("judge-timing").textContent = ""; $("judge").dataset.timing = "";
     frozen = 0;
     lastGrade = -5;
+    prevComboShown=0; holdJudgeUntil=-Infinity; wheelEndShown=false;
     resetStageHud(run.stats());
     $("lane").width = 1;
   }
@@ -1257,6 +1260,33 @@ function frame(stamp) {
   const sustained=updateHoldLights(t);
   if (r > lengthSec() + 0.42) return results();
   const { score, combo, gauge, peak, counts } = run.stats();
+  // 롱노트 틱(반박마다 콤보 증가)에 판정 표시를 새로 제시한다. 점수·콤보 산식은 엔진 그대로.
+  if (combo > prevComboShown && sustained && lastGrade < t - .05) {
+    for (let i = run.first; i < run.notes.length; i++) {
+      const hn = run.notes[i];
+      if (hn.time > t + .14) break;
+      if (hn.state === "held" && run.down.has(hn.lane)) {
+        lastGrade = t; holdJudgeUntil = t + .5;
+        const j = $("judge"); j.dataset.grade = hn.grade || "PERFECT";
+        $("judge-word").textContent = hn.grade === "PERFECT" ? "PERFECT!" : gradeLabels[hn.grade] || "Perfect";
+        $("judge-hold").textContent = "롱노트 틱 " + (hn.comboTicks || 0);
+        $("judge-combo").textContent = combo > 1 ? combo + " COMBO" : "";
+        hitFlashes.set(hn.lane, { at: t, grade: hn.grade || "PERFECT", release: true });
+        break;
+      }
+    }
+  }
+  prevComboShown = combo;
+  // 스크래치(휠) 롱 구간 종료 판정을 한 번 제시한다(표시만, 점수 무변경).
+  if (wheelZone && !wheelEndShown && t >= wheelZone.end) {
+    wheelEndShown = true;
+    lastGrade = t; holdJudgeUntil = t + .95;
+    const j = $("judge");
+    j.dataset.grade = wheelZone.count >= 4 ? "PERFECT" : wheelZone.count >= 2 ? "GOOD" : "MISS";
+    $("judge-word").textContent = wheelZone.count >= 4 ? "PERFECT!" : wheelZone.count >= 2 ? "Good" : "Miss";
+    $("judge-hold").textContent = "스핀 종료 " + wheelZone.count + "/4";
+    $("judge-combo").textContent = combo > 1 ? combo + " COMBO" : "";
+  }
   const { phase } = beatFrame(song, t);
   const power = Math.round((0.34 + .065 * comboLook(combo).tier +
       (motionReduced.matches ? 0 : .14 * Math.cos(phase * Math.PI * 2))) * 25) / 25;
@@ -1332,7 +1362,7 @@ function frame(stamp) {
   }
   writeHud("hint", hint);
   const judgeEl = $("judge");
-  const judgeOpacity = Math.round(Math.max(0, Math.min(1, (lastGrade + 0.42 - t) * 7)) * 20) / 20;
+  const judgeOpacity = Math.round(Math.max(0, Math.min(1, (Math.max(lastGrade + 0.42, holdJudgeUntil) - t) * 7)) * 20) / 20;
   if (judgeOpacity !== hudJudgeOp) { hudJudgeOp = judgeOpacity; judgeEl.style.opacity = judgeOpacity; }
   const contact=G12Festival.wheelContact(wheelZone,t,pressed);
   const wheelPulse=contact&&!motionReduced.matches?Math.max(0,1-(t-wheelSparkAt)/.25):0;

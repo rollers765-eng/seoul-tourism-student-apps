@@ -2868,7 +2868,7 @@ function pressLane(lane,eventTs){
   }
   if(!best||bestDiff>JUDGE_WINDOWS.ok)return;
   const kind=bestDiff<=JUDGE_WINDOWS.perfect?'perfect':bestDiff<=JUDGE_WINDOWS.good?'good':'ok';
-  if(best.hold>0){best.state='holding';best.tickIdx=0;best.releaseAt=null;stepHold(best,jp,false);sustainRefs[lane]=best;setSustainLight(lane,holdLit(lane,jp))}
+  if(best.hold>0){best.state='holding';best.holdKind=kind;best.tickIdx=0;best.releaseAt=null;stepHold(best,jp,false);sustainRefs[lane]=best;setSustainLight(lane,holdLit(lane,jp))}
   else best.state='done';
   applyJudge(kind,best,jp-best.t);
   updateHud();
@@ -2885,8 +2885,6 @@ function addSpin(rotations){
   const delta=zone.progress-before;
   if(delta>0){
     game.earned+=delta*SPIN_BONUS;
-    const steps=Math.floor(zone.progress*4+1e-7), gained=steps-(zone.comboSteps||0);
-    if(gained>0){zone.comboSteps=steps;game.combo+=gained;game.maxCombo=Math.max(game.maxCombo,game.combo);}
     game.gauge=clamp(game.gauge+delta*10,0,100);
     game.vinylVel+=rotations*22;
     if(zone.progress>=1){
@@ -2902,6 +2900,26 @@ function addSpin(rotations){
 const coarseInput=matchMedia('(pointer:coarse)');
 function updateSpin(jp,dt){
   const zone=activeSpinZone(jp);
+  const prevZone=game.spinPrevZone;
+  if(prevZone&&prevZone!==zone&&!prevZone.endShown){
+    prevZone.endShown=true;
+    if(!prevZone.done&&prevZone.progress>0)setJudge(prevZone.progress>=.5?'좋아':'아쉬워',prevZone.progress>=.5?'#7dd3fc':'#ffe1dc','삐끼삐끼 종료 '+Math.round(prevZone.progress*100)+'%');
+  }
+  game.spinPrevZone=zone;
+  if(zone&&!zone.done&&(game.keyHeld[5]||game.padPointers[5].size>0)){
+    zone.tickIdx=zone.tickIdx||0;
+    while(zone.start+(zone.tickIdx+1)*game.song.spb*.5<=jp&&zone.start+(zone.tickIdx+1)*game.song.spb*.5<zone.end){
+      zone.tickIdx++;
+      game.combo++;game.maxCombo=Math.max(game.maxCombo,game.combo);
+      game.laneFlash[5]=Math.max(game.laneFlash[5],.9);
+      spawnParticles(5,7,.8);
+      game.judgeLane=5;
+      setJudge('삐끼삐끼','#f4b23c','휠 롱노트 '+Math.round(zone.progress*100)+'%');
+    }
+  }else if(zone&&!zone.done){
+    // 안 누르는 동안 지난 틱은 몰아서 주지 않는다.
+    zone.tickIdx=Math.max(zone.tickIdx||0,Math.floor((jp-zone.start)/(game.song.spb*.5)));
+  }
   const idx=zone?game.spinZones.indexOf(zone):-1;
   const meter=$('beat-spin-meter'),turnPad=$('beat-pad-turn');
   if(idx!==game.spinIdx){
@@ -2948,7 +2966,15 @@ function stepHold(n,jp,down){
     game.combo++;game.maxCombo=Math.max(game.maxCombo,game.combo);
     game.gauge=clamp(game.gauge+.2,0,100);
     game.laneFlash[n.lane]=Math.max(game.laneFlash[n.lane],.9);
-    spawnParticles(n.lane,5,.7);
+    spawnParticles(n.lane,7,.8);
+    // 롱노트 틱마다 판정을 다시 제시해 쌓이는 반응이 보이게 한다(점수는 기존 틱 분배 그대로).
+    const hk=n.holdKind||'perfect';
+    game.judgeLane=n.lane;
+    setJudge({perfect:'완벽!',good:'좋아',ok:'아쉬워'}[hk],{perfect:'#ffe45c',good:'#7dd3fc',ok:'#ffe1dc'}[hk],'롱노트 '+n.tickIdx+'/'+n.tickCount);
+    if(game.combo>0&&game.combo%10===0&&game.milestoneCombo!==game.combo){
+      game.milestoneAt=performance.now();game.milestoneCombo=game.combo;
+      spawnConfetti(34+Math.min(6,game.combo/10)*14,1.0+Math.min(6,game.combo/10)*0.1);
+    }
   }
 }
 function updateNotes(jp){
@@ -2968,7 +2994,10 @@ function updateNotes(jp){
       if(jp>=endT){
         if(sustainRefs[n.lane]===n){sustainRefs[n.lane]=null;setSustainLight(n.lane,false)}
         n.state='done';
-        setJudge(game.judgeText,game.judgeColor,'끝까지 꾹, 롱노트 성공!');
+        game.combo++;game.maxCombo=Math.max(game.maxCombo,game.combo);
+        const hk=n.holdKind||'perfect';
+        game.judgeLane=n.lane;
+        setJudge({perfect:'완벽!',good:'좋아',ok:'아쉬워'}[hk],{perfect:'#ffe45c',good:'#7dd3fc',ok:'#ffe1dc'}[hk],'끝까지 꾹, 롱노트 성공!');
         game.gauge=clamp(game.gauge+1,0,100);
         spawnBurst(n.lane,'perfect');
         spawnParticles(n.lane,24,1.15);
