@@ -917,6 +917,7 @@ html,body{height:100%}
 }
 </style>
 <script src="/seoul-tourism-student-apps/assets/sths-usage.js?v=20261223a" data-usage-app="arcade-11" defer></script>
+<script src="count-in.js?v=count1226" defer></script>
 <link rel="privacy-policy" href="/seoul-tourism-student-apps/usage-privacy/">
 </head>
 <body>
@@ -1207,6 +1208,16 @@ if(!nickname){
    music.prog: 구간 종류별 코드 진행 [루트 오프셋(반음), 장/단]을 마디마다 순환.
    audio: 나중에 Suno MP3 경로로 교체할 필드. 지금은 데모 반주 합성으로 재생. */
 const LEAD_BEATS=4; // 카운트인 1마디
+/* 곡마다 잰 [한 박(초), 음원에서 첫 박이 오는 시각(초)]. 시작 전 드럼스틱 네 박자를 노래에 맞추는 데만 쓴다. */
+const SONG_BEATS={
+  smile:[.5341,.436],dream:[.441,.396],growing:[.443,.41],way:[.606,.49],accounting:[.6485,.243],
+  'stand-g':[.5436,.642],'bell-g':[.4409,.455],'one-kind-word':[.4479,.374],'smokefree-a':[.3518,.033]
+};
+function countInPlan(song,real){
+  if(!window.COUNT_IN)return null;
+  const [beat,first]=real&&SONG_BEATS[song.id]||[song.spb,real?song.audioOffset||0:0];
+  return COUNT_IN.plan(beat,first);
+}
 const SONG_DEFS=[
 {"id":"smokefree-a","title":"연기 없이 더 멋져","genre":"K-POP DANCE ROCK","sub":"청량 보컬 A","theme":"흡연 예방·자기 존중","bpm":173,"cover":"art/cover-smokefree-a.webp","audio":"audio/song-smokefree-a.mp3","real":true,"audioOffset":0,"audioDur":129.49333,"themeBg":"morning","spinZones":[[66.644,68.0508],[105.0916,106.4784]],"edition":"shared-release","intro":"맑은 숨으로 더 높이 뛰어! 친구와 함께 당당하게, No smoke · My choice.","grad":["#093b6b","#0ec6cc","#cbf443"],"music":{"root":48,"mode":"major","style":"pop","seed":92,"prog":{"verse":[[0,"maj"],[9,"min"],[5,"maj"],[7,"maj"]],"pre":[[5,"maj"],[7,"maj"]],"chorus":[[0,"maj"],[7,"maj"],[9,"min"],[5,"maj"]]}},"sections":[{"name":"인트로","kind":"intro","bars":8,"lines":["Hey! 맑게 숨 쉬어, let’s go!"]},{"name":"1절","kind":"verse","bars":15,"lines":["친구들이 한 번쯤은 괜찮다고 해도","멋진 척할 필요 없어 나는 나로 충분해","숨을 크게 들이마셔 더 넓은 세상으로","내가 고른 길을 걸어 눈치 보지 말고"]},{"name":"프리코러스","kind":"pre","bars":7,"lines":["하나 둘 셋, 가볍게 뛰어","지금 이 순간 나를 믿어","우리의 내일은 더 선명해"]},{"name":"후렴 1","kind":"chorus","bars":17,"lines":["연기 없이 더 멋져, 더 멋져!","맑은 숨으로 더 높이 뛰어","No smoke, my choice, 빛나는 우리","내일도 오늘보다 더 멋져","연기 없이 더 멋져, 더 멋져!","내 몸과 내 꿈은 내가 지켜","No smoke, my choice, 손을 잡아","우리 함께 더 멀리 가자"]},{"name":"랩","kind":"verse","bars":12,"lines":["멋은 담배 끝에 있지 않아","네 선택에 당당한 게 진짜잖아","권하면 웃으며 말해 난 괜찮아","힘들면 친구야 내게 말해 봐","같이 걷고 뛰며 새로 시작해","한 걸음씩 변해도 난 응원해"]},{"name":"프리코러스 2","kind":"pre","bars":7,"lines":["하나 둘 셋, 가볍게 뛰어","지금 이 순간 나를 믿어","우리의 내일은 더 선명해"]},{"name":"후렴 2","kind":"chorus","bars":17,"lines":["연기 없이 더 멋져, 더 멋져!","맑은 숨으로 더 높이 뛰어","No smoke, my choice, 빛나는 우리","내일도 오늘보다 더 멋져","연기 없이 더 멋져, 더 멋져!","내 몸과 내 꿈은 내가 지켜","No smoke, my choice, 손을 잡아","우리 함께 더 멀리 가자"]},{"name":"아웃트로","kind":"outro","bars":10,"lines":["맑게 숨 쉬어, 우리의 선택!","연기 없이 더 멋져!"]}],"lyricTimes":[[0.336,6.272],[11.137,16.685],[16.7495,21.851],[22.4217,26.01],[26.9907,31.345],[31.82,33.998],[34.5427,36.733],[37.5545,39.674],[41.834,44.815],[44.883,47.361],[47.9757,50.547],[51.2223,52.622],[52.772,56.0227],[56.0613,58.626],[59.2013,62.013],[62.449,64.754],[65.3237,66.961],[67.483,70.194],[70.234,72.467],[72.958,75.053],[75.6613,77.537],[78.182,80.093],[81.966,84.013],[84.5673,86.733],[87.5458,89.581],[91.6917,94.6543],[94.7337,97.142],[97.7363,100.301],[100.8967,102.413],[102.7335,105.6107],[105.6523,108.178],[108.6987,111.524],[111.9127,114.269],[118.9457,122.9567],[123.0853,125.084]]},
 {"id":"one-kind-word","title":"뒷말 대신 한마디","genre":"ANIME POP ROCK","sub":"여자 보컬 B","theme":"교우관계·학교폭력 예방","bpm":136.9,"cover":"art/cover-one-kind-word.webp","audio":"audio/song-one-kind-word.mp3","real":true,"audioOffset":0,"audioDur":129.47202,"themeBg":"dusk","spinZones":[[53.7499,55.5109],[106.086,107.832]],"edition":"shared-release","intro":"뒷말 대신 따뜻한 한마디. 용기 내어 함께 목소리를 내요!","grad":["#1b465a","#db6b65","#f7c67b"],"music":{"root":45,"mode":"major","style":"pop","seed":91,"prog":{"verse":[[0,"maj"],[9,"min"],[5,"maj"],[7,"maj"]],"pre":[[5,"maj"],[7,"maj"]],"chorus":[[0,"maj"],[7,"maj"],[9,"min"],[5,"maj"]]}},"sections":[{"name":"인트로","kind":"intro","bars":8,"lines":["눈을 보고, 한마디","오늘은 내가 먼저","눈을 보고, 한마디","오늘은 내가 먼저"]},{"name":"1절","kind":"verse","bars":8,"lines":["교실 뒤편 작은 속삭임","웃음 뒤에 숨은 마음","모두 그냥 지나쳤지만","누군가는 오래 기억해"]},{"name":"프리코러스","kind":"pre","bars":8,"lines":["같은 말을 나도 듣는다면","어떤 표정 지었을까","혼자 삼킨 마음을 말해도 돼","네 곁에 있을게"]},{"name":"후렴","kind":"chorus","bars":8,"lines":["뒷말 대신 눈을 보고 괜찮냐고 먼저 물어","혼자가 아니라고 우리 함께 말해 줄게","한마디면 달라져, 한 걸음이면 가까워","서로를 비추는 작은 빛이 되자"]},{"name":"2절","kind":"verse","bars":13,"lines":["잘못된 소문은 여기서 멈춰","모르는 마음을 정해 버리지 마","혼자 감당하기 어려울 때는","믿을 수 있는 선생님과 얘기해","네가 용기 내어 내민 그 손","놓치지 않고 잡아 줄게"]},{"name":"간주","kind":"inter","bars":11,"lines":[]},{"name":"후렴","kind":"chorus","bars":8,"lines":["뒷말 대신 눈을 보고 괜찮냐고 먼저 물어","혼자가 아니라고 우리 함께 말해 줄게","한마디면 달라져, 한 걸음이면 가까워","우리의 내일에 따뜻한 빛을 켜"]},{"name":"아웃트로","kind":"outro","bars":10,"lines":["눈을 보고, 한마디","너의 곁에 있을게"]}],"lyricTimes":[[2.358,4.839],[5.072,6.55],[8.166,10.24],[10.414,13.947],[13.947,16.659],[17.565,20.186],[20.736,22.91],[23.514,25.333],[27.835,30.291],[30.585,33.324],[34.104,37.828],[38.107,39.801],[42.026,45.749],[46.038,49.242],[49.55,52.9],[53.103,56.274],[56.56,59.853],[60.337,63.307],[63.632,66.823],[67.157,71.081],[72.386,74.831],[75.841,78.518],[98.04,101.56],[101.948,105.049],[105.383,108.677],[108.897,112.673],[112.673,115.423],[123.357,126.863]],"karaokeAligned":true},
@@ -1729,7 +1740,7 @@ const AudioEngine={
   },
   setSfx(on){if(this.sfxBus)this.sfxBus.gain.value=on?0.9:0},
   setMusic(on){if(this.musicBus)this.musicBus.gain.value=on?0.9:0},
-  startSong(song){
+  startSong(song,countIn=null){
     if(!this.ensure())return false;
     this.stopSong();
     this.session++;
@@ -1738,13 +1749,15 @@ const AudioEngine={
     this.musicBus=this.ctx.createGain();
     this.musicBus.gain.value=settings.music?0.9:0;
     this.musicBus.connect(this.master);
-    this.startAt=this.ctx.currentTime+0.12;
-    this.nextBar=-1; // -1 = 카운트인
+    // 채보 시각은 앞에 카운트인 1마디가 들어 있다. 스틱 네 박자가 그보다 길면 0초를 그만큼 뒤로 미룬다.
+    const lead=LEAD_BEATS*song.spb;
+    this.startAt=this.ctx.currentTime+0.12+(countIn?countIn.lead-lead:0);
+    this.nextBar=0;
+    this.sticks=countIn?COUNT_IN.schedule(this.ctx,settings.music?this.musicBus:this.sfxBus,this.startAt+lead,countIn):[];
     this.playing=true;
     const buf=song.real?this.buffers[song.id]:null;
     if(buf){
       // 정식 음원: 카운트인 뒤 파일 시작. 차트/가사 시각은 audioOffset만큼 밀려 있음
-      this.scheduleCountIn();
       const src=this.ctx.createBufferSource();src.buffer=buf;
       src.connect(this.musicBus);
       src.start(this.startAt+LEAD_BEATS*song.spb);
@@ -1759,8 +1772,7 @@ const AudioEngine={
         const barPos=(LEAD_BEATS+bar*4)*song.spb;
         const barTime=this.startAt+barPos;
         if(barTime>ahead)break;
-        if(bar<0)this.scheduleCountIn();
-        else if(bar<song.totalBeats/4)this.scheduleBar(bar,barTime);
+        if(bar<song.totalBeats/4)this.scheduleBar(bar,barTime);
         else{this.playing=false;break}
         this.nextBar++;
       }
@@ -1772,6 +1784,8 @@ const AudioEngine={
   stopSong(){
     this.session++;
     this.playing=false;
+    for(const n of this.sticks||[]){try{n.stop()}catch(e){}}
+    this.sticks=[];
     if(this.sourceNode){try{this.sourceNode.stop()}catch(e){}try{this.sourceNode.disconnect()}catch(e){}this.sourceNode=null}
     if(this.timer){clearInterval(this.timer);this.timer=null}
     if(this.musicBus){try{this.musicBus.disconnect()}catch(e){}this.musicBus=null}
@@ -1780,18 +1794,6 @@ const AudioEngine={
   // 아이폰은 전화·시리 뒤 'suspended'가 아니라 'interrupted'로 멈춘다.
   stopped(){return !!this.ctx&&this.ctx.state!=='running'&&this.ctx.state!=='closed'},
   resume(){if(this.stopped())this.ctx.resume()},
-  scheduleCountIn(){
-    const song=this.song;
-    for(let i=0;i<LEAD_BEATS;i++){
-      this.click(this.startAt+i*song.spb,i===LEAD_BEATS-1?1500:1000,0.16);
-    }
-  },
-  click(t,freq,vel){
-    const ctx=this.ctx,o=ctx.createOscillator(),g=ctx.createGain();
-    o.type='sine';o.frequency.value=freq;
-    g.gain.setValueAtTime(vel,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.09);
-    o.connect(g);g.connect(this.musicBus);o.start(t);o.stop(t+0.1);
-  },
   noise(t,dur,filterType,freq,q,vel,dest){
     const ctx=this.ctx,src=ctx.createBufferSource();src.buffer=this.noiseBuf;
     src.loop=true;
@@ -2777,12 +2779,23 @@ async function startPlay(){
   showScreen('play');
   resizeCanvas();
   game.active=true;game.paused=false;game.finished=false;
-  game.startPerf=performance.now()+120;
-  AudioEngine.startSong(song);
+  game.countIn=countInPlan(song,useReal);
+  game.startPerf=performance.now()+120+(game.countIn?(game.countIn.lead-LEAD_BEATS*song.spb)*1000:0);
+  AudioEngine.startSong(song,game.countIn);
   cancelAnimationFrame(game.raf);
   game.raf=requestAnimationFrame(gameLoop);
   updateHud(true);
 }
+// 곡 앞 4·3·2·1. 곡 시각이 첫 박을 지나면 스스로 사라진다.
+let countView=null;
+function drawCountIn(pos){
+  if(!game.countIn)return;
+  countView??=COUNT_IN.view($('beat-highway-panel'),'준비');
+  const t=pos-LEAD_BEATS*game.song.spb;
+  countView.show(game.countIn,t,quietRim.matches);
+  if(t>=game.countIn.first)game.countIn=null;
+}
+function hideCountIn(){game.countIn=null;countView?.hide()}
 function stopToSelect(){
   clearSustainLights(true);resetDrumPulse(null);
   ++startGeneration;startPending=false;clearResumeCount();
@@ -2793,6 +2806,7 @@ function stopToSelect(){
   cancelAnimationFrame(game.raf);
   AudioEngine.stopSong();
   AudioEngine.resume();
+  hideCountIn();
   $('beat-pause').classList.remove('beat-on');
   $('beat-result').classList.remove('beat-on');
   showScreen('select');
@@ -3171,7 +3185,7 @@ function gameLoop(){
   game.raf=requestAnimationFrame(gameLoop);
   if(game.paused)return;
   const nowPerf=performance.now();
-  const pos=Math.max(0,rawPos()-settings.sync/1000);
+  const pos=rawPos()-settings.sync/1000; // 네 박자를 세는 동안은 음수일 수 있다
   const jp=pos;
   // 오디오 시계 점프·프레임 끊김·일시정지 복귀·첫 프레임에서 위치가 튀면
   // 그 구간에 만료된 노트는 보지 못한 것으로 처리한다. 프레임 간격이
@@ -3198,6 +3212,7 @@ function gameLoop(){
   // 노트가 같은 프레임에 Miss로 확정되는 순서를 원천 차단한다.
   const renderStart=performance.now();
   renderHighway(pos);
+  drawCountIn(pos);
   adaptFxQuality(performance.now()-renderStart);
   updateNotes(jp);
   updateSpin(jp,dt);
@@ -5028,6 +5043,8 @@ function clearResumeCount(){
 }
 function resumePlay(){
   if(!game.paused||resumeCount)return;
+  // 네 박자를 세다가 멈췄으면 아직 노래 전이므로 처음부터 다시 센다.
+  if(game.countIn){startPlay();return}
   $('beat-pause').classList.remove('beat-on');
   const box=$('beat-resume-count');let left=3;
   box.textContent=left;box.hidden=false;
