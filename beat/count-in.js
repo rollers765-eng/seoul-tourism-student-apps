@@ -64,7 +64,7 @@
       if (when < ctx.currentTime - 0.01) return;
       var src = ctx.createBufferSource(), g = ctx.createGain();
       src.buffer = buf; src.playbackRate.value = rates[i];
-      g.gain.value = levels[i] * (volume == null ? 0.8 : volume);
+      g.gain.value = levels[i] * (volume == null ? 0.65 : volume);
       src.connect(g); g.connect(dest);
       src.start(Math.max(when, ctx.currentTime));
       nodes.push(src);
