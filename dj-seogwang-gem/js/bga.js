@@ -799,6 +799,8 @@
       scene = scenes[song.id];
       clock = getTime;
       dirty = true;
+      if (!scene.id) scene.id = song.id;
+      if (stage && stage.prepare && options && options.lyrics) stage.prepare(song.id);
       safeTick();
     }
     function draw(cut, t, alpha) {
@@ -879,7 +881,7 @@
     return {start,stop,configure,tick:safeTick,
       pause() { if (clock) last = clock(); frozen = true; },
       resume() { frozen = false; dirty = true; },
-      resize() { dirty = true; },
+      resize() { dirty = true; if (stage && stage.resize) stage.resize(); },
       state() {
         return {active:!!scene && !canvas.hidden, paused:!!scene && frozen,
           cut:current ? current.id : null, time:scene && !frozen ? clock() : last,

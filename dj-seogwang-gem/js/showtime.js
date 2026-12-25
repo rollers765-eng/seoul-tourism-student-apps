@@ -42,6 +42,8 @@
     ['#8fb4ff', '#c58bff', '#7dfff0'],
     ['#ffb86b', '#ffe98a', '#8ff4ff']
   ];
+  /* 곡마다 배경 그림, 가사 색과 어울리는 조명 색(PALETTES 번호). 없는 곡은 다섯 가지를 차례로 쓴다. */
+  var SONG_PALETTES = { 'first-greeting-b': [2, 4, 0], 'first-train-a': [1, 4, 3], 'one-kind-word-b': [3, 0, 1], 'smokefree-a': [2, 3, 0], 'today-cup-smile': [4, 1, 2], 'first-travel': [0, 4, 3], 'chef-rap': [1, 4, 0], 'dream-checkpoint': [3, 0, 1] };
   var PAPER = ['#ffd35a', '#49eeff', '#ff8de1', '#b98cff', '#8ff7b8', '#ffffff', '#ffb36b'];
   var MAX_PULSE_HZ = 2.5;
   var TAU = Math.PI * 2;
@@ -75,13 +77,13 @@
   }
 
   /* 몇 번째 조합인지 → 조명·레이저·입자. 세 묶음의 길이가 달라 36번이 지나야 같은 조합이 돌아온다. */
-  function program(songSeed, index) {
-    var n = songSeed + index;
+  function program(songSeed, index, songId) {
+    var n = songSeed + index, own = SONG_PALETTES[songId];
     return {
       light: LIGHTS[n % LIGHTS.length],
       laser: LASERS[(n + Math.floor(n / 3)) % LASERS.length],
       spark: SPARKS[n % SPARKS.length],
-      palette: PALETTES[(n * 2 + 1) % PALETTES.length]
+      palette: PALETTES[own ? own[index % own.length] : (n * 2 + 1) % PALETTES.length]
     };
   }
   function seedOf(id) { var h = 0; String(id || '').split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 9973; }); return h; }
@@ -260,7 +262,7 @@
       var u = unit();
       ctx.strokeStyle = rgba(color, a * 0.3); ctx.lineWidth = 11 * u; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
       ctx.strokeStyle = rgba(color, a * 0.75); ctx.lineWidth = 4 * u; ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,' + clamp(a * 0.9, 0, 1).toFixed(3) + ')'; ctx.lineWidth = 1.4 * u; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,' + clamp(a * 0.55, 0, 1).toFixed(3) + ')'; ctx.lineWidth = 1.2 * u; /* 심지를 하얗게 태우지 않고 색을 남긴다 */ ctx.stroke();
     }
     function lasers(kind, t, beat, pulse, k, pal) {
       var i, n, L = Math.hypot(W, H), a = k * (0.8 + 0.2 * pulse), u = unit();
@@ -318,11 +320,11 @@
       }
     }
 
-    /* 기어 자리의 빛을 덜어 노트가 묻히지 않게 한다. 위쪽은 조금, 판정선 쪽은 많이. */
+    /* 기어 자리의 빛을 덜어 노트와 가사가 묻히지 않게 한다. 위쪽은 조금, 판정선 쪽은 많이. 기어 밖은 그대로 화려하다. */
     function protectNotes() {
       if (!gear) return;
       var g = ctx.createLinearGradient(0, gear.y, 0, gear.y + gear.h);
-      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.55, 'rgba(0,0,0,.08)'); g.addColorStop(0.85, 'rgba(0,0,0,.42)'); g.addColorStop(1, 'rgba(0,0,0,.5)');
+      g.addColorStop(0, 'rgba(0,0,0,.32)'); g.addColorStop(0.5, 'rgba(0,0,0,.38)'); g.addColorStop(0.85, 'rgba(0,0,0,.48)'); g.addColorStop(1, 'rgba(0,0,0,.5)');
       ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = g; ctx.fillRect(gear.x, gear.y, gear.w, gear.h);
       ctx.globalCompositeOperation = 'source-over';
     }
@@ -330,13 +332,13 @@
     function pickProgram(t) {
       var bar = song.bpm / 60 / 4 * t, phrase = Math.floor(bar / 4);
       if (phrase === lastPhrase && prog) return;
-      lastPhrase = phrase; prevProg = prog; prog = program(seed, phrase + shift); progAt = t;
+      lastPhrase = phrase; prevProg = prog; prog = program(seed, phrase + shift, song.id); progAt = t;
     }
     function hide() { if (canvas && !canvas.hidden) canvas.hidden = true; }
 
     function drawStill(k) {
       ctx.clearRect(0, 0, W, H);
-      var pal = program(seed, fever).palette;
+      var pal = program(seed, fever, song.id).palette;
       for (var i = 0; i < 2; i++) {
         var g = ctx.createLinearGradient(i ? W : 0, 0, i ? W * 0.55 : W * 0.45, 0);
         g.addColorStop(0, rgba(pal[i], 0.34 * k)); g.addColorStop(1, rgba(pal[i], 0));

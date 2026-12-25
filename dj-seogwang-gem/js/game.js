@@ -1505,6 +1505,24 @@
     gctx.restore();
   }
 
+  /* 가사가 비켜 갈 자리: 기어 위에서 bottom까지 떠 있는 노트와 롱노트의 [x, y, 폭, 높이, 차분한 노트인지] */
+  function notesAbove(bottom) {
+    if (!play || !play.playing || !geom.w) return [];
+    var n = play.laneCount, laneW = geom.w / n, pps = getPxPerSec(), now = play.transport ? Math.max(0, play.transport.time()) : play.time || 0, out = [], far = now + (geom.judgeY + 40) / pps, lane, k, q, it, a, b, h;
+    for (lane = 0; lane < n; lane++) for (k = 0, q = play.lanes[lane]; k < q.length; k++) {
+      it = q[k]; if (it.t > far) break; if (it.state === 'done') continue;
+      h = noteHeadRect('tap', 0, laneW).h; a = noteRefY(it.t, now, geom.judgeY, pps); b = it.type === 'hold' ? noteRefY(it.end, now, geom.judgeY, pps) : a;
+      if (b - h / 2 > bottom || a + h / 2 < -10) continue;
+      b = Math.max(-20, b - h / 2); a = Math.min(bottom + 20, a + h / 2); out.push([(lane + 0.11) * laneW, b, laneW * 0.78, a - b, !!it.dense]);
+    }
+    for (k = 0; k < play.sides.length; k++) {
+      it = play.sides[k]; if (it.state === 'done' || it.t > far) continue;
+      a = noteRefY(it.t, now, geom.judgeY, pps); b = noteRefY(it.end, now, geom.judgeY, pps); if (b > bottom || a < -10) continue;
+      b = Math.max(-20, b); out.push([pairLanes(it.side, n)[0] * laneW + 3, b, 2 * laneW - 6, Math.min(bottom + 20, a) - b]);
+    }
+    return out;
+  }
+
   function renderGear() {
     if (!gctx || !play) return;
     var w = geom.w, h = geom.h, judgeY = geom.judgeY, n = play.laneCount;
@@ -1520,15 +1538,8 @@
     var overlay = bgState && bgState.active, reduced = motionReduced();
     /* 기어 내부 배경 */
     var bgGrad = gctx.createLinearGradient(0, 0, 0, h);
-    bgGrad.addColorStop(0, overlay ? 'rgba(10,6,26,0.24)' : 'rgba(10,6,26,0.55)'); bgGrad.addColorStop(0.7, overlay ? 'rgba(18,10,44,0.16)' : 'rgba(18,10,44,0.32)'); bgGrad.addColorStop(1, overlay ? 'rgba(24,14,56,0.28)' : 'rgba(24,14,56,0.5)');
+    bgGrad.addColorStop(0, overlay ? 'rgba(10,6,26,0)' : 'rgba(10,6,26,0.55)'); /* 배경 그림 위의 어두운 막은 가사 뒤에 깐다(showtime.css .gear-stage::before) */ bgGrad.addColorStop(0.45, overlay ? 'rgba(12,7,32,0)' : 'rgba(15,8,37,0.4)'); bgGrad.addColorStop(0.7, overlay ? 'rgba(18,10,44,0.12)' : 'rgba(18,10,44,0.32)'); bgGrad.addColorStop(1, overlay ? 'rgba(24,14,56,0.28)' : 'rgba(24,14,56,0.5)');
     gctx.fillStyle = bgGrad; gctx.fillRect(0, 0, w, h);
-    /* 뒤에 가사가 떠 있으면 그 자리의 어두운 막만 걷어 글자가 또렷하게 비친다. 노트는 이 뒤에 그려 그대로다. */
-    if (overlay && bgState.lyricsVisible) {
-      var win = gctx.createLinearGradient(0, h * 0.08, 0, h * 0.4);
-      win.addColorStop(0, 'rgba(0,0,0,0)'); win.addColorStop(0.2, 'rgba(0,0,0,.85)'); win.addColorStop(0.7, 'rgba(0,0,0,.85)'); win.addColorStop(1, 'rgba(0,0,0,0)');
-      gctx.globalCompositeOperation = 'destination-out'; gctx.fillStyle = win; gctx.fillRect(0, h * 0.08, w, h * 0.32); gctx.globalCompositeOperation = 'source-over';
-    }
-
     /* 레인 */
     for (var i = 0; i < n; i++) {
       var lx = i * laneW;
@@ -1538,7 +1549,7 @@
     }
     /* 판정선 위쪽 페이드 그라데이션 */
     var topFade = gctx.createLinearGradient(0, 0, 0, 70);
-    topFade.addColorStop(0, overlay ? 'rgba(7,5,18,0.36)' : 'rgba(7,5,18,0.85)'); topFade.addColorStop(1, 'rgba(7,5,18,0)');
+    topFade.addColorStop(0, overlay ? 'rgba(7,5,18,0.2)' : 'rgba(7,5,18,0.85)'); topFade.addColorStop(1, 'rgba(7,5,18,0)');
     gctx.fillStyle = topFade; gctx.fillRect(0, 0, w, 70);
 
     drawGearRails(w, h, now, reduced);
@@ -2540,7 +2551,7 @@
     loadStore();
     if (window.GEM_BGA && window.GEM_BGA_SCENES && $('#bga-canvas') && $('#bga-lyrics')) {
       bga = window.GEM_BGA.create($('#bga-canvas'), $('#bga-lyrics'), window.GEM_BGA_SCENES,
-        window.GEM_LYRIC_STAGE && $('#lyric-canvas') ? window.GEM_LYRIC_STAGE.create($('#lyric-canvas')) : null);
+        window.GEM_LYRIC_STAGE && $('#lyric-canvas') ? window.GEM_LYRIC_STAGE.create($('#lyric-canvas'), document, { notes: notesAbove }) : null);
     }
     if (window.GEM_SHOW && $('#show-canvas')) {
       show = window.GEM_SHOW.create($('#show-canvas'), { gearRect: function () { var g = $('#gear-stage'); return g ? g.getBoundingClientRect() : null; } });

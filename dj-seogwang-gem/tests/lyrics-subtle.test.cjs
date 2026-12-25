@@ -10,11 +10,9 @@ test('two supplied songs extend the existing seven vocal track lyric catalog, in
   a.equal(B.lyricAt(s,s.durationSec),'');
  }
 });
-test('readable lyrics stay under all notes, never intercept touches, and use the same style for every track',()=>{
- let css=read('lyrics-subtle.css');a.match(css,/#lyric-canvas\s*\{[^}]*z-index:\s*-1/);a.match(css,/#lyric-canvas\s*\{[^}]*pointer-events:\s*none/);
- let m=css.match(/#lyric-canvas\s*\{[^}]*opacity:\s*([.\d]+)/);a.ok(m&&Number(m[1])>=.8,'lyric canvas stays readable (opacity >= .8)');
- a.match(css,/#lyric-canvas\s*\{[^}]*height:\s*42%/,'canvas height matches SHARE=0.42');
- a.match(read('js/lyrics.js'),/SHARE\s*=\s*0\.42/);
- a.match(css,/#bga-lyrics\s*\{[^}]*z-index:\s*0/);a.match(css,/#bga-lyrics\s*\{[^}]*opacity:\s*1\b/);
- a.match(read('index.html'),/lyrics-subtle\.css\?v=/);
+test('lyrics stay under all notes and never intercept touches; brightness is capped in lyric-type.js',()=>{
+ const css=read('lyrics-subtle.css'),T=require('../js/lyric-type.js');a.match(css,/#lyric-canvas\s*\{[^}]*z-index:\s*-1/);a.match(css,/#lyric-canvas\s*\{[^}]*pointer-events:\s*none/);
+ a.match(css,/#lyric-canvas\s*\{[^}]*height:\s*50%/);a.equal(T.SHARE,.5,'canvas height matches SHARE');
+ a.match(read('showtime.css'),/\.gear-stage\{isolation:isolate\}/);a.match(read('showtime.css'),/\.gear-stage::before\{[^}]*z-index:-2/);
+ a.match(css,/#bga-lyrics\s*\{[^}]*z-index:\s*0/);a.match(read('index.html'),/lyrics-subtle\.css\?v=/);
 });

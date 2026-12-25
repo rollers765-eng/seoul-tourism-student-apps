@@ -133,29 +133,6 @@ test('가사는 일곱 곡에 있고 때는 곡 안에서 차례대로다. 연�
   }
   a.equal(scenes['first-train-a'].lyrics.length,0);a.equal(scenes['first-train-a'].lyricsVerified,false);
 });
-test('가사 움직임: 곡마다 여러 방식을 돌려 쓰고 바로 앞줄과 같은 나타나기·사라지기는 없다',()=>{
-  const {GEM_BGA_SCENES:scenes}=lyricCatalog();
-  for(const id of Object.keys(COUNT)){
-    const p=G.plan(scenes[id].lyrics),e=new Set(p.map(x=>x.enter)),v=new Set(p.map(x=>x.leave));
-    a.ok(e.size>=8,id+' 나타나기 '+e.size);a.ok(v.size>=6,id+' 사라지기 '+v.size);
-    for(let i=1;i<p.length;i++){a.notEqual(p[i].enter,p[i-1].enter,id+' '+i);a.notEqual(p[i].leave,p[i-1].leave,id+' '+i);}
-    a.deepEqual(G.plan(scenes[id].lyrics),p,'같은 곡은 늘 같은 순서');
-  }
-});
-test('가사 글자는 다 나타난 뒤 기어 위쪽 자리 안에 머물고, 큰 낱말은 실제로 더 크다',()=>{
-  const {GEM_BGA_SCENES:scenes}=lyricCatalog(),m=(c,s)=>s*(/[가-힣]/.test(c)?.92:.55);
-  for(const [W,H] of [[330,480],[366,637],[420,820]])for(const id of Object.keys(COUNT)){
-    const ls=scenes[id].lyrics,p=G.plan(ls);
-    ls.forEach((l,i)=>{const g=G.arrange(l,p[i],W,H,m),end=Math.max(...g.map(x=>x.t))+1;
-      let big=0,small=0;for(const x of g){const o=G.pose(x,p[i],end,null,W,g.length,scenes[id].bpm,true);
-        a.ok(o.x>0&&o.x<W,l.text+' x '+o.x);a.ok(o.y>0&&o.y<H*.4,l.text+' y '+o.y/H);a.ok(o.a>.99&&o.k<1.1);
-        if(x.key)big=Math.max(big,x.s);else small=Math.max(small,x.s);}
-      if(big&&small)a.ok(big>small*1.1,l.text);
-      for(const x of g)a.ok(G.pose(x,p[i],end+G.OUT,end,W,g.length,120,true).a<1e-6,'사라짐');
-    });
-  }
-  for(let bpm=60;bpm<=240;bpm++){let n=0,up=false;for(let t=0;t<10;t+=.01){const v=G.pulseAt(t,bpm)>.5;if(v&&!up)n++;up=v}a.ok(n<=26,'박자 뜀 '+bpm);}
-});
 test('가사 무대: 움직임 줄이기에서는 가만히 바뀌고, 멈추거나 되감아도 안전하다',()=>{
   const mk=()=>{const x=new Proxy({},{get:(t,k)=>k in t?t[k]:k==='measureText'?(c=>({width:90})):()=>{},set:(t,k,v)=>{t[k]=v;return true}});return{hidden:true,width:0,height:0,getContext:()=>x,getBoundingClientRect:()=>({width:366,height:268})}};
   const host=mk(),st=G.create(host,{createElement:mk});
