@@ -250,7 +250,8 @@ function textSprite(text, unit, size, ink, maxWidth, scale) {
   c.translate(cssW / 2, cssH / 2); c.scale(squeeze, 1);
   c.strokeText(text, 0, 0); c.fillStyle = ink; c.fillText(text, 0, 0);
   sp = { cv, w: cssW, h: cssH };
-  if (_textSprites.size > 900) _textSprites.clear();
+  // Keep a bounded working set even during long streaks.
+  if (_textSprites.size >= 128) _textSprites.delete(_textSprites.keys().next().value);
   _textSprites.set(key, sp);
   return sp;
 }
@@ -511,19 +512,28 @@ function paint(t, run, song, w, h, g, pressed, speed, hits, reduced, musicTime=t
       if(combo)blocks.push([unit*1.25,-.1,1.7]);
       if(hold)blocks.push([unit*2,-1.85,-.6]);
       if(timingText)blocks.push([unit*1.7,combo?1.55:.45,combo?2.3:1.2]);
+      // All 25 label candidates see the same projected notes at this hit.
+      const projected=[];
+      const samples=[[0,100],[.09,9],[.18,2],[.29,.48]];
+      for(let i=run.first;i<end;i++){
+        const n=run.notes[i];
+        if(n.state==="done")continue;
+        const z=(n.time-t)/travel;
+        projected.push({
+          left:px(edge(n.lane),z),right:px(edge(n.lane+1),z),
+          tail:row(z+(n.duration||0)/travel)-size,
+          heads:samples.map(([dt])=>row(z-dt/travel))
+        });
+      }
       for(const dx of [0,-.1,.1,-.17,.17])for(const dy of [.43,.36,.5,.29,.57]){
         const x=w*(.5+dx),y=h*dy;
         let cost=Math.abs(dy-.43)*6+Math.abs(dx)*6;
-        for(let i=run.first;i<end;i++){
-          const n=run.notes[i];
-          if(n.state==="done")continue;
-          const z=(n.time-t)/travel;
-          const left=px(edge(n.lane),z),right=px(edge(n.lane+1),z);
-          const tail=row(z+(n.duration||0)/travel)-size;
+        for(const {left,right,tail,heads} of projected){
+          if(cost>=best)break; // Remaining penalties are nonnegative.
           for(const [half,top,bottom] of blocks){
             if(left>x+half||right<x-half||tail>y+unit*bottom)continue;
-            for(const [dt,penalty] of [[0,100],[.09,9],[.18,2],[.29,.48]]){
-              if(row(z-dt/travel)>y+unit*top){cost+=penalty;break}
+            for(let j=0;j<samples.length;j++){
+              if(heads[j]>y+unit*top){cost+=samples[j][1];break}
             }
           }
         }

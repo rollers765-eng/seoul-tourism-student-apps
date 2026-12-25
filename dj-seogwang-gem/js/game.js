@@ -504,7 +504,6 @@
   var flash = { t0: 0, lane: -1 };
   var sideAlarmL = false, sideAlarmR = false;
   var popupTimer = null, fastTimer = null, slowTimer = null, bannerTimer = null, msTimer = null, comboPopTimer = null;
-  var lastHud = {};
 
   /* Reserve the whole playfield during two-key holds, including hit windows. */
   function reserveChordChart(notes) {
@@ -688,7 +687,7 @@
     $('#judge-fast').classList.remove('show'); $('#judge-slow').classList.remove('show');
     effects = []; flash = { t0: 0, lane: -1 };
     if (typeof HITFEEL !== 'undefined' && HITFEEL) HITFEEL.reset();
-    lastHud = {};
+    $('#play-progress-fill').style.width = '0%';
     /* 패드 구성 */
     var pad = $('#touch-pad'); pad.setAttribute('data-mode', mode);
     for (var k = 0; k < 6; k++) {
@@ -1159,9 +1158,22 @@
     var comboEl = $('#hud-combo');
     if (comboEl && comboEl.textContent !== String(play.combo) && !comboEl.classList.contains('pop')) comboEl.textContent = play.combo;
     if (typeof HITFEEL !== 'undefined' && HITFEEL) HITFEEL.syncCombo(play.combo);
-    var rateEl = $('#hud-rate'); if (rateEl) rateEl.textContent = play.rate.toFixed(2) + '%';
-    var scoreEl = $('#hud-score'); if (scoreEl) scoreEl.textContent = fmtScore(runningScore(play.sum, play.totalJudge));
-    var fill = $('#fever-fill'); if (fill) fill.style.width = Math.max(0, Math.min(100, play.feverGauge)) + '%';
+    // 새 판마다 lastHud를 비운다. 표시값이 같으면 텍스트 노드를 유지한다.
+    var lastHud = play.hudCache || (play.hudCache = {});
+    if (lastHud.rate !== play.rate) {
+      lastHud.rate = play.rate;
+      var rateEl = $('#hud-rate'), rateText = play.rate.toFixed(2) + '%';
+      if (rateEl && rateEl.textContent !== rateText) rateEl.textContent = rateText;
+    }
+    if (lastHud.sum !== play.sum || lastHud.total !== play.totalJudge) {
+      lastHud.sum = play.sum; lastHud.total = play.totalJudge;
+      var scoreEl = $('#hud-score'), scoreText = fmtScore(runningScore(play.sum, play.totalJudge));
+      if (scoreEl && scoreEl.textContent !== scoreText) scoreEl.textContent = scoreText;
+    }
+    if (lastHud.gauge !== play.feverGauge) {
+      lastHud.gauge = play.feverGauge;
+      var fill = $('#fever-fill'); if (fill) fill.style.width = Math.max(0, Math.min(100, play.feverGauge)) + '%';
+    }
     var badge = $('#fever-badge'); var lvTxt = '×' + play.feverLevel;
     if (badge && badge.textContent !== lvTxt) { applyFeverVisual(); }
     var railTxt = 'COMBO ×' + play.feverLevel + ' · COMBO ×' + play.feverLevel + ' · COMBO ×' + play.feverLevel;
@@ -1502,13 +1514,14 @@
     now = play.transport ? Math.max(0, play.transport.time()) : now;
 
     gctx.clearRect(0, 0, w, h);
-    var overlay = bga && bga.state().active, reduced = motionReduced();
+    var bgState = bga && bga.state();
+    var overlay = bgState && bgState.active, reduced = motionReduced();
     /* 기어 내부 배경 */
     var bgGrad = gctx.createLinearGradient(0, 0, 0, h);
     bgGrad.addColorStop(0, overlay ? 'rgba(10,6,26,0.24)' : 'rgba(10,6,26,0.55)'); bgGrad.addColorStop(0.7, overlay ? 'rgba(18,10,44,0.16)' : 'rgba(18,10,44,0.32)'); bgGrad.addColorStop(1, overlay ? 'rgba(24,14,56,0.28)' : 'rgba(24,14,56,0.5)');
     gctx.fillStyle = bgGrad; gctx.fillRect(0, 0, w, h);
     /* 뒤에 가사가 떠 있으면 그 자리의 어두운 막만 걷어 글자가 또렷하게 비친다. 노트는 이 뒤에 그려 그대로다. */
-    if (overlay && bga.state().lyricsVisible) {
+    if (overlay && bgState.lyricsVisible) {
       var win = gctx.createLinearGradient(0, h * 0.08, 0, h * 0.4);
       win.addColorStop(0, 'rgba(0,0,0,0)'); win.addColorStop(0.2, 'rgba(0,0,0,.85)'); win.addColorStop(0.7, 'rgba(0,0,0,.85)'); win.addColorStop(1, 'rgba(0,0,0,0)');
       gctx.globalCompositeOperation = 'destination-out'; gctx.fillStyle = win; gctx.fillRect(0, h * 0.08, w, h * 0.32); gctx.globalCompositeOperation = 'source-over';

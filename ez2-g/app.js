@@ -1329,7 +1329,7 @@ function frame(stamp) {
       ) * 100
     : 0;
   const pct = Math.round(percent), lyricEl = $("lyric");
-  if (Math.abs(pct - hudFill) >= 3) { hudFill = pct; lyricEl.style.setProperty("--fill", pct + "%"); }
+  if (hudFill < 0 || Math.abs(pct - hudFill) >= 3) { hudFill = pct; lyricEl.style.setProperty("--fill", pct + "%"); }
   writeHud("coming", next ? "다음  ·  " + next.text : "");
   const progress=$("elapsed"), nextProgress=Math.max(0,Math.min(1,r/lengthSec()));
   if(Math.abs(nextProgress-hudProgress)>=.006){hudProgress=nextProgress;progress.value=nextProgress;}

@@ -70,7 +70,8 @@ test('12번 스타일: 플레이 중 안내는 글자·여백을 줄이고, 짧�
   assert.doesNotMatch(html, /#result #sharedRetry\{min-height:36px/);
 });
 
-test('12번 캐시 버전: style.css 와 app.js 의 ?v= 를 갱신했다', () => {
+test('12번 캐시 버전: style.css, projection.js, app.js의 ?v= 를 갱신했다', () => {
   assert.match(html, /href="style\.css\?v=bt-preset1-toast1"/);
-  assert.match(html, /src="app\.js\?v=guard1-lobby1-hud1-audio1-copy2-toast1-preview2-slow1-care1224"/);
+  assert.match(html, /src="projection\.js\?v=astra1225"/);
+  assert.match(html, /src="app\.js\?v=astra1225"/);
 });
