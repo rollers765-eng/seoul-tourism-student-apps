@@ -730,6 +730,7 @@
     applyFeverVisual();
     updateGlass($('#gear-stage'));
     updateLiveCounts();
+    var note = $('#toast'); if (note) note.classList.remove('show'); /* '음원 불러오는 중' 안내가 세는 동안 남지 않게 */
     showScreen('play');
     requestAnimationFrame(function () { resizeGear(); });
     /* 오디오 잠금 해제가 완료된 뒤 판정 시계를 시작합니다. */
