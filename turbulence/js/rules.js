@@ -99,7 +99,150 @@
     return events;
   }
 
-  const Rules = {DT, MAX_TILT, HALF_X, HALF_Z, RADIUS, createTray, loadTray, stepTray};
+  /* ── 한 판 ── */
+  const ROUND = 75, PRACTICE = 10, WALK = 2, WAIT = 4, URGENT = 2.5, SETTLE = 1, STILL = .04, WARN = 1.5;
+  const PHASES = [
+    {from: 0, cups: 2, power: .8, gap: 6, urgent: 0, times: 1},
+    {from: 20, cups: 3, power: 1.6, gap: 4.5, urgent: .25, times: 1},
+    {from: 50, cups: 4, power: 2.4, gap: 3, urgent: .25, times: 2},
+  ];
+  const AIM = {left: [-1, 0], right: [1, 0], front: [0, -1], back: [0, 1]};
+
+  function mulberry(round) {
+    let a = round.rng = (round.rng + 0x6D2B79F5) | 0;
+    a = Math.imul(a ^ a >>> 15, a | 1);
+    a ^= a + Math.imul(a ^ a >>> 7, a | 61);
+    return ((a ^ a >>> 14) >>> 0) / 4294967296;
+  }
+  const pick = (round, list) => list[Math.floor(mulberry(round) * list.length)];
+  const alive = tray => tray.items.filter(item => item.state === 'on');
+
+  function points(fill, streak, phase) {
+    return Math.round((100 + Math.round(50 * fill)) * Math.min(3, 1 + .25 * streak) * PHASES[phase].times);
+  }
+
+  function chooseGuest(round) {
+    const {guests} = round.venue, rare = guests.filter(g => g.rare), common = guests.filter(g => !g.rare && g.id !== round.lastGuest);
+    const roll = mulberry(round), slot = Math.floor(roll / .05);
+    const guest = slot < rare.length ? rare[slot] : pick(round, common);
+    round.lastGuest = guest.id;
+    const left = alive(round.tray);
+    return {id: guest.id, kind: left.length ? pick(round, left).kind : null,
+      urgent: mulberry(round) < PHASES[round.phase].urgent};
+  }
+  function walk(round) { round.walker = {mode: 'walk', left: WALK, settled: 0, guest: chooseGuest(round)}; }
+
+  function fillTray(round) {
+    const kinds = Object.keys(round.venue.items), first = Math.floor(mulberry(round) * kinds.length);
+    // 메뉴가 골고루 섞이도록 돌아가며 올린다.
+    loadTray(round.tray, Array.from({length: PHASES[round.phase].cups}, (_, i) => kinds[(first + i) % kinds.length]));
+  }
+
+  function createRound({venue, seed, practice = false}) {
+    const round = {venue, practice, rng: seed | 0, n: 0, t: 0, phase: 0, score: 0, streak: 0, bestStreak: 0, delivered: 0,
+      spilled: 0, tray: createTray([]), walker: null, cue: null, sway: null, force: {x: 0, z: 0, jolt: 0},
+      nextCue: practice ? 4 : 2, specialAt: practice ? Infinity : 0, refillIn: 0, lastGuest: '', met: [], done: false};
+    if (!practice) round.specialAt = 35 + mulberry(round) * 10;
+    fillTray(round);
+    walk(round);
+    return round;
+  }
+
+  function announce(round, dir, power, last, shape, events, special) {
+    const [x, z] = AIM[dir];
+    round.cue = {dir, left: WARN, special: special || null, next: {x: x * power, z: z * power, at: 0, last, shape}};
+    events.push({type: 'cue', dir, special: special || null});
+  }
+  function weather(round, events) {
+    if (round.cue) {
+      round.cue.left -= DT;
+      if (round.cue.left <= 1e-9) {
+        round.sway = round.cue.next; round.sway.at = round.t; round.cue = null;
+      }
+    }
+    if (!round.cue && round.t >= round.specialAt) {
+      round.specialAt = Infinity;
+      events.push({type: 'special', name: round.venue.special});
+      announce(round, 'front', 2.2, 1.2, 'swell', events, round.venue.special);
+      round.nextCue = round.t + WARN + 3;
+    } else if (!round.cue && round.t >= round.nextCue) {
+      const phase = PHASES[round.phase], {sway} = round.venue;
+      const dirs = round.phase ? sway.dirs : sway.dirs.slice(0, 2);
+      const last = sway.last[0] + mulberry(round) * (sway.last[1] - sway.last[0]);
+      announce(round, pick(round, dirs), phase.power, last, sway.shape, events);
+      round.nextCue = round.t + phase.gap;
+    }
+    const s = round.sway, f = round.force;
+    f.x = f.z = 0;
+    if (s) {
+      const u = (round.t - s.at) / s.last;
+      if (u >= 1) round.sway = null;
+      else {
+        const k = s.shape === 'swell' ? Math.min(1, 1.35 * Math.sin(Math.PI * u)) : 1;
+        f.x = s.x * k; f.z = s.z * k;
+      }
+    }
+  }
+
+  function serve(round, events) {
+    const w = round.walker;
+    const left = alive(round.tray);
+    if (!left.some(item => item.kind === w.guest.kind)) {
+      w.guest.kind = left.length ? pick(round, left).kind : null;
+      w.settled = 0;
+    }
+    w.left -= DT;
+    if (w.mode === 'walk') {
+      if (w.left > 1e-9) return;
+      w.mode = 'serve'; w.left = w.guest.urgent ? URGENT : WAIT; w.settled = 0;
+      return;
+    }
+    // 같은 메뉴가 둘이면 더 얌전한 잔을 건넨다.
+    const speed = item => Math.hypot(item.vx, item.vz);
+    const cup = left.filter(item => item.kind === w.guest.kind).sort((a, b) => speed(a) - speed(b))[0];
+    w.settled = cup && speed(cup) < STILL ? w.settled + DT : 0;
+    if (w.settled >= SETTLE - 1e-9) {
+      const gained = round.practice ? 0 : points(cup.fill, round.streak, round.phase);
+      cup.state = 'served';
+      if (!round.practice) {
+        round.score += gained; round.streak++; round.delivered++;
+        round.bestStreak = Math.max(round.bestStreak, round.streak);
+        if (!round.met.includes(w.guest.id)) round.met.push(w.guest.id);
+      }
+      events.push({type: 'deliver', guest: w.guest.id, kind: cup.kind, id: cup.id, points: gained});
+      walk(round);
+    } else if (w.left <= 1e-9) {
+      round.streak = 0;
+      events.push({type: 'pass', guest: w.guest.id});
+      walk(round);
+    }
+  }
+
+  function step(round, input) {
+    if (round.done) return [];
+    const events = [];
+    round.t = ++round.n / 60;
+    const limit = round.practice ? PRACTICE : ROUND;
+    if (!round.practice && round.phase < 2 && round.t >= PHASES[round.phase + 1].from) {
+      round.phase++;
+      events.push({type: 'phase', phase: round.phase});
+    }
+    weather(round, events);
+    for (const e of stepTray(round.tray, input, round.force, round.venue)) {
+      events.push(e);
+      if (e.type === 'spill') { round.streak = 0; if (!round.practice) round.spilled++; }
+    }
+    if (!alive(round.tray).length) {
+      round.refillIn = round.refillIn || .9;
+      round.refillIn -= DT;
+      if (round.refillIn <= 1e-9) { round.refillIn = 0; fillTray(round); events.push({type: 'refill'}); }
+    }
+    serve(round, events);
+    if (round.t >= limit) { round.done = true; events.push({type: 'end'}); }
+    return events;
+  }
+
+  const Rules = {createRound, step, points, ROUND, PRACTICE, WARN, DT, MAX_TILT, HALF_X, HALF_Z, RADIUS, createTray, loadTray, stepTray};
   root.Rules = Rules;
   if (typeof module === 'object') module.exports = Rules;
 })(globalThis);
