@@ -2,7 +2,12 @@
 (function (root) {
   'use strict';
   function create({music = true, sfx = true} = {}) {
-    let ctx = null, noise = null, song = null, songId = '', playing = false;
+    const LOUD = .3; let ctx = null, noise = null, song = null, routed = false, songId = '', playing = false;
+    // 아이폰은 음악 요소의 크기 조절을 무시하고 100%로 낸다. 그런 기기에서만 볼륨 장치를 거치게 한다.
+    function soften() {
+      if (!ctx || !song || routed || Math.abs(song.volume - LOUD) < .02) return;
+      try { const g = ctx.createGain(); g.gain.value = LOUD; ctx.createMediaElementSource(song).connect(g).connect(ctx.destination); routed = true; } catch {}
+    }
     function unlock() {
       const C = root.AudioContext || root.webkitAudioContext; if (!C) return;
       try {
@@ -11,6 +16,7 @@
           const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
         }
         if (ctx.state !== 'running') ctx.resume().catch(() => {});
+        soften();
       } catch { ctx = null; }
     }
     function fade(node, at, last, loud) {
@@ -38,7 +44,7 @@
       end() { [523, 659, 784, 1047].forEach((hz, i) => tone(hz, i * .13, .4, .12, 'triangle')); },
     };
     function sync() {
-      if (!song && music && playing && songId && root.Audio) { song = new root.Audio('audio/' + songId + '.mp3'); song.loop = true; song.volume = .3; }
+      if (!song && music && playing && songId && root.Audio) { song = new root.Audio('audio/' + songId + '.mp3'); song.loop = true; song.volume = LOUD; routed = false; soften(); }
       if (!song) return;
       if (music && playing) song.play().catch(() => {}); else song.pause();
     }

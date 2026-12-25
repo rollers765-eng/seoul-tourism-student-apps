@@ -67,3 +67,28 @@ test('저장이 막혀도 등록할 수 있다', async () => {
 test('순위의 별명은 textContent로만 표시', () => {
   for (const f of ['game.js', 'rank.js']) assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../turbulence/js', f), 'utf8'), /innerHTML|insertAdjacentHTML|document\.write/, f);
 });
+const held = w => JSON.parse(w.storage.getItem('turbulence.v1.pending') || '[]');
+test('기다리거나 보내는 동안 화면을 닫아도 기록이 남는다', async () => {
+  const w = world(); let seen = null; w.wait = async ms => { seen = held(w).length; w.time += ms; };
+  const rank = w.rank(), run = rank.begin('cabin'); await run.ticket; w.time += 70000;
+  assert.equal((await rank.submit(run, card)).ok, true); assert.equal(seen, 1); assert.equal(held(w).length, 0);
+});
+test('보내는 중인 판은 다시 보내기가 건드리지 않는다', async () => {
+  const w = world(); let rank; w.wait = async ms => { await rank.flush(); w.time += ms; };
+  rank = w.rank(); const run = rank.begin('cabin'); await run.ticket; w.time += 70000;
+  assert.equal((await rank.submit(run, card)).ok, true); assert.equal(w.sent().length, 1);
+});
+test('별명이 겹친 판은 화면을 떠나도 남고, 새 별명을 받을 때까지 다시 보내지 않는다', async () => {
+  const w = world(), rank = w.rank(), run = rank.begin('cabin'); await run.ticket; w.time += 75000; w.answer = {ok: false, reason: 'nickname_in_use'};
+  await rank.submit(run, card); assert.equal(held(w).length, 1); assert.equal(rank.needName(), 1); w.calls.length = 0;
+  const later = w.rank(); assert.equal((await later.flush()).needName, 1); assert.equal(w.sent().length, 0);
+  w.answer = null; const r = await later.flush('새구름'); assert.equal(r.sent, 1); assert.equal(r.done[0].ticket, run.id); assert.equal(r.done[0].result.place, 1); assert.equal(later.needName(), 0);
+});
+test('서버가 받지 않는 판은 보관하지 않는다', async () => {
+  const w = world(), rank = w.rank(), run = rank.begin('cabin'); await run.ticket; w.time += 75000; w.answer = {ok: false, reason: 'invalid_round'};
+  await rank.submit(run, card); assert.equal(held(w).length, 0);
+});
+test('아직 이르다는 답이 거듭되면 버리지 않고 보관한다', async () => {
+  const w = world(), rank = w.rank(), run = rank.begin('cabin'); await run.ticket; w.time += 75000; w.answer = {ok: false, reason: 'too_early'};
+  assert.equal((await rank.submit(run, card)).reason, 'kept'); assert.equal(held(w).length, 1);
+});

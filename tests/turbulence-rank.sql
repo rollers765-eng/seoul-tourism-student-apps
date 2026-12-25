@@ -77,6 +77,15 @@ select pg_temp.ok('빈 무대', public.turbulence_board('banquet')::text, '[]');
 select pg_temp.ok('없는 무대 순위', public.turbulence_board('moon')::text, '[]');
 select pg_temp.ok('순위표에 네 칸만', (select string_agg(k,',' order by k) from jsonb_object_keys(public.turbulence_board('cabin')->0) k), 'dept,nickname,place,score');
 
+-- 다시 오지 않는 기기의 오래된 확인도 다른 사람이 시작할 때 조금씩 치운다
+truncate turbulence_private.tickets;
+insert into turbulence_private.tickets (owner_hash, venue, started_at) select extensions.digest('떠남'||n,'sha256'),'cabin',clock_timestamp()-interval '2 days' from generate_series(1,70) n;
+insert into turbulence_private.tickets (owner_hash, venue) values (extensions.digest('하는중','sha256'),'cabin');
+select public.turbulence_start(repeat('b',64),'cabin');
+select pg_temp.ok('오래된 확인 50개 정리', (select count(*) from turbulence_private.tickets)::text, '22');
+select public.turbulence_start(repeat('b',64),'cabin');
+select pg_temp.ok('진행 중인 확인은 남음', (select count(*) from turbulence_private.tickets)::text, '3');
+
 -- 권한
 select pg_temp.ok(r||' 표 '||t, has_table_privilege(r,'turbulence_private.'||t,'select,insert,update,delete')::text, 'false') from unnest(array['anon','authenticated']) r, unnest(array['tickets','players','weekly_dept','scores']) t;
 select pg_temp.ok(r||' 스키마', has_schema_privilege(r,'turbulence_private','usage')::text, 'false') from unnest(array['anon','authenticated']) r;

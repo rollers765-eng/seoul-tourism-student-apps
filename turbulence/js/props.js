@@ -83,7 +83,7 @@
     } else {
       liquid.add(mesh(tube(.15, .115, .3), once('l' + kind, () => new T.MeshStandardMaterial({color: m.liquid, roughness: .2, transparent: kind === 'water', opacity: .8})), 0, -.15, 0));
       body.add(mesh(tube(m.top, m.bottom, m.height), glass(0xe4f8ff, .3), 0, m.height / 2 + .01, 0));
-      body.add(mesh(once('lip', () => new T.TorusGeometry(.163, .009, 6, 28)), mat(0xffffff, .3), 0, m.height + .01, 0)).children.at(-1).rotation.x = Math.PI / 2;
+      const lip = mesh(once('lip', () => new T.TorusGeometry(.163, .009, 6, 28)), mat(0xffffff, .3), 0, m.height + .01, 0); lip.rotation.x = Math.PI / 2; body.add(lip);
       if (kind === 'juice') {
         const straw = mesh(tube(.017, .017, .52, 8), mat(0xfff3d8), .05, .36, 0); straw.rotation.z = -.22; body.add(straw);
         const slice = mesh(tube(.09, .09, .02, 20), mat(0xffc65c), -.14, .46, 0); slice.rotation.x = Math.PI / 2; body.add(slice);

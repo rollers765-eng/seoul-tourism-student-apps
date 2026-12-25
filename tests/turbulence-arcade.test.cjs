@@ -23,9 +23,10 @@ test('SQL은 범위만 넓히고 기존 집계를 지우지 않는다', () => {
   const ids = s => new Set(s.match(/not in \(([^)]*)\)/)[1].match(/'[^']+'/g)), old = ids(read('supabase/migrations/20261223143000_sths_usage_aggregate.sql')), now = ids(sql());
   assert.deepEqual([...now].filter(i => !old.has(i)), ["'arcade-15'"]); assert.deepEqual([...old].filter(i => !now.has(i)), []);
 });
+// 음악 출처 링크는 눌러야 열리므로 뺀다.
 test('외부 주소를 불러오지 않는다', () => {
   for (const f of ['index.html', 'style.css', ...fs.readdirSync(at('turbulence/js')).map(f => 'js/' + f)]) {
-    const urls = (read('turbulence/' + f).match(/(?:https?:)?\/\/[a-z0-9-]+\.[a-z0-9.-]+/gi) || []).filter(u => !(f === 'js/rank.js' && u === 'https://tstjreubarmklckjhelv.supabase.co')); assert.deepEqual(urls, [], f);
+    const urls = (read('turbulence/' + f).replace(/<a href="https:\/\/(?:incompetech\.com|creativecommons\.org)\/[^>]*>/g, '').match(/(?:https?:)?\/\/[a-z0-9-]+\.[a-z0-9.-]+/gi) || []).filter(u => !(f === 'js/rank.js' && u === 'https://tstjreubarmklckjhelv.supabase.co')); assert.deepEqual(urls, [], f);
   }
 });
 test('첫 화면 파일 합계가 2MB 이하', () => {

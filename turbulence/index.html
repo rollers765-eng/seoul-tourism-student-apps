@@ -10,7 +10,7 @@
 <title>난기류 서비스 · 서광 오락실</title>
 <link rel="privacy-policy" href="/seoul-tourism-student-apps/usage-privacy/">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <link rel="stylesheet" href="../arcade/arcade-touch.css?v=1">
 <script defer src="../arcade/arcade-touch.js?v=1" data-drag="#stage" data-strong="#stage"></script>
 <script src="/seoul-tourism-student-apps/assets/sths-usage.js?v=20261223a" data-usage-app="arcade-15" defer></script>
@@ -49,7 +49,8 @@
     <div class="pair"><button type="button" data-go="book">손님 도감 <span id="met"></span></button><button type="button" data-go="board">주간 순위</button></div>
   </section>
   <section data-for="practice-done"><h2>연습 끝!</h2><p>이제 75초 본게임을 시작해 볼까요?</p><button type="button" class="go" data-start="round" id="takeoff">이륙하기</button><button type="button" data-start="practice">한 번 더 연습</button></section>
-  <section data-for="paused"><h2>잠시 멈춤</h2><p>이어 하면 3초 뒤에 시작해요.</p><button type="button" class="go" id="resume">이어 하기</button><button type="button" data-start="round">처음부터</button><button type="button" data-home>처음 화면</button></section>
+  <section data-for="paused"><h2>잠시 멈춤</h2><p>이어 하면 3초 뒤에 시작해요.</p><button type="button" class="go" id="resume">이어 하기</button><button type="button" data-start="same">처음부터</button><button type="button" data-home>처음 화면</button>
+    <details class="credits"><summary>배경음악 출처</summary><p><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2300003" target="_blank" rel="noopener noreferrer">“Morning”</a>, <a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2300012" target="_blank" rel="noopener noreferrer">“Sergio's Magic Dustbin”</a>, <a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2300002" target="_blank" rel="noopener noreferrer">“Evening”</a>. Kevin MacLeod (incompetech.com). <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">Licensed under Creative Commons: By Attribution 4.0</a></p></details></section>
   <section data-for="replay"><button type="button" class="go" id="skip">건너뛰기</button></section>
   <section data-for="done"><span class="tag" id="verdict"></span><h2><span id="final">0</span>점 <small id="record">최고 기록!</small></h2><dl><div><dt>전달</dt><dd id="r-delivered"></dd></div><div><dt>최고 연속</dt><dd id="r-streak"></dd></div><div><dt>쏟음</dt><dd id="r-spilled"></dd></div></dl><p id="promoted" class="news"></p><p id="newbies" class="news"></p>
     <button type="button" class="go" data-start="round">다시 하기</button>
@@ -60,20 +61,20 @@
   <section data-for="book"><h2>손님 도감</h2><p id="grade-long"></p><progress id="grade-bar" max="1" value="0" aria-label="다음 등급까지"></progress><div id="guests"></div><button type="button" class="go" data-home>처음 화면</button></section>
   <section data-for="board"><h2>주간 순위</h2><div class="tabs" role="group" aria-label="순위 고르기"><button type="button" data-board="cabin">기내</button><button type="button" data-board="cafe">카페</button><button type="button" data-board="banquet">연회장</button><button type="button" data-board="depts">학과 대항</button></div><p class="small" id="board-note"></p><ol id="rows" aria-live="polite" tabindex="0"></ol><button type="button" class="go" id="board-back">처음 화면</button></section>
   <section data-for="rename"><h2>별명 바꾸기</h2><p>다른 사람이 먼저 쓴 별명이라 기록이 아직 올라가지 못했어요.</p><form id="rename"><label for="newname">새 별명</label><div class="pair name"><input id="newname" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="2~12자"><button type="submit">올리기</button></div><p id="renamed" role="status"></p></form><button type="button" data-home>처음 화면</button></section>
-  <section data-for="unsupported"><h2>3D 화면을 열 수 없어요</h2><p>이 기기에서는 3D 화면을 열 수 없어요. 다른 브라우저나 기기에서 열어 주세요.</p></section>
+  <section data-for="unsupported"><h2>3D 화면을 열 수 없어요</h2><p>이 기기에서는 3D 화면을 열 수 없어요. 다른 브라우저나 기기에서 열어 주세요.</p><a class="go" href="../arcade/#turbulence-service">오락실로 가기</a></section>
   <footer><label><input type="checkbox" id="music"> 음악</label><label><input type="checkbox" id="sfx"> 효과음</label><label><input type="checkbox" id="calm"> 흔들림 줄이기</label><a href="../arcade/#turbulence-service">오락실</a></footer>
 </main>
 <script src="vendor/three.min.js"></script>
-<script src="js/venues.js?v=3"></script>
-<script src="js/rules.js?v=3"></script>
-<script src="js/input.js?v=3"></script>
-<script src="js/clock.js?v=3"></script>
-<script src="js/props.js?v=3"></script>
-<script src="js/scene.js?v=3"></script>
-<script src="js/replay.js?v=3"></script>
-<script src="js/progress.js?v=3"></script>
-<script src="js/audio.js?v=3"></script>
-<script src="js/rank.js?v=3"></script>
-<script src="js/game.js?v=3"></script>
+<script src="js/venues.js?v=4"></script>
+<script src="js/rules.js?v=4"></script>
+<script src="js/input.js?v=4"></script>
+<script src="js/clock.js?v=4"></script>
+<script src="js/props.js?v=4"></script>
+<script src="js/scene.js?v=4"></script>
+<script src="js/replay.js?v=4"></script>
+<script src="js/progress.js?v=4"></script>
+<script src="js/audio.js?v=4"></script>
+<script src="js/rank.js?v=4"></script>
+<script src="js/game.js?v=4"></script>
 </body>
 </html>

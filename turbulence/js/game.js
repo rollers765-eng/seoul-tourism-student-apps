@@ -58,7 +58,7 @@
     for (const b of document.querySelectorAll('[data-dept]')) b.setAttribute('aria-pressed', b.dataset.dept === name);
   }
   function start(practice) {
-    view = round = fresh(practice); pending = []; film = null; count = 0; log = Replay.create(); run = practice ? null : rank.begin(venue.id);
+    view = round = fresh(practice); pending = []; film = null; count = 0; log = Replay.create(); run = practice ? null : rank.begin(venue.id); run?.ticket.then(t => t && flush());
     $('party').replaceChildren(); audio.venue(venue.id); scene.restart(); input.reset(); hint.classList.remove('gone');
     clock = TurbClock.create({
       step() { const ev = Rules.step(round, input.read()); pending.push(...ev); log.push(round, ev); tell(ev); return round.done; },
@@ -105,7 +105,7 @@
   }
   async function board(id) {
     if (document.body.dataset.screen !== 'board') { fromDone = document.body.dataset.screen === 'done'; put($('board-back'), fromDone ? '결과로 돌아가기' : '처음 화면'); }
-    const mine = ++asked, rows = $('rows'), depts = id === 'depts'; show('board');
+    const mine = ++asked, rows = $('rows'), depts = id === 'depts'; if (document.body.dataset.screen !== 'board') show('board');
     for (const b of document.querySelectorAll('[data-board]')) b.setAttribute('aria-pressed', b.dataset.board === id);
     put($('board-note'), depts ? '학과마다 무대별 상위 5명의 평균을 더해요. 월요일마다 새로 시작해요.' : '월요일마다 새로 시작해요. 20위까지 보여요.');
     rows.replaceChildren(make('li', '순위를 불러오는 중이에요…', 'note'));
@@ -130,12 +130,18 @@
     $('send').disabled = true; put($('sent'), '기록을 올리고 있어요…');
     const r = await rank.submit(mine, {nickname, dept, score: round.score, delivered: round.delivered});
     $('send').disabled = false;
-    if (r.ok) progress.set('nickname', r.nickname);
+    // 앞서 보관한 판도 방금 정한 별명으로 함께 올린다.
+    if (r.ok) { progress.set('nickname', r.nickname); flush(r.nickname); }
+    $('rename-open').hidden = !rank.needName();
     if (mine !== run) return;
     if (r.reason !== 'nickname_in_use' && r.reason !== 'nickname_invalid') $('register').hidden = true;
     put($('sent'), Rank.say(r));
   }
-  async function flush(name) { const r = await rank.flush(name); $('rename-open').hidden = !r.needName; return r; }
+  async function flush(name) {
+    const r = await rank.flush(name), mine = run && r.done.find(d => d.ticket === run.id);
+    $('rename-open').hidden = !r.needName; if (mine) { $('register').hidden = true; put($('sent'), Rank.say(mine.result)); }
+    return r;
+  }
   function pause() { if (document.body.dataset.screen !== 'play' || clock.state === 'done') return; clock.pause(); input.reset(); audio.hold(true); show('paused'); }
 
   function paint(spot) {
@@ -185,7 +191,7 @@
     else if (b.dataset.go) show(b.dataset.go);
     else if (b.id === 'skip') results();
     else if (b.id === 'board-back') { if (fromDone) show('done'); else home(); }
-    else if (b.dataset.start) start(b.dataset.start === 'practice');
+    else if (b.dataset.start) start(b.dataset.start === 'same' ? round.practice : b.dataset.start === 'practice');
     else if ('home' in b.dataset) home();
     else if (b.id === 'resume') { show('play'); audio.hold(false); clock.resume(); }
     else if (b.id === 'pause') pause();
@@ -201,10 +207,14 @@
     if (r.sent) progress.set('nickname', name);
     put($('renamed'), r.needName ? Rank.say({reason: 'nickname_in_use'}) : r.sent ? '기록을 올렸어요.' : '지금은 연결할 수 없어요. 잠시 뒤 다시 해 주세요.');
   });
-  addEventListener('online', () => flush());
+  // 약한 와이파이는 online 신호 없이 살아나므로, 보관한 기록이 있으면 45초마다 다시 보낸다.
+  addEventListener('online', () => flush()); setInterval(() => { if (!document.hidden && rank.pending()) flush(); }, 45000);
   document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) flush();
     if (document.hidden) { pause(); audio.hold(true); } else if (['replay', 'done', 'practice-done'].includes(document.body.dataset.screen)) audio.hold(false);
   });
+  // 기기가 3D 화면을 거둬 가면 보이지 않는 채로 시간이 흐르지 않게 멈춘다.
+  stage.addEventListener('webglcontextlost', pause);
   addEventListener('pagehide', pause); addEventListener('resize', scene.resize);
   addEventListener('keydown', e => { if (e.key === 'Escape') pause(); });
   pickDept(settings.dept); home(); flush();

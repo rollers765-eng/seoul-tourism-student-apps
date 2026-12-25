@@ -18,13 +18,19 @@
     for (const v of Venues.list) best[v.id] = whole(plain(raw.best)[v.id]);
     for (const k in DEFAULTS) if (typeof saved[k] === typeof DEFAULTS[k] || (k === 'calm' && typeof saved[k] === 'boolean')) settings[k] = saved[k];
     let delivered = whole(raw.delivered);
+    // 창을 둘 열었을 때 다른 창이 남긴 기록을 먼저 받아들인다.
+    const refresh = () => {
+      let now = {}; try { now = plain(JSON.parse(storage.getItem(KEY))); } catch {}
+      delivered = Math.max(delivered, whole(now.delivered)); for (const id of Array.isArray(now.met) ? now.met : []) if (known.has(id)) met.add(id);
+      for (const id in best) best[id] = Math.max(best[id], whole(plain(now.best)[id]));
+    };
     const save = () => { try { storage.setItem(KEY, JSON.stringify({delivered, met: [...met], best, settings})); } catch {} };
     return {
       settings,
-      set(key, value) { settings[key] = value; save(); },
+      set(key, value) { refresh(); settings[key] = value; save(); },
       finish(venueId, round) {
         if (round.practice) return {newGuests: [], rankUp: null, isBest: false};
-        const before = gradeOf(delivered).level, newGuests = round.met.filter(id => known.has(id) && !met.has(id)), isBest = round.score > best[venueId];
+        refresh(); const before = gradeOf(delivered).level, newGuests = round.met.filter(id => known.has(id) && !met.has(id)), isBest = round.score > best[venueId];
         newGuests.forEach(id => met.add(id)); delivered += round.delivered; if (isBest) best[venueId] = round.score; save();
         const now = gradeOf(delivered);
         return {newGuests, rankUp: now.level > before ? now.name : null, isBest};

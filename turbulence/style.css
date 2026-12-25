@@ -16,6 +16,7 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,a:focus-vi
 #pops span{position:fixed;z-index:4;left:50%;top:47%;transform:translate(-50%,0);font-weight:900;font-size:30px;color:#fff;-webkit-text-stroke:6px var(--navy);paint-order:stroke fill;animation:pop .9s ease-out both;white-space:nowrap}#pops .bad{-webkit-text-stroke-color:#a72d1c}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,16px) scale(.7)}20%,65%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-34px)}}
 #count{position:fixed;z-index:4;inset:0;display:grid;place-items:center;font-weight:900;font-size:110px;color:#fff;-webkit-text-stroke:14px var(--navy);paint-order:stroke fill;pointer-events:none}
+#pops,#cue{pointer-events:none}
 #hint{position:fixed;z-index:2;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom));margin:0;text-align:center;pointer-events:none}#hint{font-weight:800;color:#fff;-webkit-text-stroke:5px var(--navy);paint-order:stroke fill;transition:opacity .3s}#hint.gone{opacity:0}
 #panel{position:fixed;z-index:5;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(430px,calc(100% - 24px));max-height:calc(100% - 28px);overflow:auto;background:var(--cream);border-radius:24px;padding:20px}
 #panel>section{display:none}body[data-screen=title] #panel>[data-for=title],body[data-screen=practice-done] #panel>[data-for=practice-done],body[data-screen=paused] #panel>[data-for=paused],body[data-screen=replay] #panel>[data-for=replay],body[data-screen=done] #panel>[data-for=done],body[data-screen=book] #panel>[data-for=book],body[data-screen=board] #panel>[data-for=board],body[data-screen=rename] #panel>[data-for=rename],body[data-screen=unsupported] #panel>[data-for=unsupported]{display:grid;gap:10px}
@@ -44,3 +45,7 @@ progress{width:100%;height:12px;accent-color:var(--teal)}#guests{display:grid;ga
 @media(orientation:landscape) and (max-height:520px){.lead,.mine{display:none}#panel{width:min(560px,calc(100% - 24px))}h2{font-size:24px}}
 @media(prefers-reduced-motion:reduce){#party{display:none}}
 footer{gap:4px 8px;flex-wrap:wrap}footer :is(label,a){white-space:nowrap;gap:5px}#panel [data-for=title] .small{margin-bottom:-6px}
+#panel a.go{display:grid;place-items:center;min-height:50px;border-radius:14px;font-weight:800;text-decoration:none}
+/* arcade-touch.css가 모든 canvas의 밀기를 막으므로, 도감 그림만 다시 허용한다. */
+html.arcade-touch-page .guests canvas{touch-action:pan-y!important}
+.credits{font-size:13px}.credits summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:#51697b}.credits a{color:inherit}

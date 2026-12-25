@@ -28,9 +28,10 @@
   }
 
   function create({rpc, storage, now = () => Date.now(), wait = ms => new Promise(done => setTimeout(done, ms))}) {
-    let memory = null, flushing = null;
+    let memory = null, flushing = null; const busy = new Set();
     const read = () => { if (memory) return memory; try { const v = JSON.parse(storage.getItem(PENDING)); return Array.isArray(v) ? v.filter(i => i && i.ticket) : []; } catch { return []; } };
     const write = list => { memory = null; try { storage.setItem(PENDING, JSON.stringify(list.slice(-10))); } catch { memory = list.slice(-10); } };
+    const keep = item => write([...read().filter(i => i.ticket !== item.ticket), item]);
     const drop = ticket => write(read().filter(i => i.ticket !== ticket));
     let owner = ''; try { owner = storage.getItem(OWNER) || ''; } catch {}
     if (!/^[a-f0-9]{64}$/.test(owner)) {
@@ -40,45 +41,52 @@
     async function issue(run) {
       for (const pause of [0, 700, 2000, 4000]) {
         if (pause) await wait(pause);
-        try { const r = await rpc('turbulence_start', {p_owner: owner, p_venue: run.venue}); if (!r?.ok) return null; run.ticketAt = now(); return r.ticket; }
+        try { const r = await rpc('turbulence_start', {p_owner: owner, p_venue: run.venue}); if (!r?.ok) return null; run.ticketAt = now(); run.id = r.ticket; return r.ticket; }
         catch (error) { if (error?.noRetry) return null; }
       }
       return null;
     }
     const send = i => rpc('turbulence_submit', {p_owner: owner, p_ticket: i.ticket, p_nickname: i.nickname, p_dept: i.dept, p_score: i.score, p_delivered: i.delivered});
 
+    const renamed = r => r?.reason === 'nickname_in_use' || r?.reason === 'nickname_invalid';
+    const needName = () => read().filter(i => i.rename).length;
+
     async function deliver(run, {nickname, dept, score, delivered}) {
       const ticket = await run.ticket;
       if (!ticket) return {ok: false, reason: 'no_ticket'};
-      // 서버는 발급 뒤 75초가 지나야 받는다. 확인이 늦게 온 만큼만 더 기다린다.
-      const rest = FULL - (now() - run.ticketAt); if (rest > 0) await wait(rest);
-      const item = {ticket, at: run.ticketAt, nickname, dept, score, delivered};
+      // 기다리거나 보내는 동안 화면을 닫아도 남도록 먼저 보관하고, 답이 확실할 때만 지운다.
+      const item = {ticket, at: run.ticketAt, nickname, dept, score, delivered}; keep(item); busy.add(ticket);
       try {
+        // 서버는 발급 뒤 75초가 지나야 받는다. 확인이 늦게 온 만큼만 더 기다린다.
+        const rest = FULL - (now() - run.ticketAt); if (rest > 0) await wait(rest);
         let r = await send(item);
         if (r?.reason === 'too_early') { await wait(3000); r = await send(item); }
-        if (r?.ok) { run.result = r; drop(ticket); }
+        if (r?.ok) run.result = r;
+        if (renamed(r)) keep({...item, rename: true}); else if (r?.reason === 'too_early') return {ok: false, reason: 'kept'}; else drop(ticket);
         return r?.ok || r?.reason ? r : {ok: false, reason: 'invalid_round'};
       } catch (error) {
-        if (error?.noRetry) return {ok: false, reason: 'unavailable'};
-        write([...read().filter(i => i.ticket !== ticket), item]); return {ok: false, reason: 'kept'};
-      }
+        if (error?.noRetry) { drop(ticket); return {ok: false, reason: 'unavailable'}; }
+        return {ok: false, reason: 'kept'};
+      } finally { busy.delete(ticket); }
     }
     async function drain(nickname) {
-      let sent = 0, needName = 0;
+      const done = [];
       for (const item of read()) {
+        if (busy.has(item.ticket)) continue;
         if (now() - item.at >= EXPIRE) { drop(item.ticket); continue; }
-        if (nickname) item.nickname = nickname;
+        if (nickname) { item.nickname = nickname; delete item.rename; }
+        if (item.rename) continue;
         try {
           const r = await send(item);
-          if (r?.ok) { sent++; drop(item.ticket); }
-          else if (r?.reason === 'nickname_in_use' || r?.reason === 'nickname_invalid') needName++;
+          if (r?.ok) { done.push({ticket: item.ticket, result: r}); drop(item.ticket); }
+          else if (renamed(r)) keep({...item, rename: true});
           else if (r?.reason !== 'too_early') drop(item.ticket);
         } catch { break; }
       }
-      return {sent, needName, left: read().length};
+      return {sent: done.length, done, needName: needName(), left: read().length};
     }
     return {
-      begin(venue) { const run = {venue, ticketAt: null, ticket: null, result: null, busy: null}; run.ticket = issue(run); return run; },
+      begin(venue) { const run = {venue, id: '', ticketAt: null, ticket: null, result: null, busy: null}; run.ticket = issue(run); return run; },
       submit(run, card) {
         const message = nameProblem(card.nickname); if (message) return Promise.resolve({ok: false, reason: 'nickname_invalid', message});
         if (!DEPTS.includes(card.dept)) return Promise.resolve({ok: false, reason: 'dept'});
@@ -87,7 +95,7 @@
         return run.busy;
       },
       flush(nickname) { flushing ||= drain(nickname).finally(() => { flushing = null; }); return flushing; },
-      pending: () => read().length,
+      pending: () => read().length, needName,
       board: venue => rpc('turbulence_board', {p_venue: venue}), depts: () => rpc('turbulence_depts', {}),
     };
   }

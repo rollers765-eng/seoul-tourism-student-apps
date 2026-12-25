@@ -56,7 +56,7 @@
       g.position.set(side * seatX, seatY, -index * row + .1); g.rotation.y = -side * .35; world.add(g);
       guests.push({g, side, mood: 0, joy: 0, lean: 0});
       if (guests.length > 3) world.remove(guests.shift().g);
-      shown = guests.at(-1);
+      shown = guests[guests.length - 1];
     }
     function react(events, round) {
       for (const e of events) {

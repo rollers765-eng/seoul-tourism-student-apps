@@ -19,6 +19,7 @@ create table turbulence_private.tickets (
   used_week date
 );
 create index turbulence_tickets_owner on turbulence_private.tickets (owner_hash, started_at);
+create index turbulence_tickets_age on turbulence_private.tickets (started_at);
 create table turbulence_private.players (
   owner_hash bytea primary key,
   nickname text not null check (char_length(nickname) between 2 and 12),
@@ -79,6 +80,11 @@ begin
   -- 다시 시작하기를 거듭한 학생을 막지 않고, 가장 오래된 미사용 판부터 지워 10개로 맞춘다.
   delete from turbulence_private.tickets where ticket in (
     select ticket from turbulence_private.tickets where owner_hash = h and not used order by started_at desc, ticket offset 9
+  );
+  -- 다시 오지 않는 기기의 지난 판도 한 번에 50개까지 치운다. 다른 사람이 쓰는 중인 줄은 건너뛴다.
+  delete from turbulence_private.tickets where ticket in (
+    select ticket from turbulence_private.tickets where started_at < clock_timestamp() - interval '30 minutes'
+    order by started_at limit 50 for update skip locked
   );
   insert into turbulence_private.tickets (owner_hash, venue) values (h, p_venue) returning ticket into issued;
   return jsonb_build_object('ok', true, 'ticket', issued);

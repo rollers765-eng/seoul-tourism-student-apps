@@ -31,3 +31,8 @@ test('설정은 다시 열어도 남는다', () => {
   const store = memory(); Progress.create(store).set('sfx', false); assert.equal(Progress.create(store).settings.sfx, false);
   assert.ok([...store.m.keys()].every(k => k.startsWith('turbulence.v1.')));
 });
+test('창을 둘 열어도 서로의 기록을 지우지 않는다', () => {
+  const store = memory(), a = Progress.create(store), b = Progress.create(store);
+  a.finish('cabin', round({score: 3000, delivered: 10})); b.finish('cabin', round({score: 900, delivered: 5, met: ['sleeper']})); b.set('sfx', false);
+  const now = Progress.create(store); assert.equal(now.grade().total, 15); assert.equal(now.best('cabin'), 3000); assert.equal(now.book().filter(g => g.met).length, 2);
+});
