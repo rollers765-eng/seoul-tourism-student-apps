@@ -1,0 +1,18 @@
+/* showtime.css — 13번 무대 쇼 캔버스와 움직이는 가사 (클로드 듀엣, 2026-12-24). 모두 노트 뒤쪽, 입력은 통과. */
+#show-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;user-select:none}
+
+/* 가사 캔버스(js/lyrics.js)는 기어 안 위쪽 절반, 유리판 위이자 노트 캔버스 아래. 자리는 lyrics-subtle.css에서 정한다.
+   그 뒤에 어두운 막을 한 겹 깔아 배경 그림과 피버 조명은 가라앉히고 노트와 글자는 도드라지게 한다. */
+.gear-stage{isolation:isolate}
+#bga-canvas:not([hidden]) ~ .play-stage .gear-stage{background:linear-gradient(180deg,rgba(9,6,24,.62) 0%,rgba(9,6,24,.5) 38%,rgba(12,8,30,.2) 58%,rgba(14,9,36,.18) 100%),var(--gear-glass)}
+#lyric-canvas{position:absolute}
+/* FEVER 글씨와 콤보 축하는 가사 위아래로 비켜 뜬다 */
+.gear-overlay .fever-banner{top:2.5%}
+.gear-overlay .combo-ms{top:29%}
+/* 느린 기기(js/pace.js 1단계부터): 계속 다시 칠해야 하는 번짐 효과를 끈다. 글자와 노트는 그대로 */
+.play-side-panel{backdrop-filter:none;-webkit-backdrop-filter:none}
+body.light-fx .fever-glow{animation:none}
+body.light-fx #gear-stage{animation-name:none}
+body.light-fx #gear-stage.bump{animation:gearBump .14s ease-out both}
+body.light-fx .gear-combo,body.light-fx .judge-popup.v100,body.light-fx .side-bolt{filter:none!important}
+body.light-fx #gear-stage::after,body.light-fx #gear-stage::before,body.light-fx .gear-rail span{animation:none}
