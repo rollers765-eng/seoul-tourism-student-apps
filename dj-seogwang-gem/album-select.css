@@ -75,3 +75,6 @@
   .screen-lobby .song-card{transform:none;opacity:1;transition:none}
 }
 body.reduce-motion .screen-lobby .song-card{transform:none;opacity:1;transition:none}
+
+/* iPad album wheel: no native one-finger vertical pan in the card area. */
+.song-list-section.gem-touch-wheel, .song-list-section.gem-touch-wheel .song-card{touch-action:none;overscroll-behavior:contain;-webkit-overflow-scrolling:auto}
