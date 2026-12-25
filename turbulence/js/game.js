@@ -13,7 +13,7 @@
     document.querySelector(`#panel>[data-for="${name}"] .go`)?.focus({preventScroll: true});
   };
   if (!scene.supported) { show('unsupported'); return; }
-  const input = TurbInput.create(stage), order = $('order'), cue = $('cue'), hint = $('hint');
+  const input = TurbInput.create(stage, {keysOn: () => document.body.dataset.screen === 'play'}), order = $('order'), cue = $('cue'), hint = $('hint');
   const SIDE = {left: '왼쪽', right: '오른쪽', front: '앞', back: '내 쪽'};
   const WORDS = {
     cabin: {lead: '흔들리는 비행기 안에서 음료를 지키고', tip: '길게 흔들려요. 반대로 기울여 버텨요', sway: d => SIDE[d] + '으로 쏠려요', phases: ['순항 중 · 음료 셋', '난기류! 점수 2배'], special: '기장입니다. 급강하합니다!', end: '비행 완료', go: '이륙하기'},
@@ -21,7 +21,7 @@
     banquet: {lead: '졸업 축하 만찬에서 접시를 지키고', tip: '덜컹할 땐 수평으로, 튄 접시는 다시 가운데로', sway: d => '덜컹! ' + SIDE[d] + '으로 튀어요', phases: ['본식 시작 · 접시 셋', '만찬 난기류! 점수 2배'], special: '조명이 꺼집니다!', end: '만찬 완료', go: '입장하기'},
   };
   const fresh = practice => Rules.createRound({venue, seed: Math.random() * 2 ** 31 | 0, practice});
-  let round = fresh(true), clock = null, pending = [], last = 0, log = null, film = null, view = round, run = null, count = 0, jolted = false, boardId = 'cabin', asked = 0;
+  let round = fresh(true), clock = null, pending = [], last = 0, log = null, film = null, view = round, run = null, count = 0, jolted = false, fromDone = false, asked = 0;
   const put = (el, text) => { if (el.textContent !== String(text)) el.textContent = text; };
 
   function pop(text, bad) {
@@ -89,24 +89,23 @@
     show('done');
   }
   const make = (tag, text, name) => { const el = document.createElement(tag); if (text != null) el.textContent = text; if (name) el.className = name; return el; };
-  const hex = n => '#' + n.toString(16).padStart(6, '0');
   function book() {
-    const g = progress.grade(), all = progress.book();
+    const g = progress.grade(), all = progress.book(), faces = scene.portraits(all);
     put($('grade-long'), `${g.name}, 지금까지 ${g.total}건 전달` + (g.left ? `. ${g.next}까지 ${g.left}건 남았어요.` : '.'));
     $('grade-bar').value = g.left ? (g.total - g.from) / (g.to - g.from) : 1;
     $('guests').replaceChildren(...Venues.list.map(v => {
       const box = make('div'); const list = all.filter(x => x.venue === v.id); box.append(make('h3', `${v.name} ${list.filter(x => x.met).length}/${list.length}`));
       const grid = make('ul', null, 'guests');
       for (const x of list) {
-        const li = make('li', null, x.met ? 'met' : ''), face = make('i'); face.setAttribute('aria-hidden', 'true');
-        if (x.met) { face.style.setProperty('--fur', hex(x.look.fur)); face.style.setProperty('--cloth', hex(x.look.cloth)); }
+        const li = make('li', null, x.met ? 'met' : ''), face = faces.get(x.id); face.setAttribute('aria-hidden', 'true');
         li.append(face, make('b', x.met ? x.name : '아직 못 만난 손님')); li.append(make('small', x.met ? (x.rare ? '드문 손님. ' : '') + x.line : x.rare ? '드물게 나타나요' : '메뉴를 전달하면 만나요')); grid.append(li);
       }
       box.append(grid); return box;
     })); show('book');
   }
   async function board(id) {
-    boardId = id; const mine = ++asked, rows = $('rows'), depts = id === 'depts'; show('board');
+    if (document.body.dataset.screen !== 'board') { fromDone = document.body.dataset.screen === 'done'; put($('board-back'), fromDone ? '결과로 돌아가기' : '처음 화면'); }
+    const mine = ++asked, rows = $('rows'), depts = id === 'depts'; show('board');
     for (const b of document.querySelectorAll('[data-board]')) b.setAttribute('aria-pressed', b.dataset.board === id);
     put($('board-note'), depts ? '학과마다 무대별 상위 5명의 평균을 더해요. 월요일마다 새로 시작해요.' : '월요일마다 새로 시작해요. 20위까지 보여요.');
     rows.replaceChildren(make('li', '순위를 불러오는 중이에요…', 'note'));
@@ -125,7 +124,7 @@
     } catch { if (mine === asked) rows.replaceChildren(make('li', '순위표에 연결하지 못했어요. 게임은 그대로 할 수 있어요.', 'note')); }
   }
   async function register() {
-    const mine = run, nickname = $('nickname').value.trim(), dept = settings.dept;
+    const mine = run, nickname = $('nickname').value.normalize('NFC').trim(), dept = settings.dept;
     if (!mine || $('send').disabled) return;
     if (!dept) { put($('sent'), '학과를 골라 주세요.'); return; }
     $('send').disabled = true; put($('sent'), '기록을 올리고 있어요…');
@@ -185,6 +184,7 @@
     else if (b.dataset.go === 'board') board(venue.id);
     else if (b.dataset.go) show(b.dataset.go);
     else if (b.id === 'skip') results();
+    else if (b.id === 'board-back') { if (fromDone) show('done'); else home(); }
     else if (b.dataset.start) start(b.dataset.start === 'practice');
     else if ('home' in b.dataset) home();
     else if (b.id === 'resume') { show('play'); audio.hold(false); clock.resume(); }
@@ -196,7 +196,7 @@
   for (const type of ['pointerdown', 'pointerup', 'keydown']) addEventListener(type, audio.unlock, true);
   $('register').addEventListener('submit', e => { e.preventDefault(); register(); });
   $('rename').addEventListener('submit', async e => {
-    e.preventDefault(); const name = $('newname').value.trim(), bad = Rank.nameProblem(name); if (bad) { put($('renamed'), bad); return; }
+    e.preventDefault(); const name = $('newname').value.normalize('NFC').trim(), bad = Rank.nameProblem(name); if (bad) { put($('renamed'), bad); return; }
     put($('renamed'), '기록을 올리고 있어요…'); const r = await flush(name);
     if (r.sent) progress.set('nickname', name);
     put($('renamed'), r.needName ? Rank.say({reason: 'nickname_in_use'}) : r.sent ? '기록을 올렸어요.' : '지금은 연결할 수 없어요. 잠시 뒤 다시 해 주세요.');

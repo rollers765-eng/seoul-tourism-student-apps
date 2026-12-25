@@ -48,3 +48,8 @@ test('destroy 뒤에는 반응하지 않는다', () => {
   const {p, input} = setup(); input.destroy(); p('pointerdown', 1, 0, 0);
   assert.equal(input.read().active, false);
 });
+test('게임 중이 아니면 방향키를 가로채지 않는다', () => {
+  let playing = false; const el = new EventTarget(), win = new EventTarget(), input = Input.create(el, {win, keysOn: () => playing});
+  const key = () => { const e = Object.assign(new Event('keydown', {cancelable: true}), {key: 'ArrowLeft'}); win.dispatchEvent(e); return e.defaultPrevented; };
+  assert.equal(key(), false); assert.equal(input.read().active, false); playing = true; assert.equal(key(), true); assert.equal(input.read().active, true);
+});

@@ -2,7 +2,7 @@
   'use strict';
   const KEYS = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]};
   // 누른 자리에서 민 만큼 -1~1. 첫 손가락만 따라간다.
-  function create(el, {reach = 110, win = root} = {}) {
+  function create(el, {reach = 110, win = root, keysOn = () => true} = {}) {
     let finger = null;
     const keys = new Set(), bound = [];
     const on = (target, type, fn) => { target.addEventListener(type, fn); bound.push([target, type, fn]); };
@@ -19,7 +19,7 @@
     });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) on(el, type, drop);
     on(win, 'blur', reset);
-    on(win, 'keydown', e => { if (KEYS[e.key]) { keys.add(e.key); e.preventDefault(); } });
+    on(win, 'keydown', e => { if (KEYS[e.key] && keysOn()) { keys.add(e.key); e.preventDefault(); } });
     on(win, 'keyup', e => keys.delete(e.key));
     function read() {
       let x = 0, z = 0;

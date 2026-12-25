@@ -133,8 +133,24 @@
       shown.g.getWorldPosition(at); at.y += 1.75; at.project(camera);
       return {x: (at.x + 1) / 2 * canvas.clientWidth, y: (1 - at.y) / 2 * canvas.clientHeight};
     }
+    // 도감에 넣을 손님 얼굴. 같은 화면판에 작게 그려 옮기고, 한 번 그린 것은 다시 쓴다.
+    const faces = new Map();
+    function portraits(list) {
+      const todo = list.filter(g => !faces.has(g.id));
+      if (todo.length) {
+        const studio = new T.Scene(), eye = new T.PerspectiveCamera(30, 1, .1, 20); studio.background = new T.Color(0xd6eeee); studio.add(new T.HemisphereLight(0xfff7e8, 0x7b8fa5, 2.1)); const key = new T.DirectionalLight(0xfff0d5, 2.1); key.position.set(-3, 6, 5); studio.add(key);
+        renderer.setPixelRatio(1); renderer.setSize(112, 112, false);
+        for (const g of todo) {
+          const model = Props.guest(g), box = new T.Box3().setFromObject(model.userData.head), c = box.getCenter(new T.Vector3()), r = Math.max(box.max.x - box.min.x, box.max.y - box.min.y);
+          studio.add(model); eye.position.set(c.x, c.y, c.z + r * 2.15); eye.lookAt(c); renderer.render(studio, eye); studio.remove(model);
+          const pic = document.createElement('canvas'); pic.width = pic.height = 112; pic.getContext('2d').drawImage(canvas, 0, 0); faces.set(g.id, pic);
+        }
+        resize();
+      }
+      return new Map(list.map(g => [g.id, faces.get(g.id)]));
+    }
     setVenue(venue); resize();
-    return {supported: true, setVenue, draw, resize, restart, info: renderer.info, setCalm(on) { calm = on; }, dispose() { renderer.dispose(); }};
+    return {supported: true, portraits, setVenue, draw, resize, restart, info: renderer.info, setCalm(on) { calm = on; }, dispose() { renderer.dispose(); }};
   }
   root.TurbScene = {create};
 })(globalThis);
