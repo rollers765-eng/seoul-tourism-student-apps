@@ -35,6 +35,7 @@
   });
 
   /* ---------------- 상태 ---------------- */
+  var paceLevel = 0, pace = window.GEM_PACE ? window.GEM_PACE.create() : null; /* 장식의 속도 조절(js/pace.js) */
   var bga = null, show = null; /* show: FEVER·하이라이트 무대 쇼(js/showtime.js) */
   var settings = {
     bgaOn: true, lyricsOn: true, showOn: true,
@@ -226,11 +227,14 @@
   function bgLoop(ts) {
     requestAnimationFrame(bgLoop);
     if (!bgCtx || document.hidden) return;
-    if (show) {
-      if (bga && bga.state().lowPower) show.setLow(true); /* 배경이 먼저 느려졌다고 알려 주면 함께 줄임 */
-      show.tick(ts / 1000);
-    }
-    if (bga && bga.tick()) {
+    /* 장식은 번갈아 그리고, 기기가 느리면 단계를 낮춘다. 노트(mainLoop)는 늘 매 프레임 그대로다 */
+    var turn = null;
+    if (pace && play && play.playing && !paused) {
+      turn = pace.frame(ts);
+      if (paceLevel !== pace.level()) { paceLevel = pace.level(); document.body.classList.toggle('light-fx', paceLevel > 0); if (show) show.setLevel(paceLevel); if (bga) bga.setLevel(paceLevel); }
+    } else if (pace) pace.rest();
+    if (show && (!turn || turn.show)) show.tick(ts / 1000);
+    if (bga && bga.tick(turn)) {
       if (bgCanvas.style.visibility !== 'hidden') bgCanvas.style.visibility = 'hidden';
       return;
     }
@@ -728,6 +732,7 @@
         });
         resizeGear();
       }
+      if (pace) pace.song(performance.now());
       if (show) show.start(song, function () { return Math.max(0, transport.time() + ((Number(song.offsetMs) || 0) + effectiveOffset()) / 1000); });
       if (document.hidden) pauseGame(); /* 시작을 기다리는 사이 화면을 떠났으면 혼자 흘러가지 않게 */
     }).catch(failAudioStart);
@@ -1523,6 +1528,34 @@
     return out;
   }
 
+  /* 기어 바탕(색 막, 칸, 칸 사이 줄, 위쪽 그늘)은 노래하는 동안 변하지 않으므로 한 장으로 그려 두고 붙인다. 보이는 모습은 전과 같다 */
+  var gearBase = null, gearBaseKey = '';
+  function paintGearBase(c, w, h, n, laneW, overlay) {
+    var bgGrad = c.createLinearGradient(0, 0, 0, h);
+    bgGrad.addColorStop(0, overlay ? 'rgba(10,6,26,0)' : 'rgba(10,6,26,0.55)'); /* 배경 그림 위의 어두운 막은 가사 뒤에 깐다(showtime.css .gear-stage::before) */ bgGrad.addColorStop(0.45, overlay ? 'rgba(12,7,32,0)' : 'rgba(15,8,37,0.4)'); bgGrad.addColorStop(0.7, overlay ? 'rgba(18,10,44,0.12)' : 'rgba(18,10,44,0.32)'); bgGrad.addColorStop(1, overlay ? 'rgba(24,14,56,0.28)' : 'rgba(24,14,56,0.5)');
+    c.fillStyle = bgGrad; c.fillRect(0, 0, w, h);
+    /* 레인 */
+    for (var i = 0; i < n; i++) {
+      var lx = i * laneW;
+      c.fillStyle = (i % 2 === 0) ? 'rgba(255,255,255,0.025)' : 'rgba(255,255,255,0.045)';
+      c.fillRect(lx, 0, laneW, h);
+      if (i > 0) { c.fillStyle = overlay ? 'rgba(224,245,255,0.36)' : 'rgba(255,255,255,0.08)'; c.fillRect(lx - 0.5, 0, 1, h); }
+    }
+    /* 판정선 위쪽 페이드 그라데이션 */
+    var topFade = c.createLinearGradient(0, 0, 0, 70);
+    topFade.addColorStop(0, overlay ? 'rgba(7,5,18,0.2)' : 'rgba(7,5,18,0.85)'); topFade.addColorStop(1, 'rgba(7,5,18,0)');
+    c.fillStyle = topFade; c.fillRect(0, 0, w, 70);
+  }
+  function drawGearBase(w, h, n, laneW, overlay) {
+    var key = [gearCanvas.width, gearCanvas.height, n, !!overlay].join();
+    if (gearBaseKey !== key) {
+      gearBaseKey = key; gearBase = document.createElement('canvas'); gearBase.width = gearCanvas.width; gearBase.height = gearCanvas.height;
+      var c = gearBase.getContext && gearBase.getContext('2d');
+      if (c && gctx.drawImage) { c.setTransform(geom.dpr, 0, 0, geom.dpr, 0, 0); paintGearBase(c, w, h, n, laneW, overlay); } else gearBase = null;
+    }
+    if (gearBase) gctx.drawImage(gearBase, 0, 0, w, h); else paintGearBase(gctx, w, h, n, laneW, overlay);
+  }
+
   function renderGear() {
     if (!gctx || !play) return;
     var w = geom.w, h = geom.h, judgeY = geom.judgeY, n = play.laneCount;
@@ -1536,21 +1569,7 @@
     gctx.clearRect(0, 0, w, h);
     var bgState = bga && bga.state();
     var overlay = bgState && bgState.active, reduced = motionReduced();
-    /* 기어 내부 배경 */
-    var bgGrad = gctx.createLinearGradient(0, 0, 0, h);
-    bgGrad.addColorStop(0, overlay ? 'rgba(10,6,26,0)' : 'rgba(10,6,26,0.55)'); /* 배경 그림 위의 어두운 막은 가사 뒤에 깐다(showtime.css .gear-stage::before) */ bgGrad.addColorStop(0.45, overlay ? 'rgba(12,7,32,0)' : 'rgba(15,8,37,0.4)'); bgGrad.addColorStop(0.7, overlay ? 'rgba(18,10,44,0.12)' : 'rgba(18,10,44,0.32)'); bgGrad.addColorStop(1, overlay ? 'rgba(24,14,56,0.28)' : 'rgba(24,14,56,0.5)');
-    gctx.fillStyle = bgGrad; gctx.fillRect(0, 0, w, h);
-    /* 레인 */
-    for (var i = 0; i < n; i++) {
-      var lx = i * laneW;
-      gctx.fillStyle = (i % 2 === 0) ? 'rgba(255,255,255,0.025)' : 'rgba(255,255,255,0.045)';
-      gctx.fillRect(lx, 0, laneW, h);
-      if (i > 0) { gctx.fillStyle = overlay ? 'rgba(224,245,255,0.36)' : 'rgba(255,255,255,0.08)'; gctx.fillRect(lx - 0.5, 0, 1, h); }
-    }
-    /* 판정선 위쪽 페이드 그라데이션 */
-    var topFade = gctx.createLinearGradient(0, 0, 0, 70);
-    topFade.addColorStop(0, overlay ? 'rgba(7,5,18,0.2)' : 'rgba(7,5,18,0.85)'); topFade.addColorStop(1, 'rgba(7,5,18,0)');
-    gctx.fillStyle = topFade; gctx.fillRect(0, 0, w, 70);
+    drawGearBase(w, h, n, laneW, overlay);
 
     drawGearRails(w, h, now, reduced);
     drawBeams(wall, w, judgeY, n, reduced);
