@@ -151,6 +151,16 @@
     }));
   }
 
+  // Title track, separate from the existing six charts and their record keys.
+  if (window.GEM_DREAM_CHECKPOINT) {
+    var dream = validateSunoChart(window.GEM_DREAM_CHECKPOINT);
+    if (dream.ok) SONGS.unshift(Object.assign(dream.song, {
+      cover: 'art/dream-checkpoint.webp', previewStart: 56, hue2: '#ffd166',
+      style: '청춘의 8비트 · TITLE TRACK', custom: true,
+      audioBuffer: null, music: null, chartRev: CHART_REV, charts: dream.charts
+    }));
+  }
+
   function getSong(id) {
     for (var i = 0; i < SONGS.length; i++) if (SONGS[i].id === id) return SONGS[i];
     return null;

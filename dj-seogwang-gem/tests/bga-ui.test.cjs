@@ -9,7 +9,7 @@ const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 test('index.html keeps noindex and original module scripts while loading BGA before game.js', () => {
   const html = read('index.html');
   assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
-  for (const file of ['songs/first-greeting-b.js', 'songs/first-train-a.js', 'songs/one-kind-word-b.js', 'songs/smokefree-a.js', 'songs/today-cup-smile.js', 'songs/first-travel.js', 'js/charts.js', 'js/audio.js', 'js/album-select.js', 'js/sync-calibration.js']) {
+  for (const file of ['songs/first-greeting-b.js', 'songs/first-train-a.js', 'songs/one-kind-word-b.js', 'songs/smokefree-a.js', 'songs/today-cup-smile.js', 'songs/first-travel.js', 'songs/dream-checkpoint.js', 'js/charts.js', 'js/audio.js', 'js/album-select.js', 'js/sync-calibration.js']) {
     const re = new RegExp('<script src="' + file.replace(/[.]/g, '\\.') + '\\?v=[\\w.-]+" defer><\\/script>');
     assert.match(html, re, file);
   }
@@ -46,8 +46,8 @@ test('game.js wires BGA settings, lifecycle and raw clock without touching scori
 test('all scenes avoid invented lyrics and use original vector sources only', () => {
   const scenes = read('js/bga-scenes.js');
   const bga = read('js/bga.js');
-  assert.equal((scenes.match(/lyricsVerified:false/g) || []).length, 6);
-  assert.equal((scenes.match(/lyrics:\[\]/g) || []).length, 6);
+  assert.equal((scenes.match(/lyricsVerified:false/g) || []).length, 7);
+  assert.equal((scenes.match(/lyrics:\[\]/g) || []).length, 7);
   assert.ok(!/\.mp3|\.mp4|\.webp|<img|new Image/.test(bga + scenes));
-  for (const id of ['first-greeting-b', 'first-train-a', 'one-kind-word-b', 'smokefree-a', 'today-cup-smile', 'first-travel']) assert.ok(scenes.includes("'" + id + "'"));
+  for (const id of ['first-greeting-b', 'first-train-a', 'one-kind-word-b', 'smokefree-a', 'today-cup-smile', 'first-travel', 'dream-checkpoint']) assert.ok(scenes.includes("'" + id + "'"));
 });
