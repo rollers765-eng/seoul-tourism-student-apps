@@ -5,7 +5,7 @@
   const store = {get(k) { try { return JSON.parse(localStorage.getItem('blockTrio.v1.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('blockTrio.v1.' + k, JSON.stringify(v)); } catch {} }};
   const GAMES = {
     luggage: {title: '수하물 블록', make: BT.Luggage, view: 'drawLuggage', hint: '끌어서 옮기고 탭해서 돌려요. 아래로 쓸면 바로 놓여요', goal: ['비행기', g => `${g.flight}편 · ${g.lines}줄`], clear: '비행기 5편 출발!', rows: g => [['실은 줄', g.lines + '줄'], ['비행기', g.flight + '편째']]},
-    friends: {title: '서광 친구들', make: BT.Friends, view: 'drawFriends', hint: '끌어서 옮기고, 탭해서 순서를 바꿔요', goal: ['모은 인형', g => `${g.popped}개 · ${g.level}단계`], clear: '인형 150개 달성!', rows: g => [['모은 인형', g.popped + '개'], ['최고 연쇄', (best.chain || 0) + '연쇄']]},
+    friends: {title: '서광 친구들', make: BT.Friends, view: 'drawFriends', hint: '끌어서 옮기고, 탭해서 순서를 바꿔요', goal: ['모은 인형', g => `${g.popped}개 · ${g.level}단계`], clear: `인형 ${BT.FRIENDS_TUNE.clear}개 달성!`, rows: g => [['모은 인형', g.popped + '개'], ['최고 연쇄', (best.chain || 0) + '연쇄']]},
     fruit: {title: '과일 퐁당', make: BT.Fruit, view: 'drawFruit', hint: '좌우로 끌다가 손을 떼면 퐁당!', goal: ['가장 큰 과일', g => best.fruit ? BT.FRUITS[best.fruit - 1].name : '아직'], clear: '첫 수박 완성!', rows: () => [['가장 큰 과일', best.fruit ? BT.FRUITS[best.fruit - 1].name : '아직'], ['합친 횟수', (best.merges || 0) + '번']]},
   };
   const snd = BT.sound(), set = Object.assign({sfx: true, buzz: true, calm: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)}, store.get('settings') || {});

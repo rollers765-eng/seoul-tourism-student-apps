@@ -3,11 +3,13 @@
   'use strict';
   const W = 7, H = 12, TOP = 3, ROWS = H + TOP, MID = 3, LOCK = 500, RESETS = 15, POP = 300, CHAIN = [1, 2, 4, 8, 16];
   const NEAR = [[0, -1], [-1, 0], [1, 0], [0, 1]];
+  // 난이도 값: 첫 속도(ms), 단계마다 빨라지는 비율, 가장 빠른 속도, 한 단계의 인형 수, 클리어 인형 수
+  const T = BT.FRIENDS_TUNE = {start: 750, rate: .92, floor: 100, step: 30, clear: 350};
   BT.Friends = rand => {
     let uid = 0, fall = 0, lock = 0, resets = 0, lowest = 0, wait = 0, since = 0, fresh = null;
     const g = {W, H, TOP, grid: Array.from({length: ROWS}, () => Array(W).fill(null)), trio: null, next: [], score: 0, popped: 0, chain: 0, phase: 'fall', popping: [],
       cleared: false, over: false, events: [],
-      get level() { return 1 + Math.floor(g.popped / 30); }, get kinds() { return g.level >= 6 ? 6 : g.level >= 3 ? 5 : 4; }};
+      get level() { return 1 + Math.floor(g.popped / T.step); }, get kinds() { return g.level >= 6 ? 6 : g.level >= 3 ? 5 : 4; }};
     const say = (type, data) => g.events.push(Object.assign({type}, data));
     const pick = () => Math.floor(rand() * g.kinds), doll = (k, type = 'doll') => ({id: ++uid, k, type});
     const draw = () => { let k; do k = [pick(), pick(), pick()]; while (k[0] === k[1] && k[1] === k[2]); return k; };
@@ -49,7 +51,7 @@
       g.score += gained; g.popped += dolls;
       say('pop', {cells: g.popping.map(([x, y]) => ({x, y, k: g.grid[y][x].k, id: g.grid[y][x].id})), chain: g.chain, gained, lucky});
       if (g.level > before) say('level', {level: g.level});
-      if (!g.cleared && g.popped >= 150) { g.cleared = true; say('clear'); }
+      if (!g.cleared && g.popped >= T.clear) { g.cleared = true; say('clear'); }
     }
     function remove() {
       const gone = g.popping.map(([x, y]) => [x, y, g.grid[y][x]]);
@@ -74,7 +76,7 @@
     const live = () => !g.over && g.phase === 'fall' && g.trio, grounded = () => !free(g.trio.x, g.trio.y + 1);
     const touched = () => { if (lock > 0 && resets < RESETS) { lock = 0; resets++; } };
     function down() { g.trio.y++; fall = 0; if (g.trio.y > lowest) { lowest = g.trio.y; lock = resets = 0; } }
-    g.fallMs = () => Math.max(100, 700 * Math.pow(.88, g.level - 1));
+    g.fallMs = () => Math.max(T.floor, T.start * Math.pow(T.rate, g.level - 1));
     g.untilRise = () => g.level >= 4 ? 10 - since : null;
     g.move = dx => { if (!live() || !free(g.trio.x + dx, g.trio.y)) return false; g.trio.x += dx; touched(); say('move'); return true; };
     g.rotate = () => { if (!live()) return false; g.trio.cells.unshift(g.trio.cells.pop()); touched(); say('turn'); return true; };

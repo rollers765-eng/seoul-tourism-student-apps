@@ -8,6 +8,8 @@
   };
   const KICKS = [[0, 0], [1, 0], [-1, 0], [2, 0], [-2, 0], [0, -1]];
   BT.LUGGAGE = SHAPES;
+  // 난이도 값: 첫 속도(ms), 편마다 빨라지는 비율, 가장 빠른 속도, 클리어 줄 수
+  const T = BT.LUGGAGE_TUNE = {start: 900, rate: .88, floor: 80, clear: 50};
   BT.Luggage = rand => {
     let bag = [], count = 0, uid = 0, combo = 0, fall = 0, lock = 0, resets = 0, lowest = 0, swapped = false;
     const g = {W, H, TOP, grid: Array.from({length: ROWS}, () => Array(W).fill(null)), piece: null, next: [], held: null, heldGold: false,
@@ -40,13 +42,13 @@
         for (const y of full) { g.grid.splice(y, 1); g.grid.unshift(Array(W).fill(null)); }
         g.lines += n; say('lines', {rows, n, gold, combo, gained});
         const f = 1 + Math.floor(g.lines / 10); if (f > g.flight) { g.flight = f; say('flight', {flight: f}); }
-        if (!g.cleared && g.lines >= 50) { g.cleared = true; say('clear'); }
+        if (!g.cleared && g.lines >= T.clear) { g.cleared = true; say('clear'); }
       } else combo = 0;
       if (hidden && !full.length) { g.over = true; say('over'); return; }
       swapped = false; take();
     }
     const live = () => !g.over && g.piece;
-    g.fallMs = () => Math.max(80, 800 * Math.pow(.85, g.flight - 1));
+    g.fallMs = () => Math.max(T.floor, T.start * Math.pow(T.rate, g.flight - 1));
     g.move = dx => { if (!live() || !fits(g.piece, dx)) return false; g.piece.x += dx; touched(); say('move'); return true; };
     g.rotate = () => {
       if (!live()) return false; const p = g.piece, cells = p.cells.map(([x, y]) => [p.n - 1 - y, x]);

@@ -1,7 +1,11 @@
-/* 자동 플레이로 난이도를 잰다: node tests/block-trio-bot.cjs luggage|friends|fruit [판 수] [실수 비율] [생각 시간(초)]
-   사람처럼 생각하는 시간을 두고, 가끔 두세 번째로 좋은 자리를 고른다. 한 판은 30분에서 끊는다. */
-const {BT} = require('./block-trio-load.cjs'), [, , which = 'luggage', count = 20, slip = .25, think = 0] = process.argv;
-const CAP = 30 * 3600, rand = BT.rng(2026), choose = list => { list.sort((a, b) => b.v - a.v); let i = 0; while (rand() < +slip && i < 3 && i < list.length - 1) i++; return list[i]; };
+/* 자동 플레이로 난이도를 잰다.
+   node tests/block-trio-bot.cjs luggage|friends|fruit [판 수] [new|mid|pro] [난이도 값 JSON] [첫 씨앗]
+   실력은 생각하는 시간과, 가장 좋은 자리 대신 다음 자리를 고르는 비율로 흉내 낸다. 실제 학생을 잰 값은 아니다.
+   한 판은 30분에서 끊는다. 여러 개를 나눠 돌려 합칠 수 있게 OUT=json이면 판별 결과를 그대로 낸다. */
+const {BT} = require('./block-trio-load.cjs'), [, , which = 'luggage', count = 20, skill = 'mid', tune = '{}', first = 1000] = process.argv;
+const SKILL = {new: {slip: .5, think: 1.1, drop: 1.8}, mid: {slip: .3, think: .8, drop: 1.4}, pro: {slip: .08, think: .4, drop: .9}}, {slip, think, drop} = SKILL[skill];
+Object.assign(BT[{luggage: 'LUGGAGE_TUNE', friends: 'FRIENDS_TUNE'}[which]] || {}, JSON.parse(tune));
+const CAP = 30 * 3600, rand = BT.rng(2026 + +first), choose = list => { list.sort((a, b) => b.v - a.v); let i = 0; while (rand() < +slip && i < 3 && i < list.length - 1) i++; return list[i]; };
 const heights = (grid, W) => Array.from({length: W}, (_, x) => { const y = grid.findIndex(r => r[x]); return y < 0 ? 0 : grid.length - y; });
 function luggage(g) {
   const list = [];
@@ -27,13 +31,14 @@ function fruit(g) {
 }
 const out = [];
 for (let n = 0; n < +count; n++) {
-  const g = BT[{luggage: 'Luggage', friends: 'Friends', fruit: 'Fruit'}[which]](BT.rng(1000 + n)); let t = 0, clear = 0, id = -1, at = 0, plan = null, moves = 0;
+  const g = BT[{luggage: 'Luggage', friends: 'Friends', fruit: 'Fruit'}[which]](BT.rng(+first + n)); let t = 0, clear = 0, id = -1, at = 0, plan = null, moves = 0;
   while (!g.over && t < CAP) {
-    if (which === 'fruit') { if (!g.ready && t >= at) { const p = fruit(g); g.aim(p.x + (rand() - .5) * 14); g.release(); at = t + 60 * (+think || 1.3) * (.7 + rand() * .6); if (g.danger > .3) g.shake(); } }
-    else { const p = g.piece || g.trio, key = p && (p.id || p.cells.reduce((s, c) => s + c.id, 0)); if (p && key !== id) { id = key; at = t + 60 * (+think || .7) * (.7 + rand() * .6); plan = null; } if (p && t >= at) { if (!plan) plan = (which === 'luggage' ? luggage : friends)(g) || {turn: 0, dx: 0}; if (plan.turn > 0) { plan.turn--; g.rotate(); at = t + 9; } else if (plan.dx) { const d = Math.sign(plan.dx); if (!g.move(d)) plan.dx = 0; else plan.dx -= d; at = t + 5; } else { g.drop(); moves++; } } }
+    if (which === 'fruit') { if (!g.ready && t >= at) { const p = fruit(g); g.aim(p.x + (rand() - .5) * 14); g.release(); at = t + 60 * drop * (.7 + rand() * .6); if (g.danger > .3) g.shake(); } }
+    else { const p = g.piece || g.trio, key = p && (p.id || p.cells.reduce((s, c) => s + c.id, 0)); if (p && key !== id) { id = key; at = t + 60 * think * (.7 + rand() * .6); plan = null; } if (p && t >= at) { if (!plan) plan = (which === 'luggage' ? luggage : friends)(g) || {turn: 0, dx: 0}; if (plan.turn > 0) { plan.turn--; g.rotate(); at = t + 9; } else if (plan.dx) { const d = Math.sign(plan.dx); if (!g.move(d)) plan.dx = 0; else plan.dx -= d; at = t + 5; } else { g.drop(); moves++; } } }
     g.step(); t++; if (g.cleared && !clear) clear = t; g.events.length = 0;
   }
   out.push({min: t / 3600, score: g.score, clear: clear / 3600, end: g.over, big: which === 'fruit' ? Math.max(0, ...g.fruits.map(f => f.level)) : g.lines || g.popped});
 }
 const mid = (k, q = .5) => out.map(o => o[k]).sort((a, b) => a - b)[Math.floor((out.length - 1) * q)], f = v => v.toFixed(1);
-console.log(`${which} 실수 ${slip} 생각 ${think || '기본'} · ${count}판 · 시간(분) 하위10% ${f(mid('min', .1))} 중간 ${f(mid('min'))} 상위10% ${f(mid('min', .9))} · 점수 중간 ${Math.round(mid('score'))} 최고 ${Math.round(mid('score', 1))} · 진행 중간 ${mid('big')} · 클리어 ${Math.round(out.filter(o => o.clear).length / out.length * 100)}% · 안 끝난 판 ${out.filter(o => !o.end).length}`);
+if (process.env.OUT === 'json') console.log(JSON.stringify(out));
+else console.log(`${which} ${skill} ${tune} · ${count}판 · 시간(분) ${f(mid('min', .1))} / ${f(mid('min'))} / ${f(mid('min', .9))} · 점수 ${Math.round(mid('score'))}, 최고 ${Math.round(mid('score', 1))} · 진행 ${[.3, .5, .65, .8].map(q => mid('big', q))} · 클리어 ${Math.round(out.filter(o => o.clear).length / out.length * 100)}% (${f(out.filter(o => o.clear).reduce((s, o) => s + o.clear, 0) / Math.max(1, out.filter(o => o.clear).length))}분에) · 안 끝난 판 ${out.filter(o => !o.end).length}`);
