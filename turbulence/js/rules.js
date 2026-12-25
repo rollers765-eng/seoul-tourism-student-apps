@@ -50,7 +50,7 @@
       const p = items[a], q = items[b];
       let dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz);
       if (d >= RADIUS * 2) continue;
-      if (d < 1e-6) { dx = 1; dz = 0; d = 1; }
+      if (!d) { dx = d = 1e-9; dz = 0; }
       const nx = dx / d, nz = dz / d, gap = RADIUS * 2 - Math.min(d, RADIUS * 2);
       const mp = 1 + venue.items[p.kind].weight * 2, mq = 1 + venue.items[q.kind].weight * 2, sum = mp + mq;
       p.x -= nx * gap * mq / sum; p.z -= nz * gap * mq / sum;
@@ -131,9 +131,9 @@
     const roll = mulberry(round), slot = Math.floor(roll / .05);
     const guest = slot < rare.length ? rare[slot] : pick(round, common);
     round.lastGuest = guest.id;
-    const left = alive(round.tray);
+    const left = alive(round.tray), group = rushed(round);
     return {id: guest.id, kind: left.length ? pick(round, left).kind : null,
-      urgent: mulberry(round) < PHASES[round.phase].urgent || rushed(round)};
+      urgent: mulberry(round) < PHASES[round.phase].urgent || group};
   }
   function walk(round) { round.walker = {no: (round.walker ? round.walker.no : 0) + 1, mode: 'walk', left: WALK, settled: 0, guest: chooseGuest(round)}; }
 

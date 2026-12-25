@@ -37,7 +37,7 @@
         for (const a of list) { a.px = a.x; a.py = a.y; a.pa = a.a; if (!a.im) { a.vx = a.vy = a.w = 0; continue; } a.vx += w.gx * G * h; a.vy += G * h; a.x += a.vx * h; a.y += a.vy * h; a.a += a.w * h; }
         hits = 0;
         for (let pass = 0; pass < 2; pass++) {
-          for (let i = 0; i < pairs.length; i += 2) { const a = pairs[i], b = pairs[i + 1], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1e-6, over = a.r + b.r - d; if (over > 0) solve(a, b, dx / d, dy / d, over); }
+          for (let i = 0; i < pairs.length; i += 2) { const a = pairs[i], b = pairs[i + 1], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), over = a.r + b.r - d; if (over > 0) solve(a, b, d ? dx / d : 1, d ? dy / d : 0, over); }
           for (const a of list) walls(a);
         }
         for (const a of list) if (a.im) { a.vx = (a.x - a.px) / h * .9997; a.vy = (a.y - a.py) / h * .9997; a.w = (a.a - a.pa) / h * .995; if (Math.abs(a.w) < 1e-5) a.w = 0; if (Math.abs(a.vx) < 1e-7) a.vx = 0; }

@@ -72,7 +72,7 @@
     <h2 id="ranksTitle">이번 주 순위</h2>
     <div class="tabs"><button type="button" data-rank="luggage">수하물</button><button type="button" data-rank="friends">친구들</button><button type="button" data-rank="fruit">과일</button></div>
     <p id="ranksNote" role="status"></p>
-    <ol id="board"></ol>
+    <ol id="board" tabindex="0" aria-live="polite"></ol>
     <form id="rename" hidden><label for="newname">이미 쓰는 별명이라 못 올린 기록이 있어요. 새 별명을 적어 주세요.</label><div class="name"><input id="newname" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="2~12자"><button>올리기</button></div></form>
     <p id="renamed" role="status"></p>
     <small>게임마다 20위까지. 월요일 0시에 새로 시작해요.</small>

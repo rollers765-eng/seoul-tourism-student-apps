@@ -23,3 +23,8 @@ test('가득 쌓아도 떨림이 멈추고 서로 파고들지 않는다', () =>
   for (const a of g.fruits) for (const b of g.fruits) if (a.id < b.id) { const p = a, q = b; worst = Math.max(worst, (a.r + b.r - Math.hypot(p.x - q.x, p.y - q.y)) / Math.min(a.r, b.r)); }
   assert.ok(speed < .05, '평균 속도 ' + speed); assert.ok(worst <= .05, '겹침 ' + worst); assert.equal(g.fruits.length, 60);
 });
+test('서로 다른 과일이 같은 중심에서 시작해도 분리된다', () => {
+  const g = BT.Fruit(BT.rng(1)), a = g.add(1, 200, 200), b = g.add(2, 200, 200);
+  for (let i = 0; i < 10; i++) g.step();
+  assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= a.r + b.r - .1);
+});

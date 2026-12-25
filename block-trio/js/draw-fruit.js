@@ -42,16 +42,17 @@
     const ball = new T.SphereGeometry(1, 40, 28), stemMat = new T.MeshStandardMaterial({color: '#6b4524', roughness: .8}), green = new T.MeshStandardMaterial({color: '#4f9a37', roughness: .7, side: T.DoubleSide}), dark = new T.MeshStandardMaterial({color: '#2b356f', roughness: .8});
     const mats = SKIN.map(s => new T.MeshPhysicalMaterial({map: s.map, roughness: s.rough, clearcoat: s.rough < .4 ? .7 : .15, clearcoatRoughness: .25}));
     const leafGeo = new T.SphereGeometry(1, 10, 6), stick = new T.CylinderGeometry(.035, .05, 1, 8);
+    const crown = new T.TorusGeometry(.24, .09, 8, 10);
     function build(level) {
       const s = SKIN[level - 1], root = new T.Group(), tilt = new T.Group(); root.add(tilt); const body = new T.Mesh(ball, mats[level - 1]); body.castShadow = body.receiveShadow = true; tilt.add(body);
       const stem = (len, w = 1, m = stemMat) => { const q = new T.Mesh(stick, m); q.scale.set(w, len, w); q.position.y = .93 + len / 2; q.rotation.z = -.16; tilt.add(q); }, leaf = (a, size, y = .97) => { const q = new T.Mesh(leafGeo, green); q.scale.set(size, size * .13, size * .42); q.position.set(Math.cos(a) * size * .75, y, Math.sin(a) * size * .75); q.rotation.y = -a; tilt.add(q); };
-      if (s.top === 'crown') { const q = new T.Mesh(new T.TorusGeometry(.24, .09, 8, 10), dark); q.rotation.x = Math.PI / 2; q.position.y = .95; tilt.add(q); }
+      if (s.top === 'crown') { const q = new T.Mesh(crown, dark); q.rotation.x = Math.PI / 2; q.position.y = .95; tilt.add(q); }
       if (s.top === 'cherry') { stem(.5, .9, green); leaf(.3, .32, 1.1); } if (s.top === 'leaf') for (let i = 0; i < 6; i++) leaf(i / 6 * TAU, .4, .93); if (s.top === 'stem') stem(.24, 1.4); if (s.top === 'nub') { const q = new T.Mesh(leafGeo, green); q.scale.set(.13, .06, .13); q.position.y = 1; tilt.add(q); }
       if (s.top === 'apple') { stem(.26, 1.3); leaf(.4, .3, 1.08); } if (s.top === 'vine') { stem(.16, 1.8, green); }
       tilt.rotation.set(.42 + Math.random() * .35, Math.random() * TAU, 0, 'XYZ'); return root;
     }
     // 다음 과일 그림: 같은 모형을 한 번씩 찍어 둔다.
-    v.icons = (() => { const rt = document.createElement('canvas'); rt.width = rt.height = 112; const r2 = new T.WebGLRenderer({canvas: rt, alpha: true, antialias: true, preserveDrawingBuffer: true}); const s2 = new T.Scene(), c2 = new T.OrthographicCamera(-1.3, 1.3, 1.45, -1.15, .1, 10); c2.position.z = 5; s2.add(new T.HemisphereLight('#fff', '#e0a880', 2.6)); const l = new T.DirectionalLight('#fff', 2.4); l.position.set(-2, 4, 5); s2.add(l); const out = SKIN.map((_, i) => { const m = build(i + 1); m.children[0].rotation.set(.45, -1.2, 0); s2.add(m); r2.render(s2, c2); s2.remove(m); return rt.toDataURL(); }); r2.dispose(); r2.forceContextLoss && r2.forceContextLoss(); return out; })();
+    v.icons = (() => { const rt = document.createElement('canvas'); rt.width = rt.height = 112; const r2 = new T.WebGLRenderer({canvas: rt, alpha: true, antialias: true, preserveDrawingBuffer: true}); const s2 = new T.Scene(), c2 = new T.OrthographicCamera(-1.3, 1.3, 1.45, -1.15, .1, 10); c2.position.z = 5; s2.add(new T.HemisphereLight('#fff', '#e0a880', 2.6)); const l = new T.DirectionalLight('#fff', 2.4); l.position.set(-2, 4, 5); s2.add(l); const out = SKIN.slice(0, 4).map((_, i) => { const m = build(i + 1); m.children[0].rotation.set(.45, -1.2, 0); s2.add(m); r2.render(s2, c2); s2.remove(m); return rt.toDataURL(); }); r2.dispose(); r2.forceContextLoss && r2.forceContextLoss(); return out; })();
     const meshes = new Map(); let held = null, bits = [], swing = 0; const dropGeo = new T.SphereGeometry(1, 8, 6);
     v.resize = (w, h, d) => {
       renderer.setPixelRatio(Math.min(d, quality > 1 ? 2 : quality ? 1.4 : 1)); renderer.setSize(w, h, false); cam.aspect = w / h; const tall = H * U + 1.75, wide = W * U + .55, fov = cam.fov * Math.PI / 360, dist = Math.max(tall / 2 / Math.tan(fov), wide / 2 / Math.tan(fov) / cam.aspect) + 1.15;
@@ -71,16 +72,25 @@
       if (!g.over) { if (!held || held.level !== g.current) { if (held) scene.remove(held.m); held = {level: g.current, m: build(g.current), s: 0}; scene.add(held.m); } const r = BT.FRUITS[g.current - 1].r; held.s += ((g.ready ? .45 : 1) - held.s) * Math.min(1, k * 14); held.m.scale.setScalar(r * U * held.s); held.m.position.set(X(g.aimX), Y(-r - 26), 0);
         let stop = H - r; for (const f of g.fruits) { const dx = f.x - g.aimX, sum = f.r + r; if (Math.abs(dx) < sum) stop = Math.min(stop, f.y - Math.sqrt(sum * sum - dx * dx)); } const y0 = Y(-26 + 6), y1 = Y(Math.max(stop, 0)); guide.visible = !g.ready && y0 > y1; guide.scale.y = Math.max(.01, y0 - y1); guide.position.set(X(g.aimX), (y0 + y1) / 2, .02); } else { guide.visible = false; if (held) { scene.remove(held.m); held = null; } }
       swing += k * 40; bowl.position.x = g.shaking && !calm ? Math.sin(swing) * .07 : bowl.position.x * .7;
-      lineMat.opacity = g.danger ? .55 + .45 * Math.sin(performance.now() / 70) : .4; lineMat.color.set(g.danger ? '#ff1f2d' : '#e5484d');
+      lineMat.opacity = g.danger ? (calm ? 1 : .78 + .22 * Math.sin(swing * .2)) : .55; lineMat.color.set(g.danger ? '#ff1f2d' : '#e5484d');
       bits = bits.filter(b => { b.t -= k / .4; if (b.t <= 0) { scene.remove(b.m); b.m.material.dispose(); return false; } b.vy -= 9 * k; b.m.position.x += b.vx * k; b.m.position.y += b.vy * k; b.m.material.opacity = b.t; return true; });
       if (base) { zoom = Math.max(0, zoom - k / .35); const z = 1 - Math.sin(zoom * Math.PI) * .018; cam.position.set(0, base.y + base.dist * .15 * z, base.dist * .99 * z); }
       renderer.render(scene, cam);
       // 느린 기기는 해상도와 그림자를 단계로 낮춘다.
       if (++seen > 20 && dt > 0 && !document.hidden) { slow = slow ? slow * .95 + Math.min(dt, 120) * .05 : dt; if (seen > 60 && slow > 27 && quality > 0) { quality--; seen = 0; slow = 0; sun.shadow.mapSize.set(512, 512); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } if (!quality) sun.castShadow = false; if (base) v.resize(base.w, base.h, base.d); } }
     };
-    v.reset = () => { for (const m of meshes.values()) scene.remove(m); meshes.clear(); if (held) { scene.remove(held.m); held = null; } };
+    v.reset = () => {
+      for (const b of bits) { scene.remove(b.m); b.m.material.dispose(); }
+      bits = []; zoom = swing = bowl.position.x = 0;
+      for (const m of meshes.values()) scene.remove(m); meshes.clear(); if (held) { scene.remove(held.m); held = null; } };
     v.quality = () => quality;
-    v.dispose = () => { scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); renderer.dispose(); };
+    v.dispose = () => {
+      v.reset();
+      const resources = new Set([ball, crown, leafGeo, stick, dropGeo, stemMat, green, dark, ...mats]);
+      scene.traverse(o => { if (o.geometry) resources.add(o.geometry); if (o.material) resources.add(o.material); });
+      for (const r of resources) { if (r.map) r.map.dispose(); r.dispose(); }
+      sun.shadow.dispose(); renderer.dispose();
+    };
     return v;
   };
 })(window.BT);

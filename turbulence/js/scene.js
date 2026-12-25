@@ -37,7 +37,7 @@
       for (const {g} of guests) world.remove(g);
       for (const g of cups.values()) tray.remove(g);
       for (const l of loose) l.g.parent?.remove(l.g);
-      cups = new Map(); guests = []; loose = []; lastWalker = null; index = 0; roll = 0; shown = null;
+      cups = new Map(); guests = []; loose = []; lastWalker = null; index = 0; roll = bob = jump = dim = 0; shown = null;
       for (const d of drops) { d.m.visible = false; d.life = 0; }
     }
     function resize() {
@@ -62,7 +62,7 @@
       for (const e of events) {
         if (e.type === 'deliver') {
           const cup = cups.get(e.id);
-          if (cup) { cup.getWorldPosition(at); cups.delete(e.id); scene.attach(cup); loose.push({g: cup, served: true, from: at.clone(), to: shown, life: 0}); }
+          if (cup && shown) { cup.userData.shade.visible = false; cup.getWorldPosition(at); cups.delete(e.id); scene.attach(cup); loose.push({g: cup, served: true, from: at.clone(), to: shown, life: 0}); }
           if (shown) shown.joy = 1.4;
         } else if (e.type === 'pass') { if (shown) shown.mood = -1; }
         else if (e.type === 'spill') {
@@ -78,6 +78,8 @@
       }
     }
     function draw(round, events, dt) {
+      // 전달·지나침 이벤트는 walk()가 번호를 올리기 전 손님에게 속한다.
+      react(events, round);
       seat(round);
       tray.rotation.set(round.tray.tz * RAD, 0, -round.tray.tx * RAD);
       const wanted = round.walker.guest.kind; let g = 0;
@@ -85,30 +87,29 @@
       for (const it of round.tray.items) {
         if (it.state !== 'on') continue;
         let cup = cups.get(it.id);
-        if (!cup) { cup = Props.item(it.kind); cup.userData.born = 0; cups.set(it.id, cup); tray.add(cup); }
+        if (!cup) { cup = Props.item(it.kind); cup.userData.born = round.t === 0 ? 1 : 0; cups.set(it.id, cup); tray.add(cup); }
         cup.userData.born = Math.min(1, cup.userData.born + dt * 5);
         cup.position.set(it.x, (1 - ease(cup.userData.born)) * .5, it.z);
         const {liquid, body, level} = cup.userData;
         liquid.position.y = level(it.fill); liquid.rotation.set(-it.slosh.z * .75, 0, it.slosh.x * .75);
         body.rotation.set(clamp(it.vz * .1, -.16, .16), 0, clamp(-it.vx * .1, -.16, .16));
-        if (it.kind === wanted) { const ring = glows[g++]; ring.visible = true; ring.position.set(it.x, .02, it.z); ring.scale.setScalar(1 + Math.sin(performance.now() / 160) * .05); }
+        if (it.kind === wanted) { const ring = glows[g++]; ring.visible = true; ring.position.set(it.x, .02, it.z); ring.scale.setScalar(calm ? 1 : 1 + Math.sin(performance.now() / 160) * .05); }
       }
-      react(events, round);
       const w = round.walker, u = w.mode === 'walk' ? ease(clamp(1 - w.left / 2, 0, 1)) : 1;
       world.position.z = world.userData.row * (index - 1 + u) + STOP_Z;
       bob = w.mode === 'walk' && !round.done ? bob + dt * 9 : bob;
       rig.position.y = w.mode === 'walk' && !calm ? Math.abs(Math.sin(bob)) * .025 : 0;
       // 덜컹임은 쟁반이 튀는 것으로, 조명이 꺼지면 쟁반만 밝게 보인다.
-      jump += ((round.force.jolt ? .09 : 0) - jump) * Math.min(1, dt * 22); rig.position.y += jump;
+      jump += ((round.force.jolt ? .09 : 0) - jump) * Math.min(1, dt * 22); if (!calm) rig.position.y += jump;
       dim += ((round.dark > 0 ? 1 : 0) - dim) * Math.min(1, dt * 5);
       air.intensity = 2.1 - 1.85 * dim; sun.intensity = 2.1 - 2 * dim; beam.intensity = 5 * dim; scene.background.lerpColors(day, night, dim); scene.fog.color.copy(scene.background);
       for (const n of guests) {
         n.joy = Math.max(0, n.joy - dt);
-        n.g.position.y = world.userData.seatY + (n.joy ? Math.abs(Math.sin(n.joy * 9)) * .16 : 0);
+        n.g.position.y = world.userData.seatY + (n.joy && !calm ? Math.abs(Math.sin(n.joy * 9)) * .16 : 0);
         // 차례가 오면 통로 쪽으로 몸을 내밀고, 지나가면 다시 들어간다.
         const out = n === shown && !round.done ? 1 : 0; n.lean += (out - n.lean) * Math.min(1, dt * 5);
         n.g.position.x = n.side * (world.userData.seatX - .5 * n.lean); n.g.rotation.z = n.side * .1 * n.lean;
-        n.g.userData.head.rotation.set(n.mood < 0 ? .35 : 0, n.mood < 0 ? n.side * .5 : 0, n.joy ? Math.sin(n.joy * 10) * .15 : 0);
+        n.g.userData.head.rotation.set(n.mood < 0 ? .35 : 0, n.mood < 0 ? n.side * .5 : 0, n.joy && !calm ? Math.sin(n.joy * 10) * .15 : 0);
       }
       for (const l of loose) {
         l.life += dt;
@@ -135,8 +136,22 @@
     }
     // 도감에 넣을 손님 얼굴. 같은 화면판에 작게 그려 옮기고, 한 번 그린 것은 다시 쓴다.
     const faces = new Map();
+    // 만나지 않은 손님은 3D 렌더링과 픽셀 복사 없이 같은 실루엣을 쓴다.
+    const hiddenFaces = new Map();
+    function silhouette(id) {
+      if (hiddenFaces.has(id)) return hiddenFaces.get(id);
+      const pic = document.createElement('canvas'); pic.width = pic.height = 112;
+      const c = pic.getContext('2d');
+      c.fillStyle = '#e3efec'; c.fillRect(0, 0, 112, 112);
+      c.fillStyle = '#577787';
+      for (const [x, y, r] of [[28, 32, 15], [84, 32, 15], [56, 60, 39]]) {
+        c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.fill();
+      }
+      c.font = '800 54px system-ui'; c.textAlign = 'center'; c.fillStyle = '#fff8ea'; c.fillText('?', 56, 79);
+      hiddenFaces.set(id, pic); return pic;
+    }
     function portraits(list) {
-      const todo = list.filter(g => !faces.has(g.id));
+      const todo = list.filter(g => g.met && !faces.has(g.id));
       if (todo.length) {
         const studio = new T.Scene(), eye = new T.PerspectiveCamera(30, 1, .1, 20); studio.background = new T.Color(0xd6eeee); studio.add(new T.HemisphereLight(0xfff7e8, 0x7b8fa5, 2.1)); const key = new T.DirectionalLight(0xfff0d5, 2.1); key.position.set(-3, 6, 5); studio.add(key);
         renderer.setPixelRatio(1); renderer.setSize(112, 112, false);
@@ -147,7 +162,7 @@
         }
         resize();
       }
-      return new Map(list.map(g => [g.id, faces.get(g.id)]));
+      return new Map(list.map(g => [g.id, g.met ? faces.get(g.id) : silhouette(g.id)]));
     }
     setVenue(venue); resize();
     return {supported: true, portraits, setVenue, draw, resize, restart, info: renderer.info, setCalm(on) { calm = on; }, dispose() { renderer.dispose(); }};
