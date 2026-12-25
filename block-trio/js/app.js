@@ -8,7 +8,7 @@
     friends: {title: '서광 친구들', make: BT.Friends, view: 'drawFriends', hint: '끌어서 옮기고, 탭해서 순서를 바꿔요', goal: ['모은 인형', g => `${g.popped}개 · ${g.level}단계`], clear: `인형 ${BT.FRIENDS_TUNE.clear}개 달성!`, aim: () => `목표: 인형 ${BT.FRIENDS_TUNE.clear}개 모으기`, togo: g => [g.popped, BT.FRIENDS_TUNE.clear, n => `클리어까지 인형 ${n}개`], how: [['slide', '끌어서\n옮기기'], ['tap', '탭해서\n순서 바꾸기'], ['down', '아래로 쓸면\n바로 놓기']], rows: g => [['모은 인형', g.popped + '개'], ['최고 연쇄', (best.chain || 0) + '연쇄']]},
     fruit: {title: '과일 퐁당', make: BT.Fruit, view: 'drawFruit', hint: '좌우로 끌다가 손을 떼면 퐁당!', goal: ['가장 큰 과일', g => best.fruit ? BT.FRUITS[best.fruit - 1].name : '아직'], clear: '첫 수박 완성!', aim: () => '목표: 수박 만들기', togo: g => [g.cleared ? 10 : best.fruit || 1, 10, n => `수박까지 ${n}단계`], how: [['slide', '끌어서\n자리 잡기'], ['fall', '손을 떼면\n퐁당!'], ['tap', '막히면\n그릇 흔들기']], rows: () => [['가장 큰 과일', best.fruit ? BT.FRUITS[best.fruit - 1].name : '아직'], ['합친 횟수', (best.merges || 0) + '번']]},
   };
-  const snd = BT.sound(), scene = BT.scene, set = Object.assign({music: true, sfx: true, buzz: true, calm: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)}, store.get('settings') || {});
+  const snd = BT.sound(), scene = BT.scene, set = Object.assign({music: true, sfx: true, buzz: true, buttons: false, calm: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)}, store.get('settings') || {});
   let name = '', G = null, game = null, view = null, state = 'menu', best = {}, last = 0, startedAt = 0, playMs = 0, raf = 0, counting = 0, hintLeft = 0, risky = 0, since = 0, until = 0, run = null;
 
   /* 손가락: 첫 손가락 하나만 듣는다. */
@@ -27,6 +27,13 @@
   });
   play.addEventListener('pointerup', e => { if (e.pointerId !== finger) return; finger = null; if (state !== 'play') { hand.cancel(); return; } if (name === 'fruit') { game.aim(view.toWorldX(e.clientX)); if (game.release()) learn(); } else hand.up(e.clientX, e.clientY, e.timeStamp); });
   play.addEventListener('pointercancel', e => { if (e.pointerId === finger) { finger = null; hand.cancel(); } });
+  // 화면 버튼(설정에서 켬): 좌우와 내리기는 누르고 있으면 이어진다.
+  let holding = 0; const letGo = () => { clearTimeout(holding); document.querySelectorAll('#pad .on').forEach(b => b.classList.remove('on')); };
+  document.querySelectorAll('[data-pad]').forEach(b => {
+    const act = {left: () => game.move(-1), right: () => game.move(1), turn: () => game.rotate(), soft: () => game.soft(), drop: () => { game.drop(); return true; }}[b.dataset.pad], repeat = {left: 190, right: 190, soft: 60}[b.dataset.pad];
+    b.addEventListener('pointerdown', e => { e.preventDefault(); letGo(); snd.wake(); if (state !== 'play') return; b.classList.add('on'); const piece = () => game.piece || game.trio, mine = piece(); if (act()) learn(); if (repeat) { const again = () => { if (state !== 'play' || piece() !== mine) return letGo(); act(); holding = setTimeout(again, 55); }; holding = setTimeout(again, repeat); } });
+    for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, letGo);
+  });
   const keys = new Set();
   addEventListener('keydown', e => {
     if (e.key === 'Escape' || e.key === 'p') { if (state === 'play') pause(); else if (state === 'paused') resume(); return; }
@@ -76,11 +83,11 @@
 
   const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.append(s); });
   let opening = 0;
-  const fetch3d = async () => { if (!window.THREE) await load('vendor/three.min.js?v=1'); if (!BT.drawFruit) await load('js/draw-fruit.js?v=3'); }; let fetching = null;
+  const fetch3d = async () => { if (!window.THREE) await load('vendor/three.min.js?v=1'); if (!BT.drawFruit) await load('js/draw-fruit.js?v=4'); }; let fetching = null;
   const need3d = () => fetching || (fetching = fetch3d().catch(e => { fetching = null; throw e; }));
   async function open(which) {
     const mine = ++opening; snd.wake(); name = which; G = GAMES[which]; body.dataset.game = which; body.dataset.screen = 'game'; state = 'loading'; close();
-    $('nextFruit').hidden = $('shake').hidden = which !== 'fruit'; $('warn').hidden = true; $('goalName').textContent = G.goal[0]; $('score').textContent = '0'; $('goal').textContent = '';
+    $('nextFruit').hidden = $('shake').hidden = which !== 'fruit'; $('pad').hidden = !set.buttons || which === 'fruit'; $('warn').hidden = true; $('goalName').textContent = G.goal[0]; $('score').textContent = '0'; $('goal').textContent = '';
     if (view) { view.dispose(); view = null; } game = null; play.textContent = '';
     try {
       if (which === 'fruit' && !BT.drawFruit) { hint('과일을 씻고 있어요…'); await need3d(); }
@@ -155,7 +162,7 @@
   $('again').onclick = () => { snd.wake(); if (state === 'menu') { snd.tap(); close(); } else if (state === 'paused') resume(); else if (state === 'broken') open(name); else begin(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !$('ranks').hidden) ranksClose(); else if (e.key === 'Escape' && state === 'menu') close(); else if (e.key === 'Escape' && state === 'ready') menu(); });
-  for (const k of ['music', 'sfx', 'buzz', 'calm']) { const b = $(k), show = () => { b.setAttribute('aria-pressed', set[k]); snd.setMusic(set.music); snd.on = set.sfx; snd.buzz = set.buzz; if (view) view.calm(set.calm); }; b.onclick = () => { set[k] = !set[k]; store.set('settings', set); show(); }; show(); }
+  for (const k of ['music', 'sfx', 'buzz', 'calm', 'buttons']) { const b = $(k), show = () => { b.setAttribute('aria-pressed', set[k]); snd.setMusic(set.music); snd.on = set.sfx; snd.buzz = set.buzz; if (view) view.calm(set.calm); $('pad').hidden = !set.buttons || name === 'fruit'; }; b.onclick = () => { set[k] = !set[k]; store.set('settings', set); show(); }; show(); }
 
   /* 첫 화면 카드 그림: 글은 왼쪽 아래, 주인공은 오른쪽(좁고 긴 카드에서는 가운데) */
   function covers() {

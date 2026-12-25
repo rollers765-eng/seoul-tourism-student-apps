@@ -6,3 +6,7 @@ test('쓰지 않기로 한 이름이 없다', () => { for (const f of ['index.ht
 test('오래된 브라우저에 없는 문법을 쓰지 않는다', () => { for (const f of js) assert.doesNotMatch(read('js/' + f), /\.(at|findLast|toSorted)\(-?\d|\.(findLast|toSorted)\(|structuredClone/, f); });
 test('저장소가 막혀도 멈추지 않는다', () => { for (const f of js) for (const line of read('js/' + f).split('\n')) if (/localStorage/.test(line)) for (const m of line.matchAll(/localStorage/g)) assert.match(line.slice(0, m.index), /try \{[^}]*$/); });
 test('화면에 있는 id를 모두 갖췄다', () => { for (const [, id] of read('js/app.js').matchAll(/\$\('(\w+)'\)/g)) assert.match(html, new RegExp(`id="${id}"`), id); });
+test('화면 버튼은 기본으로 꺼져 있고, 다섯 버튼에 이름과 동작이 있다', () => {
+  assert.match(read('js/app.js'), /buttons: false/); assert.match(html, /id="pad" hidden/); const pads = [...html.matchAll(/data-pad="(\w+)" aria-label="[^"]+"/g)].map(m => m[1]); assert.deepEqual(pads, ['left', 'right', 'turn', 'soft', 'drop']);
+  const act = read('js/app.js').match(/const act = \{([^\n]*)\}\[b\.dataset\.pad\]/)[1]; for (const p of pads) assert.match(act, new RegExp(p + ':'));
+});

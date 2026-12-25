@@ -9,7 +9,7 @@
 <meta name="description" content="수하물 블록, 서광 친구들, 과일 퐁당. 골라 하는 블록 게임 세 가지.">
 <title>서광 블록 삼총사 · 서광 오락실</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <link rel="stylesheet" href="../arcade/arcade-touch.css?v=1">
 <script defer src="../arcade/arcade-touch.js?v=1" data-drag="#play" data-strong="#play"></script>
 <script src="/seoul-tourism-student-apps/assets/sths-usage.js?v=20261223a" data-usage-app="arcade-16" defer></script>
@@ -44,6 +44,7 @@
     <button type="button" id="pause" aria-label="일시정지">Ⅱ</button>
   </header>
   <div id="play"></div>
+  <div id="pad" hidden><span><button type="button" data-pad="left" aria-label="왼쪽으로">◀</button><button type="button" data-pad="right" aria-label="오른쪽으로">▶</button></span><span><button type="button" data-pad="turn" aria-label="돌리기">↻</button><button type="button" data-pad="soft" aria-label="빨리 내리기">▼</button><button type="button" data-pad="drop" aria-label="바로 놓기">⤓</button></span></div>
   <p id="hint" role="status"></p>
   <p id="warn" role="status" hidden></p>
   <button type="button" id="shake" hidden>그릇 흔들기 <b></b></button>
@@ -63,7 +64,7 @@
     <button type="button" class="go" id="again"></button>
     <button type="button" class="plain" id="restart">처음부터</button>
     <div class="pair"><button type="button" class="plain" id="rankOver" hidden>이번 주 순위</button><button type="button" class="plain" id="toMenu">다른 게임</button></div>
-    <div class="switches"><button type="button" id="music" aria-pressed="true">음악</button><button type="button" id="sfx" aria-pressed="true">효과음</button><button type="button" id="buzz" aria-pressed="true">진동</button><button type="button" id="calm" aria-pressed="false">흔들림 줄이기</button></div>
+    <div class="switches"><button type="button" id="music" aria-pressed="true">음악</button><button type="button" id="sfx" aria-pressed="true">효과음</button><button type="button" id="buzz" aria-pressed="true">진동</button><button type="button" id="calm" aria-pressed="false">흔들림 줄이기</button><button type="button" id="buttons" aria-pressed="false">화면 버튼</button></div>
   </div>
 </div>
 <div id="ranks" role="dialog" aria-modal="true" aria-labelledby="ranksTitle" hidden>
@@ -78,17 +79,17 @@
     <button type="button" class="go" id="ranksClose">닫기</button>
   </div>
 </div>
-<script src="js/core.js?v=3"></script>
-<script src="js/luggage.js?v=3"></script>
-<script src="js/friends.js?v=3"></script>
-<script src="js/circles.js?v=3"></script>
-<script src="js/fruit.js?v=3"></script>
-<script src="js/music.js?v=3"></script>
-<script src="js/sound.js?v=3"></script>
-<script src="js/rank.js?v=3"></script>
-<script src="js/draw-luggage.js?v=3"></script>
-<script src="js/draw-friends.js?v=3"></script>
-<script src="js/scene.js?v=3"></script>
-<script src="js/app.js?v=3"></script>
+<script src="js/core.js?v=4"></script>
+<script src="js/luggage.js?v=4"></script>
+<script src="js/friends.js?v=4"></script>
+<script src="js/circles.js?v=4"></script>
+<script src="js/fruit.js?v=4"></script>
+<script src="js/music.js?v=4"></script>
+<script src="js/sound.js?v=4"></script>
+<script src="js/rank.js?v=4"></script>
+<script src="js/draw-luggage.js?v=4"></script>
+<script src="js/draw-friends.js?v=4"></script>
+<script src="js/scene.js?v=4"></script>
+<script src="js/app.js?v=4"></script>
 </body>
 </html>
