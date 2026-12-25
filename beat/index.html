@@ -1971,9 +1971,10 @@ const AudioEngine={
    잡혀 화면 위쪽이 잘린다. visualViewport 실측값을 CSS 변수로 넣어
    앱 전체를 보이는 영역 안에 맞춘다. */
 let beatFsUserOff=false, beatFsTried=false;
-let viewportFrame=0;
+let viewportFrame=0, viewportRevision=0;
 function queueViewport(){if(!viewportFrame)viewportFrame=requestAnimationFrame(()=>{viewportFrame=0;fitViewport()})}
 function fitViewport(){
+  viewportRevision++;
   const vv=window.visualViewport;
   const h=vv?vv.height:window.innerHeight;
   const top=vv?vv.offsetTop:0;
@@ -3157,8 +3158,12 @@ function updateHud(force){
   if(force||c.comboTag!==comboTag){c.comboTag=comboTag;$('beat-combo-tag').textContent=comboTag}
   const missTag='MISS '+game.counts.miss;
   if(force||c.missTag!==missTag){c.missTag=missTag;$('beat-miss-tag').textContent=missTag}
-  const fLabel=feverLabel();
-  if(c.feverLabel!==fLabel){c.feverLabel=fLabel;$('beat-fever-tag').textContent=fLabel}
+  // 짧은 가로 문구는 화면 크기가 바뀔 때만 다시 확인한다.
+  if(force||c.viewportRevision!==viewportRevision){
+    c.viewportRevision=viewportRevision;
+    const fLabel=feverLabel();
+    if(c.feverLabel!==fLabel){c.feverLabel=fLabel;$('beat-fever-tag').textContent=fLabel}
+  }
   for(const k of['perfect','good','ok','miss']){
     if(force||c[k]!==game.counts[k]){c[k]=game.counts[k];$('beat-cnt-'+k).textContent=game.counts[k]}
   }
@@ -4678,10 +4683,13 @@ function comboNumberSprite(combo,level,fever){
   if(_comboSprite.key===key&&_comboSprite.canvas)return _comboSprite;
   const text=String(combo),pad=Math.ceil(size*0.16);
   const lw=Math.ceil(size*text.length*0.8)+pad*4,lh=Math.ceil(size*1.25)+pad*2;
-  const c=document.createElement('canvas');
-  c.width=Math.ceil(lw*os);c.height=Math.ceil(lh*os);
+  // 자릿수와 크기가 같으면 같은 콤보 캔버스에 다시 쓴다.
+  const c=_comboSprite.canvas||document.createElement('canvas');
+  const w=Math.ceil(lw*os),h=Math.ceil(lh*os);
+  if(c.width!==w||c.height!==h){c.width=w;c.height=h}
   const g=c.getContext('2d');
   g.setTransform(os,0,0,os,0,0);
+  g.clearRect(0,0,lw,lh);
   g.textAlign='center';g.textBaseline='middle';
   g.font='1000 '+size+'px system-ui,sans-serif';
   g.lineWidth=size*0.12;g.strokeStyle='rgba(36,20,8,0.72)';
@@ -4701,7 +4709,8 @@ function drawJudgment(geo,now){
     const base=clamp(viewH*0.082,34,70);
     ctx2d.globalAlpha=clamp(1-Math.max(0,age-0.46)/0.26,0,1);
     const js=judgeSprite(game.judgeText,game.judgeColor,base);
-    const dw=js.w*pop,dh=js.h*pop;
+    const zoom=Math.min(pop,geo.W*.96/js.w);
+    const dw=js.w*zoom,dh=js.h*zoom;
     ctx2d.drawImage(js.canvas,geo.cx-dw/2,judgeY-base*0.37-dh/2,dw,dh);
     ctx2d.globalAlpha=1;
   }
@@ -4726,7 +4735,8 @@ function drawJudgment(geo,now){
     const cs=comboNumberSprite(game.combo,level,!!game.fever);
     ctx2d.save();
     ctx2d.globalAlpha=game.fever?0.86:game.combo>=20?0.78:0.64;
-    const dw=cs.w*pop,dh=cs.h*pop;
+    const zoom=Math.min(pop,geo.W*.96/cs.w);
+    const dw=cs.w*zoom,dh=cs.h*zoom;
     ctx2d.drawImage(cs.canvas,geo.cx-dw/2,comboY-size*0.36-dh/2,dw,dh);
     ctx2d.font='1000 '+clamp(viewH*0.026,13,21)+'px system-ui,sans-serif';
     ctx2d.textAlign='center';ctx2d.fillStyle=game.fever?'#ffe9b8':'#f4b23c';
@@ -4738,10 +4748,10 @@ function drawJudgment(geo,now){
       ctx2d.font='1000 '+mSize+'px system-ui,sans-serif';
       ctx2d.lineWidth=mSize*0.14;ctx2d.strokeStyle='rgba(36,20,8,0.9)';
       const label=game.milestoneCombo+' COMBO!'+(game.milestoneCombo===50?' 불붙었어요':game.milestoneCombo===100?' 무대 장악':'');
-      ctx2d.strokeText(label,geo.cx,comboY-size*1.08);
+      ctx2d.strokeText(label,geo.cx,comboY-size*1.08,geo.W*.94);
       ctx2d.fillStyle='hsl('+hue+',96%,74%)';
       ctx2d.shadowColor='hsl('+hue+',96%,62%)';ctx2d.shadowBlur=0;
-      ctx2d.fillText(label,geo.cx,comboY-size*1.08);
+      ctx2d.fillText(label,geo.cx,comboY-size*1.08,geo.W*.94);
       ctx2d.shadowBlur=0;ctx2d.globalAlpha=1;
     }
   }
