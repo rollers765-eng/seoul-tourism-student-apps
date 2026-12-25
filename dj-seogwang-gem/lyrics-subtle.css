@@ -1,0 +1,25 @@
+/* Lyrics are a quiet part of the BGA for every track.
+   Notes/judgments retain their existing geometry, opacity and draw order. */
+#lyric-canvas {
+  z-index:-1;
+  left:4%;
+  top:1%;
+  width:92%;
+  height:36%;
+  opacity:.28;
+  pointer-events:none;
+  user-select:none;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 14%,#000 76%,transparent 100%);
+  mask-image:linear-gradient(to bottom,transparent 0%,#000 14%,#000 76%,transparent 100%);
+}
+/* Accessible low-cost fallback is also behind the entire play stage. */
+#bga-lyrics {
+  z-index:0;
+  top:20%;
+  bottom:auto;
+  opacity:.28;
+  pointer-events:none;
+  background:transparent;
+  color:#d9caff;
+  text-shadow:none;
+}
