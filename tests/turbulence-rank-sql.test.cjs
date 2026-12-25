@@ -1,0 +1,22 @@
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
+const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+const sql = () => read('supabase/migrations/20261226090000_turbulence_rank.sql');
+test('공개 함수는 넷이고 모두 정의자 권한과 빈 search_path를 쓴다', () => {
+  assert.deepEqual([...sql().matchAll(/create function public\.(\w+)/g)].map(m => m[1]).sort(), ['turbulence_board', 'turbulence_depts', 'turbulence_start', 'turbulence_submit']);
+  const heads = sql().match(/create function [\s\S]*?as \$\$/g); for (const h of heads) assert.match(h, /set search_path\s*=\s*''/, h); for (const h of heads.filter(h => h.includes('public.'))) assert.match(h, /security definer/, h);
+});
+test('표 직접 권한을 회수하고 RLS를 켠다', () => {
+  for (const t of ['tickets', 'players', 'weekly_dept', 'scores']) assert.match(sql(), new RegExp(`alter table turbulence_private\\.${t} enable row level security`));
+  assert.match(sql(), /revoke all on all tables in schema turbulence_private from public, anon, authenticated/); assert.match(sql(), /revoke all on schema turbulence_private from public, anon, authenticated/);
+});
+test('상한값과 금칙어가 게임과 같다', () => {
+  assert.match(sql(), /between 1 and 22500/); assert.match(sql(), /between 1 and 25/); assert.match(sql(), /interval '75 seconds'/); assert.match(sql(), /interval '30 minutes'/);
+  const list = [...sql().match(/array\[([\s\S]*?)\]\) as w/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]); assert.deepEqual(list, require('../turbulence/js/rank.js').BANNED);
+});
+// PGLITE=<@electric-sql/pglite가 있는 폴더> 로 실행하면 임시 데이터베이스에서 SQL 시험까지 돌린다.
+test('임시 데이터베이스에서 SQL 시험', {skip: process.env.PGLITE ? false : 'PGLITE가 없어 건너뜀'}, async () => {
+  const {PGlite} = await import(require('node:url').pathToFileURL(path.join(process.env.PGLITE, 'dist/index.js'))), {pgcrypto} = await import(require('node:url').pathToFileURL(path.join(process.env.PGLITE, 'dist/contrib/pgcrypto.js')));
+  const db = await PGlite.create({extensions: {pgcrypto}}); let ok = 0;
+  await db.exec('create schema extensions; create extension pgcrypto with schema extensions; create role anon; create role authenticated;');
+  await db.exec(sql()); await db.exec(read('tests/turbulence-rank.sql'), {onNotice: n => { if (/^ok /.test(n.message)) ok++; }}); await db.close(); assert.ok(ok >= 50, String(ok));
+});
