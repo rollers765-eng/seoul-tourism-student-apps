@@ -1344,6 +1344,7 @@ test('14번 양동이: 탄 붕어빵을 버리면 양동이에 쌓이고, 5개�
 test('14번 장사 마감 축하: 1~3일 꽃가루, 4~6일 더 많은 꽃가루+팡파르, 7~9일 불꽃놀이, 10일 파이널+현수막+무한장사 권유, 무한장사는 1~9 반복', () => {
   const { celebrateTier } = bungeoCoreHarness();
   assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(d => celebrateTier(d, 'tenDay')), [1, 1, 1, 2, 2, 2, 3, 3, 3, 4]);
+  assert.deepEqual([11, 14, 15, 16, 29, 30].map(d => celebrateTier(d, 'tenDay')), [3, 3, 4, 3, 3, 4], '이어 가는 장사는 15일·30일을 채운 날만 완주 축하');
   assert.deepEqual([1, 9, 10, 13, 18, 19].map(d => celebrateTier(d, 'endless')), [1, 3, 1, 2, 3, 1]);
   assert.match(gameJs, /장사 마감!/);
   assert.match(gameJs, /수고했어 오늘도/);

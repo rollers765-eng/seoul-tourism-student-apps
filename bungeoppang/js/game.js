@@ -244,7 +244,7 @@ function vipDue(){
   if(run.mode==='tenDay'&&run.day<=1)return false; // 10일 장사의 첫날은 연습 날이라 특별 손님이 오지 않는다
   return (run.vipSeen||0)<VIP_PLAN.length&&dayProgress()>=VIP_PLAN[run.vipSeen||0];
 }
-const celebrateTier=(day,mode)=>{const d=mode==='endless'?((Math.max(1,day)-1)%9)+1:day;return mode!=='endless'&&d>=10?4:d<=3?1:d<=6?2:3;};
+const celebrateTier=(day,mode)=>{const d=mode==='endless'?((Math.max(1,day)-1)%9)+1:day;return mode!=='endless'&&STAGES.includes(d)?4:d<=3?1:d<=6?2:3;};
 function binAdd(){
   run.bin=(run.bin||0)+1;
   if(run.bin<BIN.cap)return;
@@ -263,7 +263,7 @@ function celebrate(tier,light){
   if(tier>=3&&!light)for(let k=0;k<6;k++)html+=`<span class="firework" style="left:${12+k*15+Math.random()*6}%;top:${6+Math.random()*16}%;animation-delay:${(.2+k*.45).toFixed(2)}s;--fw:${colors[(k*2)%colors.length]}"></span>`;
   // 무한 장사는 장사가 계속되므로 가운데 카드로 손님과 트레이를 가리지 않는다(알림 글은 위쪽에 따로 뜬다)
   if(!light)html+=tier===4
-    ?'<div class="celebrate-card final"><div class="celebrate-banner">축 · 서광 붕어빵 10일 장사 성공!</div><strong>10일 장사 완주!</strong><p>수고했어 오늘도</p></div>'
+    ?'<div class="celebrate-card final"><div class="celebrate-banner">축 · 서광 붕어빵 '+stageEnd(run&&run.day||10)+'일 장사 성공!</div><strong>'+stageEnd(run&&run.day||10)+'일 장사 완주!</strong><p>수고했어 오늘도</p></div>'
     :'<div class="celebrate-card"><strong>장사 마감!</strong><p>수고했어 오늘도</p></div>';
   box.innerHTML=html;
   (document.querySelector('main')||document.body).append(box);
@@ -662,7 +662,7 @@ function render(){
   audio.setTrack(musicTrackForRun());
   $('goal').lastElementChild.style.width=Math.min(100,100*run.sales/run.goal)+'%';
   const bz=buzzLevel(run.buzz),bs=$('buzzSign');
-  if(bs&&bs.dataset.lv!==String(bz)){bs.dataset.lv=String(bz);bs.textContent='입소문 '+'★'.repeat(bz)+'☆'.repeat(BUZZ.maxLevel-bz);bs.classList.remove('up');void bs.offsetWidth;bs.classList.add('up');}
+  if(bs&&bs.dataset.lv!==String(bz)){bs.dataset.lv=String(bz);bs.innerHTML='입소문 <b>'+'★'.repeat(bz)+'</b><i>'+'★'.repeat(BUZZ.maxLevel-bz)+'</i>';bs.setAttribute('aria-label','입소문 '+bz+'단계');bs.classList.remove('up');void bs.offsetWidth;bs.classList.add('up');}
   $('combo').innerText=run.fever>0?'×2 🔥\n'+Math.ceil(run.fever)+'초':run.combo+'\n콤보';
   $('combo').classList.toggle('hot',run.combo>=5||run.fever>0);
   $('play').classList.toggle('fever',run.fever>0);
