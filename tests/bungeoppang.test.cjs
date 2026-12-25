@@ -1720,3 +1720,25 @@ test('14번 손님 음성(2026-12-25 선생님 말씀): 기기에 한국어 목�
   one.v.arrive({ person: 6, flavorName: '팥', count: 1 });
   assert.equal(one.spoken[1].voice.name, 'Google 한국의');
 });
+
+test('14번 장사 마감 멜로디(2026-12-25 선생님 말씀): 하루 장사가 끝나면 새로 지은 따뜻한 멜로디로 마무리, 배경음을 끄면 조용히', () => {
+  const p = join(dir, 'assets/audio/closing-melody.mp3');
+  assert.ok(existsSync(p));
+  assert.ok(readFileSync(p).length < 250000, '작은 파일');
+  const make = readFileSync(join(dir, 'assets/audio/closing-melody.make.py'), 'utf8');
+  assert.match(make, /새로 지은 곡/);
+  const credits = readFileSync(join(dir, 'assets/audio/CREDITS.md'), 'utf8');
+  assert.match(credits, /closing-melody\.mp3/);
+  assert.match(credits, /수고했어 오늘도/, '저작권 때문에 본뜨지 않았다고 적어 둠');
+  const plays = [];
+  class FakeAudio { constructor(src) { this.src = src; this.currentTime = 5; } play() { plays.push(this.src); return Promise.resolve(); } pause() { plays.push('pause'); } }
+  const timers = [];
+  const api = bungeoCoreHarness({ Audio: FakeAudio, setTimeout: fn => timers.push(fn) });
+  api.run.mode = 'tenDay'; api.run.day = 3; api.run.goal = 22000; api.run.sales = 1000;
+  api.finishDayNow(); timers.forEach(fn => fn());
+  assert.deepEqual(plays, ['assets/audio/closing-melody.mp3'], '목표를 못 채운 날도 위로 멜로디');
+  api.data.music = false; plays.length = 0; timers.length = 0;
+  api.openScreen('play'); api.finishDayNow(); timers.forEach(fn => fn());
+  assert.deepEqual(plays, [], '배경음을 끄면 멜로디도 없음');
+  assert.match(gameJs, /if\(name==='play'\|\|name==='title'\)stopClosing\(\);/, '다음 날을 시작하면 멜로디를 멈춤');
+});

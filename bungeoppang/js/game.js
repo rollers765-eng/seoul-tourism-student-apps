@@ -529,6 +529,18 @@ function continueRecord(rec){
   const buzz=Number.isFinite(Number(rec.buzz))&&rec.buzz!==undefined?Number(rec.buzz):BUZZ.steps[3];
   start('tenDay',Number(rec.days)+1,Number(rec.sales)||0,buzz,/^[a-f0-9]{16}$/.test(String(rec.runId||''))?rec.runId:'',Number(rec.served)||0,Number(rec.maxCombo)||0);
 }
+// 2026-12-25 선생님 말씀: 장사가 끝나면 위로가 되는 멜로디로 마무리. 클로드 듀엣이 새로 지은 짧은 곡(기존 노래를 본뜨지 않음).
+// 배경음을 끈 학생은 듣지 않고, 다음 날을 시작하거나 타이틀로 가면 멈춘다. 파일을 못 받아도 게임은 그대로.
+let closingEl=null;
+function playClosing(){
+  if(data.music===false||typeof Audio!=='function')return;
+  try{
+    if(!closingEl){closingEl=new Audio('assets/audio/closing-melody.mp3');closingEl.preload='auto';}
+    closingEl.volume=.75;closingEl.currentTime=0;
+    const p=closingEl.play();if(p&&p.catch)p.catch(()=>{});
+  }catch{}
+}
+function stopClosing(){try{if(closingEl)closingEl.pause()}catch{}}
 function finishDayNow(){
   if(screen!=='play')return;
   run.won=run.sales>=run.goal;
@@ -544,6 +556,7 @@ function finishDayNow(){
     openScreen('final');
   }else{run.closed=true;openScreen('summary')}
   if(run.won&&run.mode==='tenDay')celebrate(celebrateTier(run.day,'tenDay'));else audio.lose();
+  if(typeof setTimeout==='function')setTimeout(playClosing,run.won?1400:900);
   save();
 }
 function tick(dt){
@@ -862,6 +875,7 @@ function openScreen(name){
   if(run&&run.buzzV!==2){run.buzz=Math.min(Number(run.buzz)||0,BUZZ.steps[2]);run.buzzV=2;}
   screen=name;
   if(name!=='play')voice.stop();
+  if(name==='play'||name==='title')stopClosing();
   $('title').hidden=name!=='title';
   $('play').hidden=name!=='play';
   if(name!=='title'&&name!=='play')$('toastLayer').textContent='';
@@ -966,7 +980,7 @@ document.addEventListener('click',event=>{
     case 'next':return start('tenDay',run.day+Number(run.won),run.total-(run.won?0:run.sales),run.buzz||0,run.runId,run.won?servedAll(run):run.prevServed||0,run.won?bestAll(run):run.prevBest||0);
     case 'end':screen='play';return finishDayNow();
     case 'trash':if(run.tray.length){run.tray.splice(lowestQualityIndex(run.tray),1);audio.trash();render();save()}return;
-    case 'sound':case 'music':data[action]=!data[action];audio.configure(data);if(!data.sound)voice.stop();save();return openScreen(screen);
+    case 'sound':case 'music':data[action]=!data[action];audio.configure(data);if(data.music===false)stopClosing();if(!data.sound)voice.stop();save();return openScreen(screen);
     case 'voice':data.voice=data.voice===false;if(data.voice===false)voice.stop();save();return openScreen(screen);
     case 'shop':if(screen!=='shop')back=screen;break;
     case 'resetGame':resetProgress();return openScreen('title');
