@@ -495,7 +495,7 @@ function bungeoCoreHarness(extra = {}) {
     ${cooking}
     globalThis.api={run,tapMold,tick,serveCustomer,finishDayNow,commitRecord,addVip,openScreen,toasts,audioCalls,data,store,screen:()=>screen,COOK,MOOD,patienceFor,moodOf,moldInfo,bakeStage,timePhase,empty,levels,capacity,moldCount,unlocked,VIP,VIP_NAMES,VIP_KEYS,MOLD_COUNTS,prices,
       QUALITY:typeof QUALITY!=='undefined'?QUALITY:undefined,bakeQuality:typeof bakeQuality!=='undefined'?bakeQuality:undefined,lowestQualityIndex:typeof lowestQualityIndex!=='undefined'?lowestQualityIndex:undefined,
-      BUZZ:typeof BUZZ!=='undefined'?BUZZ:undefined,buzzLevel:typeof buzzLevel!=='undefined'?buzzLevel:undefined,spawnGap:typeof spawnGap!=='undefined'?spawnGap:undefined,maxGuests:typeof maxGuests!=='undefined'?maxGuests:undefined,orderMax:typeof orderMax!=='undefined'?orderMax:undefined,
+      BUZZ:typeof BUZZ!=='undefined'?BUZZ:undefined,buzzLevel:typeof buzzLevel!=='undefined'?buzzLevel:undefined,spawnGap:typeof spawnGap!=='undefined'?spawnGap:undefined,servePull:typeof servePull!=='undefined'?servePull:undefined,maxGuests:typeof maxGuests!=='undefined'?maxGuests:undefined,orderMax:typeof orderMax!=='undefined'?orderMax:undefined,
       freeSlot:typeof freeSlot!=='undefined'?freeSlot:undefined,showcaseView:typeof showcaseView!=='undefined'?showcaseView:undefined,trayLayout:typeof trayLayout!=='undefined'?trayLayout:undefined,BIN:typeof BIN!=='undefined'?BIN:undefined,chalkLines:typeof chalkLines!=='undefined'?chalkLines:undefined,celebrateTier:typeof celebrateTier!=='undefined'?celebrateTier:undefined,vipDue:typeof vipDue!=='undefined'?vipDue:undefined,VIP_PLAN:typeof VIP_PLAN!=='undefined'?VIP_PLAN:undefined};
   `, sandbox);
   return sandbox.api;
@@ -1159,39 +1159,53 @@ test('14번 개편 화면: 트레이 빵 품질 표시·정산 문구·캐시 �
   }
 });
 
-test('14번 입소문: 1일차는 손님 적게(최대 2명·한 개씩·천천히), 2일차부터 황금빛·완벽 빵이 소문이 되어 손님이 몰린다', () => {
+test('14번 입소문(2026-12-25 선생님 말씀: 처음엔 적게, 입소문이 나야 많이): 만족한 손님이 소문을 내고, 단계마다 손님이 늘어난다', () => {
   const api = bungeoCoreHarness();
-  const { BUZZ, buzzLevel, spawnGap, maxGuests, orderMax } = api;
-  assert.deepEqual({ ...BUZZ }, { perfect: 2, golden: 1, step: 10, maxLevel: 5 });
-  assert.equal(buzzLevel(0), 0); assert.equal(buzzLevel(9), 0); assert.equal(buzzLevel(10), 1); assert.equal(buzzLevel(999), 5);
-  // 1일차: 소문과 상관없이 느긋하게
-  assert.equal(maxGuests(1, 999), 2);
-  assert.equal(orderMax(1, 999), 1);
-  assert.equal(spawnGap(1, 999), 7.5);
-  // 2일차부터: 기본은 예전과 같고, 소문 단계마다 손님이 10%씩 빨리 온다(5단계면 절반)
-  assert.equal(maxGuests(2, 0), 3);
-  // 2026-12-22 오후 선생님 지시: 손님이 만드는 속도보다 빨리 몰려 정신없음 → 간격을 넉넉하게(소문 단계마다 6%씩, 최소 2.4초)
-  assert.ok(Math.abs(spawnGap(2, 0) - (6 - 2 * .25)) < 1e-9);
-  assert.ok(Math.abs(spawnGap(2, 50) - (6 - 2 * .25) * .7) < 1e-9);
-  assert.ok(spawnGap(10, 50) >= 2.4, '아무리 몰려도 2.4초 간격 이상');
-  assert.equal(orderMax(3, 0), 2); assert.equal(orderMax(3, 30), 3, '소문 3단계부터 한 번에 더 많이 주문');
-  assert.equal(orderMax(6, 0), 3); assert.equal(orderMax(6, 40), 4);
-  // 황금빛 +1, 완벽 +2, 진한 갈색 0
+  const { BUZZ, buzzLevel, spawnGap, maxGuests, orderMax, servePull } = api;
+  assert.deepEqual(JSON.parse(JSON.stringify(BUZZ)), { happy: 2, neutral: 1, vip: 4, miss: 3, steps: [0, 15, 40, 80, 130, 200], maxLevel: 5 });
+  assert.equal(buzzLevel(0), 0); assert.equal(buzzLevel(14), 0); assert.equal(buzzLevel(15), 1); assert.equal(buzzLevel(39), 1);
+  assert.equal(buzzLevel(40), 2); assert.equal(buzzLevel(200), 5); assert.equal(buzzLevel(9999), 5);
+  // 1일차: 소문과 상관없이 느긋하게(최대 2명, 한 개씩, 9초 간격)
+  assert.equal(maxGuests(1, 999), 2); assert.equal(orderMax(1, 999), 1); assert.equal(spawnGap(1, 999), 9);
+  // 소문이 없으면 2일차부터도 손님은 적게
+  assert.equal(maxGuests(2, 0), 2); assert.equal(maxGuests(2, 40), 3, '소문 2단계부터 세 명까지');
+  assert.ok(Math.abs(spawnGap(2, 0) - 8.9) < 1e-9);
+  assert.ok(Math.abs(spawnGap(2, 200) - 3.7) < 1e-9);
+  assert.ok(spawnGap(30, 200) >= 3, '아무리 몰려도 3초 간격 이상');
+  for (let lv = 1; lv <= 5; lv++) assert.ok(spawnGap(5, BUZZ.steps[lv]) < spawnGap(5, BUZZ.steps[lv - 1]), '단계마다 더 자주');
+  assert.equal(orderMax(3, 0), 2); assert.equal(orderMax(3, 40), 3); assert.equal(orderMax(3, 130), 3); assert.equal(orderMax(6, 130), 4);
+  // 서빙 뒤 다음 손님이 오기까지: 1일차는 9초 그대로, 2일차부터 소문이 없으면 8초, 5단계면 2.7초
+  api.run.day = 1; assert.equal(servePull(999), 9);
+  api.run.day = 2;
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(l => servePull(BUZZ.steps[l])), [8, 6, 4.8, 3.8, 3.2, 2.7]);
+  assert.equal((gameJs.match(/run\.next=Math\.min\(run\.next,servePull\(run\.buzz\)\)/g) || []).length, 2);
+  // 빵을 굽기만 해서는 소문이 나지 않음
   const take = (front, back) => { api.run.tray.length = 0; api.run.molds[0] = { state: 'flipped', progress: back, front, flavor: 1 }; api.tapMold(0); };
-  api.run.day = 2; api.run.buzz = 8;
-  take(48, 60); assert.equal(api.run.buzz, 9);
-  take(48, 95); assert.equal(api.run.buzz, 9);
-  take(48, 80); assert.equal(api.run.buzz, 11);
-  assert.match(api.toasts.join('|'), /입소문 1단계/, '2일차 이후 단계가 오르면 알림');
-  // 1일차에도 소문은 쌓이지만 알림은 2일차부터
-  const d1 = bungeoCoreHarness(); d1.run.day = 1; d1.run.buzz = 9;
-  d1.run.molds[0] = { state: 'flipped', progress: 80, front: 48, flavor: 1 }; d1.tapMold(0);
-  assert.equal(d1.run.buzz, 11); assert.doesNotMatch(d1.toasts.join('|'), /입소문/);
+  api.run.day = 2; api.run.buzz = 13; take(48, 80); assert.equal(api.run.buzz, 13);
+  // 만족한 손님 +2, 보통 +1, 그냥 간 손님 -3(0 아래로는 안 내려감)
+  const serve = (patience, max) => { api.run.tray.push({ flavor: 1, quality: 1 }); api.run.customers.push({ id: 900 + api.run.served, person: 0, flavor: 1, count: 1, patience, max, mood: 'happy', slot: 0 }); api.serveCustomer(900 + api.run.served); };
+  serve(40, 40); assert.equal(api.run.buzz, 15);
+  assert.match(api.toasts.join('|'), /입소문 1단계/, '단계가 오르면 알림');
+  serve(15, 40); assert.equal(api.run.buzz, 16);
+  api.run.customers.push({ id: 990, person: 0, flavor: 1, count: 1, patience: 0.01, max: 40, mood: 'angry', slot: 1 });
+  api.tick(0.05); assert.equal(api.run.buzz, 13);
+  api.run.buzz = 1; api.run.customers.push({ id: 991, person: 0, flavor: 1, count: 1, patience: 0.01, max: 40, mood: 'angry', slot: 2 });
+  api.tick(0.05); assert.equal(api.run.buzz, 0);
+  assert.match(gameJs, /run\.buzz=\(Number\(run\.buzz\)\|\|0\)\+BUZZ\.vip/, '특별 손님이 만족하면 +4');
+  // 1일차 소문은 쌓이지만 알림은 2일차부터
+  const d1 = bungeoCoreHarness(); d1.run.day = 1; d1.run.buzz = 14;
+  d1.run.tray.push({ flavor: 1, quality: 1 }); d1.run.customers.push({ id: 5, person: 0, flavor: 1, count: 1, patience: 40, max: 40, mood: 'happy', slot: 0 }); d1.serveCustomer(5);
+  assert.equal(d1.run.buzz, 16); assert.doesNotMatch(d1.toasts.join('|'), /입소문/);
+  // 예전 방식(빵 굽기로 쌓인) 소문을 가진 진행 중인 판은 2단계까지로 맞춰 이어 감
+  assert.match(gameJs, /if\(run&&run\.buzzV!==2\)\{run\.buzz=Math\.min\(Number\(run\.buzz\)\|\|0,BUZZ\.steps\[2\]\);run\.buzzV=2;\}/);
+  assert.match(gameJs, /buzzV:2/);
   // tick은 maxGuests 만큼만 손님을 부른다
-  assert.match(gameJs, /run\.customers\.length<maxGuests\(run\.day,run\.buzz\)&&freeSlot\(\)>=0\)\{spawn\(\);run\.next=spawnGap\(run\.day,run\.buzz\)\}/); // 2026-12-22 오후: 빈 칸이 있을 때만
-  // 다음 날로 소문을 이어 간다
+  assert.match(gameJs, /run\.customers\.length<maxGuests\(run\.day,run\.buzz\)&&freeSlot\(\)>=0\)\{spawn\(\);run\.next=spawnGap\(run\.day,run\.buzz\)\}/);
   assert.match(gameJs, /case 'next':return start\('tenDay',run\.day\+Number\(run\.won\),run\.total-\(run\.won\?0:run\.sales\),run\.buzz\|\|0,run\.runId,run\.won\?servedAll\(run\):run\.prevServed\|\|0,run\.won\?bestAll\(run\):run\.prevBest\|\|0\);/);
   assert.match(gameJs, /입소문 \$\{buzzLevel\(run\.buzz\|\|0\)\}단계/, '정산 화면에 입소문 단계');
+  // 화면: 차양에 입소문 간판(별 다섯 개)
+  assert.match(html, /<div id="buzzSign" aria-live="polite"><\/div>/);
+  assert.match(gameJs, /\$\('buzzSign'\)/);
 });
 
 test('14번 로딩 개선: 그림 용량 줄이기(전체 5MB 이하)·투명도 유지·게임 그림 미리 불러오기·손님 그림 바로 표시', () => {
@@ -1276,10 +1290,9 @@ test('14번 보온함 업그레이드: 1단계 아래 트레이, 2단계 위층 
   assert.doesNotMatch(showcaseCss, /margin-top:-\d+vh/, '유리장이 손님 쪽으로 늘어나지 않음');
 });
 
-test('14번 손님 속도: 2일차부터는 첫 손님 전에 미리 구울 시간 5초, 서빙 뒤 다음 손님은 2.5초 안쪽', () => {
+test('14번 손님 속도: 2일차부터는 첫 손님 전에 미리 구울 시간 5초, 서빙 뒤 다음 손님은 입소문 단계에 따라', () => {
   assert.match(gameJs, /if\(day<=1\|\|mode==='endless'\)spawn\(\);/);
-  assert.match(gameJs, /first:day===1,next:day<=1\|\|mode==='endless'\?3:5\}/);
-  assert.equal((gameJs.match(/run\.next=Math\.min\(run\.next,2\.5\)/g) || []).length, 2);
+  assert.match(gameJs, /first:day===1,buzzV:2,next:day<=1\|\|mode==='endless'\?3:5\}/);
   assert.doesNotMatch(gameJs, /run\.next=Math\.min\(run\.next,1\.3\)/);
 });
 

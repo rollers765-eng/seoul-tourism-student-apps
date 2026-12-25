@@ -53,3 +53,10 @@
 .counter button[data-action=trash]{padding-bottom:clamp(13px,3.2vw,17px)}
 .counter button[data-action=trash] .bin-count{bottom:1px;line-height:1.1}
 @media (prefers-reduced-motion:reduce){#tray.showcase .showcase-lamp,#tray.showcase .sc-bun{animation:none!important}}
+/* 차양 위 입소문 간판: 별이 늘수록 손님이 자주 온다. 단계가 오르면 한 번 반짝 */
+#buzzSign{position:absolute;left:50%;top:1px;transform:translateX(-50%);z-index:4;pointer-events:none;white-space:nowrap;
+  padding:0 8px;border-radius:9px;font-size:clamp(9px,2.6vw,12px);font-weight:900;line-height:1.5;letter-spacing:.5px;
+  color:#fff3c4;background:linear-gradient(#7a2a1c,#5a1d12);box-shadow:0 1px 3px #0008,inset 0 0 0 1px #ffcf7a88}
+#buzzSign.up{animation:buzzUp .9s ease-out}
+@keyframes buzzUp{30%{transform:translateX(-50%) scale(1.25);box-shadow:0 0 12px #ffd75e,inset 0 0 0 1px #ffcf7a}}
+@media (prefers-reduced-motion:reduce){#buzzSign.up{animation:none}}

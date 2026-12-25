@@ -44,7 +44,9 @@ const COOK={max:112,frontFlip:40,doneMin:50,doneMax:90,perfectMin:74,perfectMax:
 const QUALITY={perfect:1.2,golden:1,plain:.8};
 const QUALITY_ORDER=['plain','golden','perfect'];
 // 2026-12-22 입소문: 황금빛 +1·완벽 +2. 10점마다 1단계(최대 5). 2일차부터 단계마다 손님이 10%씩 빨리 오고 주문이 커진다.
-const BUZZ={perfect:2,golden:1,step:10,maxLevel:5};
+// 입소문(2026-12-25 선생님 말씀: 처음엔 손님이 적고, 입소문이 나야 많이 온다): 만족한 손님이 소문을 낸다.
+// 기분 좋게 받은 손님 +2, 보통 +1, 특별 손님 +4, 기다리다 그냥 간 손님 -3. 단계 기준은 누적 점수.
+const BUZZ={happy:2,neutral:1,vip:4,miss:3,steps:[0,15,40,80,130,200],maxLevel:5};
 // 2026-12-22 오후 선생님 지시 모음
 // 특별 손님은 하루의 22%·58% 지점에 반드시 온다(하루 2회 이상). 탄 붕어빵 양동이는 5개가 차면 처리비 5,000원.
 const VIP_PLAN=[.22,.58];
@@ -142,11 +144,22 @@ const qualityKey=x=>{const v=qualityOf(x);return v>=QUALITY.perfect?'perfect':v<
 const bestFirst=items=>items.slice().sort((a,b)=>qualityOf(b)-qualityOf(a));
 function lowestQualityIndex(tray){let k=-1,min=Infinity;(tray||[]).forEach((x,i)=>{const v=qualityOf(x);if(v<min){min=v;k=i}});return k;}
 const itemsValue=items=>items.reduce((s,x)=>s+prices[x.flavor]*qualityOf(x),0);
-const buzzLevel=b=>Math.min(BUZZ.maxLevel,Math.floor((Number(b)||0)/BUZZ.step));
+const buzzLevel=b=>{const v=Number(b)||0;let l=0;while(l<BUZZ.maxLevel&&v>=BUZZ.steps[l+1])l++;return l;};
 // 1일차는 천천히 익숙해지는 날: 손님 최대 2명, 한 개씩, 7.5초 간격
-const maxGuests=(day)=>day<=1?2:3;
-const orderMax=(day,buzz)=>day<=1?1:day>4?(buzzLevel(buzz)>=4?4:3):(buzzLevel(buzz)>=3?3:2);
-const spawnGap=(day,buzz)=>day<=1?7.5:Math.max(2.4,(6-day*.25)*(1-.06*buzzLevel(buzz)));
+// 손님 수는 입소문 단계가 정한다: 소문이 없으면 2명까지·9초 간격, 5단계면 3명까지·3.8초 간격(날이 갈수록 조금 더 자주, 최소 3초)
+const BUZZ_GAP=[9,7.5,6.3,5.3,4.5,3.8],BUZZ_PULL=[8,6,4.8,3.8,3.2,2.7];
+const maxGuests=(day,buzz)=>day<=1?2:buzzLevel(buzz)>=2?3:2;
+const orderMax=(day,buzz)=>{const l=buzzLevel(buzz);return day<=1?1:l>=4&&day>4?4:l>=2?3:2;};
+const spawnGap=(day,buzz)=>day<=1?9:Math.max(3,BUZZ_GAP[buzzLevel(buzz)]-.05*day);
+// 손님을 받고 나서 다음 손님이 오기까지 최대 몇 초(소문이 날수록 금방 온다)
+const servePull=buzz=>run&&run.day<=1?9:BUZZ_PULL[buzzLevel(buzz)];
+function addBuzz(n){
+  const before=buzzLevel(run.buzz);
+  run.buzz=Math.max(0,(Number(run.buzz)||0)+n);
+  const after=buzzLevel(run.buzz);
+  if(run.day>1&&after>before)toast('입소문 '+after+'단계! 손님이 더 자주 와요');
+  return after!==before;
+}
 // 2026-12-22 시작 화면에서 게임 그림을 미리 받아 둔다(틀·불판은 처음 쓸 때 늦게 뜨던 문제). 손님 그림은 조금 뒤에.
 function preloadArt(){
   if(typeof Image==='undefined')return;
@@ -346,7 +359,7 @@ function newRunId(){
 }
 function start(mode,day=1,total=0,buzz=0,runId='',prevServed=0,prevBest=0){
   run={mode,day,total,buzz,prevServed,prevBest,runId:runId||newRunId(),goal:getDayGoal(day),sales:0,time:mode==='endless'?90:daySeconds(day),hearts:3,combo:0,best:0,fever:0,
-    served:0,missed:0,perfect:0,tool:1,customers:[],tray:[],molds:Array.from({length:moldCount()},empty),dayLen:mode==='endless'?ENDLESS_DAY:daySeconds(day),bin:0,first:day===1,next:day<=1||mode==='endless'?3:5};
+    served:0,missed:0,perfect:0,tool:1,customers:[],tray:[],molds:Array.from({length:moldCount()},empty),dayLen:mode==='endless'?ENDLESS_DAY:daySeconds(day),bin:0,first:day===1,buzzV:2,next:day<=1||mode==='endless'?3:5};
   if(mode==='tenDay')data.run=run;else data.endlessRun=run;
   // 2일차부터는 첫 손님 전에 5초 동안 미리 구워 둘 수 있다
   if(day<=1||mode==='endless')spawn();
@@ -374,9 +387,6 @@ function tapMold(i){
       if(perfect)run.perfect++;
       if(q.key==='plain')run.overcooked=(run.overcooked||0)+1;
       run.tray.push({flavor:m.flavor,quality:q.value});
-      const before=buzzLevel(run.buzz);
-      run.buzz=(Number(run.buzz)||0)+(perfect?BUZZ.perfect:q.key==='golden'?BUZZ.golden:0);
-      if(run.day>1&&buzzLevel(run.buzz)>before)toast('입소문 '+buzzLevel(run.buzz)+'단계! 손님이 더 몰려와요');
       toast(names[m.flavor]+' · '+(perfect?'완벽!':q.key==='golden'?'황금빛!':'완성'));
       run.molds[i]=empty();audio.collect();if(perfect)audio.perfect();break;
     }
@@ -410,6 +420,7 @@ function serveCustomer(id){
     }
     run.customers.splice(run.customers.indexOf(c),1);
     run.served++;run.combo++;run.best=Math.max(run.best,run.combo);
+    addBuzz(BUZZ.vip); // run.buzz=(Number(run.buzz)||0)+BUZZ.vip
     if(run.combo%5===0){run.fever=8;audio.fever()}
     c.paidCount=(c.paidCount||0)+backlog+items.length;
     const base=itemsValue(items)+backlog*prices[c.flavor]+VIP.bonus;
@@ -431,7 +442,7 @@ function serveCustomer(id){
       setTimeout(()=>el.remove(),620);
     }
     toast('★ 특별 손님 '+VIP_NAMES[c.vip]+' 만족! +'+money(gain)+' · 보너스 '+money(VIP.bonus)+' 포함');
-    run.next=Math.min(run.next,2.5);render();save();return;
+    run.next=Math.min(run.next,servePull(run.buzz));render();save();return;
   }
   const items=bestFirst(run.tray.filter(x=>x.flavor===c.flavor)).slice(0,c.count);
   if(items.length<c.count){
@@ -440,6 +451,7 @@ function serveCustomer(id){
   run.tray=run.tray.filter(x=>!items.includes(x));
   run.customers.splice(run.customers.indexOf(c),1);
   data.visits[c.person]++;run.served++;run.combo++;run.best=Math.max(run.best,run.combo);
+  addBuzz(satisfaction==='happy'?BUZZ.happy:satisfaction==='neutral'?BUZZ.neutral:0);
   if(run.combo%5===0){run.fever=8;audio.fever()}
   const gain=Math.round(itemsValue(items)*comboRate())+(c.regular?300:0);
   run.sales+=gain;data.cash+=gain;
@@ -461,7 +473,7 @@ function serveCustomer(id){
     setTimeout(()=>el.remove(),620);
   }
   toast('+'+money(gain)+' · '+run.combo+'콤보'+(c.regular?' · 팁 +300원 포함':''));
-  run.next=Math.min(run.next,2.5);render();save();
+  run.next=Math.min(run.next,servePull(run.buzz));render();save();
 }
 function addRecord(nickname){
   const clean=(String(nickname||'').trim()||'서광사장님').slice(0,12);
@@ -523,7 +535,7 @@ function tick(dt){
     c.mood=moodOf(c);
     if(c.patience>0)return true;
     c.patience=0;c.mood='leave';c.leaving=true;c.leave=MOOD.leaveTime;
-    run.combo=0;run.missed++;audio.leave();
+    run.combo=0;run.missed++;audio.leave();addBuzz(-BUZZ.miss);
     if(run.mode==='endless')run.hearts=Math.max(0,run.hearts-1);
     return true;
   });
@@ -603,6 +615,8 @@ function render(){
   $('goal').firstElementChild.textContent=money(run.sales)+(endless?'':' / '+money(run.goal));
   audio.setTrack(musicTrackForRun());
   $('goal').lastElementChild.style.width=Math.min(100,100*run.sales/run.goal)+'%';
+  const bz=buzzLevel(run.buzz),bs=$('buzzSign');
+  if(bs&&bs.dataset.lv!==String(bz)){bs.dataset.lv=String(bz);bs.textContent='입소문 '+'★'.repeat(bz)+'☆'.repeat(BUZZ.maxLevel-bz);bs.classList.remove('up');void bs.offsetWidth;bs.classList.add('up');}
   $('combo').innerText=run.fever>0?'×2 🔥\n'+Math.ceil(run.fever)+'초':run.combo+'\n콤보';
   $('combo').classList.toggle('hot',run.combo>=5||run.fever>0);
   $('play').classList.toggle('fever',run.fever>0);
@@ -812,6 +826,8 @@ function dayRankText(){
 }
 function openScreen(name){
   if(name==='play'&&!run)return;
+  // 예전 방식(빵 굽기로 쌓인) 소문을 가진 진행 중인 판은 2단계까지로 맞춰 이어 간다
+  if(run&&run.buzzV!==2){run.buzz=Math.min(Number(run.buzz)||0,BUZZ.steps[2]);run.buzzV=2;}
   screen=name;
   if(name!=='play')voice.stop();
   $('title').hidden=name!=='title';
