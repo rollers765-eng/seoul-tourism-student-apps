@@ -611,6 +611,26 @@
     recentTracks.splice(2).forEach(function (s) { s.audioBuffer = null; });
   }
 
+  /* 곡마다 잰 [한 박(초), 첫 박(초)]. 시작 전 드럼스틱 네 박자를 노래의 박에 맞추는 데만 쓴다(채보·판정과 무관) */
+  var SONG_BEATS = {
+    'first-greeting-b': [0.3908, 0.32], 'first-train-a': [0.3189, 0.221], 'one-kind-word-b': [0.4479, 0.138],
+    'smokefree-a': [0.3518, 0.213], 'today-cup-smile': [0.5326, 0.34], 'first-travel': [0.3243, 0.018],
+    'chef-rap': [0.3001, 0.107], 'dream-checkpoint': [0.321, 0.159]
+  };
+  function countInPlan(song) {
+    if (typeof COUNT_IN === 'undefined' || !COUNT_IN) return null;
+    var b = SONG_BEATS[song.id] || [60 / (Number(song.bpm) || 120), 0];
+    return COUNT_IN.plan(b[0], b[1]);
+  }
+  var countView = null;
+  function drawCountIn(now) {
+    if (!play || !play.countIn) return;
+    if (!countView) countView = COUNT_IN.view($('.gear-overlay'), 'READY');
+    countView.show(play.countIn, now, motionReduced());
+    if (now >= play.countIn.first) play.countIn = null;
+  }
+  function hideCountIn() { if (countView) countView.hide(); }
+
   function startPlay(songId, mode, diff) {
     var song = findSong(songId);
     if (!song) { toast('곡을 찾을 수 없습니다.'); return; }
@@ -641,7 +661,9 @@
       });
       return;
     }
+    var countIn = countInPlan(song);
     var transport = AUDIO.createTransport(song, {
+      countIn: countIn,
       offsetMs: (Number(song.offsetMs) || 0) + effectiveOffset(),
       volume: 1,
       autoLatency: effectiveOffset() === 0, /* 직접 맞춘 값이 없을 때만 기기의 소리 지연을 자동으로 뺀다 */
@@ -674,7 +696,7 @@
       lanes: lanes, sides: sides, totalJudge: totalJudge, judged: 0, sum: 0, score: 0, rate: 100,
       combo: 0, maxCombo: 0, maxFever: 1, feverLevel: 1, feverGauge: 0,
       counts: zeroCounts(), fast: 0, slow: 0, breaks: 0, offSum: 0, offN: 0, offsetAtStart: effectiveOffset(), sessionOffsetAtStart: !!(headphoneSync && headphoneSync.active()),
-      transport: transport, playing: false, time: 0, lastJudgment: '', lastJudgeAt: 0,
+      countIn: countIn, transport: transport, playing: false, time: 0, lastJudgment: '', lastJudgeAt: 0,
       trackNotes: playableNotes, scheduled: {}, autoTimers: []
     };
     /* UI 초기화 */
@@ -724,7 +746,6 @@
       if (!started) { failAudioStart(); return; }
       startingPlay.playing = true;
       startingPlay.startWall = performance.now();
-      if (typeof HITFEEL !== 'undefined' && HITFEEL) HITFEEL.intro();
       if (bga) {
         bga.start(song, function () {
           return window.GEM_BGA.rawTime(transport.time(), song, effectiveOffset());
@@ -741,6 +762,7 @@
     if (show) show.stop();
     if (play && play.transport) { try { play.transport.stop(); } catch (e) {} play.transport = null; }
     if (play && play.playing) play.playing = false;
+    hideCountIn();
     if (play && play.autoTimers) { play.autoTimers.forEach(clearTimeout); play.autoTimers = []; }
     resetSideAlarmVisual();
     if (AUDIO.getContext && AUDIO.getContext() && AUDIO.getContext().state === 'suspended') AUDIO.resume();
@@ -936,7 +958,6 @@
     if (!play || !play.playing) return;
     if (paused) { setPadDown(keyId, true); return; } /* 3-2-1을 세는 동안은 누른 표시만 */
     var now = play.transport ? play.transport.time() : 0;
-    if (now < -0.05) now = 0;
     play.time = now;
     var isSide = keyId === 'SL' || keyId === 'SR';
     /* 패드/키 발광 */
@@ -1119,8 +1140,7 @@
   function updatePlay(dtSec) {
     if (!play || !play.playing || paused) return;
     var tr = play.transport; if (!tr) return;
-    var now = tr.time();
-    if (now < 0) now = 0;
+    var now = tr.time(); /* 네 박자를 세는 동안은 음수: 노트가 그만큼 위에서 내려온다 */
     play.time = now;
 
     /* 자동 놓침 / 롱노트 홀드 틱 / 자동 마감 */
@@ -1188,7 +1208,7 @@
     /* 진행률 */
     var dur = tr.duration() || 1; var prog = Math.max(0, Math.min(100, (now / dur) * 100));
     var pf = $('#play-progress-fill'); if (pf) pf.style.width = prog.toFixed(2) + '%';
-    var st = $('#side-time'); var stTxt = fmtTime(now) + ' / ' + fmtTime(dur);
+    var st = $('#side-time'); var stTxt = fmtTime(Math.max(0, now)) + ' / ' + fmtTime(dur);
     if (st && st.textContent !== stTxt) st.textContent = stTxt;
 
     if (now >= dur - 0.02) { finishSong(); }
@@ -1508,7 +1528,7 @@
   /* 가사가 비켜 갈 자리: 기어 위에서 bottom까지 떠 있는 노트와 롱노트의 [x, y, 폭, 높이] */
   function notesAbove(bottom) {
     if (!play || !play.playing || !geom.w) return [];
-    var n = play.laneCount, laneW = geom.w / n, pps = getPxPerSec(), now = play.transport ? Math.max(0, play.transport.time()) : play.time || 0, out = [], far = now + (geom.judgeY + 40) / pps, lane, k, q, it, a, b, h;
+    var n = play.laneCount, laneW = geom.w / n, pps = getPxPerSec(), now = play.transport ? play.transport.time() : play.time || 0, out = [], far = now + (geom.judgeY + 40) / pps, lane, k, q, it, a, b, h;
     for (lane = 0; lane < n; lane++) for (k = 0, q = play.lanes[lane]; k < q.length; k++) {
       it = q[k]; if (it.t > far) break; if (it.state === 'done') continue;
       h = noteHeadRect('tap', 0, laneW).h; a = noteRefY(it.t, now, geom.judgeY, pps); b = it.type === 'hold' ? noteRefY(it.end, now, geom.judgeY, pps) : a;
@@ -1559,7 +1579,7 @@
     var pps = getPxPerSec();
     var wall = performance.now() / 1000;
     var hover = 0; try { hover = play.transport ? play.transport.time() : now; hover = hover - now; } catch (e) { hover = 0; }
-    now = play.transport ? Math.max(0, play.transport.time()) : now;
+    now = play.transport ? play.transport.time() : now;
 
     gctx.clearRect(0, 0, w, h);
     var bgState = bga && bga.state();
@@ -1678,6 +1698,7 @@
     if (screenName === 'play' && play && play.playing) {
       updatePlay(dt);
       renderGear();
+      if (play && play.countIn && play.transport) drawCountIn(play.transport.time());
     }
   }
 
@@ -1710,6 +1731,8 @@
   }
   function beginResume() {
     if (!play || !paused || resumeTimer) return;
+    /* 네 박자를 세다가 멈췄으면 아직 노래 전이므로 처음부터 다시 센다 */
+    if (play.countIn) { startPlay(play.song.id, play.mode, play.diff); return; }
     if (resumeDirect) { resumeDirect = false; resumeGame(); return; } /* 직전에 소리를 못 켰으면 누른 순간 바로 켜기 */
     var current = play, left = 3;
     releaseAllKeys();

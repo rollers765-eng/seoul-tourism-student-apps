@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+<base href="../ez2-g/">
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#17132c" />
+    <title>[시험판] ez2서광비트 G에디션 · 서광오락실 12번</title>
+    <link rel="stylesheet" href="./arcade/arcade-touch.css?v=1" />
+    <link rel="stylesheet" href="style.css?v=rereview1225" />
+    <link rel="stylesheet" href="lobby.css?v=total-score1" />
+    <link rel="stylesheet" href="coverflow.css?v=1" />
+    <link rel="stylesheet" href="deck.css?v=stable12" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+      <style>
+      #cards .beat-unreleased{position:absolute;inset:auto 6% 6%;padding:.36em .2em;border-radius:.4em;background:#101025ed;color:#fff;font:750 clamp(10px,2.3vw,15px)/1.15 system-ui,sans-serif;text-align:center;pointer-events:none}
+    </style>
+    <style id="ez2-night-ux">
+      /* 12번 야간 점검: 터치 타깃·가로 잘림·진입 동선·성능 대응 UI */
+      #home{overflow-x:hidden}
+      .beat-head-left{display:flex;align-items:center;gap:8px;min-width:0}
+      .beat-head-left b{white-space:nowrap}
+      .beat-arcade-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 .8em;border-radius:7px;border:1px solid #5776ac;background:linear-gradient(#203967,#0f2144);color:#eaf6ff;font-weight:800;font-size:.86em;text-decoration:none;white-space:nowrap;box-shadow:inset 0 1px #b8deff32,0 3px #04091c;touch-action:manipulation}
+      .beat-arcade-link:hover{border-color:#8beaff;filter:brightness(1.14)}
+      .beat-arcade-link:focus-visible{outline:3px solid #ffde64;outline-offset:2px}
+      #select header .beat-arcade-link{font-size:.82em;padding-inline:.65em}
+      .beat-arcade-result{flex:0 0 auto;padding-inline:.75em;font-size:.92em}
+      /* 곡 선택: 연주 시작 행을 화면 하단에 고정해 360×640에서도 바로 시작 */
+      #select .beat-row.beat-start-row{position:sticky;bottom:6px;z-index:16;gap:8px;padding:6px;border-radius:12px;border:1px solid #3d5c94;background:linear-gradient(#122650f7,#081532f8);box-shadow:0 -8px 20px #02071a99}
+      #select .beat-row.beat-start-row #start{flex:1}
+      #select #cal{flex:0 0 auto;min-width:92px}
+      /* 터치 타깃 44px (짧은 가로 40px) */
+      #select header button.beat-back{min-height:44px}
+      #select #listen,#select #cal,#select .more button,#select .beat-bt-preset,#select .beat-bt-reset,#select details summary{min-height:44px}
+      #select details summary{display:flex;align-items:center;cursor:pointer}
+      #select .beat-adjust{grid-template-columns:44px minmax(0,1fr) 44px}
+      #select .beat-adjust button{min-height:44px;min-width:44px;padding:0}
+      #pause{min-height:44px;height:44px;width:46px}
+      #paused button{min-height:44px}
+      #boardNameForm{align-items:flex-end;gap:8px;flex-wrap:nowrap}
+      #boardNameForm label{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;font-size:.85em;color:#afcfff}
+      #boardNameForm #boardNickname{width:100%;min-width:0;font-size:16px;min-height:44px;padding:.45em;background:#091632;border:1px solid #6389c9;border-radius:8px;color:#fff}
+      #boardNameForm button{flex:0 0 auto !important;min-width:86px;min-height:44px;padding-inline:12px;white-space:nowrap}
+      /* 결과 스코어링 3분할 막대: 일반/롱노트 틱/스핀 비중을 한 줄로 */
+      #result #scoreBar{display:flex;height:9px;margin:5px 0 2px;border-radius:5px;overflow:hidden;background:#1b2c52}
+      #result #scoreBar i{display:block;height:100%;min-width:0}
+      #result #scoreBar .sb-note{background:linear-gradient(90deg,#7affeb,#38bdf8)}
+      #result #scoreBar .sb-hold{background:linear-gradient(90deg,#ffd166,#f59e0b)}
+      #result #scoreBar .sb-spin{background:linear-gradient(90deg,#ff8fab,#e5484d)}
+      /* 페달 히트 구분 피드백: 페달 패드 킥 웨이브 */
+      #pedalPad.beat-pedal-hit{animation:beat-pedal-kick .32s ease-out}
+      @keyframes beat-pedal-kick{0%{transform:scale(1)}35%{transform:scale(1.07);filter:brightness(1.7)}100%{transform:scale(1)}}
+      @media(prefers-reduced-motion:reduce){#pedalPad.beat-pedal-hit{animation:none}}
+      /* 결과 모달: 등급·요약을 8열 한 줄로 압축해 CTA가 첫 화면에 오도록 */
+      @media (orientation:landscape) and (max-height:840px){
+        #result .beat-modal{padding:12px 18px;font-size:14px}
+        #result .eyebrow.beat-mascot-label{margin-bottom:2px}
+        #result #summary{margin:.1em 0;font-size:15px}
+        #result #points{font-size:32px;margin:4px 0;padding:2px 6px}
+        #result #points span{font-size:1.05em}
+        #result #grades{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-bottom:4px}
+        #result #grades div,#result #grades div:nth-child(n+7){order:0;grid-column:auto;padding:.24em .1em;font-size:11px;line-height:1.15;border-radius:6px}
+        #result #grades div b,#result #grades div:nth-child(n+7) b{font-size:1.28em;margin-top:2px}
+        #result #grades div:nth-child(n+7){border:1px solid #3a62a8}
+        #result #holdBonus{font-size:11px;margin:.15em 0;line-height:1.3}
+        #result #best{margin:.22em 0;font-size:13px}
+        #result #rankForm{margin:4px 0;padding:6px 0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+        #rankForm label{font-size:11px;white-space:nowrap}
+        #rankForm>small{display:none}
+        #rankForm .beat-row{margin:0;flex:1 1 240px;flex-wrap:nowrap;gap:6px}
+        #rankForm #rankNickname{min-height:44px;padding:.45em}
+        #rankForm #rankSave{min-height:44px;flex:0 0 auto;padding-inline:12px}
+        #rankForm #rankSaveStatus{flex-basis:100%;margin:0;font-size:11px}
+        #rankFromResult{margin-bottom:6px;min-height:44px}
+        #result .beat-row>button{min-height:44px}
+        #result-sparks{display:none}
+      }
+      @media (orientation:landscape) and (max-height:550px){
+        #result:not([hidden]){padding:2px 10px}
+        #result .beat-modal{padding:2px 12px}
+        #result .eyebrow.beat-mascot-label{display:none}
+        #result #finish{display:none}
+        #result #summary{font-size:13px;margin:0}
+        #result #points{font-size:21px;margin:0;padding:0 4px}
+        #result #scoreBar{height:6px;margin:2px 0 0}
+        #result #grades{gap:3px;margin-bottom:1px}
+        #result #grades div,#result #grades div:nth-child(n+7){font-size:10px;padding:.1em .05em}
+        #result #grades div b,#result #grades div:nth-child(n+7) b{font-size:1.2em;margin-top:1px}
+        #result #holdBonus{display:inline-block;font-size:10px;margin:.05em 8px 0 0}
+        #result #best{display:inline-block;font-size:12px;margin:.05em 0}
+        #result #sharedSaveStatus{margin:0;font-size:10px;line-height:1.25}
+        #result #sharedRetry{min-height:40px !important;margin-bottom:2px}
+        #result #rankForm{padding:0;margin:0}
+        #rankForm .beat-row{margin:0}
+        #rankForm #rankNickname{min-height:40px}
+        #rankForm #rankSave{min-height:40px}
+        #result #rankFromResult{margin-bottom:0;min-height:40px}
+        #result .beat-row>button{min-height:40px}
+        #result .beat-row{gap:4px}
+      }
+      @media (orientation:portrait) and (max-height:720px){
+        #result:not([hidden]){padding:8px 4vw}
+        #result .beat-modal{padding:12px 14px}
+        #result .eyebrow.beat-mascot-label{display:none}
+        #result #finish{display:none}
+        #result #summary{margin:.15em 0;font-size:14px}
+        #result #points{font-size:34px;margin:6px 0;padding:3px}
+        #result #grades{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:4px}
+        #result #grades div{grid-column:span 1;padding:.22em .06em;font-size:11px;line-height:1.15;min-width:0;overflow-wrap:anywhere}
+        #result #grades div:nth-child(n+7){order:0;grid-column:span 1}
+        #result #grades div b{font-size:1.3em}
+        #result #holdBonus{font-size:11px}
+        #result #best{margin:.2em 0;font-size:13px}
+        #result #rankForm{margin:4px 0;padding:6px 0}
+        #rankForm>small{display:none}
+        #rankForm .beat-row{margin:2px 0}
+        #rankFromResult{margin-bottom:6px}
+      }
+      /* 플레이: 하이웨이 확보 — 세로 sky 15%, 짧은 가로 헤더 44/sky 14%/키 17vh */
+      @media (orientation:portrait){
+        #board{--sky:15%}
+      }
+      @media (orientation:landscape) and (max-height:550px){
+        #stage{grid-template-rows:44px minmax(0,1fr)}
+        #stage header{min-height:0;padding-bottom:2px}
+        #board{--sky:14%}
+        #stage{--control:clamp(58px,17vh,84px)}
+        #keys>div:not(#vinyl){margin-top:2px;margin-bottom:calc(var(--depth) + 4px)}
+        #keys>#pedalPad:not([hidden]){margin-block:0 calc(var(--depth) + 1px)}
+        #board #hint{font-size:11px;line-height:1.25}
+        #pause{min-height:44px;height:44px}
+        #paused button{min-height:40px}
+        #paused .beat-row button{min-height:44px}
+        #select header button.beat-back,#select #listen,#select #cal,#select .more button,#select details summary{min-height:40px}
+        #select .beat-adjust{grid-template-columns:40px minmax(0,1fr) 40px}
+        #select .beat-adjust button{min-height:40px;min-width:40px;font-size:16px}
+        #select .beat-row.beat-start-row{bottom:4px;padding:4px 6px}
+      }
+      /* 홈: 짧은 가로(667×375·844×390)에서도 START가 첫 화면에 */
+      @media (orientation:landscape) and (max-height:430px){
+        #home{padding:6px 4vw 8px;gap:6px;justify-content:flex-start;overflow-x:hidden}
+        #home header{min-height:40px;padding-bottom:4px}
+        #home .beat-arcade-link{min-height:40px}
+        #home .platter{position:absolute;right:4%;top:50%;width:min(30vw,54dvh);margin:0;transform:translateY(-50%) rotate(-12deg);flex:none}
+        #home .beat-hero{width:56%;padding:0;margin:0;text-align:left}
+        #home .beat-hero h1{font-size:min(9.6vh,7.4vw);margin:.12em 0}
+        #home .beat-g-edition{justify-content:flex-start}
+        #home .beat-hero p{margin:.35em 0;font-size:13px}
+        #home #choose{margin-top:.15em;font-size:1rem;min-height:46px;width:min(340px,100%)}
+        #home #choose span{font-size:1.35em}
+        #home .beat-hero .beat-row{margin-top:8px;width:min(340px,100%);gap:8px}
+        #home .beat-row button{min-height:44px;font-size:.82em;padding-inline:.5em}
+        #home footer{padding:.28em .6em;font-size:11px;gap:8px;flex-wrap:nowrap}
+        #home footer small{display:none}
+      }
+      @media (orientation:portrait) and (max-height:680px){
+        #home footer small{display:none}
+        #home .platter{width:min(58vw,27dvh)}
+        #home footer{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:2px 10px;font-size:11px;padding:.3em .6em}
+      }
+      @media (max-height:435px) and (orientation:landscape){
+        #home header{font-size:13px}
+      }
+    </style>
+<link rel="privacy-policy" href="/seoul-tourism-student-apps/usage-privacy/">
+<meta name="robots" content="noindex">
+<style>.trial-tag{position:fixed;left:50%;top:max(1px,env(safe-area-inset-top));transform:translateX(-50%);z-index:9999;padding:0 9px;border-radius:9px;background:#ffd166;color:#1b1030;font:800 10px/14px sans-serif;letter-spacing:.04em;pointer-events:none;opacity:.72;white-space:nowrap}</style>
+</head>
+  <body>
+<div class="trial-tag">시험판 · 순위에는 올라가지 않아요</div>
+    <button id="direction" type="button" aria-label="화면 방향 전환" title="화면 방향 전환">↻</button>
+    <dialog id="displayOptions" aria-labelledby="displayTitle">
+      <form method="dialog"><button aria-label="닫기">닫기</button></form>
+      <h2 id="displayTitle">화면 방향</h2>
+      <div class="beat-row"><button data-dir="auto">자동</button><button data-dir="portrait">세로</button><button data-dir="landscape">가로</button></div>
+      <p id="displayStatus" role="status"></p>
+      <button id="fullMenu">전체화면</button>
+      <small>주소창이 남으면 Safari의 공유 → 홈 화면에 추가 → 웹 앱으로 열기를 이용하세요. 방향 잠금은 브라우저에 따라 지원 여부가 달라요.</small>
+    </dialog>
+    <section id="home">
+      <header>
+        <div class="beat-head-left"><a class="beat-arcade-link" href="../arcade/#ez2-seogwang-beat-g" id="homeArcadeLink">‹ 오락실</a><b><span class="beat-mark">12</span> 서광오락실</b></div>
+        <button id="fullHome" type="button">전체화면</button><button id="tools" hidden disabled>곡 도구</button>
+      </header>
+      <div class="platter"><div class="disc" aria-hidden="true"><i></i></div><div class="arm" aria-hidden="true"></div><img class="beat-mascot beat-mascot-hero" src="campus.svg" alt="턴테이블을 연주하는 서광비트 DJ 캐릭터" width="600" height="540"></div>
+      <div class="beat-hero">
+        <div class="beat-tag">SEOGWANG　/　RHYTHM CLUB</div>
+        <h1><em>ez2</em><span class="chrome">서광비트</span><span class="beat-g-edition">G 에디션</span></h1>
+        <p>운동장이 무대가 되는 순간</p>
+        <button class="beat-hot" id="choose"><span>START</span> 곡 선택　▶</button>
+        <div class="beat-row">
+          <button id="learn">DJ 연습</button
+          ><button id="history">내 기록</button><button id="openRank">공유 순위 TOP 20</button>
+        </div>
+      </div>
+      <footer>
+        <b>정식 보컬 7곡</b>
+        <span class="beat-touch"
+          >판은 탭·밀기　｜　건반은 톡　｜　긴 막대는 꾹</span
+        >
+        <small>개인 비영리 팬 프로젝트 · 음악: <a href="https://suno.com/">Suno</a> · DJ 음성: <a href="https://elevenlabs.io/">ElevenLabs</a></small>
+        <span class="beat-pc"><span id="gameKeySummary">SPACE · S · D · F · J · K · 오른쪽 Shift</span>　ENTER 시작</span>
+      </footer>
+    </section>
+    <section id="records" hidden>
+      <div class="beat-modal beat-panel">
+        <div class="beat-row">
+          <h2>내 기록</h2>
+          <button class="beat-back">닫기</button>
+        </div>
+        <p>이 기기에 저장된 개인 최고 점수</p>
+        <div class="beat-row">
+          <button id="sumScores">종합</button
+          ><button id="songScores">곡별</button>
+        </div>
+        <div id="myScores"></div>
+      </div>
+    </section>
+    <section id="rankings" hidden>
+      <div class="beat-modal beat-panel">
+        <div class="beat-row"><h2 class="beat-mascot-label"><img class="beat-mascot" src="campus.svg" alt="" width="600" height="540">TOP 20</h2><button id="rankClose">돌아가기</button></div>
+        <p>기존 공유 순위는 쉬움·보통의 건반 점수와 롱노트 보너스로 비교해요. 휠 보너스와 어려움·매우 어려움은 기기 기록에만 남아요.</p>
+        <div class="filters"><label>순위 보기 <select id="rankSong"><option value="">종합</option></select></label></div>
+        <form id="boardNameForm" class="beat-row">
+          <label>내 별명 <input id="boardNickname" type="text" autocomplete="off" maxlength="16" required></label>
+          <button type="submit">별명 변경</button>
+        </form>
+        <p id="boardNameStatus" role="status"></p>
+        <p id="rankStatus" role="status"></p>
+        <button id="rankRetry" hidden>다시 시도</button>
+        <div id="rankList"></div>
+      </div>
+    </section>
+    <section id="select" hidden>
+      <header>
+        <button class="beat-back">‹ 처음</button><a class="beat-arcade-link" href="../arcade/#ez2-seogwang-beat-g" id="selectArcadeLink">오락실</a><b>곡 선택</b
+        ><small>ez2서광비트G에디션　/　12</small>
+      </header>
+      <div class="beat-picker">
+        <div class="beat-album">
+          <div class="eyebrow beat-mascot-label"><img class="beat-mascot" src="campus.svg" alt="" width="600" height="540">TRACK LIST</div>
+          <nav id="cards" aria-label="앨범 무대 · 화살표로 곡 선택"></nav>
+          <div class="beat-row">
+            <button id="prev" aria-label="이전 곡">‹</button> <b id="order"></b
+            ><button id="next" aria-label="다음 곡">›</button>
+          </div>
+          <select aria-label="곡 선택" id="tracks" hidden></select>
+          <div class="guide"><span class="beat-pc">↑ ↓ 곡　　← → 난이도　　ENTER 연주</span><span class="beat-touch">곡을 누르거나 좌우로 밀어 선택하세요</span></div>
+        </div>
+        <div class="beat-settings beat-panel">
+          <div class="now">
+            <img id="jacket" alt="">
+            <div><div class="beat-meta"><span id="detail"></span><span id="info"></span></div>
+            <h2 id="titleTrack" aria-live="polite" aria-atomic="true"></h2><small id="arrange"></small></div>
+          </div>
+          <button id="pedalMode" type="button" hidden aria-pressed="false">페달 모드 끔</button>
+          <div class="beat-row levels">
+            <button id="easy"></button><button id="normal"></button><button id="hard"></button><button id="expert"></button>
+          </div>
+          <div class="beat-row">
+            <small id="record"></small><button id="listen" aria-pressed="true">■ 미리듣기 끄기</button>
+          </div>
+          <div class="beat-row beat-start-row">
+            <button id="cal">박자 맞추기</button
+            ><button id="start" class="beat-hot">연주 시작 ▶</button>
+          </div>
+          <details class="beat-row"><summary>키보드 설정</summary><div id="keyFields" style="display:flex;flex-wrap:wrap;gap:.5em"></div><button type="button" id="keysReset">기본 키 복원</button><output id="keyStatus" aria-live="polite"></output></details>
+          <div class="knobs">
+            <div class="beat-adjust">
+              <label for="speed">노트 속도</label>
+              <button data-step="-1" aria-label="속도 낮추기">−</button>
+              <input
+                type="range"
+                id="speed"
+                min="1"
+                max="4"
+                step=".25"
+                value="2"
+              /><output for="speed"></output>
+              <button data-step="1" aria-label="속도 높이기">＋</button>
+            </div>
+            <div class="beat-adjust">
+              <label for="sync">싱크</label>
+              <button data-step="-1" aria-label="싱크 줄이기">−</button>
+              <input
+                type="range"
+                id="sync"
+                min="-400"
+                max="400"
+                step="5"
+                value="0"
+              /><output for="sync"></output>
+              <button data-step="1" aria-label="싱크 늘리기">＋</button>
+            </div>
+          </div>
+          <div class="beat-row beat-bt-row">
+            <button type="button" id="btPreset" class="beat-bt-preset" aria-pressed="false">🎧 블루투스 이어폰 <b id="btPresetState">+150ms · 효과음 끄기</b></button>
+            <button type="button" id="btReset" class="beat-bt-reset" aria-label="싱크와 효과음을 기본값으로 되돌리기">0ms로</button>
+          </div>
+          <small class="beat-bt-help" id="btHelp">블루투스 이어폰은 소리가 늦게 들려 키음까지 어긋나요. 위 🎧 버튼 한 번이면 싱크 +150ms와 효과음 끄기가 함께 적용돼요. 그래도 늦으면 +200~300ms까지 올려 보세요.</small>
+          <div class="beat-row more">
+            <button id="words" aria-expanded="false">▸ 가사 보기</button
+            ><button id="soundOptions" aria-expanded="false">
+              ▸ 소리·효과
+            </button>
+          </div>
+          <div id="lines" hidden></div>
+          <div class="beat-sound" hidden id="soundPanel">
+            <small>소리가 늦으면 ＋, 빠르면 −　·　속도는 화면만 바꿔요.</small>
+            <div class="beat-options">
+              <button data-option="music"></button
+              ><button data-option="sfx"></button
+              ><button data-option="shake"></button>
+            </div>
+            <label
+              >전체<input
+                type="range"
+                id="volume"
+                min="0"
+                max="100"
+                value="75" /><output></output
+            ></label>
+            <label>음악<input id="musicLevel" type="range" value="100" /><output></output></label>
+            <label>효과음<input id="fxLevel" type="range" value="75" /><output></output></label>
+            <div class="beat-options">
+              <button type="button" id="keySample">건반음 들어보기</button>
+              <button type="button" id="kickSample">페달 킥 듣기</button><button type="button" id="scratchSample">스크래치 듣기</button>
+              <button type="button" id="djSample">DJ 음성 듣기</button>
+            </div>
+            <small id="keySampleStatus" role="status"></small>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="calibration" hidden>
+      <div class="beat-panel beat-modal">
+        <h2>귀로 싱크 맞추기</h2>
+        <p>
+          일정한 소리에 맞춰 아래 판을 5번 이상 눌러요. 터치 또는 스페이스 키를
+          써요.
+        </p>
+        <button id="pad">TAP</button>
+        <p id="suggest"></p>
+        <div class="beat-row">
+          <button class="beat-pick">취소</button
+          ><button id="apply" class="beat-hot" disabled>적용</button>
+        </div>
+      </div>
+    </section>
+    <section id="stage" hidden>
+      <header>
+        <div id="songline">
+          <small id="verse"></small><strong id="lyric"></strong
+          ><small id="coming"></small>
+        </div>
+        <button id="pause" aria-label="일시정지">Ⅱ</button>
+        <progress id="elapsed" value="0" max="1"></progress>
+      </header>
+      <aside id="hud">
+        <img id="sleeve" alt="" />
+        <b id="now"></b><small id="run-meta"></small><small id="take"></small>
+        <small class="score-label">점수</small><b id="score"></b>
+        <div id="beat-level">
+          <span id="energy"></span
+          ><progress
+            aria-label="리듬 게이지"
+            id="meter"
+            max="100"
+            value="40"
+          ></progress>
+        </div>
+        <div id="counts">
+          <span data-count="PERFECT">Perfect<b>0</b></span>
+          <span data-count="VERY_GOOD">Very Good<b>0</b></span>
+          <span data-count="GOOD">Good<b>0</b></span>
+          <span data-count="COOL">Cool<b>0</b></span>
+          <span data-count="BAD">Bad<b>0</b></span>
+          <span data-count="MISS">Miss<b>0</b></span>
+        </div>
+        <small class="beat-touch"
+          >턴테이블은 탭 또는 밀기<br />긴 노트는 끝까지 꾹</small
+        ><small class="beat-pc"
+          ><span id="stageKeySummary">SPACE · S · D · F · J · K · 오른쪽 Shift</span><br />↑ ↓ 속도　·　ESC 정지</small
+        >
+      </aside>
+      <div id="board" data-pedal="on" data-arcade-drag>
+        <div id="sky">
+          <canvas id="rig" aria-hidden="true"></canvas>
+          <div id="stage-fan" aria-hidden="true"></div>
+          <span id="combo"></span><span id="pk"></span><span id="fever" hidden>✦ FEVER ✦</span><span id="miss-total"></span>
+          <div id="cheer" hidden aria-hidden="true"></div>
+        </div>
+        <canvas id="lane"></canvas>
+        <div id="judge" aria-hidden="true"><small id="judge-hold"></small><strong id="judge-word"></strong><b id="judge-combo"></b><i id="judge-timing"></i></div>
+        <div id="keys">
+          <div id="vinyl">
+            <div class="beat-disc"></div>
+            <b
+              ><span class="beat-touch">탭 / ↔ 밀기</span
+              ><span class="beat-pc">↔ SPACE</span></b
+            >
+          </div>
+          <div class="cab"><span class="cap">S</span></div>
+          <div class="cab"><span class="cap">D</span></div>
+          <div class="cab"><span class="cap">F</span></div>
+          <div class="cab"><span class="cap">J</span></div>
+          <div class="cab"><span class="cap">K</span></div>
+          <div id="pedalPad" aria-label="페달 · 오른쪽 Shift"><svg class="beat-footprint" aria-hidden="true" focusable="false" viewBox="0 0 44 68">
+              <g fill="currentColor" transform="rotate(14 22 34)">
+                <path d="M13 18c6-4 14-2 18 4 4 6 0 11-4 16-5 6-2 11-1 16 2 8-4 12-10 11-8-1-11-7-9-15 1-5 4-9 2-15-2-8 0-14 4-17Z"/>
+                <ellipse cx="27" cy="9" rx="5.5" ry="7"/><ellipse cx="17.5" cy="8.5" rx="3.8" ry="5.4"/><ellipse cx="10.7" cy="11.3" rx="3.1" ry="4.4"/><ellipse cx="5.9" cy="15.7" rx="2.7" ry="3.6"/><ellipse cx="3.2" cy="21" rx="2.3" ry="3"/>
+              </g>
+            </svg><b>페달</b><small class="beat-pc">R SHIFT</small></div>
+        </div>
+        <div id="count"></div>
+        <div id="hint"></div>
+      </div>
+      <div id="paused" class="beat-modal beat-panel" hidden>
+        <h2>잠깐 쉬어요</h2>
+        <p id="resumeHelp"></p>
+        <div class="beat-row">
+          <button data-speed="-1" aria-label="속도 낮추기">−</button
+          ><b id="pausedSpeed"></b>
+          <button data-speed="1" aria-label="속도 높이기">＋</button>
+        </div>
+        <div class="beat-options">
+          <button data-option="music"></button
+          ><button data-option="sfx"></button
+          ><button data-option="shake"></button>
+        </div>
+        <div class="beat-row">
+          <button class="beat-pick">곡 선택</button
+          ><button id="restart">처음부터</button
+          ><button class="beat-hot" id="resume">계속하기</button>
+        </div>
+      </div>
+    </section>
+    <section id="result" hidden>
+      <div class="beat-modal beat-panel">
+        <div class="eyebrow beat-mascot-label"><img class="beat-mascot" src="campus.svg" alt="" width="600" height="540">STAGE RESULT</div><div id="result-sparks" aria-hidden="true"></div><div class="beat-tag" id="finish"></div>
+        <div class="beat-tag" id="summary"></div>
+        <h2 id="points"></h2>
+        <div id="scoreBar" role="img" aria-label=""></div>
+        <div id="grades"></div>
+        <small id="holdBonus"></small>
+        <p id="best"></p>
+        <p id="sharedSaveStatus" role="status" hidden></p>
+        <button id="sharedRetry" hidden type="button">공유 기록 다시 저장</button>
+        <form id="rankForm" hidden>
+          <label for="rankNickname">공유 순위 별명</label>
+          <div class="beat-row">
+            <input id="rankNickname" type="text" autocomplete="off" maxlength="16" minlength="2" required placeholder="별명 2~16자">
+            <button id="rankSave" class="beat-hot" type="submit">별명 변경</button>
+          </div>
+          <small>실명·학번 대신 별명을 써 주세요.</small>
+          <p id="rankSaveStatus" role="status"></p>
+        </form>
+        <button id="rankFromResult" hidden>이 곡 순위표</button>
+        <div class="beat-row">
+          <button class="beat-pick">다른 곡</button
+          ><button id="retry" class="beat-hot">다시 도전 ↻</button
+          ><a class="beat-arcade-link beat-arcade-result" href="../arcade/#ez2-seogwang-beat-g" id="resultArcadeLink">오락실</a>
+        </div>
+      </div>
+    </section>
+    <section id="editor" hidden>
+      <header>
+        <button class="beat-back">‹ 처음</button><b>교사용 곡 도구</b>
+      </header>
+      <div class="beat-panel beat-studio">
+        <strong>01　곡 자료</strong>
+        <p>
+          사용·배포 권리를 확인한 파일만 사용하세요. 파일은 기기 안에서
+          처리됩니다. 새로고침 전에 팩을 저장하세요.
+        </p>
+        <div class="beat-fields">
+          <label
+            >음원 · MP3 / WAV ≤ 20 MB<input
+              id="soundfile"
+              type="file"
+              accept=".mp3,.wav,audio/mpeg,audio/wav,audio/vnd.wave,audio/ogg,audio/mp4"
+          /></label>
+          <label
+            >커버 · PNG / JPG / WebP ≤ 3 MB<input
+              id="artfile"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+          /></label>
+          <label
+            >저장한 팩 열기<input id="packfile" type="file" accept=".json"
+          /></label>
+        </div>
+        <div class="beat-row">
+          <img id="thumb" alt="커버" hidden /><audio
+            id="preview"
+            controls
+            preload="auto"
+          ></audio>
+        </div>
+        <div class="beat-fields">
+          <label>곡명<input id="title" maxlength="60" /></label
+          ><label>BPM<input type="number" id="bpm" value="120" /></label
+          ><label
+            >첫 박 · 초<input type="number" id="offset" value="0" step=".001"
+          /></label>
+        </div>
+        <div class="beat-fields">
+          <label>장르<input id="genre" maxlength="32" /></label
+          ><label>주제<input id="theme" maxlength="48" /></label>
+        </div>
+        <label
+          >가사 · 초 | 구간 | 가사 (한 줄씩, 구간은 생략 가능)<textarea
+            id="lyricEdit"
+            rows="5"
+            placeholder="0.12 | 1절 | 첫 소절&#10;3.87 | | 다음 소절"
+          ></textarea></label
+        ><button id="lineStamp">현재 시각으로 가사 줄 추가</button>
+        <hr />
+        <strong>02　채보 편집</strong>
+        <p>
+          재생 중 S D F J K 또는 Space를 누르면 현재 시각에 찍혀요. 입력
+          칸에서는 녹음하지 않아요. 초안은 일정한 박자로만 배치되므로 꼭 들어
+          보고 수정하세요.
+        </p>
+        <div class="beat-row">
+          <select id="mode" aria-label="편집 난이도">
+            <option value="easy">쉬움</option>
+            <option value="normal">보통</option></select
+          ><button id="draft">빈 난이도에 초안 만들기</button
+          ><button id="rec">녹음 시작</button>
+        </div>
+        <div class="beat-fields">
+          <label
+            >시각 · 초<input type="number" step=".001" id="time" value="1"
+          /></label>
+          <label
+            >레인<select id="track">
+              <option value="1">0 · S</option>
+              <option value="2">1 · D</option>
+              <option value="3">2 · F</option>
+              <option value="4">3 · J</option>
+              <option value="5">4 · K</option>
+              <option value="0">5 · 턴테이블</option>
+            </select></label
+          >
+          <label
+            >종류<select id="type">
+              <option value="tap">탭</option>
+              <option value="hold">롱</option>
+              <option value="scratch">스크래치</option>
+            </select></label
+          >
+          <label
+            >롱 길이 · 초<input
+              type="number"
+              id="length"
+              step=".001"
+              value=".5"
+          /></label>
+        </div>
+        <div class="beat-row">
+          <button id="stamp">현재 시각</button><button id="add">＋ 추가</button
+          ><button id="edit" disabled>수정</button
+          ><button id="remove" disabled>삭제</button>
+        </div>
+        <select id="notes" size="5" aria-label="채보 목록"></select>
+        <p id="report" role="status"></p>
+        <div class="beat-row">
+          <button id="verify">두 채보 검사</button
+          ><button id="export">곡 팩 저장 ↓</button
+          ><button id="register" class="beat-hot">임시로 연주</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="message" role="alert" hidden></div>
+    <script
+      src="./arcade/arcade-touch.js?v=1"
+      data-strong="#board,#pad"
+    ></script>
+    <script src="engine.js?v=care1224"></script>
+
+    <script src="song4.js?v=g12-phrase1"></script>
+    <script src="growing-editions.js?v=2"></script>
+    <script src="duo-editions.js?v=measured2"></script>
+    <script src="new-tracks.js?v=1"></script>
+    <script src="dream-checkpoint.js?v=dream1225"></script>
+    <script src="songs.js?v=dream1225"></script>
+    <script src="pedal.js?v=1"></script>
+    <script src="pedal-accents.js?v=1"></script>
+    <script src="bass-pedal-modes.js?v=dream1225"></script>
+    <script src="scenery.js?v=g12-pedal1"></script>
+    <script src="festival-show.js?v=pyro2"></script>
+    <script src="lighting.js?v=care1224"></script>
+    <script src="impact.js?v=perf1"></script>
+    <script src="extra-levels.js?v=measured2"></script>
+    <script src="mobile-chart.js?v=way-onsets1"></script>
+    <script src="projection.js?v=astra1225"></script>
+    <script src="coverflow.js?v=duo1"></script>
+    <script src="dj-audio.js?v=2"></script>
+    <script src="../ez2-g-preview/count-in.js?v=p1"></script>
+    <script src="../ez2-g-preview/app.js?v=p1"></script>
+    <script src="shared-rank.js?v=dream1225"></script>
+    <script src="../ez2-g-preview/rank-ui.js?v=p1"></script>
+    <script src="studio.js"></script>
+    <script src="deck.js?v=stable12"></script>
+  </body>
+</html>
