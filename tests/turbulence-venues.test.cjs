@@ -85,3 +85,11 @@ test('미끄러지는 동안에는 가만히 두면 더 멀리 간다', () => {
   const move = glide => { const t = Rules.createTray(['latte']); t.items[0].vx = .6; for (let n = 0; n < 40; n++) Rules.stepTray(t, rest, {x: 0, z: 0, jolt: 0, glide}, Venues.cafe); return t.items[0].x; };
   assert.ok(move(.8) > move(0) * 1.3);
 });
+test('우연히 급한 손님도 단체 주문 셋에 포함한다', () => {
+  for (let seed = 1; seed <= 24; seed++) {
+    const r = Rules.createRound({venue: Venues.cafe, seed});
+    r.phase = 1; r.rush = 3; r.nextCue = r.specialAt = Infinity;
+    for (let n = 0; n < 540; n++) Rules.step(r, rest);
+    assert.equal(r.walker.no, 4); assert.equal(r.rush, 0);
+  }
+});

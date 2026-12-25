@@ -38,3 +38,14 @@ test('서버가 거절한 판은 보관하지 않는다', async () => { const w 
 test('저장이 막혀도 등록하고, 끊긴 기록도 화면을 닫기 전까지 지킨다', async () => { const w = world({blocked: true}), [rank, run] = await start(w); w.online = false; await rank.submit(run, '구름토끼', 10); assert.equal(rank.pending(), 1); w.online = true; await rank.flush(); assert.equal(rank.pending(), 0); assert.equal(w.saved.size, 1); });
 test('공개 주소에서만 서버에 연결한다', () => { const at = (hostname, pathname) => Rank.live({hostname, pathname}); assert.ok(at('rollers765-eng.github.io', '/seoul-tourism-student-apps/block-trio/')); assert.ok(!at('localhost', '/seoul-tourism-student-apps/block-trio/')); assert.ok(!at('rollers765-eng.github.io', '/other/')); });
 test('별명은 글자로만 표시한다', () => { const app = fs.readFileSync(path.join(dir, 'js/app.js'), 'utf8'); for (const line of app.split('\n')) if (/nickname/.test(line)) assert.doesNotMatch(line, /insertAdjacentHTML|innerHTML = [^']/); });
+test('자동 재전송 중 바꾼 별명은 연결이 끊겨도 다음 전송에 쓴다', async () => {
+  const w = world(), rank = w.rank();
+  const run = rank.begin('fruit'); await run.ticket; w.time += 80000;
+  w.answer = {ok: false, reason: 'nickname_in_use'};
+  await rank.submit(run, '구름토끼', 100);
+  w.online = false; w.answer = null;
+  await Promise.all([rank.flush(), rank.flush('새구름')]);
+  assert.equal(rank.pending(), 1); assert.equal(rank.needName(), 0);
+  w.online = true; const result = await w.rank().flush();
+  assert.equal(result.done.length, 1); assert.equal(w.sent().at(-1)[1].p_nickname, '새구름');
+});

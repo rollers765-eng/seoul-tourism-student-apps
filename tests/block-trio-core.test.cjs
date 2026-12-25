@@ -21,3 +21,17 @@ test('블록이 굳으면 아래로 끌던 손가락은 떼기 전까지 쉬고,
 });
 test('밀린 시간은 100ms까지만 흐른다', () => { let n = 0; const c = BT.clock(() => n++); c.tick(60000); assert.equal(n, 6); c.reset(); for (let i = 0; i < 60; i++) c.tick(1000 / 60); assert.ok(Math.abs(n - 66) <= 1); });
 test('같은 씨앗은 같은 순서', () => { const a = BT.rng(7), b = BT.rng(7); for (let i = 0; i < 20; i++) { const v = a(); assert.equal(v, b()); assert.ok(v >= 0 && v < 1); } });
+test('중간 이동 이벤트가 빠진 쓸기와 마지막 한 칸도 반영한다', () => {
+  const {g, n} = hand();
+  g.down(10, 10, 0); g.up(10, 80, 50);
+  assert.equal(n.drop, 1);
+  g.down(10, 10, 100); g.move(35, 10, 130); g.up(41, 10, 140);
+  assert.equal(n.right, 1); assert.equal(n.tap, 0);
+});
+test('휴식 안내는 멈춘 시간을 빼고 30분을 세며 5분 초과 휴식 뒤 다시 센다', () => {
+  const timer = BT.breakTimer();
+  for (let i = 1; i < 18000; i++) timer.tick(i * 100, 100);
+  assert.equal(timer.due(), false);
+  timer.tick(1900000, 100); assert.equal(timer.due(), true);
+  timer.tick(2200001, 100); assert.equal(timer.due(), false);
+});

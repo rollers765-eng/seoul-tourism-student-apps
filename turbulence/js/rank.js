@@ -71,10 +71,18 @@
     }
     async function drain(nickname) {
       const done = [];
-      for (const item of read()) {
+      const queue = read();
+      // 첫 요청부터 실패해도 뒤에 있는 보관 기록까지 새 별명으로 남긴다.
+      if (nickname) {
+        for (const item of queue) if (!busy.has(item.ticket)) {
+          item.nickname = nickname;
+          delete item.rename;
+        }
+        if (queue.length) write(queue);
+      }
+      for (const item of queue) {
         if (busy.has(item.ticket)) continue;
         if (now() - item.at >= EXPIRE) { drop(item.ticket); continue; }
-        if (nickname) { item.nickname = nickname; delete item.rename; }
         if (item.rename) continue;
         try {
           const r = await send(item);
@@ -94,7 +102,13 @@
         run.busy ||= deliver(run, card).finally(() => { run.busy = null; });
         return run.busy;
       },
-      flush(nickname) { flushing ||= drain(nickname).finally(() => { flushing = null; }); return flushing; },
+      flush(nickname) {
+        // 자동 전송과 겹친 별명 변경은 앞 작업이 끝난 뒤 최신 목록에 적용한다.
+        if (flushing && !nickname) return flushing;
+        const job = flushing ? flushing.then(() => drain(nickname)) : drain(nickname);
+        const current = job.finally(() => { if (flushing === current) flushing = null; });
+        flushing = current; return current;
+      },
       pending: () => read().length, needName,
       board: venue => rpc('turbulence_board', {p_venue: venue}), depts: () => rpc('turbulence_depts', {}),
     };
