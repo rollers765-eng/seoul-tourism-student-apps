@@ -17,6 +17,11 @@
   const DAY_QUEUE_KEY = 'seogwang.bungeoppang.rank.days.v1';
   const HEX16 = /^[a-f0-9]{16}$/;
   const REJECTED = ['invalid_token', 'invalid_nickname', 'invalid_score', 'invalid_mode', 'invalid_event'];
+  // 2026-12-25: 10일 장사에서 이어 가는 15일·30일 장사는 순위를 따로 쌓는다. 값은 그 순위에서 셀 수 있는 마지막 날.
+  const MODES = { tenDay: 10, day15: 15, day30: 30, endless: 10000 };
+  const modeOf = m => (Object.prototype.hasOwnProperty.call(MODES, m) ? m : 'tenDay');
+  // 서버가 아직 15일·30일 순위를 모르면(invalid_mode) 그 기록은 지우지 않고 남겨 두었다가 나중에 다시 보낸다.
+  const heldForServer = (item, reason) => reason === 'invalid_mode' && (item.mode === 'day15' || item.mode === 'day30');
   const memory = {};
   let memoryToken = '';
   let activeFlush = null;
@@ -64,10 +69,10 @@
 
   function validRecord(record) {
     if (!record || typeof record !== 'object') return null;
-    const mode = record.mode === 'endless' ? 'endless' : 'tenDay';
+    const mode = modeOf(record.mode);
     const nickname = (String(record.nickname == null ? '' : record.nickname).trim() || '서광사장님').slice(0, 12);
     const sales = Math.max(0, Math.round(Number(record.sales) || 0));
-    const days = Math.max(1, Math.round(Number(record.days) || (mode === 'tenDay' ? 10 : 1)));
+    const days = Math.max(1, Math.round(Number(record.days) || (mode === 'endless' ? 1 : MODES[mode])));
     const served = Math.max(0, Math.round(Number(record.served) || 0));
     const maxCombo = Math.max(0, Math.round(Number(record.maxCombo) || 0));
     return { mode, nickname, sales, days, served, maxCombo };
@@ -126,13 +131,13 @@
     if (!token) return { ok: false, state: 'local', queued: pendingQueue().length };
     activeFlush = (async () => {
       let last = { ok: false, state: 'idle' };
+      const held = [];
       for (;;) {
-        const q = pendingQueue();
+        const q = pendingQueue().filter(x => held.indexOf(x.at) === -1);
         if (!q.length) break;
         const item = q[0];
         if (!item.mode || !(Number(item.sales) > 0)) {
-          q.shift();
-          saveQueue(q);
+          saveQueue(without(pendingQueue(), item));
           continue;
         }
         try {
@@ -151,6 +156,11 @@
             continue;
           }
           const reason = out && out.reason;
+          if (heldForServer(item, reason)) {
+            held.push(item.at);
+            last = { ok: false, state: 'error', reason: 'not_ready' };
+            continue;
+          }
           if (REJECTED.indexOf(reason) !== -1) {
             saveQueue(without(pendingQueue(), item));
             last = { ok: false, state: 'rejected', reason };
@@ -204,14 +214,14 @@
     if (!entry || typeof entry !== 'object') return null;
     const runId = String(entry.runId || '');
     if (!HEX16.test(runId)) return null;
-    const mode = entry.mode === 'endless' ? 'endless' : 'tenDay';
+    const mode = modeOf(entry.mode);
     const n = (v, max) => Math.min(max, Math.max(0, Math.round(Number(v) || 0)));
     return {
       event: HEX16.test(String(entry.event || '')) ? String(entry.event) : randomHex16(),
       runId,
       mode,
       nickname: (String(entry.nickname == null ? '' : entry.nickname).trim() || '서광사장님').slice(0, 12),
-      day: Math.max(1, n(entry.day, mode === 'tenDay' ? 10 : 10000)),
+      day: Math.max(1, n(entry.day, MODES[mode])),
       daySales: n(entry.daySales, 100000000),
       total: n(entry.total, 1000000000),
       served: n(entry.served, 100000),
@@ -239,13 +249,13 @@
     if (!token) return { ok: false, state: 'local', queued: pendingDays().length };
     activeDayFlush = (async () => {
       let last = { ok: false, state: 'idle' };
+      const held = [];
       for (;;) {
-        const q = pendingDays();
+        const q = pendingDays().filter(x => held.indexOf(x.event) === -1);
         if (!q.length) break;
         const item = q[0];
         if (!HEX16.test(String(item.event || '')) || !HEX16.test(String(item.runId || ''))) {
-          q.shift();
-          saveDays(q);
+          saveDays(without(pendingDays(), item));
           continue;
         }
         try {
@@ -268,6 +278,11 @@
             continue;
           }
           const reason = out && out.reason;
+          if (heldForServer(item, reason)) {
+            held.push(item.event);
+            last = { ok: false, state: 'error', reason: 'not_ready' };
+            continue;
+          }
           if (REJECTED.indexOf(reason) !== -1) {
             saveDays(without(pendingDays(), item));
             last = { ok: false, state: 'rejected', reason };
@@ -301,7 +316,7 @@
   }
 
   async function loadBoard(mode, limit) {
-    const m = mode === 'endless' ? 'endless' : 'tenDay';
+    const m = modeOf(mode);
     if (!allowed()) return { ok: false, state: 'local', rows: [] };
     try {
       const rows = await rpc('bungeoppang_leaderboard', { p_mode: m, p_limit: limit || 20 });
