@@ -15,8 +15,8 @@ if(typeof document!=="undefined") (() => {
  if(!shelf) return;
  const key="sb_publishable_F3v2CpBvmOtrrHJkWe-fRw_Ia6hc1cN";
  const endpoint="https://tstjreubarmklckjhelv.supabase.co/rest/v1/rpc/arcade_";
- // 정식 플레이 카드만 집계한다. 15번(난기류 서비스) 출시 반영.
- const sourceCards=[[1,"featured-block-tower-2"],[2,"anipangpanggo"],[3,"seoul-tour-racing"],[4,"seoul-tour-airport"],[5,"watdaga-soft-cone"],[6,"asset-moa-blast-2"],[7,"snowbattle-seogwang"],[8,"claw-machine-3d"],[9,"playground-territory"],[10,"seogwang-skyrun"],[11,"seogwang-beat"],[12,"ez2-seogwang-beat-g"],[13,"dj-seogwang-gem"],[14,"seogwang-bungeoppang-tycoon"],[15,"turbulence-service"]];
+ // 정식 플레이 카드만 집계한다. 16번(서광 블록 삼총사) 출시 반영.
+ const sourceCards=[[1,"featured-block-tower-2"],[2,"anipangpanggo"],[3,"seoul-tour-racing"],[4,"seoul-tour-airport"],[5,"watdaga-soft-cone"],[6,"asset-moa-blast-2"],[7,"snowbattle-seogwang"],[8,"claw-machine-3d"],[9,"playground-territory"],[10,"seogwang-skyrun"],[11,"seogwang-beat"],[12,"ez2-seogwang-beat-g"],[13,"dj-seogwang-gem"],[14,"seogwang-bungeoppang-tycoon"],[15,"turbulence-service"],[16,"seogwang-block-trio"]];
  const cards = new Map(), seen = new Map();
  let loading=false, initial=true;
  for(const [game,id] of sourceCards){

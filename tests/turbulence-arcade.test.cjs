@@ -2,10 +2,10 @@ const test = require('node:test'), assert = require('node:assert/strict'), fs = 
 const at = f => path.join(__dirname, '..', f), read = f => fs.readFileSync(at(f), 'utf8');
 const sql = () => read('supabase/migrations/20261226091000_arcade_game15.sql'), page = () => read('turbulence/index.html'), lobby = read('arcade/index.html');
 const card = id => lobby.match(new RegExp(`<article[^>]*id="${id}"[\\s\\S]*?</article>`))?.[0] || '';
-test('15번 카드와 NEW', () => {
+test('15번 카드', () => {
   const c = card('turbulence-service'); assert.match(c, /<a[^>]*str-release-play[^>]*href="\.\.\/turbulence\/"/); assert.match(c, /<h2[^>]*>난기류 서비스<\/h2>/);
   const art = c.match(/<img src="\.\/(art\/[^"]+)"/)[1]; assert.ok(fs.existsSync(at('arcade/' + art)), art); assert.match(c, /alt="[^"]{8,}"/);
-  assert.equal(lobby.match(/data-new="/g).length, 1); assert.match(lobby, /data-new="15"><a[^>]*href="\.\.\/turbulence\/"[\s\S]{0,300}난기류 서비스/); assert.match(lobby, /CARTRIDGE 15/);
+  assert.equal(lobby.match(/data-new="/g).length, 1); assert.match(lobby, /CARTRIDGE 15/);
   assert.match(page(), /href="\.\.\/arcade\/#turbulence-service"/);
 });
 test('로비의 내 최고는 게임이 남긴 값을 읽는다', () => { assert.match(lobby, /turbLobbyBest/); assert.match(lobby, /turbulence\.v1\.progress/); });

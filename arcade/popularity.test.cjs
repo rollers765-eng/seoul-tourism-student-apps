@@ -10,6 +10,10 @@ test('15th cabinet is counted',()=>{
  assert.match(source,/\[15,"turbulence-service"\]/);
  assert.deepEqual(topThree([{game:15,launches:4},{game:14,launches:7}],new Set([14,15])),[{game:14,launches:7},{game:15,launches:4}]);
 });
+test('16th cabinet holds three games but is counted once',()=>{
+ assert.match(source,/\[16,"seogwang-block-trio"\]\]/);
+ assert.deepEqual(topThree([{game:16,launches:9},{game:15,launches:4}],new Set([15,16])),[{game:16,launches:9},{game:15,launches:4}]);
+});
 test('13th and 14th cabinets are counted after release',()=>{
  assert.match(source,/\[14,"seogwang-bungeoppang-tycoon"\]/);
  assert.match(source,/\[13,"dj-seogwang-gem"\]/);
