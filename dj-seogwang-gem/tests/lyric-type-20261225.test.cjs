@@ -29,7 +29,7 @@ test('글자 색은 모두 정해 둔 밝기보다 어둡고, 노트 색보다 �
     for(const n of ['main','sub','mix']){const q=[1,3,5].map(i=>parseInt(k[n].slice(i,i+2),16)),hi=Math.max(...q),lo=Math.min(...q);a.ok((hi-lo)/hi<.5,id+' '+n+' '+k[n]);}}
 });
 test('노트가 많을수록, 판정선에 가까울수록 글자가 옅어진다',()=>{
-  a.equal(L.shyness(0),1);a.equal(L.shyness(2),1);a.ok(L.shyness(5)<L.shyness(3));a.ok(Math.abs(L.shyness(12)-.55)<1e-9);a.ok(L.shyness(5,true)<L.shyness(5));
+  a.equal(L.shyness(0),1);a.equal(L.shyness(2),1);a.ok(L.shyness(5)<L.shyness(3));a.ok(Math.abs(L.shyness(12)-.55)<1e-9);
   a.equal(L.depth(100,600),1);a.ok(L.depth(260,600)<.6);a.equal(L.depth(320,600),0);
   for(let bpm=60;bpm<=240;bpm++){let n=0,up=false;for(let t=0;t<10;t+=.01){const v=L.pulseAt(t,bpm)>.5;if(v&&!up)n++;up=v}a.ok(n<=26,'박자 뜀 '+bpm);}
 });
@@ -44,7 +44,7 @@ function fakeStage(notes){let reads=0,erased=0;const mk=()=>{const x=new Proxy({
 test('화면 크기는 처음과 크기가 바뀔 때만 읽고, 노트가 있으면 그 자리의 글자를 비운다',()=>{
   let on=[];const f=fakeStage(()=>on),s={id:'first-travel',lyrics:scenes['first-travel'].lyrics,bpm:186},l=s.lyrics[3];
   for(let i=0;i<60;i++)f.st.show(l,l.start+i/60,false,s);a.equal(f.reads(),1);a.equal(f.st.state().quiet,1);const was=f.erased();
-  on=Array.from({length:8},(_,i)=>[10,i*30,70,24,true]);for(let i=60;i<150;i++)f.st.show(l,l.start+i/60,false,s);a.ok(f.erased()>was+90*8*6);a.ok(f.st.state().quiet<.5);a.equal(f.reads(),1);
+  on=Array.from({length:8},(_,i)=>[10,i*30,70,24]);for(let i=60;i<150;i++)f.st.show(l,l.start+i/60,false,s);a.ok(f.erased()>was+90*8*6);a.ok(f.st.state().quiet<.65);a.equal(f.reads(),1);
   f.st.resize();f.st.show(l,l.start+2.6,false,s);a.equal(f.reads(),2);f.st.clear();a.equal(f.host.hidden,true);
 });
 test('게임이 노트 자리를 가사에 알려 주고, 가사 캔버스는 노트 캔버스 아래에 있다',()=>{

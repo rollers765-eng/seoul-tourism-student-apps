@@ -396,12 +396,11 @@ test('student feedback: old and current charts compete for song-wide best, not o
 });
 test('student feedback: note heads are 25% taller with the timing center unchanged',()=>{
   const c={};vm.createContext(c);vm.runInContext(fnSrc('noteHeadRect'),c);
-  for(const laneW of [38,60,90,105])for(const kind of ['tap','hold']){
+  for(const laneW of [38,60,90,105])for(const kind of ['tap','hold','side']){
     const r=c.noteHeadRect(kind,400,laneW);
     a.ok(Math.abs(r.h-Math.min(20,laneW*.46)*1.25)<1e-9);
     a.equal(r.y+r.h/2,400);
   }
-  a.equal(c.noteHeadRect('side',400,90).h,8);
 });
 
 test('gear rails: beat phase, varied patterns, fever intensity and reduced-motion stability',()=>{

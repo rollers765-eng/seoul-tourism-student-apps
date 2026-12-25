@@ -25,7 +25,7 @@ function harness(combo,reduced=false) {
  const gradient=()=>({addColorStop(){}});
  const gctx={createLinearGradient:gradient,createRadialGradient:gradient,save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillRect(...a){rects.push(a)},arc(...a){rings.push(a)}};
  const ctx={gctx,rects,rings,stars,effects:[],LANE_COLORS:Array(5).fill('#ff4477'),play:{combo,lights:{},lanes:[[],[],[],[],[]],sides:[]},performance:{now:()=>1000},drawStar(){stars.push(1)},hexToRgba:x=>x};
- vm.runInNewContext(section('  function addHitEffect(','  /* ---------------- 프레임 업데이트')+section('  var SPARK_LIMIT','  function fillHead('),ctx);
+ vm.runInNewContext(section('  function addHitEffect(','  /* ---------------- 프레임 업데이트')+section('  var SPARK_LIMIT','  /* 노트 머리는 어디서나'),ctx);
  ctx.addHitEffect('tap',2,100,ctx.play.combo);
  ctx.play.combo=0; // Effect retains the streak it was created with.
  ctx.drawImpacts(1.05,360,460,5,reduced);

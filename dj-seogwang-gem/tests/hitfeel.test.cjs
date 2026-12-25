@@ -184,7 +184,7 @@ function impactRun(shape) {
     set fillStyle(v) { fills.push(v); }, get fillStyle() { return fills.at(-1); } };
   const ctx = { gctx, effects: [], LANE_COLORS: Array(5).fill('#ff4477'), play: { combo: 0, lights: {}, lanes: [[], [], [], [], []], sides: [] }, performance: { now: () => 1000 },
     drawStar: (c, x, y, spikes) => stars.push(spikes), hexToRgba: x => x, settings: shape ? { hitShape: shape } : undefined };
-  vm.runInNewContext(sec('  function addHitEffect(', '  /* ---------------- 프레임 업데이트') + sec('  var SPARK_LIMIT', '  function fillHead('), ctx);
+  vm.runInNewContext(sec('  function addHitEffect(', '  /* ---------------- 프레임 업데이트') + sec('  var SPARK_LIMIT', '  /* 노트 머리는 어디서나'), ctx);
   ctx.addHitEffect('tap', 2, 100, 0);
   ctx.drawImpacts(1.05, 360, 460, 5, false);
   return { stars, fills: fills.filter(f => typeof f === 'string') };

@@ -68,7 +68,7 @@ function harness() {
     drawStar(){stars.push(1)},hexToRgba:color=>color
   };
   vm.runInNewContext(section('  function setPadDown(', '  function pressLane(')+
-    section('  var SPARK_LIMIT', '  function fillHead('),env);
+    section('  var SPARK_LIMIT', '  /* 노트 머리는 어디서나'),env);
   return env;
 }
 
