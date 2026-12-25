@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1b2347">
+<meta name="description" content="수하물 블록, 서광 친구들, 과일 퐁당. 골라 하는 블록 게임 세 가지.">
+<title>서광 블록 삼총사 · 서광 오락실</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="../arcade/arcade-touch.css?v=1">
+<script defer src="../arcade/arcade-touch.js?v=1" data-drag="#play" data-strong="#play"></script>
+</head>
+<body data-screen="menu">
+<main id="menu">
+  <header class="top"><a href="../arcade/">‹ 오락실</a><span>시험판</span></header>
+  <h1>서광 블록 삼총사</h1>
+  <p class="lead">하나를 골라 바로 시작하세요.</p>
+  <div class="cards">
+    <button type="button" class="card c1" data-game="luggage"><canvas width="224" height="168" aria-hidden="true"></canvas><span><b>수하물 블록</b><small>가방을 돌려 한 줄 완성!</small><em data-best="luggage"></em></span></button>
+    <button type="button" class="card c2" data-game="friends"><canvas width="224" height="168" aria-hidden="true"></canvas><span><b>서광 친구들</b><small>같은 인형 셋을 이어요!</small><em data-best="friends"></em></span></button>
+    <button type="button" class="card c3" data-game="fruit"><canvas width="224" height="168" aria-hidden="true"></canvas><span><b>과일 퐁당</b><small>같은 과일을 붙여 수박까지!</small><em data-best="fruit"></em></span></button>
+  </div>
+</main>
+<section id="game" aria-label="게임">
+  <header id="hud">
+    <div class="num"><small>점수</small><b id="score">0</b></div>
+    <div class="num"><small id="goalName"></small><b id="goal"></b></div>
+    <div class="num" id="nextFruit"><small>다음</small><img id="nextIcon" alt=""></div>
+    <button type="button" id="pause" aria-label="일시정지">Ⅱ</button>
+  </header>
+  <div id="play"></div>
+  <p id="hint" role="status"></p>
+  <p id="warn" role="status" hidden></p>
+  <button type="button" id="shake" hidden>그릇 흔들기 <b></b></button>
+  <div id="count" aria-hidden="true" hidden></div>
+  <div id="stamp" role="status" hidden></div>
+</section>
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <div class="box">
+    <h2 id="sheetTitle"></h2>
+    <p id="sheetText"></p>
+    <dl id="result"></dl>
+    <button type="button" class="go" id="again"></button>
+    <button type="button" class="plain" id="restart">처음부터</button>
+    <button type="button" class="plain" id="toMenu">다른 게임</button>
+    <div class="switches"><button type="button" id="sfx" aria-pressed="true">효과음</button><button type="button" id="buzz" aria-pressed="true">진동</button><button type="button" id="calm" aria-pressed="false">흔들림 줄이기</button></div>
+  </div>
+</div>
+<script src="js/core.js?v=1"></script>
+<script src="js/luggage.js?v=1"></script>
+<script src="js/friends.js?v=1"></script>
+<script src="js/circles.js?v=1"></script>
+<script src="js/fruit.js?v=1"></script>
+<script src="js/sound.js?v=1"></script>
+<script src="js/draw-luggage.js?v=1"></script>
+<script src="js/draw-friends.js?v=1"></script>
+<script src="js/app.js?v=1"></script>
+</body>
+</html>
