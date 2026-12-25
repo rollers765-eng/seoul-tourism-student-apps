@@ -193,7 +193,7 @@
       var side = st.index % 2, kw = width(K, 'big') * s, kx = lay === 'poster' ? (side ? X1 - kw : X0) : CX - kw / 2, kt = at[k0];
       var ky = y + hB - (B.length ? lap : 0) + s * 0.5;
       if (lay === 'echo') { put(K, 'big', s, CX, ky + s * 0.48, 0.5, { m: 'line', tone: 'echo', echo: 1 }); put(K, 'big', s, CX, ky + s * 0.24, 0.5, { m: 'line', tone: 'line', echo: 1 }); }
-      put(K, 'big', s, kx, ky, 0, { m: lay === 'ghost' ? 'line' : 'fill', cut: lay === 'cut' ? 0.1 : 0, over: lay === 'echo' });
+      put(K, 'big', s, kx, ky, 0, { m: lay === 'ghost' ? 'line' : 'fill', cut: lay === 'cut' ? 0.075 : 0, over: lay === 'echo' });
       if (lay === 'cut') lineTo(kx - s * 0.2, ky + s * 0.2, kx + kw + s * 0.2, ky - s * 0.2, { t: kt + 0.16, d: 0.16, w: 1.6 });
       var bx = lay === 'poster' ? (side ? X1 : X0) : lay === 'ghost' ? X0 + R * 0.04 : lay === 'cut' ? X0 + R * 0.03 : CX, ba = lay === 'poster' ? side : lay === 'echo' ? 0.5 : 0;
       para(B, 'small', bs, R * 0.8, bx, y, ba, lay === 'ghost' ? { tone: 'main', over: 1 } : null);
