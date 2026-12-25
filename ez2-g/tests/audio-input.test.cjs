@@ -46,13 +46,15 @@ test('12 wheel tap uses the down timestamp and the last owner releases the lane'
 test('11 held ticks award matching score and combo only while held',()=>{
  const h=read('beat/index.html'), start=h.indexOf('const holdGrace='), end=h.indexOf('function updateNotes',start);
  const game={song:{spb:.5},earned:0,combo:0,maxCombo:0,gauge:0,laneFlash:[0]};
- const g={game,clamp:(x,a,b)=>Math.max(a,Math.min(x,b)),spawnParticles(){},breakHold:n=>n.state='broken'};
+ const calls=[];
+ const g={game,clamp:(x,a,b)=>Math.max(a,Math.min(x,b)),spawnParticles(){},setJudge(...args){calls.push(args)},breakHold:n=>n.state='broken'};
  vm.runInNewContext(h.slice(start,end),g);
  const n={t:1,hold:1,tickIdx:0,tickCount:3,lane:0,releaseAt:null,state:'holding'};
  g.stepHold(n,1.25,true);
  g.stepHold(n,1.49,false);g.stepHold(n,1.5,false);
  g.stepHold(n,1.58,true);g.stepHold(n,1.75,true);
  assert.equal(game.earned,400);assert.equal(game.combo,2);
+ assert.equal(calls.length,2);
  const tail={...n,releaseAt:1.9,state:'holding'};g.stepHold(tail,2,false);assert.equal(tail.state,'holding');
  const early={...n,releaseAt:1.79,state:'holding'};g.stepHold(early,2,false);assert.equal(early.state,'broken');
 });

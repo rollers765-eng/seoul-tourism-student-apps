@@ -18,7 +18,25 @@ test('차분한 노트는 속이 어둡고 테두리는 칸 색 그대로이며,
   a.match(fnSrcOf('drawCalmHead'),/strokeStyle = LANE_COLORS\[lane\]/);
 });
 function fnSrcOf(n){return fnSrc(n);}
-test('쉬움 채보는 어느 곡도 촘촘하지 않고, 채보 자료는 건드리지 않는다',()=>{
+test('채보 NORMAL의 밀집 표시: 원본 채보는 건드리지 않고, 촘촘한 dream-checkpoint 5B만 차분 표시한다',()=>{
   const w=vm.createContext({window:{}});for(const f of fs.readdirSync(path.join(root,'songs')).filter(f=>f.endsWith('.js')))vm.runInContext(read('songs/'+f),w);vm.runInContext(read('js/charts.js'),w);
-  for(const s of w.window.GEM_CHARTS.SONGS)for(const ch of s.charts)if(ch.difficulty==='NORMAL'){const q=[];for(const n of ch.notes)if(!n.side)(q[n.lane]=q[n.lane]||[]).push({t:n.t});c.markDense(Array.from(q,x=>x||[]));a.ok(q.flat().every(n=>!n.dense),s.id+' '+ch.mode);}
+  const denseCharts=[];
+  for(const s of w.window.GEM_CHARTS.SONGS)for(const ch of s.charts)if(ch.difficulty==='NORMAL'){
+    const before=JSON.stringify(ch.notes);
+    const q=[];for(const n of ch.notes)if(!n.side)(q[n.lane]=q[n.lane]||[]).push({t:n.t});
+    const made=Array.from(q,x=>x||[]);
+    c.markDense(made);
+    a.equal(JSON.stringify(ch.notes),before,s.id+' '+ch.mode+' 원본 채보 불변');
+    const all=made.flat();
+    if(all.some(n=>n.dense)){
+      denseCharts.push(s.id+' '+ch.mode);
+      a.ok(all.every(n=>n.dense),s.id+' '+ch.mode+' 과반 규칙으로 처음부터 끝까지 차분');
+    }
+  }
+  a.deepEqual(denseCharts,['dream-checkpoint 5B'],'촘촘한 NORMAL은 dream-checkpoint 5B 하나뿐');
+  const dream=w.window.GEM_CHARTS.SONGS.find(s=>s.id==='dream-checkpoint');
+  const ch5=dream.charts.find(ch=>ch.difficulty==='NORMAL'&&ch.mode==='5B');
+  const lane2=ch5.notes.filter(n=>!n.side&&n.lane===2).map(n=>n.t);
+  for(const t of [7.865,8.51,8.83])a.ok(lane2.some(x=>Math.abs(x-t)<1e-3),'0번 레인 2의 세 머리 '+t);
+  a.ok(8.83-7.865<1,'같은 레인 세 머리가 1초 안에 온다');
 });

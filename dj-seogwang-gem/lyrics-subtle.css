@@ -1,25 +1,32 @@
-/* Lyrics are a quiet part of the BGA for every track.
-   Notes/judgments retain their existing geometry, opacity and draw order. */
+/* Lyrics are readable on every track (2026-12-25 가독성 개선).
+   Notes/judgments retain their existing geometry, opacity and draw order:
+   the lyric canvas stays at z-index -1 inside the isolated gear stage, so the
+   gear canvas (notes, receptors, flashes) is always painted on top of it. */
 #lyric-canvas {
   z-index:-1;
-  left:4%;
-  top:1%;
-  width:92%;
-  height:36%;
-  opacity:.28;
+  left:3%;
+  top:0;
+  width:94%;
+  height:42%; /* same ratio as SHARE=0.42 in js/lyrics.js: glyphs land at 8-35% of the gear */
+  opacity:.96;
   pointer-events:none;
   user-select:none;
-  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 14%,#000 76%,transparent 100%);
-  mask-image:linear-gradient(to bottom,transparent 0%,#000 14%,#000 76%,transparent 100%);
+  /* Soft dark plate behind the words, faded to nothing at every edge, so bright BGA cuts cannot wash the text out. */
+  background:radial-gradient(118% 84% at 50% 48%,rgba(7,4,22,.62) 0%,rgba(7,4,22,.46) 56%,rgba(7,4,22,0) 100%);
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 11%,#000 90%,transparent 100%);
+  mask-image:linear-gradient(to bottom,transparent 0%,#000 11%,#000 90%,transparent 100%);
 }
 /* Accessible low-cost fallback is also behind the entire play stage. */
 #bga-lyrics {
   z-index:0;
-  top:20%;
+  top:16%;
   bottom:auto;
-  opacity:.28;
+  opacity:1;
+  padding:6px 14px;
+  border:1px solid rgba(255,255,255,.28);
   pointer-events:none;
-  background:transparent;
-  color:#d9caff;
-  text-shadow:none;
+  background:rgba(8,5,26,.84);
+  color:#fff;
+  font-weight:800;
+  text-shadow:0 2px 6px #000;
 }

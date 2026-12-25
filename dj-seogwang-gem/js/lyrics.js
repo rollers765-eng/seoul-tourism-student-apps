@@ -83,7 +83,7 @@
   /* 글자 자리 정하기. measure(글자, 크기) → 폭. 돌려주는 좌표는 글자 가운데. */
   function arrange(line, style, W, H, measure) {
     var words = String(line.text).split(' ').filter(Boolean), at = timesOf(line), keys = keyWords(line, words), lay = style.layout;
-    var base = clamp(W * 0.078, 20, 34) * (line.ad ? 0.66 : 1), pad = 8, room = W - pad * 2, y0 = H * TOP, y1 = H * BOTTOM;
+    var base = clamp(W * 0.088, 22, 38) * (line.ad ? 0.68 : 1), pad = 8, room = W - pad * 2, y0 = H * TOP, y1 = H * BOTTOM;
     var items = words.map(function (w, i) {
       var big = keys.indexOf(i) >= 0, s = base * (big ? (lay === 'stack' ? 1.75 : 1.3) : lay === 'stack' ? 0.88 : 1), chars = w.split(''), cw = chars.map(function (c) { return measure(c, s); }), sum = cw.reduce(function (a, b) { return a + b; }, 0);
       if (big && lay === 'stack') { var grow = clamp(room * 0.72 / keys.length / sum, 1, 1.4); s *= grow; sum *= grow; cw = cw.map(function (v) { return v * grow; }); } /* 짧은 낱말은 더 크게 */
@@ -191,12 +191,12 @@
     function sprite(ch, s, color) {
       var px = Math.round(s), id = ch + px + color; if (sprites[id]) return sprites[id];
       if (count > 260) { sprites = {}; count = 0; }
-      var c = doc.createElement('canvas'), m = px * 0.55, w = measureText(ch, px) + m * 2, h = px * 1.3 + m * 2, x;
+      var c = doc.createElement('canvas'), m = px * 0.66, w = measureText(ch, px) + m * 2, h = px * 1.3 + m * 2, x;
       c.width = Math.max(1, Math.ceil(w * ratio)); c.height = Math.max(1, Math.ceil(h * ratio)); x = c.getContext('2d');
       x.setTransform(ratio, 0, 0, ratio, 0, 0); x.font = font(px); x.textAlign = 'center'; x.textBaseline = 'middle';
       x.shadowColor = color; x.shadowBlur = px * 0.5 * ratio; x.fillStyle = color; x.fillText(ch, w / 2, h / 2);
-      x.shadowColor = 'rgba(8,4,26,.95)'; x.shadowBlur = 4 * ratio; x.shadowOffsetY = 1.5 * ratio; x.fillText(ch, w / 2, h / 2);
-      x.shadowColor = 'transparent'; x.lineJoin = 'round'; x.lineWidth = Math.max(2, px * 0.09); x.strokeStyle = 'rgba(8,4,26,.8)'; x.strokeText(ch, w / 2, h / 2); x.fillText(ch, w / 2, h / 2);
+      x.shadowColor = 'rgba(5,2,16,.98)'; x.shadowBlur = px * 0.14 * ratio; x.shadowOffsetY = px * 0.05 * ratio; x.fillText(ch, w / 2, h / 2);
+      x.shadowColor = 'transparent'; x.shadowOffsetY = 0; x.lineJoin = 'round'; x.lineWidth = Math.max(2.6, px * 0.13); x.strokeStyle = 'rgba(6,3,20,.95)'; x.strokeText(ch, w / 2, h / 2); x.fillText(ch, w / 2, h / 2);
       count++; return (sprites[id] = { c: c, w: w, h: h });
     }
     function drawLine(L, t, bpm) {
@@ -208,7 +208,7 @@
         if (o.a <= 0.01) continue;
         var A = sprite(g.ch, g.s, L.style.color[0]), c = Math.cos(o.r) * o.k * ratio, sn = Math.sin(o.r) * o.k * ratio;
         ctx.setTransform(c * o.sx, sn * o.sx, -sn + o.kx * ratio, c, o.x * ratio, o.y * ratio);
-        ctx.globalAlpha = o.a * (L.line.ad ? 0.8 : 1); ctx.drawImage(A.c, -A.w / 2, -A.h / 2, A.w, A.h);
+        ctx.globalAlpha = o.a * (L.line.ad ? 0.9 : 1); ctx.drawImage(A.c, -A.w / 2, -A.h / 2, A.w, A.h);
         if (o.mix > 0.02) { var B = sprite(g.ch, g.s, L.style.color[1]); ctx.globalAlpha *= o.mix; ctx.drawImage(B.c, -B.w / 2, -B.h / 2, B.w, B.h); }
       }
     }

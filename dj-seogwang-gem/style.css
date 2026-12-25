@@ -268,7 +268,7 @@ body.reduce-motion .pad-btn.is-down{transform:none}
 .overlay-card{padding:20px 18px;display:flex;flex-direction:column;gap:14px;width:min(92vw,360px);text-align:center}
 .overlay-card h3{margin:0;font-size:18px;letter-spacing:.1em}
 .overlay-actions{display:flex;flex-direction:column;gap:8px}
-.modal-card{width:min(94vw,480px);max-height:88dvh;max-height:88vh;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.modal-card{width:min(94vw,480px);max-height:88vh;max-height:88dvh;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
 .modal-head{display:flex;align-items:center;justify-content:space-between}
 .modal-head h3{margin:0;font-size:17px}
 .set-rows,.custom-rows{display:flex;flex-direction:column;gap:8px}

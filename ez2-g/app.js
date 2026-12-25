@@ -955,7 +955,7 @@ function feedback(grade, n, cleanTail) {
       135,
     );
   if (grade !== "MISS" && n.duration && toggles.sfx) ping(ctx.currentTime,660,.023);
-  if (n.duration) holdJudgeUntil = lastGrade + .95; // 롱노트 종료 판정은 한 번, 충분히 보이게
+  holdJudgeUntil = n.duration ? lastGrade + .95 : -Infinity; // 롱노트 종료 판정은 한 번, 충분히 보이게 · 새 일반 판정은 기존 연장을 취소
 }
 let wheelZone=null;
 function wheelTick(t) {
@@ -1271,6 +1271,7 @@ function frame(stamp) {
         $("judge-word").textContent = hn.grade === "PERFECT" ? "PERFECT!" : gradeLabels[hn.grade] || "Perfect";
         $("judge-hold").textContent = "롱노트 틱 " + (hn.comboTicks || 0);
         $("judge-combo").textContent = combo > 1 ? combo + " COMBO" : "";
+        j.dataset.timing = ""; $("judge-timing").textContent = "";
         hitFlashes.set(hn.lane, { at: t, grade: hn.grade || "PERFECT", release: true });
         break;
       }
@@ -1286,6 +1287,7 @@ function frame(stamp) {
     $("judge-word").textContent = wheelZone.count >= 4 ? "PERFECT!" : wheelZone.count >= 2 ? "Good" : "Miss";
     $("judge-hold").textContent = "스핀 종료 " + wheelZone.count + "/4";
     $("judge-combo").textContent = combo > 1 ? combo + " COMBO" : "";
+    j.dataset.timing = ""; $("judge-timing").textContent = "";
   }
   const { phase } = beatFrame(song, t);
   const power = Math.round((0.34 + .065 * comboLook(combo).tier +
