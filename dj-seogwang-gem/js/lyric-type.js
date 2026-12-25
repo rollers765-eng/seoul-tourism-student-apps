@@ -12,7 +12,7 @@
   'use strict';
   var LEAD = 0.12; /* 소리보다 살짝 먼저 떠야 같이 들린다 */
   var SHARE = 0.5, TOP = 0.05, BOTTOM = 0.42; /* 가사 캔버스 높이 ÷ 기어 높이, 글자가 머무는 자리의 위아래 */
-  var LUM = { main: 0.26, sub: 0.2, line: 0.16, echo: 0.09 }; /* 상대 휘도 상한 */
+  var LUM = { main: 0.265, sub: 0.225, line: 0.18, echo: 0.1 }; /* 상대 휘도 상한 */
   var TAU = Math.PI * 2;
 
   /* hue: [글자, 곁글자, 물결로 섞이는 색]. 밝기는 LUM에 맞춰 낮춘다. big/small은 fonts/<곡>-<역할>.woff2 */

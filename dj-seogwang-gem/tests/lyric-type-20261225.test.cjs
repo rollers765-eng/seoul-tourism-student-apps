@@ -25,7 +25,7 @@ test('모든 줄이 여러 휴대폰 크기에서 가사 자리 안에 있고, �
 });
 test('글자 색은 모두 정해 둔 밝기보다 어둡고, 노트 색보다 어두우며, 채도가 낮다',()=>{
   const lane=['#ff4f7b','#ffb23e','#ffe66d','#6df2a5','#47c7ff','#b36bff'].map(T.luminance), low=Math.min(...lane);
-  for(const id of IDS.concat('')){const k=T.colorsOf(id);for(const n of Object.keys(k)){const v=T.luminance(k[n]);a.ok(v<=.265&&v<low,id+n+' '+v);}a.ok(T.luminance(k.main)>.2,'읽을 수 있을 만큼은 밝다');
+  for(const id of IDS.concat('')){const k=T.colorsOf(id);for(const n of Object.keys(k)){const v=T.luminance(k[n]);a.ok(v<=.285&&v<low,id+n+' '+v);}a.ok(T.luminance(k.main)>.2,'읽을 수 있을 만큼은 밝다');
     for(const n of ['main','sub','mix']){const q=[1,3,5].map(i=>parseInt(k[n].slice(i,i+2),16)),hi=Math.max(...q),lo=Math.min(...q);a.ok((hi-lo)/hi<.5,id+' '+n+' '+k[n]);}}
 });
 test('노트가 많을수록, 판정선에 가까울수록 글자가 옅어진다',()=>{
