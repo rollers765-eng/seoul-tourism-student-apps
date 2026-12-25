@@ -50,8 +50,8 @@
       camera.updateProjectionMatrix();
     }
     function seat(round) {
-      if (round.walker === lastWalker) return;
-      lastWalker = round.walker; index++;
+      if (round.walker.no === lastWalker) return;
+      lastWalker = index = round.walker.no;
       const g = Props.guest(venue.guests.find(v => v.id === round.walker.guest.id)), side = index % 2 ? 1 : -1, {row, seatX, seatY} = world.userData;
       g.position.set(side * seatX, seatY, -index * row + .1); g.rotation.y = -side * .35; world.add(g);
       guests.push({g, side, mood: 0, joy: 0, lean: 0});
@@ -73,7 +73,7 @@
           }
         } else if (e.type === 'overflow' && Math.random() < .35) {
           const cup = cups.get(e.id), it = round.tray.items.find(i => i.id === e.id);
-          if (cup) { cup.getWorldPosition(at); splash(at.setY(at.y + .4), Props.color(it.kind), 1, 1.3); }
+          if (cup && it) { cup.getWorldPosition(at); splash(at.setY(at.y + .4), Props.color(it.kind), 1, 1.3); }
         }
       }
     }

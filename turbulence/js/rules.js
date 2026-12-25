@@ -135,7 +135,7 @@
     return {id: guest.id, kind: left.length ? pick(round, left).kind : null,
       urgent: mulberry(round) < PHASES[round.phase].urgent || rushed(round)};
   }
-  function walk(round) { round.walker = {mode: 'walk', left: WALK, settled: 0, guest: chooseGuest(round)}; }
+  function walk(round) { round.walker = {no: (round.walker ? round.walker.no : 0) + 1, mode: 'walk', left: WALK, settled: 0, guest: chooseGuest(round)}; }
 
   function fillTray(round) {
     const kinds = Object.keys(round.venue.items), first = Math.floor(mulberry(round) * kinds.length);
