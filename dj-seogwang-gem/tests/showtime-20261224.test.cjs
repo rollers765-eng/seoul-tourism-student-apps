@@ -120,8 +120,8 @@ test('느린 기기에서는 스스로 가벼운 쇼로 바꾼다',()=>{
 });
 
 function lyricCatalog(){const c=vm.createContext({window:{}});vm.runInContext(read('js/bga-scenes.js')+'\n'+read('js/lyrics-data.js'),c);return c.window;}
-const COUNT={'first-greeting-b':33,'one-kind-word-b':28,'smokefree-a':35,'today-cup-smile':35,'first-travel':38};
-test('가사는 다섯 곡에 있고 때는 곡 안에서 차례대로다. 연주곡은 비어 있다',()=>{
+const COUNT={'first-greeting-b':33,'one-kind-word-b':28,'smokefree-a':35,'today-cup-smile':35,'first-travel':38,'dream-checkpoint':57,'chef-rap':43};
+test('가사는 일곱 곡에 있고 때는 곡 안에서 차례대로다. 연주곡은 비어 있다',()=>{
   const {GEM_LYRICS:L,GEM_BGA_SCENES:scenes}=lyricCatalog(),C=catalog();
   a.deepEqual(Object.keys(L).sort(),Object.keys(COUNT).sort());
   for(const id of Object.keys(L)){
