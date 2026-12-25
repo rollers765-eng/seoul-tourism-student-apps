@@ -64,7 +64,8 @@
       layer:Math.max(1,100-Math.round(depth*24))};
   }
   function bindList(section,wrap,onSelect) {
-    var scrollTimer=null, userScrolling=false, frame=0;
+    var scrollTimer=null, userScrolling=false, frame=0, drag=null, suppressClickUntil=0;
+    var appleTouch=!!(window.GemFullscreen && window.GemFullscreen.appleTouchDevice(window.navigator));
     var raf=window.requestAnimationFrame ? window.requestAnimationFrame.bind(window) : function(fn){return setTimeout(fn,16);};
     function cards(){return Array.prototype.slice.call(wrap.querySelectorAll('.song-card'));}
     function selected(list){return list.find(function(el){return el.getAttribute('aria-selected')==='true';});}
@@ -117,10 +118,57 @@
       centerCard(active,true);
     }
     function userScroll(){userScrolling=true;clearTimeout(scrollTimer);}
-    ['pointerdown','touchstart','wheel'].forEach(function(evt){section.addEventListener(evt,userScroll,{passive:true});});
+    // On iPad Safari, a native vertical pan can be mistaken for the
+    // fullscreen dismiss gesture. Own the card wheel only, not the page or
+    // system edges, and preserve ordinary click/keyboard/trackpad controls.
+    if(appleTouch && section.classList) {
+      section.classList.add('gem-touch-wheel');
+      section.addEventListener('pointerdown',function(e){
+        if(e.pointerType!=='touch' && e.pointerType!=='pen'){userScroll();return;}
+        if(drag || e.isPrimary===false)return;
+        suppressClickUntil=0;cancelScroll();
+        drag={id:e.pointerId,y:e.clientY,x:e.clientX,top:section.scrollTop,moved:false};
+      },{passive:true});
+      section.addEventListener('pointermove',function(e){
+        if(!drag||drag.id!==e.pointerId)return;
+        var dy=e.clientY-drag.y,dx=e.clientX-drag.x;
+        if(!drag.moved){
+          if(Math.abs(dy)<6 || Math.abs(dy)<Math.abs(dx))return;
+          drag.moved=true;userScroll();
+          try{section.setPointerCapture(e.pointerId);}catch(err){}
+        }
+        if(e.cancelable)e.preventDefault();
+        section.scrollTop=Math.max(0,Math.min(section.scrollHeight-section.clientHeight,drag.top-dy));
+        queuePaint();
+      },{passive:false});
+      function finishDrag(e){
+        if(!drag||drag.id!==e.pointerId)return;
+        var moved=drag.moved;drag=null;
+        if(moved){
+          suppressClickUntil=Date.now()+400;
+          try{section.releasePointerCapture(e.pointerId);}catch(err){}
+          if(e.cancelable)e.preventDefault();
+          clearTimeout(scrollTimer);scrollTimer=null;settle();
+        }
+      }
+      section.addEventListener('pointerup',finishDrag);
+      section.addEventListener('pointercancel',finishDrag);
+      section.addEventListener('lostpointercapture',finishDrag);
+      // WebKit may emit touch events alongside Pointer Events; cancel only
+      // a one-finger drag handled by this wheel, never global OS gestures.
+      section.addEventListener('touchmove',function(e){
+        if(drag&&drag.moved&&e.touches.length===1&&e.cancelable)e.preventDefault();
+      },{passive:false});
+      section.addEventListener('click',function(e){
+        if(e.detail!==0 && Date.now()<suppressClickUntil){e.preventDefault();e.stopImmediatePropagation();}
+      },true);
+      section.addEventListener('wheel',userScroll,{passive:true});
+    }else{
+      ['pointerdown','touchstart','wheel'].forEach(function(evt){section.addEventListener(evt,userScroll,{passive:true});});
+    }
     section.addEventListener('scroll',function(){
       queuePaint();
-      if(userScrolling){clearTimeout(scrollTimer);scrollTimer=setTimeout(settle,150);}
+      if(userScrolling && !drag){clearTimeout(scrollTimer);scrollTimer=setTimeout(settle,150);}
     },{passive:true});
     // The existing click handler selects the song and starts its preview.
     // This listener only moves that exact card to the visual focus line.

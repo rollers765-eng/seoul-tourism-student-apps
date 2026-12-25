@@ -1,32 +1,56 @@
-/* fullscreen.js — 13번 전체화면 버튼 (2026-12-25, 클로드 듀엣)
- * 12번과 같은 방식: 누르면 켜고 다시 누르면 끈다. 화면 전체(html)를 키우므로 곡 선택·플레이·결과·설정이 그대로 이어진다.
- * 노래 시계는 건드리지 않는다. 노트 판 크기는 game.js가 바뀐 크기에 맞춰 다시 잰다. */
+/* fullscreen.js — native fullscreen and iPad standalone app support.
+ * Safari reserves a downward/pinch gesture for leaving native fullscreen.
+ * Never trap the user or automatically request fullscreen again. */
 (function (root) {
   'use strict';
+  function appleTouchDevice(nav) {
+    nav = nav || {};
+    return /iPad|iPhone|iPod/i.test(nav.userAgent || '') ||
+      (/Mac/i.test(nav.platform || '') && Number(nav.maxTouchPoints) > 1);
+  }
   function create(doc, buttons, say) {
-    var el = doc.documentElement;
-    function on() { return !!(doc.fullscreenElement || doc.webkitFullscreenElement); }
+    var el = doc.documentElement, view = doc.defaultView || root, nav = view.navigator || {};
+    var apple = appleTouchDevice(nav), explicitExit = false, wasNative = false;
+    function standalone() {
+      return nav.standalone === true || !!(view.matchMedia &&
+        view.matchMedia('(display-mode: standalone)').matches);
+    }
+    function nativeOn() { return !!(doc.fullscreenElement || doc.webkitFullscreenElement); }
+    function on() { return nativeOn() || standalone(); }
     function enter() { return el.requestFullscreen || el.webkitRequestFullscreen; }
-    function supported() { return !!enter() && doc.fullscreenEnabled !== false; }
+    function supported() { return standalone() || (!!enter() && doc.fullscreenEnabled !== false); }
     function sync() {
-      var full = on();
+      var native = nativeOn(), full = native || standalone(), installed = full && !native;
       buttons.forEach(function (b) {
         b.setAttribute('aria-pressed', full ? 'true' : 'false');
-        b.setAttribute('aria-label', full ? '전체화면 끄기' : '전체화면 켜기');
-        var t = b.querySelector && b.querySelector('.fs-label'); if (t) t.textContent = full ? '전체화면 종료' : '전체화면';
+        b.setAttribute('aria-label', installed ? '홈 화면 앱 전체화면' : full ? '전체화면 끄기' : '전체화면 켜기');
+        var t = b.querySelector && b.querySelector('.fs-label');
+        if (t) t.textContent = installed ? '앱 전체화면' : full ? '전체화면 종료' : '전체화면';
       });
+      if (wasNative && !native) {
+        if (apple && !explicitExit && !installed) say('Safari 전체화면이 종료됐어요. 안정적인 앱 전체화면은 공유 메뉴에서 홈 화면에 추가하세요. 기존 Safari 기록은 그대로이며 앱 기록은 별도 저장돼요.', 5200);
+        explicitExit = false;
+      }
+      wasNative = native;
       return full;
     }
     function toggle() {
-      var full = on(), fn = full ? (doc.exitFullscreen || doc.webkitExitFullscreen) : enter();
+      var full = nativeOn();
+      if (!full && standalone()) {
+        say('홈 화면 앱으로 실행 중이에요. 기기의 홈 제스처로 앱을 나갈 수 있어요.', 3200);
+        return Promise.resolve(true);
+      }
+      var fn = full ? (doc.exitFullscreen || doc.webkitExitFullscreen) : enter();
       if (!full && !supported()) {
-        say('이 브라우저는 전체화면을 지원하지 않아요. 지금 화면 그대로 즐길 수 있어요.', 3200);
+        say(apple ? 'Safari 공유 메뉴에서 홈 화면에 추가하면 앱 전체화면으로 실행할 수 있어요.' : '이 브라우저는 전체화면을 지원하지 않아요. 지금 화면 그대로 즐길 수 있어요.', 4200);
         return Promise.resolve(false);
       }
+      if (full) explicitExit = true;
       var p;
       try { p = fn.call(full ? doc : el, full ? undefined : { navigationUI: 'hide' }); } catch (e) { p = Promise.reject(e); }
       return Promise.resolve(p).then(function () { sync(); return true; }, function () {
-        say(full ? '브라우저의 뒤로 가기나 Esc 키로 전체화면을 끌 수 있어요.' : '전체화면을 열지 못했어요. 다른 브라우저에서 해 보세요.', 3200);
+        explicitExit = false;
+        say(full ? '브라우저의 뒤로 가기나 Esc 키로 전체화면을 끌 수 있어요.' : apple ? '전체화면을 열지 못했어요. Safari 공유 메뉴에서 홈 화면에 추가해 보세요.' : '전체화면을 열지 못했어요. 다른 브라우저에서 해 보세요.', 4200);
         return false;
       });
     }
@@ -35,6 +59,6 @@
     sync();
     return { toggle: toggle, isOn: on, supported: supported };
   }
-  root.GemFullscreen = { create: create };
+  root.GemFullscreen = { create: create, appleTouchDevice: appleTouchDevice };
   if (typeof module === 'object' && module.exports) module.exports = root.GemFullscreen;
 })(typeof window !== 'undefined' ? window : globalThis);
