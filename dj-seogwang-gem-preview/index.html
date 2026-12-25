@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#120a24">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="../dj-seogwang-gem/art/app-icon.png">
+<meta name="description" content="DJ서광비트Gem — 서울관광고 서광오락실 13번 세로형 리듬게임">
+<title>[시험판] DJ서광비트Gem · 서광오락실 13번</title>
+<link rel="stylesheet" href="style.css?v=rereview1225p1">
+<script src="songs/first-greeting-b.js?v=type1225p1" defer></script>
+<script src="songs/first-train-a.js?v=type1225p1" defer></script>
+<script src="songs/one-kind-word-b.js?v=type1225p1" defer></script>
+<script src="songs/smokefree-a.js?v=type1225p1" defer></script>
+<script src="songs/today-cup-smile.js?v=type1225p1" defer></script>
+<script src="songs/first-travel.js?v=type1225p1" defer></script>
+<script src="songs/chef-rap.js?v=type1225p1" defer></script>
+<script src="songs/dream-checkpoint.js?v=type1225p1" defer></script>
+<script src="js/charts.js?v=type1225p1" defer></script>
+<script src="js/keysound.js?v=chart1225p1" defer></script>
+<script src="js/audio.js?v=chart1225p1" defer></script>
+<link rel="stylesheet" href="album-select.css?v=ipad1225p1">
+<script src="js/album-select.js?v=ipad1225p1" defer></script>
+<link rel="stylesheet" href="sync-calibration.css?v=dot1222syncp1">
+<script src="js/sync-calibration.js?v=dot1222syncp1" defer></script>
+<link rel="stylesheet" href="bga.css?v=pad1223p1">
+<link rel="stylesheet" href="hitfeel.css?v=care1224p1">
+<link rel="stylesheet" href="showtime.css?v=type1225p1">
+<link rel="stylesheet" href="lyrics-subtle.css?v=type1225p1">
+<script src="js/bga-scenes.js?v=chef1225p1" defer></script>
+<script src="js/lyrics-data.js?v=lyrics1225p1" defer></script>
+<script src="js/lyric-type.js?v=type1225p1" defer></script>
+<script src="js/lyrics.js?v=type1225p1" defer></script>
+<script src="js/bga.js?v=type1225p1" defer></script>
+<script src="js/showtime.js?v=type1225p1" defer></script>
+<script src="js/hitfeel.js?v=care1224p1" defer></script>
+<script src="js/fullscreen.js?v=ipad1225p1" defer></script>
+<script src="js/game.js?v=type1225p1" defer></script>
+<link rel="privacy-policy" href="/seoul-tourism-student-apps/usage-privacy/">
+<style>.trial-tag{position:fixed;left:50%;top:max(2px,env(safe-area-inset-top));transform:translateX(-50%);z-index:9999;padding:1px 10px;border-radius:0 0 9px 9px;background:#ffd166;color:#1b1030;font:800 10px/15px sans-serif;letter-spacing:.04em;pointer-events:none;opacity:.86;white-space:nowrap}</style>
+</head>
+<body>
+<div class="trial-tag">시험판 · 기록은 따로 저장돼요</div>
+<canvas id="bg-canvas" class="bg-canvas" aria-hidden="true"></canvas>
+<div id="fever-glow" class="fever-glow" aria-hidden="true"></div>
+
+<div id="app" class="app-shell">
+
+  <!-- ==================== 타이틀 ==================== -->
+  <section id="screen-title" class="screen screen-title is-active" data-testid="screen-title" aria-label="타이틀 화면">
+    <div class="title-inner">
+      <div class="title-emblem" aria-hidden="true">
+        <svg viewBox="0 0 120 120" width="92" height="92" class="gem-svg">
+          <defs>
+            <linearGradient id="gemPrismA" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#38e8ff"/><stop offset="50%" stop-color="#ff4fd8"/><stop offset="100%" stop-color="#ffd166"/>
+            </linearGradient>
+            <linearGradient id="gemPrismB" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#b36bff" stop-opacity="0.9"/><stop offset="100%" stop-color="#38e8ff" stop-opacity="0.9"/>
+            </linearGradient>
+          </defs>
+          <polygon points="60,8 106,42 88,108 32,108 14,42" fill="url(#gemPrismA)" opacity="0.22"/>
+          <polygon points="60,12 102,44 60,108 18,44" fill="url(#gemPrismB)" stroke="url(#gemPrismA)" stroke-width="2.5"/>
+          <polygon points="60,12 80,44 60,108 40,44" fill="#ffffff" opacity="0.18"/>
+          <polyline points="18,44 102,44" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+          <polygon points="60,26 72,44 60,72 48,44" fill="#ffffff" opacity="0.35"/>
+        </svg>
+      </div>
+      <p class="title-badge">SEOUL TOURISM HIGH SCHOOL · ARCADE #13</p>
+      <h1 class="title-logo"><span class="logo-main">DJ서광비트</span><span class="logo-gem">Gem</span></h1>
+      <p class="title-sub">서광오락실 13번 · 세로 리듬게임</p>
+      <div class="title-tags" aria-hidden="true">
+        <span class="tag-pill">4B · 5B · 6B</span><span class="tag-pill">SIDE TRACK</span><span class="tag-pill">FEVER ×5</span>
+      </div>
+      <button id="btn-title-start" type="button" class="btn-prism btn-start" data-testid="title-start" aria-label="탭하여 시작">
+        <span class="btn-start-label">탭하여 시작</span>
+        <span class="btn-start-hint">TOUCH OR PRESS ENTER</span>
+      </button>
+      <button type="button" class="btn-ghost btn-full btn-full-title" data-testid="full-title"><span aria-hidden="true">⛶</span> <span class="fs-label">전체화면</span></button>
+      <p class="title-footnote">소리 ON 권장 · 모바일 터치 &amp; 키보드 지원 · 서울관광고 정식 서비스 아님</p>
+      <a class="title-back" href="../arcade/#dj-seogwang-gem">‹ 오락실로 돌아가기</a>
+    </div>
+  </section>
+
+  <!-- ==================== 곡 선택(로비) ==================== -->
+  <section id="screen-lobby" class="screen screen-lobby" data-testid="screen-lobby" aria-label="곡 선택 화면" hidden>
+    <header class="lobby-header">
+      <div class="lobby-brand">
+        <span class="brand-gem-dot" aria-hidden="true">◆</span>
+        <div class="brand-text">
+          <h2 class="brand-title">DJ서광비트<span>Gem</span></h2>
+          <span class="brand-sub">MUSIC SELECT</span>
+        </div>
+      </div>
+      <div class="lobby-actions">
+        <button id="btn-mute" type="button" class="icon-btn" data-testid="btn-mute" aria-label="소리 켜기/끄기" aria-pressed="false" title="소리 토글">🔊</button>
+        <button id="btn-custom" type="button" class="icon-btn icon-btn-text" data-testid="btn-custom" aria-label="커스텀 곡 추가">
+          <span aria-hidden="true">🎧</span><span class="btn-label-sm">커스텀 곡</span>
+        </button>
+        <button type="button" class="icon-btn icon-btn-text btn-full" data-testid="full-lobby"><span aria-hidden="true">⛶</span><span class="btn-label-sm fs-label">전체화면</span></button>
+        <button id="btn-settings" type="button" class="icon-btn" data-testid="btn-settings" aria-label="설정 열기" title="설정">⚙</button>
+      </div>
+    </header>
+
+    <main class="lobby-main">
+      <div class="song-list-section" aria-label="곡 목록">
+        <div id="song-list" class="song-list" role="listbox" aria-label="곡 선택 목록"></div>
+      </div>
+
+      <aside id="detail-panel" class="song-detail-panel glass-panel" aria-label="선택된 곡 정보 및 시작">
+        <div class="detail-head" hidden>
+          <div id="detail-gem" class="detail-gem-icon" aria-hidden="true">◆</div>
+          <div class="detail-meta">
+            <div class="detail-title-row">
+              <h3 id="detail-title" class="detail-title">먼저 인사해</h3>
+              <span id="detail-custom-badge" class="custom-badge" hidden>CUSTOM</span>
+            </div>
+            <p id="detail-artist" class="detail-artist">서광오락실</p>
+            <div class="detail-specs">
+              <span class="spec-chip">BPM <strong id="detail-bpm" class="num">128</strong></span>
+              <span class="spec-chip">TIME <strong id="detail-duration" class="num">1:12</strong></span>
+              <span class="spec-chip">LV <strong id="detail-level" class="num">3</strong></span>
+            </div>
+          </div>
+        </div>
+        <div class="detail-controls">
+          <div class="album-control-row sync-entry album-preview-row">
+            <button type="button" id="btn-preview" class="album-preview-toggle" aria-pressed="true">♫ 미리듣기 ON</button>
+            <button type="button" id="btn-sync-cal">🎧 박자 맞추기</button>
+            <button type="button" id="btn-sync-clear" hidden>이어폰 보정 해제</button>
+            <span id="sync-session-status" class="album-preview-tip" aria-live="polite"></span>
+          </div>
+          <p class="album-preview-tip album-control-hint">위아래로 밀어 곡 선택 · 최대 60초</p>
+        <div class="detail-best" aria-label="최고 기록">
+          <div class="best-item"><span class="best-label">BEST RANK</span><strong id="detail-best-rank" class="best-value num">-</strong><span id="detail-best-plays" class="best-sub"></span></div>
+          <div class="best-item"><span class="best-label">RATE</span><strong id="detail-best-rate" class="best-value num">0.00%</strong><span id="detail-best-prev" class="best-sub best-prev" hidden>이전 채보</span></div>
+          <div class="best-item"><span class="best-label">SCORE</span><strong id="detail-best-score" class="best-value num">0</strong></div>
+        </div>
+        <div class="selector-group">
+          <span class="selector-label">BUTTON MODE</span>
+          <div class="mode-tabs" role="tablist" aria-label="버튼 모드 선택">
+            <button type="button" class="mode-tab" data-mode="4B" data-testid="mode-4B" role="tab" aria-selected="false" aria-label="4버튼 모드"><span class="mode-num">4B</span><span class="mode-keys">D F J K</span></button>
+            <button type="button" class="mode-tab" data-mode="5B" data-testid="mode-5B" role="tab" aria-selected="false" aria-label="5버튼 모드"><span class="mode-num">5B</span><span class="mode-keys">D F G J K</span></button>
+            <button type="button" class="mode-tab" data-mode="6B" data-testid="mode-6B" role="tab" aria-selected="false" aria-label="6버튼 모드"><span class="mode-num">6B</span><span class="mode-keys">S D F J K L</span></button>
+          </div>
+        </div>
+        <div class="selector-group">
+          <span class="selector-label">DIFFICULTY</span>
+          <div class="diff-tabs" role="tablist" aria-label="난이도 선택">
+            <button type="button" class="diff-tab diff-normal" data-diff="NORMAL" data-testid="diff-NORMAL" role="tab" aria-selected="false" aria-label="노멀 난이도"><span class="diff-name">NORMAL</span><span id="diff-lv-NORMAL" class="diff-lv num">-</span></button>
+            <button type="button" class="diff-tab diff-hard" data-diff="HARD" data-testid="diff-HARD" role="tab" aria-selected="false" aria-label="하드 난이도"><span class="diff-name">HARD</span><span id="diff-lv-HARD" class="diff-lv num">-</span></button>
+            <button type="button" class="diff-tab diff-maximum" data-diff="MAXIMUM" data-testid="diff-MAXIMUM" role="tab" aria-selected="false" aria-label="맥시멈 난이도"><span class="diff-name">MAXIMUM</span><span id="diff-lv-MAXIMUM" class="diff-lv num">-</span></button>
+          </div>
+        </div>
+          <p class="play-hint">노트가 판정선에 닿을 때 같은 색 패드를 누르세요. 긴 노트는 누르고 있다가 꼬리가 판정선에 닿을 때 떼고, 파란 SIDE 바는 그쪽 끝 두 키를 함께 눌러 유지하세요(터치는 그쪽 한 칸만 눌러도 돼요). 놓쳐도 콤보는 이어져요.</p>
+        </div>
+        <div class="detail-cta">
+          <button id="btn-play" type="button" class="btn-prism btn-play" data-testid="btn-play" aria-label="선택한 곡 플레이 시작"><span class="play-icon" aria-hidden="true">▶</span><span>PLAY</span></button>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="lobby-quick glass-panel" aria-label="빠른 플레이 설정">
+      <label class="quick-item" for="quick-speed"><span class="quick-label">SPEED <strong id="quick-speed-val" class="num">4.0</strong></span><input id="quick-speed" type="range" min="2.5" max="7.0" step="0.1" value="4.0" aria-label="노트 속도"></label>
+      <label class="quick-item" for="quick-offset"><span class="quick-label">OFFSET <strong id="quick-offset-val" class="num">자동</strong></span><input id="quick-offset" type="range" min="-400" max="400" step="5" value="0" aria-label="판정 오프셋"></label>
+      <label class="quick-item" for="quick-opacity"><span class="quick-label">GEAR <strong id="quick-opacity-val" class="num">60%</strong></span><input id="quick-opacity" type="range" min="0" max="100" step="5" value="60" aria-label="기어 바탕 진하기"></label>
+      <label class="quick-item" for="quick-brightness"><span class="quick-label">BG <strong id="quick-brightness-val" class="num">85%</strong></span><input id="quick-brightness" type="range" min="20" max="100" step="5" value="85" aria-label="배경 밝기"></label>
+    </footer>
+  </section>
+
+  <!-- ==================== 플레이 ==================== -->
+  <section id="screen-play" class="screen screen-play" data-testid="screen-play" aria-label="플레이 화면" hidden>
+    <header class="play-hud">
+      <div class="hud-left">
+        <button id="btn-pause" type="button" class="icon-btn btn-pause" data-testid="btn-pause" aria-label="일시정지">⏸</button>
+        <div class="hud-song-mini"><span id="hud-title" class="hud-song-title">먼저 인사해</span><span id="hud-sub" class="hud-song-tag">4B · NORMAL</span></div>
+      </div>
+      <div class="hud-center">
+        <div class="hud-combo-wrap"><span class="hud-label">COMBO</span><strong id="hud-combo" class="hud-combo num" data-testid="hud-combo">0</strong></div>
+        <div id="hud-fever" class="hud-fever" data-testid="hud-fever" aria-label="FEVER 게이지">
+          <span id="fever-badge" class="fever-badge num">×1</span>
+          <div class="fever-bar-track"><div id="fever-fill" class="fever-bar-fill" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div class="hud-right">
+        <div class="hud-stat"><span class="hud-label">RATE</span><strong id="hud-rate" class="hud-rate num" data-testid="hud-rate">100.00%</strong></div>
+        <div class="hud-stat"><span class="hud-label">SCORE</span><strong id="hud-score" class="hud-score num" data-testid="hud-score">0</strong></div>
+      </div>
+    </header>
+    <div class="play-progress-track" aria-hidden="true"><div id="play-progress-fill" class="play-progress-fill" style="width:0%"></div></div>
+
+    <canvas id="bga-canvas" aria-hidden="true" hidden></canvas>
+    <canvas id="show-canvas" aria-hidden="true" hidden></canvas>
+    <div id="bga-lyrics" hidden></div>
+    <div class="play-stage">
+      <aside class="play-side-panel play-side-left glass-panel" aria-hidden="true">
+        <div class="side-panel-block">
+          <span class="side-kicker">NOW PLAYING</span>
+          <h3 id="side-title" class="desk-song-title">먼저 인사해</h3>
+          <p id="side-artist" class="desk-song-artist">서광오락실</p>
+          <div class="desk-badges"><span id="side-mode" class="spec-chip">4B</span><span id="side-diff" class="spec-chip">NORMAL Lv.3</span><span id="side-bpm" class="spec-chip num">128 BPM</span></div>
+        </div>
+        <div class="side-panel-block">
+          <div class="desk-time-row"><span>PROGRESS</span><span id="side-time" class="num">0:00 / 1:12</span></div>
+          <div class="desk-info-grid">
+            <div class="desk-metric"><span>SPEED</span><strong id="side-speed" class="num">4.0</strong></div>
+            <div class="desk-metric"><span>FEVER</span><strong id="side-fever" class="num">×1</strong></div>
+            <div class="desk-metric"><span>MAX COMBO</span><strong id="side-maxcombo" class="num">0</strong></div>
+            <div class="desk-metric"><span>BREAK</span><strong id="side-breaks" class="num">0</strong></div>
+          </div>
+        </div>
+      </aside>
+
+      <div id="gear-wrap" class="gear-wrap">
+        <div id="rail-left" class="gear-rail left" aria-hidden="true"><span>COMBO ×1 · COMBO ×1 · COMBO ×1</span></div>
+        <div id="rail-right" class="gear-rail right" aria-hidden="true"><span>COMBO ×1 · COMBO ×1 · COMBO ×1</span></div>
+        <div id="side-alarm-L" class="side-alarm left" aria-hidden="true">SIDE ◀</div>
+        <div id="side-alarm-R" class="side-alarm right" aria-hidden="true">SIDE ▶</div>
+        <div id="gear-stage" class="gear-stage">
+          <canvas id="lyric-canvas" aria-hidden="true" hidden></canvas>
+          <canvas id="gear-canvas" class="gear-canvas" data-testid="gear-canvas" aria-label="리듬게임 노트 기어"></canvas>
+          <div class="gear-overlay" aria-hidden="true">
+            <div id="gear-combo" class="gear-combo num">0</div>
+            <div id="gear-sweep" class="gear-sweep"></div>
+            <div id="side-bolt-L" class="side-bolt left"></div>
+            <div id="side-bolt-R" class="side-bolt right"></div>
+            <div id="gem-intro" class="gem-intro"><span class="r">READY</span><span class="g">GO!</span></div>
+            <div id="fever-banner" class="fever-banner num"></div>
+            <div id="combo-ms" class="combo-ms num"></div>
+            <div class="judge-zone">
+              <span id="judge-fast" class="timing-tag fast">FAST</span>
+              <div id="judge-popup" class="judge-popup num" data-testid="judge-popup"></div>
+              <span id="judge-slow" class="timing-tag slow">SLOW</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="play-side-panel play-side-right glass-panel" aria-hidden="true">
+        <div class="side-panel-block">
+          <span class="side-kicker">LIVE JUDGMENT</span>
+          <ul class="live-judge-list">
+            <li><span class="j-gold">MAX 100%</span><strong id="live-100" class="num">0</strong></li>
+            <li><span class="j-warm">MAX 90%</span><strong id="live-90" class="num">0</strong></li>
+            <li><span class="j-warm">MAX 80%</span><strong id="live-80" class="num">0</strong></li>
+            <li><span class="j-warm">MAX 70%</span><strong id="live-70" class="num">0</strong></li>
+            <li><span class="j-warm">MAX 60%</span><strong id="live-60" class="num">0</strong></li>
+            <li><span class="j-silver">MAX 50%</span><strong id="live-50" class="num">0</strong></li>
+            <li><span class="j-silver">MAX 40%</span><strong id="live-40" class="num">0</strong></li>
+            <li><span class="j-silver">MAX 30%</span><strong id="live-30" class="num">0</strong></li>
+            <li><span class="j-silver">MAX 20%</span><strong id="live-20" class="num">0</strong></li>
+            <li><span class="j-silver">MAX 10%</span><strong id="live-10" class="num">0</strong></li>
+            <li><span class="j-silver">MAX 1%</span><strong id="live-1" class="num">0</strong></li>
+            <li><span class="j-break">BREAK</span><strong id="live-break" class="num">0</strong></li>
+          </ul>
+          <div class="live-fs-row">
+            <span class="timing-fast-label">FAST <strong id="live-fast" class="num">0</strong></span>
+            <span class="timing-slow-label">SLOW <strong id="live-slow" class="num">0</strong></span>
+          </div>
+        </div>
+        <div class="side-panel-block">
+          <span class="side-kicker">CONTROLS</span>
+          <p id="side-keyguide" class="desk-key-guide">D · F · J · K / SIDE: 그쪽 끝 두 키 함께</p>
+          <p class="desk-key-sub">ESC: 일시정지</p>
+        </div>
+      </aside>
+    </div>
+
+    <div id="touch-pad" class="touch-pad" data-mode="4B" role="group" aria-label="리듬게임 터치 패드">
+      <button id="side-L" hidden aria-hidden="true" type="button" class="pad-btn pad-side" data-side="L" data-testid="side-L" aria-label="왼쪽 사이드 트랙"><span class="pad-main">L</span><span class="pad-sub">SIDE</span></button>
+      <div id="pad-lanes" class="pad-lanes">
+        <button id="key-0" type="button" class="pad-btn pad-lane lane-0" data-lane="0" data-testid="key-0" aria-label="1번 레인 키"><span class="kl">D</span></button>
+        <button id="key-1" type="button" class="pad-btn pad-lane lane-1" data-lane="1" data-testid="key-1" aria-label="2번 레인 키"><span class="kl">F</span></button>
+        <button id="key-2" type="button" class="pad-btn pad-lane lane-2" data-lane="2" data-testid="key-2" aria-label="3번 레인 키"><span class="kl">J</span></button>
+        <button id="key-3" type="button" class="pad-btn pad-lane lane-3" data-lane="3" data-testid="key-3" aria-label="4번 레인 키"><span class="kl">K</span></button>
+        <button id="key-4" type="button" class="pad-btn pad-lane lane-4" data-lane="4" data-testid="key-4" aria-label="5번 레인 키" hidden><span class="kl">G</span></button>
+        <button id="key-5" type="button" class="pad-btn pad-lane lane-5" data-lane="5" data-testid="key-5" aria-label="6번 레인 키" hidden><span class="kl">L</span></button>
+      </div>
+      <button id="side-R" hidden aria-hidden="true" type="button" class="pad-btn pad-side" data-side="R" data-testid="side-R" aria-label="오른쪽 사이드 트랙"><span class="pad-main">R</span><span class="pad-sub">SIDE</span></button>
+    </div>
+    <div class="gear-mini-bar" aria-hidden="true">
+      <span class="mini-chip">SPD <strong id="mini-speed" class="num">4.0</strong></span>
+      <span class="mini-chip mini-fever">FEVER <strong id="mini-fever" class="num">×1</strong></span>
+      <span class="mini-chip">BRK <strong id="mini-breaks" class="num">0</strong></span>
+    </div>
+  </section>
+
+  <!-- ==================== 결과 ==================== -->
+  <section id="screen-result" class="screen screen-result" data-testid="screen-result" aria-label="결과 화면" hidden>
+    <div class="result-inner">
+      <h2 class="result-heading">RESULT</h2>
+      <div class="result-card glass-panel">
+        <div class="res-song"><b id="res-title">먼저 인사해</b><span id="res-meta">4B · NORMAL Lv.3</span></div>
+        <div class="res-top">
+          <div class="res-rank-wrap">
+            <span id="result-rank" class="res-rank" data-testid="result-rank">S</span>
+            <div class="res-badges"><span id="badge-p" class="res-badge p" hidden>P</span><span id="badge-m" class="res-badge m" hidden>M</span></div>
+          </div>
+          <div id="res-celebrate" class="res-celebrate" aria-live="polite"><strong id="res-celebrate-text"></strong><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="res-main-stats">
+            <div class="res-main"><span>RATE</span><strong id="result-rate" data-testid="result-rate">0.00%</strong></div>
+            <div class="res-main"><span>SCORE</span><strong id="result-score" data-testid="result-score">0</strong></div>
+          </div>
+        </div>
+        <div class="res-grid">
+          <div><span>MAX COMBO</span><strong id="result-combo" data-testid="result-combo">0</strong></div>
+          <div><span>BREAK</span><strong id="result-breaks">0</strong></div>
+          <div><span>FEVER</span><strong id="result-fever">×1</strong></div>
+          <div><span>FAST / SLOW</span><strong><i id="result-fast">0</i> / <i id="result-slow">0</i></strong></div>
+        </div>
+        <div id="result-judges" class="res-judges"></div>
+        <div id="result-newbest" class="res-newbest" hidden>NEW BEST!</div>
+        <div id="result-offset" class="res-offset" hidden>
+          <span id="result-offset-text" class="res-offset-text"></span>
+          <button id="btn-apply-offset" type="button" class="btn-ghost res-offset-btn" data-testid="btn-apply-offset" hidden>오프셋 적용</button>
+        </div>
+        <p id="result-next" class="res-next" data-testid="result-next"></p>
+      </div>
+      <div class="res-actions">
+        <button id="btn-retry" type="button" class="btn-prism" data-testid="btn-retry">다시 도전</button>
+        <button id="btn-back-lobby" type="button" class="btn-ghost" data-testid="btn-back-lobby">곡 선택</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ==================== 일시정지 ==================== -->
+<div id="pause-overlay" class="overlay" hidden>
+  <div id="resume-count" class="resume-count" aria-live="assertive"></div>
+  <div class="overlay-card glass-panel">
+    <h3>일시정지</h3>
+    <p class="pause-hint">다시 시작하면 FEVER 배율은 ×1부터 다시 쌓여요.</p>
+    <div class="overlay-actions">
+      <button id="btn-resume" type="button" class="btn-prism" data-testid="btn-resume">계속하기</button>
+      <button id="btn-restart" type="button" class="btn-ghost" data-testid="btn-restart">처음부터</button>
+      <button type="button" class="btn-ghost btn-full" data-testid="full-pause"><span aria-hidden="true">⛶</span> <span class="fs-label">전체화면</span></button>
+      <button id="btn-quit" type="button" class="btn-ghost danger" data-testid="btn-quit">곡 선택으로</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 설정 모달 ==================== -->
+<div id="settings-modal" class="overlay modal" data-testid="settings-modal" hidden>
+  <div class="modal-card glass-panel" role="dialog" aria-modal="true" aria-label="설정">
+    <div class="modal-head"><h3>설정</h3><button id="btn-settings-close" type="button" class="icon-btn" aria-label="설정 닫기">✕</button></div>
+    <div class="set-rows">
+      <label class="set-row"><span>마스터 볼륨 <strong id="set-volume-val" class="num">80%</strong></span><input id="set-volume" type="range" min="0" max="100" step="5" value="80"></label>
+      <label class="set-row"><span>노트 속도 <strong id="set-speed-val" class="num">4.0</strong></span><input id="set-speed" type="range" min="2.5" max="7.0" step="0.1" value="4.0"></label>
+      <label class="set-row"><span>판정 오프셋 <strong id="set-offset-val" class="num">자동</strong></span><input id="set-offset" type="range" min="-400" max="400" step="5" value="0"></label>
+      <label class="set-row"><span>기어 바탕 진하기 <strong id="set-opacity-val" class="num">60%</strong></span><input id="set-opacity" type="range" min="0" max="100" step="5" value="60"></label>
+      <label class="set-row"><span>배경 밝기 <strong id="set-brightness-val" class="num">85%</strong></span><input id="set-brightness" type="range" min="20" max="100" step="5" value="85"></label>
+      <label class="set-check"><input id="set-sfx" type="checkbox" checked><span>판정 효과음</span></label>
+      <label class="set-check"><input id="set-keysfx" type="checkbox" checked><span>타격음 (누를 때 나는 소리)</span></label>
+      <label class="set-row"><span>타격음 종류</span><select id="set-keyswitch" aria-label="누를 때 나는 소리">
+        <option value="drum">드럼 (쿵·짝·치)</option>
+        <option value="blue">청축 (찰칵)</option>
+        <option value="stone">디딤돌축 (오도독)</option>
+      </select></label>
+      <label class="set-check"><input id="set-fastslow" type="checkbox" checked><span>FAST / SLOW 표시</span></label>
+      <label class="set-check"><input id="set-sidealarm" type="checkbox" checked><span>SIDE 트랙 경고등</span></label>
+      <label class="set-check"><input id="set-haptic" type="checkbox"><span>진동 (모바일)</span></label>
+      <label class="set-row"><span>터짐 모양</span><select id="set-hitshape" aria-label="노트를 쳤을 때 터지는 모양">
+        <option value="gem">보석</option>
+        <option value="fire">불꽃</option>
+        <option value="star">별</option>
+      </select></label>
+      <label class="set-check"><input id="set-easyside" type="checkbox" checked><span>SIDE 쉬운 입력 (터치: 그쪽 한 칸만 눌러도 인정)</span></label>
+      <label class="set-check"><input id="set-bga" type="checkbox" checked><span>곡별 배경 연출 (BGA)</span></label>
+      <label class="set-check"><input id="set-show" type="checkbox" checked><span>FEVER·하이라이트 무대 쇼 (꽃가루·레이저·조명·불꽃)</span></label>
+      <label class="set-check"><input id="set-lyrics" type="checkbox" checked><span>노래 가사 표시</span></label>
+      <label class="set-check"><input id="set-reducemotion" type="checkbox"><span>움직임 줄이기 (배경 회전·반짝임 끄기)</span></label>
+      <div class="set-presets" aria-label="빠른 프리셋">
+        <button id="btn-preset-bt" type="button" class="btn-ghost preset-btn" data-testid="btn-preset-bt">🎧 이어폰 +150ms (임시)</button>
+        <button id="btn-settings-cal" type="button" class="btn-ghost preset-btn">♫ 8회 박자 맞추기</button>
+        <button id="btn-preset-reset" type="button" class="btn-ghost preset-btn" data-testid="btn-preset-reset">오프셋·속도 기본값</button>
+      </div>
+      <p class="set-help">이어폰 연결 후 8회 박자 맞추기를 권장합니다. 이어폰 보정은 이번 접속에만 적용돼요. 일부 기기에서 분리 감지가 안 되면 곡 선택의 보정 해제를 눌러 주세요.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 이어폰 임시 싱크 보정 ==================== -->
+<div id="sync-cal-modal" class="overlay modal" hidden>
+  <div class="modal-card glass-panel sync-cal-card" role="dialog" aria-modal="true" aria-label="이어폰 박자 맞추기">
+    <div class="modal-head"><h3>🎧 박자 맞추기</h3><button id="sync-cal-close" type="button" class="icon-btn" aria-label="박자 맞추기 닫기">✕</button></div>
+    <p class="sync-cal-help">이어폰에서 들리는 삑 소리에 맞춰 아래 버튼을 한 번씩 눌러 주세요. 8번 이상 입력하면 정확한 추천값이 나와요.</p>
+    <div class="sync-cal-meter" aria-live="polite"><span>입력 횟수 <b id="sync-cal-count">0 / 8</b></span><strong id="sync-cal-value">— ms</strong><span>추천 싱크</span></div>
+    <progress id="sync-cal-progress" class="sync-cal-progress" max="8" value="0" aria-label="싱크 측정 진행"></progress>
+    <button id="sync-cal-tap" type="button" class="sync-cal-tap">TAP · 박자 누르기</button>
+    <p id="sync-cal-hint" class="sync-cal-help">소리를 기다려 주세요. 키보드는 Space 또는 Tab으로 입력할 수 있어요.</p>
+    <div class="sync-cal-actions"><button id="sync-cal-retry" type="button" class="btn-ghost">다시 측정</button><button id="sync-cal-apply" type="button" class="btn-prism" disabled>임시 적용</button></div>
+    <p class="sync-route-note">재접속하거나 오디오 기기 변경이 감지되면 이전 설정으로 복구됩니다. 브라우저가 분리를 감지하지 못하면 보정 해제 버튼을 사용하세요.</p>
+  </div>
+</div>
+
+<!-- ==================== 커스텀 곡(Suno) 모달 ==================== -->
+<div id="custom-modal" class="overlay modal" data-testid="custom-modal" hidden>
+  <div class="modal-card glass-panel" role="dialog" aria-modal="true" aria-label="커스텀 곡 추가">
+    <div class="modal-head"><h3>🎧 커스텀 곡 (Suno AI)</h3><button id="btn-custom-close" type="button" class="icon-btn" aria-label="커스텀 곡 닫기">✕</button></div>
+    <p class="custom-help">Suno AI에서 받은 MP3를 고르고 BPM을 입력한 뒤 <b>자동 채보 생성</b>을 누르면 바로 플레이할 수 있습니다. 채보 JSON이 있으면 함께 올리세요.</p>
+    <div class="custom-rows">
+      <label class="custom-row"><span>오디오 파일 (mp3/wav/ogg/m4a)</span><input id="custom-audio" type="file" accept="audio/*" data-testid="custom-audio"></label>
+      <label class="custom-row"><span>제목</span><input id="custom-title" type="text" maxlength="60" placeholder="예: My Suno Song" data-testid="custom-title"></label>
+      <label class="custom-row"><span>아티스트</span><input id="custom-artist" type="text" maxlength="60" placeholder="Suno AI" value="Suno AI"></label>
+      <label class="custom-row"><span>BPM</span><input id="custom-bpm" type="number" min="40" max="300" step="1" placeholder="예: 128" data-testid="custom-bpm"></label>
+      <label class="custom-row"><span>채보 JSON (선택)</span><input id="custom-json" type="file" accept=".json,application/json" data-testid="custom-json"></label>
+    </div>
+    <div class="custom-actions">
+      <button id="btn-auto-chart" type="button" class="btn-prism" data-testid="btn-auto-chart">자동 채보 생성</button>
+      <button id="btn-custom-play" type="button" class="btn-prism" data-testid="btn-custom-play">이 곡 플레이</button>
+      <button id="btn-export-chart" type="button" class="btn-ghost" data-testid="btn-export-chart">채보 JSON 내보내기</button>
+    </div>
+    <p id="custom-status" class="custom-status" role="status" aria-live="polite">오디오 파일을 선택하세요.</p>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

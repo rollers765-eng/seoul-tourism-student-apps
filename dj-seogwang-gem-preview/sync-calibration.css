@@ -1,0 +1,15 @@
+.sync-entry{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.sync-entry #btn-sync-cal,.sync-entry #btn-sync-clear{min-height:34px;border:1px solid var(--line);background:rgba(255,255,255,.07);border-radius:9px;padding:6px 9px;font-size:11px;font-weight:800;color:var(--ink);white-space:nowrap}
+.sync-entry #btn-sync-cal{border-color:#52e0d3;color:#a5ffef}
+.sync-entry #btn-sync-clear{color:#ffdc8f}
+.sync-cal-card{max-width:420px;text-align:center;gap:10px}
+.sync-cal-help{font-size:13px;color:var(--ink-dim);line-height:1.5;margin:0}
+.sync-cal-meter{display:flex;justify-content:space-between;align-items:center;background:#17112e;border:1px solid #705ab4;border-radius:14px;padding:12px}
+.sync-cal-meter strong{font-size:23px;color:#95fff5}
+.sync-cal-meter span{font-size:12px;color:var(--ink-dim)}
+.sync-cal-progress{width:100%;height:10px;accent-color:#50e4d6}
+.sync-cal-tap{width:100%;min-height:110px;border-radius:18px;font-size:24px;touch-action:manipulation;background:linear-gradient(135deg,#6c40ca,#2ebacb);color:white;border:1px solid #b5e8ff;box-shadow:0 0 22px rgba(91,205,255,.25)}
+.sync-cal-tap:active{transform:scale(.97);background:#70e3de;color:#10213a}
+.sync-cal-actions{display:flex;gap:8px}.sync-cal-actions button{flex:1;min-height:44px;font-size:14px;padding:8px}
+.sync-route-note{font-size:11px;line-height:1.45;color:var(--ink-dim);margin:0}
+@media(max-height:500px){.sync-cal-tap{min-height:66px}.sync-entry #btn-sync-cal,.sync-entry #btn-sync-clear{min-height:30px;padding:3px 6px}}
