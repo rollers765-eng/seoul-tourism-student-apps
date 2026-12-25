@@ -93,17 +93,17 @@ test('흔들리는 동안에도 반대로 기울이면 전달된다', () => {
   for (let n = 0; n < 70; n++) done ||= Rules.step(r, {x: -1.6 / 3, z: 0, active: true}).some(e => e.type === 'deliver');
   assert.equal(done, true);
 });
-for (const [urgent, limit] of [[false, 4], [true, 2.5]]) test(`${limit}초를 넘기면 pass와 연속 0`, () => {
+for (const [urgent, limit] of [[false, 6], [true, 4]]) test(`${limit}초를 넘기면 pass와 연속 0`, () => {
   const r = make(4); until(r, q => q.walker.mode === 'serve', hold);
   r.walker.guest.urgent = urgent; r.walker.left = limit; r.streak = 5;
   const from = r.t;
   until(r, (q, ev) => ev.some(e => e.type === 'pass'), q => { hold(q); q.walker.settled = 0; });
   assert.ok(Math.abs(r.t - from - limit) < .05); assert.equal(r.streak, 0); assert.equal(r.walker.mode, 'walk');
 });
-test('급한 손님은 2.5초, 보통 손님은 4초로 시작', () => {
+test('급한 손님은 4초, 보통 손님은 6초로 시작', () => {
   const seen = new Set();
   for (let seed = 1; seed < 40; seed++) { let last; play(make(seed), {each: q => {
-    if (q.walker.mode === 'serve' && last === 'walk') { assert.equal(q.walker.left, q.walker.guest.urgent ? 2.5 : 4); seen.add(q.walker.guest.urgent); if (q.phase === 0) assert.equal(q.walker.guest.urgent, false); }
+    if (q.walker.mode === 'serve' && last === 'walk') { assert.equal(q.walker.left, q.walker.guest.urgent ? 4 : 6); seen.add(q.walker.guest.urgent); if (q.phase === 0) assert.equal(q.walker.guest.urgent, false); }
     last = q.walker.mode;
   }}); }
   assert.equal(seen.size, 2);
@@ -147,13 +147,13 @@ test('연습은 10초, 점수와 도감에 남지 않는다', () => {
 test('같은 씨앗은 같은 판', () => {
   const a = make(9), b = make(9); play(a, {ideal: false}); play(b, {ideal: false}); assert.deepEqual(a, b);
 });
-test('쏟으면 3초 동안 닦느라 건네지 못하고 손님의 시간은 흐른다', () => {
+test('쏟으면 4초 동안 닦느라 건네지 못하고 손님의 시간은 흐른다', () => {
   const r = make(4); until(r, q => q.walker.mode === 'serve', hold);
-  r.walker.left = 4; r.tray.items[1].x = 5; Rules.step(r, rest);
-  assert.ok(r.mop > 2.9 && r.mop <= 3);
+  r.walker.left = 6; r.tray.items[1].x = 5; Rules.step(r, rest);
+  assert.ok(r.mop > 3.9 && r.mop <= 4);
   const from = r.t;
   until(r, (q, ev) => ev.some(e => e.type === 'deliver' || e.type === 'pass'), hold);
-  assert.ok(r.t - from >= 2.9, String(r.t - from));
+  assert.ok(r.t - from >= 3.9, String(r.t - from));
 });
 test('잠깐 흔들린 정도로는 멈춤이 처음부터 다시 시작되지 않는다', () => {
   const r = make(4); until(r, q => q.walker.mode === 'serve', hold);

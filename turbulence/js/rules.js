@@ -100,11 +100,11 @@
   }
 
   /* ── 한 판 ── */
-  const ROUND = 75, PRACTICE = 10, WALK = 2, WAIT = 4, URGENT = 2.5, SETTLE = 1, STILL = .15, MOP = 3, WARN = 1.5;
+  const ROUND = 75, PRACTICE = 10, WALK = 2, WAIT = 6, URGENT = 4, SETTLE = 1, STILL = .15, MOP = 4, WARN = 1.5;
   const PHASES = [
-    {from: 0, cups: 2, power: 1.4, gap: 6, urgent: 0, times: 1},
-    {from: 20, cups: 3, power: 1.8, gap: 4.5, urgent: .25, times: 1},
-    {from: 50, cups: 4, power: 2.8, gap: 3, urgent: .25, times: 2},
+    {from: 0, cups: 2, power: 1.2, gap: 6, urgent: 0, times: 1},
+    {from: 20, cups: 3, power: 1.5, gap: 4.5, urgent: .25, times: 1},
+    {from: 50, cups: 4, power: 2.1, gap: 3, urgent: .25, times: 2},
   ];
   const AIM = {left: [-1, 0], right: [1, 0], front: [0, -1], back: [0, 1]};
 
@@ -163,7 +163,7 @@
     if (!round.cue && round.t >= round.specialAt) {
       round.specialAt = Infinity;
       events.push({type: 'special', name: round.venue.special});
-      announce(round, 'front', 2.6, 1.2, 'swell', events, round.venue.special);
+      announce(round, 'front', 2, 1.2, 'swell', events, round.venue.special);
       round.nextCue = round.t + WARN + 3;
     } else if (!round.cue && round.t >= round.nextCue) {
       const phase = PHASES[round.phase], {sway} = round.venue;
