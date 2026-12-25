@@ -60,7 +60,7 @@
       if (e.type === 'rise') for (const p of pos.values()) p.y += 1;
     };
     v.draw = (g, dt) => {
-      const S = v.cell; c.setTransform(dpr, 0, 0, dpr, 0, 0); const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#5b2f73'); bg.addColorStop(1, '#2a1743'); c.fillStyle = bg; c.fillRect(0, 0, W, H);
+      const S = v.cell; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
       shake = Math.max(0, shake - dt / 300); joy = Math.max(0, joy - dt / 600); c.save(); c.translate(box.x + Math.sin(shake * 40) * shake * 4, box.y);
       const frame = (o, col) => { c.fillStyle = col; c.beginPath(); c.roundRect ? c.roundRect(-o, -o, box.w + o * 2, box.h + o * 2, 10 + o) : c.rect(-o, -o, box.w + o * 2, box.h + o * 2); c.fill(); }; frame(9, '#2f8a7c'); frame(6, '#7fd6c0'); frame(2, '#ffd978'); frame(0, '#33204f');
       c.save(); c.beginPath(); c.rect(0, 0, box.w, box.h); c.clip();
@@ -75,7 +75,7 @@
       bits = bits.filter(b => (b.wait > 0 ? (b.wait -= dt, true) : (b.t -= dt / (b.text ? 700 : 420)) > 0));
       for (const b of bits) { if (b.wait > 0) continue; b.x += b.vx * dt / 1000; b.y += b.vy * dt / 1000; if (!b.text) b.vy += 20 * dt / 1000; c.globalAlpha = Math.max(0, Math.min(1, b.t * 1.5)); if (b.text) { c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 6; c.lineJoin = 'round'; c.strokeStyle = '#441a5c'; c.font = `900 ${S * b.size}px system-ui,sans-serif`; c.strokeText(b.text, b.x * S, b.y * S); c.fillStyle = '#ffe97d'; c.fillText(b.text, b.x * S, b.y * S); if (b.sub) { c.font = `800 ${S * .4}px system-ui,sans-serif`; c.strokeText(b.sub, b.x * S, (b.y + b.size * .8) * S); c.fillStyle = '#fff'; c.fillText(b.sub, b.x * S, (b.y + b.size * .8) * S); } } else { c.fillStyle = b.color; c.beginPath(); c.arc(b.x * S, b.y * S, b.s * S, 0, TAU); c.fill(); } }
       c.globalAlpha = 1; const left = g.untilRise(); if (left !== null && !g.over) { c.fillStyle = left <= 2 ? '#ffb3c4' : '#cdb9e6'; c.font = '700 11px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'top'; c.fillText(`잠든 인형까지 ${left}번`, box.w / 2, 3); } c.restore();
-      const [nx, ny, nw, nh] = nextBox; c.fillStyle = 'rgba(25,10,45,.5)'; c.beginPath(); c.roundRect ? c.roundRect(nx, ny, nw, nh, 12) : c.rect(nx, ny, nw, nh); c.fill(); c.fillStyle = '#e2cdf5'; c.font = '700 11px system-ui,sans-serif'; c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText('다음', nx + 8, ny + 6);
+      const [nx, ny, nw, nh] = nextBox; c.fillStyle = 'rgba(25,10,45,.74)'; c.beginPath(); c.roundRect ? c.roundRect(nx, ny, nw, nh, 12) : c.rect(nx, ny, nw, nh); c.fill(); c.fillStyle = '#e2cdf5'; c.font = '700 11px system-ui,sans-serif'; c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText('다음', nx + 8, ny + 6);
       g.next.forEach((ks, n) => ks.forEach((kk, i) => { const d = {k: kk, type: 'doll'}; c.globalAlpha = n ? .6 : 1; if (tall) put(d, nx + nw / 2, ny + 42 + i * 36 + n * 114, n ? 29 : 34); else put(d, nx + 72 + i * 29 + n * 92, ny + nh / 2, n ? 24 : 30); })); c.globalAlpha = 1;
       if (!tall) { c.fillStyle = '#c9b2df'; c.font = '600 10px system-ui'; c.fillText('위 → 아래', nx + 8, ny + 27); }
     };

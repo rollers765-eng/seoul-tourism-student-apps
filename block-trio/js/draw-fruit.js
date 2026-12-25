@@ -3,15 +3,16 @@
   'use strict';
   const U = 1 / 100, TAU = Math.PI * 2;
   BT.drawFruit = canvas => {
-    const T = window.THREE, renderer = new T.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'}); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
+    const T = window.THREE, renderer = new T.WebGLRenderer({canvas, alpha: true, antialias: true, powerPreference: 'high-performance'}); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
     const scene = new T.Scene(), cam = new T.PerspectiveCamera(24, 1, .1, 100), v = {}, {W, H, CORNER} = BT.BOWL, X = x => (x - W / 2) * U, Y = y => (H - y) * U; let calm = false, quality = 2, slow = 0, seen = 0, zoom = 0, base = null;
     v.calm = b => calm = b;
     const tex = (w, h, paint) => { const s = document.createElement('canvas'); s.width = w; s.height = h; paint(s.getContext('2d'), w, h); const t = new T.CanvasTexture(s); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
-    // 카페 배경
-    scene.background = tex(16, 512, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#bfe6e3'); g.addColorStop(.55, '#f7ead0'); g.addColorStop(1, '#eec39b'); c.fillStyle = g; c.fillRect(0, 0, w, h); });
+    // 카페 배경은 뒤에 깔린 그림(scene.js)이 맡고, 여기서는 식탁부터 그린다.
     scene.add(new T.HemisphereLight('#fffaf0', '#d99a72', 2.1)); const sun = new T.DirectionalLight('#fff3dc', 2.9); sun.position.set(-3.2, 9, 7); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, {left: -4, right: 4, top: 7, bottom: -2, near: 1, far: 22}); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(sun); const rim = new T.DirectionalLight('#bfe9ff', 1.2); rim.position.set(5, 4, -4); scene.add(rim);
     const table = new T.Mesh(new T.CylinderGeometry(4.6, 4.6, .3, 48), new T.MeshStandardMaterial({color: '#c98558', roughness: .75})); table.position.y = -.48; table.receiveShadow = true; scene.add(table);
     const plate = new T.Mesh(new T.CylinderGeometry(2.75, 2.35, .16, 48), new T.MeshStandardMaterial({color: '#fffdf8', roughness: .35})); plate.position.y = -.25; plate.receiveShadow = true; scene.add(plate);
+    const ring = new T.Mesh(new T.TorusGeometry(2.5, .035, 8, 64), new T.MeshStandardMaterial({color: '#ef7a66', roughness: .4})); ring.rotation.x = Math.PI / 2; ring.position.y = -.17; scene.add(ring);
+    const steel = new T.MeshStandardMaterial({color: '#e9eef2', roughness: .22, metalness: .35}); for (const s of [-1, 1]) { const head = new T.Mesh(new T.SphereGeometry(1, 20, 12), steel), grip = new T.Mesh(new T.CylinderGeometry(.05, .07, 1.5, 10), steel); head.scale.set(.25, .06, .36); head.position.set(s * 3.15, -.28, .7); grip.rotation.x = Math.PI / 2; grip.position.set(s * 3.15, -.28, 1.7); head.castShadow = grip.castShadow = true; scene.add(head, grip); }
     // 유리 그릇: 안쪽 벽이 규칙의 벽과 정확히 맞는다.
     const bowl = new T.Group(); scene.add(bowl);
     const profile = (gap, top) => { const s = new T.Shape(), a = W / 2 * U + gap, b = -gap, r = (CORNER * U) + gap; s.moveTo(-a, top); s.lineTo(-a, b + r); s.absarc(-a + r, b + r, r, Math.PI, Math.PI * 1.5, false); s.lineTo(a - r, b); s.absarc(a - r, b + r, r, -Math.PI / 2, 0, false); s.lineTo(a, top); return s; };
@@ -79,7 +80,7 @@
     };
     v.reset = () => { for (const m of meshes.values()) scene.remove(m); meshes.clear(); if (held) { scene.remove(held.m); held = null; } };
     v.quality = () => quality;
-    v.dispose = () => { scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); if (scene.background && scene.background.dispose) scene.background.dispose(); renderer.dispose(); };
+    v.dispose = () => { scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); renderer.dispose(); };
     return v;
   };
 })(window.BT);

@@ -6,6 +6,18 @@
     Z: ['#d95f8c', '#f7a3c0', '#97345b', '#ffe3b0'], L: ['#c79a55', '#ecca8f', '#87622a', '#5a3b1c'], J: ['#4a7480', '#87b0bb', '#274853', '#ffcf7d'],
   };
   function rounded(c, x, y, w, h, r) { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); }
+  // 여행 스티커: 색을 몰라도 가방 종류를 알아보게 모양이 모두 다르다.
+  function sticker(c, k, x, y, r) {
+    const [, light, dark] = LOOK[k]; c.save(); c.translate(x, y); c.rotate(-.18); c.fillStyle = '#fffaf0'; c.beginPath(); if (k === 'O' || k === 'L') rounded(c, -r, -r * .8, r * 2, r * 1.6, r * .3); else c.arc(0, 0, r, 0, 7); c.fill(); c.fillStyle = dark; c.strokeStyle = dark; c.lineWidth = r * .24; c.lineCap = 'round'; c.beginPath();
+    if (k === 'I') { c.ellipse(-r * .2, r * .32, r * .3, r * .22, -.3, 0, 7); c.fill(); c.beginPath(); c.moveTo(r * .06, r * .28); c.lineTo(r * .06, -r * .55); c.lineTo(r * .42, -r * .36); c.stroke(); }
+    else if (k === 'O') { for (const t of [-.4, 0, .4]) { c.moveTo(-r * .6, t * r); c.lineTo(r * (t ? .6 : .2), t * r); } c.stroke(); }
+    else if (k === 'T') { for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 - 1.571, q = r * (i % 2 ? .32 : .74); c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.fill(); }
+    else if (k === 'S') { c.moveTo(-r * .62, r * .4); c.lineTo(-r * .1, -r * .5); c.lineTo(r * .18, 0); c.lineTo(r * .34, -r * .2); c.lineTo(r * .66, r * .4); c.fill(); }
+    else if (k === 'Z') { c.moveTo(0, r * .6); c.bezierCurveTo(-r * 1.1, -r * .15, -r * .5, -r * .85, 0, -r * .25); c.bezierCurveTo(r * .5, -r * .85, r * 1.1, -r * .15, 0, r * .6); c.fill(); }
+    else if (k === 'L') { c.fillStyle = light; c.fillRect(-r * .7, -r * .5, r * 1.4, r); c.fillStyle = dark; c.arc(-r * .2, 0, r * .28, 0, 7); c.fill(); }
+    else { c.arc(0, 0, r * .62, 0, 7); c.moveTo(-r * .62, 0); c.lineTo(r * .62, 0); c.moveTo(0, -r * .62); c.lineTo(0, r * .62); c.stroke(); }
+    c.restore();
+  }
   // cells: [{x, y, gold, first}] 칸 단위. 같은 가방의 칸끼리는 틈 없이 잇는다.
   function bag(c, k, cells, S, alpha = 1) {
     const [body, light, dark, strap] = LOOK[k], has = new Set(cells.map(p => p.x + ',' + Math.round(p.y))), g = Math.max(1, S * .035), R = S * .24;
@@ -24,8 +36,9 @@
       for (const t of [.36, .62]) { c.moveTo((p.x + .22) * S, (p.y + t) * S); c.lineTo((p.x + .78) * S, (p.y + t) * S); } c.stroke();
     }
     c.globalAlpha = alpha;
-    const h = cells.find(p => p.first) || cells[0], hx = (h.x + .5) * S, hy = (h.y + .46) * S;
+    const scan = p => Math.round(p.y) * 20 + p.x, h = cells.reduce((a, b) => scan(b) < scan(a) ? b : a), last = cells.reduce((a, b) => scan(b) > scan(a) ? b : a), hx = (h.x + .5) * S, hy = (h.y + .46) * S;
     c.fillStyle = strap; rounded(c, hx - S * .2, hy - S * .13, S * .4, S * .26, S * .08); c.fill(); c.fillStyle = body; rounded(c, hx - S * .11, hy - S * .05, S * .22, S * .1, S * .05); c.fill();
+    if (last !== h && !last.gold) sticker(c, k, (last.x + .5) * S, (last.y + .5) * S, S * .27);
     for (const p of cells) if (p.gold) {
       const x = (p.x + .5) * S, y = (p.y + .48) * S; c.save(); c.translate(x, y); c.rotate(-.25); c.fillStyle = '#7a4a00'; rounded(c, -S * .3, -S * .22, S * .62, S * .46, S * .1); c.fill(); c.fillStyle = '#ffd34d'; rounded(c, -S * .3, -S * .25, S * .6, S * .44, S * .1); c.fill();
       c.fillStyle = '#8a5200'; c.font = `900 ${S * .32}px system-ui,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('x2', 0, -S * .02); c.restore();
@@ -53,16 +66,16 @@
       if (e.type === 'flight') plane = {t: 0, n: e.flight};
     };
     const mini = (k, x, y, w, h, gold, dim) => { const [, cells] = BT.LUGGAGE[k], S = Math.min(w, h) / 4.3, xs = cells.map(p => p[0]), ys = cells.map(p => p[1]), cx = (Math.min(...xs) + Math.max(...xs) + 1) / 2, cy = (Math.min(...ys) + Math.max(...ys) + 1) / 2; c.save(); c.translate(x + w / 2 - cx * S, y + h / 2 - cy * S); bag(c, k, cells.map(([a, b], i) => ({x: a, y: b, first: i === 0, gold: gold && i === 0})), S, dim ? .4 : 1); c.restore(); };
-    const panel = ([x, y, w, h], label) => { c.fillStyle = 'rgba(10,28,52,.5)'; rounded(c, x, y, w, h, 12); c.fill(); c.fillStyle = '#bcd6ee'; c.font = '700 11px system-ui,sans-serif'; c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText(label, x + 8, y + 5); };
+    const panel = ([x, y, w, h], label) => { c.fillStyle = 'rgba(10,28,52,.74)'; rounded(c, x, y, w, h, 12); c.fill(); c.fillStyle = '#bcd6ee'; c.font = '700 11px system-ui,sans-serif'; c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText(label, x + 8, y + 5); };
     v.draw = (g, dt) => {
       const S = v.cell, k = Math.min(1, dt / 1000 * 22); c.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const sky = c.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#1d3f68'); sky.addColorStop(1, '#0f2340'); c.fillStyle = sky; c.fillRect(0, 0, W, H);
+      c.clearRect(0, 0, W, H);
       thud = Math.max(0, thud - dt / 120); c.save(); c.translate(box.x, box.y + (calm ? 0 : Math.sin(thud * Math.PI) * 3));
       c.fillStyle = '#7f93a8'; rounded(c, -7, -7, box.w + 14, box.h + 14, 14); c.fill(); c.fillStyle = '#c4d0dc'; rounded(c, -7, -8, box.w + 14, box.h + 12, 14); c.fill(); c.fillStyle = '#14263d'; rounded(c, -2, -2, box.w + 4, box.h + 4, 8); c.fill();
       c.save(); rounded(c, 0, 0, box.w, box.h, 6); c.clip();
       for (let x = 0; x < 9; x++) { if (x % 2) { c.fillStyle = 'rgba(255,255,255,.035)'; c.fillRect(x * S, 0, S, box.h); } }
       c.strokeStyle = 'rgba(160,190,220,.1)'; c.lineWidth = 1; c.beginPath(); for (let y = 1; y < 16; y++) { c.moveTo(0, y * S + .5); c.lineTo(box.w, y * S + .5); } c.stroke();
-      if (plane && !calm) { plane.t += dt / 1500; const px = -S * 2 + plane.t * (box.w + S * 4); c.save(); c.globalAlpha = .4; c.translate(px, S * 4 - plane.t * S * 2); c.rotate(-.12); c.font = `${S * 2.6}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('✈️', 0, 0); c.restore(); if (plane.t >= 1) plane = null; }
+      if (plane && !calm) { plane.t += dt / 1500; const px = -S * 2 + plane.t * (box.w + S * 4); c.save(); c.globalAlpha = .55; BT.plane(c, px, S * 4 - plane.t * S * 2, S * 4.4, -.12); c.restore(); if (plane.t >= 1) plane = null; }
       for (let y = 0; y < 18; y++) if (shift[y]) { shift[y] *= 1 - k * .8; if (Math.abs(shift[y]) < .02) shift[y] = 0; }
       const bags = new Map(); g.grid.forEach((r, y) => r.forEach((p, x) => { if (!p) return; if (!bags.has(p.id)) bags.set(p.id, {k: p.k, cells: []}); bags.get(p.id).cells.push({x, y: y - 2 + (shift[y] || 0), gold: p.gold}); }));
       for (const b of bags.values()) bag(c, b.k, b.cells, S, g.over ? .55 : 1);
@@ -75,7 +88,7 @@
       bits = bits.filter(b => (b.t -= dt / (b.text ? 750 : 420)) > 0);
       for (const b of bits) { b.x += b.vx * dt / 1000; b.y += b.vy * dt / 1000; if (!b.text) b.vy += 28 * dt / 1000; c.globalAlpha = Math.min(1, b.t * 1.6); if (b.text) { c.font = `900 ${S * (b.big ? .95 : .72)}px system-ui,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 5; c.strokeStyle = '#13263d'; c.strokeText(b.text, b.x * S, b.y * S); c.fillStyle = '#ffe38a'; c.fillText(b.text, b.x * S, b.y * S); } else { c.fillStyle = b.color; c.fillRect((b.x - b.s) * S, (b.y - b.s) * S, b.s * 2 * S, b.s * 2 * S); } }
       c.globalAlpha = 1; c.restore();
-      const [hx, hy, hw, hh] = side.hold; panel(side.hold, '보관대'); if (g.held) mini(g.held, hx, hy + 10, hw, hh - 12, g.heldGold, !g.canHold()); else { c.fillStyle = '#7fa0c0'; c.font = '600 11px system-ui'; c.textAlign = 'center'; c.fillText('탭하면 맡김', hx + hw / 2, hy + hh / 2 + 2); }
+      const [hx, hy, hw, hh] = side.hold; panel(side.hold, '보관대'); if (g.held) mini(g.held, hx, hy + 10, hw, hh - 12, g.heldGold, !g.canHold()); else { c.fillStyle = '#7fa0c0'; c.font = '600 11px system-ui'; c.textAlign = 'center'; c.fillText('맡기기', hx + hw / 2, hy + hh / 2 + 2); }
       const [nx, ny, nw, nh] = side.next; panel(side.next, '다음'); g.next.forEach((n, i) => side.tall ? mini(n.k, nx, ny + 18 + i * 62, nw, 58, n.gold) : mini(n.k, nx + 4 + i * 56, ny + 12, 52, nh - 14, n.gold));
     };
     v.reset = () => { bits = []; flashes = []; shift = []; shown = plane = null; };
