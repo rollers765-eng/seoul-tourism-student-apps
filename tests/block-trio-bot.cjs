@@ -1,9 +1,10 @@
 /* 자동 플레이로 난이도를 잰다.
-   node tests/block-trio-bot.cjs luggage|friends|fruit [판 수] [new|mid|pro] [난이도 값 JSON] [첫 씨앗]
+   node tests/block-trio-bot.cjs luggage|friends|fruit [판 수] [new|mid|pro|max] [난이도 값 JSON] [첫 씨앗]
    실력은 생각하는 시간과, 가장 좋은 자리 대신 다음 자리를 고르는 비율로 흉내 낸다. 실제 학생을 잰 값은 아니다.
-   한 판은 30분에서 끊는다. 여러 개를 나눠 돌려 합칠 수 있게 OUT=json이면 판별 결과를 그대로 낸다. */
+   한 판은 30분에서 끊는다. 여러 개를 나눠 돌려 합칠 수 있게 OUT=json이면 판별 결과를 그대로 낸다.
+   max는 쉬지 않고 가장 좋은 자리에만 놓는다. 순위 서버의 거절 기준을 정할 때 15초마다의 점수(pace)를 쓴다. */
 const {BT} = require('./block-trio-load.cjs'), [, , which = 'luggage', count = 20, skill = 'mid', tune = '{}', first = 1000] = process.argv;
-const SKILL = {new: {slip: .5, think: 1.1, drop: 1.8}, mid: {slip: .3, think: .8, drop: 1.4}, pro: {slip: .08, think: .4, drop: .9}}, {slip, think, drop} = SKILL[skill];
+const SKILL = {new: {slip: .5, think: 1.1, drop: 1.8}, mid: {slip: .3, think: .8, drop: 1.4}, pro: {slip: .08, think: .4, drop: .9}, max: {slip: 0, think: .08, drop: .5}}, {slip, think, drop} = SKILL[skill];
 Object.assign(BT[{luggage: 'LUGGAGE_TUNE', friends: 'FRIENDS_TUNE'}[which]] || {}, JSON.parse(tune));
 const CAP = 30 * 3600, rand = BT.rng(2026 + +first), choose = list => { list.sort((a, b) => b.v - a.v); let i = 0; while (rand() < +slip && i < 3 && i < list.length - 1) i++; return list[i]; };
 const heights = (grid, W) => Array.from({length: W}, (_, x) => { const y = grid.findIndex(r => r[x]); return y < 0 ? 0 : grid.length - y; });
@@ -31,13 +32,13 @@ function fruit(g) {
 }
 const out = [];
 for (let n = 0; n < +count; n++) {
-  const g = BT[{luggage: 'Luggage', friends: 'Friends', fruit: 'Fruit'}[which]](BT.rng(+first + n)); let t = 0, clear = 0, id = -1, at = 0, plan = null, moves = 0;
+  const g = BT[{luggage: 'Luggage', friends: 'Friends', fruit: 'Fruit'}[which]](BT.rng(+first + n)); let t = 0, clear = 0, id = -1, at = 0, plan = null, moves = 0; const pace = [];
   while (!g.over && t < CAP) {
     if (which === 'fruit') { if (!g.ready && t >= at) { const p = fruit(g); g.aim(p.x + (rand() - .5) * 14); g.release(); at = t + 60 * drop * (.7 + rand() * .6); if (g.danger > .3) g.shake(); } }
     else { const p = g.piece || g.trio, key = p && (p.id || p.cells.reduce((s, c) => s + c.id, 0)); if (p && key !== id) { id = key; at = t + 60 * think * (.7 + rand() * .6); plan = null; } if (p && t >= at) { if (!plan) plan = (which === 'luggage' ? luggage : friends)(g) || {turn: 0, dx: 0}; if (plan.turn > 0) { plan.turn--; g.rotate(); at = t + 9; } else if (plan.dx) { const d = Math.sign(plan.dx); if (!g.move(d)) plan.dx = 0; else plan.dx -= d; at = t + 5; } else { g.drop(); moves++; } } }
-    g.step(); t++; if (g.cleared && !clear) clear = t; g.events.length = 0;
+    g.step(); t++; if (t % 900 === 0) pace.push(Math.round(g.score)); if (g.cleared && !clear) clear = t; g.events.length = 0;
   }
-  out.push({min: t / 3600, score: g.score, clear: clear / 3600, end: g.over, big: which === 'fruit' ? Math.max(0, ...g.fruits.map(f => f.level)) : g.lines || g.popped});
+  out.push({pace, min: t / 3600, score: g.score, clear: clear / 3600, end: g.over, big: which === 'fruit' ? Math.max(0, ...g.fruits.map(f => f.level)) : g.lines || g.popped});
 }
 const mid = (k, q = .5) => out.map(o => o[k]).sort((a, b) => a - b)[Math.floor((out.length - 1) * q)], f = v => v.toFixed(1);
 if (process.env.OUT === 'json') console.log(JSON.stringify(out));

@@ -9,18 +9,19 @@
 <meta name="description" content="수하물 블록, 서광 친구들, 과일 퐁당. 골라 하는 블록 게임 세 가지.">
 <title>서광 블록 삼총사 · 서광 오락실</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 <link rel="stylesheet" href="../arcade/arcade-touch.css?v=1">
 <script defer src="../arcade/arcade-touch.js?v=1" data-drag="#play" data-strong="#play"></script>
+<script src="/seoul-tourism-student-apps/assets/sths-usage.js?v=20261223a" data-usage-app="arcade-16" defer></script>
 </head>
 <body data-screen="menu">
 <main id="menu">
-  <header class="top"><a href="../arcade/">‹ 오락실</a><button type="button" id="options">소리 · 설정</button></header>
+  <header class="top"><a href="../arcade/#seogwang-block-trio">‹ 오락실</a><nav><button type="button" id="rankMenu">순위</button><button type="button" id="options">소리 · 설정</button></nav></header>
   <h1><small>서광</small> 블록 삼총사</h1>
   <div class="cards">
-    <button type="button" class="card" data-game="luggage"><canvas aria-hidden="true"></canvas><span><b>수하물 블록</b><small>가방을 돌려 한 줄 완성!</small><em data-best="luggage"></em></span></button>
-    <button type="button" class="card" data-game="friends"><canvas aria-hidden="true"></canvas><span><b>서광 친구들</b><small>같은 인형 셋을 이어요!</small><em data-best="friends"></em></span></button>
-    <button type="button" class="card" data-game="fruit"><canvas aria-hidden="true"></canvas><span><b>과일 퐁당</b><small>같은 과일을 붙여 수박까지!</small><em data-best="fruit"></em></span></button>
+    <button type="button" class="card" data-game="luggage"><canvas aria-hidden="true"></canvas><span><b>수하물 블록</b><small>가방을 돌려 한 줄 완성!</small><em data-best="luggage"></em><i data-top="luggage"></i></span></button>
+    <button type="button" class="card" data-game="friends"><canvas aria-hidden="true"></canvas><span><b>서광 친구들</b><small>같은 인형 셋을 이어요!</small><em data-best="friends"></em><i data-top="friends"></i></span></button>
+    <button type="button" class="card" data-game="fruit"><canvas aria-hidden="true"></canvas><span><b>과일 퐁당</b><small>같은 과일을 붙여 수박까지!</small><em data-best="fruit"></em><i data-top="fruit"></i></span></button>
   </div>
 </main>
 <section id="ready" aria-labelledby="readyTitle">
@@ -31,7 +32,7 @@
     <ul id="how"></ul>
     <p id="aim"></p>
     <button type="button" class="go" id="start">시작</button>
-    <p id="mine"></p>
+    <div class="foot"><p id="mine"></p><button type="button" id="rankReady">이번 주 순위</button></div>
   </div>
 </section>
 <section id="game" aria-label="게임">
@@ -56,23 +57,38 @@
     <p id="sheetText"></p>
     <dl id="result"></dl>
     <div id="toClear" hidden><p></p><i><b></b></i></div>
+    <form id="register" hidden><label for="nickname">별명을 적고 이번 주 순위에 올려요</label><div class="name"><input id="nickname" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="2~12자"><button id="send">올리기</button></div><small>별명과 점수가 모두에게 보여요. 실명과 학번은 쓰지 마세요.</small></form>
+    <p id="sent" role="status"></p>
     <p id="rest" hidden>30분 넘게 달렸네요. 잠깐 쉬어 갈까요?</p>
     <button type="button" class="go" id="again"></button>
     <button type="button" class="plain" id="restart">처음부터</button>
-    <button type="button" class="plain" id="toMenu">다른 게임</button>
+    <div class="pair"><button type="button" class="plain" id="rankOver" hidden>이번 주 순위</button><button type="button" class="plain" id="toMenu">다른 게임</button></div>
     <div class="switches"><button type="button" id="music" aria-pressed="true">음악</button><button type="button" id="sfx" aria-pressed="true">효과음</button><button type="button" id="buzz" aria-pressed="true">진동</button><button type="button" id="calm" aria-pressed="false">흔들림 줄이기</button></div>
   </div>
 </div>
-<script src="js/core.js?v=2"></script>
-<script src="js/luggage.js?v=2"></script>
-<script src="js/friends.js?v=2"></script>
-<script src="js/circles.js?v=2"></script>
-<script src="js/fruit.js?v=2"></script>
-<script src="js/music.js?v=2"></script>
-<script src="js/sound.js?v=2"></script>
-<script src="js/draw-luggage.js?v=2"></script>
-<script src="js/draw-friends.js?v=2"></script>
-<script src="js/scene.js?v=2"></script>
-<script src="js/app.js?v=2"></script>
+<div id="ranks" role="dialog" aria-modal="true" aria-labelledby="ranksTitle" hidden>
+  <div class="box">
+    <h2 id="ranksTitle">이번 주 순위</h2>
+    <div class="tabs"><button type="button" data-rank="luggage">수하물</button><button type="button" data-rank="friends">친구들</button><button type="button" data-rank="fruit">과일</button></div>
+    <p id="ranksNote" role="status"></p>
+    <ol id="board"></ol>
+    <form id="rename" hidden><label for="newname">이미 쓰는 별명이라 못 올린 기록이 있어요. 새 별명을 적어 주세요.</label><div class="name"><input id="newname" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="2~12자"><button>올리기</button></div></form>
+    <p id="renamed" role="status"></p>
+    <small>게임마다 20위까지. 월요일 0시에 새로 시작해요.</small>
+    <button type="button" class="go" id="ranksClose">닫기</button>
+  </div>
+</div>
+<script src="js/core.js?v=3"></script>
+<script src="js/luggage.js?v=3"></script>
+<script src="js/friends.js?v=3"></script>
+<script src="js/circles.js?v=3"></script>
+<script src="js/fruit.js?v=3"></script>
+<script src="js/music.js?v=3"></script>
+<script src="js/sound.js?v=3"></script>
+<script src="js/rank.js?v=3"></script>
+<script src="js/draw-luggage.js?v=3"></script>
+<script src="js/draw-friends.js?v=3"></script>
+<script src="js/scene.js?v=3"></script>
+<script src="js/app.js?v=3"></script>
 </body>
 </html>

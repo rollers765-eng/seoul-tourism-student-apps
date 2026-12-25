@@ -2,14 +2,14 @@
 (function (BT) {
   'use strict';
   const $ = id => document.getElementById(id), body = document.body, num = n => Math.round(n).toLocaleString('ko-KR');
-  const store = {get(k) { try { return JSON.parse(localStorage.getItem('blockTrio.v1.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('blockTrio.v1.' + k, JSON.stringify(v)); } catch {} }};
+  const store = {get(k) { try { return JSON.parse(localStorage.getItem('blockTrio.v1.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('blockTrio.v1.' + k, JSON.stringify(v)); return true; } catch { return false; } }};
   const GAMES = {
     luggage: {title: '수하물 블록', make: BT.Luggage, view: 'drawLuggage', hint: '끌어서 옮기고 탭해서 돌려요', goal: ['비행기', g => `${g.flight}편 · ${g.lines}줄`], clear: '비행기 5편 출발!', aim: () => `목표: 비행기 5편 보내기 (${BT.LUGGAGE_TUNE.clear}줄)`, togo: g => [g.lines, BT.LUGGAGE_TUNE.clear, n => `클리어까지 ${n}줄`], how: [['slide', '끌어서\n옮기기'], ['tap', '탭해서\n돌리기'], ['down', '아래로 쓸면\n바로 놓기']], rows: g => [['실은 줄', g.lines + '줄'], ['비행기', g.flight + '편째']]},
     friends: {title: '서광 친구들', make: BT.Friends, view: 'drawFriends', hint: '끌어서 옮기고, 탭해서 순서를 바꿔요', goal: ['모은 인형', g => `${g.popped}개 · ${g.level}단계`], clear: `인형 ${BT.FRIENDS_TUNE.clear}개 달성!`, aim: () => `목표: 인형 ${BT.FRIENDS_TUNE.clear}개 모으기`, togo: g => [g.popped, BT.FRIENDS_TUNE.clear, n => `클리어까지 인형 ${n}개`], how: [['slide', '끌어서\n옮기기'], ['tap', '탭해서\n순서 바꾸기'], ['down', '아래로 쓸면\n바로 놓기']], rows: g => [['모은 인형', g.popped + '개'], ['최고 연쇄', (best.chain || 0) + '연쇄']]},
     fruit: {title: '과일 퐁당', make: BT.Fruit, view: 'drawFruit', hint: '좌우로 끌다가 손을 떼면 퐁당!', goal: ['가장 큰 과일', g => best.fruit ? BT.FRUITS[best.fruit - 1].name : '아직'], clear: '첫 수박 완성!', aim: () => '목표: 수박 만들기', togo: g => [g.cleared ? 10 : best.fruit || 1, 10, n => `수박까지 ${n}단계`], how: [['slide', '끌어서\n자리 잡기'], ['fall', '손을 떼면\n퐁당!'], ['tap', '막히면\n그릇 흔들기']], rows: () => [['가장 큰 과일', best.fruit ? BT.FRUITS[best.fruit - 1].name : '아직'], ['합친 횟수', (best.merges || 0) + '번']]},
   };
   const snd = BT.sound(), scene = BT.scene, set = Object.assign({music: true, sfx: true, buzz: true, calm: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)}, store.get('settings') || {});
-  let name = '', G = null, game = null, view = null, state = 'menu', best = {}, last = 0, startedAt = 0, playMs = 0, raf = 0, counting = 0, hintLeft = 0, risky = 0, since = 0, until = 0;
+  let name = '', G = null, game = null, view = null, state = 'menu', best = {}, last = 0, startedAt = 0, playMs = 0, raf = 0, counting = 0, hintLeft = 0, risky = 0, since = 0, until = 0, run = null;
 
   /* 손가락: 첫 손가락 하나만 듣는다. */
   const hand = BT.gesture({cell: 30, onMove: d => { if (game.move(d)) learn(); }, onTap: () => { if (game.rotate()) learn(); }, onSoft: () => game.soft(), onDrop: () => { game.drop(); learn(); }});
@@ -76,7 +76,7 @@
 
   const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.append(s); });
   let opening = 0;
-  const fetch3d = async () => { if (!window.THREE) await load('vendor/three.min.js?v=1'); if (!BT.drawFruit) await load('js/draw-fruit.js?v=2'); }; let fetching = null;
+  const fetch3d = async () => { if (!window.THREE) await load('vendor/three.min.js?v=1'); if (!BT.drawFruit) await load('js/draw-fruit.js?v=3'); }; let fetching = null;
   const need3d = () => fetching || (fetching = fetch3d().catch(e => { fetching = null; throw e; }));
   async function open(which) {
     const mine = ++opening; snd.wake(); name = which; G = GAMES[which]; body.dataset.game = which; body.dataset.screen = 'game'; state = 'loading'; close();
@@ -98,14 +98,14 @@
   function ready(which) {
     snd.wake(); snd.tap(); name = which; G = GAMES[which]; body.dataset.game = which; body.dataset.screen = 'ready'; state = 'ready'; $('readyTitle').textContent = G.title; $('aim').textContent = G.aim(); $('how').innerHTML = '';
     for (const [kind, text] of G.how) { const li = document.createElement('li'); li.innerHTML = picture(kind); text.split('\n').forEach((t, i) => li.append(...(i ? [document.createElement('br'), t] : [t]))); $('how').append(li); }
-    const b = store.get('best.' + which); $('mine').textContent = b ? `내 최고 ${num(b)}점` : '첫 도전! 기록을 남겨 보세요.'; art(); $('ready').scrollTop = 0; $('start').focus({preventScroll: true}); if (which === 'fruit') need3d().catch(() => {});
+    const b = store.get('best.' + which); $('mine').textContent = b ? `내 최고 ${num(b)}점` : '첫 도전! 기록을 남겨 보세요.'; art(); peek(); $('ready').scrollTop = 0; $('start').focus({preventScroll: true}); if (which === 'fruit') need3d().catch(() => {});
   }
   function begin() {
-    close(); game = G.make(BT.rng((Date.now() ^ Math.random() * 1e9) >>> 0)); if (view.reset) view.reset(); best = {}; playMs = 0; shown = ''; finger = null; keys.clear(); hand.cancel(); clock.reset(); $('stamp').hidden = true; risky = 0; const now = Date.now(); if (now - until > 3e5) since = now; snd.start(); snd.play(name); hintLeft = 4; hint(G.hint); state = 'play'; last = performance.now();
+    close(); run = rank.begin(name); run.ticket.then(t => t && flush()); game = G.make(BT.rng((Date.now() ^ Math.random() * 1e9) >>> 0)); if (view.reset) view.reset(); best = {}; playMs = 0; shown = ''; finger = null; keys.clear(); hand.cancel(); clock.reset(); $('stamp').hidden = true; risky = 0; const now = Date.now(); if (now - until > 3e5) since = now; snd.start(); snd.play(name); hintLeft = 4; hint(G.hint); state = 'play'; last = performance.now();
   }
   function finish() {
     if (state !== 'ending') return; state = 'over'; hint(''); const old = store.get('best.' + name) || 0, record = game.score > old; if (record) store.set('best.' + name, Math.round(game.score)); until = Date.now(); if (record) snd.record();
-    const s = Math.round(playMs / 1000); sheet(record ? '최고 기록!' : '한 판 끝!', record && old ? `지난 최고 ${num(old)}점을 넘었어요.` : !record && old - game.score <= old * .15 ? `최고 기록까지 ${num(old - game.score + 1)}점 남았어요.` : '', '한 판 더', [['점수', num(game.score), 'big'], ...G.rows(game), ['시간', `${Math.floor(s / 60)}분 ${s % 60}초`]]); trophy(record);
+    const s = Math.round(playMs / 1000); sheet(record ? '최고 기록!' : '한 판 끝!', record && old ? `지난 최고 ${num(old)}점을 넘었어요.` : !record && old - game.score <= old * .15 ? `최고 기록까지 ${num(old - game.score + 1)}점 남았어요.` : '', '한 판 더', [['점수', num(game.score), 'big'], ...G.rows(game), ['시간', `${Math.floor(s / 60)}분 ${s % 60}초`]]); trophy(record); offer();
   }
   // 결과 화면: 그림, 클리어까지 남은 양, 올라가는 점수
   function trophy(record) {
@@ -114,18 +114,47 @@
     $('rest').hidden = until - since < 18e5; pic.hidden = false; scene.paint(pic, name, (c, w, h) => { if (record || done) { c.save(); c.translate(w / 2, h * .62); for (let i = 0; i < 16; i++) { c.rotate(Math.PI / 8); c.fillStyle = '#ffe89a4d'; c.beginPath(); c.moveTo(0, 0); c.lineTo(-w * .06, -w); c.lineTo(w * .06, -w); c.fill(); } c.restore(); } scene.hero(c, name, w / 2, h - 8, Math.min(w * .7, h * 1.12), best.fruit); });
     if (set.calm || end < 20) return; const from = performance.now(), mine = game; (function up() { if (state !== 'over' || game !== mine) return; const q = Math.min(1, (performance.now() - from) / 700); big.textContent = num(end * (1 - Math.pow(1 - q, 3))); if (q < 1) requestAnimationFrame(up); })();
   }
-  function sheet(title, text, go, rows) { $('sheetTitle').textContent = title; $('sheetText').textContent = text; $('again').textContent = go; $('again').hidden = !go; $('restart').hidden = state !== 'paused'; $('toMenu').hidden = state === 'menu'; $('toClear').hidden = $('trophy').hidden = $('rest').hidden = true; $('result').innerHTML = ''; for (const [a, b, big] of rows) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = a; dd.textContent = b; if (big) dd.className = big; $('result').append(dt, dd); } $('sheet').hidden = false; if (go) $('again').focus({preventScroll: true}); }
+  /* 순위: 끝난 판을 별명과 함께 올리고, 게임마다 이번 주 20위까지 보여 준다. */
+  const Rank = BT.Rank, SOON = '순위는 오락실에 공개된 뒤에 열려요.', live = () => Rank.live(location);
+  const rank = Rank.create({load: store.get, save: store.set, rpc: (f, data) => (Rank.live(location) ? Rank.online : Rank.offline)(f, data)}), typed = id => $(id).value.normalize('NFC').trim();
+  function offer() {
+    const mine = run, still = () => run === mine && state === 'over'; $('rankOver').hidden = false; if (game.score < 1) return;
+    mine.ticket.then(t => { if (!still()) return; if (!t) { $('sent').textContent = live() ? Rank.say({reason: 'no_ticket'}) : SOON; return; } $('nickname').value = store.get('nickname') || ''; $('register').hidden = false; });
+  }
+  $('register').onsubmit = async e => {
+    e.preventDefault(); const mine = run, points = game.score; $('nickname').blur(); $('send').disabled = true; $('sent').textContent = '올리는 중…'; const r = await rank.submit(mine, typed('nickname'), points); $('send').disabled = false;
+    if (r.ok) { store.set('nickname', r.nickname); flush(r.nickname); topsAt = 0; } if (run !== mine || state !== 'over') return;
+    $('sent').textContent = Rank.say(r); $('register').hidden = r.reason !== 'nickname_in_use' && r.reason !== 'nickname_invalid'; if (r.ok) snd.chime(4, 2);
+  };
+  async function flush(nickname) { const r = await rank.flush(nickname), mine = run && r.done.find(d => d.ticket === run.id); if (mine && state === 'over') { $('sent').textContent = Rank.say(mine.result); $('register').hidden = true; } if (r.done.length) topsAt = 0; return r; }
+  let asked = 0, topsAt = 0, tops = {}, from = null;
+  async function board(which) {
+    const mine = ++asked, list = $('board'), me = store.get('nickname'); document.querySelectorAll('[data-rank]').forEach(b => b.setAttribute('aria-pressed', b.dataset.rank === which)); list.textContent = ''; $('ranksNote').textContent = '불러오는 중…'; $('rename').hidden = !rank.needName();
+    let rows = null; try { rows = await rank.board(which); } catch {} if (mine !== asked) return; if (!Array.isArray(rows)) { $('ranksNote').textContent = live() ? '지금은 순위를 불러올 수 없어요. 잠시 뒤 다시 열어 주세요.' : SOON; return; }
+    $('ranksNote').textContent = rows.length ? '' : '아직 기록이 없어요. 첫 번째로 올려 보세요!';
+    for (const r of rows) { const li = document.createElement('li'); for (const [tag, text] of [['b', r.place], ['span', r.nickname], ['strong', num(r.score)]]) { const x = document.createElement(tag); x.textContent = text; li.append(x); } if (r.nickname === me) li.className = 'me'; list.append(li); }
+  }
+  function ranks(which) { snd.wake(); snd.tap(); from = document.activeElement; $('renamed').textContent = ''; $('ranks').hidden = false; $('ranksClose').focus({preventScroll: true}); board(which); }
+  function ranksClose() { asked++; $('ranks').hidden = true; if (from) from.focus({preventScroll: true}); }
+  $('rename').onsubmit = async e => { e.preventDefault(); const name = typed('newname'), wrong = Rank.nameProblem(name); if (wrong) { $('renamed').textContent = wrong; return; } $('newname').blur(); $('renamed').textContent = '올리는 중…'; const r = await flush(name); if (r.done.length) store.set('nickname', r.done[0].result.nickname); $('renamed').textContent = r.needName ? Rank.say({reason: 'nickname_in_use'}) : r.done.length ? '기록을 올렸어요.' : r.left ? '지금은 연결할 수 없어요. 연결되면 자동으로 올려요.' : '2시간이 지난 기록이라 올리지 못했어요.'; $('rename').hidden = !r.needName; if (r.done.length) { const on = document.querySelector('[data-rank][aria-pressed=true]'); board(on ? on.dataset.rank : 'luggage'); } };
+  document.querySelectorAll('[data-rank]').forEach(b => b.addEventListener('click', () => { snd.tap(); board(b.dataset.rank); }));
+  $('rankMenu').onclick = () => ranks(name || 'luggage'); $('rankReady').onclick = $('rankOver').onclick = () => ranks(name); $('ranksClose').onclick = () => { snd.tap(); ranksClose(); };
+  // 카드의 이번 주 1위: 1분에 한 번만 묻고, 못 받으면 비워 둔다.
+  async function peek() { if (Date.now() - topsAt < 6e4) return; topsAt = Date.now(); try { tops = await rank.tops() || {}; } catch { topsAt = 0; } document.querySelectorAll('[data-top]').forEach(e => { const t = tops[e.dataset.top]; e.textContent = t ? `이번 주 1위 ${t.nickname} ${num(t.score)}점` : ''; }); }
+  addEventListener('online', () => flush()); setInterval(() => { if (!document.hidden && rank.pending()) flush(); }, 45000);
+
+  function sheet(title, text, go, rows) { $('register').hidden = $('rankOver').hidden = true; $('sent').textContent = ''; $('sheetTitle').textContent = title; $('sheetText').textContent = text; $('again').textContent = go; $('again').hidden = !go; $('restart').hidden = state !== 'paused'; $('toMenu').hidden = state === 'menu'; $('toClear').hidden = $('trophy').hidden = $('rest').hidden = true; $('result').innerHTML = ''; for (const [a, b, big] of rows) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = a; dd.textContent = b; if (big) dd.className = big; $('result').append(dt, dd); } $('sheet').hidden = false; if (go) $('again').focus({preventScroll: true}); }
   function close() { $('sheet').hidden = true; clearInterval(counting); $('count').hidden = true; }
   function pause() { if (state !== 'play' && state !== 'count') return; close(); state = 'paused'; snd.play(''); finger = null; hand.cancel(); keys.clear(); sheet('잠깐 멈춤', '', '이어 하기', []); }
   function resume() { close(); state = 'count'; let n = 3; const show = () => { $('count').textContent = n; $('count').hidden = false; snd.count(false); }; show(); counting = setInterval(() => { if (--n > 0) return show(); close(); clock.reset(); state = 'play'; snd.count(true); snd.play(name, true); }, 700); }
-  function menu() { opening++; close(); snd.play(''); state = 'menu'; if (view) view.dispose(); view = game = null; play.textContent = ''; hint(''); body.dataset.screen = 'menu'; scores(); covers(); }
+  function menu() { opening++; close(); snd.play(''); state = 'menu'; if (view) view.dispose(); view = game = null; play.textContent = ''; hint(''); body.dataset.screen = 'menu'; scores(); covers(); peek(); }
   function scores() { document.querySelectorAll('[data-best]').forEach(e => { const b = store.get('best.' + e.dataset.best); e.textContent = b ? `내 최고 ${num(b)}점` : '첫 도전!'; e.closest('.card').classList.toggle('done', !!store.get('clear.' + e.dataset.best)); }); }
   document.querySelectorAll('[data-game]').forEach(b => b.tagName === 'BUTTON' && b.addEventListener('click', () => ready(b.dataset.game)));
   $('start').onclick = () => open(name); $('back').onclick = () => { snd.tap(); menu(); }; $('options').onclick = () => { snd.wake(); snd.tap(); sheet('소리 · 설정', '', '닫기', []); };
   $('pause').onclick = pause; $('toMenu').onclick = menu; $('restart').onclick = begin; $('shake').onclick = () => { snd.wake(); if (state === 'play') game.shake(); };
   $('again').onclick = () => { snd.wake(); if (state === 'menu') { snd.tap(); close(); } else if (state === 'paused') resume(); else if (state === 'broken') open(name); else begin(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && state === 'menu') close(); else if (e.key === 'Escape' && state === 'ready') menu(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('ranks').hidden) ranksClose(); else if (e.key === 'Escape' && state === 'menu') close(); else if (e.key === 'Escape' && state === 'ready') menu(); });
   for (const k of ['music', 'sfx', 'buzz', 'calm']) { const b = $(k), show = () => { b.setAttribute('aria-pressed', set[k]); snd.setMusic(set.music); snd.on = set.sfx; snd.buzz = set.buzz; if (view) view.calm(set.calm); }; b.onclick = () => { set[k] = !set[k]; store.set('settings', set); show(); }; show(); }
 
   /* 첫 화면 카드 그림: 글은 왼쪽 아래, 주인공은 오른쪽(좁고 긴 카드에서는 가운데) */
@@ -135,6 +164,6 @@
       const g = tall ? c.createLinearGradient(0, h * .55, 0, h) : c.createLinearGradient(0, 0, w * .62, 0); g.addColorStop(tall ? 1 : 0, '#0b1130e0'); g.addColorStop(tall ? 0 : 1, '#0b113000'); c.fillStyle = g; c.fillRect(0, 0, w, h);
     }));
   }
-  covers(); scores(); raf = requestAnimationFrame(frame);
+  covers(); scores(); peek(); if (rank.pending()) flush(); raf = requestAnimationFrame(frame);
   BT.app = {open, ready, music: () => snd, get game() { return game; }, get state() { return state; }, get view() { return view; }};
 })(window.BT);
