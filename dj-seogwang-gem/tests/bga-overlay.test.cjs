@@ -21,7 +21,7 @@ test('both pilots paint the entire width including the center across cuts and re
   const spans = [];
   const ctx = new Proxy({
     createLinearGradient: () => ({addColorStop(){}}),
-    drawImage: (buffer,x,y) => spans.push([x,x+buffer.width,y+buffer.height])
+    drawImage: (buffer,x,y) => buffer.height===height && spans.push([x,x+buffer.width,y+buffer.height])
   }, {get:(o,k)=>o[k] || (()=>{})});
   const canvas = {style:{},getContext:()=>ctx,getBoundingClientRect:()=>({width,height})};
   global.document = {createElement:()=>({...canvas})};

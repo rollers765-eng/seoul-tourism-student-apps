@@ -13,6 +13,6 @@ test('two supplied songs extend the existing seven vocal track lyric catalog, in
 test('lyrics stay under all notes and never intercept touches; brightness is capped in lyric-type.js',()=>{
  const css=read('lyrics-subtle.css'),T=require('../js/lyric-type.js');a.match(css,/#lyric-canvas\s*\{[^}]*z-index:\s*-1/);a.match(css,/#lyric-canvas\s*\{[^}]*pointer-events:\s*none/);
  a.match(css,/#lyric-canvas\s*\{[^}]*height:\s*50%/);a.equal(T.SHARE,.5,'canvas height matches SHARE');
- a.match(read('showtime.css'),/\.gear-stage\{isolation:isolate\}/);a.match(read('showtime.css'),/\.gear-stage::before\{[^}]*z-index:-2/);
+ a.match(read('showtime.css'),/\.gear-stage\{isolation:isolate\}/);a.match(read('showtime.css'),/\.play-stage \.gear-stage\{background:linear-gradient/,'가사 뒤 어두운 막은 기어 바탕에 있어 피버 장식에 밀리지 않는다');
  a.match(css,/#bga-lyrics\s*\{[^}]*z-index:\s*0/);a.match(read('index.html'),/lyrics-subtle\.css\?v=/);
 });

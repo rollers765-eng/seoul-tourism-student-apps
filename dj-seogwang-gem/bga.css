@@ -8,7 +8,6 @@
   width:100%;
   height:100%;
   z-index:0;
-  mask-image:linear-gradient(to bottom, transparent, #000 15%, #000 72%, transparent 96%);
 }
 .screen-play > :is(.play-hud,.play-progress-track,.play-stage,.touch-pad) {
   position:relative;
@@ -29,9 +28,6 @@
   white-space:nowrap;
   overflow:hidden;
   text-overflow:ellipsis;
-}
-@media (orientation:landscape) and (max-height:520px) {
-  #bga-canvas {mask-image:linear-gradient(to bottom,transparent 8%,#000 24%,#000 60%,transparent 83%)}
 }
 #bga-canvas:not([hidden]) ~ .play-stage .play-side-panel {
   background:rgba(12,10,34,.91);

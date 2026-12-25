@@ -5,7 +5,7 @@
  *  - 노트가 먼저다. 글자는 밝기 상한이 있고(lyric-type.js의 LUM), 노트가 많이 떠 있을수록 옅어지고, 아래로 갈수록 옅어지며,
  *    노트와 롱노트 둘레에서는 부드럽게 비켜 난다(shy).
  *  - 글꼴은 곡을 시작할 때 그 곡 것 두 개만 받는다(곡마다 10~52KB). 못 받으면 기기 글꼴로 같은 판을 짠다.
- *  - 움직임 줄이기: 제자리에서 가만히 바뀐다. 느린 기기: 색 흐름을 끄고 그리는 횟수를 줄인다. 번쩍이는 효과는 없다.
+ *  - 움직임 줄이기: 제자리에서 가만히 바뀐다. 느린 기기(js/pace.js의 단계): 색 흐름을 끈다. 번쩍이는 효과는 없다.
  *  - 화면 크기는 처음과 크기가 바뀔 때만 읽는다. 매 프레임 읽지 않는다.
  */
 (function (root) {
@@ -90,7 +90,7 @@
   function create(canvas, doc, opts) {
     doc = doc || root.document; opts = opts || {};
     var ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null, W = 0, H = 0, ratio = 1, dirty = true;
-    var cur = null, leaving = [], plans = null, planFor = null, songId = '', colors = TYPE.colorsOf(''), sprites = {}, count = 0, lastT = null, lastWall = null, slow = 0, low = false, still = false, skip = false, quiet = 1, drawn = false;
+    var cur = null, leaving = [], plans = null, planFor = null, songId = '', colors = TYPE.colorsOf(''), sprites = {}, count = 0, lastT = null, low = false, still = false, quiet = 1, drawn = false;
     var adv = {}, met = {}, loaded = {}, puff = null;
 
     function family(f) { return (loaded[songId] ? '"GemType ' + songId + ' ' + f + '",' : '') + '"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif'; }
@@ -197,7 +197,7 @@
       }
       ctx.globalCompositeOperation = 'source-over';
     }
-    function clear() { cur = null; leaving = []; lastT = lastWall = null; slow = 0; low = false; quiet = 1; drawn = false; if (canvas) { canvas.hidden = true; if (ctx && W) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); } } }
+    function clear() { cur = null; leaving = []; lastT = null; quiet = 1; drawn = false; if (canvas) { canvas.hidden = true; if (ctx && W) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); } } }
 
     /* 매 프레임 부른다. line: 지금 부를 줄(없으면 null), song: {id, lyrics, bpm} */
     function show(line, now, reduced, song) {
@@ -215,11 +215,7 @@
         var i = planFor ? planFor.indexOf(line) : -1, st = i >= 0 ? plans[i] : TYPE.plan([line], songId)[0], made = TYPE.arrange(line, st, songId, W, H, measure);
         cur = { line: line, style: st, glyphs: made.glyphs, marks: made.marks, at: null };
       }
-      var wall = root.performance && root.performance.now ? root.performance.now() : null;
-      if (wall != null && lastWall != null && !frozen) { var d = wall - lastWall; if (d > 50 && d < 500) { if (++slow > 24) low = true; } else if (slow > 0) slow -= 0.5; }
-      lastWall = wall;
       if (frozen && drawn && !fresh) return; /* 멈춘 동안에는 다시 그리지 않는다 */
-      if (low) { skip = !skip; if (skip) return; }
       leaving = leaving.filter(function (L) { return now - L.at < OUT; });
       var rects = opts.notes ? opts.notes(H * TYPE.SHARE) || [] : [];
       quiet += (shyness(rects.length, rects.some(function (r) { return r[4]; })) - quiet) * (1 - Math.exp(-dt / 0.45));
@@ -230,7 +226,7 @@
       if (rects.length) makeWay(rects);
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; drawn = true;
     }
-    return { show: show, clear: clear, prepare: prepare, resize: function () { dirty = true; }, setLow: function (v) { if (v) low = true; }, state: function () { return { text: cur ? cur.line.text : '', style: cur ? cur.style.enter : '', layout: cur ? cur.style.layout : '', low: low, quiet: quiet, fonts: !!loaded[songId] }; } };
+    return { show: show, clear: clear, prepare: prepare, resize: function () { dirty = true; }, setLow: function (v) { low = !!v; }, state: function () { return { text: cur ? cur.line.text : '', style: cur ? cur.style.enter : '', layout: cur ? cur.style.layout : '', low: low, quiet: quiet, fonts: !!loaded[songId] }; } };
   }
   var api = { create: create, plan: TYPE.plan, arrange: TYPE.arrange, pose: pose, pulseAt: pulseAt, depth: depth, shyness: shyness, timesOf: TYPE.timesOf, keyWords: TYPE.keyWords, DUR: DUR, OUT: OUT, SHY: SHY };
   root.GEM_LYRIC_STAGE = api;

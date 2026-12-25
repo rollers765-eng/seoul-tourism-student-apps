@@ -208,7 +208,7 @@ test('2차 연결: FEVER가 바뀔 때 기어 옷을 맞추고, 화면 칸과 �
   assert.match(html, /<div id="gear-sweep" class="gear-sweep"><\/div>/);
   assert.match(html, /<div id="side-bolt-L" class="side-bolt left"><\/div>\s*<div id="side-bolt-R" class="side-bolt right"><\/div>/);
   for (const n of [2, 3, 4, 5]) assert.match(css, new RegExp('#bga-canvas ~ \\.play-stage #gear-stage\\.fever-' + n));
-  assert.match(css, /body\.gem-fever-5 #bga-canvas/);
+  assert.doesNotMatch(css, /#bga-canvas\{filter/, '화면만 한 배경에 매번 색 거르개를 걸지 않는다');
   assert.match(css, /#bga-canvas ~ \.play-stage \.judge-popup\.v100\.streak-1/, '배경 영상이 켜져도 연속 판정 빛이 보이게');
   assert.match(css, /body\.reduce-motion \.gear-sweep/);
   assert.match(css, /body\.reduce-motion \.side-bolt/);

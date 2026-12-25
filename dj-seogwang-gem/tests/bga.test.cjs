@@ -39,13 +39,13 @@ test('verified cues only, end exclusive',()=>{
 test('render, crossfade, pause, reduced motion, settings, fallback and cleanup',()=>{
   let draws=0, t=0;
   const ctx=new Proxy({
-    createLinearGradient(){return {addColorStop(){}};},
-    drawImage(){draws++;}
+    createLinearGradient(){return {addColorStop(){}};}
   },{get:(o,k)=>o[k] || (()=>{})});
-  const canvas={style:{},getContext:()=>ctx,getBoundingClientRect:()=>({width:1280,height:800})};
+  const main=new Proxy({drawImage(){draws++;}},{get:(o,k)=>o[k] || (()=>{})}); /* 화면에 붙인 수만 센다 */
+  const canvas={style:{},getContext:()=>main,getBoundingClientRect:()=>({width:1280,height:800})};
   const caption={};
   global.window={innerWidth:1280,innerHeight:800};
-  global.document={createElement:()=>({...canvas})};
+  global.document={createElement:()=>({...canvas,getContext:()=>ctx})};
   try {
     const engine=create(canvas,caption,scenes);
     const opts={bgaOn:true,lyricsOn:true,bgBrightness:.65};
@@ -134,35 +134,21 @@ test('student anchors clear desktop panels and use full tablet margins',()=>{
   assert.equal(layout(390,93,390,true,false).unit,93);
 });
 
-test('sustained slow frames lower the refresh cap to 14fps and a new start resets it',()=>{
+test('느린 기기의 단계는 js/pace.js가 정한다: 그릴 차례가 아니면 쉬고, 단계가 바뀌면 바로 다시 그린다',()=>{
   let draws=0, t=0;
-  const ctx=new Proxy({
-    createLinearGradient(){return {addColorStop(){}};},
-    drawImage(){draws++;}
-  },{get:(o,k)=>o[k] || (()=>{})});
+  const ctx=new Proxy({createLinearGradient(){return {addColorStop(){}};},drawImage(){draws++;}},{get:(o,k)=>o[k] || (()=>{})});
   const canvas={style:{},getContext:()=>ctx,getBoundingClientRect:()=>({width:1280,height:800})};
-  const caption={};
-  global.window={innerWidth:1280,innerHeight:800};
+  global.window={innerWidth:1280,innerHeight:800,devicePixelRatio:2};
   global.document={createElement:()=>({...canvas})};
   try {
-    const engine=create(canvas,caption,scenes);
-    const opts={bgaOn:true,lyricsOn:true,bgBrightness:.85};
-    engine.configure(opts,false);
-    engine.start({id:'first-greeting-b'},()=>t);
-    assert.equal(engine.state().lowPower,false);
-    assert.equal(engine.state().fpsCap,30);
-    for(let i=0;i<40;i++){ t+=0.034; engine.tick(); }
-    assert.equal(engine.state().lowPower,false,'정상 30fps 간격은 완화하지 않는다');
-    for(let i=0;i<40;i++){ t+=0.06; engine.tick(); }
-    assert.equal(engine.state().lowPower,true);
-    assert.equal(engine.state().fpsCap,14);
-    const before=draws;
-    t+=0.04; engine.tick();
-    assert.equal(draws,before,'14fps 상한 아래 간격은 다시 그리지 않는다');
-    t+=0.075; engine.tick();
-    assert.equal(draws,before+2,'1/14초를 넘으면 다시 그린다');
-    t=0; engine.start({id:'first-train-a'},()=>t);
-    assert.equal(engine.state().lowPower,false);
-    assert.equal(engine.state().fpsCap,30);
+    const engine=create(canvas,{},scenes);
+    engine.configure({bgaOn:true,lyricsOn:true,bgBrightness:.85},false);
+    engine.start({id:'first-train-a'},()=>t);
+    const first=canvas.width; let before=draws;
+    t=.05; assert.ok(engine.tick({bga:false,lyrics:false})); assert.equal(draws,before,'차례가 아니면 그대로');
+    t=.066; engine.tick({bga:true,lyrics:true}); assert.ok(draws>before,'차례가 오면 그린다');
+    engine.setLevel(2); before=draws; t=.07; engine.tick({bga:false,lyrics:false});
+    assert.ok(draws>before,'단계가 바뀐 때는 곧바로'); assert.ok(canvas.width<first,'선명도를 낮춘다'); assert.equal(engine.state().level,2);
+    engine.setLevel(3); t=.1; engine.tick({bga:true,lyrics:true}); before=draws; t=.4; engine.tick({bga:true,lyrics:true}); assert.equal(draws,before,'마지막 단계에서는 그림을 세워 둔다');
   } finally {delete global.window; delete global.document;}
 });

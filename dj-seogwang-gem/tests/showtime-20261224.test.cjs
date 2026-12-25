@@ -113,10 +113,14 @@ test('무대 쇼: FEVER와 하이라이트에서 켜지고, 끄기·멈춤·움�
     e.stop();a.equal(e.state().active,false);
   }finally{globalThis.document=save;}
 });
-test('느린 기기에서는 스스로 가벼운 쇼로 바꾼다',()=>{
+test('단계가 오르면 가벼운 쇼로 바뀌고, 한 번에 켜지는 빛은 상한을 넘지 않는다',()=>{
   const save=globalThis.document;globalThis.document={createElement:()=>stage().canvas};
-  try{const {canvas}=stage();let t=45;const e=S.create(canvas,()=>null);e.configure({on:true});e.start({id:'smokefree-a',bpm:173},()=>t);
-    for(let i=0;i<40;i++){t+=.08;e.tick(i*.08)}a.equal(e.state().low,true);}finally{globalThis.document=save;}
+  try{const {canvas}=stage();let t=44;const e=S.create(canvas,{});e.configure({on:true});e.start({id:'smokefree-a',bpm:173},()=>t);e.fever(5);
+    let most=0,parts=0;for(let i=0;i<20*30;i++){t+=1/30;e.tick(i/30);most=Math.max(most,e.state().lit);parts=Math.max(parts,e.state().parts)}
+    a.ok(most>4&&most<=S.LIGHT_CAP[0],'빛 '+most);a.ok(parts<=170);
+    for(const lv of [1,2,3]){e.setLevel(lv);let m=0;for(let i=0;i<300;i++){t=44+i/30;e.tick(100*lv+i/30);m=Math.max(m,e.state().lit)}a.ok(m<=S.LIGHT_CAP[lv],lv+'단계 빛 '+m);a.equal(e.state().low,true);}
+    a.equal(e.state().parts,0,'마지막 단계에서는 날리는 것이 없다');
+  }finally{globalThis.document=save;}
 });
 
 function lyricCatalog(){const c=vm.createContext({window:{}});vm.runInContext(read('js/bga-scenes.js')+'\n'+read('js/lyrics-data.js'),c);return c.window;}

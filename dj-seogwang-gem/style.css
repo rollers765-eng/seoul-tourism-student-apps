@@ -24,8 +24,8 @@ button{font-family:inherit;color:inherit}
 .fever-glow.lv-2{opacity:.6;--fever-col:#38e8ff}
 .fever-glow.lv-3{opacity:.65;--fever-col:#b36bff}
 .fever-glow.lv-4{opacity:.7;--fever-col:#ff4fd8}
-.fever-glow.lv-5{opacity:.85;--fever-col:#ffd166;animation:feverPulse .55s infinite alternate}
-@keyframes feverPulse{from{filter:brightness(.85)}to{filter:brightness(1.25)}}
+.fever-glow.lv-5{opacity:.8;--fever-col:#ffd166;animation:feverPulse .8s infinite alternate}
+@keyframes feverPulse{from{opacity:.66}to{opacity:.86}}
 
 .app-shell{position:fixed;inset:0;z-index:2;}
 .screen{position:absolute;inset:0;display:none;flex-direction:column;}

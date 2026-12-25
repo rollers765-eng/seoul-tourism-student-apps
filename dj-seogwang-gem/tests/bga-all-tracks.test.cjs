@@ -121,23 +121,10 @@ test('switching songs draws only the new sky and clears previous state',t=>{
   assert.equal(e.state().cut,null);
 });
 
-test('30 fps gate, slow frame fallback and new start',t=>{
+test('30 fps gate',()=>{
   const cut=scenes['smokefree-a'].cuts[0];
   assert.equal(shouldDraw(false,cut,cut,false,1/60),false);
   assert.equal(shouldDraw(false,cut,cut,false,1/30),true);
-  const {e,start,tick,draws}=harness(t);
-  start('smokefree-a');
-  assert.equal(e.state().fpsCap,30);
-  for (let i=1;i<=50;i++) tick(i*.08);
-  assert.equal(e.state().fpsCap,14);
-  const before=draws();
-  tick(4.05);
-  assert.equal(draws(),before);
-  tick(4.08);
-  assert.equal(draws(),before+1);
-  start('smokefree-a');
-  assert.equal(e.state().fpsCap,30);
-  assert.equal(e.state().lowPower,false);
 });
 
 test('BGA stays below notes, HUD and pads and ignores input',()=>{
