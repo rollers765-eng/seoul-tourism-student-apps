@@ -80,8 +80,8 @@ const rankModeOf=r=>r&&r.mode==='endless'?'endless':(Number(r&&r.day)||1)<=10?'t
 const STAGE_NAMES={tenDay:'10일 장사',day15:'15일 장사',day30:'30일 장사',endless:'무한 장사'};
 function musicTrackForRun(){ if(!run)return 1; return run.day<=3?1:run.day<=7?2:3; }
 // 2026-12-24 선생님 지시: 하루를 2배로. 같은 손님 간격에서 하루 매출이 2배쯤 되므로 목표도 2배로 맞춘다.
-// 11일차부터는 하루 +3,000원씩만 올린다(15일 72,000원, 30일 117,000원).
-function getDayGoal(day) { return day <= 1 ? 6000 : day <= 10 ? 12000 + (day - 1) * 5000 : 57000 + (day - 10) * 3000; }
+// 11일차부터는 하루 +1,500원씩만 올린다(15일 64,500원, 30일 87,000원). 손님 수가 하루 180초에서 더 늘지 않기 때문.
+function getDayGoal(day) { return day <= 1 ? 6000 : day <= 10 ? 12000 + (day - 1) * 5000 : 57000 + (day - 10) * 1500; }
 function daySeconds(day) { return Math.min(180, 120 + (day - 1) * 6); }
 const ENDLESS_DAY=120;
 function defaultStore(){

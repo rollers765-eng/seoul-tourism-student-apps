@@ -1620,11 +1620,11 @@ test('14번 보온함 칠판: 트레이 왼쪽 작은 칠판에 맛별 남은 �
 });
 
 test('14번 이어하기(2026-12-25 선생님 말씀): 10일 장사가 끝나면 15일, 15일이 끝나면 30일로 이어 간다', () => {
-  // 목표: 10일까지는 그대로, 그 뒤로는 하루 +3,000원씩(15일 72,000원, 30일 117,000원)
+  // 목표: 10일까지는 그대로, 그 뒤로는 하루 +1,500원씩(15일 64,500원, 30일 87,000원)
   const goalSrc = gameJs.match(/function getDayGoal\(day\)\s*\{[^\n]*\}/);
   const ctx = vm.createContext({});
   vm.runInContext(goalSrc[0] + '; globalThis.__goal = getDayGoal;', ctx);
-  assert.deepEqual([1, 2, 10, 11, 15, 30].map(ctx.__goal), [6000, 17000, 57000, 60000, 72000, 117000]);
+  assert.deepEqual([1, 2, 10, 11, 15, 30].map(ctx.__goal), [6000, 17000, 57000, 58500, 64500, 87000]);
   for (let d = 2; d <= 30; d++) assert.ok(ctx.__goal(d) > ctx.__goal(d - 1));
 
   const api = bungeoCoreHarness();
@@ -1652,7 +1652,7 @@ test('14번 이어하기(2026-12-25 선생님 말씀): 10일 장사가 끝나면
   rec10.cont = false;
 
   // 15일 장사 중(11일차) 하루를 마치면 15일 순위로 기록되고, 15일차를 채우면 15일 완주 기록이 남는다
-  api.openScreen('play'); api.run.day = 15; api.run.goal = 72000; api.run.sales = 80000; api.run.total = 800000; api.run.buzz = 300;
+  api.openScreen('play'); api.run.day = 15; api.run.goal = 64500; api.run.sales = 80000; api.run.total = 800000; api.run.buzz = 300;
   api.finishDayNow();
   assert.equal(api.screen(), 'final');
   assert.equal(api.store.records.day15.length, 1, '15일 장사 기록');
@@ -1663,7 +1663,7 @@ test('14번 이어하기(2026-12-25 선생님 말씀): 10일 장사가 끝나면
   assert.equal(api.continuable(), api.store.records.day15[0], '15일을 마친 기록이 먼저 30일로 이어진다');
 
   // 30일을 마치면 더 이어 갈 장사는 없다
-  api.openScreen('play'); api.run.day = 30; api.run.goal = 117000; api.run.sales = 120000; api.run.total = 2000000;
+  api.openScreen('play'); api.run.day = 30; api.run.goal = 87000; api.run.sales = 120000; api.run.total = 2000000;
   api.finishDayNow();
   assert.equal(api.store.records.day30.length, 1);
   api.store.records.day15[0].cont = true; rec10.cont = true;
@@ -1689,4 +1689,34 @@ test('14번 이어하기 순위 서버: 15일·30일 장사는 따로 쌓여 10�
   assert.match(sql, /p_mode = 'day15' and p_day > 15/);
   assert.match(sql, /p_mode = 'day30' and p_day > 30/);
   assert.doesNotMatch(sql, /\b(delete|truncate|drop table)\b/i, '기존 기록을 지우지 않음');
+});
+
+test('14번 손님 음성(2026-12-25 선생님 말씀): 기기에 한국어 목소리가 여럿이면 손님마다 다른 목소리, 높낮이는 기계음처럼 들리지 않게 좁게', () => {
+  const voices = [
+    { lang: 'ko-KR', name: 'Korean (basic)' },
+    { lang: 'ko-KR', name: 'Microsoft SunHi Online (Natural) - Korean' },
+    { lang: 'ko-KR', name: 'Microsoft InJoon Online (Natural) - Korean' },
+    { lang: 'ko-KR', name: 'Yuna (Enhanced)' },
+    { lang: 'en-US', name: 'Samantha' }
+  ];
+  const r = voiceRig({ voices });
+  const used = new Set();
+  for (let p = 0; p < 13; p++) {
+    r.spoken.length = 0;
+    r.v.arrive({ person: p, flavorName: '팥', count: 1 });
+    const greet = r.spoken[0], order = r.spoken[1];
+    assert.equal(greet.voice.name, 'Microsoft SunHi Online (Natural) - Korean', '주인 목소리는 늘 같은 자연스러운 목소리');
+    assert.match(order.voice.name, /Natural|Enhanced/, '자연스러운 목소리가 있으면 기본 목소리는 쓰지 않음');
+    assert.ok(order.pitch >= 0.85 && order.pitch <= 1.25, p + '번 손님 높낮이 ' + order.pitch);
+    assert.ok(order.rate >= 0.85 && order.rate <= 1.08, p + '번 손님 빠르기 ' + order.rate);
+    used.add(order.voice.name);
+  }
+  assert.equal(used.size, 3, '자연스러운 목소리 셋을 손님마다 나눠 씀');
+  // 특별 손님은 가게 주인 목소리 그대로
+  r.spoken.length = 0; r.v.arrive({ vip: 2, flavorName: '팥', count: 3 });
+  assert.equal(r.spoken[1].voice.name, r.spoken[0].voice.name);
+  // 목소리가 하나뿐인 기기는 그 목소리로 높낮이만 조금씩
+  const one = voiceRig();
+  one.v.arrive({ person: 6, flavorName: '팥', count: 1 });
+  assert.equal(one.spoken[1].voice.name, 'Google 한국의');
 });
