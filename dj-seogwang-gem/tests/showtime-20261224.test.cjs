@@ -3,7 +3,7 @@ const {test}=require('node:test'), a=require('node:assert/strict'), fs=require('
 const root=path.join(__dirname,'..'), read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const K=require('../js/keysound.js'), S=require('../js/showtime.js'), G=require('../js/lyrics.js');
 const {load,fnSrc}=require('./upgrade-20261222.test.cjs');
-const ALBUM=['first-greeting-b','first-train-a','one-kind-word-b','smokefree-a','today-cup-smile','first-travel','dream-checkpoint'];
+const ALBUM=['first-greeting-b','first-train-a','one-kind-word-b','smokefree-a','today-cup-smile','first-travel','chef-rap','dream-checkpoint'];
 const KEY='dj_seogwang_gem_v1';
 
 function catalog(){
@@ -76,7 +76,7 @@ test('빛은 어떤 빠르기의 곡에서도 1초에 두 번 반보다 빨리 �
   for(let bpm=60;bpm<=240;bpm+=1)a.ok(bpm/60/S.pulseStride(bpm)<=2.5+1e-9,'bpm '+bpm);
   a.ok(S.MAX_PULSE_HZ<=2.5);
 });
-test('일곱 곡 모두 하이라이트 구간이 있고 곡 길이 안에서 겹치지 않는다',()=>{
+test('여덟 곡 모두 하이라이트 구간이 있고 곡 길이 안에서 겹치지 않는다',()=>{
   const C=catalog();
   a.deepEqual(Object.keys(S.HIGHLIGHTS).sort(),[...ALBUM].sort());
   for(const id of ALBUM){
@@ -166,7 +166,7 @@ test('가사 무대: 움직임 줄이기에서는 가만히 바뀌고, 멈추거
   st.show(lines[0],2,false,song);st.clear();a.equal(host.hidden,true);a.equal(st.state().text,'');
 });
 
-test('수록곡은 앨범곡 7곡뿐이고 샘플곡은 화면·그림 어디에도 없다',()=>{
+test('수록곡은 앨범곡 8곡뿐이고 샘플곡은 화면·그림 어디에도 없다',()=>{
   a.deepEqual(Array.from(catalog().SONGS,s=>s.id).sort(),[...ALBUM].sort());
   for(const f of ['index.html','js/charts.js','js/bga-scenes.js','js/bga.js','js/album-select.js','js/game.js'])a.doesNotMatch(read(f),/gem-signal|prism-rush|neon-cathedral|PRISM RUSH|NEON CATHEDRAL/i,f);
   for(const f of ['gem-signal','prism-rush','neon-cathedral'])a.equal(fs.existsSync(path.join(root,'art',f+'.svg')),false);

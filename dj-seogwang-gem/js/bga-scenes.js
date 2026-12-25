@@ -2,6 +2,16 @@
 (function (root) {
   'use strict';
   const scenes = {
+    'chef-rap': {
+      bpm:200, beatsPerBar:4, durationSec:123.008, hue:'#ff9c53',
+      timeline:'provisional', lyricsVerified:false, lyrics:[],
+      theme:'culinary', cuts:[
+        {id:'A',start:0,end:12,middle:'#f5af70',sky:['#193748','#e7bfa2']},
+        {id:'B',start:12,end:42,middle:'#ffc075',sky:['#603545','#f5e9c7']},
+        {id:'C',start:42,end:90,middle:'#ff9850',sky:['#1f4252','#ffc29a']},
+        {id:'D',start:90,end:123.008,middle:'#ffd177',sky:['#833d29','#fff2c7']}
+      ]
+    },
     'dream-checkpoint': {
       bpm:187.5, beatsPerBar:4, durationSec:191.808, hue:'#b36bff',
       timeline:'provisional', lyricsVerified:false, lyrics:[],
