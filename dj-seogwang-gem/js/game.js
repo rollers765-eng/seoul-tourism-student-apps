@@ -322,7 +322,9 @@
      * 저장 데이터는 합치거나 다시 계산하지 않습니다. */
     var cur = cleanBest(best[key]);
     var old = null, plays = cur ? cur.playCount : 0;
-    (key.indexOf('|c') > 0 ? [oldKey, oldKey + '|pair1'] : [oldKey]).forEach(function (k) {
+    var olds = key.indexOf('|c') > 0 ? [oldKey, oldKey + '|pair1'] : [oldKey], revSong = findSong(songId);
+    for (var rev = 2; revSong && rev < revSong.chartRev; rev++) olds.push(oldKey + '|c' + rev, oldKey + '|pair1|c' + rev);
+    olds.forEach(function (k) {
       var o = k !== key ? cleanBest(best[k]) : null; if (!o) return;
       plays += o.playCount;
       if (!old || o.rate > old.rate || (o.rate === old.rate && o.score > old.score)) old = o;

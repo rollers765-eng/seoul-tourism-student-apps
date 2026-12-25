@@ -10,8 +10,8 @@
   var MODES = ['4B', '5B', '6B'];
   var DIFFS = ['NORMAL', 'HARD', 'MAXIMUM'];
 
-  /* 앨범곡 채보 판 번호. 채보를 새로 만들면 올린다(기록을 옛 채보와 따로 저장하는 데 씀). 2: 2026-12-25 노래의 드럼·목소리를 따라 새로 만든 채보 */
-  var CHART_REV = 2;
+  /* 앨범곡 채보 판 번호. 채보를 새로 만들면 올린다(기록을 옛 채보와 따로 저장하는 데 씀). 2: 2026-12-25 노래의 드럼·목소리를 따라 새로 만든 채보. 3: 같은 날 교차검토로 다듬은 일곱 곡(「연기 없이 더 멋져」는 2판 그대로) */
+  var CHART_REV = 3;
 
   function mulberry32(seed) {
     var a = seed >>> 0;
@@ -129,7 +129,7 @@
     var smokeFree = validateSunoChart(window.GEM_SMOKEFREE_A);
     if (smokeFree.ok) SONGS.push(Object.assign(smokeFree.song, {
       hue2: '#f6d56b', style: '청춘의 8비트 · 연기 없이 더 멋져 A', custom: true,
-      audioBuffer: null, music: null, chartRev: CHART_REV, charts: smokeFree.charts
+      audioBuffer: null, music: null, chartRev: 2, charts: smokeFree.charts
     }));
   }
 
