@@ -2,6 +2,16 @@
 (function (root) {
   'use strict';
   const scenes = {
+    'dream-checkpoint': {
+      bpm:187.5, beatsPerBar:4, durationSec:191.808, hue:'#b36bff',
+      timeline:'provisional', lyricsVerified:false, lyrics:[],
+      theme:'dream', cuts:[
+        {id:'A',start:0,end:48,middle:'#82e4ff',sky:['#283e8e','#ffe8a6']},
+        {id:'B',start:48,end:88,middle:'#bda7ff',sky:['#4b2897','#ffe8b1']},
+        {id:'C',start:88,end:148,middle:'#79c8ff',sky:['#18336a','#c8a8ff']},
+        {id:'D',start:148,end:191.808,middle:'#ffc96e',sky:['#8b53cf','#fff2bd']}
+      ]
+    },
     'first-greeting-b': {
       bpm:155.5, beatsPerBar:4, durationSec:122.325, hue:'#38e8ff',
       timeline:'provisional', lyricsVerified:false, lyrics:[],

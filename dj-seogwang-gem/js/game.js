@@ -47,7 +47,7 @@
   var best = {};          // key -> {score, rate, rank, maxCombo, breaks, fc, pp, playCount, maxFever}
   var customSongs = [];   // 세션 내 커스텀 곡 (오디오 버퍼 포함)
   var screenName = 'title';
-  var lobby = { songId: 'first-greeting-b', mode: '4B', diff: 'NORMAL' };
+  var lobby = { songId: (CHARTS.SONGS[0] || {}).id || 'first-greeting-b', mode: '4B', diff: 'NORMAL' };
   var paused = false;
   var customDraft = { buffer: null, title: '', artist: 'Suno AI', bpm: 0, durationSec: 0, charts: null, songMeta: null, jsonCharts: null, fileName: '' };
   var customAudioRequest = 0, customJsonRequest = 0, customChartRequest = 0;

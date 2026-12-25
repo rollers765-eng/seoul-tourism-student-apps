@@ -19,6 +19,8 @@
   /* 하이라이트 구간(음원 기준 초). 실제 음원에서 두 번 되풀이되는 후렴을 서로 맞대어 찾은 자리.
      first-train-a의 첫 구간만은 되풀이가 뚜렷하지 않아 화음 흐름으로 어림한 값이다. */
   var HIGHLIGHTS = {
+    // Energy peaks of the uploaded master; lyric alignment is not inferred.
+    'dream-checkpoint': [[56,80],[152,185]],
     'first-greeting-b': [[36.4, 62], [88.7, 112.5]],
     'first-train-a': [[44.5, 74.6], [91.7, 121]],
     'first-travel': [[40.5, 63], [107.2, 129.7]],

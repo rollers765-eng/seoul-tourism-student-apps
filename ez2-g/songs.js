@@ -854,7 +854,7 @@ const releaseLessonAudio = songs[1];
 songs[1] = Beat.unpack(duoEditions[0]);
 songs.push(...duoEditions.filter(s=>s.id==='stand-g').map(Beat.unpack));
 
-const gAlbumOrder=["growing-idol","this-is-the-way","bell","first-smile","no-dam-no-smoke","growing-band","stand-g"];
+const gAlbumOrder=["growing-idol","this-is-the-way","bell","first-smile","no-dam-no-smoke","growing-band","stand-g","dream-checkpoint"];
 songs.find(s=>s.id==="growing-idol").title="우리는 자라는 중_아이돌버전";
 songs.push(...gNewTracks.map(Beat.unpack));
 songs.sort((a,b)=>gAlbumOrder.indexOf(a.id)-gAlbumOrder.indexOf(b.id));

@@ -16,10 +16,10 @@ vm.runInContext(read('js/charts.js'),sandbox);
 const charts = sandbox.window.GEM_CHARTS;
 const ids = Object.keys(scenes);
 
-test('BGA covers the six registered tracks exactly',()=>{
-  assert.equal(ids.length,6);
+test('BGA covers the seven registered tracks exactly',()=>{
+  assert.equal(ids.length,7);
   assert.deepEqual([...ids].sort(),Array.from(charts.SONGS,s=>s.id).sort());
-  assert.equal(new Set(Object.values(scenes).map(s=>s.theme)).size,6);
+  assert.equal(new Set(Object.values(scenes).map(s=>s.theme)).size,7);
 });
 
 function harness(t) {
