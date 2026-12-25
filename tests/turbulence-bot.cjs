@@ -4,6 +4,7 @@ const LEVELS = {
   idle: null,
   clumsy: {delay: 24, near: .6, slow: .15, lean: .3, shake: .6},
   novice: {delay: 20, near: .6, slow: .3, lean: .6, shake: .4},
+  regular: {delay: 12, near: .7, slow: .4, lean: .85, shake: .22},
   good: {delay: 9, near: .8, slow: .5, lean: 1, shake: .1},
 };
 function play(venue, seed, level) {
@@ -18,7 +19,8 @@ function play(venue, seed, level) {
       sum += w; x -= w * (b.near * i.x * .6 + b.slow * i.vx); z -= w * (b.near * i.z * .6 + b.slow * i.vz);
     }
     if (sum) { x /= sum; z /= sum; }
-    x -= r.force.x / 3 * b.lean; z -= r.force.z / 3 * b.lean;
+    // 1초도 안 되는 흔들림은 보고 따라갈 수 없으니, 긴 흔들림에만 버틴다.
+    if (r.sway && r.sway.last > 1) { x -= r.force.x / 3 * b.lean; z -= r.force.z / 3 * b.lean; }
     if (r.n % 15 === 0) { jx = rnd() * b.shake; jz = rnd() * b.shake; }
     late.push([x + jx, z + jz]);
     const [a, c] = late.length > b.delay ? late.shift() : [0, 0];

@@ -7,18 +7,18 @@
   function create(canvas, venue, {calm = false} = {}) {
     let renderer;
     try { renderer = new T.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'}); }
-    catch { return {supported: false, draw() {}, resize() {}, dispose() {}, restart() {}}; }
+    catch { return {supported: false, setVenue() {}, draw() {}, resize() {}, dispose() {}, restart() {}}; }
     renderer.outputColorSpace = T.SRGBColorSpace;
     const scene = new T.Scene(), camera = new T.PerspectiveCamera(50, 1, .1, 60);
-    scene.background = new T.Color(0xf6dfc4); scene.fog = new T.Fog(0xf6dfc4, 13, 34);
-    scene.add(new T.HemisphereLight(0xfff7e8, 0x7b8fa5, 2.1));
+    scene.background = new T.Color(); scene.fog = new T.Fog(0xffffff, 13, 34);
+    const air = new T.HemisphereLight(0xfff7e8, 0x7b8fa5, 2.1); scene.add(air);
     const sun = new T.DirectionalLight(0xfff0d5, 2.1); sun.position.set(-3, 6, 5); scene.add(sun);
-    const world = Props.room(venue.id), tray = Props.tray(), rig = new T.Group();
-    scene.add(world, rig); rig.add(tray);
+    const rig = new T.Group(), beam = new T.SpotLight(0xfff2cf, 0, 9, .42, .55, 0); scene.add(rig, beam, beam.target); beam.position.set(0, 5.5, 1.6); beam.target.position.set(0, 0, -.2);
+    const night = new T.Color(0x0d0a18), day = new T.Color(); let world = null, tray = null, dim = 0;
     const glow = new T.Mesh(new T.TorusGeometry(.225, .022, 8, 32), new T.MeshBasicMaterial({color: 0xffe35a})); glow.rotation.x = Math.PI / 2;
-    const glows = [glow, glow.clone(), glow.clone(), glow.clone()]; tray.add(...glows);
+    const glows = [glow, glow.clone(), glow.clone(), glow.clone()];
 
-    let cups = new Map(), guests = [], loose = [], lastWalker = null, index = 0, roll = 0, bob = 0, shown = null;
+    let cups = new Map(), guests = [], loose = [], lastWalker = null, index = 0, roll = 0, bob = 0, jump = 0, shown = null;
     const drops = Array.from({length: 60}, () => { const m = Props.blob(Props.mat(0x7fd0f5, .3), 0, -9, 0, .04); m.visible = false; scene.add(m); return {m, v: new T.Vector3(), life: 0}; });
     let nextDrop = 0;
     function splash(at, color, n, power) {
@@ -27,9 +27,12 @@
         d.m.scale.setScalar(.022 + Math.random() * .035); d.v.set((Math.random() - .5) * power, 1 + Math.random() * power, (Math.random() - .5) * power);
       }
     }
-    const COLORS = {water: 0x7fd0f5, coffee: 0x6b3d24, juice: 0xff9d2e};
     const at = new T.Vector3();
 
+    function setVenue(next) {
+      if (world) { restart(); scene.remove(world); rig.remove(tray); }
+      venue = next; world = Props.room(venue.id); tray = Props.tray(venue.id); tray.add(...glows); scene.add(world); rig.add(tray); day.setHex(world.userData.sky); dim = 0;
+    }
     function restart() {
       for (const {g} of guests) world.remove(g);
       for (const g of cups.values()) tray.remove(g);
@@ -49,7 +52,7 @@
     function seat(round) {
       if (round.walker === lastWalker) return;
       lastWalker = round.walker; index++;
-      const g = Props.guest(round.walker.guest.id), side = index % 2 ? 1 : -1, {row, seatX, seatY} = world.userData;
+      const g = Props.guest(venue.guests.find(v => v.id === round.walker.guest.id)), side = index % 2 ? 1 : -1, {row, seatX, seatY} = world.userData;
       g.position.set(side * seatX, seatY, -index * row + .1); g.rotation.y = -side * .35; world.add(g);
       guests.push({g, side, mood: 0, joy: 0, lean: 0});
       if (guests.length > 3) world.remove(guests.shift().g);
@@ -65,12 +68,12 @@
         else if (e.type === 'spill') {
           const cup = cups.get(e.id), it = round.tray.items.find(i => i.id === e.id);
           if (cup) {
-            cups.delete(e.id); scene.attach(cup); cup.userData.shade.visible = false; cup.getWorldPosition(at); splash(at.setY(at.y + .3), COLORS[e.kind], 16, 2.6);
+            cups.delete(e.id); scene.attach(cup); cup.userData.shade.visible = false; cup.getWorldPosition(at); splash(at.setY(at.y + .3), Props.color(e.kind), 16, 2.6);
             loose.push({g: cup, v: new T.Vector3((it?.vx || 0) * 1.3 + Math.sign(it?.x || 0) * .6, 1.2, (it?.vz || 0) * 1.3 + .3), spin: new T.Vector3((it?.vz || 0) * 5 + 2, 0, -(it?.vx || 1) * 5), life: 0});
           }
         } else if (e.type === 'overflow' && Math.random() < .35) {
           const cup = cups.get(e.id), it = round.tray.items.find(i => i.id === e.id);
-          if (cup) { cup.getWorldPosition(at); splash(at.setY(at.y + .4), COLORS[it.kind], 1, 1.3); }
+          if (cup) { cup.getWorldPosition(at); splash(at.setY(at.y + .4), Props.color(it.kind), 1, 1.3); }
         }
       }
     }
@@ -95,6 +98,10 @@
       world.position.z = world.userData.row * (index - 1 + u) + STOP_Z;
       bob = w.mode === 'walk' && !round.done ? bob + dt * 9 : bob;
       rig.position.y = w.mode === 'walk' && !calm ? Math.abs(Math.sin(bob)) * .025 : 0;
+      // 덜컹임은 쟁반이 튀는 것으로, 조명이 꺼지면 쟁반만 밝게 보인다.
+      jump += ((round.force.jolt ? .09 : 0) - jump) * Math.min(1, dt * 22); rig.position.y += jump;
+      dim += ((round.dark > 0 ? 1 : 0) - dim) * Math.min(1, dt * 5);
+      air.intensity = 2.1 - 1.85 * dim; sun.intensity = 2.1 - 2 * dim; beam.intensity = 5 * dim; scene.background.lerpColors(day, night, dim); scene.fog.color.copy(scene.background);
       for (const n of guests) {
         n.joy = Math.max(0, n.joy - dt);
         n.g.position.y = world.userData.seatY + (n.joy ? Math.abs(Math.sin(n.joy * 9)) * .16 : 0);
@@ -126,8 +133,8 @@
       shown.g.getWorldPosition(at); at.y += 1.75; at.project(camera);
       return {x: (at.x + 1) / 2 * canvas.clientWidth, y: (1 - at.y) / 2 * canvas.clientHeight};
     }
-    resize();
-    return {supported: true, draw, resize, restart, info: renderer.info, setCalm(on) { calm = on; }, dispose() { renderer.dispose(); }};
+    setVenue(venue); resize();
+    return {supported: true, setVenue, draw, resize, restart, info: renderer.info, setCalm(on) { calm = on; }, dispose() { renderer.dispose(); }};
   }
   root.TurbScene = {create};
 })(globalThis);

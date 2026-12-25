@@ -67,27 +67,29 @@
   function stepTray(tray, input, force, venue) {
     const events = [];
     tiltTray(tray, input, venue);
-    const jolt = force.jolt || 0;
+    const jolt = force.jolt || 0, glide = force.glide || 0, loose = 1 - Math.max(jolt, glide);
     const slide = 1 + jolt * Math.hypot(tray.tx, tray.tz) / 9;
     const ax = PULL * Math.sin(tray.tx * RAD) * slide + force.x;
     const az = PULL * Math.sin(tray.tz * RAD) * slide + force.z;
     const push = Math.hypot(ax, az);
+    // 덜컹임은 접시를 띄워 미끄러뜨릴 뿐, 넘어뜨리는 것은 기울기다.
+    const heave = Math.hypot(ax - force.x * jolt, az - force.z * jolt);
     const on = tray.items.filter(item => item.state === 'on');
     for (const item of on) {
       const trait = venue.items[item.kind];
-      const grip = (.3 + .35 * (1 - trait.slip)) * (1 - jolt);
+      const grip = (.3 + .35 * (1 - trait.slip)) * loose;
       const speed = Math.hypot(item.vx, item.vz);
       if (speed < .02 && push <= grip) { item.vx = 0; item.vz = 0; }
       else {
         // 멈춘 잔은 정지 한계를 넘은 만큼만 움직이기 시작하고, 움직이는 잔은 속도의 반대로 마찰을 받는다.
         const dirX = speed > .02 ? item.vx / speed : ax / (push || 1), dirZ = speed > .02 ? item.vz / speed : az / (push || 1);
         const drag = Math.min(grip * .7, speed / DT + push);
-        item.vx += (ax - dirX * drag - item.vx * 1.5) * DT;
-        item.vz += (az - dirZ * drag - item.vz * 1.5) * DT;
+        item.vx += (ax - dirX * drag - item.vx * 1.5 * (1 - glide)) * DT;
+        item.vz += (az - dirZ * drag - item.vz * 1.5 * (1 - glide)) * DT;
       }
       item.x += item.vx * DT; item.z += item.vz * DT;
       moveSlosh(item, trait, ax, az, events);
-      item.strain = push > 3.6 - 1.4 * trait.topple ? item.strain + DT : 0;
+      item.strain = heave > 3.6 - 1.4 * trait.topple ? item.strain + DT : 0;
     }
     separate(on, venue);
     for (const item of on) {
@@ -100,11 +102,11 @@
   }
 
   /* ── 한 판 ── */
-  const ROUND = 75, PRACTICE = 10, WALK = 2, WAIT = 6, URGENT = 4, SETTLE = 1, STILL = .15, MOP = 4, WARN = 1.5;
+  const ROUND = 75, PRACTICE = 10, WALK = 2, WAIT = 6, URGENT = 4, SETTLE = 1, STILL = .15, MOP = 4, WARN = 1.5, DARK = 4;
   const PHASES = [
-    {from: 0, cups: 2, power: 1.2, gap: 6, urgent: 0, times: 1},
-    {from: 20, cups: 3, power: 1.5, gap: 4.5, urgent: .25, times: 1},
-    {from: 50, cups: 4, power: 2.1, gap: 3, urgent: .25, times: 2},
+    {from: 0, cups: 2, urgent: 0, times: 1},
+    {from: 20, cups: 3, urgent: .25, times: 1},
+    {from: 50, cups: 4, urgent: .25, times: 2},
   ];
   const AIM = {left: [-1, 0], right: [1, 0], front: [0, -1], back: [0, 1]};
 
@@ -121,6 +123,9 @@
     return Math.round((100 + Math.round(50 * fill)) * Math.min(3, 1 + .25 * streak) * PHASES[phase].times);
   }
 
+  // 단체 주문이 들어오면 다음 손님 셋은 모두 급하다.
+  const rushed = round => round.rush > 0 && round.rush-- > 0;
+
   function chooseGuest(round) {
     const {guests} = round.venue, rare = guests.filter(g => g.rare), common = guests.filter(g => !g.rare && g.id !== round.lastGuest);
     const roll = mulberry(round), slot = Math.floor(roll / .05);
@@ -128,7 +133,7 @@
     round.lastGuest = guest.id;
     const left = alive(round.tray);
     return {id: guest.id, kind: left.length ? pick(round, left).kind : null,
-      urgent: mulberry(round) < PHASES[round.phase].urgent};
+      urgent: mulberry(round) < PHASES[round.phase].urgent || rushed(round)};
   }
   function walk(round) { round.walker = {mode: 'walk', left: WALK, settled: 0, guest: chooseGuest(round)}; }
 
@@ -140,18 +145,18 @@
 
   function createRound({venue, seed, practice = false}) {
     const round = {venue, practice, rng: seed | 0, n: 0, t: 0, phase: 0, score: 0, streak: 0, bestStreak: 0, delivered: 0,
-      spilled: 0, tray: createTray([]), walker: null, cue: null, sway: null, force: {x: 0, z: 0, jolt: 0},
-      nextCue: practice ? 4 : 2, specialAt: practice ? Infinity : 0, refillIn: 0, mop: 0, lastGuest: '', met: [], done: false};
+      spilled: 0, tray: createTray([]), walker: null, cue: null, sway: null, force: {x: 0, z: 0, jolt: 0, glide: 0},
+      nextCue: practice ? 4 : 2, specialAt: practice ? Infinity : 0, refillIn: 0, mop: 0, rush: 0, dark: 0, run: {dir: '', left: 0}, lastGuest: '', met: [], done: false};
     if (!practice) round.specialAt = 35 + mulberry(round) * 10;
     fillTray(round);
     walk(round);
     return round;
   }
 
-  function announce(round, dir, power, last, shape, events, special) {
+  function announce(round, dir, power, last, shape, events, {special = null, turns = 0, back = 1, jolt = 0} = {}) {
     const [x, z] = AIM[dir];
-    round.cue = {dir, left: WARN, special: special || null, next: {x: x * power, z: z * power, at: 0, last, shape}};
-    events.push({type: 'cue', dir, special: special || null});
+    round.cue = {dir, left: WARN, special, next: {x: x * power, z: z * power, at: 0, last, shape, turns, back, jolt, special}};
+    events.push({type: 'cue', dir, special});
   }
   function weather(round, events) {
     if (round.cue) {
@@ -160,26 +165,36 @@
         round.sway = round.cue.next; round.sway.at = round.t; round.cue = null;
       }
     }
+    round.dark = Math.max(0, round.dark - DT);
     if (!round.cue && round.t >= round.specialAt) {
+      const name = round.venue.special;
       round.specialAt = Infinity;
-      events.push({type: 'special', name: round.venue.special});
-      announce(round, 'front', 2, 1.2, 'swell', events, round.venue.special);
-      round.nextCue = round.t + WARN + 3;
+      events.push({type: 'special', name});
+      if (name === 'dive') {
+        announce(round, 'front', 2, 1.2, 'swell', events, {special: name});
+        round.nextCue = round.t + WARN + 3;
+      } else if (name === 'rush') round.rush = 3;
+      else if (name === 'dark') round.dark = DARK;
     } else if (!round.cue && round.t >= round.nextCue) {
-      const phase = PHASES[round.phase], {sway} = round.venue;
-      const dirs = round.phase ? sway.dirs : sway.dirs.slice(0, 2);
+      const {phase} = round, {sway} = round.venue;
+      const dirs = phase ? sway.dirs : sway.dirs.slice(0, 2);
       const last = sway.last[0] + mulberry(round) * (sway.last[1] - sway.last[0]);
-      announce(round, pick(round, dirs), phase.power, last, sway.shape, events);
-      round.nextCue = round.t + phase.gap;
+      if (!round.run.left) round.run = {dir: pick(round, dirs), left: sway.streak || 1};
+      round.run.left--;
+      announce(round, round.run.dir, sway.power[phase], last, sway.shape, events, {turns: sway.turns[phase], back: sway.back, jolt: sway.jolt});
+      round.nextCue = round.t + sway.gap[phase];
     }
     const s = round.sway, f = round.force;
-    f.x = f.z = 0;
+    f.x = f.z = f.jolt = 0;
+    // 밀린 뒤 잠깐(tail초)에 걸쳐 바닥이 다시 잡힌다. 그동안 기울여 받아 내야 한다.
+    const slick = round.venue.sway.glide || 0;
+    f.glide = s && !s.special ? slick : Math.max(0, f.glide - slick * DT / (round.venue.sway.tail || 1));
     if (s) {
       const u = (round.t - s.at) / s.last;
-      if (u >= 1) round.sway = null;
+      if (u >= 1) round.sway = s.turns ? {...s, x: -s.x * s.back, z: -s.z * s.back, at: round.t, turns: s.turns - 1} : null;
       else {
         const k = s.shape === 'swell' ? Math.min(1, 1.35 * Math.sin(Math.PI * u)) : 1;
-        f.x = s.x * k; f.z = s.z * k;
+        f.x = s.x * k; f.z = s.z * k; f.jolt = s.jolt;
       }
     }
   }

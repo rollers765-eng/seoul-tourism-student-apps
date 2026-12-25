@@ -6,10 +6,10 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#17455a">
-<meta name="description" content="흔들리는 기내에서 쟁반을 기울여 음료를 쏟지 않고 나르는 75초 3D 게임.">
+<meta name="description" content="흔들리는 기내, 카페, 연회장에서 쟁반을 기울여 쏟지 않고 나르는 75초 3D 게임.">
 <title>난기류 서비스 · 서광 오락실</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 <link rel="stylesheet" href="../arcade/arcade-touch.css?v=1">
 <script defer src="../arcade/arcade-touch.js?v=1" data-drag="#stage" data-strong="#stage"></script>
 </head>
@@ -28,26 +28,30 @@
 <p id="hint">화면을 누른 채 밀면 쟁반이 기울어요</p>
 <main id="panel">
   <section data-for="title">
-    <span class="tag">손맛 시험판 · 기내</span>
     <h1>난기류 서비스</h1>
-    <p>쟁반을 기울여 음료를 지키고, 주문한 손님 앞에서 <b>1초만 멈춰</b> 보세요.</p>
-    <ul><li><b>밀기</b> 누른 채 민 쪽으로 쟁반이 내려가요</li><li><b>버티기</b> 흔들리는 쪽의 반대로 기울여요</li><li><b>건네기</b> 노란 고리의 음료가 멈추면 전달돼요</li></ul>
+    <div class="venues" role="group" aria-label="장소 고르기">
+      <button type="button" data-venue-pick="cabin" aria-pressed="true"><b>기내</b><small>난기류</small></button>
+      <button type="button" data-venue-pick="cafe" aria-pressed="false"><b>카페</b><small>손님 난기류</small></button>
+      <button type="button" data-venue-pick="banquet" aria-pressed="false"><b>연회장</b><small>만찬 난기류</small></button>
+    </div>
+    <p><span id="lead"></span>, 주문한 손님 앞에서 <b>1초만 멈춰</b> 보세요.</p>
+    <ul><li><b>밀기</b> 누른 채 민 쪽으로 쟁반이 내려가요</li><li><b>버티기</b> <span id="tip"></span></li><li><b>건네기</b> 노란 고리의 메뉴가 멈추면 전달돼요</li></ul>
     <button type="button" class="go" data-start="practice">10초 연습하기</button>
     <button type="button" data-start="round">바로 시작 (75초)</button>
   </section>
-  <section data-for="practice-done"><h2>연습 끝!</h2><p>이제 75초 비행을 시작해 볼까요?</p><button type="button" class="go" data-start="round">이륙하기</button><button type="button" data-start="practice">한 번 더 연습</button></section>
+  <section data-for="practice-done"><h2>연습 끝!</h2><p>이제 75초 본게임을 시작해 볼까요?</p><button type="button" class="go" data-start="round" id="takeoff">이륙하기</button><button type="button" data-start="practice">한 번 더 연습</button></section>
   <section data-for="paused"><h2>잠시 멈춤</h2><p>이어 하면 3초 뒤에 시작해요.</p><button type="button" class="go" id="resume">이어 하기</button><button type="button" data-start="round">처음부터</button><button type="button" data-home>처음 화면</button></section>
   <section data-for="done"><span class="tag" id="verdict"></span><h2><span id="final">0</span>점</h2><dl><div><dt>전달</dt><dd id="r-delivered"></dd></div><div><dt>최고 연속</dt><dd id="r-streak"></dd></div><div><dt>쏟음</dt><dd id="r-spilled"></dd></div></dl><button type="button" class="go" data-start="round">다시 하기</button><button type="button" data-home>처음 화면</button></section>
   <section data-for="unsupported"><h2>3D 화면을 열 수 없어요</h2><p>이 기기에서는 3D 화면을 열 수 없어요. 다른 브라우저나 기기에서 열어 주세요.</p></section>
   <footer><label><input type="checkbox" id="calm"> 흔들림 줄이기</label><a href="../arcade/">서광 오락실</a></footer>
 </main>
 <script src="vendor/three.min.js"></script>
-<script src="js/venues.js?v=1"></script>
-<script src="js/rules.js?v=1"></script>
-<script src="js/input.js?v=1"></script>
-<script src="js/clock.js?v=1"></script>
-<script src="js/props.js?v=1"></script>
-<script src="js/scene.js?v=1"></script>
-<script src="js/game.js?v=1"></script>
+<script src="js/venues.js?v=2"></script>
+<script src="js/rules.js?v=2"></script>
+<script src="js/input.js?v=2"></script>
+<script src="js/clock.js?v=2"></script>
+<script src="js/props.js?v=2"></script>
+<script src="js/scene.js?v=2"></script>
+<script src="js/game.js?v=2"></script>
 </body>
 </html>
