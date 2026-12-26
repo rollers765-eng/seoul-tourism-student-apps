@@ -1685,7 +1685,7 @@ test('14번 이어하기(2026-12-25 선생님 말씀): 10일 장사가 끝나면
 test('14번 이어하기 순위 서버: 15일·30일 장사는 따로 쌓여 10일 순위와 섞이지 않는다', () => {
   const rankJs = readFileSync(join(dir, 'js/rank.js'), 'utf8');
   assert.match(rankJs, /const MODES = \{ tenDay: 10, day15: 15, day30: 30, endless: 10000 \};/);
-  const sql = readFileSync(join(__dirname, '..', 'supabase/proposed/20261225_bungeoppang_day15_day30.sql'), 'utf8');
+  const sql = readFileSync(join(__dirname, '..', 'supabase/migrations/20261226000500_bungeoppang_day15_day30.sql'), 'utf8');
   assert.match(sql, /p_mode not in \('tenDay', 'day15', 'day30', 'endless'\)/);
   assert.match(sql, /p_mode = 'day15' and p_day > 15/);
   assert.match(sql, /p_mode = 'day30' and p_day > 30/);
