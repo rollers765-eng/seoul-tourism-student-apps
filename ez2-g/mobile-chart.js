@@ -19,21 +19,26 @@ const G12MobileChart = (() => {
     const i=grid.findIndex(([t,b],j)=>t>=anchor&&b===1&&grid[j+8]?.[1]===1);
     if(i<0)return null;
     const start=grid[i][0];
-    let last=i+8;
-    const cap=song.releaseAudio?2:3;
-    while (last>i&&grid[last][0]-start>cap)last--;
+    let reserveLast=i+8;
+    const oldCap=song.releaseAudio?2:3;
+    while (reserveLast>i&&grid[reserveLast][0]-start>oldCap)reserveLast--;
+    let last=reserveLast;
+    while (last>i&&grid[last][0]-start>2)last--;
     if(last===i)return null;
-    const end=grid[last][0];
+    const end=grid[last][0],reserveEnd=grid[reserveLast][0];
     // Keep four scoring checkpoints distributed over the shorter beat span.
     const beats=[0,1,2,3,4].map(q=>{
       const step=q*(last-i)/4,j=Math.floor(step),f=step-j;
       return f?grid[i+j][0]+f*(grid[i+j+1][0]-grid[i+j][0]):grid[i+j][0];
     });
-    return {start,end,beats,count:0,mask:0};
+    return {start,end,beats,count:0,mask:0,reserveEnd};
   }
   const endOf=n=>n.time+(n.duration?n.duration+TAIL:TAP);
   const intersects=(s,e,a,b)=>s<b-EPS&&a<e-EPS;
-  function arrange(song,raw,spin,diff="normal",layered=true){
+  function arrangeBase(song,raw,spin,diff="normal",layered=true){
+    // Older shared-rank charts reserve the historical interval, even when the
+    // actual playable wheel now ends within two seconds. Never change note counts.
+    if(spin && Number.isFinite(spin.reserveEnd))spin={...spin,end:spin.reserveEnd};
     // These authored charts already reserve two-touch intervals in every layer.
     if(song.mobileMaster)return raw;
     const id=song.baseId||song.id;
@@ -43,9 +48,9 @@ const G12MobileChart = (() => {
     // The title track builds on the playable layer below, including its holds,
     // pedal accents and chorus fingering. Reserve those contacts before extras.
     const parent=layered&&id==="growing-idol"?(diff==="normal"?"easy":diff==="hard"?"normal":null):null;
-    const accepted=parent&&song.charts?.[parent]?arrange(song,song.charts[parent],spin,parent):[];
+    const accepted=parent&&song.charts?.[parent]?arrangeBase(song,song.charts[parent],spin,parent):[];
     // Keep the old playable note count so ranked Normal scores stay comparable.
-    const limit=parent?arrange(song,raw,spin,diff,false).length:Infinity;
+    const limit=parent?arrangeBase(song,raw,spin,diff,false).length:Infinity;
     const occupied=spin?[{lane:0,time:spin.start-spinPad,until:spin.end+spinPad}]:[];
     for(const n of accepted)occupied.push({lane:n.lane,time:n.time,until:endOf(n)});
     const weight=n=>n.duration?3:n.lane===6?2:1;
@@ -96,6 +101,10 @@ const G12MobileChart = (() => {
       }
     }
     return accepted.sort((a,b)=>a.time-b.time||a.lane-b.lane);
+  }
+  function arrange(song,raw,spin,diff="normal",layered=true){
+    const notes=arrangeBase(song,raw,spin,diff,layered);
+    return typeof G12ChartPolish==="undefined" ? notes : G12ChartPolish.apply(song,diff,notes);
   }
   function award(spin,t,onAward){
     if(!spin||t<spin.start||t>=spin.end)return false;
