@@ -43,6 +43,61 @@ const G12Festival = (() => {
     if(age>=1.08){state.done=true;return 0;}
     return clamp(age/.12)*clamp((1.08-age)/.62);
   }
+  // Stage-only extra cues. Chorus transitions are musical anchors, not score events.
+  // Preserve the original climax, leave at least 8 seconds between jets and cap at five.
+  const schedules = new WeakMap();
+  const isChorus = s => /^(?:final\s+)?chorus\b|^(?:마지막\s+)?후렴/i.test(String(s||"").trim());
+  function snapCue(song,ideal,min,max) {
+    if(max<min)return undefined;
+    const step=60/song.bpm;
+    let match, distance=Infinity;
+    for(const [mark,pos] of song.beatMarkers||[]){
+      if(mark<min||mark>max)continue;
+      const delta=Math.abs(mark-ideal)+(pos===1||pos===true?0:step*.6);
+      if(delta<distance){match=mark;distance=delta;}
+    }
+    if(match!==undefined)return match;
+    const anchor=song.offset||0, snapped=anchor+Math.round((ideal-anchor)/step)*step;
+    return snapped>=min&&snapped<=max?snapped:undefined;
+  }
+  function flameSchedule(song) {
+    if(schedules.has(song))return schedules.get(song);
+    const end=song.seconds-1.45, step=60/song.bpm, cues=[];
+    function add(at,scale){
+      if(!Number.isFinite(at)||at<0||at>end||cues.length>=5||
+          cues.some(c=>Math.abs(at-c.at)<8))return;
+      cues.push({at,scale});
+    }
+    add(climax(song),1);
+    const lines=song.lyrics||[];
+    const spans=[];
+    for(let i=0;i<lines.length;i++){
+      if(!isChorus(lines[i].section)||!Number.isFinite(lines[i].t))continue;
+      const next=lines.slice(i+1).find(l=>l.section&&!isChorus(l.section)&&Number.isFinite(l.t));
+      spans.push([lines[i].t,Math.min(end,(next?.t??song.seconds)-1.08)]);
+    }
+    for(const [start,stop] of spans){
+      for(const ideal of [start+step*4,start+step*20])
+        if(ideal<=stop)add(snapCue(song,ideal,start,stop),.78);
+    }
+    // Instrumental or unmarked tracks: use widely spaced beat markers as fallback.
+    // For short/untagged choruses, fill only up to three cues rather than strobing.
+    for(const fraction of [.30,.54,.66,.82]){
+      if(cues.length>=3)break;
+      add(snapCue(song,song.seconds*fraction,Math.max(0,song.seconds*.18),end),.70);
+    }
+    const ordered=Object.freeze(cues.sort((a,b)=>a.at-b.at).map(Object.freeze));
+    schedules.set(song,ordered);return ordered;
+  }
+  function flameCue(song,time,reduced) {
+    if(reduced||!Number.isFinite(time)||time<0)return null;
+    for(const cue of flameSchedule(song)){
+      const age=time-cue.at;
+      if(age>=0&&age<1.08)
+        return {at:cue.at,strength:cue.scale*clamp(age/.12)*clamp((1.08-age)/.62)};
+    }
+    return null;
+  }
   function spots(w,sky,side,beat,reduced) {
     const cells=[], phase=beatFrac(beat), step=reduced?0:((Math.floor(beat)%4)+4)%4;
     const r=Math.min(8,w*.014,sky*.091);
@@ -234,6 +289,6 @@ const G12Festival = (() => {
     }
     c.restore();
   }
-  return {mirror,climax,burst,spots,banks,sphere,reflect,flame,jetPose,wheelContact,wheelLight};
+  return {mirror,climax,burst,flameSchedule,flameCue,spots,banks,sphere,reflect,flame,jetPose,wheelContact,wheelLight};
 })();
 if(typeof module!=="undefined")module.exports=G12Festival;
