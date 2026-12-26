@@ -12,7 +12,7 @@
   let name = '', G = null, game = null, view = null, state = 'menu', best = {}, last = 0, playMs = 0, raf = 0, counting = 0, hintLeft = 0, risky = 0, run = null;
 
   /* 손가락: 첫 손가락 하나만 듣는다. */
-  const hand = BT.gesture({cell: 30, onMove: d => { if (game.move(d)) learn(); }, onTap: () => { if (game.rotate()) learn(); }, onSoft: () => game.soft(), onDrop: () => { game.drop(); learn(); }});
+  const hand = BT.gesture({cell: 30, onMove: d => { if (game.move(d)) learn(); }, onTap: () => { if (game.rotate()) learn(); }, onSoft: () => { if (game.soft()) snd.soft(); }, onDrop: () => { game.drop(); learn(); }});
   let finger = null; const play = $('play');
   play.addEventListener('pointerdown', e => {
     snd.wake(); if (state !== 'play' || finger !== null || (e.pointerType === 'mouse' && e.button)) return; const b = play.getBoundingClientRect();
@@ -30,7 +30,7 @@
   // 화면 버튼(설정에서 켬): 좌우와 내리기는 누르고 있으면 이어진다.
   let holding = 0; const letGo = () => { clearTimeout(holding); document.querySelectorAll('#pad .on').forEach(b => b.classList.remove('on')); };
   document.querySelectorAll('[data-pad]').forEach(b => {
-    const act = {left: () => game.move(-1), right: () => game.move(1), turn: () => game.rotate(), soft: () => game.soft(), drop: () => { game.drop(); return true; }}[b.dataset.pad], repeat = {left: 190, right: 190, soft: 60}[b.dataset.pad];
+    const act = {left: () => game.move(-1), right: () => game.move(1), turn: () => game.rotate(), soft: () => { const ok = game.soft(); if (ok) snd.soft(); return ok; }, drop: () => { game.drop(); return true; }}[b.dataset.pad], repeat = {left: 190, right: 190, soft: 60}[b.dataset.pad];
     b.addEventListener('click', e => {
       if (!e.detail && state === 'play' && name !== 'fruit' && act()) learn();
     });
@@ -44,7 +44,7 @@
     if (state !== 'play' || (e.key === ' ' && e.target.tagName === 'BUTTON')) return; const k = e.key;
     if (['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', ' '].includes(k)) e.preventDefault(); else if (!/^[cCsS]$/.test(k)) return; snd.wake();
     if (name === 'fruit') { if (k === ' ' && !e.repeat) { if (game.release()) learn(); } else if (/^[sS]$/.test(k)) game.shake(); else keys.add(k); return; }
-    if (k === 'ArrowLeft') game.move(-1); else if (k === 'ArrowRight') game.move(1); else if (k === 'ArrowDown') game.soft(); else if (e.repeat) return; else if (k === 'ArrowUp') game.rotate(); else if (k === ' ') game.drop(); else if (/^[cC]$/.test(k) && game.hold) game.hold(); learn();
+    if (k === 'ArrowLeft') game.move(-1); else if (k === 'ArrowRight') game.move(1); else if (k === 'ArrowDown') { if (game.soft()) snd.soft(); } else if (e.repeat) return; else if (k === 'ArrowUp') game.rotate(); else if (k === ' ') game.drop(); else if (/^[cC]$/.test(k) && game.hold) game.hold(); learn();
   });
   addEventListener('keyup', e => keys.delete(e.key)); addEventListener('blur', () => { keys.clear(); letGo(); finger = null; hand.cancel(); });
   addEventListener('pagehide', pause);
@@ -54,12 +54,16 @@
 
   function hear(e) {
     if (name === 'fruit' && e.type === 'drop') best.fruit = Math.max(best.fruit || 0, e.level);
-    if (name !== 'fruit' && e.type === 'lock') { hand.locked(); snd.land(); }
-    if (e.type === 'move') snd.move(); if (e.type === 'turn' || e.type === 'hold') snd.turn(); if (e.type === 'drop' && name !== 'fruit' && e.n > 1) snd.slam();
-    if (e.type === 'lines') snd.chime(e.combo + e.n - 2, e.n); if (e.type === 'pop') { snd.chime(e.chain * 2 - 2, Math.min(3, e.chain)); best.chain = Math.max(best.chain || 0, e.chain); }
-    if (e.type === 'merge') { snd.pop(e.level, e.chain); best.fruit = Math.max(best.fruit || 0, e.level); best.merges = (best.merges || 0) + 1; }
-    if (e.type === 'vanish' || e.type === 'flight' || e.type === 'level') snd.fanfare(); if (e.type === 'rise') snd.rise(); if (e.type === 'shake') snd.shake(); if (e.type === 'shakeUp') snd.chime(4, 2);
-    if (e.type === 'clear') { snd.fanfare(); stamp(G.clear); store.set('clear.' + name, true); best.cleared = true; }
+    if (name !== 'fruit' && e.type === 'lock') { hand.locked(); snd.land(); if (e.gold) snd.goldTag(); }
+    if (e.type === 'move') snd.move(); if (e.type === 'turn') snd.turn(); if (e.type === 'hold') snd.hold();
+    if (e.type === 'drop') { if (name === 'fruit') snd.drop(); else if (e.n > 1) snd.slam(); }
+    if (e.type === 'lines') snd.lines(e.combo, e.n, e.gold || 0);
+    if (e.type === 'pop') { snd.match(e.chain, e.cells ? e.cells.length : 3, e.lucky); best.chain = Math.max(best.chain || 0, e.chain); }
+    if (e.type === 'merge') { snd.merge(e.level, e.chain); best.fruit = Math.max(best.fruit || 0, e.level); best.merges = (best.merges || 0) + 1; }
+    if (e.type === 'vanish') snd.vanish(); if (e.type === 'flight') snd.flight(); if (e.type === 'level') snd.level();
+    if (e.type === 'rise') snd.rise(); if (e.type === 'shake') snd.shake(); if (e.type === 'shakeUp') snd.shakeUp();
+    if (e.type === 'wake') snd.wakeDoll(); if (e.type === 'gold') snd.gold();
+    if (e.type === 'clear') { snd.clear(); stamp(G.clear); store.set('clear.' + name, true); best.cleared = true; }
     if (e.type === 'over') { snd.play(''); snd.end(); state = 'ending'; letGo(); finger = null; hand.cancel(); setTimeout(finish, 900); }
     if (view) view.event(e);
   }
@@ -119,7 +123,7 @@
     const b = store.get('best.' + which); $('mine').textContent = b ? `내 최고 ${num(b)}점` : '첫 도전! 기록을 남겨 보세요.'; art(); peek(); $('ready').scrollTop = 0; $('start').focus({preventScroll: true}); if (which === 'fruit') need3d().catch(() => {});
   }
   function begin() {
-    letGo(); close(); run = rank.begin(name); run.ticket.then(t => t && flush()); game = G.make(BT.rng((Date.now() ^ Math.random() * 1e9) >>> 0)); if (view.reset) view.reset(); best = {}; playMs = 0; shown = ''; finger = null; keys.clear(); hand.cancel(); clock.reset(); $('stamp').hidden = true; risky = 0; snd.start(); snd.play(name); hintLeft = 1; hint(G.hint); state = 'play'; last = performance.now();
+    letGo(); close(); run = rank.begin(name); run.ticket.then(t => t && flush()); game = G.make(BT.rng((Date.now() ^ Math.random() * 1e9) >>> 0)); if (view.reset) view.reset(); best = {}; playMs = 0; shown = ''; finger = null; keys.clear(); hand.cancel(); clock.reset(); $('stamp').hidden = true; risky = 0; snd.play(name); snd.start(); hintLeft = 1; hint(G.hint); state = 'play'; last = performance.now();
   }
   function finish() {
     if (state !== 'ending') return; state = 'over'; hint(''); const old = store.get('best.' + name) || 0, record = game.score > old; if (record) store.set('best.' + name, Math.round(game.score)); if (record) snd.record();
@@ -143,7 +147,7 @@
   $('register').onsubmit = async e => {
     e.preventDefault(); if (state !== 'over' || $('send').disabled) return; const mine = run, points = game.score; $('nickname').blur(); $('send').disabled = true; $('sent').textContent = '올리는 중…'; const r = await rank.submit(mine, typed('nickname'), points); if (run === mine) $('send').disabled = false;
     if (r.ok && run === mine) { store.set('nickname', r.nickname); flush(r.nickname); topsAt = 0; } if (run !== mine || state !== 'over') return;
-    $('sent').textContent = Rank.say(r); $('register').hidden = r.reason !== 'nickname_in_use' && r.reason !== 'nickname_invalid'; if (r.ok) snd.chime(4, 2);
+    $('sent').textContent = Rank.say(r); $('register').hidden = r.reason !== 'nickname_in_use' && r.reason !== 'nickname_invalid'; if (r.ok) snd.rankOk();
   };
   async function flush(nickname) { const r = await rank.flush(nickname), mine = run && r.done.find(d => d.ticket === run.id); if (mine && state === 'over') { $('sent').textContent = Rank.say(mine.result); $('register').hidden = true; } if (r.done.length) topsAt = 0; return r; }
   let asked = 0, topsAt = 0, tops = {}, from = null;
@@ -170,17 +174,17 @@
 
   function sheet(title, text, go, rows) { $('register').hidden = $('rankOver').hidden = true; $('sent').textContent = ''; $('sheetTitle').textContent = title; $('sheetText').textContent = text; $('again').textContent = go; $('again').hidden = !go; $('restart').hidden = state !== 'paused'; $('toMenu').hidden = state === 'menu'; $('toClear').hidden = $('trophy').hidden = $('rest').hidden = true; $('result').innerHTML = ''; for (const [a, b, big] of rows) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = a; dd.textContent = b; if (big) dd.className = big; $('result').append(dt, dd); } $('sheet').hidden = false; $('sheet').scrollTop = 0; layers(); $(go ? 'again' : 'toMenu').focus({preventScroll: true}); }
   function close() { $('sheet').hidden = true; layers(); clearInterval(counting); $('count').hidden = true; }
-  function pause() { if (state !== 'play' && state !== 'count') return; letGo(); close(); state = 'paused'; snd.play(''); finger = null; hand.cancel(); keys.clear(); sheet('잠깐 멈춤', '', '이어 하기', []); }
+  function pause() { if (state !== 'play' && state !== 'count') return; if (!document.hidden) snd.tap(); letGo(); close(); state = 'paused'; snd.play(''); finger = null; hand.cancel(); keys.clear(); sheet('잠깐 멈춤', '', '이어 하기', []); }
   function resume() { close(); state = 'count'; let n = 3; const show = () => { $('count').textContent = n; $('count').hidden = false; snd.count(false); }; show(); counting = setInterval(() => { if (--n > 0) return show(); close(); last = performance.now(); clock.reset(); state = 'play'; snd.count(true); snd.play(name, true); }, 1000); }
   function menu() { opening++; close(); snd.play(''); state = 'menu'; if (view) view.dispose(); view = game = null; play.textContent = ''; hint(''); body.dataset.screen = 'menu'; scores(); covers(); peek(); }
   function scores() { document.querySelectorAll('[data-best]').forEach(e => { const b = store.get('best.' + e.dataset.best); e.textContent = b ? `내 최고 ${num(b)}점` : '첫 도전!'; e.closest('.card').classList.toggle('done', !!store.get('clear.' + e.dataset.best)); }); }
   document.querySelectorAll('[data-game]').forEach(b => b.tagName === 'BUTTON' && b.addEventListener('click', () => ready(b.dataset.game)));
-  $('start').onclick = () => open(name); $('back').onclick = () => { snd.tap(); menu(); }; $('options').onclick = () => { snd.wake(); snd.tap(); sheet('소리 · 설정', '', '닫기', []); };
-  $('pause').onclick = pause; $('toMenu').onclick = menu; $('restart').onclick = begin; $('shake').onclick = () => { snd.wake(); if (state === 'play') game.shake(); };
+  $('start').onclick = () => { snd.wake(); snd.tap(); open(name); }; $('back').onclick = () => { snd.tap(); menu(); }; $('options').onclick = () => { snd.wake(); snd.tap(); sheet('소리 · 설정', '', '닫기', []); };
+  $('pause').onclick = pause; $('toMenu').onclick = () => { snd.tap(); menu(); }; $('restart').onclick = begin; $('shake').onclick = () => { snd.wake(); if (state === 'play') game.shake(); };
   $('again').onclick = () => { snd.wake(); if (state === 'menu') { snd.tap(); close(); } else if (state === 'paused') resume(); else if (state === 'broken') open(name); else begin(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !$('ranks').hidden) ranksClose(); else if (e.key === 'Escape' && state === 'menu') close(); else if (e.key === 'Escape' && state === 'ready') menu(); });
-  for (const k of ['music', 'sfx', 'buzz', 'calm', 'buttons']) { const b = $(k), show = () => { body.classList.toggle('calm', set.calm); b.setAttribute('aria-pressed', set[k]); snd.setMusic(set.music); snd.on = set.sfx; snd.buzz = set.buzz; if (view) view.calm(set.calm); $('pad').hidden = !set.buttons || name === 'fruit'; }; b.onclick = () => { set[k] = !set[k]; store.set('settings', set); show(); }; show(); }
+  for (const k of ['music', 'sfx', 'buzz', 'calm', 'buttons']) { const b = $(k), show = () => { body.classList.toggle('calm', set.calm); b.setAttribute('aria-pressed', set[k]); snd.setMusic(set.music); snd.on = set.sfx; snd.buzz = set.buzz; if (view) view.calm(set.calm); $('pad').hidden = !set.buttons || name === 'fruit'; }; b.onclick = () => { set[k] = !set[k]; store.set('settings', set); show(); if (set.sfx) snd.tap(); }; show(); }
 
   /* 첫 화면 카드 그림: 글은 왼쪽 아래, 주인공은 오른쪽(좁고 긴 카드에서는 가운데) */
   function covers() {

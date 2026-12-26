@@ -67,6 +67,34 @@ test('앱이 부르는 소리 이름은 모두 sound.js에 있다', () => {
   for (const n of names) assert.ok(n in snd, `snd.${n}`);
 });
 
+// 화면 수정과 소리 수정을 합치다 연결이 빠진 적이 있어(2026-12-26), 동작마다 부르는 소리를 하나씩 맞춰 본다.
+test('게임에서 일어나는 일마다 제 소리를 부른다', () => {
+  const src = code('js/app.js').match(/\n  function hear\(e\) \{\n[\s\S]*?\n  \}\n/)[0];
+  const hear = (name, e) => {
+    const calls = [], snd = new Proxy({}, {get: (_, k) => (...a) => calls.push([k, ...a])}), no = () => {};
+    new Function('name', 'e', 'snd', 'hand', 'best', 'G', 'store', 'stamp', 'letGo', 'finish', 'setTimeout', 'view', `let state, finger; ${src} hear(e);`)(name, e, snd, {locked: no, cancel: no}, {}, {}, {set: no}, no, no, no, no, null);
+    return calls;
+  };
+  const cases = [
+    ['luggage', {type: 'move'}, ['move']], ['luggage', {type: 'turn'}, ['turn']], ['luggage', {type: 'hold'}, ['hold']],
+    ['luggage', {type: 'lock'}, ['land']], ['luggage', {type: 'lock', gold: true}, ['land'], ['goldTag']],
+    ['luggage', {type: 'drop', n: 5}, ['slam']], ['luggage', {type: 'drop', n: 1}], ['luggage', {type: 'lines', combo: 2, n: 3, gold: 1}, ['lines', 2, 3, 1]],
+    ['luggage', {type: 'flight'}, ['flight']], ['luggage', {type: 'clear'}, ['clear']], ['luggage', {type: 'over'}, ['play', ''], ['end']],
+    ['friends', {type: 'pop', chain: 2, cells: [1, 2, 3, 4], lucky: true}, ['match', 2, 4, true]], ['friends', {type: 'level'}, ['level']],
+    ['friends', {type: 'wake'}, ['wakeDoll']], ['friends', {type: 'gold'}, ['gold']], ['friends', {type: 'rise'}, ['rise']],
+    ['fruit', {type: 'drop', level: 2}, ['drop']], ['fruit', {type: 'merge', level: 4, chain: 2}, ['merge', 4, 2]], ['fruit', {type: 'vanish'}, ['vanish']],
+    ['fruit', {type: 'shake'}, ['shake']], ['fruit', {type: 'shakeUp'}, ['shakeUp']],
+  ];
+  for (const [name, e, ...want] of cases) assert.deepEqual(hear(name, e), want, `${name} ${e.type}`);
+  const told = new Set(['luggage', 'friends', 'fruit'].flatMap(f => [...code(`js/${f}.js`).matchAll(/say\('(\w+)'/g)].map(m => m[1])));
+  for (const type of told) assert.ok(cases.some(c => c[1].type === type), `${type} 소리를 확인하지 않았다`);
+});
+
+test('아래로 내리기는 손가락, 화면 버튼, 키보드 모두에서 소리가 난다', () => {
+  assert.equal([...code('js/app.js').matchAll(/game\.soft\(\)/g)].length, 3);
+  assert.equal([...code('js/app.js').matchAll(/snd\.soft\(\)/g)].length, 3);
+});
+
 test('소리는 리미터를 지나고 음악과 효과음이 따로 묶여 있다', () => {
   const {log} = loadSound();
   const comp = log.nodes.find(n => n.kind === 'comp'), gains = log.nodes.filter(n => n.kind === 'gain').map(n => n.gain.value);
