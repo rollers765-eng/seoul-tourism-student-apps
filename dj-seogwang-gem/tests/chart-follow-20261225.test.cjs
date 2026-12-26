@@ -63,12 +63,12 @@ test('오프셋 0은 자동으로 보이고, 직접 맞춘 값이 있으면 그 
 
 /* 기록 */
 test('새 채보의 기록은 새 칸에 쌓이고, 옛 채보 기록은 지우거나 고치지 않고 「이전 채보」로 보여 준다',()=>{
-  const old={'first-train-a|4B|NORMAL|pair1':{score:985000,rate:98.5,rank:'S',playCount:7},'first-train-a|4B|NORMAL':{score:700000,rate:70,rank:'C',playCount:2},'first-train-a|4B|NORMAL|pair1|c2':{score:990000,rate:98.9,rank:'S',playCount:1}};
+  const old={'first-train-a|4B|NORMAL|pair1':{score:985000,rate:98.5,rank:'S',playCount:7},'first-train-a|4B|NORMAL':{score:700000,rate:70,rank:'C',playCount:2},'first-train-a|4B|NORMAL|pair1|c2':{score:990000,rate:98.9,rank:'S',playCount:1},'first-train-a|4B|NORMAL|pair1|c3':{score:991000,rate:99.1,rank:'S',playCount:2}};
   const c={best:JSON.parse(JSON.stringify(old)),findSong:()=>C.getSong('first-train-a'),CHARTS:C};vm.createContext(c);
   const g=read('js/game.js'),f=g.indexOf('  function legacyBestKey('),l=g.indexOf('\n  }',g.indexOf('  function getBest('))+4;vm.runInContext(g.slice(f,l),c);
-  const k=c.bestKey('first-train-a','4B','NORMAL');a.equal(k,'first-train-a|4B|NORMAL|pair1|c3');
-  const b=c.getBest('first-train-a','4B','NORMAL');a.equal(b.rate,98.9);a.equal(b.previousRules,true);a.equal(b.playCount,10);
-  c.best[k]={score:990000,rate:99,rank:'S',playCount:1};const n=c.getBest('first-train-a','4B','NORMAL');a.equal(n.rate,99);a.ok(!n.previousRules);a.equal(n.playCount,11);
+  const k=c.bestKey('first-train-a','4B','NORMAL');a.equal(k,'first-train-a|4B|NORMAL|pair1|c4');
+  const b=c.getBest('first-train-a','4B','NORMAL');a.equal(b.rate,99.1);a.equal(b.previousRules,true);a.equal(b.playCount,12);
+  c.best[k]={score:992000,rate:99.2,rank:'S',playCount:1};const n=c.getBest('first-train-a','4B','NORMAL');a.equal(n.rate,99.2);a.ok(!n.previousRules);a.equal(n.playCount,13);
   for(const q of Object.keys(old))a.deepEqual(c.best[q],old[q]);
 });
 
