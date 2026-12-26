@@ -4,7 +4,7 @@
 
 - 설계: `docs/superpowers/specs/2026-12-25-block-trio-design.md`
 - 규칙은 `js/luggage.js`, `js/friends.js`, `js/fruit.js`(물리는 `js/circles.js`)에 있다. 난이도는 `BT.LUGGAGE_TUNE`, `BT.FRIENDS_TUNE` 숫자로 조절한다.
-- 화면 전환과 조작은 `js/app.js`, 그림은 `js/scene.js`와 `js/draw-*.js`, 소리와 음악은 `js/sound.js`와 `js/music.js`, 순위는 `js/rank.js`가 맡는다.
+- 화면 전환과 조작은 `js/app.js`, 그림은 `js/scene.js`와 `js/draw-*.js`, 소리와 음악은 `js/sound.js`와 `js/music.js`, 순위는 `js/rank.js`가 맡는다. 음악과 효과음은 모두 이 게임을 위해 새로 만든 코드 연주이며, 곡과 소리 설계는 `AUDIO.md`에 정리했다.
 - 과일 퐁당의 3D(`vendor/three.min.js`, `js/draw-fruit.js`)는 그 게임을 고를 때만 받는다.
 - 기기 저장 키: `blockTrio.v1.best.<게임>`, `clear.<게임>`, `settings`, `nickname`, `pending`(보관한 순위 기록), `owner`(기기 값).
 - JS나 CSS를 고치면 `index.html`의 `?v=` 숫자를 올린다.

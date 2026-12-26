@@ -31,7 +31,7 @@
     function settle() {
       const p = g.piece; let hidden = true;
       p.cells.forEach(([x, y], i) => { const cy = y + p.y; if (cy >= TOP) hidden = false; if (cy >= 0) g.grid[cy][x + p.x] = {k: p.k, id: p.id, gold: p.gold && i === 0}; });
-      say('lock', {cells: p.cells.map(([x, y]) => [x + p.x, y + p.y]), k: p.k});
+      say('lock', {cells: p.cells.map(([x, y]) => [x + p.x, y + p.y]), k: p.k, gold: p.gold});
       const full = []; g.grid.forEach((r, y) => { if (r.every(Boolean)) full.push(y); });
       if (full.length) {
         const gold = full.filter(y => g.grid[y].some(c => c.gold)).length, n = full.length;

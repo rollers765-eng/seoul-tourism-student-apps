@@ -46,18 +46,18 @@
     v.resize = (w, h, d) => {
       W = w; H = h; dpr = d; canvas.width = Math.round(w * d); canvas.height = Math.round(h * d); sprites = new Map(); tall = w > h * .9;
       const top = tall ? 8 : 66, S = v.cell = Math.floor(Math.min((h - top - 12) / 12, (w - (tall ? 210 : 18)) / 7)), bw = S * 7, bh = S * 12;
-      box = {x: Math.round((w - bw) / 2), y: Math.round(top + (h - top - 8 - bh) / 2), w: bw, h: bh}; nextBox = tall ? [box.x + bw + 16, box.y, 78, 250] : [box.x + bw - 244, box.y - 60, 244, 52];
+      box = {x: Math.round((w - bw) / 2), y: Math.round(top + (h - top - 8 - bh) / 2), w: bw, h: bh}; nextBox = tall ? [box.x + bw + 16, box.y, 78, 250] : [Math.min(w - 248, Math.max(72, box.x + bw - 244)), box.y - 60, 244, 52];
     };
     const sprite = (k, type, mood) => { const id = type === 'doll' ? k + (mood || '') : type; if (!sprites.has(id)) { const n = Math.ceil(v.cell * dpr * 1.04), s = document.createElement('canvas'); s.width = s.height = n; const x = s.getContext('2d'); x.scale(n / 100, n / 100); type === 'gold' ? gold(x) : type === 'sleep' ? sleep(x) : face(x, k, mood); sprites.set(id, s); } return sprites.get(id); };
     const put = (cell, x, y, size, mood) => c.drawImage(sprite(cell.k, cell.type, mood), x - size / 2, y - size / 2, size, size);
     v.event = e => {
       const at = p => [p.x + .5, p.y - 3 + .5];
       if (e.type === 'pop') {
-        for (const p of e.cells) { const [x, y] = at(p), col = CAST[p.k] || {fur: '#ffd34f', light: '#fff'}; for (let i = 0; i < 6; i++) { const a = Math.random() * TAU, s = 2 + Math.random() * 5; bits.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 2, t: 1.25, color: i % 2 ? col.fur : col.light, s: .07 + Math.random() * .1, wait: 180}); } }
+        if (!calm) for (const p of e.cells) { const [x, y] = at(p), col = CAST[p.k] || {fur: '#ffd34f', light: '#fff'}; for (let i = 0; i < 6; i++) { const a = Math.random() * TAU, s = 2 + Math.random() * 5; bits.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 2, t: 1.25, color: i % 2 ? col.fur : col.light, s: .07 + Math.random() * .1, wait: 180}); } }
         const n = e.cells.length, x = e.cells.reduce((s, p) => s + p.x, 0) / n + .5, y = Math.max(.8, e.cells.reduce((s, p) => s + p.y, 0) / n - 3);
         bits.push({text: e.chain > 1 ? e.chain + '연쇄!' : '+' + e.gained, sub: e.chain > 1 ? '+' + e.gained : '', x: Math.max(1.6, Math.min(5.4, x)), y, vx: 0, vy: -1.6, t: 1.3, size: .55 + Math.min(4, e.chain) * .16}); joy = 1; if (e.chain > 1 && !calm) shake = Math.min(1, e.chain / 5);
       }
-      if (e.type === 'rise') for (const p of pos.values()) p.y += 1;
+      if (e.type === 'rise' && calm) pos.clear();
     };
     v.draw = (g, dt) => {
       const S = v.cell; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
@@ -66,20 +66,25 @@
       c.save(); c.beginPath(); c.rect(0, 0, box.w, box.h); c.clip();
       for (let x = 0; x < 7; x++) if (x % 2) { c.fillStyle = 'rgba(255,255,255,.04)'; c.fillRect(x * S, 0, S, box.h); }
       if (!g.over) { c.fillStyle = 'rgba(255,120,150,.14)'; c.fillRect(3 * S, 0, S, S); }
-      const t = g.trio; if (t) { const y = g.ghostY(); t.cells.forEach((d, i) => { c.globalAlpha = .3; put(d, (t.x + .5) * S, (y - 5 + i + .5) * S, S * .92); }); c.globalAlpha = 1; }
+      const t = g.trio; if (t) { const y = g.ghostY(); t.cells.forEach((d, i) => { c.globalAlpha = .43; put(d, (t.x + .5) * S, (y - 5 + i + .5) * S, S * .92); }); c.globalAlpha = 1; }
       const popping = new Set(g.popping.map(([x, y]) => y * 7 + x)), seen = new Set(), k = Math.min(1, dt / 1000 * 20);
-      const glide = (d, x, y, fast) => { let p = pos.get(d.id); if (!p) pos.set(d.id, p = {x, y: y - (d.type === 'sleep' ? -1 : 0), v: 0}); p.x += (x - p.x) * Math.min(1, k * 1.9); if (Math.abs(p.x - x) < .02) p.x = x; if (fast) p.y += (y - p.y) * Math.min(1, k * 1.6); else if (p.y < y) { p.v += 70 * dt / 1000; p.y = Math.min(y, p.y + p.v * dt / 1000); if (p.y === y) { p.hit = 1; p.v = 0; } } else p.y += (y - p.y) * k; p.hit = Math.max(0, (p.hit || 0) - dt / 160); seen.add(d.id); return p; };
+      const glide = (d, x, y, fast) => { let p = pos.get(d.id); if (!p) pos.set(d.id, p = {x, y: y - (!calm && d.type === 'sleep' ? -1 : 0), v: 0}); p.x += (x - p.x) * Math.min(1, k * 1.9); if (Math.abs(p.x - x) < .02) p.x = x; if (fast) p.y += (y - p.y) * Math.min(1, k * 1.6); else if (p.y < y) { p.v += 70 * dt / 1000; p.y = Math.min(y, p.y + p.v * dt / 1000); if (p.y === y) { p.hit = 1; p.v = 0; } } else p.y += (y - p.y) * k; p.hit = Math.max(0, (p.hit || 0) - dt / 160); seen.add(d.id); return p; };
       g.grid.forEach((r, y) => r.forEach((d, x) => { if (!d) return; const p = glide(d, x, y), pop = popping.has(y * 7 + x), cx = (p.x + .5) * S, cy = (p.y - 3 + .5) * S; if (pop) { p.pop = Math.min(1, (p.pop || 0) + dt / 280); const z = p.pop < .55 ? 1 + p.pop * .35 : Math.max(0, 1.2 * (1 - (p.pop - .55) / .45)); c.save(); c.shadowColor = '#fff'; c.shadowBlur = 10; put(d, cx, cy, S * z, 'joy'); c.restore(); } else { const q = calm ? 0 : Math.sin(p.hit * Math.PI) * .1; c.save(); c.translate(cx, cy + S / 2); c.scale(1 + q, 1 - q); if (g.over) c.globalAlpha = .55; put(d, 0, -S / 2, S * .98); c.restore(); } }));
       if (t) t.cells.forEach((d, i) => { const p = glide(d, t.x, t.y - 2 + i, true); put(d, (p.x + .5) * S, (p.y - 3 + .5) * S, S * 1.02); });
       for (const id of pos.keys()) if (!seen.has(id)) pos.delete(id); c.restore();
       bits = bits.filter(b => (b.wait > 0 ? (b.wait -= dt, true) : (b.t -= dt / (b.text ? 700 : 420)) > 0));
       for (const b of bits) { if (b.wait > 0) continue; b.x += b.vx * dt / 1000; b.y += b.vy * dt / 1000; if (!b.text) b.vy += 20 * dt / 1000; c.globalAlpha = Math.max(0, Math.min(1, b.t * 1.5)); if (b.text) { c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 6; c.lineJoin = 'round'; c.strokeStyle = '#441a5c'; c.font = `900 ${S * b.size}px system-ui,sans-serif`; c.strokeText(b.text, b.x * S, b.y * S); c.fillStyle = '#ffe97d'; c.fillText(b.text, b.x * S, b.y * S); if (b.sub) { c.font = `800 ${S * .4}px system-ui,sans-serif`; c.strokeText(b.sub, b.x * S, (b.y + b.size * .8) * S); c.fillStyle = '#fff'; c.fillText(b.sub, b.x * S, (b.y + b.size * .8) * S); } } else { c.fillStyle = b.color; c.beginPath(); c.arc(b.x * S, b.y * S, b.s * S, 0, TAU); c.fill(); } }
-      c.globalAlpha = 1; const left = g.untilRise(); if (left !== null && !g.over) { c.fillStyle = left <= 2 ? '#ffb3c4' : '#cdb9e6'; c.font = '700 11px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'top'; c.fillText(`잠든 인형까지 ${left}번`, box.w / 2, 3); } c.restore();
+      c.globalAlpha = 1; const left = g.untilRise(); if (left !== null && !g.over) { c.fillStyle = left <= 2 ? '#ffb3c4' : '#cdb9e6'; c.font = '800 12px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        const label = tall ? '잠든 인형 ' + left + '번 뒤' : '잠든 인형\n' + left + '번 뒤';
+        const x = tall ? -54 : nextBox[0] / 2 - box.x, y = tall ? 22 : -34;
+        c.save(); c.translate(x, y); c.fillStyle = '#241337'; c.fillRect(tall ? -49 : -32, -20, tall ? 98 : 64, 40);
+        c.fillStyle = left <= 2 ? '#ffb3c4' : '#fff0bf';
+        label.split('\n').forEach((s, i) => c.fillText(s, 0, tall ? 0 : i * 16 - 8)); c.restore(); } c.restore();
       const [nx, ny, nw, nh] = nextBox; c.fillStyle = 'rgba(25,10,45,.74)'; c.beginPath(); c.roundRect ? c.roundRect(nx, ny, nw, nh, 12) : c.rect(nx, ny, nw, nh); c.fill(); c.fillStyle = '#e2cdf5'; c.font = '700 11px system-ui,sans-serif'; c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText('다음', nx + 8, ny + 6);
       g.next.forEach((ks, n) => ks.forEach((kk, i) => { const d = {k: kk, type: 'doll'}; c.globalAlpha = n ? .6 : 1; if (tall) put(d, nx + nw / 2, ny + 42 + i * 36 + n * 114, n ? 29 : 34); else put(d, nx + 72 + i * 29 + n * 92, ny + nh / 2, n ? 24 : 30); })); c.globalAlpha = 1;
       if (!tall) { c.fillStyle = '#c9b2df'; c.font = '600 10px system-ui'; c.fillText('위 → 아래', nx + 8, ny + 27); }
     };
-    v.reset = () => { pos.clear(); bits = []; };
+    v.reset = () => { pos.clear(); bits = []; shake = joy = 0; };
     v.dispose = () => {};
     return v;
   };

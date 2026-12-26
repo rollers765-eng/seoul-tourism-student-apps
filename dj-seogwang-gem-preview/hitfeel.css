@@ -79,16 +79,6 @@ body.reduce-motion #gear-stage::after,body.reduce-motion #gear-stage::before{ani
 
 /* ---------------- 3차 마무리 (클로드 듀엣, 2026-12-23) ---------------- */
 
-/* 곡 시작 READY → GO!: 기어 위쪽에 1.3초, 판정선은 가리지 않음 */
-.gem-intro{position:absolute;left:0;right:0;top:20%;height:1.2em;text-align:center;pointer-events:none;font-size:clamp(30px,10vw,54px);font-weight:900;letter-spacing:.06em;line-height:1}
-.gem-intro span{position:absolute;left:0;right:0;opacity:0}
-.gem-intro .r{color:#e9ecff;text-shadow:0 0 14px rgba(160,200,255,.85),0 2px 0 rgba(0,0,0,.45)}
-.gem-intro .g{background:linear-gradient(180deg,#fffbe6,#ffe27a 55%,#ffb23e);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 16px rgba(255,209,102,.9))}
-.gem-intro.run .r{animation:gemReady .75s ease-out both}
-.gem-intro.run .g{animation:gemGo .6s .72s cubic-bezier(.2,1.5,.4,1) both}
-@keyframes gemReady{0%{opacity:0;transform:scale(.8)}20%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:scale(1.05)}}
-@keyframes gemGo{0%{opacity:0;transform:scale(1.7)}30%{opacity:1;transform:scale(1)}70%{opacity:1}100%{opacity:0;transform:scale(1.15)}}
-
 /* 결과 화면 등급 도장 */
 .res-rank.stamp{animation:gemStamp .5s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes gemStamp{0%{opacity:0;transform:scale(2.6) rotate(-14deg)}55%{opacity:1;transform:scale(.92) rotate(-3deg)}75%{transform:scale(1.06) rotate(0)}100%{opacity:1;transform:scale(1) rotate(0)}}
@@ -114,5 +104,5 @@ body.reduce-motion #gear-stage::after,body.reduce-motion #gear-stage::before{ani
 .res-celebrate.show i:nth-child(3n){animation-delay:.5s;animation-duration:1.4s}
 @keyframes gemFall{0%{opacity:0;transform:translateY(0) rotate(45deg)}15%{opacity:1}100%{opacity:0;transform:translateY(160px) rotate(405deg)}}
 
-body.reduce-motion .gem-intro,body.reduce-motion .res-celebrate i{display:none}
+body.reduce-motion .res-celebrate i{display:none}
 body.reduce-motion .res-rank.stamp{animation:none}

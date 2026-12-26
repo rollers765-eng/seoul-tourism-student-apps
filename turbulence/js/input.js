@@ -9,7 +9,7 @@
     const drop = e => { if (finger?.id === e.pointerId) finger = null; };
     const reset = () => { finger = null; keys.clear(); };
     on(el, 'pointerdown', e => {
-      if (finger || e.button > 0) return;
+      if (!keysOn() || finger || e.button > 0) return;
       finger = {id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, z: 0};
       try { el.setPointerCapture(e.pointerId); } catch {}
     });

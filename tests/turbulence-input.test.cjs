@@ -53,3 +53,11 @@ test('게임 중이 아니면 방향키를 가로채지 않는다', () => {
   const key = () => { const e = Object.assign(new Event('keydown', {cancelable: true}), {key: 'ArrowLeft'}); win.dispatchEvent(e); return e.defaultPrevented; };
   assert.equal(key(), false); assert.equal(input.read().active, false); playing = true; assert.equal(key(), true); assert.equal(input.read().active, true);
 });
+test('일시정지 중 배경을 누른 채 이어도 쟁반이 기울지 않는다', () => {
+  const el = new EventTarget(), win = new EventTarget(); let playing = false;
+  const input = Input.create(el, {win, keysOn: () => playing});
+  el.dispatchEvent(Object.assign(new Event('pointerdown'), {pointerId: 1, clientX: 0, clientY: 0}));
+  playing = true;
+  el.dispatchEvent(Object.assign(new Event('pointermove'), {pointerId: 1, clientX: 90, clientY: 0}));
+  assert.equal(input.read().active, false);
+});
