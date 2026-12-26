@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { readFileSync, existsSync, statSync } = require('node:fs');
+const { readFileSync, existsSync, statSync, readdirSync } = require('node:fs');
 const { join } = require('node:path');
 const vm = require('node:vm');
 
@@ -1742,4 +1742,69 @@ test('14번 장사 마감 멜로디(2026-12-25 선생님 말씀): 하루 장사�
   api.openScreen('play'); api.finishDayNow(); timers.forEach(fn => fn());
   assert.deepEqual(plays, [], '배경음을 끄면 멜로디도 없음');
   assert.match(gameJs, /if\(name==='play'\|\|name==='title'\)stopClosing\(\);/, '다음 날을 시작하면 멜로디를 멈춤');
+});
+
+function clipRig({ fail = [], voices = [{ lang: 'ko-KR', name: 'Google 한국의' }] } = {}) {
+  const r = voiceRig({ voices });
+  const played = []; const els = [];
+  class FakeAudio {
+    constructor() { this.src = ''; this.paused = true; this.listeners = {}; els.push(this); }
+    addEventListener(t, fn) { (this.listeners[t] = this.listeners[t] || []).push(fn); }
+    emit(t) { (this.listeners[t] || []).slice().forEach(fn => fn()); }
+    play() { this.paused = false; played.push(this.src); if (fail.some(f => this.src.includes(f))) { const e = this; return Promise.reject(new Error('x')).catch(err => { e.emit('error'); throw err; }); } return Promise.resolve(); }
+    pause() { this.paused = true; }
+  }
+  const ctx = { speechSynthesis: r.synth, SpeechSynthesisUtterance: function (t) { this.text = t; }, console, Audio: FakeAudio };
+  ctx.window = ctx;
+  vm.runInNewContext(voiceJs, ctx, { filename: 'bungeoppang/js/voice.js' });
+  const spoken = r.synth.speak ? [] : [];
+  r.synth.speak = u => spoken.push(u);
+  let on = true;
+  const v = ctx.BungeoVoice.create({ enabled: () => on, clipBase: 'assets/voice/' });
+  return { v, played, els, spoken, setOn: x => { on = x; } };
+}
+
+test('14번 새 손님 목소리(2026-12-26 "둘다 올려"): 미리 만든 음성 파일로 사장님 인사 다음 손님 주문, 못 받으면 기기 목소리', async () => {
+  const dirV = join(dir, 'assets/voice');
+  // 손님 13종 × 맛 4 × 1~4개 + 특별 손님 5명 × 맛 4 + 인사
+  for (let p = 0; p < 13; p++) for (let f = 1; f <= 4; f++) for (let n = 1; n <= 4; n++) assert.ok(existsSync(join(dirV, `v${p}-${f}-${n}.mp3`)), `v${p}-${f}-${n}`);
+  for (let k = 0; k < 5; k++) for (let f = 1; f <= 4; f++) assert.ok(existsSync(join(dirV, `vip${k}-${f}.mp3`)));
+  assert.ok(existsSync(join(dirV, 'greet.mp3')));
+  const total = readdirSync(dirV).filter(n => n.endsWith('.mp3')).reduce((s, n) => s + statSync(join(dirV, n)).size, 0);
+  assert.ok(total < 3000000, '음성 파일 합계 3MB 아래: ' + total);
+
+  const r = clipRig();
+  assert.equal(r.v.arrive({ person: 6, flavor: 2, flavorName: '슈크림', count: 3 }), true);
+  assert.deepEqual(r.played, ['assets/voice/greet.mp3']);
+  r.els[0].emit('ended');
+  assert.deepEqual(r.played, ['assets/voice/greet.mp3', 'assets/voice/v6-2-3.mp3'], '인사가 끝나면 주문');
+  assert.equal(r.spoken.length, 0, '파일이 있으면 기기 목소리는 쓰지 않음');
+  // 앞 손님 말이 끝나기 전에 온 손님은 말없이(말이 쌓이지 않게)
+  assert.equal(r.v.arrive({ person: 1, flavor: 1, flavorName: '팥', count: 1 }), false);
+  r.els[0].emit('ended');
+  assert.equal(r.v.arrive({ person: 1, flavor: 1, flavorName: '팥', count: 1 }), true, '말이 끝나면 다음 손님은 말함');
+  // 특별 손님은 선생님 목소리를 흉내 내지 않은 일반 목소리 파일, 개수가 5가 아니면 기기 목소리
+  const vip = clipRig();
+  vip.v.arrive({ vip: 3, flavor: 4, flavorName: '피자', count: 5 }); vip.els[0].emit('ended');
+  assert.equal(vip.played[1], 'assets/voice/vip3-4.mp3');
+  // 손님 목소리·효과음을 끄면 아무 소리도 없음
+  const off = clipRig(); off.setOn(false);
+  assert.equal(off.v.arrive({ person: 0, flavor: 1, flavorName: '팥', count: 1 }), false);
+  assert.equal(off.played.length, 0);
+  // 파일을 못 받으면 기기 목소리로 같은 말을 함
+  const bad = clipRig({ fail: ['greet.mp3'] });
+  bad.v.arrive({ person: 0, flavor: 1, flavorName: '팥', count: 2 });
+  await new Promise(res => setTimeout(res, 0));
+  assert.equal(bad.spoken.length, 2, '인사와 주문을 기기 목소리로');
+  assert.match(bad.spoken[1].text, /두 개/);
+  // 멈춤
+  const st = clipRig(); st.v.arrive({ person: 0, flavor: 1, flavorName: '팥', count: 1 }); st.v.stop();
+  assert.equal(st.els[0].paused, true);
+  // 게임에서 맛 번호를 넘기고, 설정에 AI로 만든 목소리라고 알린다(Supertonic 라이선스 조건)
+  assert.match(gameJs, /voice\.arrive\(\{person:c\.person,vip:c\.vip,flavor:c\.flavor,flavorName:names\[c\.flavor\],count:c\.count\}\)/);
+  assert.match(gameJs, /clipBase:'assets\/voice\/'/);
+  assert.match(gameJs, /손님 목소리는 AI\(Supertonic 3\)로 만들었어요/);
+  const credits = readFileSync(join(dir, 'assets/audio/CREDITS.md'), 'utf8');
+  assert.match(credits, /Supertonic 3/); assert.match(credits, /OpenRAIL-M/); assert.match(credits, /AI로 만들었/);
+  assert.ok(existsSync(join(dirV, 'lines.tsv')));
 });

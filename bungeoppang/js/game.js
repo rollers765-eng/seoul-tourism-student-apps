@@ -356,10 +356,10 @@ function spawn(){
   speakArrival(run.customers[run.customers.length-1]);
 }
 // 손님 음성(js/voice.js): 효과음과 손님 목소리가 켜져 있을 때 맞이 인사와 주문을 말한다
-const voice=global.BungeoVoice?global.BungeoVoice.create({enabled:()=>data.sound!==false&&data.voice!==false}):{arrive(){return false},stop(){},unlock(){}};
+const voice=global.BungeoVoice?global.BungeoVoice.create({enabled:()=>data.sound!==false&&data.voice!==false,clipBase:'assets/voice/'}):{arrive(){return false},stop(){},unlock(){}};
 function speakArrival(c){
   if(!c||screen!=='play')return;
-  try{voice.arrive({person:c.person,vip:c.vip,flavorName:names[c.flavor],count:c.count});}catch{}
+  try{voice.arrive({person:c.person,vip:c.vip,flavor:c.flavor,flavorName:names[c.flavor],count:c.count});}catch{}
 }
 // 한 판(10일 장사 또는 무한 장사)마다 붙는 번호. 서버 누가기록에서 같은 판의 하루 기록을 묶는다.
 function newRunId(){
@@ -893,7 +893,7 @@ function openScreen(name){
     case 'confirm':heading='새로 시작할까요?';html='<p>지금 하던 장사('+(data.run?data.run.day+'일차':'')+') 진행을 새 도전으로 교체합니다.</p>'+btn('new','새 도전')+home;break;
     case 'pause':case 'settings':
       heading=name==='pause'?'잠시 쉬는 중':'설정';
-      html=btn('sound','효과음 '+(data.sound?'켜짐':'꺼짐'))+btn('music','배경음 '+(data.music?'켜짐':'꺼짐'))+btn('voice','손님 목소리 '+(data.voice!==false?'켜짐':'꺼짐'))+
+      html=btn('sound','효과음 '+(data.sound?'켜짐':'꺼짐'))+btn('music','배경음 '+(data.music?'켜짐':'꺼짐'))+btn('voice','손님 목소리 '+(data.voice!==false?'켜짐':'꺼짐'))+'<p class="ai-voice-note">손님 목소리는 AI(Supertonic 3)로 만들었어요.</p>'+
         `<details class="audio-credits"><summary>배경음악 출처 · CC BY 4.0</summary>`+
         `<p><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2500003" target="_blank" rel="noopener noreferrer">“Dentaneosuchus Hunt” — Kevin MacLeod</a> (incompetech.com). Licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">Creative Commons: By Attribution 4.0 License</a>.</p>`+
         `<p><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2300003" target="_blank" rel="noopener noreferrer">“Morning” — Kevin MacLeod</a> (incompetech.com). Licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">Creative Commons: By Attribution 4.0 License</a>.</p>`+

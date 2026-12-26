@@ -62,3 +62,6 @@
 #buzzSign.up{animation:buzzUp .9s ease-out}
 @keyframes buzzUp{30%{transform:translateX(-50%) scale(1.25);box-shadow:0 0 12px #ffd75e,inset 0 0 0 1px #ffcf7a}}
 @media (prefers-reduced-motion:reduce){#buzzSign.up{animation:none}}
+
+/* 2026-12-26 손님 목소리 AI 표시(Supertonic 3 라이선스 조건) */
+#content .ai-voice-note{margin:-2px 0 8px;font-size:12px;opacity:.8;text-align:center}

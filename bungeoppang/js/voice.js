@@ -46,6 +46,41 @@
     var synth = opts.speech || root.speechSynthesis || null;
     var Utterance = opts.Utterance || root.SpeechSynthesisUtterance || null;
     var pool = null, unlocked = false;
+    // 2026-12-26 선생님 답 "둘다 올려": 미리 만든 음성 파일(Supertonic 3 기본 목소리, assets/voice/)을 먼저 쓰고,
+    // 파일을 못 받거나 Audio가 없는 기기에서는 아래 기기 음성 합성으로 같은 말을 한다.
+    var clipBase = opts.clipBase || '';
+    var AudioCtor = opts.Audio || root.Audio || null;
+    var clipEl = null, clipBusy = false, onEnded = null, onFail = null;
+    function ensureEl() {
+      if (!clipEl) {
+        clipEl = new AudioCtor();
+        clipEl.addEventListener('ended', function () { if (onEnded) onEnded(); });
+        clipEl.addEventListener('error', function () { if (onFail) onFail(); });
+      }
+      return clipEl;
+    }
+    function clipFor(c) {
+      var f = Math.round(Number(c.flavor) || 0), n = Math.round(Number(c.count) || 0);
+      if (f < 1 || f > 4) return '';
+      if (c.vip != null) return n === 5 ? clipBase + 'vip' + Math.round(Number(c.vip)) + '-' + f + '.mp3' : '';
+      var p = Math.round(Number(c.person));
+      if (!(p >= 0 && p <= 12) || n < 1 || n > 4) return '';
+      return clipBase + 'v' + p + '-' + f + '-' + n + '.mp3';
+    }
+    function playClips(list, fallback) {
+      var el = ensureEl();
+      var queue = list.slice(), failed = false;
+      function fail() { if (failed || !clipBusy) return; failed = true; clipBusy = false; fallback(); }
+      function next() {
+        if (!clipBusy) return;
+        var src = queue.shift();
+        if (!src) { clipBusy = false; return; }
+        el.muted = false; el.src = src;
+        try { var pr = el.play(); if (pr && pr.catch) pr.catch(fail); } catch (e) { fail(); }
+      }
+      onEnded = next; onFail = fail;
+      clipBusy = true; next();
+    }
 
     // 자연스러움 점수: 신경망 음성(Natural·Online·Neural·Enhanced·Premium) 2, 기기 기본 고급 음성(Google·Yuna 등) 1
     function score(v) {
@@ -92,21 +127,46 @@
       orderLine: orderLine,
       arrive: function (c) {
         c = c || {};
-        if (!enabled() || !synth || !Utterance || !c.flavorName) return false;
-        if (!koreanVoice()) return false; // 영어 목소리로 한국어를 읽게 두지 않음
-        if (synth.pending) return false;  // 앞 손님 말이 밀려 있으면 이번에는 말풍선만
+        if (!enabled() || !c.flavorName) return false;
         var vip = c.vip != null;
         var style = vip ? OWNER : (PERSON[Number(c.person)] || OWNER);
-        if (!synth.speaking) utter(GREETING, OWNER);
         var line = vip ? (String(c.flavorName) + ' 붕어빵 ' + countWord(c.count) + ' 부탁드려요.') : orderLine(c.flavorName, c.count, c.person);
-        utter(line, style, vip ? null : c.person);
-        return true;
+        function speakNow(withGreeting) {
+          if (!synth || !Utterance || !koreanVoice()) return false;
+          if (withGreeting) utter(GREETING, OWNER);
+          utter(line, style, vip ? null : c.person);
+          return true;
+        }
+        var clip = clipBase && AudioCtor ? clipFor(c) : '';
+        if (clip) {
+          if (clipBusy || (synth && synth.speaking)) return false; // 앞 손님 말이 아직이면 이번 손님은 말풍선만
+          playClips([clipBase + 'greet.mp3', clip], function () { speakNow(true); });
+          return true;
+        }
+        if (clipBusy) return false;
+        if (!synth || !Utterance || !koreanVoice()) return false;
+        if (synth.pending) return false;
+        return speakNow(!synth.speaking);
       },
-      stop: function () { try { if (synth && synth.cancel) synth.cancel(); } catch (e) {} },
+      stop: function () {
+        clipBusy = false;
+        try { if (clipEl) clipEl.pause(); } catch (e) {}
+        try { if (synth && synth.cancel) synth.cancel(); } catch (e) {}
+      },
       // 아이폰은 첫 음성을 손가락 터치 안에서 시작해야 해서, 첫 터치 때 소리 없는 말로 길을 열어 둔다
       unlock: function () {
-        if (unlocked || !synth || !Utterance) return;
+        if (unlocked) return;
         unlocked = true;
+        // 아이폰은 소리 파일도 첫 터치 안에서 한 번 재생해 두어야 나중에 나온다(소리 없이 인사 파일을 잠깐 틀었다 멈춤)
+        if (clipBase && AudioCtor && !clipBusy) {
+          try {
+            var el = ensureEl(); el.muted = true; el.src = clipBase + 'greet.mp3';
+            var stopIt = function () { if (clipBusy) return; try { el.pause(); el.muted = false; } catch (e) {} };
+            var pr = el.play();
+            if (pr && pr.then) pr.then(stopIt, function () { el.muted = false; }); else stopIt();
+          } catch (e) {}
+        }
+        if (!synth || !Utterance) return;
         try { var u = new Utterance(' '); u.volume = 0; u.lang = 'ko-KR'; synth.speak(u); } catch (e) {}
       }
     };
