@@ -8,7 +8,7 @@
     friends: {title: '서광 친구들', make: BT.Friends, view: 'drawFriends', hint: '끌어서 옮기고, 탭해서 순서를 바꿔요', goal: ['모은 인형', g => `${g.popped}개 · ${g.level}단계`], clear: `인형 ${BT.FRIENDS_TUNE.clear}개 달성!`, aim: () => `목표: 인형 ${BT.FRIENDS_TUNE.clear}개 모으기`, togo: g => [g.popped, BT.FRIENDS_TUNE.clear, n => `클리어까지 인형 ${n}개`], how: [['slide', '끌어서\n옮기기'], ['tap', '탭해서\n순서 바꾸기'], ['down', '아래로 쓸면\n바로 놓기']], rows: g => [['모은 인형', g.popped + '개'], ['최고 연쇄', (best.chain || 0) + '연쇄']]},
     fruit: {title: '과일 퐁당', make: BT.Fruit, view: 'drawFruit', hint: '좌우로 끌다가 손을 떼면 퐁당!', goal: ['가장 큰 과일', g => best.fruit ? BT.FRUITS[best.fruit - 1].name : '아직'], clear: '첫 수박 완성!', aim: () => '목표: 수박 만들기', togo: g => [g.cleared ? 10 : best.fruit || 1, 10, n => `수박까지 ${n}단계`], how: [['slide', '끌어서\n자리 잡기'], ['fall', '손을 떼면\n퐁당!'], ['tap', '막히면\n그릇 흔들기']], rows: () => [['가장 큰 과일', best.fruit ? BT.FRUITS[best.fruit - 1].name : '아직'], ['합친 횟수', (best.merges || 0) + '번']]},
   };
-  const snd = BT.sound(), scene = BT.scene, set = Object.assign({music: true, sfx: true, buzz: true, buttons: false, calm: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)}, store.get('settings') || {});
+  const snd = BT.sound(), scene = BT.scene, set = Object.assign({music: true, sfx: true, voice: true, buzz: true, buttons: false, calm: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)}, store.get('settings') || {});
   let name = '', G = null, game = null, view = null, state = 'menu', best = {}, last = 0, playMs = 0, raf = 0, counting = 0, hintLeft = 0, risky = 0, run = null;
 
   /* 손가락: 첫 손가락 하나만 듣는다. */
@@ -57,13 +57,13 @@
     if (name !== 'fruit' && e.type === 'lock') { hand.locked(); snd.land(); if (e.gold) snd.goldTag(); }
     if (e.type === 'move') snd.move(); if (e.type === 'turn') snd.turn(); if (e.type === 'hold') snd.hold();
     if (e.type === 'drop') { if (name === 'fruit') snd.drop(); else if (e.n > 1) snd.slam(); }
-    if (e.type === 'lines') snd.lines(e.combo, e.n, e.gold || 0);
-    if (e.type === 'pop') { snd.match(e.chain, e.cells ? e.cells.length : 3, e.lucky); best.chain = Math.max(best.chain || 0, e.chain); }
-    if (e.type === 'merge') { snd.merge(e.level, e.chain); best.fruit = Math.max(best.fruit || 0, e.level); best.merges = (best.merges || 0) + 1; }
-    if (e.type === 'vanish') snd.vanish(); if (e.type === 'flight') snd.flight(); if (e.type === 'level') snd.level();
+    if (e.type === 'lines') { snd.lines(e.combo, e.n, e.gold || 0); snd.speak('lines', {combo: e.combo, n: e.n, gold: e.gold || 0}); }
+    if (e.type === 'pop') { snd.match(e.chain, e.cells ? e.cells.length : 3, e.lucky); snd.speak('pop', {chain: e.chain, count: e.cells ? e.cells.length : 3, lucky: !!e.lucky}); best.chain = Math.max(best.chain || 0, e.chain); }
+    if (e.type === 'merge') { snd.merge(e.level, e.chain); snd.speak('merge', {level: e.level, chain: e.chain}); best.fruit = Math.max(best.fruit || 0, e.level); best.merges = (best.merges || 0) + 1; }
+    if (e.type === 'vanish') snd.vanish(); if (e.type === 'flight') { snd.flight(); snd.speak('flight'); } if (e.type === 'level') { snd.level(); snd.speak('level'); }
     if (e.type === 'rise') snd.rise(); if (e.type === 'shake') snd.shake(); if (e.type === 'shakeUp') snd.shakeUp();
-    if (e.type === 'wake') snd.wakeDoll(); if (e.type === 'gold') snd.gold();
-    if (e.type === 'clear') { snd.clear(); stamp(G.clear); store.set('clear.' + name, true); best.cleared = true; }
+    if (e.type === 'wake') snd.wakeDoll(); if (e.type === 'gold') { snd.gold(); snd.speak('gold'); }
+    if (e.type === 'clear') { snd.clear(); snd.speak('clear'); stamp(G.clear); store.set('clear.' + name, true); best.cleared = true; }
     if (e.type === 'over') { snd.play(''); snd.end(); state = 'ending'; letGo(); finger = null; hand.cancel(); setTimeout(finish, 900); }
     if (view) view.event(e);
   }
@@ -86,7 +86,7 @@
     raf = requestAnimationFrame(frame); const dt = Math.max(0, Math.min(250, t - last)); last = t; if (!game || !view) return;
     if (!dirty && (state === 'paused' || state === 'count' || state === 'over')) return;
     dirty = false;
-    if (state === 'play') { if (hintLeft && playMs >= 1800) learn(); breaks.tick(Date.now(), dt); playMs += Math.min(dt, 100); clock.tick(dt); if (danger()) risky = 1500; else risky = Math.max(0, risky - dt); snd.hurry(risky > 0); }
+    if (state === 'play') { if (hintLeft && playMs >= 1800) learn(); breaks.tick(Date.now(), dt); playMs += Math.min(dt, 100); clock.tick(dt); if (danger()) { if (risky <= 0) snd.speak('careful'); risky = 1500; } else risky = Math.max(0, risky - dt); snd.hurry(risky > 0); }
     while (game.events.length) hear(game.events.shift());
     view.draw(game, state === 'paused' || state === 'count' ? 0 : dt); hud();
     if (name === 'fruit') { const left = game.danger > .15 && !game.over ? ((1 - game.danger) * 2).toFixed(1) : ''; $('warn').hidden = !left; if (left) $('warn').textContent = `넘치기 ${left}초 전!`; }
@@ -123,10 +123,10 @@
     const b = store.get('best.' + which); $('mine').textContent = b ? `내 최고 ${num(b)}점` : '첫 도전! 기록을 남겨 보세요.'; art(); peek(); $('ready').scrollTop = 0; $('start').focus({preventScroll: true}); if (which === 'fruit') need3d().catch(() => {});
   }
   function begin() {
-    letGo(); close(); run = rank.begin(name); run.ticket.then(t => t && flush()); game = G.make(BT.rng((Date.now() ^ Math.random() * 1e9) >>> 0)); if (view.reset) view.reset(); best = {}; playMs = 0; shown = ''; finger = null; keys.clear(); hand.cancel(); clock.reset(); $('stamp').hidden = true; risky = 0; snd.play(name); snd.start(); hintLeft = 1; hint(G.hint); state = 'play'; last = performance.now();
+    letGo(); close(); run = rank.begin(name); run.ticket.then(t => t && flush()); game = G.make(BT.rng((Date.now() ^ Math.random() * 1e9) >>> 0)); if (view.reset) view.reset(); best = {}; playMs = 0; shown = ''; finger = null; keys.clear(); hand.cancel(); clock.reset(); $('stamp').hidden = true; risky = 0; snd.play(name); snd.start(); snd.speak('start'); hintLeft = 1; hint(G.hint); state = 'play'; last = performance.now();
   }
   function finish() {
-    if (state !== 'ending') return; state = 'over'; hint(''); const old = store.get('best.' + name) || 0, record = game.score > old; if (record) store.set('best.' + name, Math.round(game.score)); if (record) snd.record();
+    if (state !== 'ending') return; state = 'over'; hint(''); const old = store.get('best.' + name) || 0, record = game.score > old; if (record) store.set('best.' + name, Math.round(game.score)); if (record) snd.record(); snd.speak(record ? 'record' : 'over', {quick: playMs < 30000});
     const s = Math.round(playMs / 1000); sheet(record ? '최고 기록!' : '한 판 끝!', record && old ? `지난 최고 ${num(old)}점을 넘었어요.` : !record && old - game.score <= old * .15 ? `최고 기록까지 ${num(old - game.score + 1)}점 남았어요.` : '', '한 판 더', [['점수', num(game.score), 'big'], ...G.rows(game), ['시간', `${Math.floor(s / 60)}분 ${s % 60}초`]]); trophy(record); offer();
   }
   // 결과 화면: 그림, 클리어까지 남은 양, 올라가는 점수
@@ -184,7 +184,7 @@
   $('again').onclick = () => { snd.wake(); if (state === 'menu') { snd.tap(); close(); } else if (state === 'paused') resume(); else if (state === 'broken') open(name); else begin(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !$('ranks').hidden) ranksClose(); else if (e.key === 'Escape' && state === 'menu') close(); else if (e.key === 'Escape' && state === 'ready') menu(); });
-  for (const k of ['music', 'sfx', 'buzz', 'calm', 'buttons']) { const b = $(k), show = () => { body.classList.toggle('calm', set.calm); b.setAttribute('aria-pressed', set[k]); snd.setMusic(set.music); snd.on = set.sfx; snd.buzz = set.buzz; if (view) view.calm(set.calm); $('pad').hidden = !set.buttons || name === 'fruit'; }; b.onclick = () => { set[k] = !set[k]; store.set('settings', set); show(); if (set.sfx) snd.tap(); }; show(); }
+  for (const k of ['music', 'sfx', 'voice', 'buzz', 'calm', 'buttons']) { const b = $(k), show = () => { body.classList.toggle('calm', set.calm); b.setAttribute('aria-pressed', set[k]); snd.setMusic(set.music); snd.on = set.sfx; snd.setVoice(set.voice); snd.buzz = set.buzz; if (view) view.calm(set.calm); $('pad').hidden = !set.buttons || name === 'fruit'; }; b.onclick = () => { set[k] = !set[k]; store.set('settings', set); show(); if (set.sfx) snd.tap(); }; show(); }
 
   /* 첫 화면 카드 그림: 글은 왼쪽 아래, 주인공은 오른쪽(좁고 긴 카드에서는 가운데) */
   function covers() {
