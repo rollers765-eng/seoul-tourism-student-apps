@@ -209,6 +209,7 @@
     var dur = song.durationSec || 60;
     var music = song.music || null;
     var offsetSec = (Number(opts.offsetMs) || 0) / 1000;
+    var countIn = opts.countIn || null, sticks = []; /* 곡 앞 드럼스틱 네 박자(js/count-in.js). 세는 동안 곡 시각은 음수다 */
     var out = null, src = null, timer = null;
     var state = 'idle';
     var origin = 0; // ctx time when song t=0
@@ -303,9 +304,9 @@
       var requestedStart = Number(startAtSec);
       if (!isFinite(requestedStart) || requestedStart < 0) requestedStart = 0;
       requestedStart = Math.min(requestedStart, dur);
-      var token = ++startToken;
+      var token = ++startToken, lead = countIn && requestedStart === 0 ? countIn.lead : 0;
       state = 'starting';
-      origin = ctx.currentTime + 0.1 - requestedStart;
+      origin = ctx.currentTime + 0.1 + lead - requestedStart;
       nextStep = Math.floor(requestedStart / stepDur);
       startPromise = resume().then(function (ok) {
         if (token !== startToken || state !== 'starting') return false;
@@ -313,12 +314,13 @@
         if (requestedStart >= dur) {
           state = 'done'; finishOnce = true; onended(); return true;
         }
-        var startTime = ctx.currentTime + 0.1;
+        var startTime = ctx.currentTime + 0.1 + lead;
         origin = startTime - requestedStart;
         if (isBuffer) {
           src = ctx.createBufferSource(); src.buffer = song.audioBuffer; src.connect(out);
           src.start(startTime, requestedStart);
         }
+        if (lead) sticks = COUNT_IN.schedule(ctx, out, origin, countIn);
         state = 'playing';
         followLatency(true);
         timer = setInterval(tickLoop, 25);
@@ -361,6 +363,7 @@
       state = 'stopped';
       if (timer) { clearInterval(timer); timer = null; }
       try { if (src) { src.onended = null; src.stop(); } } catch (e) {}
+      sticks.forEach(function (n) { try { n.stop(); } catch (e) {} }); sticks = [];
       try { if (out) out.disconnect(); } catch (e) {}
     }
     return {
