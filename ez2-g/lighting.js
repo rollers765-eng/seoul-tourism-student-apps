@@ -8,7 +8,7 @@ const lighting = (() => {
   const top = sky.getContext("2d");
   const badge = document.getElementById("fever");
   let previousRun, previousLevel=0, fadeAt=-1, fadingLevel=0;
-  let skyHeight=0, mirrorStart, burstState={};
+  let skyHeight=0, mirrorStart;
   let skyTime=-Infinity, skyHighlight, skyBall;
   let lastFrame=null, slow=0, light=false;
   const shaftCaches=new WeakMap();
@@ -54,7 +54,6 @@ const lighting = (() => {
       previousLevel=fadingLevel=0;
       fadeAt=-1;
       mirrorStart=undefined;
-      burstState={};
     }
     if(previousLevel && !level){
       fadeAt=time;
@@ -80,8 +79,8 @@ const lighting = (() => {
     if(!mirrorStrength)mirrorStart=undefined;
     else mirrorStart??=beat;
     const ball=mirrorStrength?G12Festival.mirror(w,h,skyHeight,beat-mirrorStart,reduced):null;
-    const climax=G12Festival.climax(song);
-    const flame=G12Festival.burst(burstState,time,climax,reduced);
+    const cue=G12Festival.flameCue(song,time,reduced);
+    const climax=cue?.at??0, flame=cue?.strength??0;
     const show={heat,gold,power,scene,reduced,swing,skyHeight,time,beat,brilliance,highlight,ball,mirrorStrength,kick,climax,flame,light};
     // A slow device can refresh the separate decorative sky at 30 Hz.
     // Chart and contact effects still paint on every available frame.
