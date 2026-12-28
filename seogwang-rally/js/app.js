@@ -3,46 +3,52 @@
 'use strict';
 const T=root.THREE,C=root.RallyCourse,P=root.RallyPhysics,R=root.RallyRace,K=root.RallyKit,$=id=>document.getElementById(id),{clamp,mix}=C;
 const KEY='seogwang-rally-v1',TOUCH=matchMedia('(pointer:coarse)').matches,CALM=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const save=Object.assign({car:0,mode:'race',level:1,gfx:'',snd:1,mus:1,best:{}},(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{};}catch{return {};}})());
+const save=Object.assign({course:0,car:0,mode:'race',level:1,gfx:'',snd:1,mus:1,best:{}},(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{};}catch{return {};}})());
+if(!C.DEFS[save.course])save.course=0;
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save));}catch{/* 저장이 막혀도 이번 판은 계속한다 */}};
 const QUALITY={low:{tex:256,shadow:1024,shadowRange:42,cell:9,detail:.35,leaves:30,crowd:.45,post:false,ratio:1,particles:160,petals:90},mid:{tex:256,shadow:1536,shadowRange:52,cell:6.5,detail:.7,leaves:44,crowd:.7,post:true,samples:2,ratio:1.25,particles:320,petals:200},high:{tex:512,shadow:4096,shadowRange:78,cell:5,detail:1,leaves:64,crowd:1.1,post:true,samples:4,ratio:1.75,particles:520,petals:320}};
 if(!QUALITY[save.gfx])save.gfx=TOUCH?'low':'mid';
 const Q=QUALITY[save.gfx],fmt=t=>{const c=Math.floor(t*100+1e-6);return `${Math.floor(c/6000)}:${String(Math.floor(c/100)%60).padStart(2,'0')}.${String(c%100).padStart(2,'0')}`;};
 document.body.classList.toggle('touch',TOUCH);
-let renderer,scene,camera,post,world,school,parts,skids,course,race=null,models=[],show=null,screen='load',paused=false,view=0,ratio=Q.ratio,shake=0,bump=0,zone='',bigT=0,lastCount=9,clock=0,endT=0,slow=0,frames=0;
+let renderer,envRT,scene,camera,post,world,school,parts,skids,course,race=null,models=[],show=null,screen='load',paused=false,view=0,ratio=Q.ratio,shake=0,bump=0,zone='',bigT=0,lastCount=9,lapSeen=1,clock=0,endT=0,slow=0,frames=0;
 const audio=root.RallyAudio.make();audio.sound=!!save.snd;audio.music=!!save.mus;
-const go=s=>{screen=s;document.body.dataset.screen=s;};
+const go=s=>{screen=s;document.body.dataset.screen=s;if(s==='menu'){const b=document.querySelector('.ticket.on'),p=b.parentNode;p.scrollLeft=b.offsetLeft-p.offsetLeft-(p.clientWidth-b.offsetWidth)/2;}};
 const wait=()=>new Promise(r=>setTimeout(r,20)),load=async(t,v)=>{$('loadText').textContent=t;$('loadBar').style.width=v+'%';await wait();};
 
 async function boot(){
  try{renderer=new T.WebGLRenderer({canvas:$('view'),antialias:!Q.post,powerPreference:'high-performance'});}catch{$('loadText').textContent='이 기기에서는 3D 화면을 열 수 없어요. 다른 브라우저로 열어 주세요.';return;}
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.92;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;K.setAniso(Math.min(Q.tex>256?12:6,renderer.capabilities.getMaxAnisotropy()));
- scene=new T.Scene();camera=new T.PerspectiveCamera(60,1,.12,4200);
- await load('등굣길 닦는 중',12);course=C.makeCourse();
- await load('벚꽃 심는 중',28);world=root.RallyWorld.build(scene,course,Q);
- await load('학교 세우는 중',66);school=root.RallySchool.build(scene,course,Q,world);
+ camera=new T.PerspectiveCamera(60,1,.12,4200);
+ post=root.RallyFx.makePost(renderer,Q.post,Q.samples);await mount();ui();C.DEFS.forEach((_,i)=>drawMap($('mapArt'+i),true,C.makeCourse(i)));garage();await load('출발 준비 끝',100);loop.last=performance.now();requestAnimationFrame(loop);
+}
+// 고른 코스의 세상을 새로 만든다. 앞 코스의 그래픽 메모리는 비운다
+async function mount(){
+ if(scene){clearCars();const seen=new Set();scene.traverse(o=>{o.geometry?.dispose();o.dispose?.();for(const m of [o.material].flat())if(m&&!seen.has(m)){seen.add(m);for(const k in m)if(m[k]?.isTexture)m[k].dispose();m.dispose();}});envRT?.dispose();}
+ scene=new T.Scene();miniBase=null;const alley=save.course===1;
+ await load(alley?'골목길 닦는 중':'등굣길 닦는 중',12);course=C.makeCourse(save.course);
+ if(alley){await load('집집마다 불 켜는 중',30);world=root.RallyAlley.build(scene,course,Q);school={update:world.tick,steam:world.steam};}
+ else{await load('벚꽃 심는 중',28);world=root.RallyWorld.build(scene,course,Q);await load('학교 세우는 중',66);school=root.RallySchool.build(scene,course,Q,world);}
  await load('랠리카 닦는 중',84);
  // 하늘을 비춘 반사
- const env=new T.Scene();env.add(world.sky.mesh.clone());const floor=new T.Mesh(new T.CircleGeometry(9,24),new T.MeshBasicMaterial({color:'#3a3828'}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.2;env.add(floor);world.sky.mat.uniforms.gain.value=.5;const pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromScene(env,.02).texture;pm.dispose();world.sky.mat.uniforms.gain.value=1;
- parts=root.RallyFx.makeParticles(scene,Q,CALM);skids=root.RallyFx.makeSkids(scene,course);post=root.RallyFx.makePost(renderer,Q.post,Q.samples);
- resize();ui();drawMap($('mapArt'),true);garage();await load('출발 준비 끝',100);loop.last=performance.now();requestAnimationFrame(loop);
+ const env=new T.Scene();env.add(world.sky.mesh.clone());const floor=new T.Mesh(new T.CircleGeometry(9,24),new T.MeshBasicMaterial({color:'#3a3828'}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.2;env.add(floor);world.sky.mat.uniforms.gain.value=.5;const pm=new T.PMREMGenerator(renderer);envRT=pm.fromScene(env,.02);scene.environment=envRT.texture;pm.dispose();world.sky.mat.uniforms.gain.value=1;
+ parts=root.RallyFx.makeParticles(scene,Q,CALM);skids=root.RallyFx.makeSkids(scene,course);
+ resize();
 }
 function resize(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(Math.min(devicePixelRatio||1,ratio));renderer.setSize(w,h,false);const s=renderer.getDrawingBufferSize(new T.Vector2());post.setSize(s.x,s.y);camera.aspect=w/h;camera.updateProjectionMatrix();parts.scale(s.y*.9);}
 const drop=m=>{scene.remove(m.group);m.dispose();};
 function clearCars(){for(const m of models)drop(m);models=[];if(show){drop(show);show=null;}}
 
 /* 차고 */
-const SHOW=101;
-function garage(){race=null;paused=false;clearCars();skids.clear();audio.play(false);const spec=P.CARS[save.car];show=root.RallyCar.build(spec);const q=course.at(SHOW),yaw=Math.atan2(q.tx,q.tz)+Math.PI-.62;show.update({x:q.x,y:q.h,z:q.z,pitch:0,yaw,roll:0,spin:0,steer:-.55,speed:0,landed:0,air:0,surface:'road'},0);scene.add(show.group);
+function garage(){race=null;paused=false;clearCars();skids.clear();audio.play(false);const spec=P.CARS[save.car];show=root.RallyCar.build(spec);const q=course.at(course.show),yaw=Math.atan2(q.tx,q.tz)+Math.PI-.62;show.update({x:q.x,y:q.h,z:q.z,pitch:0,yaw,roll:0,spin:0,steer:-.55,speed:0,landed:0,air:0,surface:'road'},0);scene.add(show.group);
  $('dept').textContent=spec.dept;$('carName').textContent=spec.name;$('carNote').textContent=spec.note;const bar=(v,a,b)=>Math.round(clamp((v-a)/(b-a),0,1)*82+18);
  $('stats').innerHTML=[['최고 속도',bar(spec.top,46.5,51.3)],['가속',bar(spec.accel,10.3,11.5)],['코너링',bar(spec.grip,.97,1.05)],['흙길',bar(spec.rough,.92,1.08)]].map(([a,b])=>`<dt>${a}</dt><dd><i style="width:${b}%"></i></dd>`).join('');bestText();go('menu');}
-const bestKey=()=>save.mode==='time'?'time':'race'+save.level;
+const bestKey=()=>(save.course?'c'+(save.course+1)+':':'')+(save.mode==='time'?'time':'race'+save.level);
 function bestText(){const b=save.best[bestKey()];$('best').textContent=b?`내 최고 기록 ${fmt(b)}`:'아직 기록이 없어요. 첫 완주에 도전!';$('level').hidden=save.mode==='time';}
 
 /* 경주 시작과 끝 */
-function begin(){audio.start();clearCars();skids.clear();race=R.makeRace({course,carIndex:save.car,mode:save.mode,level:save.level});for(const c of race.cars){const m=root.RallyCar.build(c.spec);scene.add(m.group);models.push(m);}paused=false;zone='';lastCount=9;endT=0;big('');camera.userData.ready=false;$('pos').hidden=save.mode==='time';release();go('race');audio.play(true);}
+function begin(){audio.start();clearCars();skids.clear();race=R.makeRace({course,carIndex:save.car,mode:save.mode,level:save.level});for(const c of race.cars){const m=root.RallyCar.build(c.spec);scene.add(m.group);models.push(m);}paused=false;zone='';lastCount=9;lapSeen=1;endT=0;big('');camera.userData.ready=false;$('pos').hidden=save.mode==='time';release();go('race');audio.play(true);}
 function finish(){const list=race.results(),me=list.find(r=>r.isPlayer),k=bestKey(),old=save.best[k],mine=me.time,best=!old||mine<old;if(best){save.best[k]=mine;store();}
- $('doneTitle').textContent=race.mode==='time'?(best?'새 기록이에요!':'급식실 도착!'):me.rank===1?'1등으로 급식실 도착!':`${me.rank}등으로 급식실 도착`;$('doneTime').textContent=`${fmt(mine)}${best?' · 내 최고 기록':' · 최고 '+fmt(old)}`;
+ $('doneTitle').textContent=race.mode==='time'?(best?'새 기록이에요!':`${course.goal} 도착!`):me.rank===1?`1등으로 ${course.goal} 도착!`:`${me.rank}등으로 ${course.goal} 도착`;$('doneTime').textContent=`${fmt(mine)}${best?' · 내 최고 기록':' · 최고 '+fmt(old)}`;
  const ol=$('list');ol.textContent='';if(race.mode==='race')for(const r of list){const li=document.createElement('li');if(r.isPlayer)li.className='me';for(const t of [r.rank,r.spec.name,(r.done?'':'약 ')+fmt(r.time)]){const s=document.createElement('span');s.textContent=t;li.append(s);}ol.append(li);}
  go('done');$('again').focus({preventScroll:true});}
 function pause(v){if(!race||screen!=='race')return;paused=v;release();if(v){audio.suspend();openSet(true);}else{audio.resume();if($('set').open)$('set').close();}}
@@ -55,6 +61,8 @@ function input(){const t=new Set(held.values()),k=n=>keys[n]||t.has(n),brake=k('
 function ui(){
  const seg=(id,key,cast,then)=>{const paintSeg=()=>{for(const b of $(id).children)b.setAttribute('aria-pressed',String(String(save[key])===b.dataset.v));};paintSeg();$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;save[key]=cast(b.dataset.v);store();paintSeg();audio.click();then&&then();});};
  seg('mode','mode',String,bestText);seg('level','level',Number,bestText);seg('snd','snd',Number,()=>{audio.sound=!!save.snd;});seg('mus','mus',Number,()=>{audio.music=!!save.mus;});seg('gfx','gfx',String,()=>location.reload());
+ for(const b of document.querySelectorAll('.ticket[data-course]'))b.onclick=async()=>{const n=+b.dataset.course;if(n===save.course||screen!=='menu')return;save.course=n;store();audio.start();audio.click();mark();go('load');await mount();garage();$('start').focus({preventScroll:true});};
+ const mark=()=>{for(const b of document.querySelectorAll('.ticket[data-course]')){const on=+b.dataset.course===save.course;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));}};mark();
  const turn=n=>{save.car=(save.car+n+8)%8;store();audio.start();audio.click();garage();};$('prev').onclick=()=>turn(-1);$('next').onclick=()=>turn(1);
  $('start').onclick=begin;$('again').onclick=begin;$('home').onclick=garage;$('pause').onclick=()=>pause(true);$('openSet').onclick=()=>openSet(false);$('closeSet').onclick=()=>$('set').close();$('resume').onclick=()=>pause(false);$('retry').onclick=()=>{$('set').close();audio.resume();begin();};$('garage').onclick=()=>{$('set').close();audio.resume();garage();};
  $('set').addEventListener('cancel',e=>{if(paused){e.preventDefault();pause(false);}});
@@ -79,7 +87,7 @@ function chase(c,dt){
  camera.userData.ready=true;camera.position.copy(camP);shake=Math.max(0,shake-dt*2.6);if(!CALM){const s=shake*.16+(c.boosting?.012:0)+(c.surface==='dirt'?v*.0004:0);camera.position.x+=(Math.random()-.5)*s;camera.position.y+=(Math.random()-.5)*s;}
  camera.lookAt(camL);if(!CALM)camera.rotateZ(clamp(c.yawRate*.022,-.035,.035));const tf=(camera.aspect<1?74:58)+Math.min(1,v/55)*13+(c.boosting&&!CALM?7:0);fov=first?tf:mix(fov,tf,Math.min(1,dt*4));if(Math.abs(camera.fov-fov)>.02){camera.fov=fov;camera.updateProjectionMatrix();}
 }
-function pose(dt){clock+=dt;const q=course.at(SHOW),tall=camera.aspect<1,a=Math.atan2(q.tx,q.tz)+Math.PI+(CALM?0:Math.sin(clock*.16)*.13)+.02,d=tall?10.5:6.1;const p=new T.Vector3(q.x+Math.sin(a)*d,q.h+1.3,q.z+Math.cos(a)*d);p.y=Math.max(p.y,course.height(p.x,p.z)+.7);camera.position.copy(p);const s=tall?0:.95;camera.lookAt(q.x-Math.cos(a)*s,q.h+(tall?-1.1:.8),q.z+Math.sin(a)*s);if(camera.fov!==50){camera.fov=50;camera.updateProjectionMatrix();}}
+function pose(dt){clock+=dt;const q=course.at(course.show),tall=camera.aspect<1,a=Math.atan2(q.tx,q.tz)+Math.PI+(CALM?0:Math.sin(clock*.16)*.13)+.02,d=tall?10.5:6.1;const p=new T.Vector3(q.x+Math.sin(a)*d,q.h+1.3,q.z+Math.cos(a)*d);p.y=Math.max(p.y,course.height(p.x,p.z)+.7);camera.position.copy(p);const s=tall?0:.95;camera.lookAt(q.x-Math.cos(a)*s,q.h+(tall?-1.1:.8),q.z+Math.sin(a)*s);if(camera.fov!==50){camera.fov=50;camera.updateProjectionMatrix();}}
 
 /* 먼지와 자국 */
 function effects(c,m,i,dt){
@@ -91,26 +99,27 @@ function effects(c,m,i,dt){
 }
 const big=(t,word)=>{$('big').textContent=t;$('big').className=word?'word':'';bigT=t?1.3:0;};
 let miniBase=null;
-function drawMap(cv,icon){const g=cv.getContext('2d'),W=cv.width,p=course.path,x0=Math.min(...p.map(a=>a.x)),x1=Math.max(...p.map(a=>a.x)),z0=Math.min(...p.map(a=>a.z)),z1=Math.max(...p.map(a=>a.z)),k=(W-W*.16)/Math.max(x1-x0,z1-z0),ox=(W-(x1-x0)*k)/2,oz=(W-(z1-z0)*k)/2,to=(x,z)=>[ox+(x-x0)*k,oz+(z-z0)*k];const line=(c,w)=>{g.strokeStyle=c;g.lineWidth=w;g.lineJoin=g.lineCap='round';g.beginPath();p.forEach((a,i)=>i%4||g.lineTo(...to(a.x,a.z)));g.stroke();};if(icon)line('#14284b',7);else{line('rgba(12,24,48,.75)',17);line('#fffaf0',8);}const dot=(d,c,r)=>{const a=course.at(d);g.fillStyle=c;g.beginPath();g.arc(...to(a.x,a.z),r,0,7);g.fill();};dot(course.start,'#e2432f',W*.05);dot(course.finish,'#ffb52e',W*.065);return to;}
+function drawMap(cv,icon,way=course){const g=cv.getContext('2d'),W=cv.width,p=way.track,x0=Math.min(...p.map(a=>a.x)),x1=Math.max(...p.map(a=>a.x)),z0=Math.min(...p.map(a=>a.z)),z1=Math.max(...p.map(a=>a.z)),k=(W-W*.16)/Math.max(x1-x0,z1-z0),ox=(W-(x1-x0)*k)/2,oz=(W-(z1-z0)*k)/2,to=(x,z)=>[ox+(x-x0)*k,oz+(z-z0)*k];const line=(c,w)=>{g.strokeStyle=c;g.lineWidth=w;g.lineJoin=g.lineCap='round';g.beginPath();p.forEach((a,i)=>i%4||g.lineTo(...to(a.x,a.z)));g.stroke();};if(icon)line('#14284b',7);else{line('rgba(12,24,48,.75)',17);line('#fffaf0',8);}const dot=(d,c,r)=>{const a=way.at(d);g.fillStyle=c;g.beginPath();g.arc(...to(a.x,a.z),r,0,7);g.fill();};dot(way.start,'#e2432f',W*.05);if(way.laps<2)dot(way.finish,'#ffb52e',W*.065);return to;}
 function mini(){const cv=$('mini'),g=cv.getContext('2d');if(!miniBase){const b=document.createElement('canvas');b.width=b.height=300;const to=drawMap(b);miniBase={b,to};}g.clearRect(0,0,300,300);g.drawImage(miniBase.b,0,0);for(const c of [...race.cars].sort((a,b)=>a.isPlayer-b.isPlayer)){g.fillStyle=c.isPlayer?'#e2432f':c.spec.color;g.strokeStyle='#fff';g.lineWidth=c.isPlayer?5:2.5;g.beginPath();g.arc(...miniBase.to(c.x,c.z),c.isPlayer?11:7,0,7);g.fill();g.stroke();}}
 let hudN=0;
 function hud(dt){const c=race.player;if(race.phase==='count'){const n=Math.ceil(race.count-.2);if(n!==lastCount&&n<=3&&n>0){lastCount=n;big(n);audio.beep(false);}}else if(lastCount!==0){lastCount=0;big('출발!',true);audio.beep(true);}
+ else if(race.lap!==lapSeen){lapSeen=race.lap;big(lapSeen===course.laps?'마지막 바퀴!':lapSeen+'바퀴째',true);audio.beep(true);}
  if(bigT>0){bigT-=dt;if(bigT<=0)big('');}
  $('speed').firstChild.textContent=Math.round(Math.abs(c.speed)*3.6);$('boost').firstChild.style.transform=`scaleX(${c.boost})`;$('boost').className=c.boosting?'on':'';$('time').textContent=fmt(c.finish||race.time);$('warn').className=race.wrongWay?'on':'';
- if(hudN++%4===0){mini();$('pos').firstChild.textContent=race.rank();$('left').textContent=`급식실까지 ${Math.max(0,Math.round((course.finish-c.d)/10)*10)}m`;const n=course.at(c.d).name;if(n!==zone){zone=n;$('zone').textContent=n;}}}
+ if(hudN++%4===0){mini();$('pos').firstChild.textContent=race.rank();$('left').textContent=`${course.laps>1?`${race.lap}/${course.laps}바퀴 · `:`${course.goal}까지 `}${Math.max(0,Math.round((course.finish-c.d)/10)*10)}m`;const n=course.at(c.d).name;if(n!==zone){zone=n;$('zone').textContent=n;}}}
 
 function loop(now){requestAnimationFrame(loop);const raw=(now-loop.last)/1000;loop.last=now;if(!document.hidden)frame(raw);}
 function frame(raw,auto){const dt=clamp(raw,0,.1);
- if(screen==='load')go('menu');
+ if(screen==='load')return;
  if(race&&!paused){const c=race.player,h0=Math.hypot(c.vx,c.vz);race.update(auto&&race.phase==='race'?P.aiInput(race.player,course,auto,race.cars):screen==='race'?input():{},dt);
   race.cars.forEach((k,i)=>{models[i].update(k,dt);effects(k,models[i],i,dt);});
   bump=Math.max(0,bump-dt);const lost=h0-Math.hypot(c.vx,c.vz);if(lost>2.2&&bump===0&&!c.braking){shake=Math.min(1,lost*.09);audio.thud(lost);bump=.25;}
-  const cheer=course.at(c.d),crowd=/정문|운동장|급식실/.test(cheer.name)?1:.35;audio.drive(c,screen==='race'?input().throttle:0,crowd,false);
+  const cheer=course.at(c.d),crowd=course.cheer.test(cheer.name)?1:.35;audio.drive(c,screen==='race'?input().throttle:0,crowd,false);
   if(race.phase==='done'){if(!endT){endT=1.7;big('도착!',true);audio.fanfare();}else if(endT>0){endT-=dt;if(endT<=0){endT=-1;finish();}}}
   chase(c,dt);race.cars.forEach((k,i)=>{models[i].group.visible=k===c||Math.hypot(k.x-camera.position.x,k.z-camera.position.z)>3.3;});if(screen==='race')hud(dt);world.update(dt,c,camera.position);
   // 느린 기기에서는 해상도를 조금씩 낮춘다
   frames++;slow=mix(slow||raw,raw,.05);if(frames>90&&slow>1/48&&ratio>.7&&raw<.3){ratio=Math.max(.7,Math.min(ratio,devicePixelRatio||1)-.2);frames=0;resize();}
- }else if(!race){audio.drive({rpm:.2,speed:0,slip:0,surface:'road',air:0},0,0,true);pose(dt);const q=course.at(SHOW);world.update(dt,{x:q.x,y:q.h,z:q.z},camera.position);}
+ }else if(!race){audio.drive({rpm:.2,speed:0,slip:0,surface:'road',air:0},0,0,true);pose(dt);const q=course.at(course.show);world.update(dt,{x:q.x,y:q.h,z:q.z},camera.position);}
  if(!paused){school.update(dt);for(const s of school.steam)if(Math.random()<dt*5&&s.distanceTo(camera.position)<320)parts.spawn(s.x,s.y,s.z,1+Math.random(),2.6,.4,1.4,7,4.2,[1,.99,.96],.3);parts.update(dt,camera.position);}
  const c=race&&race.player;post.render(scene,camera,!CALM&&c&&!paused?clamp((Math.hypot(c.vx,c.vz)-24)/34,0,1)*(c.boosting?1.5:.7):0);
 }

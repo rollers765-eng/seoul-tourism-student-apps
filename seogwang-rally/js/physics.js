@@ -12,11 +12,11 @@ const CARS=[
  {id:'bam',name:'한밤의 자습',dept:'도서부',body:'sedan',color:'#2a2f52',second:'#c9d3f5',accent:'#62e0d2',no:88,top:50.8,accel:10.5,grip:1.02,rough:.94,note:'속도가 붙으면 묵직하다.'},
  {id:'ttang',name:'땡종 터보',dept:'방송부',body:'hatch',color:'#f2b51d',second:'#26262b',accent:'#e5402f',no:16,top:49.9,accel:10.9,grip:.98,rough:1.0,note:'잘 미끄러져 부스트가 빨리 찬다.'},
  {id:'sikpan',name:'은빛 식판',dept:'급식부',body:'box',color:'#c3ccd2',second:'#2c4a63',accent:'#ff6b35',no:1,top:48.9,accel:10.8,grip:1.01,rough:1.02,note:'급식실 가는 길을 가장 잘 안다.'}];
-const GRIP={road:19,brick:17.8,dirt:14.2,grass:11};
+const GRIP={road:19,brick:17.8,cement:18.4,dirt:14.2,grass:11};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function place(car,course,d,offset){
  const p=course.at(d);Object.assign(car,{x:p.x-p.tz*offset,z:p.z+p.tx*offset,y:p.h,yaw:Math.atan2(p.tx,p.tz),vx:0,vy:0,vz:0,yawRate:0,steer:0,slip:0,d,offset,air:0,hit:0,stuck:0,speed:0,along:0,surface:p.surface});
- car.i=course.nearest(car.x,car.z).i;return car;
+ car.i=Math.round(d/C.STEP);car.i=course.nearest(car.x,car.z,car.i).i;return car;
 }
 const makeCar=(spec,course,d,offset)=>place({spec,boost:.35,boosting:false,spin:0,pitch:0,roll:0,push:1,gear:1,rpm:.2,drift:0,braking:false,landed:0},course,d,offset);
 const reset=(car,course)=>place(car,course,Math.max(4,car.d),clamp(car.offset,-3,3));
@@ -53,7 +53,7 @@ function step(car,input,course,dt){
  car.vx=fx*vf+rx*vr;car.vz=fz*vf+rz*vr;
  car.x+=car.vx*dt;car.z+=car.vz*dt;
  const q=course.nearest(car.x,car.z,car.i);car.i=q.i;car.d=q.d;car.offset=q.offset;
- const n=course.at(q.d),limit=n.half+C.MARGIN-1.1;car.hit=0;
+ const n=course.at(q.d),limit=n.half+course.margin-1.1;car.hit=0;
  if(Math.abs(q.offset)>limit){const s=Math.sign(q.offset),nx=-n.tz*s,nz=n.tx*s,over=Math.abs(q.offset)-limit;car.x-=nx*over;car.z-=nz*over;car.offset=limit*s;
   const vn=car.vx*nx+car.vz*nz;if(vn>0){car.vx-=nx*vn*1.3;car.vz-=nz*vn*1.3;const k=1-Math.min(.35,vn*.014);car.vx*=k;car.vz*=k;car.hit=vn;}
   const turn=Math.sin(Math.atan2(n.tx,n.tz)-car.yaw);if(vf>3)car.yaw+=turn*dt*1.6;}

@@ -15,6 +15,26 @@ function wallTile(o){
  const rough=K.canvas(256,128,g=>{g.fillStyle='#e4e4e4';g.fillRect(0,0,256,128);g.fillStyle='#1c1c1c';for(const x of [10,138])g.fillRect(x+1,33,107,63);});
  return K.std({map:K.texture(color),roughnessMap:K.texture(rough,{srgb:false}),roughness:1,envMapIntensity:2});
 }
+function stage(scene,course){
+ const MARGIN=course.margin,paint=K.paint();
+ const gateAt=(d,make)=>{const q=course.at(d),g=new T.Group();g.position.set(q.x,q.h,q.z);g.rotation.y=Math.atan2(q.tx,q.tz)+Math.PI;scene.add(g);make(g,q.half+MARGIN+.9);return q;};
+ const board=(g,text,w,h,y,z,o)=>{for(const s of [1,-1]){const m=new T.Mesh(new T.PlaneGeometry(w,h),K.std({map:K.sign(text,o),roughness:.5}));m.position.set(0,y,z+s*.42);m.rotation.y=s>0?0:Math.PI;m.castShadow=true;g.add(m);}};
+ const truss=(g,e,color)=>{const b=new K.Bag();for(const s of [-1,1])for(const [dx,dz] of [[-.4,-.4],[.4,-.4],[-.4,.4],[.4,.4]])b.cyl('#dfe4e6',s*e+dx,3.6,dz,.07,7.4,6);for(const s of [-1,1])for(let i=0;i<7;i++){b.box('#c4cbce',s*e,.6+i,.4,.95,.06,.06,0,0,i%2?.8:-.8);b.box('#c4cbce',s*e,.6+i,-.4,.95,.06,.06,0,0,i%2?.8:-.8);}b.box(color,0,7.5,0,e*2+1.6,2.3,.75);g.add(b.mesh(paint));};
+ return {gateAt,board,truss};
+}
+// 굽은 길 안내 화살표
+function arrows(scene,course,solid,{min=.0135,out=1.1,every=9}={}){
+ const MARGIN=course.margin;
+ const arrow=K.texture(K.canvas(256,128,g=>{g.fillStyle='#d9281e';g.fillRect(0,0,256,128);g.fillStyle='#fff';for(let i=0;i<2;i++){g.beginPath();const x=i*118+30;g.moveTo(x,20);g.lineTo(x+46,20);g.lineTo(x+90,64);g.lineTo(x+46,108);g.lineTo(x,108);g.lineTo(x+44,64);g.fill();}}),{repeat:true}),ag=[new T.PlaneGeometry(3.4,1.6),new T.PlaneGeometry(3.4,1.6)];{const U=ag[1].attributes.uv;for(let i=0;i<U.count;i++)U.setX(i,1-U.getX(i));}
+ const am=K.std({map:arrow,roughness:.5,side:T.DoubleSide}),marks=[[],[]];let last=-99;for(const q of course.track){if(Math.abs(q.curve)<min||q.d-last<every)continue;last=q.d;const right=q.curve>0,o=(right?-1:1)*(q.half+MARGIN+out);marks[right?0:1].push({x:q.x-q.tz*o,z:q.z+q.tx*o,y:q.h+2,ry:Math.atan2(q.tx,q.tz)+Math.PI+(right?.5:-.5)});}
+ marks.forEach((m,i)=>{if(m.length)K.scatter(scene,ag[i],am,m);for(const p of m)solid.cyl('#d5d8d8',p.x,p.y-.9,p.z,.07,2.2,6);});
+}
+function cheer(scene,people,time){
+ const crowd=(up)=>{const skin=new K.Bag(),shirt=new K.Bag(),S='#e9b48c',H='#2a211e',P='#33405e';for(const s of [-1,1]){skin.add(new T.CylinderGeometry(.075,.085,.84,5,1,true),P,K.M(s*.1,.42,0));skin.box('#f2f2f0',s*.1,.04,.05,.13,.09,.27);const a=up?(s>0?2.65:2.9):(s>0?2.5:.35);shirt.add(new T.CylinderGeometry(.055,.06,.3,5,1,true),'#fff',K.M(s*(.23+Math.sin(a)*.12),1.32-Math.cos(a)*.13,0,0,1,1,1,0,s*a));skin.add(new T.CylinderGeometry(.04,.045,.32,4,1),S,K.M(s*(.23+Math.sin(a)*.4),1.32-Math.cos(a)*.42,0,0,1,1,1,0,s*a));}
+  shirt.add(new T.CylinderGeometry(.19,.16,.56,7),'#fff',K.M(0,1.12,0,0,1,1,.68));skin.add(new T.SphereGeometry(.135,8,6),S,K.M(0,1.58,0,0,1,1.12,1));skin.add(new T.SphereGeometry(.152,8,5,0,K.TAU,0,1.75),H,K.M(0,1.61,-.018,0,1,1.08,1,-.25));if(!up)skin.cyl(H,0,1.45,-.12,.07,.32,7,.1);return [skin.geometry(),shirt.geometry()];};
+ const bob=()=>{const m=K.paint({roughness:.9});m.onBeforeCompile=s=>{s.uniforms.time=time;s.vertexShader='uniform float time;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3].x*2.3+instanceMatrix[3].z*1.7;transformed.y+=max(0.,sin(time*7.+ph))*.13;transformed.x+=sin(time*7.+ph)*.07*max(0.,position.y-1.2);\n#endif');};return m;};
+ const M1=bob();people.forEach((l,i)=>{const [a,b]=crowd(!i);K.scatter(scene,a,M1,l.map(p=>({...p,color:'#ffffff'})),{cell:90,cast:false});K.scatter(scene,b,M1,l,{cell:90});});
+}
 function build(scene,course,quality,world){
  const paint=K.paint(),solid=new K.Bag(),glassM=K.std({color:'#6f97a8',roughness:.08,metalness:.35,envMapIntensity:2.6}),by=Object.fromEntries(course.buildings.map(b=>[b.id,b])),add=m=>(scene.add(m),m);
  const label=(text,x,y,z,ry,w,h,o)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),K.std({map:K.sign(text,o),roughness:.6}));m.position.set(x,y,z);m.rotation.y=ry;m.receiveShadow=true;return add(m);};
@@ -62,33 +82,25 @@ function build(scene,course,quality,world){
  // 농구장
  {const x=166,z=-52,y=course.height(x,z);solid.box('#2f6fb0',x,y+.02,z,34,.12,18);solid.box('#ffffff',x,y+.1,z,.15,.03,18);for(const s of [-1,1]){solid.cyl('#d7dadb',x+s*16.5,y+1.7,z,.13,3.6,8);solid.box('#fff',x+s*15.4,y+3.6,z,.12,1.2,1.9);solid.add(new T.TorusGeometry(.32,.04,5,14),'#ee6b2d',K.M(x+s*14.9,y+3.2,z,0,1,1,1,Math.PI/2));}}
  /* 길 위의 문: 정문, 출발, 결승 */
- const gateAt=(d,make)=>{const q=course.at(d),g=new T.Group();g.position.set(q.x,q.h,q.z);g.rotation.y=Math.atan2(q.tx,q.tz)+Math.PI;scene.add(g);make(g,q.half+MARGIN+.9);return q;};
- const board=(g,text,w,h,y,z,o)=>{for(const s of [1,-1]){const m=new T.Mesh(new T.PlaneGeometry(w,h),K.std({map:K.sign(text,o),roughness:.5}));m.position.set(0,y,z+s*.42);m.rotation.y=s>0?0:Math.PI;m.castShadow=true;g.add(m);}};
- const gd=course.path.find(p=>p.name==='정문').d+6;
+ const {gateAt,board,truss}=stage(scene,course),gd=course.path.find(p=>p.name==='정문').d+6;
  gateAt(gd,(g,e)=>{const b=new K.Bag();for(const s of [-1,1]){b.box('#9b4a37',s*(e+.8),2.9,0,2.2,6.2,2.2);for(let i=0;i<9;i++)b.box('#7f3a2b',s*(e+.8),.5+i*.62,0,2.26,.07,2.26);b.box('#eadcc2',s*(e+.8),6.15,0,2.7,.45,2.7);b.add(new T.SphereGeometry(.55,14,10),'#fff3cf',K.M(s*(e+.8),6.95,0));b.box('#b4634b',s*(e+6),1.1,0,8.4,2.4,.8);b.box('#eadcc2',s*(e+6),2.4,0,8.6,.25,1.1);for(let i=0;i<7;i++)b.box('#2f4c45',s*(e+3+i*1.05),3.1,0,.1,1.3,.1);}
   b.box('#1c3f73',0,7.6,0,e*2+3.6,1.9,.7);b.box('#ffb52e',0,6.55,0,e*2+3.6,.16,.8);g.add(b.mesh(paint));board(g,'서울관광고등학교',19,1.75,7.62,0,{w:1024,h:96,bg:'#1c3f73',size:80});});
- const truss=(g,e,color)=>{const b=new K.Bag();for(const s of [-1,1])for(const [dx,dz] of [[-.4,-.4],[.4,-.4],[-.4,.4],[.4,.4]])b.cyl('#dfe4e6',s*e+dx,3.6,dz,.07,7.4,6);for(const s of [-1,1])for(let i=0;i<7;i++){b.box('#c4cbce',s*e,.6+i,.4,.95,.06,.06,0,0,i%2?.8:-.8);b.box('#c4cbce',s*e,.6+i,-.4,.95,.06,.06,0,0,i%2?.8:-.8);}b.box(color,0,7.5,0,e*2+1.6,2.3,.75);g.add(b.mesh(paint));};
  gateAt(course.start,(g,e)=>{truss(g,e,'#e2432f');board(g,'서광 랠리   START',22,2,7.5,0,{w:1024,h:96,bg:'#e2432f',size:80});});
  gateAt(course.finish,(g,e)=>{truss(g,e,'#ffb52e');board(g,'급식실 도착!  FINISH',22,2,7.5,0,{w:1024,h:96,bg:'#ffb52e',fg:'#5a2410',size:80});
   const col=['#ff6b5e','#ffd34d','#58b7e8','#7ccf7a','#f59ac0'],b=new K.Bag(),r=K.seeded(5);for(const s of [-1,1])for(let i=0;i<15;i++)b.add(new T.SphereGeometry(.55+r()*.25,12,9),col[i%5],K.M(s*(e+.2+(r()-.5)*1.8),1.5+i*.5,.9+(r()-.5)*1.2));g.add(b.mesh(K.paint({roughness:.25})));});
- // 굽은 길 안내 화살표
- const arrow=K.texture(K.canvas(256,128,g=>{g.fillStyle='#d9281e';g.fillRect(0,0,256,128);g.fillStyle='#fff';for(let i=0;i<2;i++){g.beginPath();const x=i*118+30;g.moveTo(x,20);g.lineTo(x+46,20);g.lineTo(x+90,64);g.lineTo(x+46,108);g.lineTo(x,108);g.lineTo(x+44,64);g.fill();}}),{repeat:true}),ag=[new T.PlaneGeometry(3.4,1.6),new T.PlaneGeometry(3.4,1.6)];{const U=ag[1].attributes.uv;for(let i=0;i<U.count;i++)U.setX(i,1-U.getX(i));}
- const am=K.std({map:arrow,roughness:.5,side:T.DoubleSide}),marks=[[],[]];let last=-99;for(const q of course.path){if(Math.abs(q.curve)<.0135||q.d-last<9)continue;last=q.d;const right=q.curve>0,o=(right?-1:1)*(q.half+MARGIN+1.1);marks[right?0:1].push({x:q.x-q.tz*o,z:q.z+q.tx*o,y:q.h+2,ry:Math.atan2(q.tx,q.tz)+Math.PI+(right?.5:-.5)});}
- marks.forEach((m,i)=>{if(m.length)K.scatter(scene,ag[i],am,m);for(const p of m)solid.cyl('#d5d8d8',p.x,p.y-.9,p.z,.07,2.2,6);});
+ arrows(scene,course,solid);
+ const time={value:0};
  add(solid.mesh(paint));
  /* 응원하는 학생: 모두 울타리 바깥. 셔츠 색만 바꿔 되풀이한다 */
- const time={value:0},crowd=(up)=>{const skin=new K.Bag(),shirt=new K.Bag(),S='#e9b48c',H='#2a211e',P='#33405e';for(const s of [-1,1]){skin.add(new T.CylinderGeometry(.075,.085,.84,5,1,true),P,K.M(s*.1,.42,0));skin.box('#f2f2f0',s*.1,.04,.05,.13,.09,.27);const a=up?(s>0?2.65:2.9):(s>0?2.5:.35);shirt.add(new T.CylinderGeometry(.055,.06,.3,5,1,true),'#fff',K.M(s*(.23+Math.sin(a)*.12),1.32-Math.cos(a)*.13,0,0,1,1,1,0,s*a));skin.add(new T.CylinderGeometry(.04,.045,.32,4,1),S,K.M(s*(.23+Math.sin(a)*.4),1.32-Math.cos(a)*.42,0,0,1,1,1,0,s*a));}
-  shirt.add(new T.CylinderGeometry(.19,.16,.56,7),'#fff',K.M(0,1.12,0,0,1,1,.68));skin.add(new T.SphereGeometry(.135,8,6),S,K.M(0,1.58,0,0,1,1.12,1));skin.add(new T.SphereGeometry(.152,8,5,0,K.TAU,0,1.75),H,K.M(0,1.61,-.018,0,1,1.08,1,-.25));if(!up)skin.cyl(H,0,1.45,-.12,.07,.32,7,.1);return [skin.geometry(),shirt.geometry()];};
- const bob=()=>{const m=K.paint({roughness:.9});m.onBeforeCompile=s=>{s.uniforms.time=time;s.vertexShader='uniform float time;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3].x*2.3+instanceMatrix[3].z*1.7;transformed.y+=max(0.,sin(time*7.+ph))*.13;transformed.x+=sin(time*7.+ph)*.07*max(0.,position.y-1.2);\n#endif');};return m;};
- const M1=bob(),people=[[],[]],tops=['#f7f7f2','#f7f7f2','#2f5fa8','#e2553d','#ffcf3f','#38a169','#f08bb0','#8a6fc0','#36c0c4'],rnd=K.seeded(77);
+ const people=[[],[]],tops=['#f7f7f2','#f7f7f2','#2f5fa8','#e2553d','#ffcf3f','#38a169','#f08bb0','#8a6fc0','#36c0c4'],rnd=K.seeded(77);
  const zones=[[course.start-60,course.start+46,1.15],[gd-14,gd+60,.7],[250,330,.5],[620,660,.4],[860,1230,.55],[1330,1390,.35],[1570,1700,.4],[course.finish-110,course.finish+60,1.35]];
  for(const [a,b,n] of zones)for(let d=a;d<b;d+=1/(n*quality.crowd+.001)){for(const s of [-1,1]){const dd=d+rnd()*.8,q=course.at(dd),row=rnd()<.35?1:0,o=s*(q.half+MARGIN+1+row*1.05+rnd()*.35),x=q.x-q.tz*o,z=q.z+q.tx*o;if(course.nearest(x,z).dist<q.half+MARGIN+.7||rnd()<.12||(Math.abs(dd-gd)<4)||Math.abs(dd-course.start)<2||Math.abs(dd-course.finish)<2)continue;people[rnd()<.6?0:1].push({x,z,y:course.height(x,z)-.02,s:.94+rnd()*.14,ry:Math.atan2(q.tz*s,-q.tx*s)+(rnd()-.5)*.5,color:tops[Math.floor(rnd()*tops.length)]});}}
- people.forEach((l,i)=>{const [a,b]=crowd(!i);K.scatter(scene,a,M1,l.map(p=>({...p,color:'#ffffff'})),{cell:90,cast:false});K.scatter(scene,b,M1,l,{cell:90});});
+ cheer(scene,people,time);
  /* 천막 */
  const tent=new K.Bag();for(const [x,z] of [[-1.9,-1.4],[1.9,-1.4],[-1.9,1.4],[1.9,1.4]])tent.cyl('#e8ebeb',x,1.2,z,.06,2.4,6);const roof=new T.ConeGeometry(2.9,1.2,4,1);roof.rotateY(Math.PI/4);roof.scale(1.08,1,.82);tent.add(roof,'#ffffff',K.M(0,2.95,0));tent.box('#f6f2ea',0,.75,.7,3,.08,.9);for(const x of [-1.3,1.3])tent.box('#b9bfc1',x,.37,.7,.08,.74,.7);
  const tents=[];for(const [d,s] of [[46,1],[60,-1],[70,1],[122,-1],[925,-1],[1000,-1],[1095,-1],[1150,-1],[1370,-1],[course.finish-70,1],[course.finish-45,1],[course.finish+36,1]]){const q=course.at(d),o=s*(q.half+MARGIN+6.2),x=q.x-q.tz*o,z=q.z+q.tx*o;if(!world.clear(x,z,3)&&q.name!=='운동장')continue;tents.push({x,z,y:course.height(x,z),ry:Math.atan2(q.tz*s,-q.tx*s),s:1.25,color:['#ff6b57','#4a9be0','#ffd04a','#57b97b'][tents.length%4]});}
  K.scatter(scene,tent.geometry(),paint,tents);
  return {update(dt){time.value+=dt;},steam:[-24,16].map(x=>new T.Vector3(by.dining.x+(x<0?-20:20),by.dining.y+by.dining.h+5.4,by.dining.z-4))};
 }
-root.RallySchool={build};
+root.RallySchool={build,stage,arrows,cheer,wallTile};
 })(globalThis);

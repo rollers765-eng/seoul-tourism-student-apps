@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 // 브라우저의 <script>처럼 차례로 불러온다
-for(const f of ['course','physics','race'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../seogwang-rally/js',f+'.js'),'utf8'),{filename:f+'.js'});
+for(const f of ['course','physics','race','alley'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../seogwang-rally/js',f+'.js'),'utf8'),{filename:f+'.js'});
 const C=globalThis.RallyCourse,P=globalThis.RallyPhysics,R=globalThis.RallyRace;
 const course=C.makeCourse(),DT=1/120;
 const idle={steer:0,throttle:0,brake:0,hand:false,boost:false};
@@ -83,4 +83,29 @@ test('핸들을 놓으면 0.2초 안에 회전이 멎는다',()=>{
 });
 test('핸들 도움은 플레이어에게만, 쉬울수록 크게',()=>{
  const a=[0,1,2].map(level=>{const r=R.makeRace({course,carIndex:0,mode:'race',level});assert.ok(r.cars.every(c=>c.isPlayer||!c.assist));return r.player.assist;});assert.ok(a[0]>a[1]&&a[1]>a[2]);
+});
+
+/* 2코스 골목 랠리 */
+const alley=C.makeCourse(1);
+test('골목은 두 바퀴 도는 고리이고 이음매가 없다',()=>{
+ assert.equal(alley.laps,2);const a=alley.track[0],b=alley.track.at(-1);
+ assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<.01&&Math.abs(a.h-b.h)<.01);
+ for(let i=1;i<alley.path.length;i++){const a=alley.path[i-1],b=alley.path[i],l=b.d-a.d;assert.ok(l>0&&Math.hypot(b.x-a.x,b.z-a.z)<l*1.05,'gap '+b.d);assert.ok(Math.abs(b.h-a.h)/l<=.3,'grade '+b.d);}
+ assert.ok(Math.abs(alley.finish-alley.start-2*alley.lap)<2);
+});
+test('골목 구간 순서와 1코스가 그대로인지',()=>{
+ const seen=[];for(const p of alley.track)if(seen.at(-1)!==p.name)seen.push(p.name);
+ for(const n of ['은천로','시장 골목','빌라 골목','고갯길','후문','내리막 골목'])assert.ok(seen.includes(n),n);
+ assert.equal(course.laps,1);assert.equal(course.track,course.path);assert.deepEqual([P.GRIP.road,P.GRIP.brick,P.GRIP.dirt,P.GRIP.grass],[19,17.8,14.2,11]);
+});
+test('집은 담장을 넘지 않고 서로 겹치지 않는다',()=>{
+ const A=globalThis.RallyAlley,{homes}=A.plan(alley);assert.ok(homes.length>120,'homes '+homes.length);
+ for(const h of homes)assert.ok(A.room(alley,h)>.5,h.zone+' '+h.d.toFixed(0));
+ for(let i=0;i<homes.length;i++)for(let j=i+1;j<homes.length;j++)assert.ok(Math.hypot(homes[i].x-homes[j].x,homes[i].z-homes[j].z)>6,i+'-'+j);
+ for(const n of Object.keys(A.ZONES))assert.ok(homes.some(h=>h.zone===n),n);
+});
+test('골목에서 8대가 세 난이도 모두 두 바퀴를 완주한다',()=>{
+ for(const level of [0,1,2]){const r=R.makeRace({course:alley,carIndex:0,mode:'race',level}),laps=new Set();
+  while(r.time<150&&r.cars.some(c=>!c.finish)){r.update(r.phase==='race'||r.phase==='done'?P.aiInput(r.player,alley,.7,r.cars):idle,1/60);laps.add(r.lap);for(const c of r.cars)assert.ok(Math.abs(c.offset)<=alley.at(c.d).half+alley.margin+.6);}
+  assert.ok(r.cars.every(c=>c.finish),'level '+level);assert.deepEqual([...laps].sort(),[1,2]);if(level===1)assert.ok(r.cars[1].finish>60&&r.cars[1].finish<102,'time '+r.cars[1].finish);}
 });

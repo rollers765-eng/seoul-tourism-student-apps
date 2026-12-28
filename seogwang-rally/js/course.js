@@ -1,10 +1,10 @@
-/* 1코스 「등교 랠리」: 길, 지형, 건물 자리. 화면을 모르는 순수 계산. 단위 m, -z가 북쪽. */
+/* 코스별 길, 지형, 건물 자리. 화면을 모르는 순수 계산. 단위 m, -z가 북쪽. */
 (function(root,make){const M=make();if(typeof module==='object')module.exports=M;else root.RallyCourse=M;})(typeof globalThis==='object'?globalThis:this,function(){
 'use strict';
 const MARGIN=4,STEP=2;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 const smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v);};
-// x, z, 길 반폭, 노면, 구간 이름
+// 1코스 「등교 랠리」. x, z, 길 반폭, 노면, 구간 이름
 const ROUTE=[
  [372,268,8,'road','은천로'],[318,240,8,'road','은천로'],[272,212,8,'road','은천로'],[232,190,7.5,'road','정문'],[176,176,7.5,'road','정문'],
  [110,176,7.5,'brick','사랑관'],[40,171,7.5,'brick','사랑관'],[-36,173,7.5,'brick','사랑관'],[-94,158,7.5,'brick','사랑관'],[-118,114,7.5,'road','사랑관'],[-98,74,7.5,'road','소망관'],
@@ -25,42 +25,65 @@ function wild(x,z){
  const hills=bell(x,z,-60,-640,260,150,70)+bell(x,z,300,-560,190,150,52)+bell(x,z,-420,-330,150,240,48)+bell(x,z,470,-190,110,160,22);
  return base(x,z)+hills+out*(Math.sin(x*.021+z*.013)*3+Math.cos(z*.027-x*.011)*3)-16*smooth((z-255)/210);
 }
-function makeCourse(){
+/* 2코스 「골목 랠리」: 은천로에서 언덕 골목을 돌아 내려오는 고리 길. 골목과 가게는 모두 가상이다. */
+const ALLEY=[
+ [186,148,8,'road','은천로'],[130,153,8,'road','은천로'],[60,151,8,'road','은천로'],[-20,147,8,'road','은천로'],[-96,151,8,'road','은천로'],[-146,134,7,'road','시장 골목'],
+ [-160,88,6.4,'brick','시장 골목'],[-151,40,6.4,'brick','시장 골목'],[-157,-8,6.4,'brick','시장 골목'],[-130,-40,6.2,'cement','빌라 골목'],[-84,-32,6,'cement','빌라 골목'],
+ [-66,10,6,'cement','빌라 골목'],[-56,50,6.2,'cement','빌라 골목'],[-16,58,6.2,'cement','고갯길'],[-2,12,6,'cement','고갯길'],[-8,-42,6,'cement','고갯길'],[12,-88,6.4,'cement','고갯길'],
+ [58,-104,7,'brick','후문'],[108,-96,7,'brick','후문'],[146,-66,6.6,'brick','후문'],[150,-18,6.2,'cement','내리막 골목'],[112,18,6,'cement','내리막 골목'],
+ [106,62,6,'cement','내리막 골목'],[150,84,6.2,'cement','내리막 골목'],[204,90,6.6,'road','내리막 골목'],[222,122,7.4,'road','은천로']];
+const slope2=(x,z)=>25*smooth((118-z)/205)+2.5*smooth((x+40)/220);
+function wild2(x,z){
+ const out=smooth((Math.max(Math.abs(x-30)-250,z-210,-z-150))/140);
+ return slope2(x,z)+bell(x,z,40,-420,300,150,62)+bell(x,z,-420,-240,150,200,40)+bell(x,z,470,-200,130,190,34)+out*(Math.sin(x*.021+z*.013)*2.5+Math.cos(z*.027-x*.011)*2.5)-10*smooth((z-200)/220);
+}
+const DEFS=[
+ {id:'school',name:'등교 랠리',route:ROUTE,margin:MARGIN,passes:70,ground:base,wild,buildings:BUILDINGS,humps:[[8,172,1.5,10],[20,-259,1.7,10]],start:92,show:101,laps:1,finishAt:[-4,-353],goal:'급식실',cheer:/정문|운동장|급식실/,shown:'정문 → 운동장 → 급식실'},
+ {id:'alley',name:'골목 랠리',route:ALLEY,margin:1.6,passes:42,ground:slope2,wild:wild2,buildings:[{id:'back',name:'후문 교사',x:76,z:-150,w:92,d:24,h:16}],humps:[[-5,-30,1.1,9],[150,-30,1.2,9]],start:88,show:97,laps:2,rival:[1.15,.96,.89],goal:'결승선',cheer:/은천로|시장|후문/,shown:'은천로 → 시장 → 후문 · 2바퀴'}];
+function makeCourse(which=0){
+ const D=DEFS[which],loop=D.laps>1,route=D.route,R=route.length,pick=i=>loop?route[(i+R)%R]:route[clamp(i,0,R-1)];
  const cat=(a,b,c,d,t)=>.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);
  const raw=[];
- for(let i=0;i<ROUTE.length-1;i++){const p=[ROUTE[Math.max(0,i-1)],ROUTE[i],ROUTE[i+1],ROUTE[Math.min(ROUTE.length-1,i+2)]];
+ for(let i=0;i<(loop?R:R-1);i++){const p=[pick(i-1),pick(i),pick(i+1),pick(i+2)];
   for(let k=0;k<40;k++){const t=k/40;raw.push([cat(p[0][0],p[1][0],p[2][0],p[3][0],t),cat(p[0][1],p[1][1],p[2][1],p[3][1],t),mix(p[1][2],p[2][2],smooth(t)),t<.5?p[1]:p[2]]);}}
- // 굽이가 꺾이지 않게 고르게 나눈 뒤 부드럽게 다듬는다
- const even=list=>{const out=[];let d=0,next=0;for(let i=1;i<list.length;i++){const a=list[i-1],b=list[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);while(next<=d+l){const t=(next-d)/l;out.push([mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t),b[3]]);next+=STEP;}d+=l;}return out;};
- let line=even(raw);for(let k=0;k<70;k++)line=line.map((p,i)=>i&&i<line.length-1?[(line[i-1][0]+2*p[0]+line[i+1][0])/4,(line[i-1][1]+2*p[1]+line[i+1][1])/4,p[2],p[3]]:p);
- const path=even(line).map((p,i)=>({x:p[0],z:p[1],d:i*STEP,half:p[2],surface:p[3][3],name:p[3][4]}));
- const n=path.length,length=(n-1)*STEP;
- path.forEach((p,i)=>{const a=path[Math.max(0,i-1)],b=path[Math.min(n-1,i+1)],l=Math.hypot(b.x-a.x,b.z-a.z);p.tx=(b.x-a.x)/l;p.tz=(b.z-a.z)/l;});
- const where=(x,z)=>path.reduce((a,b)=>Math.hypot(a.x-x,a.z-z)<Math.hypot(b.x-x,b.z-z)?a:b).d;
- const humps=[[where(8,172),1.5,10],[where(20,-259),1.7,10]];
- path.forEach(p=>{p.h=base(p.x,p.z)+humps.reduce((s,[c,h,w])=>s+h*Math.exp(-(((p.d-c)/w)**2)),0);});
- for(let k=0;k<2;k++){const h=path.map((p,i)=>(path[Math.max(0,i-1)].h+2*p.h+path[Math.min(n-1,i+1)].h)/4);path.forEach((p,i)=>p.h=h[i]);}
- path.forEach((p,i)=>{const a=path[Math.max(0,i-1)],b=path[Math.min(n-1,i+1)];p.slope=(b.h-a.h)/(b.d-a.d);
-  const u=path[Math.max(0,i-3)],v=path[Math.min(n-1,i+3)];p.curve=-(Math.atan2(u.tz*v.tx-u.tx*v.tz,u.tx*v.tx+u.tz*v.tz))/(v.d-u.d);}); // 오른쪽 굽이가 양수
+ // 굽이가 꺾이지 않게 고르게 나눈 뒤 부드럽게 다듬는다. 고리 길은 끝과 처음이 정확히 만나게 간격을 맞춘다
+ const even=list=>{const l0=loop?[...list,list[0]]:list,len=l0.slice(1).reduce((s,b,i)=>s+Math.hypot(b[0]-l0[i][0],b[1]-l0[i][1]),0),step=loop?len/Math.round(len/STEP):STEP,out=[];let d=0,next=0;
+  for(let i=1;i<l0.length;i++){const a=l0[i-1],b=l0[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);while(next<=d+l&&!(loop&&next>len-step/2)){const t=(next-d)/l;out.push([mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t),b[3]]);next+=step;}d+=l;}return out;};
+ let line=even(raw);const wrap=(l,i)=>loop?l[(i+l.length)%l.length]:l[clamp(i,0,l.length-1)];
+ for(let k=0;k<D.passes;k++)line=line.map((p,i)=>loop||(i&&i<line.length-1)?[(wrap(line,i-1)[0]+2*p[0]+wrap(line,i+1)[0])/4,(wrap(line,i-1)[1]+2*p[1]+wrap(line,i+1)[1])/4,p[2],p[3]]:p);
+ const one=even(line).map((p,i)=>({x:p[0],z:p[1],d:i*STEP,half:p[2],surface:p[3][3],name:p[3][4]})),L=one.length,W=(i,k=0)=>wrap(one,i+k);
+ // 고리에서는 이웃 번호의 차이로 거리를 잰다
+ const gap=(i,a,b)=>loop?(b-a)*STEP:W(i,b).d-W(i,a).d;
+ one.forEach((p,i)=>{const a=W(i,-1),b=W(i,1),l=Math.hypot(b.x-a.x,b.z-a.z);p.tx=(b.x-a.x)/l;p.tz=(b.z-a.z)/l;});
+ const where=(x,z)=>one.reduce((a,b)=>Math.hypot(a.x-x,a.z-z)<Math.hypot(b.x-x,b.z-z)?a:b).d;
+ const humps=D.humps.map(([x,z,h,w])=>[where(x,z),h,w]);
+ one.forEach(p=>{p.h=D.ground(p.x,p.z)+humps.reduce((s,[c,h,w])=>s+h*Math.exp(-(((p.d-c)/w)**2)),0);});
+ for(let k=0;k<2;k++){const h=one.map((p,i)=>(W(i,-1).h+2*p.h+W(i,1).h)/4);one.forEach((p,i)=>p.h=h[i]);}
+ one.forEach((p,i)=>{const a=W(i,-1),b=W(i,1);p.slope=(b.h-a.h)/gap(i,-1,1);
+  const u=W(i,-3),v=W(i,3);p.curve=-(Math.atan2(u.tz*v.tx-u.tx*v.tz,u.tx*v.tx+u.tz*v.tz))/gap(i,-3,3);}); // 오른쪽 굽이가 양수
+ // 여러 바퀴는 길을 이어 편 한 줄로 다룬다. 그림은 한 바퀴(track)만 그린다
+ const lap=L*STEP,total=loop?Math.ceil((D.start+lap*D.laps+90)/STEP):L-1;
+ const path=loop?Array.from({length:total+1},(_,i)=>({...one[i%L],d:i*STEP})):one,track=loop?path.slice(0,L+1):path;
+ const n=path.length,length=(n-1)*STEP,seen=track.length-1;
  const at=q=>{const f=clamp(q/STEP,0,n-1),i=Math.min(n-2,Math.floor(f)),t=f-i,a=path[i],b=path[i+1],m=k=>mix(a[k],b[k],t),tx=m('tx'),tz=m('tz'),l=Math.hypot(tx,tz);
   return {x:m('x'),z:m('z'),h:m('h'),d:clamp(q,0,length),tx:tx/l,tz:tz/l,half:m('half'),slope:m('slope'),curve:m('curve'),surface:(t<.5?a:b).surface,name:(t<.5?a:b).name};};
  function nearest(x,z,hint){
-  let lo=0,hi=n-1,stride=6;if(hint!==undefined){lo=Math.max(0,hint-14);hi=Math.min(n-1,hint+14);stride=1;}
+  let lo=0,hi=seen,stride=6;if(hint!==undefined){lo=Math.max(0,hint-14);hi=Math.min(n-1,hint+14);stride=1;}
   let best=lo,bd=Infinity;const scan=(a,b,s)=>{for(let i=a;i<=b;i+=s){const p=path[i],q=(p.x-x)**2+(p.z-z)**2;if(q<bd){bd=q;best=i;}}};
-  scan(lo,hi,stride);if(stride>1)scan(Math.max(0,best-stride),Math.min(n-1,best+stride),1);
+  scan(lo,hi,stride);if(stride>1)scan(Math.max(0,best-stride),Math.min(seen,best+stride),1);
   let i=Math.min(best,n-2),t=0;const proj=k=>{const a=path[k],b=path[k+1],dx=b.x-a.x,dz=b.z-a.z;return ((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz);};
   t=proj(i);if(t<0&&i>0){i--;t=proj(i);}t=clamp(t,0,1);
   const a=path[i],b=path[i+1],cx=mix(a.x,b.x,t),cz=mix(a.z,b.z,t),tx=mix(a.tx,b.tx,t),tz=mix(a.tz,b.tz,t);
   return {i:best,d:mix(a.d,b.d,t),dist:Math.hypot(x-cx,z-cz),offset:-(x-cx)*tz+(z-cz)*tx};
  }
- const pads=BUILDINGS.map(b=>({...b,y:base(b.x,b.z)}));
+ const pads=D.buildings.map(b=>({...b,y:D.ground(b.x,b.z)}));
  function height(x,z){
-  let h=wild(x,z);
+  let h=D.wild(x,z);
   for(const b of pads){const e=Math.hypot(Math.max(0,Math.abs(x-b.x)-b.w/2-3),Math.max(0,Math.abs(z-b.z)-b.d/2-3));if(e<9)h=mix(b.y,h,smooth(e/9));}
-  const q=nearest(x,z),p=at(q.d),e=q.dist-p.half-MARGIN;
+  const q=nearest(x,z),p=at(q.d),e=q.dist-p.half-D.margin;
   return e<14?mix(p.h,h,smooth(e/14)):h;
  }
- return {name:'등교 랠리',path,length,start:92,finish:where(-4,-353),buildings:pads,at,nearest,height,wild,roadHeight:q=>at(q).h};
+ return {id:D.id,index:which,rival:D.rival||[1,1,1],name:D.name,goal:D.goal,cheer:D.cheer,margin:D.margin,laps:D.laps,lap:loop?lap:length,path,track,length,start:D.start,show:D.show,finish:loop?D.start+lap*D.laps:where(...D.finishAt),buildings:pads,at,nearest,height,wild:D.wild,roadHeight:q=>at(q).h};
 }
-return {makeCourse,MARGIN,STEP,smooth,clamp,mix};
+return {makeCourse,DEFS,MARGIN,STEP,smooth,clamp,mix};
 });
