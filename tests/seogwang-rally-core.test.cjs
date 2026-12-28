@@ -55,8 +55,9 @@ test('AI가 세 난이도 모두 완주하고 기록이 목표 안이다',()=>{
 });
 test('8대가 함께 달려도 모두 완주한다',()=>{
  const r=R.makeRace({course,carIndex:2,mode:'race',level:1});assert.equal(r.cars.length,8);
- for(let i=0;i<120*150&&!r.cars.every(c=>c.finish);i++)r.update(P.aiInput(r.player,course,.85,r.cars),DT);
+ for(let i=0;i<120*150&&!(r.cars.every(c=>c.finish)&&r.time>r.player.finish+1);i++)r.update(P.aiInput(r.player,course,.85,r.cars),DT);
  assert.ok(r.cars.every(c=>c.finish),r.cars.map(c=>c.d.toFixed(0)).join());
+ const mine=r.results().find(v=>v.isPlayer);assert.equal(mine.time,r.player.finish);assert.ok(r.time>mine.time,'완주 뒤 시계가 더 가도 내 기록은 그대로');
  assert.deepEqual(r.results().map(v=>v.rank),[1,2,3,4,5,6,7,8]);
 });
 test('경주 규칙',()=>{

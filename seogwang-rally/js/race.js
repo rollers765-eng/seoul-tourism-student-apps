@@ -22,7 +22,7 @@ function makeRace({course,carIndex=0,mode='race',level=1}){
   P.collide(cars);
   if(player.along<-3)back+=DT;else back=0;race.wrongWay=back>.7&&!player.finish;
  }
- function update(input,dt){bank+=Math.min(.1,Math.max(0,dt));while(bank>=DT-1e-9){bank-=DT;tick(input);}}
+ function update(given,dt){const input={...STILL,brake:0,...given};bank+=Math.min(.1,Math.max(0,dt));while(bank>=DT-1e-9){bank-=DT;tick(input);}}
  const sorted=()=>[...cars].sort((a,b)=>a.finish&&b.finish?a.finish-b.finish:a.finish?-1:b.finish?1:b.d-a.d);
  function rank(){return sorted().indexOf(player)+1;}
  function results(){return sorted().map((c,i)=>({rank:i+1,spec:c.spec,isPlayer:c.isPlayer,time:c.finish||race.time+(course.finish-c.d)/28,done:!!c.finish}));}
