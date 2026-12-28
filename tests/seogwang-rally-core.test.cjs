@@ -67,3 +67,20 @@ test('경주 규칙',()=>{
  for(let i=0;i<80;i++)r.update({...idle,brake:1},.1);assert.equal(r.phase,'race');assert.ok(!r.player.finish);
  r.player.d=500;P.reset(r.player,course);r.player.yaw+=Math.PI;for(let i=0;i<40;i++)r.update(go,.1);assert.equal(r.phase,'race');assert.ok(r.wrongWay);
 });
+// 사람은 키를 켜고 끄며 0.2초쯤 늦게 반응한다
+function person(){const q=[];let t=0,next=0,cur={...idle,throttle:1};const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+ return c=>{t+=DT;if(t>=next){next=t+.11;const v=Math.max(0,c.speed),p=course.at(c.d+7+v*.5),line=C.clamp(course.at(c.d+16+v*.5).curve*110,-1,1)*(p.half-3.5);
+  const aim=Math.atan2(p.x-p.tz*line-c.x,p.z+p.tx*line-c.z),mv=v>6?Math.atan2(c.vx,c.vz):c.yaw,err=wrap(aim-c.yaw-c.yawRate*.15)*.6+wrap(aim-mv)*.4;
+  let lim=99;for(let k=0;k<60;k+=6){const e=course.at(c.d+k);lim=Math.min(lim,Math.sqrt(P.GRIP[e.surface]*.88/Math.max(.004,Math.abs(e.curve))+18*k));}
+  q.push([t+.22,{...idle,steer:err>.07?-1:err<-.07?1:0,throttle:v<lim?1:0,brake:v>lim+2?1:0}]);}
+  while(q.length&&q[0][0]<=t)cur=q.shift()[1];return cur;};}
+test('반응이 늦은 키보드 운전자도 길 위를 달린다',()=>{
+ for(const carIndex of [0,4,6]){const r=R.makeRace({course,carIndex,mode:'time',level:1}),key=person();let grass=0;while(r.phase!=='done'&&r.time<120){r.update(r.phase==='race'?key(r.player):idle,DT);if(Math.abs(r.player.offset)>course.at(r.player.d).half+.6)grass+=DT;}
+  assert.equal(r.phase,'done');assert.ok(grass<3,P.CARS[carIndex].name+' 풀밭 '+grass.toFixed(1)+'초');}
+});
+test('핸들을 놓으면 0.2초 안에 회전이 멎는다',()=>{
+ const c=P.makeCar(P.CARS[0],course,100,0);c.vx=Math.sin(c.yaw)*28;c.vz=Math.cos(c.yaw)*28;drive(c,{...idle,throttle:1,steer:1},.4);const peak=Math.abs(c.yawRate);drive(c,{...idle,throttle:1},.2);assert.ok(Math.abs(c.yawRate)<peak*.2,c.yawRate+' / '+peak);
+});
+test('핸들 도움은 플레이어에게만, 쉬울수록 크게',()=>{
+ const a=[0,1,2].map(level=>{const r=R.makeRace({course,carIndex:0,mode:'race',level});assert.ok(r.cars.every(c=>c.isPlayer||!c.assist));return r.player.assist;});assert.ok(a[0]>a[1]&&a[1]>a[2]);
+});

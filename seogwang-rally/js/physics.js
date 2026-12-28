@@ -4,15 +4,16 @@
 const {clamp,mix}=C,G=15;
 // 모두 지어낸 차. body: hatch(해치백) · sedan(세단) · box(왜건형)
 const CARS=[
- {id:'baram',name:'서광 바람',dept:'관광서비스과',body:'hatch',color:'#1f5fd0',second:'#f4f1e6',accent:'#ffb52e',no:7,top:52,accel:10.6,grip:1.03,rough:.96,note:'어디서든 고르게 잘 달린다.'},
- {id:'kongdu',name:'콩두 라떼',dept:'카페경영과',body:'box',color:'#7a4a2c',second:'#f7e6c8',accent:'#ff8a4c',no:12,top:50,accel:10.8,grip:1.02,rough:1.06,note:'흙길에서 힘을 잃지 않는다.'},
- {id:'bulmat',name:'불맛 GT',dept:'외식조리과',body:'sedan',color:'#d8322a',second:'#fff4df',accent:'#ffd23d',no:21,top:54,accel:10.4,grip:1.0,rough:.93,note:'곧은 길에서 가장 빠르다.'},
- {id:'byeot',name:'벚꽃 스프린트',dept:'관광서비스과',body:'hatch',color:'#f08bb0',second:'#fff7f4',accent:'#7a2f56',no:3,top:50.5,accel:11.3,grip:1.05,rough:.95,note:'출발과 급커브가 날쌔다.'},
- {id:'guksa',name:'국사봉 클라이머',dept:'총학생회',body:'box',color:'#2f7a4d',second:'#eef0dc',accent:'#f6c944',no:45,top:49.5,accel:11.4,grip:1.0,rough:1.08,note:'오르막과 흙길의 강자.'},
- {id:'bam',name:'한밤의 자습',dept:'도서부',body:'sedan',color:'#2a2f52',second:'#c9d3f5',accent:'#62e0d2',no:88,top:53.5,accel:10.5,grip:1.02,rough:.94,note:'속도가 붙으면 묵직하다.'},
- {id:'ttang',name:'땡종 터보',dept:'방송부',body:'hatch',color:'#f2b51d',second:'#26262b',accent:'#e5402f',no:16,top:52.5,accel:10.9,grip:.98,rough:1.0,note:'잘 미끄러져 부스트가 빨리 찬다.'},
- {id:'sikpan',name:'은빛 식판',dept:'급식부',body:'box',color:'#c3ccd2',second:'#2c4a63',accent:'#ff6b35',no:1,top:51.5,accel:10.8,grip:1.01,rough:1.02,note:'급식실 가는 길을 가장 잘 안다.'}];
-const GRIP={road:17.5,brick:16,dirt:12.5,grass:9};
+ {id:'baram',name:'서광 바람',dept:'관광서비스과',body:'hatch',color:'#1f5fd0',second:'#f4f1e6',accent:'#ffb52e',no:7,top:49.4,accel:10.6,grip:1.03,rough:.96,note:'어디서든 고르게 잘 달린다.'},
+ {id:'kongdu',name:'콩두 라떼',dept:'카페경영과',body:'box',color:'#7a4a2c',second:'#f7e6c8',accent:'#ff8a4c',no:12,top:47.5,accel:10.8,grip:1.02,rough:1.06,note:'흙길에서 힘을 잃지 않는다.'},
+ {id:'bulmat',name:'불맛 GT',dept:'외식조리과',body:'sedan',color:'#d8322a',second:'#fff4df',accent:'#ffd23d',no:21,top:51.3,accel:10.4,grip:1.0,rough:.93,note:'곧은 길에서 가장 빠르다.'},
+ {id:'byeot',name:'벚꽃 스프린트',dept:'관광서비스과',body:'hatch',color:'#f08bb0',second:'#fff7f4',accent:'#7a2f56',no:3,top:48,accel:11.3,grip:1.05,rough:.95,note:'출발과 급커브가 날쌔다.'},
+ {id:'guksa',name:'국사봉 클라이머',dept:'총학생회',body:'box',color:'#2f7a4d',second:'#eef0dc',accent:'#f6c944',no:45,top:47,accel:11.4,grip:1.0,rough:1.08,note:'오르막과 흙길의 강자.'},
+ {id:'bam',name:'한밤의 자습',dept:'도서부',body:'sedan',color:'#2a2f52',second:'#c9d3f5',accent:'#62e0d2',no:88,top:50.8,accel:10.5,grip:1.02,rough:.94,note:'속도가 붙으면 묵직하다.'},
+ {id:'ttang',name:'땡종 터보',dept:'방송부',body:'hatch',color:'#f2b51d',second:'#26262b',accent:'#e5402f',no:16,top:49.9,accel:10.9,grip:.98,rough:1.0,note:'잘 미끄러져 부스트가 빨리 찬다.'},
+ {id:'sikpan',name:'은빛 식판',dept:'급식부',body:'box',color:'#c3ccd2',second:'#2c4a63',accent:'#ff6b35',no:1,top:48.9,accel:10.8,grip:1.01,rough:1.02,note:'급식실 가는 길을 가장 잘 안다.'}];
+const GRIP={road:19,brick:17.8,dirt:14.2,grass:11};
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function place(car,course,d,offset){
  const p=course.at(d);Object.assign(car,{x:p.x-p.tz*offset,z:p.z+p.tx*offset,y:p.h,yaw:Math.atan2(p.tx,p.tz),vx:0,vy:0,vz:0,yawRate:0,steer:0,slip:0,d,offset,air:0,hit:0,stuck:0,speed:0,along:0,surface:p.surface});
  car.i=course.nearest(car.x,car.z).i;return car;
@@ -24,13 +25,15 @@ function step(car,input,course,dt){
  let vf=car.vx*fx+car.vz*fz,vr=car.vx*rx+car.vz*rz;const v=Math.hypot(vf,vr);
  const off=Math.abs(car.offset)>p.half+.6,ground=off?'grass':p.surface,loose=ground==='dirt'||ground==='grass',flying=car.air>.09;
  let grip=GRIP[ground]*S.grip*(loose?S.rough:1);
- car.surface=ground;car.steer+=clamp(input.steer-car.steer,-dt*(Math.abs(input.steer)<.05?9:6),dt*(Math.abs(input.steer)<.05?9:6));
+ car.surface=ground;
+ // 핸들은 빨리 돌고, 놓거나 반대로 꺾으면 더 빨리 풀린다
+ const free=Math.abs(input.steer)<.05,quick=(free||input.steer*car.steer<0?14:7.5)*dt;car.steer+=clamp(input.steer-car.steer,-quick,quick);
  car.boosting=!!input.boost&&car.boost>.01&&v>4&&input.throttle>0;if(car.boosting)car.boost=Math.max(0,car.boost-dt*.34);
- const top=S.top*(car.boosting?1.2:1)*(off?.66:1),power=S.accel*(loose?.93*S.rough:1)*car.push;
+ const top=S.top*(car.boosting?1.2:1)*(off?.72:1),power=S.accel*(loose?.93*S.rough:1)*car.push;
  let a=0;
  if(!flying){
   if(input.throttle)a+=vf<-1?14:input.throttle*(power*(1-Math.min(1.3,(Math.max(0,vf)/top)**2))+(car.boosting?6:0));
-  if(input.brake)a-=vf>1?input.brake*17:input.brake*7*Math.max(0,1+vf/11);
+  if(input.brake)a-=vf>1?input.brake*20:input.brake*7*Math.max(0,1+vf/11);
   if(!input.throttle&&!input.brake)a-=clamp(vf*3,-1.8,1.8);
   if(input.hand)a-=clamp(vf*3,-5.2,5.2);
   a-=G*.32*p.slope*Math.sign(fx*p.tx+fz*p.tz||1);
@@ -38,8 +41,10 @@ function step(car,input,course,dt){
  }
  car.braking=!!input.brake&&vf>1;
  // 회전: 느릴 때는 바퀴 각도만큼, 빠를 때는 접지력만큼 돈다
- const want=-car.steer*Math.sign(vf||1)*Math.min(Math.abs(vf)/5.2,grip*1.18/Math.max(6,Math.abs(vf)))*(input.hand&&v>7?1.75:1);
- car.yawRate+=(want-car.yawRate)*Math.min(1,dt*(flying?.6:input.hand?7:9));car.yaw+=car.yawRate*dt;
+ let want=-car.steer*Math.sign(vf||1)*Math.min(Math.abs(vf)/5.2,grip*1.18/Math.max(6,Math.abs(vf)))*(input.hand&&v>7?1.75:1);
+ // 핸들 도움(플레이어만): 키를 놓고 있으면 차가 길 방향으로 천천히 선다
+ if(car.assist&&!input.hand&&!off&&vf>8){const turn=wrap(Math.atan2(p.tx,p.tz)-car.yaw),calm=1-Math.min(1,Math.abs(car.steer)*2);if(Math.abs(turn)<.6)want+=(turn*1.6-p.curve*vf*.6)*car.assist*calm;}
+ car.yawRate+=(want-car.yawRate)*Math.min(1,dt*(flying?.6:input.hand?7:free?15:11));car.yaw+=car.yawRate*dt;
  // 옆 미끄럼: 접지력 한도 안에서만 줄어든다
  const sliding=Math.abs(car.slip)>.2&&v>8,hold=input.hand?.36:sliding&&input.throttle?.74:1;
  if(!flying){vr-=clamp(vr*11*dt,-grip*hold*dt,grip*hold*dt);vf+=a*dt;}

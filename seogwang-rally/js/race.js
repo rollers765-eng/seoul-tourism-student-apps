@@ -1,12 +1,12 @@
 /* 경주 진행: 카운트다운, 순위, 완주, 역주행 */
 (function(root,make){const N=typeof module==='object',M=make(N?require('./physics.js'):root.RallyPhysics);if(N)module.exports=M;else root.RallyRace=M;})(typeof globalThis==='object'?globalThis:this,function(P){
 'use strict';
-const DT=1/120,SKILL=[.5,.66,.88],PACE=[.85,.95,1.08],STILL={steer:0,throttle:0,brake:1,hand:false,boost:false};
+const DT=1/120,SKILL=[.54,.7,.8],PACE=[.88,.97,1],ASSIST=[1,.6,.3],STILL={steer:0,throttle:0,brake:1,hand:false,boost:false};
 function makeRace({course,carIndex=0,mode='race',level=1}){
  const order=mode==='race'?P.CARS.map((_,i)=>i).filter(i=>i!==carIndex):[];order.splice(mode==='race'?5:0,0,carIndex); // 6번째 자리에서 출발
  const cars=order.map((n,k)=>{const lane=k%2?3:-3,c=P.makeCar(P.CARS[n],course,mode==='race'?course.start-7-k*5.5:course.start-7,mode==='race'?lane:0);
   c.index=n;c.isPlayer=n===carIndex;c.lane=((k*37)%5-2)*.5;c.skill=SKILL[level]*(1+((n*29)%7-3)*.009);c.finish=0;return c;});
- const player=cars.find(c=>c.isPlayer);let bank=0,back=0,still=0;
+ const player=cars.find(c=>c.isPlayer);player.assist=mode==='time'?.6:ASSIST[level];let bank=0,back=0,still=0;
  const race={course,cars,player,mode,level,phase:'count',count:3.4,time:0,wrongWay:false,update,rank,results};
  function tick(input){
   if(race.phase==='count'){race.count-=DT;if(race.count<=0)race.phase='race';return;}
