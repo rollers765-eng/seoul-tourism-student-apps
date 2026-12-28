@@ -61,7 +61,7 @@ function ui(){
  addEventListener('keydown',e=>{if(screen==='menu'&&!$('set').open){if(e.code==='ArrowLeft'||e.code==='ArrowRight'){turn(e.code==='ArrowLeft'?-1:1);e.preventDefault();}return;}if(screen!=='race'||paused)return;if(MAP[e.code]){keys[MAP[e.code]]=true;e.preventDefault();}else if(e.repeat)return;else if(e.code==='Escape'){e.preventDefault();pause(true);}else if(e.code==='KeyC'){view=(view+1)%3;camera.userData.ready=false;}else if(e.code==='KeyR'&&race.phase==='race'){P.reset(race.player,course);camera.userData.ready=false;}});
  addEventListener('keyup',e=>{if(MAP[e.code])keys[MAP[e.code]]=false;});
  const pad=$('touch'),sync=()=>{for(const b of pad.children)b.classList.toggle('down',[...held.values()].includes(b.dataset.k));},hitKey=e=>{const b=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('#touch button');return b&&b.dataset.k;};
- pad.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();b.releasePointerCapture?.(e.pointerId);held.set(e.pointerId,b.dataset.k);sync();});
+ pad.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();if(b.hasPointerCapture?.(e.pointerId))b.releasePointerCapture(e.pointerId);held.set(e.pointerId,b.dataset.k);sync();});
  // 좌우 단추 사이로 손가락을 밀어도 이어진다
  addEventListener('pointermove',e=>{if(!held.has(e.pointerId))return;const k=hitKey(e),old=held.get(e.pointerId);if(k&&k!==old&&(k==='left'||k==='right')&&(old==='left'||old==='right')){held.set(e.pointerId,k);sync();}});
  for(const n of ['pointerup','pointercancel'])addEventListener(n,e=>{if(held.delete(e.pointerId))sync();});
