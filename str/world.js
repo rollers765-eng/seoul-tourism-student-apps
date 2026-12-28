@@ -384,7 +384,7 @@ class QuarterWorld {
    this.building=dining;b(0xe8be66,0,3.07,-42+side*1.94,7.7,.38,.2);}
   for(let j=0;j<3;j++)b(0xd7ddda,-2+j*1.7,4.03,-42,.9,.64,.82);
   this.building=null;house(-12.5,17.1,5,3.6,3,0xa83c2a,0xe6cdb2);this.label('구암관',-12.5,4.6,17.1);
-  house(12.5,34.8,6,4,2.8,0x7d8f69,0xdfe4da);this.label('실습관',12.5,4.4,34.8);
+  house(13.3,30.5,5.4,3.6,2.8,0x7d8f69,0xdfe4da);this.label('실습관',13.3,4.4,30.5);
   b(0x878d88,21.5,.75,-6,2.3,1.5,1.9);b(0x5f6a66,21.5,1.62,-6,2.5,.24,2.1);b(0xd8c98a,22.35,.75,-5.05,.18,1.1,.12);hit(21.5,-6,2.5,2.1);this.label('변전실',21.5,2.9,-6);
   this.building=null;b(0x879093,-14.5,.03,17.4,6.4,.15,3.3);for(let i=0;i<6;i++)b(0xf6eaca,-17.1+i,.13,17.4,.065,.03,2.5);this.label('주차장',-14.5,1.6,17.4);for(const gate of t.gates){
    const x=gate.x/Config.courseScale,z=gate.z/Config.courseScale,q=gate.road,front=gate.name==='정문';
