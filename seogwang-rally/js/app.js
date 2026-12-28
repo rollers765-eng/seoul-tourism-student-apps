@@ -1,9 +1,12 @@
 /* 화면 전환, 입력, 카메라, 반복 */
 (function(root){
 'use strict';
-const T=root.THREE,C=root.RallyCourse,P=root.RallyPhysics,R=root.RallyRace,K=root.RallyKit,$=id=>document.getElementById(id),{clamp,mix}=C;
+const T=root.THREE,C=root.RallyCourse,P=root.RallyPhysics,R=root.RallyRace,K=root.RallyKit,Rank=root.RallyRank,$=id=>document.getElementById(id),{clamp,mix}=C;
 const KEY='seogwang-rally-v1',TOUCH=matchMedia('(pointer:coarse)').matches,CALM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const save=Object.assign({course:0,car:0,mode:'race',level:1,gfx:'',snd:1,mus:1,best:{}},(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{};}catch{return {};}})());
+// 순위용 값(기기 확인값, 별명, 보관 기록)은 기기 기록과 따로 둔다
+const RKEY='seogwang-rally-rank-v1',rget=()=>{try{return JSON.parse(localStorage.getItem(RKEY))||{};}catch{return {};}},rset=(k,v)=>{try{localStorage.setItem(RKEY,JSON.stringify({...rget(),[k]:v}));return true;}catch{return false;}};
+const rank=Rank.create({load:k=>rget()[k]??null,save:rset,rpc:(f,data)=>(Rank.live(location)?Rank.online:Rank.offline)(f,data)});
 if(!C.DEFS[save.course])save.course=0;
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save));}catch{/* 저장이 막혀도 이번 판은 계속한다 */}};
 const QUALITY={low:{tex:256,shadow:1024,shadowRange:42,cell:9,detail:.35,leaves:30,crowd:.45,post:false,ratio:1,particles:160,petals:90},mid:{tex:256,shadow:1536,shadowRange:52,cell:6.5,detail:.7,leaves:44,crowd:.7,post:true,samples:2,ratio:1.25,particles:320,petals:200},high:{tex:512,shadow:4096,shadowRange:78,cell:5,detail:1,leaves:64,crowd:1.1,post:true,samples:4,ratio:1.75,particles:520,petals:320}};
@@ -19,7 +22,7 @@ async function boot(){
  try{renderer=new T.WebGLRenderer({canvas:$('view'),antialias:!Q.post,powerPreference:'high-performance'});}catch{$('loadText').textContent='이 기기에서는 3D 화면을 열 수 없어요. 다른 브라우저로 열어 주세요.';return;}
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.92;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;K.setAniso(Math.min(Q.tex>256?12:6,renderer.capabilities.getMaxAnisotropy()));
  camera=new T.PerspectiveCamera(60,1,.12,4200);
- post=root.RallyFx.makePost(renderer,Q.post,Q.samples);await mount();ui();C.DEFS.forEach((_,i)=>drawMap($('mapArt'+i),true,C.makeCourse(i)));garage();await load('출발 준비 끝',100);loop.last=performance.now();requestAnimationFrame(loop);
+ post=root.RallyFx.makePost(renderer,Q.post,Q.samples);await mount();ui();rankUi();C.DEFS.forEach((_,i)=>drawMap($('mapArt'+i),true,C.makeCourse(i)));garage();await load('출발 준비 끝',100);loop.last=performance.now();requestAnimationFrame(loop);
 }
 // 고른 코스의 세상을 새로 만든다. 앞 코스의 그래픽 메모리는 비운다
 async function mount(){
@@ -47,11 +50,35 @@ const bestKey=()=>(save.course?'c'+(save.course+1)+':':'')+(save.mode==='time'?'
 function bestText(){const b=save.best[bestKey()];$('best').textContent=b?`내 최고 기록 ${fmt(b)}`:'아직 기록이 없어요. 첫 완주에 도전!';$('level').hidden=save.mode==='time';}
 
 /* 경주 시작과 끝 */
-function begin(){audio.start();clearCars();skids.clear();race=R.makeRace({course,carIndex:save.car,mode:save.mode,level:save.level});for(const c of race.cars){const m=root.RallyCar.build(c.spec);scene.add(m.group);models.push(m);}paused=false;zone='';lastCount=9;lapSeen=1;endT=0;big('');camera.userData.ready=false;$('pos').hidden=save.mode==='time';release();go('race');audio.play(true);}
+function begin(){run=save.mode==='time'?rank.begin(Rank.COURSES[save.course],P.CARS[save.car].id):null;if(run)run.ticket.then(t=>t&&flush());audio.start();clearCars();skids.clear();race=R.makeRace({course,carIndex:save.car,mode:save.mode,level:save.level});for(const c of race.cars){const m=root.RallyCar.build(c.spec);scene.add(m.group);models.push(m);}paused=false;zone='';lastCount=9;lapSeen=1;endT=0;big('');camera.userData.ready=false;$('pos').hidden=save.mode==='time';release();go('race');audio.play(true);}
 function finish(){const list=race.results(),me=list.find(r=>r.isPlayer),k=bestKey(),old=save.best[k],mine=me.time,best=!old||mine<old;if(best){save.best[k]=mine;store();}
  $('doneTitle').textContent=race.mode==='time'?(best?'새 기록이에요!':`${course.goal} 도착!`):me.rank===1?`1등으로 ${course.goal} 도착!`:`${me.rank}등으로 ${course.goal} 도착`;$('doneTime').textContent=`${fmt(mine)}${best?' · 내 최고 기록':' · 최고 '+fmt(old)}`;
  const ol=$('list');ol.textContent='';if(race.mode==='race')for(const r of list){const li=document.createElement('li');if(r.isPlayer)li.className='me';for(const t of [r.rank,r.spec.name,(r.done?'':'약 ')+fmt(r.time)]){const s=document.createElement('span');s.textContent=t;li.append(s);}ol.append(li);}
- go('done');$('again').focus({preventScroll:true});}
+ offer(mine);go('done');$('again').focus({preventScroll:true});}
+
+/* 순위 */
+let run=null,mineTime=0,asked=0;
+const typed=id=>$(id).value.normalize('NFC').trim();
+function offer(t){mineTime=t;const time=!!run;$('register').hidden=!time;$('doneRanks').hidden=!time;$('tryTime').hidden=time;$('send').disabled=false;$('sent').textContent='';$('nickname').value=rget().nickname||'';
+ if(time){const mine=run;mine.ticket.then(ok=>{if(!ok&&run===mine){$('register').hidden=true;$('sent').textContent=Rank.say({reason:'no_ticket'});}});}}
+async function flush(name){const r=await rank.flush(name),mine=run&&r.done.find(d=>d.ticket===run.id);if(mine&&screen==='done'){$('sent').textContent=Rank.say(mine.result);$('register').hidden=true;}return r;}
+async function board(n){const my=++asked,list=$('board'),me=rget().nickname;for(const b of $('rankTabs').children)b.setAttribute('aria-pressed',String(+b.dataset.v===n));list.textContent='';$('champ').hidden=true;$('ranksNote').textContent='불러오는 중…';$('rename').hidden=!rank.needName();
+ let rows=null,champs=null;try{[rows,champs]=await Promise.all([rank.board(Rank.COURSES[n]),rank.champs()]);}catch{/* 아래에서 안내한다 */}if(my!==asked)return;
+ if(!Array.isArray(rows)){$('ranksNote').textContent='순위를 불러오지 못했어요. 기기 기록은 그대로 있어요.';return;}
+ const car=id=>(P.CARS.find(c=>c.id===id)||{name:''}).name,top=champs&&champs[Rank.COURSES[n]];if(top){$('champ').hidden=false;$('champ').textContent=`역대 1위 ${top.nickname} · ${car(top.car)} · ${Rank.fmt(top.ms)}`;}
+ $('ranksNote').textContent=rows.length?'':'이번 주 기록이 아직 없어요. 첫 번째로 올려 보세요!';
+ for(const r of rows){const li=document.createElement('li');if(r.nickname===me)li.className='me';for(const t of [r.place,r.nickname,car(r.car),Rank.fmt(r.ms)]){const s=document.createElement('span');s.textContent=t;li.append(s);}list.append(li);}}
+function openRanks(){audio.click();$('renamed').textContent='';$('ranks').showModal();$('ranks').scrollTop=0;board(save.course);}
+function rankUi(){
+ $('openRanks').onclick=$('doneRanks').onclick=openRanks;$('closeRanks').onclick=()=>$('ranks').close();$('ranks').addEventListener('close',()=>{asked++;});
+ $('rankTabs').onclick=e=>{const b=e.target.closest('button');if(b){audio.click();board(+b.dataset.v);}};
+ $('tryTime').onclick=()=>{$('mode').querySelector('[data-v=time]').click();begin();};
+ $('register').onsubmit=async e=>{e.preventDefault();if(!run||$('send').disabled)return;const mine=run;$('nickname').blur();$('send').disabled=true;$('sent').textContent='올리는 중…';const r=await rank.submit(mine,typed('nickname'),mineTime);if(r.ok){rset('nickname',r.nickname);flush(r.nickname);}if(run!==mine||screen!=='done')return;
+  $('send').disabled=false;$('sent').textContent=Rank.say(r);$('register').hidden=r.reason!=='nickname_in_use'&&r.reason!=='nickname_invalid';};
+ $('rename').onsubmit=async e=>{e.preventDefault();const name=typed('newname'),wrong=Rank.nameProblem(name);if(wrong){$('renamed').textContent=wrong;return;}$('newname').blur();$('renamed').textContent='올리는 중…';const r=await flush(name);if(r.done.length)rset('nickname',r.done[0].result.nickname);
+  $('renamed').textContent=r.needName?Rank.say({reason:'nickname_in_use'}):r.done.length?'기록을 올렸어요.':r.left?'지금은 연결할 수 없어요. 연결되면 자동으로 올려요.':'30분이 지난 기록이라 올리지 못했어요.';if(r.done.length)board([...$('rankTabs').children].findIndex(b=>b.getAttribute('aria-pressed')==='true'));$('rename').hidden=!r.needName;};
+ addEventListener('online',()=>flush());setInterval(()=>{if(!document.hidden&&screen!=='race'&&rank.pending())flush();},45000);if(rank.pending())flush();
+}
 function pause(v){if(!race||screen!=='race')return;paused=v;release();if(v){audio.suspend();openSet(true);}else{audio.resume();if($('set').open)$('set').close();}}
 function openSet(inRace){$('setTitle').textContent=inRace?'일시정지':'설정 · 조작법';for(const id of ['resume','retry','garage'])$(id).hidden=!inRace;$('closeSet').hidden=inRace;$('gfx').parentElement.hidden=inRace;if(!$('set').open)$('set').showModal();}
 
@@ -67,7 +94,7 @@ function ui(){
  const turn=n=>{save.car=(save.car+n+8)%8;store();audio.start();audio.click();garage();};$('prev').onclick=()=>turn(-1);$('next').onclick=()=>turn(1);
  $('start').onclick=begin;$('again').onclick=begin;$('home').onclick=garage;$('pause').onclick=()=>pause(true);$('openSet').onclick=()=>openSet(false);$('closeSet').onclick=()=>$('set').close();$('resume').onclick=()=>pause(false);$('retry').onclick=()=>{$('set').close();audio.resume();begin();};$('garage').onclick=()=>{$('set').close();audio.resume();garage();};
  $('set').addEventListener('cancel',e=>{if(paused){e.preventDefault();pause(false);}});
- addEventListener('keydown',e=>{if(screen==='menu'&&!$('set').open){if(e.code==='ArrowLeft'||e.code==='ArrowRight'){turn(e.code==='ArrowLeft'?-1:1);e.preventDefault();}return;}if(screen!=='race'||paused)return;if(MAP[e.code]){keys[MAP[e.code]]=true;e.preventDefault();}else if(e.repeat)return;else if(e.code==='Escape'){e.preventDefault();pause(true);}else if(e.code==='KeyC'){view=(view+1)%3;camera.userData.ready=false;}else if(e.code==='KeyR'&&race.phase==='race'){P.reset(race.player,course);camera.userData.ready=false;}});
+ addEventListener('keydown',e=>{if(screen==='menu'&&!$('set').open){if($('ranks').open)return;if(e.code==='ArrowLeft'||e.code==='ArrowRight'){turn(e.code==='ArrowLeft'?-1:1);e.preventDefault();}return;}if(screen!=='race'||paused)return;if(MAP[e.code]){keys[MAP[e.code]]=true;e.preventDefault();}else if(e.repeat)return;else if(e.code==='Escape'){e.preventDefault();pause(true);}else if(e.code==='KeyC'){view=(view+1)%3;camera.userData.ready=false;}else if(e.code==='KeyR'&&race.phase==='race'){P.reset(race.player,course);camera.userData.ready=false;}});
  addEventListener('keyup',e=>{if(MAP[e.code])keys[MAP[e.code]]=false;});
  const pad=$('touch'),sync=()=>{for(const b of pad.children)b.classList.toggle('down',[...held.values()].includes(b.dataset.k));},hitKey=e=>{const b=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('#touch button');return b&&b.dataset.k;};
  pad.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();if(b.hasPointerCapture?.(e.pointerId))b.releasePointerCapture(e.pointerId);held.set(e.pointerId,b.dataset.k);sync();});

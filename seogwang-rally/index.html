@@ -9,7 +9,7 @@
 <meta name="description" content="서울관광고 정문에서 급식실까지 달리는 3D 랠리 게임">
 <title>서광 랠리 · 서광 오락실</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body data-screen="load">
 <canvas id="view" aria-label="서광 랠리 경기 화면"></canvas>
@@ -19,7 +19,7 @@
 <main id="menu">
   <header>
     <h1>서광 랠리</h1>
-    <button type="button" id="openSet">설정 · 조작법</button>
+    <div class="top"><button type="button" id="openRanks">순위</button><button type="button" id="openSet">설정 · 조작법</button></div>
   </header>
   <div class="car">
     <div class="pick"><button type="button" id="prev" aria-label="이전 차">‹</button><div><small id="dept"></small><h2 id="carName"></h2></div><button type="button" id="next" aria-label="다음 차">›</button></div>
@@ -60,23 +60,39 @@
   <div class="acts"><button type="button" id="resume">계속 달리기</button><button type="button" id="retry">처음부터 다시</button><button type="button" id="garage">차고로</button><button type="button" id="closeSet">닫기</button></div>
 </dialog>
 
+<dialog id="ranks" aria-labelledby="ranksTitle">
+  <header><h2 id="ranksTitle">타임어택 순위</h2><button type="button" id="closeRanks">닫기</button></header>
+  <div class="seg" id="rankTabs" role="group" aria-label="코스"><button type="button" data-v="0">등교 랠리</button><button type="button" data-v="1">골목 랠리</button><button type="button" data-v="2">서울 그랑프리</button></div>
+  <p id="champ" hidden></p>
+  <p class="week"><b>이번 주</b> 월요일 0시에 새로 시작해요</p>
+  <ol id="board"></ol>
+  <p id="ranksNote" role="status"></p>
+  <form id="rename" hidden><label for="newname">겹친 별명을 바꾸면 보관한 기록을 올려요</label><div><input id="newname" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="새 별명 2~12자"><button type="submit">올리기</button></div></form>
+  <p id="renamed" role="status"></p>
+</dialog>
+
 <section id="done" aria-labelledby="doneTitle">
-  <div class="sheet"><h2 id="doneTitle"></h2><p id="doneTime"></p><ol id="list"></ol><div class="acts"><button type="button" id="again">한 번 더</button><button type="button" id="home">차고로</button></div></div>
+  <div class="sheet"><h2 id="doneTitle"></h2><p id="doneTime"></p><ol id="list"></ol>
+    <form id="register" hidden><label for="nickname">별명으로 순위에 올리기</label><div><input id="nickname" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="2~12자"><button type="submit" id="send">올리기</button></div><small>실명과 학번은 쓰지 마세요</small></form>
+    <p id="sent" role="status"></p>
+    <div class="more"><button type="button" id="tryTime" hidden>타임어택으로 순위 도전</button><button type="button" id="doneRanks" hidden>순위 보기</button></div>
+    <div class="acts"><button type="button" id="again">한 번 더</button><button type="button" id="home">차고로</button></div></div>
 </section>
 
 <script src="vendor/three.min.js"></script>
-<script src="js/course.js?v=5"></script>
-<script src="js/physics.js?v=5"></script>
-<script src="js/race.js?v=5"></script>
-<script src="js/kit.js?v=5"></script>
-<script src="js/world.js?v=5"></script>
-<script src="js/school.js?v=5"></script>
-<script src="js/alley.js?v=5"></script>
-<script src="js/glow.js?v=5"></script>
-<script src="js/grand.js?v=5"></script>
-<script src="js/carmodel.js?v=5"></script>
-<script src="js/fx.js?v=5"></script>
-<script src="js/audio.js?v=5"></script>
-<script src="js/app.js?v=5"></script>
+<script src="js/course.js?v=6"></script>
+<script src="js/physics.js?v=6"></script>
+<script src="js/race.js?v=6"></script>
+<script src="js/kit.js?v=6"></script>
+<script src="js/world.js?v=6"></script>
+<script src="js/school.js?v=6"></script>
+<script src="js/alley.js?v=6"></script>
+<script src="js/glow.js?v=6"></script>
+<script src="js/grand.js?v=6"></script>
+<script src="js/carmodel.js?v=6"></script>
+<script src="js/fx.js?v=6"></script>
+<script src="js/audio.js?v=6"></script>
+<script src="js/rank.js?v=6"></script>
+<script src="js/app.js?v=6"></script>
 </body>
 </html>
