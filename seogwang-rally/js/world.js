@@ -5,10 +5,11 @@ const T=root.THREE,K=root.RallyKit,C=root.RallyCourse,{smooth,clamp,mix,MARGIN}=
 const v3=(...a)=>new T.Vector3(...a),SUN=v3(.62,.52,.44).normalize();
 const MORNING={sun:SUN,zenith:v3(.10,.34,.78),horizon:v3(.70,.83,.93),haze:v3(1,.80,.58),hazeMin:.25,cloud:v3(1.05,1,.95),shade:v3(.62,.68,.78),fog:'#bfd2dd',fogRange:[260,1900],hemi:['#cfe0f5','#8a7a58',.75],light:['#ffdcab',7.2],hills:['#a9bccb','#90a9b3'],tower:['#8298a8','#93a8b6']};
 const DUSK={sun:v3(-.50,.40,.72).normalize(),zenith:v3(.13,.20,.52),horizon:v3(.98,.62,.44),haze:v3(1.25,.56,.26),hazeMin:.45,cloud:v3(1.25,.74,.56),shade:v3(.46,.38,.56),fog:'#c79a8c',fogRange:[190,1500],hemi:['#b9b4e2','#8c6a58',1.25],light:['#ffb070',6.4],hills:['#9a86a4','#7f7396'],tower:['#6f6788','#7d7396']};
+const NIGHT={sun:v3(-.42,.62,-.55).normalize(),night:1,zenith:v3(.012,.022,.085),horizon:v3(.13,.15,.36),haze:v3(.46,.27,.36),hazeMin:.55,cloud:v3(.17,.17,.32),shade:v3(.05,.06,.15),fog:'#2a2c52',fogRange:[180,1500],hemi:['#7f92dc','#4a3f5c',1.35],light:['#a9bfff',1.9],hills:['#1b2142','#141936'],tower:['#4a4f86','#ffb9a0']};
 function sky(scene,look=MORNING){
- const mat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{zenith:{value:look.zenith},horizon:{value:look.horizon},haze:{value:look.haze},hazeMin:{value:look.hazeMin},cloud:{value:look.cloud},shade:{value:look.shade},sun:{value:look.sun},time:{value:0},gain:{value:1}},
+ const mat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{zenith:{value:look.zenith},horizon:{value:look.horizon},haze:{value:look.haze},hazeMin:{value:look.hazeMin},cloud:{value:look.cloud},shade:{value:look.shade},sun:{value:look.sun},night:{value:look.night||0},time:{value:0},gain:{value:1}},
   vertexShader:'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
-  fragmentShader:`varying vec3 d;uniform vec3 sun,zenith,horizon,haze,cloud,shade;uniform float time,gain,hazeMin;
+  fragmentShader:`varying vec3 d;uniform vec3 sun,zenith,horizon,haze,cloud,shade;uniform float time,gain,hazeMin,night;
   float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
@@ -16,7 +17,8 @@ function sky(scene,look=MORNING){
    vec3 c=mix(horizon,zenith,pow(y,.55));c=mix(c,haze,pow(1.-y,7.)*(hazeMin+.55*pow(s,2.)));
    vec2 q=v.xz/(y+.16)*1.25+time*.004;float f=fb(q),g=fb(q+sun.xz*.16);float k=smoothstep(.50,.78,f)*smoothstep(.02,.20,y);
    vec3 cl=mix(cloud,shade,clamp((g-.42)*1.9,0.,1.));c=mix(c,cl,k*.9);
-   c+=vec3(1.,.82,.55)*(pow(s,9.)*.16+pow(s,220.)*1.1)+vec3(8.,6.6,4.6)*smoothstep(.9994,.9998,s);
+   if(night>.5){vec2 w=v.xz/(y+.35)*90.;float t=h(floor(w));c+=vec3(.9,.95,1.)*step(.988,t)*smoothstep(.45,.0,length(fract(w)-.5))*smoothstep(.06,.3,y)*(1.-k)*(.5+.5*sin(time*2.+t*900.));c+=vec3(.5,.6,.95)*(pow(s,60.)*.22)+vec3(1.9,1.85,1.6)*smoothstep(.9988,.9991,s);}
+   else c+=vec3(1.,.82,.55)*(pow(s,9.)*.16+pow(s,220.)*1.1)+vec3(8.,6.6,4.6)*smoothstep(.9994,.9998,s);
    gl_FragColor=vec4(c*gain,1.);}`});
  const m=new T.Mesh(new T.SphereGeometry(10,40,24),mat);m.frustumCulled=false;m.renderOrder=-10;scene.add(m);return {mesh:m,mat};
 }
@@ -54,7 +56,7 @@ function fence(scene,course,kinds,kindOf){
  for(const side of [-1,1])for(let i=1;i<rows;i++){const A=course.track[i-1],B=course.track[i],k=kindOf(B),D=kinds[k],[P,N,U,I]=wp[k],o=(q,x)=>{const r=side*(q.half+course.margin+x);return [q.x-q.tz*r,q.z+q.tx*r];},H=D.h,th=D.th;
   const prof=[[0,-.25,0,1],[0,H,0,0],[th,H,1,.02],[th,-1.4,1,1]],nn=[-1,0,1],base=P.length/3;let v=0;
   for(let s=0;s<3;s++){for(const q of [A,B])for(const t of [s,s+1]){const [ox,y,,tv]=prof[t],[x,z]=o(q,ox);P.push(x,q.h+y,z);const m=nn[s];N.push(-q.tz*side*m,m?0:1,q.tx*side*m);U.push(q.d/D.len*-side,1-tv);}const f=base+v;I.push(...(side>0?[f,f+2,f+1,f+1,f+2,f+3]:[f,f+1,f+2,f+1,f+3,f+2]));v+=4;}}
- for(const k in wp){const [P,N,U,I]=wp[k],g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(I);const m=new T.Mesh(g,K.std({map:kinds[k].map,roughness:.7,side:T.DoubleSide}));m.castShadow=m.receiveShadow=true;scene.add(m);}
+ for(const k in wp){const [P,N,U,I]=wp[k],g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(I);const m=new T.Mesh(g,K.std({map:kinds[k].map,roughness:.7,side:T.DoubleSide,...(kinds[k].glow?{emissive:'#ffffff',emissiveMap:kinds[k].map,emissiveIntensity:kinds[k].glow}:{})}));m.castShadow=m.receiveShadow=true;scene.add(m);}
 }
 function flora(Q){
  const leaf=(colors,n,sz)=>K.texture(K.canvas(128,128,g=>{const r=K.seeded(n*77);for(let i=0;i<n;i++){const an=r()*K.TAU,l=Math.sqrt(r())*50;g.fillStyle=colors[Math.floor(r()*colors.length)];g.save();g.translate(64+Math.cos(an)*l,64+Math.sin(an)*l);g.rotate(r()*7);g.beginPath();g.ellipse(0,0,sz*(.7+r()*.6),sz*.55,0,0,7);g.fill();g.restore();}}),{repeat:false});
@@ -144,5 +146,5 @@ function build(scene,course,quality){
  return {tex,mats,sun,hemi,sky:S,clear,rnd,horizon,update(dt,focus,cam){F.wind.value+=dt;S.mat.uniforms.time.value+=dt;horizon.position.set(cam.x*.92,0,cam.z*.92);
   follow(focus);}};
 }
-root.RallyWorld={build,MORNING,DUSK,sky,lights,textures,ribbon,fence,fenceKinds,flora,town,skyline};
+root.RallyWorld={build,MORNING,DUSK,NIGHT,sky,lights,textures,ribbon,fence,fenceKinds,flora,town,skyline};
 })(globalThis);

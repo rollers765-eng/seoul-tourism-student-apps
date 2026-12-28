@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 // 브라우저의 <script>처럼 차례로 불러온다
-for(const f of ['course','physics','race','alley'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../seogwang-rally/js',f+'.js'),'utf8'),{filename:f+'.js'});
+for(const f of ['course','physics','race','alley','grand'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../seogwang-rally/js',f+'.js'),'utf8'),{filename:f+'.js'});
 const C=globalThis.RallyCourse,P=globalThis.RallyPhysics,R=globalThis.RallyRace;
 const course=C.makeCourse(),DT=1/120;
 const idle={steer:0,throttle:0,brake:0,hand:false,boost:false};
@@ -108,4 +108,32 @@ test('골목에서 8대가 세 난이도 모두 두 바퀴를 완주한다',()=>
  for(const level of [0,1,2]){const r=R.makeRace({course:alley,carIndex:0,mode:'race',level}),laps=new Set();
   while(r.time<150&&r.cars.some(c=>!c.finish)){r.update(r.phase==='race'||r.phase==='done'?P.aiInput(r.player,alley,.7,r.cars):idle,1/60);laps.add(r.lap);for(const c of r.cars)assert.ok(Math.abs(c.offset)<=alley.at(c.d).half+alley.margin+.6);}
   assert.ok(r.cars.every(c=>c.finish),'level '+level);assert.deepEqual([...laps].sort(),[1,2]);if(level===1)assert.ok(r.cars[1].finish>60&&r.cars[1].finish<102,'time '+r.cars[1].finish);}
+});
+
+/* 3코스 서울 그랑프리 */
+const grand=C.makeCourse(2);
+test('그랑프리는 한강에서 급식실까지 순서대로 지난다',()=>{
+ const seen=[];for(const p of grand.path)if(seen.at(-1)!==p.name)seen.push(p.name);
+ const want=['한강공원','서광대교','도심','서광터널','빌라 골목','고갯길','내리막 골목','은천로','정문','사랑관','소망관','운동장','체육관','믿음관','급식실'];
+ assert.deepEqual(seen.filter(n=>want.includes(n)),want);assert.ok(grand.finish>5000&&grand.finish<6000,'finish '+grand.finish);assert.equal(grand.laps,1);
+ for(let i=1;i<grand.path.length;i++){const a=grand.path[i-1],b=grand.path[i],g=Math.abs(b.h-a.h)/(b.d-a.d);assert.ok(g<=.32,'grade '+g+' at '+b.d);}
+});
+test('그랑프리의 학교 길은 1코스와 같은 자리다',()=>{
+ for(const n of ['정문','운동장','급식실']){const a=course.path.find(p=>p.name===n),b=grand.path.find(p=>p.name===n);assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<6&&Math.abs(a.h-b.h)<1.5,n);}
+});
+test('그랑프리 길은 건물, 다른 구간과 겹치지 않는다',()=>{
+ for(let i=0;i<grand.path.length;i+=6){const a=grand.path[i];for(const b of grand.buildings)assert.ok(edge(b,a.x,a.z)>a.half+4,b.name+' '+a.d);for(let j=i+6;j<grand.path.length;j+=6){const b=grand.path[j];if(b.d-a.d>=90)assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>a.half+b.half+10,a.d+'-'+b.d);}}
+});
+test('빌딩과 골목 집이 길을 막지 않는다',()=>{
+ const A=globalThis.RallyAlley,city=globalThis.RallyGrand.lots(grand),{homes}=A.plan(grand);assert.ok(city.length>40,'city '+city.length);assert.ok(homes.length>40,'homes '+homes.length);
+ for(const h of [...city,...homes])assert.ok(A.room(grand,h)>.5,h.d.toFixed(0));
+ for(let i=0;i<city.length;i++)for(let j=i+1;j<city.length;j++)assert.ok(!A.overlap(city[i],city[j]),i+'-'+j);
+});
+test('다리와 터널에서 카메라 바닥은 길 높이다',()=>{
+ for(const n of ['서광대교','서광터널']){const L=grand.path.filter(p=>p.name===n),q=L[L.length>>1];assert.ok(Math.abs(grand.floor(q.x,q.z)-q.h)<.5,n);assert.ok(Math.abs(grand.height(q.x,q.z)-q.h)>5,n+' 땅');}
+});
+test('그랑프리에서 8대가 세 난이도 모두 완주한다',()=>{
+ for(const level of [0,1,2]){const r=R.makeRace({course:grand,carIndex:0,mode:'race',level});
+  while(r.time<230&&r.cars.some(c=>!c.finish)){r.update(r.phase==='race'||r.phase==='done'?P.aiInput(r.player,grand,.7,r.cars):idle,1/60);for(const c of r.cars)assert.ok(Math.abs(c.offset)<=grand.at(c.d).half+grand.margin+.6);}
+  assert.ok(r.cars.every(c=>c.finish),'level '+level);if(level===1)assert.ok(r.cars[1].finish>130&&r.cars[1].finish<180,'time '+r.cars[1].finish);}
 });

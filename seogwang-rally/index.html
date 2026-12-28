@@ -9,7 +9,7 @@
 <meta name="description" content="서울관광고 정문에서 급식실까지 달리는 3D 랠리 게임">
 <title>서광 랠리 · 서광 오락실</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body data-screen="load">
 <canvas id="view" aria-label="서광 랠리 경기 화면"></canvas>
@@ -30,7 +30,7 @@
     <div class="courses" role="group" aria-label="코스 선택">
       <button type="button" class="ticket on" data-course="0" aria-pressed="true"><canvas id="mapArt0" width="120" height="120" aria-hidden="true"></canvas><span><small>1코스</small><b>등교 랠리</b><em>정문 → 운동장 → 급식실</em></span></button>
       <button type="button" class="ticket" data-course="1" aria-pressed="false"><canvas id="mapArt1" width="120" height="120" aria-hidden="true"></canvas><span><small>2코스 · 2바퀴</small><b>골목 랠리</b><em>은천로 → 시장 → 후문</em></span></button>
-      <button type="button" class="ticket" disabled><span><small>3코스 · 준비 중</small><b>서울 그랑프리</b><em>한강에서 학교까지</em></span></button>
+      <button type="button" class="ticket" data-course="2" aria-pressed="false"><canvas id="mapArt2" width="120" height="120" aria-hidden="true"></canvas><span><small>3코스 · 5.3km</small><b>서울 그랑프리</b><em>한강 → 도심 → 학교</em></span></button>
     </div>
     <div class="go">
       <div class="seg" id="mode" role="group" aria-label="경기 방식"><button type="button" data-v="race">8대 레이스</button><button type="button" data-v="time">타임어택</button></div>
@@ -65,16 +65,17 @@
 </section>
 
 <script src="vendor/three.min.js"></script>
-<script src="js/course.js?v=3"></script>
-<script src="js/physics.js?v=3"></script>
-<script src="js/race.js?v=3"></script>
-<script src="js/kit.js?v=3"></script>
-<script src="js/world.js?v=3"></script>
-<script src="js/school.js?v=3"></script>
-<script src="js/alley.js?v=3"></script>
-<script src="js/carmodel.js?v=3"></script>
-<script src="js/fx.js?v=3"></script>
-<script src="js/audio.js?v=3"></script>
-<script src="js/app.js?v=3"></script>
+<script src="js/course.js?v=4"></script>
+<script src="js/physics.js?v=4"></script>
+<script src="js/race.js?v=4"></script>
+<script src="js/kit.js?v=4"></script>
+<script src="js/world.js?v=4"></script>
+<script src="js/school.js?v=4"></script>
+<script src="js/alley.js?v=4"></script>
+<script src="js/grand.js?v=4"></script>
+<script src="js/carmodel.js?v=4"></script>
+<script src="js/fx.js?v=4"></script>
+<script src="js/audio.js?v=4"></script>
+<script src="js/app.js?v=4"></script>
 </body>
 </html>

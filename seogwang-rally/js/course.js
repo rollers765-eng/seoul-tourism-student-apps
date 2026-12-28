@@ -37,9 +37,29 @@ function wild2(x,z){
  const out=smooth((Math.max(Math.abs(x-30)-250,z-210,-z-150))/140);
  return slope2(x,z)+bell(x,z,40,-420,300,150,62)+bell(x,z,-420,-240,150,200,40)+bell(x,z,470,-200,130,190,34)+out*(Math.sin(x*.021+z*.013)*2.5+Math.cos(z*.027-x*.011)*2.5)-10*smooth((z-200)/220);
 }
+/* 3코스 「서울 그랑프리」: 한강 북쪽에서 다리를 건너 도심, 터널, 언덕 골목을 지나 1코스의 학교로 들어간다. 다리와 도심은 모두 가상이다. */
+const GRAND=[
+ [40,-1552,9,'road','한강공원'],[130,-1560,9,'road','한강공원'],[220,-1548,9,'road','한강공원'],[320,-1562,9,'road','한강공원'],[430,-1558,9,'road','한강공원'],[530,-1552,9,'road','한강공원'],[590,-1520,9,'road','한강공원'],
+ [606,-1455,9,'road','서광대교'],[607,-1380,9,'road','서광대교'],[607,-1300,9,'road','서광대교'],[607,-1220,9,'road','서광대교'],[606,-1150,9,'road','도심'],
+ [604,-1070,9,'road','도심'],[612,-1000,9,'road','도심'],[660,-952,9,'road','도심'],[735,-945,9,'road','도심'],[805,-940,9,'road','도심'],[852,-896,9,'road','도심'],[856,-826,9,'road','도심'],
+ [842,-756,9,'road','도심'],[788,-716,9,'road','도심'],[712,-712,9,'road','도심'],[640,-698,9,'road','도심'],[602,-646,9,'road','도심'],[614,-580,9,'road','도심'],[668,-540,9,'road','도심'],[742,-536,9,'road','도심'],[812,-528,9,'road','도심'],
+ [858,-486,8.6,'road','도심'],[868,-424,8.4,'road','서광터널'],[866,-352,8.4,'road','서광터널'],[860,-284,8,'road','서광터널'],
+ [840,-226,6.8,'cement','빌라 골목'],[786,-204,6.4,'cement','빌라 골목'],[728,-206,6.4,'cement','빌라 골목'],[684,-170,6.4,'cement','빌라 골목'],[690,-116,6.4,'cement','고갯길'],[740,-84,6.4,'brick','고갯길'],
+ [792,-52,6.4,'brick','고갯길'],[796,4,6.4,'cement','고갯길'],[748,38,6.4,'cement','내리막 골목'],[684,34,6.4,'cement','내리막 골목'],[634,62,6.4,'cement','내리막 골목'],[624,120,6.6,'cement','내리막 골목'],
+ [616,182,7.4,'road','은천로'],[568,230,8,'road','은천로'],[500,252,8,'road','은천로'],[436,268,8,'road','은천로'],...ROUTE];
+const RIVER=[-1492,-1176]; // 강의 북쪽·남쪽 물가 z
+const cityland=(x,z)=>3+24*Math.exp(-(((x-742)/105)**2+((z+72)/125)**2));
+const cityside=(x,z)=>Math.max(smooth((x-410)/140),smooth((-700-z)/240));
+const ground3=(x,z)=>mix(base(x,z),cityland(x,z),cityside(x,z))+8*Math.exp(-(((z+1334)/112)**2));
+function wild3(x,z){
+ const river=17*smooth((z-RIVER[0])/24)*smooth((RIVER[1]-z)/24),tunnel=25*smooth((250-Math.abs(x-880))/110)*smooth((-262-z)/16)*smooth((z+452)/16);
+ const c=cityland(x,z)-river+tunnel+bell(x,z,1080,-60,120,240,40)+bell(x,z,330,-1000,170,120,30)+40*smooth((-1720-z)/260)+Math.sin(x*.021+z*.013)*.5*smooth((x-960)/60);
+ return mix(wild(x,z),c,cityside(x,z));
+}
 const DEFS=[
  {id:'school',name:'등교 랠리',route:ROUTE,margin:MARGIN,passes:70,ground:base,wild,buildings:BUILDINGS,humps:[[8,172,1.5,10],[20,-259,1.7,10]],start:92,show:101,laps:1,finishAt:[-4,-353],goal:'급식실',cheer:/정문|운동장|급식실/,shown:'정문 → 운동장 → 급식실'},
- {id:'alley',name:'골목 랠리',route:ALLEY,margin:1.6,passes:42,ground:slope2,wild:wild2,buildings:[{id:'back',name:'후문 교사',x:76,z:-150,w:92,d:24,h:16}],humps:[[-5,-30,1.1,9],[150,-30,1.2,9]],start:88,show:97,laps:2,rival:[1.15,.96,.89],goal:'결승선',cheer:/은천로|시장|후문/,shown:'은천로 → 시장 → 후문 · 2바퀴'}];
+ {id:'alley',name:'골목 랠리',route:ALLEY,margin:1.6,passes:42,ground:slope2,wild:wild2,buildings:[{id:'back',name:'후문 교사',x:76,z:-150,w:92,d:24,h:16}],humps:[[-5,-30,1.1,9],[150,-30,1.2,9]],start:88,show:97,laps:2,rival:[1.15,.96,.89],goal:'결승선',cheer:/은천로|시장|후문/,shown:'은천로 → 시장 → 후문 · 2바퀴'},
+ {id:'grand',name:'서울 그랑프리',rival:[1.2,1.05,1.01],route:GRAND,margin:2.4,passes:60,ground:ground3,wild:wild3,free:/서광대교|서광터널/,buildings:BUILDINGS,humps:[[606,-1158,1.3,11],[720,-712,1,9],[770,-68,1.2,9],[8,172,1.5,10],[20,-259,1.7,10]],start:92,show:101,laps:1,finishAt:[-4,-353],goal:'급식실',cheer:/한강공원|도심|정문|운동장|급식실/,shown:'한강 → 도심 → 골목 → 학교'}];
 function makeCourse(which=0){
  const D=DEFS[which],loop=D.laps>1,route=D.route,R=route.length,pick=i=>loop?route[(i+R)%R]:route[clamp(i,0,R-1)];
  const cat=(a,b,c,d,t)=>.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);
@@ -81,9 +101,12 @@ function makeCourse(which=0){
   let h=D.wild(x,z);
   for(const b of pads){const e=Math.hypot(Math.max(0,Math.abs(x-b.x)-b.w/2-3),Math.max(0,Math.abs(z-b.z)-b.d/2-3));if(e<9)h=mix(b.y,h,smooth(e/9));}
   const q=nearest(x,z),p=at(q.d),e=q.dist-p.half-D.margin;
+  if(D.free&&D.free.test(p.name))return h; // 다리 밑 물과 터널 위 산은 길을 따라가지 않는다
   return e<14?mix(p.h,h,smooth(e/14)):h;
  }
- return {id:D.id,index:which,rival:D.rival||[1,1,1],name:D.name,goal:D.goal,cheer:D.cheer,margin:D.margin,laps:D.laps,lap:loop?lap:length,path,track,length,start:D.start,show:D.show,finish:loop?D.start+lap*D.laps:where(...D.finishAt),buildings:pads,at,nearest,height,wild:D.wild,roadHeight:q=>at(q).h};
+ // 카메라가 서는 바닥: 터널 안에서는 산이 아니라 길 높이
+ const floor=(x,z)=>{if(D.free){const p=at(nearest(x,z).d);if(D.free.test(p.name))return p.h;}return height(x,z);};
+ return {id:D.id,index:which,floor,rival:D.rival||[1,1,1],name:D.name,goal:D.goal,cheer:D.cheer,margin:D.margin,laps:D.laps,lap:loop?lap:length,path,track,length,start:D.start,show:D.show,finish:loop?D.start+lap*D.laps:where(...D.finishAt),buildings:pads,at,nearest,height,wild:D.wild,roadHeight:q=>at(q).h};
 }
-return {makeCourse,DEFS,MARGIN,STEP,smooth,clamp,mix};
+return {makeCourse,DEFS,RIVER,MARGIN,STEP,smooth,clamp,mix};
 });

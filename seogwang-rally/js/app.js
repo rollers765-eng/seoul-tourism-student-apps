@@ -24,9 +24,10 @@ async function boot(){
 // 고른 코스의 세상을 새로 만든다. 앞 코스의 그래픽 메모리는 비운다
 async function mount(){
  if(scene){clearCars();const seen=new Set();scene.traverse(o=>{o.geometry?.dispose();o.dispose?.();for(const m of [o.material].flat())if(m&&!seen.has(m)){seen.add(m);for(const k in m)if(m[k]?.isTexture)m[k].dispose();m.dispose();}});envRT?.dispose();}
- scene=new T.Scene();miniBase=null;const alley=save.course===1;
- await load(alley?'골목길 닦는 중':'등굣길 닦는 중',12);course=C.makeCourse(save.course);
- if(alley){await load('집집마다 불 켜는 중',30);world=root.RallyAlley.build(scene,course,Q);school={update:world.tick,steam:world.steam};}
+ scene=new T.Scene();miniBase=null;const kind=C.DEFS[save.course].id;
+ await load({school:'등굣길 닦는 중',alley:'골목길 닦는 중',grand:'한강 다리 놓는 중'}[kind],12);course=C.makeCourse(save.course);
+ if(kind==='grand'){await load('서울에 불 켜는 중',30);world=root.RallyGrand.build(scene,course,Q);school={update:world.tick,steam:world.steam};}
+ else if(kind==='alley'){await load('집집마다 불 켜는 중',30);world=root.RallyAlley.build(scene,course,Q);school={update:world.tick,steam:world.steam};}
  else{await load('벚꽃 심는 중',28);world=root.RallyWorld.build(scene,course,Q);await load('학교 세우는 중',66);school=root.RallySchool.build(scene,course,Q,world);}
  await load('랠리카 닦는 중',84);
  // 하늘을 비춘 반사
@@ -83,7 +84,7 @@ function chase(c,dt){
  const v=Math.hypot(c.vx,c.vz),move=c.speed>5?Math.atan2(c.vx,c.vz):c.yaw,d=Math.atan2(Math.sin(move-c.yaw),Math.cos(move-c.yaw)),aim=c.yaw+d*.5,first=!camera.userData.ready;
  camYaw=first?aim:camYaw+Math.atan2(Math.sin(aim-camYaw),Math.cos(aim-camYaw))*Math.min(1,dt*7.5);const f=[Math.sin(camYaw),Math.cos(camYaw)],[dist,up,ahead]=[[5.5,2.05,5],[8.6,3.5,6],[0,0,0]][view];
  if(view===2){const s=Math.sin(c.yaw),k=Math.cos(c.yaw);camP.set(c.x+s*.42,c.y+1.36,c.z+k*.42);camL.set(c.x+s*20,c.y+1.0+Math.sin(c.pitch)*20,c.z+k*20);models[race.cars.indexOf(c)].body.visible=false;}
- else{models[race.cars.indexOf(c)].body.visible=true;const back=dist*(camera.aspect<1?1.3:1)+v*.012+(c.boosting?.5:0);want.set(c.x-f[0]*back,c.y+up,c.z-f[1]*back);want.y=Math.max(want.y,course.height(want.x,want.z)+1);look.set(c.x+f[0]*ahead,c.y+.95+c.pitch*4,c.z+f[1]*ahead);const k=first?1:Math.min(1,dt*13);camP.x=want.x;camP.z=want.z;camP.y=first?want.y:mix(camP.y,want.y,Math.min(1,dt*9));camL.x=look.x;camL.z=look.z;camL.y=first?look.y:mix(camL.y,look.y,k);}
+ else{models[race.cars.indexOf(c)].body.visible=true;const back=dist*(camera.aspect<1?1.3:1)+v*.012+(c.boosting?.5:0);want.set(c.x-f[0]*back,c.y+up,c.z-f[1]*back);want.y=Math.max(want.y,course.floor(want.x,want.z)+1);look.set(c.x+f[0]*ahead,c.y+.95+c.pitch*4,c.z+f[1]*ahead);const k=first?1:Math.min(1,dt*13);camP.x=want.x;camP.z=want.z;camP.y=first?want.y:mix(camP.y,want.y,Math.min(1,dt*9));camL.x=look.x;camL.z=look.z;camL.y=first?look.y:mix(camL.y,look.y,k);}
  camera.userData.ready=true;camera.position.copy(camP);shake=Math.max(0,shake-dt*2.6);if(!CALM){const s=shake*.16+(c.boosting?.012:0)+(c.surface==='dirt'?v*.0004:0);camera.position.x+=(Math.random()-.5)*s;camera.position.y+=(Math.random()-.5)*s;}
  camera.lookAt(camL);if(!CALM)camera.rotateZ(clamp(c.yawRate*.022,-.035,.035));const tf=(camera.aspect<1?74:58)+Math.min(1,v/55)*13+(c.boosting&&!CALM?7:0);fov=first?tf:mix(fov,tf,Math.min(1,dt*4));if(Math.abs(camera.fov-fov)>.02){camera.fov=fov;camera.updateProjectionMatrix();}
 }
