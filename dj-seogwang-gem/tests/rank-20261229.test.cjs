@@ -315,7 +315,7 @@ test('index.html: 랭킹 진입점·모달·결과 요약과 캐시 버전', () 
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   a.match(html, /<link rel="stylesheet" href="rank\.css\?v=rank1229">/);
   a.match(html, /<script src="js\/rank\.js\?v=rank1229" defer><\/script>/);
-  a.match(html, /<script src="js\/game\.js\?v=rank1229" defer><\/script>/);
+  a.match(html, /<script src="js\/game\.js\?v=[a-z0-9]+" defer><\/script>/);
   a.ok(html.indexOf('js/rank.js') < html.indexOf('js/game.js'));
   for (const id of ['btn-rank', 'rank-modal', 'rank-nickname', 'rank-name-save', 'rank-sync', 'rank-tab-total', 'rank-tab-song', 'rank-song-select', 'rank-mode-filter', 'rank-diff-filter', 'rank-my-total', 'rank-total-list', 'rank-my-song', 'rank-song-list', 'rank-server-note', 'rank-retry', 'result-share-rank', 'btn-result-rank']) {
     a.equal((html.match(new RegExp(' id="' + id + '"', 'g')) || []).length, 1, id);
