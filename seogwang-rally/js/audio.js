@@ -1,17 +1,60 @@
-/* 엔진, 노면, 미끄럼, 충돌, 환호와 짧은 배경 음악. 모두 WebAudio로 만든다. */
+/* 엔진, 노면, 미끄럼, 충돌, 환호와 짧은 배경 음악. 녹음 없이 모두 계산해서 만든다.
+   엔진: 실린더가 하나씩 터지는 소리를 차례로 이어 고리로 만들고, 낮은·높은 회전용 두 고리를 섞어 빠르기를 바꾼다. */
 (function(root){
 'use strict';
+// 엔진 성격: 실린더 수, 회전 범위(초당 폭발 수), 울림 높이, 거칠기, 고르지 않은 정도, 음량, 고음 휘파람
+const ENGINES={four:{cyl:4,lo:34,hi:205,body:150,rough:.35,uneven:.12,vol:1,whine:.05},mini:{cyl:4,lo:42,hi:250,body:210,rough:.3,uneven:.1,vol:.85,whine:.03},six:{cyl:6,lo:42,hi:270,body:135,rough:.22,uneven:.06,vol:1,whine:.1},v8:{cyl:8,lo:32,hi:215,body:92,rough:.5,uneven:.42,vol:1.15,whine:.02},diesel:{cyl:4,lo:26,hi:128,body:108,rough:.85,uneven:.16,vol:1.05,whine:.13},ev:{cyl:0,lo:60,hi:560,body:240,rough:.05,uneven:0,vol:.5,whine:.5}};
 function make(){
- let ac,master,fx,mus,N={},on=true,music=true,timer=0,next=0,step=0,playing=false;
- const noiseBuf=()=>{const b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b;};
- function start(){if(ac){if(ac.state==='suspended')ac.resume();return;}const A=root.AudioContext||root.webkitAudioContext;if(!A)return;ac=new A();master=ac.createDynamicsCompressor();master.connect(ac.destination);fx=ac.createGain();mus=ac.createGain();fx.connect(master);mus.connect(master);fx.gain.value=on?.8:0;mus.gain.value=music?.26:0;
-  const nb=noiseBuf();N.nb=nb;const osc=(type,det,g)=>{const o=ac.createOscillator(),v=ac.createGain();o.type=type;o.detune.value=det;v.gain.value=g;o.connect(v).connect(N.lp);o.start();return o;};
-  N.lp=ac.createBiquadFilter();N.lp.type='lowpass';N.lp.frequency.value=500;N.eng=ac.createGain();N.eng.gain.value=0;const ws=ac.createWaveShaper(),cv=new Float32Array(257);for(let i=0;i<257;i++)cv[i]=Math.tanh((i/128-1)*2.4);ws.curve=cv;N.lp.connect(ws).connect(N.eng).connect(fx);N.o=[osc('sawtooth',0,.5),osc('sawtooth',9,.35),osc('square',-1200,.4)];
-  const loop=(type,f,q)=>{const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nb;s.loop=true;b.type=type;b.frequency.value=f;b.Q.value=q;g.gain.value=0;s.connect(b).connect(g).connect(fx);s.start(0,Math.random());return {b,g};};
-  N.road=loop('lowpass',700,.5);N.skid=loop('bandpass',1500,5);N.crowd=loop('bandpass',900,.8);N.boost=loop('highpass',2400,.7);}
- const set=(p,v,t=.06)=>p.setTargetAtTime(v,ac.currentTime,t);
- function drive(c,throttle,crowd,quiet){if(!ac)return;const k=quiet?0:1,f=48+c.rpm*118;N.o[0].frequency.setTargetAtTime(f,ac.currentTime,.035);N.o[1].frequency.setTargetAtTime(f*1.5,ac.currentTime,.035);N.o[2].frequency.setTargetAtTime(f,ac.currentTime,.035);set(N.lp.frequency,350+c.rpm*900+throttle*900);set(N.eng.gain,k*(.06+throttle*.075));
-  const v=Math.min(1,Math.abs(c.speed)/45),loose=c.surface==='dirt'||c.surface==='grass',fly=c.air>.09?0:1;set(N.road.g.gain,k*fly*v*(loose?.3:c.surface==='brick'?.2:.1));set(N.road.b.frequency,loose?1500:700);set(N.skid.g.gain,k*fly*(Math.abs(c.slip)>.16&&v>.18?Math.min(.22,Math.abs(c.slip)*.4)*(loose?.35:1):0),.04);set(N.skid.b.frequency,loose?700:1250+Math.abs(c.slip)*500);set(N.crowd.g.gain,k*crowd*.16,.3);set(N.boost.g.gain,k*(c.boosting?.13:0));}
+ let ac,master,fx,mus,N={},on=true,music=true,timer=0,next=0,step=0,playing=false,kind='',gear=1,cut=0,revT=0,was=0,pop=0,slid=0;
+ const buf=(sec,f)=>{const n=Math.floor(ac.sampleRate*sec),b=ac.createBuffer(1,n,ac.sampleRate);f(b.getChannelData(0),n,ac.sampleRate);let m=0;const d=b.getChannelData(0);for(let i=0;i<n;i++)m=Math.max(m,Math.abs(d[i]));for(let i=0;i<n;i++)d[i]/=m||1;return b;};
+ // 고리의 끝과 처음이 이어지도록 터지는 소리를 돌려 담는다
+ const engineBuf=(E,rate)=>{const cyl=E.cyl||2,turns=6,every=ac.sampleRate/rate;return buf(cyl*turns/rate,(d,n,sr)=>{const w=[...Array(cyl)].map((_,i)=>({a:1+(((i*7+3)%cyl)/cyl-.5)*E.uneven*2,t:(((i*5+1)%cyl)/cyl-.5)*E.uneven*.5}));
+  for(let k=0;k<cyl*turns;k++){const c=w[k%cyl],at=Math.floor((k+c.t)*every),len=Math.min(n,Math.floor(sr*.05)),amp=c.a*(.94+Math.random()*.12);let y=0;for(let i=0;i<len;i++){const t=i/sr,up=Math.min(1,i/(sr*.0007));y+=((Math.random()*2-1)-y)*.32;d[(at+i+n)%n]+=amp*up*(Math.exp(-t*85)*Math.sin(6.283*E.body*t)+.5*Math.exp(-t*150)*Math.sin(6.283*E.body*2.9*t+.6)+.24*Math.exp(-t*260)*Math.sin(6.283*E.body*6.7*t)+E.rough*Math.exp(-t*190)*y);}}});};
+ const loops={};
+ function engine(name){if(kind===name)return;kind=name;const E=ENGINES[name]||ENGINES.four,t=ac.currentTime;for(const o of N.src||[]){o.g.gain.setTargetAtTime(0,t,.03);o.s.stop(t+.25);}N.src=[];N.E=E;
+  if(E.cyl){const L=loops[name]||(loops[name]=[E.lo*1.7,E.hi*.62].map(r=>[engineBuf(E,r),r]));for(const [b,r] of L){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=true;g.gain.value=0;s.connect(g).connect(N.mix);s.start();N.src.push({s,g,r});}}}
+ function start(){if(ac){if(ac.state==='suspended')ac.resume();return;}const A=root.AudioContext||root.webkitAudioContext;if(!A)return;ac=new A();master=ac.createDynamicsCompressor();master.threshold.value=-16;master.ratio.value=5;master.connect(ac.destination);fx=ac.createGain();mus=ac.createGain();fx.connect(master);mus.connect(master);fx.gain.value=on?.8:0;mus.gain.value=music?.22:0;
+  const nb=N.nb=buf(2,(d,n)=>{for(let i=0;i<n;i++)d[i]=Math.random()*2-1;});
+  // 엔진 줄: 두 고리 → 살짝 찌그러뜨림 → 밸브(가속하면 열림) → 배기관 울림
+  const f=(type,hz,q=1,gain=0)=>{const b=ac.createBiquadFilter();b.type=type;b.frequency.value=hz;b.Q.value=q;b.gain.value=gain;return b;},ws=ac.createWaveShaper(),cv=new Float32Array(257);for(let i=0;i<257;i++)cv[i]=Math.tanh((i/128-1)*1.9);ws.curve=cv;
+  N.mix=ac.createGain();N.valve=f('lowpass',900,.8);N.eng=ac.createGain();N.eng.gain.value=0;N.mix.connect(ws).connect(f('highpass',38)).connect(N.valve);
+  const pipe=f('peaking',185,1.1,5),bite=f('peaking',1250,.9,3);N.valve.connect(pipe).connect(bite).connect(N.eng).connect(fx);
+  const osc=(type,dst,v=0)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;g.gain.value=v;o.connect(g).connect(dst);o.start();return {o,g};};N.sub=osc('sine',N.eng);N.whine=osc('sine',fx);N.whine2=osc('triangle',fx);
+  const loop=(b,type,hz,q,to=fx)=>{const s=ac.createBufferSource(),b2=f(type,hz,q),g=ac.createGain();s.buffer=b;s.loop=true;g.gain.value=0;s.connect(b2).connect(g).connect(to);s.start(0,Math.random());return {s,b:b2,g};};
+  N.intake=loop(nb,'bandpass',700,.9);N.road=loop(nb,'lowpass',420,.6);N.hiss=loop(nb,'bandpass',2600,.5);N.wind=loop(nb,'bandpass',520,.7);N.crowd=loop(nb,'bandpass',900,.8);N.boost=loop(nb,'bandpass',1500,1.2);N.water=loop(nb,'highpass',1300,.5);
+  // 자갈: 크고 작은 돌이 불규칙하게 튀는 소리. 벽돌: 줄눈을 넘는 규칙적인 두드림
+  N.gravel=loop(buf(2.3,(d,n,sr)=>{for(let k=0;k<620;k++){const at=Math.floor(Math.random()*n),a=Math.random()**2.4,hz=900+Math.random()*3200,l=sr*(.003+Math.random()*.012);for(let i=0;i<l;i++)d[(at+i)%n]+=a*Math.exp(-i/l*4)*Math.sin(6.283*hz*i/sr);}}),'lowpass',3600,.4);
+  N.brick=loop(buf(1,(d,n,sr)=>{for(let k=0;k<20;k++){const at=Math.floor(k*n/20);for(let i=0;i<sr*.03;i++)d[(at+i)%n]+=(.8+((k*7)%5)*.08)*Math.exp(-i/sr*130)*(Math.sin(6.283*95*i/sr)+(Math.random()-.5)*.5);}}),'lowpass',900,.5);
+  // 타이어 비명: 고무가 붙었다 떨어지는 떨림. 음높이가 살짝 흔들리는 톱니 소리 세 줄에 거친 숨을 섞는다
+  N.squeal=loop(buf(3,(d,n,sr)=>{const ph=[0,0,0];for(let i=0;i<n;i++){const t=i/n*6.283,w=1+.035*Math.sin(t*7)+.022*Math.sin(t*19+1)+.014*Math.sin(t*41+2);let v=0;[[620,1],[934,.55],[1255,.38]].forEach(([hz,a],k)=>{ph[k]=(ph[k]+hz*w*(1+k*.004*Math.sin(t*(11+k*6)))/sr)%1;v+=a*(ph[k]*2-1);});d[i]=v*(.72+.28*Math.sin(t*23+Math.sin(t*5)*2))+(Math.random()*2-1)*.5;}const m=Math.floor(sr*.06);for(let i=0;i<m;i++)d[i]=d[i]*(i/m)+d[n-m+i]*(1-i/m);}),'bandpass',1050,.75);N.squeal.s.loopEnd=2.94;
+  N.scrape=loop(nb,'bandpass',620,.8);
+  // 가까운 상대 차
+  N.pan=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();N.pan.connect(fx);const rs=ac.createBufferSource(),rl=f('lowpass',900,.6);N.rg=ac.createGain();N.rg.gain.value=0;rs.buffer=engineBuf(ENGINES.four,95);rs.loop=true;rs.connect(rl).connect(N.rg).connect(N.pan);rs.start();N.rs=rs;}
+ const set=(p,v,t=.06)=>{if(Number.isFinite(v))p.setTargetAtTime(v,ac.currentTime,t);};
+ // 짧은 잡음 한 번: 변속, 배기 펑, 바퀴가 미끄러지기 시작하는 순간
+ function puff(type,hz,vol,len,q=1){const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=N.nb;b.type=type;b.frequency.value=hz;b.Q.value=q;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);s.connect(b).connect(g).connect(fx);s.start(t,Math.random());s.stop(t+len+.02);}
+ function drive(c,throttle,crowd,quiet,{wet=false,near=null,nd=99,cam=null}={}){if(!ac)return;const now=ac.currentTime;engine(c.spec?.engine||'four');const E=N.E;
+  let rpm=c.rpm,gas=throttle,k=quiet?0:1;const show=quiet&&revT>now;if(show){const u=Math.max(0,1-(revT-now)/1.5);rpm=.12+.75*Math.max(0,Math.sin(Math.min(1,u*1.15)*Math.PI))**1.4;gas=u<.45?1:0;k=.8*Math.min(1,(1-u)*5);}
+  // 변속: 기어가 오르는 순간 힘이 잠깐 끊기고 회전이 떨어진다
+  if(!quiet){if(c.gear>gear&&gear>0&&throttle&&E.cyl){cut=now+.085;puff('lowpass',300,.2,.09);if(c.boosting||E===ENGINES.v8)puff('bandpass',900,.16,.06);}gear=c.gear;if(was&&!throttle&&rpm>.55)pop=now+.5;was=throttle;if(pop>now&&E.cyl&&Math.random()<.13)puff('bandpass',420+Math.random()*700,.1+Math.random()*.13,.05,1.4);}
+  // 미끄러지면 바퀴가 헛돌아 회전이 조금 오른다
+  const v=Math.min(1,Math.abs(c.speed)/45),fly=c.air>.09?0:1,slide=fly&&v>.16?Math.max(0,Math.min(1,(Math.abs(c.slip)-.12)/.36)):0;if(!E.cyl&&!show)rpm=.12+v*.8;rpm=Math.min(1.08,rpm+slide*.12+(fly?0:.15)+(c.boosting?.05:0));
+  const hz=E.lo+(E.hi-E.lo)*Math.max(0,(rpm-.12)/.88),load=gas*(cut>now?.15:1),lag=cut>now?.02:.045,hi=Math.max(0,Math.min(1,(rpm-.3)/.4));
+  for(const [i,o] of N.src.entries()){set(o.s.playbackRate,hz/o.r,lag);set(o.g.gain,i?Math.sin(hi*1.57):Math.cos(hi*1.57)*.95,.05);}
+  set(N.valve.frequency,380+rpm*1500+load*(1500+rpm*2600),.05);set(N.eng.gain,k*E.vol*(.085+rpm*.03+load*(.1+rpm*.04)),.035);
+  set(N.sub.o.frequency,hz/2,lag);set(N.sub.g.gain,E.cyl?.28+load*.2:0);
+  const w=E.cyl?hz*(E===ENGINES.diesel?9:7.3):hz*2.1;set(N.whine.o.frequency,w,.05);set(N.whine.g.gain,k*E.whine*(E.cyl?.03+load*rpm*.3:.07+load*.13+v*.06),.08);set(N.whine2.o.frequency,w*1.502,.05);set(N.whine2.g.gain,E.cyl?0:k*(.012+load*.04)*Math.min(1,v*3+.2),.08);
+  set(N.intake.b.frequency,420+hz*4.5);set(N.intake.g.gain,k*load*(E.cyl?.02+rpm*.055:0));
+  // 노면: 구르는 소리, 포장길의 쉬익, 바람, 자갈, 벽돌
+  const loose=c.surface==='dirt'||c.surface==='grass',roll=quiet?0:fly*v,wetK=wet&&fly&&v>.05?1:0;set(N.road.g.gain,roll*(loose?.3:.24));set(N.road.b.frequency,220+v*(loose?520:380));set(N.hiss.g.gain,roll*v*(loose?.012:.05));set(N.wind.g.gain,(quiet?0:v*v)*.11,.15);set(N.wind.b.frequency,320+v*620);
+  set(N.gravel.g.gain,(c.surface==='dirt'?roll*(.3+slide*.3):c.surface==='grass'?roll*.09:0));set(N.gravel.s.playbackRate,.7+v*.8);set(N.brick.g.gain,roll*(c.surface==='brick'?.34:c.surface==='cement'?.12:c.surface==='road'?.045:0));set(N.brick.s.playbackRate,Math.max(.1,Math.abs(c.speed)/(c.surface==='brick'?16:34)));set(N.water.g.gain,quiet?0:wetK*(.12+v*.25),.05);
+  // 드리프트: 포장길은 고무 비명, 흙길은 긁히는 소리. 깊고 빠를수록 크고 높다
+  const hard=slide*(wetK?0:1);if(!quiet&&hard>.25&&slid<=.25)loose?puff('bandpass',700,.2,.22):puff('bandpass',1500,.15,.14,3);slid=quiet?0:hard;
+  set(N.squeal.g.gain,k*(loose?0:hard**1.3*(.14+v*.12))+(quiet||loose||!c.braking||v<.3?0:.035),.05);set(N.squeal.s.playbackRate,.82+v*.2+hard*.14-(c.surface==='brick'||c.surface==='cement'?.12:0),.08);set(N.squeal.b.frequency,900+hard*420+v*200);set(N.scrape.g.gain,k*hard*(loose?.3:.07));set(N.scrape.b.frequency,loose?480+v*420:1500);
+  set(N.crowd.g.gain,(quiet?0:crowd)*.14,.3);set(N.boost.g.gain,quiet?0:c.boosting?.2:0,c.boosting?.05:.16);set(N.boost.b.frequency,c.boosting?2500:700,.35);
+  if(near&&!quiet){const e=cam?cam.matrixWorld.elements:null,x=near.x-c.x,z=near.z-c.z;set(N.rs.playbackRate,.5+near.rpm*1.25);set(N.rg.gain,.13*Math.max(0,1-nd/26)**1.5);if(N.pan.pan&&e)set(N.pan.pan,Math.max(-.8,Math.min(.8,(x*e[0]+z*e[2])/Math.max(4,nd))));}else set(N.rg.gain,0);}
+ // 차고에서 차를 고르면 그 차의 엔진을 한 번 울린다
+ function rev(spec){if(!ac)return;engine(spec.engine||'four');revT=ac.currentTime+1.5;}
  function tone(f,len,vol=.2,type='triangle',at=0,dst){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(g).connect(dst||fx);o.start(t);o.stop(t+len+.02);}
  function thud(v){if(!ac)return;const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=N.nb;b.type='lowpass';b.frequency.value=420;g.gain.setValueAtTime(Math.min(.9,v*.07),t);g.gain.exponentialRampToValueAtTime(.001,t+.24);s.connect(b).connect(g).connect(fx);s.start(t,Math.random());s.stop(t+.26);}
  // 음악: 네 마디 되풀이. 밝은 학교 응원가 느낌의 자작 진행
@@ -22,8 +65,8 @@ function make(){
    if(q%4===2)for(const n of ch.slice(1))tone(hz(n),.13,.12,'square',at,N.pad||(N.pad=(()=>{const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=1700;f.connect(mus);return f;})()));
    const l=LEAD[(step>>1)%32];if(step%2===0&&l&&(step>>6)%2)tone(hz(l),.24,.2,'triangle',at,mus);next+=S;step++;}}
  function play(v){playing=v;clearInterval(timer);if(v&&ac&&music){next=ac.currentTime+.05;timer=setInterval(beat,70);}}
- return {start,drive,thud,beep:last=>tone(last?1047:523,last?.6:.16,.3,'square'),fanfare(){[60,64,67,72,76,79].forEach((n,i)=>tone(hz(n+12),.5,.22,'triangle',i*.11));},click(){tone(660,.06,.1,'triangle');},play,suspend(){if(ac)ac.suspend();},resume(){if(ac)ac.resume();},
-  set sound(v){on=v;if(ac)set(fx.gain,v?.8:0);},set music(v){music=v;if(ac){set(mus.gain,v?.26:0);play(playing);}}};
+ return {start,drive,rev,thud,beep:last=>tone(last?1047:523,last?.6:.16,.3,'square'),fanfare(){[60,64,67,72,76,79].forEach((n,i)=>tone(hz(n+12),.5,.22,'triangle',i*.11));},click(){tone(660,.06,.1,'triangle');},play,suspend(){if(ac)ac.suspend();},resume(){if(ac)ac.resume();},
+  set sound(v){on=v;if(ac)set(fx.gain,v?.8:0);},set music(v){music=v;if(ac){set(mus.gain,v?.22:0);play(playing);}}};
 }
-root.RallyAudio={make};
+root.RallyAudio={make,ENGINES};
 })(globalThis);
