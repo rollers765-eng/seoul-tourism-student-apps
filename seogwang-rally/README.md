@@ -1,6 +1,6 @@
 # 서광 랠리
 
-서울관광고와 동네를 달리는 3D 랠리 게임. 1코스 「등교 랠리」(정문 → 운동장 → 급식실), 2코스 「골목 랠리」(은천로 → 시장 → 후문, 두 바퀴), 3코스 「서울 그랑프리」(한강 → 도심 → 골목 → 학교, 밤)를 달린다. 오락실 등록과 랭킹은 아직 없다.
+서울관광고와 동네를 달리는 3D 랠리 게임. 1코스 「등교 랠리」(정문 → 운동장 → 급식실), 2코스 「골목 랠리」(은천로 → 시장 → 후문, 두 바퀴), 3코스 「서울 그랑프리」(한강 → 도심 → 골목 → 학교, 밤), 보너스 「꿈결 초원」(꽃바다 → 풍차 언덕 → 버섯 숲 → 무지개 다리 → 별빛 여울, 두 바퀴)을 달린다. 오락실 등록은 아직 없다.
 
 - 열기: 저장소 루트에서 정적 서버를 켜고 `/seogwang-rally/`
 - 시험: `node --test tests/seogwang-rally-core.test.cjs tests/seogwang-rally-page.test.cjs tests/seogwang-rally-rank.test.cjs`. 순위 서버 규칙(`tests/seogwang-rally-rank.sql`)까지 돌리려면 `@electric-sql/pglite`가 있는 폴더를 `PGLITE` 환경 변수로 준다
@@ -10,13 +10,14 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `js/course.js` | 길, 높이, 건물 자리, 코스별 설정(`DEFS`). 1코스 길은 `ROUTE`, 2코스 길은 `ALLEY`, 3코스 길은 `GRAND`. 상대 차의 코너 실력은 `rival` |
+| `js/course.js` | 길, 높이, 건물 자리, 코스별 설정(`DEFS`). 1코스 길은 `ROUTE`, 2코스 길은 `ALLEY`, 3코스 길은 `GRAND`, 보너스 길은 `MEADOW`(`bonus`인 코스는 순위가 없고 목록 맨 뒤에 둔다. `ford`는 여울의 물 높이). 상대 차의 코너 실력은 `rival` |
 | `js/physics.js` `js/race.js` | 차의 움직임, AI, 순위와 완주 |
 | `js/world.js` `js/school.js` `js/carmodel.js` | 자연과 동네, 학교, 차 |
 | `js/alley.js` | 2코스 골목 동네: 집·가게·시장·후문 |
 | `js/grand.js` | 3코스 밤 풍경: 한강, 다리, 도심, 터널. 골목과 학교는 위 파일의 함수를 함께 쓴다 |
 | `js/glow.js` | 3코스 밤 장식: 다리의 빛 고리, 유람선, 빛섬, 전망탑, 성문, 청사초롱, 터널 별빛, 골목 등불 |
+| `js/meadow.js` | 보너스 풍경: 꽃밭, 풍차와 바람개비, 버섯 숲, 떠 있는 섬, 하늘 고래, 무지개 다리, 꿈속 급식실 |
 | `js/fx.js` `js/audio.js` `js/app.js` | 효과, 소리, 화면과 입력 |
 | `js/rank.js` | 타임어택 순위: 출발 확인, 전송, 보관과 재전송. 길이나 운전감을 바꾸면 `COURSES`와 서버의 `limits` 판 번호를 함께 올린다 |
 
-기록은 기기의 `localStorage`(`seogwang-rally-v1`)에 남는다. 타임어택 기록은 학생이 고르면 순위에도 올린다(`docs/superpowers/specs/2026-12-29-seogwang-rally-rank-design.md`). 서버 파일 `supabase/migrations/20261229150000_seogwang_rally_rank.sql`은 2026-12-29에 적용했다. 공개 주소가 아닌 곳에서는 서버에 연결하지 않아 순위 화면이 "불러오지 못했어요"로 나온다. 순위용 값은 `seogwang-rally-rank-v1`에 따로 둔다. 1코스는 `race0~2`·`time`, 2코스는 앞에 `c2:`, 3코스는 `c3:`가 붙는다. 건물 배치는 STR의 학교 배치를 바탕으로 간격을 넓힌 것이라 실제와 다를 수 있다. 차, 가게, 집, 다리, 도심, 터널은 모두 가상이다.
+기록은 기기의 `localStorage`(`seogwang-rally-v1`)에 남는다. 타임어택 기록은 학생이 고르면 순위에도 올린다(`docs/superpowers/specs/2026-12-29-seogwang-rally-rank-design.md`). 서버 파일 `supabase/migrations/20261229150000_seogwang_rally_rank.sql`은 2026-12-29에 적용했다. 공개 주소가 아닌 곳에서는 서버에 연결하지 않아 순위 화면이 "불러오지 못했어요"로 나온다. 순위용 값은 `seogwang-rally-rank-v1`에 따로 둔다. 1코스는 `race0~2`·`time`, 2코스는 앞에 `c2:`, 3코스는 `c3:`, 보너스는 `c4:`가 붙는다. 보너스 기록은 기기에만 남는다. 건물 배치는 STR의 학교 배치를 바탕으로 간격을 넓힌 것이라 실제와 다를 수 있다. 차, 가게, 집, 다리, 도심, 터널은 모두 가상이다.

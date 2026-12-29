@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 // 브라우저의 <script>처럼 차례로 불러온다
-for(const f of ['course','physics','race','alley','grand'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../seogwang-rally/js',f+'.js'),'utf8'),{filename:f+'.js'});
+for(const f of ['course','physics','race','alley','grand','meadow'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../seogwang-rally/js',f+'.js'),'utf8'),{filename:f+'.js'});
 const C=globalThis.RallyCourse,P=globalThis.RallyPhysics,R=globalThis.RallyRace;
 const course=C.makeCourse(),DT=1/120;
 const idle={steer:0,throttle:0,brake:0,hand:false,boost:false};
@@ -136,4 +136,24 @@ test('그랑프리에서 8대가 세 난이도 모두 완주한다',()=>{
  for(const level of [0,1,2]){const r=R.makeRace({course:grand,carIndex:0,mode:'race',level});
   while(r.time<230&&r.cars.some(c=>!c.finish)){r.update(r.phase==='race'||r.phase==='done'?P.aiInput(r.player,grand,.7,r.cars):idle,1/60);for(const c of r.cars)assert.ok(Math.abs(c.offset)<=grand.at(c.d).half+grand.margin+.6);}
   assert.ok(r.cars.every(c=>c.finish),'level '+level);if(level===1)assert.ok(r.cars[1].finish>130&&r.cars[1].finish<180,'time '+r.cars[1].finish);}
+});
+
+/* 보너스 꿈결 초원 */
+const meadow=C.makeCourse(3);
+test('꿈결 초원은 두 바퀴 도는 고리이고 구간이 순서대로다',()=>{
+ assert.equal(meadow.laps,2);assert.ok(meadow.bonus);const a=meadow.track[0],b=meadow.track.at(-1);assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<.01&&Math.abs(a.h-b.h)<.01);
+ const seen=[];for(const p of meadow.track)if(seen.at(-1)!==p.name)seen.push(p.name);assert.deepEqual(seen,['꽃바다','풍차 언덕','버섯 숲','무지개 다리','별빛 여울','꽃바다']);
+ const t=meadow.track;for(let i=1;i<t.length;i++)assert.ok(Math.abs(t[i].h-t[i-1].h)/(t[i].d-t[i-1].d)<=.3,'grade '+t[i].d);
+ for(let i=0;i<t.length;i+=4)for(let j=i+4;j<t.length;j+=4){const gap=t[j].d-t[i].d;if(Math.min(gap,meadow.lap-gap)<90)continue;assert.ok(Math.hypot(t[i].x-t[j].x,t[i].z-t[j].z)>t[i].half+t[j].half+10,t[i].d+'-'+t[j].d);}
+});
+test('풍차와 큰 버섯이 길을 막지 않고, 물은 여울에만 고인다',()=>{
+ const {mills,caps,free}=globalThis.RallyMeadow.plan(meadow);assert.ok(mills.length>=8&&caps.length>40,'caps '+caps.length);
+ for(const m of mills)assert.ok(free(m.x,m.z,m.r)>3);for(const c of caps)assert.ok(free(c.x,c.z,c.stem)>.5);
+ const wet=meadow.track.filter(p=>p.h<meadow.ford);assert.ok(wet.length>4);assert.ok(wet.every(p=>p.name==='별빛 여울'));for(const c of [course,alley,grand])assert.equal(c.ford,undefined);
+});
+test('무지개 다리에서 카메라 바닥은 길 높이다',()=>{const L=meadow.track.filter(p=>p.name==='무지개 다리'),q=L[L.length>>1];assert.ok(Math.abs(meadow.floor(q.x,q.z)-q.h)<.5);assert.ok(q.h-meadow.height(q.x,q.z)>5);});
+test('꿈결 초원에서 8대가 세 난이도 모두 두 바퀴를 완주한다',()=>{
+ for(const level of [0,1,2]){const r=R.makeRace({course:meadow,carIndex:0,mode:'race',level});
+  while(r.time<170&&r.cars.some(c=>!c.finish)){r.update(r.phase==='race'||r.phase==='done'?P.aiInput(r.player,meadow,.7,r.cars):idle,1/60);for(const c of r.cars)assert.ok(Math.abs(c.offset)<=meadow.at(c.d).half+meadow.margin+.6);}
+  assert.ok(r.cars.every(c=>c.finish),'level '+level);}
 });

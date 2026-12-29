@@ -28,8 +28,9 @@ async function boot(){
 async function mount(){
  if(scene){clearCars();const seen=new Set();scene.traverse(o=>{o.geometry?.dispose();o.dispose?.();for(const m of [o.material].flat())if(m&&!seen.has(m)){seen.add(m);for(const k in m)if(m[k]?.isTexture)m[k].dispose();m.dispose();}});envRT?.dispose();}
  scene=new T.Scene();miniBase=null;const kind=C.DEFS[save.course].id;
- await load({school:'등굣길 닦는 중',alley:'골목길 닦는 중',grand:'한강 다리 놓는 중'}[kind],12);course=C.makeCourse(save.course);
+ await load({school:'등굣길 닦는 중',alley:'골목길 닦는 중',grand:'한강 다리 놓는 중',meadow:'점심시간에 스르르 잠드는 중'}[kind],12);course=C.makeCourse(save.course);
  if(kind==='grand'){await load('서울에 불 켜는 중',30);world=root.RallyGrand.build(scene,course,Q);school={update:world.tick,steam:world.steam};}
+ else if(kind==='meadow'){await load('꿈속에 꽃씨 뿌리는 중',30);world=root.RallyMeadow.build(scene,course,Q);school={update:world.tick,steam:world.steam};}
  else if(kind==='alley'){await load('집집마다 불 켜는 중',30);world=root.RallyAlley.build(scene,course,Q);school={update:world.tick,steam:world.steam};}
  else{await load('벚꽃 심는 중',28);world=root.RallyWorld.build(scene,course,Q);await load('학교 세우는 중',66);school=root.RallySchool.build(scene,course,Q,world);}
  await load('랠리카 닦는 중',84);
@@ -50,7 +51,7 @@ const bestKey=()=>(save.course?'c'+(save.course+1)+':':'')+(save.mode==='time'?'
 function bestText(){const b=save.best[bestKey()];$('best').textContent=b?`내 최고 기록 ${fmt(b)}`:'아직 기록이 없어요. 첫 완주에 도전!';$('level').hidden=save.mode==='time';}
 
 /* 경주 시작과 끝 */
-function begin(){run=save.mode==='time'?rank.begin(Rank.COURSES[save.course],P.CARS[save.car].id):null;if(run)run.ticket.then(t=>t&&flush());audio.start();clearCars();skids.clear();race=R.makeRace({course,carIndex:save.car,mode:save.mode,level:save.level});for(const c of race.cars){const m=root.RallyCar.build(c.spec);scene.add(m.group);models.push(m);}paused=false;zone='';lastCount=9;lapSeen=1;endT=0;big('');camera.userData.ready=false;$('pos').hidden=save.mode==='time';release();go('race');audio.play(true);}
+function begin(){run=save.mode==='time'&&Rank.COURSES[save.course]?rank.begin(Rank.COURSES[save.course],P.CARS[save.car].id):null;if(run)run.ticket.then(t=>t&&flush());audio.start();clearCars();skids.clear();race=R.makeRace({course,carIndex:save.car,mode:save.mode,level:save.level});for(const c of race.cars){const m=root.RallyCar.build(c.spec);scene.add(m.group);models.push(m);}paused=false;zone='';lastCount=9;lapSeen=1;endT=0;big('');camera.userData.ready=false;$('pos').hidden=save.mode==='time';release();go('race');audio.play(true);}
 function finish(){const list=race.results(),me=list.find(r=>r.isPlayer),k=bestKey(),old=save.best[k],mine=me.time,best=!old||mine<old;if(best){save.best[k]=mine;store();}
  $('doneTitle').textContent=race.mode==='time'?(best?'새 기록이에요!':`${course.goal} 도착!`):me.rank===1?`1등으로 ${course.goal} 도착!`:`${me.rank}등으로 ${course.goal} 도착`;$('doneTime').textContent=`${fmt(mine)}${best?' · 내 최고 기록':' · 최고 '+fmt(old)}`;
  const ol=$('list');ol.textContent='';if(race.mode==='race')for(const r of list){const li=document.createElement('li');if(r.isPlayer)li.className='me';for(const t of [r.rank,r.spec.name,(r.done?'':'약 ')+fmt(r.time)]){const s=document.createElement('span');s.textContent=t;li.append(s);}ol.append(li);}
@@ -59,7 +60,7 @@ function finish(){const list=race.results(),me=list.find(r=>r.isPlayer),k=bestKe
 /* 순위 */
 let run=null,mineTime=0,asked=0;
 const typed=id=>$(id).value.normalize('NFC').trim();
-function offer(t){mineTime=t;const time=!!run;$('register').hidden=!time;$('doneRanks').hidden=!time;$('tryTime').hidden=time;$('send').disabled=false;$('sent').textContent='';$('nickname').value=rget().nickname||'';
+function offer(t){mineTime=t;const time=!!run;$('register').hidden=!time;$('doneRanks').hidden=!time;$('tryTime').hidden=time||!Rank.COURSES[save.course];$('send').disabled=false;$('sent').textContent='';$('nickname').value=rget().nickname||'';
  if(time){const mine=run;mine.ticket.then(ok=>{if(!ok&&run===mine){$('register').hidden=true;$('sent').textContent=Rank.say({reason:'no_ticket'});}});}}
 async function flush(name){const r=await rank.flush(name),mine=run&&r.done.find(d=>d.ticket===run.id);if(mine&&screen==='done'){$('sent').textContent=Rank.say(mine.result);$('register').hidden=true;}return r;}
 async function board(n){const my=++asked,list=$('board'),me=rget().nickname;for(const b of $('rankTabs').children)b.setAttribute('aria-pressed',String(+b.dataset.v===n));list.textContent='';$('champ').hidden=true;$('ranksNote').textContent='불러오는 중…';$('rename').hidden=!rank.needName();
@@ -68,7 +69,7 @@ async function board(n){const my=++asked,list=$('board'),me=rget().nickname;for(
  const car=id=>(P.CARS.find(c=>c.id===id)||{name:''}).name,top=champs&&champs[Rank.COURSES[n]];if(top){$('champ').hidden=false;$('champ').textContent=`역대 1위 ${top.nickname} · ${car(top.car)} · ${Rank.fmt(top.ms)}`;}
  $('ranksNote').textContent=rows.length?'':'이번 주 기록이 아직 없어요. 첫 번째로 올려 보세요!';
  for(const r of rows){const li=document.createElement('li');if(r.nickname===me)li.className='me';for(const t of [r.place,r.nickname,car(r.car),Rank.fmt(r.ms)]){const s=document.createElement('span');s.textContent=t;li.append(s);}list.append(li);}}
-function openRanks(){audio.click();$('renamed').textContent='';$('ranks').showModal();$('ranks').scrollTop=0;board(save.course);}
+function openRanks(){audio.click();$('renamed').textContent='';$('ranks').showModal();$('ranks').scrollTop=0;board(Rank.COURSES[save.course]?save.course:0);}
 function rankUi(){
  $('openRanks').onclick=$('doneRanks').onclick=openRanks;$('closeRanks').onclick=()=>$('ranks').close();$('ranks').addEventListener('close',()=>{asked++;});
  $('rankTabs').onclick=e=>{const b=e.target.closest('button');if(b){audio.click();board(+b.dataset.v);}};
@@ -119,8 +120,9 @@ function pose(dt){clock+=dt;const q=course.at(course.show),tall=camera.aspect<1,
 
 /* 먼지와 자국 */
 function effects(c,m,i,dt){
- const v=Math.hypot(c.vx,c.vz),fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),near=Math.hypot(c.x-camera.position.x,c.z-camera.position.z)<130,loose=c.surface==='dirt'||c.surface==='grass',slide=Math.abs(c.slip)>.17&&v>7;if(!near)return;
+ const v=Math.hypot(c.vx,c.vz),fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),near=Math.hypot(c.x-camera.position.x,c.z-camera.position.z)<130,wet=c.y<course.ford&&v>3,loose=c.surface==='dirt'||c.surface==='grass',slide=Math.abs(c.slip)>.17&&v>7;if(!near)return;
  for(const s of [-1,1]){const x=c.x-fx*1.25-fz*.75*s,z=c.z-fz*1.25+fx*.75*s,g=c.air<.09;if(i===race.cars.indexOf(race.player)||slide)skids.mark(i*2+(s>0?1:0),x,z,fx,fz,c.y+.1,g&&(slide||(loose&&v>5&&c.isPlayer)||(c.braking&&v>14))?(slide?.85:.4):0,loose);
+  if(g&&wet){if(Math.random()<Math.min(1,v/20)*46*dt)parts.spawn(x+fz*s*.4,c.y+.4,z-fx*s*.4,c.vx*.3-fz*s*(2+Math.random()*3),2.6+Math.random()*2.6,c.vz*.3+fx*s*(2+Math.random()*3),.4,2.6,.75,[1.05,1.25,1.4],.55);continue;}
   if(!g)continue;const rate=(loose?Math.min(1,v/22)*26:slide?26:0)*(c.isPlayer?1:.45);if(Math.random()<rate*dt)parts.spawn(x+(Math.random()-.5)*.4,c.y+.25,z+(Math.random()-.5)*.4,c.vx*.24+(Math.random()-.5)*1.6,.8+Math.random()*1.3,c.vz*.24+(Math.random()-.5)*1.6,.7,loose?3.6:2.7,loose?1.25:.8,loose?(c.surface==='grass'?[.42,.4,.24]:[.62,.47,.32]):[.82,.82,.84],loose?.42:.36);
   if(c.boosting&&s>0&&Math.random()<dt*70)parts.spawn(c.x-fx*2-fz*-.48,c.y+.34,c.z-fz*2+fx*-.48,c.vx*.7,.1,c.vz*.7,.34,.1,.12,[3.2,1.5,.5],.95);}
  if(c.landed>.2){for(let k=0;k<14;k++)parts.spawn(c.x+(Math.random()-.5)*2,c.y+.2,c.z+(Math.random()-.5)*2,(Math.random()-.5)*6,1+Math.random(),(Math.random()-.5)*6,.6,2.8,.9,[.66,.57,.48],.4);if(c.isPlayer){shake=Math.min(1,c.landed*1.3);audio.thud(4+c.landed*5);}}
