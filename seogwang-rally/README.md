@@ -19,4 +19,4 @@
 | `js/fx.js` `js/audio.js` `js/app.js` | 효과, 소리, 화면과 입력 |
 | `js/rank.js` | 타임어택 순위: 출발 확인, 전송, 보관과 재전송. 길이나 운전감을 바꾸면 `COURSES`와 서버의 `limits` 판 번호를 함께 올린다 |
 
-기록은 기기의 `localStorage`(`seogwang-rally-v1`)에 남는다. 타임어택 기록은 학생이 고르면 순위에도 올린다(`docs/superpowers/specs/2026-12-29-seogwang-rally-rank-design.md`). 서버 파일 `supabase/migrations/20261229150000_seogwang_rally_rank.sql`은 아직 적용하지 않았고, 적용 전에는 순위 화면이 "불러오지 못했어요"로 나온다. 순위용 값은 `seogwang-rally-rank-v1`에 따로 둔다. 1코스는 `race0~2`·`time`, 2코스는 앞에 `c2:`, 3코스는 `c3:`가 붙는다. 건물 배치는 STR의 학교 배치를 바탕으로 간격을 넓힌 것이라 실제와 다를 수 있다. 차, 가게, 집, 다리, 도심, 터널은 모두 가상이다.
+기록은 기기의 `localStorage`(`seogwang-rally-v1`)에 남는다. 타임어택 기록은 학생이 고르면 순위에도 올린다(`docs/superpowers/specs/2026-12-29-seogwang-rally-rank-design.md`). 서버 파일 `supabase/migrations/20261229150000_seogwang_rally_rank.sql`은 2026-12-29에 적용했다. 공개 주소가 아닌 곳에서는 서버에 연결하지 않아 순위 화면이 "불러오지 못했어요"로 나온다. 순위용 값은 `seogwang-rally-rank-v1`에 따로 둔다. 1코스는 `race0~2`·`time`, 2코스는 앞에 `c2:`, 3코스는 `c3:`가 붙는다. 건물 배치는 STR의 학교 배치를 바탕으로 간격을 넓힌 것이라 실제와 다를 수 있다. 차, 가게, 집, 다리, 도심, 터널은 모두 가상이다.
