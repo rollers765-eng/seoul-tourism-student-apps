@@ -2,16 +2,22 @@
 (function(root,make){const M=make(typeof module==='object'?require('./course.js'):root.RallyCourse);if(typeof module==='object')module.exports=M;else root.RallyPhysics=M;})(typeof globalThis==='object'?globalThis:this,function(C){
 'use strict';
 const {clamp,mix}=C,G=15;
-// 모두 지어낸 차. body: hatch(해치백) · sedan(세단) · box(왜건형)
+// 모두 지어낸 차. body는 carmodel.js의 TYPES 이름. 앞의 여덟 대는 서광 랠리, 뒤의 여섯 대는 3번 게임 STR에서 왔다
 const CARS=[
- {id:'baram',name:'서광 바람',dept:'관광서비스과',body:'hatch',color:'#1f5fd0',second:'#f4f1e6',accent:'#ffb52e',no:7,top:49.4,accel:10.6,grip:1.03,rough:.96,note:'어디서든 고르게 잘 달린다.'},
- {id:'kongdu',name:'콩두 라떼',dept:'카페경영과',body:'box',color:'#7a4a2c',second:'#f7e6c8',accent:'#ff8a4c',no:12,top:47.5,accel:10.8,grip:1.02,rough:1.06,note:'흙길에서 힘을 잃지 않는다.'},
- {id:'bulmat',name:'불맛 GT',dept:'외식조리과',body:'sedan',color:'#d8322a',second:'#fff4df',accent:'#ffd23d',no:21,top:51.3,accel:10.4,grip:1.0,rough:.93,note:'곧은 길에서 가장 빠르다.'},
- {id:'byeot',name:'벚꽃 스프린트',dept:'관광서비스과',body:'hatch',color:'#f08bb0',second:'#fff7f4',accent:'#7a2f56',no:3,top:48,accel:11.3,grip:1.05,rough:.95,note:'출발과 급커브가 날쌔다.'},
- {id:'guksa',name:'국사봉 클라이머',dept:'총학생회',body:'box',color:'#2f7a4d',second:'#eef0dc',accent:'#f6c944',no:45,top:47,accel:11.4,grip:1.0,rough:1.08,note:'오르막과 흙길의 강자.'},
- {id:'bam',name:'한밤의 자습',dept:'도서부',body:'sedan',color:'#2a2f52',second:'#c9d3f5',accent:'#62e0d2',no:88,top:50.8,accel:10.5,grip:1.02,rough:.94,note:'속도가 붙으면 묵직하다.'},
- {id:'ttang',name:'땡종 터보',dept:'방송부',body:'hatch',color:'#f2b51d',second:'#26262b',accent:'#e5402f',no:16,top:49.9,accel:10.9,grip:.98,rough:1.0,note:'잘 미끄러져 부스트가 빨리 찬다.'},
- {id:'sikpan',name:'은빛 식판',dept:'급식부',body:'box',color:'#c3ccd2',second:'#2c4a63',accent:'#ff6b35',no:1,top:48.9,accel:10.8,grip:1.01,rough:1.02,note:'급식실 가는 길을 가장 잘 안다.'}];
+ {id:'baram',name:'서광 바람',dept:'관광서비스과',kind:'랠리 해치백',body:'hatch',color:'#1f5fd0',second:'#f4f1e6',accent:'#ffb52e',no:7,top:49.4,accel:10.6,grip:1.03,rough:.96,note:'어디서든 고르게 잘 달린다.'},
+ {id:'kongdu',name:'콩두 라떼',dept:'카페경영과',kind:'커피 밴',body:'van',color:'#7a4a2c',second:'#f7e6c8',accent:'#ff8a4c',no:12,top:47.5,accel:10.8,grip:1.02,rough:1.06,round:1,note:'지붕에 커피잔을 이고도 흙길에서 힘을 잃지 않는다.'},
+ {id:'bulmat',name:'불맛 GT',dept:'외식조리과',kind:'머슬카',body:'muscle',color:'#c4241c',second:'#fff4df',accent:'#ffd23d',no:21,top:51.3,accel:10.4,grip:1.0,rough:.93,round:1,rim:'#ffd23d',note:'긴 코에 불꽃을 두르고 곧은 길에서 가장 빠르다.'},
+ {id:'byeot',name:'벚꽃 스프린트',dept:'관광서비스과',kind:'클래식 소형차',body:'mini',color:'#f08bb0',second:'#fff7f4',accent:'#ffd1e0',no:3,top:48,accel:11.3,grip:1.05,rough:.95,round:1,top2:'#fff7f4',note:'작고 가벼워 출발과 급커브가 날쌔다.'},
+ {id:'guksa',name:'국사봉 클라이머',dept:'총학생회',kind:'산악 픽업',body:'pickup',color:'#2f7a4d',second:'#eef0dc',accent:'#f6c944',no:45,top:47,accel:11.4,grip:1.0,rough:1.08,rim:'#f6c944',note:'예비 바퀴를 싣고 다니는 오르막과 흙길의 강자.'},
+ {id:'bam',name:'한밤의 자습',dept:'도서부',kind:'스포츠 세단',body:'sedan',color:'#2a2f52',second:'#c9d3f5',accent:'#62e0d2',no:88,top:50.8,accel:10.5,grip:1.02,rough:.94,rim:'#8fa2d8',note:'낮게 깔려 속도가 붙으면 묵직하다.'},
+ {id:'ttang',name:'땡종 터보',dept:'방송부',kind:'파이프 버기',body:'buggy',color:'#f2b51d',second:'#26262b',accent:'#e5402f',no:16,top:49.9,accel:10.9,grip:.98,rough:1.0,rim:'#ff7a66',note:'종과 확성기를 달았다. 잘 미끄러져 부스트가 빨리 찬다.'},
+ {id:'sikpan',name:'은빛 식판',dept:'급식부',kind:'급식 트럭',body:'truck',color:'#c3ccd2',second:'#2c4a63',accent:'#ff6b35',no:1,top:48.9,accel:10.8,grip:1.01,rough:1.02,note:'배식 창을 단 트럭. 급식실 가는 길을 가장 잘 안다.'},
+ {id:'peach',name:'피치 쿠페',dept:'STR 레이싱팀',kind:'동글 쿠페',body:'coupe',color:'#f2896b',second:'#fff1dc',accent:'#8fbf6a',no:5,top:49.1,accel:10.8,grip:1.03,rough:.97,round:1,top2:'#fff1dc',note:'STR에서 온 균형 잡힌 차. 복숭아를 이고 달린다.'},
+ {id:'mint',name:'리본 세단',dept:'STR 레이싱팀',kind:'클래식 세단',body:'limo',color:'#79cdb8',second:'#fff8ec',accent:'#f2719a',no:20,top:50.2,accel:10.4,grip:1.03,rough:.94,chrome:1,note:'STR에서 온 우아한 세단. 굽이에서 흔들림이 적다.'},
+ {id:'cream',name:'리지 오프로더',dept:'STR 레이싱팀',kind:'정통 오프로더',body:'offroad',color:'#e9d9b2',second:'#5b6f4a',accent:'#c43b2e',no:62,top:47.2,accel:11.2,grip:1.0,rough:1.07,top2:'#fffaf0',rim:'#d9d3c2',note:'각진 몸에 짐을 싣고 비·흙길을 가리지 않는다.'},
+ {id:'berry',name:'프리즘 픽업',dept:'STR 레이싱팀',kind:'각진 전기 트럭',body:'wedge',color:'#c9d0d5',second:'#aeb8bf',accent:'#3a4046',no:99,top:50.9,accel:10.8,grip:.99,rough:.96,metal:1,rim:'#6d757c',note:'종이를 접은 듯한 쇠붙이 트럭. 힘이 세고 무겁다.'},
+ {id:'apricot',name:'살구 미니랠리',dept:'STR 레이싱팀',kind:'미니 랠리카',body:'mini',color:'#f5a63f',second:'#fff8ec',accent:'#2f6fb5',no:33,top:48.3,accel:11.1,grip:1.04,rough:.97,rim:'#ffffff',note:'STR에서 방향 전환이 가장 빨랐던 꼬마 랠리카.'},
+ {id:'village01',name:'관악03 마을버스',dept:'STR 레이싱팀',kind:'마을버스',body:'bus',color:'#3f8f58',second:'#f4f7ee',accent:'#9ed989',no:30,top:47.6,accel:11.0,grip:1.01,rough:1.0,sign:'관악03',note:'언덕길을 매일 오르내린 실력. 크고 묵직하다.'}];
 const GRIP={road:19,brick:17.8,cement:18.4,dirt:14.2,grass:11};
 const OUT=.7,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function place(car,course,d,offset){
@@ -45,8 +51,8 @@ function step(car,input,course,dt){
  if(!flying&&(car.skid||car.out>0)){
   let dir=Math.atan2(car.vx,car.vz);const road=wrap(Math.atan2(p.tx,p.tz)-dir);
   const plain=-car.steer*grip*1.18/Math.max(6,v);
-  // 시작: 각도와 도는 힘이 0.45초에 걸쳐 차오른다
-  if(car.skid){car.deep=Math.min(1,car.deep+dt/.45);const e=car.deep*car.deep*(3-2*car.deep),s=car.steer*car.skid,angle=(s>0?.46+.16*s:.46+.42*s)/S.grip*e;let w=-car.skid*grip/Math.max(9,v)*clamp(.6+.65*s,-.1,1.25);if(car.assist&&!off&&Math.abs(road)<.9)w+=road*car.assist*.7;w=mix(plain,w,e);dir+=w*dt;car.yawRate+=(clamp(wrap(dir-car.skid*angle-car.yaw)*8+w,-3.4,3.4)-car.yawRate)*Math.min(1,dt*10);}
+  // 시작: 각도와 도는 힘이 0.7초에 걸쳐 차오른다. 차체는 초당 1.9라디안보다 빨리 돌지 않는다
+  if(car.skid){car.deep=Math.min(1,car.deep+dt/.7);const e=car.deep*car.deep*(3-2*car.deep),s=car.steer*car.skid,angle=(s>0?.4+.14*s:.4+.36*s)/S.grip*e;let w=-car.skid*grip/Math.max(9,v)*clamp(.52+.53*s,-.1,1.05);if(car.assist&&!off&&Math.abs(road)<.9)w+=road*car.assist*.7;w=mix(plain,w,e);dir+=w*dt;car.yawRate+=(clamp(wrap(dir-car.skid*angle-car.yaw)*6+w,-1.9,1.9)-car.yawRate)*Math.min(1,dt*7);}
   // 풀림: 핸들은 바로 듣고, 차체와 진행 방향의 틈만 서서히 닫힌다. 같은 쪽으로 꺾고 있으면 차가 보는 쪽으로 더 붙는다
   else{const gap=wrap(car.yaw-dir),k=5.5*Math.min(1,.25+(OUT-car.out)/.2),part=clamp(.45-.25*car.steer*Math.sign(gap),.05,.85);car.out=Math.abs(gap)<.05?0:car.out-dt;
    let w=plain;if(car.assist&&!off&&Math.abs(road)<.6)w+=(road*1.6-p.curve*vf*.6)*car.assist*(1-Math.min(1,Math.abs(car.steer)*2));
@@ -76,7 +82,7 @@ function step(car,input,course,dt){
  for(const [end,s] of [[4,-1],[course.length-6,1]])if((q.d-end)*s>0){const vn=(car.vx*n.tx+car.vz*n.tz)*s;if(vn>0){car.vx-=n.tx*vn*s*1.2;car.vz-=n.tz*vn*s*1.2;}car.x-=n.tx*(q.d-end);car.z-=n.tz*(q.d-end);car.d=end;}
  car.speed=car.vx*f2x+car.vz*f2z;const side=-car.vx*f2z+car.vz*f2x,total=Math.hypot(car.speed,side);
  car.slip=total>3?Math.atan2(side,Math.abs(car.speed)):0;car.along=car.vx*n.tx+car.vz*n.tz;
- if(!flying&&total>9&&Math.abs(car.slip)>.16){car.drift+=dt;car.boost=Math.min(1,car.boost+dt*Math.min(.7,Math.abs(car.slip))*total*.021);}else car.drift=0;
+ if(!flying&&total>9&&Math.abs(car.slip)>.16){car.drift+=dt;car.boost=Math.min(1,car.boost+dt*Math.min(.7,Math.abs(car.slip))*total*(car.skid?.03:.021));}else car.drift=0;
  // 위아래: 길이 꺼지면 떠오른다
  const vs=n.slope*car.along,y=car.y+car.vy*dt-G*dt*dt*.5;car.landed=0;
  if(y>n.h+.004){car.y=y;car.vy-=G*dt;car.air+=dt;}else{if(car.air>.2)car.landed=car.air;car.y=n.h;car.vy=vs;car.air=0;}

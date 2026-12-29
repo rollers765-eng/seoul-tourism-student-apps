@@ -19,26 +19,45 @@ function makePost(renderer,on,samples=4){
  return {setSize(w,h){main.setSize(w,h);lv.forEach((p,i)=>p.forEach(t=>t.setSize(Math.max(2,w>>(i+1)),Math.max(2,h>>(i+1)))));},
   render(s,c,speed=0){renderer.setRenderTarget(main);renderer.render(s,c);down.uniforms.cut.value=1.15;pass(down,main,lv[0][0]);down.uniforms.cut.value=0;for(let i=1;i<5;i++)pass(down,lv[i-1][0],lv[i][0]);let last=lv[4][0];for(let i=3;i>=0;i--){up.uniforms.b.value=lv[i][0].texture;pass(up,last,lv[i][1]);last=lv[i][1];}fin.uniforms.b.value=last.texture;fin.uniforms.speed.value=speed;pass(fin,main,null);}};
 }
+/* 먼지·돌·물방울. 늘 카메라를 보는 네모에 뭉게 무늬를 입히고, 땅에 닿는 쪽과 카메라에 가까운 것은 서서히 흐려져 잘린 자국이 없다 */
+const KIND={puff:0,chip:2,drop:3};
 function makeParticles(scene,quality,reduced){
- const N=quality.particles,pos=new Float32Array(N*3),col=new Float32Array(N*4),size=new Float32Array(N),g=new T.BufferGeometry();
- g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('tint',new T.BufferAttribute(col,4));g.setAttribute('size',new T.BufferAttribute(size,1));
- const puff=K.texture(K.canvas(64,64,c=>{const r=K.seeded(3);for(let i=0;i<16;i++){const x=32+(r()-.5)*20,y=32+(r()-.5)*20,s=8+r()*12,q=c.createRadialGradient(x,y,0,x,y,s);q.addColorStop(0,'rgba(255,255,255,.3)');q.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=q;c.fillRect(0,0,64,64);}}),{srgb:false,repeat:false});
- const u={map:{value:puff},scale:{value:500}},m=new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,vertexShader:'attribute vec4 tint;attribute float size;varying vec4 c;uniform float scale;void main(){c=tint;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(size*scale/max(1.,-p.z),scale*.5);}',fragmentShader:'uniform sampler2D map;varying vec4 c;void main(){float a=texture2D(map,gl_PointCoord).a*c.a;if(a<.01)discard;gl_FragColor=vec4(c.rgb,a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
- const pts=new T.Points(g,m);pts.frustumCulled=false;pts.renderOrder=5;scene.add(pts);const live=Array.from({length:N},()=>({t:1,life:1}));let next=0;
- function spawn(x,y,z,vx,vy,vz,s0,s1,life,rgb,a){const p=live[next];next=(next+1)%N;Object.assign(p,{x,y,z,vx,vy,vz,s0,s1,life,rgb,a,t:0});}
+ const N=quality.particles,A=new T.InstancedBufferAttribute(new Float32Array(N*4),4),B=new T.InstancedBufferAttribute(new Float32Array(N*4),4),C=new T.InstancedBufferAttribute(new Float32Array(N*4),4),g=new T.InstancedBufferGeometry(),q=new T.PlaneGeometry(1,1);
+ g.index=q.index;g.setAttribute('position',q.attributes.position);g.setAttribute('at',A);g.setAttribute('tint',B);g.setAttribute('more',C);for(const a of [A,B,C])a.setUsage(T.DynamicDrawUsage);
+ // 그림 네 칸: 뭉게먼지 둘, 돌조각, 물방울
+ const art=K.texture(K.canvas(256,256,c=>{const r=K.seeded(3),blob=(x,y,s,a)=>{const q=c.createRadialGradient(x,y,0,x,y,s);for(const [t,k] of [[0,1],[.35,.72],[.7,.22],[1,0]])q.addColorStop(t,`rgba(255,255,255,${a*k})`);c.fillStyle=q;c.fillRect(x-s,y-s,s*2,s*2);};
+  for(const ox of [0,128])for(let i=0;i<46;i++){const a=r()*7,d=Math.sqrt(r())*34,z=9+r()*17*(1-d/50);blob(ox+64+Math.cos(a)*d,64+Math.sin(a)*d,z,.2+r()*.16);}
+  c.fillStyle='#fff';c.beginPath();[[64,158],[92,170],[104,200],[80,226],[42,218],[26,186]].forEach(p=>c.lineTo(...p));c.fill();blob(192,192,40,1);blob(180,206,24,1);}),{srgb:false,repeat:false});
+ const m=new T.ShaderMaterial({uniforms:{map:{value:art}},transparent:true,depthWrite:false,vertexShader:`attribute vec4 at,tint,more;varying vec4 c;varying vec3 w;varying vec2 v,q;void main(){c=tint;float s=sin(more.x),k=cos(more.x);vec2 p=position.xy*at.w;p=vec2(p.x*k-p.y*s,p.x*s+p.y*k);vec4 e=viewMatrix*vec4(at.xyz,1.);e.xy+=p;c.a*=smoothstep(.4,2.4,-e.z);
+  vec3 up=vec3(viewMatrix[1][0],viewMatrix[1][1],viewMatrix[1][2]);w=vec3(at.y+dot(up.xy,p)-more.z,at.w,more.y);v=(position.xy+.5+vec2(mod(more.y,2.),1.-floor(more.y/2.)))*.5;q=p/at.w;gl_Position=projectionMatrix*e;}`,
+  fragmentShader:`uniform sampler2D map;varying vec4 c;varying vec3 w;varying vec2 v,q;void main(){float a=texture2D(map,v).a*c.a;if(w.z<1.5)a*=smoothstep(-.02,.12+w.y*.28,w.x);if(a<.004)discard;gl_FragColor=vec4(c.rgb*(w.z<2.5?.86+q.y*.42:1.),a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  }`});
+ const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.renderOrder=5;scene.add(mesh);const live=Array.from({length:N},()=>({t:1}));let next=0;
+ function spawn(x,y,z,vx,vy,vz,s0,s1,life,rgb,a,kind=0,ground=-1e4){const p=live[next];next=(next+1)%N;p.x=x;p.y=y;p.z=z;p.vx=vx;p.vy=vy;p.vz=vz;p.s0=s0;p.s1=s1;p.life=life;p.rgb=rgb;p.a=a;p.kind=kind||(Math.random()<.5?0:1);p.ground=ground;p.t=0;p.rot=Math.random()*7;p.turn=(Math.random()-.5)*(kind===2?18:1.1);}
  // 꽃잎은 카메라 둘레를 돌며 되풀이된다
  const PN=reduced?0:quality.petals,pp=new Float32Array(PN*3),pg=new T.BufferGeometry(),r=K.seeded(12),seed=Array.from({length:PN},()=>[r()*60,r()*18,r()*60,r()*6]);pg.setAttribute('position',new T.BufferAttribute(pp,3));
  const petal=K.texture(K.canvas(32,32,c=>{c.fillStyle='#ffd0de';c.translate(16,16);c.rotate(.6);c.beginPath();c.ellipse(0,0,12,7,0,0,7);c.fill();c.fillStyle='#fff0f4';c.beginPath();c.ellipse(-2,-1,7,4,0,0,7);c.fill();}),{repeat:false}),pm=new T.Points(pg,new T.PointsMaterial({map:petal,size:.13,alphaTest:.4,transparent:false}));pm.frustumCulled=false;if(PN)scene.add(pm);let clock=0;
  const wrap=(v,c)=>c-30+((v-c+30)%60+60)%60;
- return {spawn,scale:v=>{u.scale.value=v;},update(dt,cam){clock+=dt;
-  for(let i=0;i<N;i++){const p=live[i],o=i*4;if(p.t>=1){size[i]=0;col[o+3]=0;continue;}p.t=Math.min(1,p.t+dt/p.life);p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vx*=1-dt*1.6;p.vz*=1-dt*1.6;p.vy*=1-dt*1.2;pos[i*3]=p.x;pos[i*3+1]=p.y;pos[i*3+2]=p.z;size[i]=p.s0+(p.s1-p.s0)*Math.sqrt(p.t);col[o]=p.rgb[0];col[o+1]=p.rgb[1];col[o+2]=p.rgb[2];col[o+3]=p.a*(1-p.t)*Math.min(1,p.t*8+.2);}
-  for(const k of ['position','tint','size'])g.attributes[k].needsUpdate=true;
+ return {spawn,update(dt,cam){clock+=dt;let n=0;
+  for(const p of live){if(p.t>=1)continue;p.t+=dt/p.life;if(p.t>=1)continue;const hard=p.kind>1,drag=1-dt*(hard?.5:1.25);p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vx*=drag;p.vz*=drag;p.rot+=p.turn*dt;
+   if(hard){p.vy-=9.8*dt;if(p.y<p.ground&&p.vy<0){if(p.kind===3)p.t=Math.max(p.t,.9);p.y=p.ground;p.vy*=-.36;p.vx*=.55;p.vz*=.55;p.turn*=.5;}}else p.vy*=1-dt*1.5;
+   const o=n*4,k=p.t,fade=hard?Math.min(1,(1-k)*5):Math.min(1,k*20)*(1-k)*(1-k*.45);A.array[o]=p.x;A.array[o+1]=p.y;A.array[o+2]=p.z;A.array[o+3]=p.s0+(p.s1-p.s0)*(1-(1-k)*(1-k));B.array[o]=p.rgb[0];B.array[o+1]=p.rgb[1];B.array[o+2]=p.rgb[2];B.array[o+3]=p.a*fade;C.array[o]=p.rot;C.array[o+1]=p.kind;C.array[o+2]=p.ground;n++;}
+  g.instanceCount=n;mesh.visible=n>0;for(const a of [A,B,C])a.needsUpdate=n>0;
   for(let i=0;i<PN;i++){const s=seed[i];pp[i*3]=wrap(s[0]+clock*1.7+Math.sin(clock+s[3])*1.2,cam.x);pp[i*3+1]=cam.y-5+((s[1]-clock*.85)%14+14)%14;pp[i*3+2]=wrap(s[2]+clock*.8+Math.cos(clock*.8+s[3])*1.2,cam.z);}if(PN)pg.attributes.position.needsUpdate=true;}};
 }
-function makeSkids(scene,course){
- const N=900,p=new Float32Array(N*18),c=new Float32Array(N*24),g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('color',new T.BufferAttribute(c,4));
- const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,side:T.DoubleSide}));m.frustumCulled=false;m.renderOrder=1;scene.add(m);let n=0;const last=new Map();
- return {mark(key,x,z,dx,dz,y,a,dirt){const L=last.get(key),w=.12,q=[x-dz*w,y,z+dx*w,x+dz*w,y,z-dx*w];if(L&&a>0&&Math.hypot(L.x-x,L.z-z)<2.2){if(Math.hypot(L.x-x,L.z-z)<.35)return;const i=n%N;n++;p.set([...L.q,...q.slice(0,3),...L.q.slice(3),...q.slice(3),...q.slice(0,3)],i*18);const k=dirt?[.2,.12,.06]:[.02,.02,.022];for(let v=0;v<6;v++)c.set([...k,a*(dirt?.5:.62)],i*24+v*4);g.attributes.position.needsUpdate=g.attributes.color.needsUpdate=true;}if(a>0)last.set(key,{x,z,q});else last.delete(key);},clear(){c.fill(0);g.attributes.color.needsUpdate=true;last.clear();}};
+/* 바퀴 자국: 달린 방향에 수직인 띠를 잇는다. 가장자리는 무늬로 흐리고, 오래된 것부터 서서히 옅어진다 */
+const RUT={road:[.018,.018,.02,.85],brick:[.05,.035,.03,.75],cement:[.05,.05,.052,.75],dirt:[.15,.09,.045,.72],grass:[.12,.085,.035,.75],wet:[.05,.05,.06,.5]};
+function makeSkids(scene){
+ const N=1800,g=new T.BufferGeometry(),at=(k,n)=>{const a=new T.BufferAttribute(new Float32Array(N*4*n),n);a.setUsage(T.DynamicDrawUsage);g.setAttribute(k,a);return a;},P=at('position',3),C=at('color',4),U=at('uv',2),S=at('born',1),idx=[];for(let i=0;i<N;i++)idx.push(i*4,i*4+1,i*4+2,i*4+2,i*4+1,i*4+3);g.setIndex(idx);
+ const map=K.texture(K.canvas(64,128,c=>{const d=c.createImageData(64,128),r=K.seeded(8);for(let y=0;y<128;y++)for(let x=0;x<64;x++){const e=Math.min(1,Math.min(x,63-x)/13),i=(y*64+x)*4;d.data[i]=d.data[i+1]=d.data[i+2]=255;d.data[i+3]=255*e*e*(3-2*e)*(.66+.34*r())*(.8+.2*Math.cos(x*.62));}c.putImageData(d,0,0);})),head={value:0};
+ const mat=new T.MeshBasicMaterial({map,vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,side:T.DoubleSide,forceSinglePass:true});mat.onBeforeCompile=s=>{s.uniforms.head=head;s.vertexShader='attribute float born;uniform float head;\n'+s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\nvColor.a*=clamp(('+N+'.-head+born)/500.,0.,1.);');};
+ const m=new T.Mesh(g,mat);m.frustumCulled=false;m.renderOrder=1;scene.add(m);let n=0;const last=new Map();
+ return {mark(key,x,z,dx,dz,y,a,kind,w=.12){if(a<.03){last.delete(key);return;}const L=last.get(key),gap=L?Math.hypot(L.x-x,L.z-z):9;if(gap<.4)return;const q=[x-dz*w,y,z+dx*w,x+dz*w,y,z-dx*w],k=RUT[kind]||RUT.road,run=(L?L.run:0)+gap*.7;
+   if(gap<3){const i=n%N;n++;head.value=n;P.array.set([...L.q,...q],i*12);C.array.set([...L.c,...L.c,k[0],k[1],k[2],k[3]*a,k[0],k[1],k[2],k[3]*a],i*16);U.array.set([0,L.run,1,L.run,0,run,1,run],i*8);S.array.fill(n,i*4,i*4+4);for(const b of [P,C,U,S]){b.addUpdateRange(i*4*b.itemSize,4*b.itemSize);b.needsUpdate=true;}}
+   last.set(key,{x,z,q,run,c:[k[0],k[1],k[2],gap<3?k[3]*a:0]});},
+  clear(){C.array.fill(0);C.clearUpdateRanges();C.needsUpdate=true;last.clear();}};
 }
-root.RallyFx={makePost,makeParticles,makeSkids};
+root.RallyFx={makePost,makeParticles,makeSkids,KIND};
 })(globalThis);

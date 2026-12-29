@@ -1,4 +1,4 @@
-/* 타임어택 순위 등록. 출발할 때 서버 확인(ticket)을 받고, 완주한 뒤 별명과 함께 한 번 보낸다.
+/* 주간 타임어택 순위와 역대 「베스트랩 5」 등록. 출발할 때 서버 확인(ticket)을 받고, 완주한 뒤 별명과 함께 한 번 보낸다.
    연결이 끊기면 기기에 보관했다가 30분 안에 다시 보낸다. 화면은 app.js가 맡는다. (16번 block-trio/js/rank.js와 같은 방식) */
 (function (root) {
   'use strict';
@@ -21,8 +21,9 @@
     return '';
   }
   function say(r) {
+    if (r.ok && r.lap) return `「${r.nickname}」 베스트랩 5 ${r.place}위! 내 베스트랩 ${fmt(r.best)}`;
     if (r.ok) return `「${r.nickname}」 이번 주 ${r.place}위! 이번 주 최고 ${fmt(r.best)}`;
-    return {no_ticket: '온라인으로 출발하지 못한 기록이라 기기에만 남겼어요.',
+    return {not_top: '그사이 더 빠른 랩타임이 올라와 다섯 명 안에 들지 못했어요.', no_ticket: '온라인으로 출발하지 못한 기록이라 기기에만 남겼어요.',
       kept: '연결이 끊겨 기록을 보관했어요. 출발하고 30분 안에 연결되면 자동으로 올려요.',
       nickname_in_use: '이미 쓰는 별명이에요. 기록은 그대로 있으니 별명만 바꿔 주세요.',
       nickname_invalid: r.message || '다른 별명을 써 주세요. 실명과 학번은 쓰지 마세요.'}[r.reason] || '이 기록은 순위에 올리지 못했어요. 기기 기록은 그대로 있어요.';
@@ -33,8 +34,9 @@
     let memory = null, flushing = null; const busy = new Set();
     // save가 false를 돌려주면(저장소가 막힌 기기) 화면을 닫을 때까지만 기억한다.
     const read = () => memory || (Array.isArray(load('pending')) ? load('pending').filter(i => i && i.ticket) : []);
-    const write = list => { memory = save('pending', list.slice(-10)) === false ? list.slice(-10) : null; };
-    const keep = item => write([...read().filter(i => i.ticket !== item.ticket), item]), drop = ticket => write(read().filter(i => i.ticket !== ticket));
+    const write = list => { memory = save('pending', list.slice(-20)) === false ? list.slice(-20) : null; };
+    // 한 판의 ticket으로 주간 기록과 랩타임을 따로 보낸다
+    const key = i => i.ticket + (i.lap ? ':lap' : ''), keep = item => write([...read().filter(i => key(i) !== key(item)), item]), drop = item => write(read().filter(i => key(i) !== key(item)));
     let owner = load('owner'); if (!/^[a-f0-9]{64}$/.test(owner)) { owner = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join(''); save('owner', owner); }
     async function issue(run) {
       for (const pause of [0, 700, 2000, 4000]) {
@@ -44,44 +46,47 @@
       }
       return null;
     }
-    const send = i => rpc('seogwang_rally_submit', {p_owner: owner, p_ticket: i.ticket, p_nickname: i.nickname, p_car: i.car, p_ms: i.ms});
+    const send = i => rpc(i.lap ? 'seogwang_rally_lap' : 'seogwang_rally_submit', {p_owner: owner, p_ticket: i.ticket, p_nickname: i.nickname, p_car: i.car, p_ms: i.ms});
     const needName = () => read().filter(i => i.rename).length;
     async function deliver(run, nickname, seconds) {
       const ticket = await run.ticket; if (!ticket) return {ok: false, reason: 'no_ticket'};
       // 보내는 동안 화면을 닫아도 남도록 먼저 보관하고, 답이 확실할 때만 지운다.
       // 화면처럼 내림해야 보이는 기록과 순위의 기록이 같다.
-      const item = {ticket, at: run.at, nickname, car: run.car, ms: Math.floor(seconds * 1000 + 1e-6)}; keep(item); busy.add(ticket);
+      const item = {ticket, at: run.at, nickname, car: run.car, ms: Math.floor(seconds * 1000 + 1e-6)}; if (run.lap) item.lap = true; keep(item); busy.add(key(item));
       try {
         const r = await send(item); if (r && r.ok) run.result = r;
-        if (renamed(r)) keep(Object.assign({}, item, {rename: true})); else drop(ticket);
+        if (renamed(r)) keep(Object.assign({}, item, {rename: true})); else drop(item);
         return r && (r.ok || r.reason) ? r : {ok: false, reason: 'invalid_round'};
       } catch (error) {
-        if (error && error.noRetry) { drop(ticket); return {ok: false, reason: 'unavailable'}; }
+        if (error && error.noRetry) { drop(item); return {ok: false, reason: 'unavailable'}; }
         return {ok: false, reason: 'kept'};
-      } finally { busy.delete(ticket); }
+      } finally { busy.delete(key(item)); }
     }
     async function drain(nickname) {
       const done = [];
       const queue = read();
       // 첫 요청부터 실패해도 뒤에 있는 보관 기록까지 새 별명으로 남긴다.
       if (nickname) {
-        for (const item of queue) if (!busy.has(item.ticket)) {
+        for (const item of queue) if (!busy.has(key(item))) {
           item.nickname = nickname;
           delete item.rename;
         }
         if (queue.length) write(queue);
       }
       for (const item of queue) {
-        if (busy.has(item.ticket)) continue;
-        if (now() - item.at >= EXPIRE) { drop(item.ticket); continue; }
+        if (busy.has(key(item))) continue;
+        if (now() - item.at >= EXPIRE) { drop(item); continue; }
         if (item.rename) continue;
-        try { const r = await send(item); if (r && r.ok) done.push({ticket: item.ticket, result: r}); if (renamed(r)) keep(Object.assign({}, item, {rename: true})); else drop(item.ticket); }
-        catch (error) { if (error && error.noRetry) { drop(item.ticket); continue; } break; }
+        try { const r = await send(item); if (r && r.ok) done.push({ticket: item.ticket, lap: !!item.lap, result: r}); if (renamed(r)) keep(Object.assign({}, item, {rename: true})); else drop(item); }
+        catch (error) { if (error && error.noRetry) { drop(item); continue; } break; }
       }
       return {done, needName: needName(), left: read().length};
     }
     return {
       begin(course, car) { const run = {course, car, id: '', at: 0, ticket: null, result: null, busy: null}; run.ticket = issue(run); return run; },
+      // 같은 판의 랩타임. 확인값은 함께 쓰고 결과만 따로 둔다
+      lapOf: run => Object.assign(Object.create(run), {lap: true, result: null, busy: null}),
+      laps: () => rpc('seogwang_rally_laps', {}),
       submit(run, nickname, seconds) {
         const message = nameProblem(nickname); if (message) return Promise.resolve({ok: false, reason: 'nickname_invalid', message});
         if (run.result) return Promise.resolve(run.result);

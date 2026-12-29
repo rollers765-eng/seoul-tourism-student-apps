@@ -34,9 +34,16 @@ test('가속하면 앞으로, 오른쪽 조향은 오른쪽으로',()=>{
  const a=P.makeCar(P.CARS[0],course,60,0);drive(a,{...idle,throttle:1},2);assert.ok(a.d>70);
  const b=P.makeCar(P.CARS[0],course,60,0);drive(b,{...idle,throttle:1},1.5);const before=b.offset;drive(b,{...idle,throttle:1,steer:1},.7);assert.ok(b.offset>before+.4,'offset '+(b.offset-before));
 });
+test('바퀴마다 랩타임을 재고 합은 완주 시간과 같다',()=>{
+ for(const way of [course,alley,grand,meadow]){const r=R.makeRace({course:way,carIndex:3,mode:'time',level:1});while(r.phase!=='done'&&r.time<220)r.update(r.phase==='race'?P.aiInput(r.player,way,1,[]):idle,1/60);
+  assert.equal(r.laps.length,way.laps,way.name);assert.ok(Math.abs(r.laps.reduce((a,b)=>a+b)-r.player.finish)<1e-6);assert.ok(r.laps.every(l=>l>25));}
+});
+test('열네 대 가운데 상대 일곱 대를 겹치지 않게 고른다',()=>{assert.equal(P.CARS.length,14);assert.equal(new Set(P.CARS.map(c=>c.id)).size,14);assert.equal(new Set(P.CARS.map(c=>c.no)).size,14);
+ for(const pick of [()=>0,()=>.5,()=>.9999,Math.random])for(let me=0;me<14;me++){const r=R.makeRace({course,carIndex:me,mode:'race',pick});assert.equal(r.cars.length,8);assert.equal(new Set(r.cars.map(c=>c.index)).size,8);assert.equal(r.player.index,me);}
+});
 test('핸드브레이크 드리프트가 부스트를 채운다',()=>{
  const d=course.path.find(p=>p.name==='운동장').d+30;
- const run=hand=>{const c=P.makeCar(P.CARS[0],course,d,0);c.vx=Math.sin(c.yaw)*24;c.vz=Math.cos(c.yaw)*24;c.boost=0;let slip=0;for(let t=0;t<1.1;t+=DT){P.step(c,{...idle,throttle:1,steer:-1,hand:hand&&t<.5},course,DT);slip=Math.max(slip,Math.abs(c.slip));}return {slip,boost:c.boost};};
+ const run=hand=>{const c=P.makeCar(P.CARS[0],course,d,0);c.vx=Math.sin(c.yaw)*24;c.vz=Math.cos(c.yaw)*24;c.boost=0;let slip=0;for(let t=0;t<1.1;t+=DT){P.step(c,{...idle,throttle:1,steer:-1,hand:hand&&t<.85},course,DT);slip=Math.max(slip,Math.abs(c.slip));}return {slip,boost:c.boost};};
  const a=run(true),b=run(false);assert.ok(a.slip>b.slip+.1,`${a.slip} ${b.slip}`);assert.ok(a.boost>b.boost&&a.boost>.03,'boost '+a.boost);
 });
 test('아무렇게나 몰아도 울타리 안에 있다',()=>{
@@ -160,17 +167,17 @@ test('꿈결 초원에서 8대가 세 난이도 모두 두 바퀴를 완주한�
 test('드리프트는 꺾은 쪽으로 각도를 잡고 돌며, 놓으면 다시 붙고, 벽에 닿아도 옆으로 걸리지 않는다',()=>{
  for(const [k,way] of [course,alley,grand,meadow].entries())for(const s of [-1,1]){
   const d=[300,120,300,300][k],c=P.makeCar(P.CARS[0],way,d,0),y0=c.yaw;c.vx=Math.sin(c.yaw)*24;c.vz=Math.cos(c.yaw)*24;c.boost=0;
-  for(let t=0;t<.75;t+=DT)P.step(c,{...idle,throttle:1,steer:s,hand:true},way,DT);
-  assert.equal(c.skid,s);assert.ok(-s*c.slip>.3,'slip '+c.slip);assert.ok(-s*(c.yaw-y0)>.6,'turn');assert.ok(c.speed>14,'speed '+c.speed);assert.ok(c.boost>.1);
+  for(let t=0;t<.85;t+=DT)P.step(c,{...idle,throttle:1,steer:s,hand:true},way,DT);
+  assert.equal(c.skid,s);assert.ok(-s*c.slip>.25,'slip '+c.slip);assert.ok(-s*(c.yaw-y0)>.45,'turn');assert.ok(c.speed>14,'speed '+c.speed);assert.ok(c.boost>.05);
   for(let t=0;t<2;t+=DT)P.step(c,{...idle,throttle:1},way,DT);
   const p=way.at(c.d);assert.equal(c.skid,0);assert.ok(Math.abs(Math.sin(c.yaw-Math.atan2(p.tx,p.tz)))<.6,'길 방향 '+k+s);assert.ok(c.speed>9,'다시 달린다 '+c.speed);}
  const slow=P.makeCar(P.CARS[0],course,300,0);P.step(slow,{...idle,steer:1,hand:true},course,DT);assert.equal(slow.skid,0,'느리면 안 미끄러진다');
 });
 const plain={margin:900,length:4000,at:x=>({x:0,z:x,tx:0,tz:1,h:0,half:900,curve:0,slope:0,surface:'road'}),nearest:(x,z)=>({i:0,d:z,offset:-x})};
-const slide=(v,time)=>{const c=P.makeCar(P.CARS[0],plain,300,0);c.vz=c.speed=v;c.assist=1;let jerk=0,last=0;for(let t=0;t<time;t+=DT){P.step(c,{...idle,throttle:1,steer:1,hand:t>.1},plain,DT);if(t>.1)jerk=Math.max(jerk,Math.abs(c.yawRate-last)/DT);last=c.yawRate;}return {c,jerk};};
+const slide=(v,time)=>{const c=P.makeCar(P.CARS[0],plain,300,0);c.vz=c.speed=v;c.assist=1;let jerk=0,last=0,turn=0;for(let t=0;t<time;t+=DT){P.step(c,{...idle,throttle:1,steer:1,hand:t>.1},plain,DT);if(t>.1)jerk=Math.max(jerk,Math.abs(c.yawRate-last)/DT);last=c.yawRate;turn=Math.max(turn,Math.abs(last));}return {c,jerk,turn};};
 test('드리프트를 놓자마자 핸들이 듣는다',()=>{
  for(const v of [18,30]){const go=[1,0,-1].map(steer=>{const {c}=slide(v,1),a=Math.atan2(c.vx,c.vz);for(let t=0;t<.5;t+=DT)P.step(c,{...idle,throttle:1,steer},plain,DT);const b=Math.atan2(c.vx,c.vz)-a;return -Math.atan2(Math.sin(b),Math.cos(b));});
   assert.ok(go[0]>go[1]+.3&&go[0]>.5,'같은 쪽 '+go);assert.ok(go[2]<.05,'반대쪽 '+go);}
 });
-test('드리프트는 부드럽게 시작하고 각도는 35도 안팎이다',()=>{for(const v of [18,30]){const {c,jerk}=slide(v,1.3);assert.ok(jerk<14,'급변 '+jerk);assert.ok(Math.abs(c.slip)>.55&&Math.abs(c.slip)<.72,'각도 '+c.slip);}});
+test('드리프트는 부드럽게 시작하고 각도는 30도 안팎이다',()=>{for(const v of [18,30]){const {c,jerk,turn}=slide(v,1.3);assert.ok(jerk<8,'급변 '+jerk);assert.ok(turn<2,'차체 도는 빠르기 '+turn);assert.ok(Math.abs(c.slip)>.48&&Math.abs(c.slip)<.62,'각도 '+c.slip);}});
 test('길 위로 굽은 버섯과 버섯 집의 줄기는 길 밖에 있다',()=>{const {bends,houses,free}=globalThis.RallyMeadow.plan(meadow);assert.equal(houses.length,4);assert.ok(bends.length>8);for(const b of bends){assert.ok(free(b.x,b.z,b.stem)>.5);assert.ok(b.h-4>7);}for(const h of houses)assert.ok(free(h.x,h.z,h.stem)>1.5);});
