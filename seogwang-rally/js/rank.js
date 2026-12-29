@@ -4,7 +4,7 @@
   'use strict';
   const EXPIRE = 30 * 60e3, ENDPOINT = 'https://tstjreubarmklckjhelv.supabase.co/rest/v1/rpc/', API_KEY = 'sb_publishable_F3v2CpBvmOtrrHJkWe-fRw_Ia6hc1cN';
   // 코스 번호 순서. 길이나 운전감을 바꾸면 서버와 함께 판 번호를 올린다.
-  const COURSES = ['school-v1', 'alley-v1', 'grand-v1'];
+  const COURSES = ['school-v1', 'alley-v1', 'grand-v1', 'meadow-v1'];
   const fmt = ms => { const c = Math.floor(ms / 10); return `${Math.floor(c / 6000)}:${String(Math.floor(c / 100) % 60).padStart(2, '0')}.${String(c % 100).padStart(2, '0')}`; };
   // 서버의 목록과 같아야 한다.
   const BANNED = [

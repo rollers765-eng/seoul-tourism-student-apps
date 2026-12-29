@@ -10,7 +10,7 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `js/course.js` | 길, 높이, 건물 자리, 코스별 설정(`DEFS`). 1코스 길은 `ROUTE`, 2코스 길은 `ALLEY`, 3코스 길은 `GRAND`, 보너스 길은 `MEADOW`(`bonus`인 코스는 순위가 없고 목록 맨 뒤에 둔다. `ford`는 여울의 물 높이). 상대 차의 코너 실력은 `rival` |
+| `js/course.js` | 길, 높이, 건물 자리, 코스별 설정(`DEFS`). 1코스 길은 `ROUTE`, 2코스 길은 `ALLEY`, 3코스 길은 `GRAND`, 보너스 길은 `MEADOW`(`ford`는 여울의 물 높이). 상대 차의 코너 실력은 `rival` |
 | `js/physics.js` `js/race.js` | 차의 움직임, AI, 순위와 완주 |
 | `js/world.js` `js/school.js` `js/carmodel.js` | 자연과 동네, 학교, 차 |
 | `js/alley.js` | 2코스 골목 동네: 집·가게·시장·후문 |
@@ -20,4 +20,4 @@
 | `js/fx.js` `js/audio.js` `js/app.js` | 효과, 소리, 화면과 입력 |
 | `js/rank.js` | 타임어택 순위: 출발 확인, 전송, 보관과 재전송. 길이나 운전감을 바꾸면 `COURSES`와 서버의 `limits` 판 번호를 함께 올린다 |
 
-기록은 기기의 `localStorage`(`seogwang-rally-v1`)에 남는다. 타임어택 기록은 학생이 고르면 순위에도 올린다(`docs/superpowers/specs/2026-12-29-seogwang-rally-rank-design.md`). 서버 파일 `supabase/migrations/20261229150000_seogwang_rally_rank.sql`은 2026-12-29에 적용했다. 공개 주소가 아닌 곳에서는 서버에 연결하지 않아 순위 화면이 "불러오지 못했어요"로 나온다. 순위용 값은 `seogwang-rally-rank-v1`에 따로 둔다. 1코스는 `race0~2`·`time`, 2코스는 앞에 `c2:`, 3코스는 `c3:`, 보너스는 `c4:`가 붙는다. 보너스 기록은 기기에만 남는다. 건물 배치는 STR의 학교 배치를 바탕으로 간격을 넓힌 것이라 실제와 다를 수 있다. 차, 가게, 집, 다리, 도심, 터널은 모두 가상이다.
+기록은 기기의 `localStorage`(`seogwang-rally-v1`)에 남는다. 타임어택 기록은 학생이 고르면 순위에도 올린다(`docs/superpowers/specs/2026-12-29-seogwang-rally-rank-design.md`). 서버 파일 `supabase/migrations/20261229150000_seogwang_rally_rank.sql`은 2026-12-29에 적용했다. 꿈결 초원을 더하고 하한을 고치는 `20261229210000_seogwang_rally_meadow.sql`은 만들어만 두었고 아직 적용하지 않았다. 공개 주소가 아닌 곳에서는 서버에 연결하지 않아 순위 화면이 "불러오지 못했어요"로 나온다. 순위용 값은 `seogwang-rally-rank-v1`에 따로 둔다. 1코스는 `race0~2`·`time`, 2코스는 앞에 `c2:`, 3코스는 `c3:`, 보너스는 `c4:`가 붙는다. 건물 배치는 STR의 학교 배치를 바탕으로 간격을 넓힌 것이라 실제와 다를 수 있다. 차, 가게, 집, 다리, 도심, 터널은 모두 가상이다.

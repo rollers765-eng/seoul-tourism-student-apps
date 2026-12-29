@@ -24,8 +24,8 @@ select pg_temp.ok('없는 차', pg_temp.play(3,'school-v1',60000,600,pg_temp.noo
 select pg_temp.ok('빈 차', pg_temp.play(3,'school-v1',60000,600,pg_temp.noon(),null,null)->>'reason', 'invalid_round');
 select pg_temp.ok('남의 ticket', seogwang_rally_private.submit_at(pg_temp.tk(4), pg_temp.issue(3,'school-v1',pg_temp.noon()-interval '80 seconds'),'학생4','baram',60000,pg_temp.noon())->>'reason', 'invalid_round');
 -- 나올 수 없이 빠른 기록: 코스마다 다르다
-select pg_temp.ok(c||' 하한까지', pg_temp.play(5,c,lo)->>'ok', 'true') from (values ('school-v1',47000),('alley-v1',70000),('grand-v1',118000)) v(c,lo);
-select pg_temp.ok(c||' 하한보다 빠름', pg_temp.play(6,c,lo-1)->>'reason', 'invalid_round') from (values ('school-v1',47000),('alley-v1',70000),('grand-v1',118000)) v(c,lo);
+select pg_temp.ok(c||' 하한까지', pg_temp.play(5,c,lo)->>'ok', 'true') from (values ('school-v1',45000),('alley-v1',60000),('grand-v1',103000),('meadow-v1',71000)) v(c,lo);
+select pg_temp.ok(c||' 하한보다 빠름', pg_temp.play(6,c,lo-1)->>'reason', 'invalid_round') from (values ('school-v1',45000),('alley-v1',60000),('grand-v1',103000),('meadow-v1',71000)) v(c,lo);
 -- 서버가 잰 시간: 50초면 60초 기록까지
 select pg_temp.ok('경과 시간 안', pg_temp.play(7,'school-v1',60000,50)->>'ok', 'true');
 select pg_temp.ok('경과 시간보다 긴 기록', pg_temp.play(8,'school-v1',60001,50)->>'reason', 'invalid_round');
@@ -64,6 +64,9 @@ select pg_temp.ok('20명까지', jsonb_array_length(public.seogwang_rally_board(
 select pg_temp.ok('빠른 기록이 1위', public.seogwang_rally_board('alley-v1')->0->>'nickname', '학생21');
 select pg_temp.ok('코스마다 따로, 지난주는 빠짐', public.seogwang_rally_board('school-v1')::text, '[{"ms": 61234, "car": "bulmat", "place": 1, "nickname": "학생21"}]');
 select pg_temp.ok('역대 1위는 지난주도 셈', (public.seogwang_rally_champs()->'school-v1')::text, '{"ms": 58000, "car": "guksa", "nickname": "학생22"}');
+select pg_temp.ok('초원 기록', pg_temp.play(23,'meadow-v1',101234,600,now(),null,'ttang')->>'place', '1');
+select pg_temp.ok('초원 순위는 따로', public.seogwang_rally_board('meadow-v1')::text, '[{"ms": 101234, "car": "ttang", "place": 1, "nickname": "학생23"}]');
+select pg_temp.ok('초원 역대 1위', public.seogwang_rally_champs()->'meadow-v1'->>'nickname', '학생23');
 select pg_temp.ok('기록 없는 코스는 빠짐', (public.seogwang_rally_champs() ? 'grand-v1')::text, 'false');
 select pg_temp.ok('같은 기록은 먼저 세운 쪽이 위', pg_temp.play(46,'alley-v1',90021,600,now()+interval '1 second')->>'place', '2');
 select pg_temp.ok('느린 기록은 최고를 안 바꿈', pg_temp.play(21,'alley-v1',95000,600,now(),null,'sikpan')->>'best', '90021');
