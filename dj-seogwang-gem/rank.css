@@ -1,0 +1,105 @@
+/* DJ서광비트Gem — rank.css · 공유 랭킹보드 (다크 네온 글라스 테마) */
+
+/* ── 로비 상단 랭킹보드 진입 버튼 ─────────────────────────── */
+.lobby-rank-row{padding:0 12px 4px;flex:0 0 auto}
+.rank-entry{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:5px 12px;border-radius:12px;border:1px solid rgba(255,209,102,.32);background:linear-gradient(100deg,rgba(255,209,102,.13),rgba(179,107,255,.11) 58%,rgba(56,232,255,.09));color:var(--ink);cursor:pointer;text-align:left;transition:border-color .15s,box-shadow .15s}
+.rank-entry:hover,.rank-entry:focus-visible{border-color:rgba(255,209,102,.65);box-shadow:0 0 16px -5px var(--prism-gold)}
+.rank-entry:active{transform:scale(.99)}
+.rank-entry-icon{font-size:16px;line-height:1}
+.rank-entry-text{flex:1;min-width:0;display:flex;align-items:baseline;gap:7px;white-space:nowrap;overflow:hidden}
+.rank-entry-text strong{font-size:13px;font-weight:900;letter-spacing:.02em}
+.rank-entry-text small{font-size:10px;font-weight:700;color:var(--ink-dim);overflow:hidden;text-overflow:ellipsis}
+.rank-entry-arrow{font-size:16px;font-weight:900;color:var(--ink-dim);line-height:1}
+
+/* ── 결과 화면 요약 · 버튼 ───────────────────────────────── */
+.res-share-rank{margin:0;text-align:center;font-size:11.5px;font-weight:800;line-height:1.45;color:#ffe6a6;padding:6px 8px;border-radius:10px;background:rgba(255,209,102,.08);border:1px solid rgba(255,209,102,.22)}
+.res-actions{flex-wrap:wrap}
+#btn-result-rank{white-space:nowrap}
+
+/* ── 랭킹보드 모달 ───────────────────────────────────────── */
+.rank-overlay{z-index:52}
+body.rank-open{overflow:hidden}
+.rank-card{width:min(96vw,620px);max-height:92vh;max-height:92dvh;padding:12px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.rank-head{flex:0 0 auto}
+.rank-head h3{font-size:17px;letter-spacing:.03em}
+.rank-note{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:10px;background:rgba(255,209,102,.10);border:1px solid rgba(255,209,102,.35);color:#ffe6a6;font-size:11px;line-height:1.35}
+.rank-note span{min-width:0}
+.rank-note-btn{flex:0 0 auto;min-height:32px;padding:4px 10px;border-radius:9px;border:1px solid rgba(255,209,102,.55);background:rgba(255,209,102,.16);color:#ffe6a6;font-size:11px;font-weight:800;cursor:pointer}
+.rank-note-btn:disabled{opacity:.55}
+
+.rank-profile{flex:0 0 auto;display:flex;flex-direction:column;gap:4px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.rank-name-form{display:flex;flex-direction:column;gap:3px;min-width:0}
+.rank-label{font-size:9px;letter-spacing:.12em;color:var(--ink-mute);font-weight:800}
+.rank-name-row{display:flex;gap:6px}
+.rank-name-row input{flex:1 1 auto;min-width:0;min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);font:inherit;font-size:14px;font-weight:800}
+.rank-name-row input::placeholder{color:var(--ink-mute);font-weight:600;font-size:12.5px}
+.rank-save{flex:0 0 auto;min-height:40px;padding:6px 16px;border-radius:10px;font-size:13px}
+.rank-profile-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:18px}
+.rank-status{margin:0;flex:1 1 auto;min-width:0;font-size:11px;line-height:1.4;color:var(--ink-dim)}
+.rank-status.ok{color:var(--ok)}
+.rank-status.err{color:#ff9fb0}
+.rank-status.warn{color:#ffe6a6}
+.rank-sync{flex:0 0 auto;min-height:34px;padding:5px 10px;border-radius:9px;font-size:11.5px;border-color:rgba(56,232,255,.5);color:#c9f7ff;white-space:nowrap}
+
+.rank-tabs{flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.rank-tab{min-height:40px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink-dim);font-weight:900;font-size:13.5px;cursor:pointer}
+.rank-tab.is-active{color:#0b0618;border-color:transparent;background:linear-gradient(120deg,var(--prism-cyan),var(--prism-violet) 55%,var(--prism-pink));box-shadow:0 0 16px -4px var(--prism-violet)}
+
+.rank-panel{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-right:2px}
+.rank-my{flex:0 0 auto}
+.rank-my-card{display:flex;flex-direction:column;gap:3px;padding:8px 11px;border-radius:12px;border:1px solid rgba(56,232,255,.30);background:linear-gradient(120deg,rgba(56,232,255,.10),rgba(179,107,255,.12))}
+.rank-my-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rank-my-label{font-size:10px;letter-spacing:.08em;color:var(--ink-dim);font-weight:800}
+.rank-my-score{font-size:17px;color:var(--prism-gold);font-variant-numeric:tabular-nums;font-weight:900}
+.rank-my-main{display:flex;align-items:baseline;gap:4px}
+.rank-my-main strong{font-size:26px;line-height:1.05;color:var(--prism-cyan);font-variant-numeric:tabular-nums;font-weight:900}
+.rank-my-main span{font-size:11px;color:var(--ink-dim);font-weight:700}
+.rank-my-meta{font-size:11px;line-height:1.45;color:var(--ink-dim)}
+.rank-empty{margin:10px 0;text-align:center;font-size:12px;line-height:1.5;color:var(--ink-dim)}
+.rank-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.rank-row{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.04)}
+.rank-row.is-top{border-color:rgba(255,209,102,.32);background:rgba(255,209,102,.06)}
+.rank-row.is-me{border-color:rgba(56,232,255,.6);background:rgba(56,232,255,.10);box-shadow:0 0 14px -6px var(--prism-cyan)}
+.rank-place{flex:0 0 30px;text-align:center;font-size:14px;font-weight:900;color:var(--ink-dim);font-variant-numeric:tabular-nums}
+.rank-place.medal{font-size:19px}
+.rank-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rank-nick{font-size:13.5px;font-weight:900;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank-me-tag{margin-left:3px;font-style:normal;font-size:11px;font-weight:900;color:var(--prism-cyan)}
+.rank-sub{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;font-size:10px;color:var(--ink-dim);line-height:1.3}
+.rank-score{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:0;text-align:right;line-height:1.2}
+.rank-score strong{font-size:14.5px;font-weight:900;font-variant-numeric:tabular-nums}
+.rank-score span{font-size:10px;font-weight:700;color:var(--ink-dim);font-variant-numeric:tabular-nums}
+.rank-grade{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 4px;border-radius:6px;font-size:11px;font-weight:900;color:#0b0618;background:var(--prism-gold)}
+.rank-grade.g-A{background:#9ee8ff}
+.rank-grade.g-B{background:#c8b8ff}
+.rank-grade.g-C{background:#b9aee0}
+.rank-tag{font-size:9.5px;font-weight:900;padding:1px 5px;border-radius:6px;white-space:nowrap}
+.rank-tag.md{background:rgba(255,255,255,.08);color:var(--ink-dim)}
+.rank-tag.fc{background:rgba(56,232,255,.2);color:#aef4ff}
+.rank-tag.pp{background:linear-gradient(120deg,var(--prism-gold),#fff3b0);color:#0b0618}
+.rank-list-status{flex:0 0 auto;margin:0;min-height:14px;text-align:center;font-size:10.5px;color:var(--ink-mute)}
+
+.rank-filters{flex:0 0 auto;display:flex;flex-direction:column;gap:5px}
+.rank-select-wrap{display:flex;align-items:center;gap:6px}
+.rank-select-wrap select{flex:1;min-width:0;min-height:38px;padding:4px 8px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);font:inherit;font-size:13px;font-weight:800}
+.rank-filter-row{display:flex;flex-direction:column;gap:4px}
+.rank-chip-group{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.rank-chip{min-height:32px;padding:2px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink-dim);font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap}
+.rank-chip.is-active{border-color:var(--prism-cyan);color:#d8fbff;background:rgba(56,232,255,.14);box-shadow:0 0 12px -4px var(--prism-cyan)}
+
+@media (min-width:640px){
+  .rank-card{padding:14px;gap:10px}
+  .rank-filter-row{flex-direction:row;gap:6px}
+  .rank-chip-group{flex:1 1 0}
+}
+@media (max-height:500px){
+  .rank-card{padding:8px;gap:5px}
+  .rank-my-main strong{font-size:20px}
+  .rank-tab{min-height:34px;font-size:12.5px}
+  .rank-row{padding:4px 8px}
+  .rank-chip{min-height:28px}
+  .rank-name-row input{min-height:34px}
+  .rank-save{min-height:34px}
+  .lobby-rank-row{padding-bottom:2px}
+  .rank-entry{min-height:34px;padding:3px 10px}
+}
