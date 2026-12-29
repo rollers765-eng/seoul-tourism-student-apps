@@ -1896,6 +1896,16 @@
     showScreen('result');
     AUDIO.playSfx('result');
     if (typeof HITFEEL !== 'undefined' && HITFEEL) HITFEEL.result({ rank: rank, fc: fc && !missed, pp: pp });
+    /* 공유 랭킹(js/rank.js) 기록 제출 훅 — 디버그 판은 null로 요약만 지운다. 오류가 나도 결과 화면·기록 저장은 그대로. */
+    try {
+      if (window.GEM_RANK && typeof window.GEM_RANK.onFinish === 'function') {
+        window.GEM_RANK.onFinish(debugPlay ? null : {
+          songId: play.song.id, songTitle: play.song.title, mode: play.mode, difficulty: play.diff,
+          score: score, rate: rate, rank: rank, maxCombo: play.maxCombo, fc: fc, pp: pp,
+          chartRev: play.song.chartRev || 1
+        });
+      }
+    } catch (e) { /* 랭킹 연결 오류는 게임 진행에 영향을 주지 않는다 */ }
   }
 
   /* ---------------- 키보드 / 포인터 ---------------- */
