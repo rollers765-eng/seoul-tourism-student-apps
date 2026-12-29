@@ -20,21 +20,34 @@
   function rnd(i) { return fract(Math.sin(i * 71.73 + 2) * 43758.54); }
   function mix(a, b, p) { return a + (b - a) * p; }
 
+  /* 그림 밝기: 색을 조각에 칠할 때 한 번만 올린다(매 장면 드는 값 없음). 어두운 색만 오르고, 이미 밝은 색은 그대로라 노트보다 튀지 않는다. 2026-12-29 휴대폰에서 배경이 잘 보이게 */
+  var LIFT = 1.45, lifted = {};
+  function lift(f) {
+    if (typeof f !== 'string') return f;
+    var s = lifted[f]; if (s) return s;
+    var up = function (v) { v = clamp(v, 0, 255) / 255; return Math.round(255 * mix(1 - Math.pow(1 - v, LIFT), v, smooth((v - 0.3) / 0.4))); }, n, m;
+    if (/^#[0-9a-f]{6}$/i.test(f)) { n = parseInt(f.slice(1), 16); s = 'rgb(' + [n >> 16, (n >> 8) & 255, n & 255].map(up).join(',') + ')'; }
+    else if (/^#[0-9a-f]{3}$/i.test(f)) s = 'rgb(' + f.slice(1).split('').map(function (h) { return up(parseInt(h + h, 16)); }).join(',') + ')';
+    else if ((m = /^rgba?\(([^)]+)\)$/.exec(f))) { n = m[1].split(','); s = (n.length > 3 ? 'rgba(' : 'rgb(') + n.slice(0, 3).map(function (v) { return up(+v); }).concat(n.slice(3)).join(',') + ')'; }
+    else s = f;
+    return (lifted[f] = s);
+  }
+
   /* 조각 안에서 쓰는 붓 */
   function pen(c) {
     var P = {
       c: c,
-      fill: function (f) { c.fillStyle = f; c.fill(); return P; },
-      rect: function (x, y, w, h, f) { c.fillStyle = f; c.fillRect(x, y, w, h); return P; },
-      rr: function (x, y, w, h, r, f) { r = Math.min(r, w / 2, h / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); c.fillStyle = f; c.fill(); return P; },
-      oval: function (x, y, a, b, f, r) { c.beginPath(); c.ellipse(x, y, a, b, r || 0, 0, TAU); c.fillStyle = f; c.fill(); return P; },
-      ring: function (x, y, a, b, n, f) { c.beginPath(); c.ellipse(x, y, a, b, 0, 0, TAU); c.strokeStyle = f; c.lineWidth = n; c.stroke(); return P; },
-      line: function (n, f) { c.beginPath(); for (var i = 2; i < arguments.length; i += 2) c.lineTo(arguments[i], arguments[i + 1]); c.strokeStyle = f; c.lineWidth = n; c.stroke(); return P; },
-      poly: function (f) { c.beginPath(); for (var i = 1; i < arguments.length; i += 2) c.lineTo(arguments[i], arguments[i + 1]); c.closePath(); c.fillStyle = f; c.fill(); return P; },
-      path: function (f, d) { if (root.Path2D) { c.fillStyle = f; c.fill(new root.Path2D(d)); } return P; },
-      curve: function (n, f, d) { if (root.Path2D) { c.strokeStyle = f; c.lineWidth = n; c.stroke(new root.Path2D(d)); } return P; },
-      grad: function (x0, y0, x1, y1) { var g = c.createLinearGradient(x0, y0, x1, y1), n = arguments.length - 4; for (var i = 0; i < n; i++) g.addColorStop(n < 2 ? 0 : i / (n - 1), arguments[4 + i]); return g; },
-      glow: function (x, y, r, rgb, a) { var g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(' + rgb + ',' + a + ')'); g.addColorStop(0.45, 'rgba(' + rgb + ',' + a * 0.35 + ')'); g.addColorStop(1, 'rgba(' + rgb + ',0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); return P; },
+      fill: function (f) { c.fillStyle = lift(f); c.fill(); return P; },
+      rect: function (x, y, w, h, f) { c.fillStyle = lift(f); c.fillRect(x, y, w, h); return P; },
+      rr: function (x, y, w, h, r, f) { r = Math.min(r, w / 2, h / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); c.fillStyle = lift(f); c.fill(); return P; },
+      oval: function (x, y, a, b, f, r) { c.beginPath(); c.ellipse(x, y, a, b, r || 0, 0, TAU); c.fillStyle = lift(f); c.fill(); return P; },
+      ring: function (x, y, a, b, n, f) { c.beginPath(); c.ellipse(x, y, a, b, 0, 0, TAU); c.strokeStyle = lift(f); c.lineWidth = n; c.stroke(); return P; },
+      line: function (n, f) { c.beginPath(); for (var i = 2; i < arguments.length; i += 2) c.lineTo(arguments[i], arguments[i + 1]); c.strokeStyle = lift(f); c.lineWidth = n; c.stroke(); return P; },
+      poly: function (f) { c.beginPath(); for (var i = 1; i < arguments.length; i += 2) c.lineTo(arguments[i], arguments[i + 1]); c.closePath(); c.fillStyle = lift(f); c.fill(); return P; },
+      path: function (f, d) { if (root.Path2D) { c.fillStyle = lift(f); c.fill(new root.Path2D(d)); } return P; },
+      curve: function (n, f, d) { if (root.Path2D) { c.strokeStyle = lift(f); c.lineWidth = n; c.stroke(new root.Path2D(d)); } return P; },
+      grad: function (x0, y0, x1, y1) { var g = c.createLinearGradient(x0, y0, x1, y1), n = arguments.length - 4; for (var i = 0; i < n; i++) g.addColorStop(n < 2 ? 0 : i / (n - 1), lift(arguments[4 + i])); return g; },
+      glow: function (x, y, r, rgb, a) { rgb = lift('rgb(' + rgb + ')').slice(4, -1); var g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(' + rgb + ',' + a + ')'); g.addColorStop(0.45, 'rgba(' + rgb + ',' + a * 0.35 + ')'); g.addColorStop(1, 'rgba(' + rgb + ',0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); return P; },
       at: function (x, y, k, r, f) { c.save(); c.translate(x, y); if (r) c.rotate(r); if (k !== 1) c.scale(k, k); f(P); c.restore(); return P; }
     };
     c.lineCap = 'round'; c.lineJoin = 'round';
@@ -89,7 +102,7 @@
       if (!shadeArt) { delete cache.shade; var b = budget; budget = 1; shadeArt = spr('shade', W, H, function (p) {
         var c = p.c, g; c.translate(-W / 2, -H / 2);
         if (W < H) p.rect(0, 0, W, H, p.grad(0, 0, 0, H, 'rgba(10,8,26,.10)', 'rgba(10,8,26,.06)', 'rgba(10,8,26,.06)', 'rgba(10,8,26,.12)', 'rgba(10,8,26,.24)'));
-        else { g = c.createLinearGradient(0, 0, W, 0); [[0, 0.1], [0.24, 0.16], [0.36, 0.56], [0.64, 0.56], [0.76, 0.16], [1, 0.1]].forEach(function (q) { g.addColorStop(q[0], 'rgba(10,8,26,' + q[1] + ')'); }); p.rect(0, 0, W, H, g); }
+        else { g = c.createLinearGradient(0, 0, W, 0); [[0, 0.1], [0.24, 0.16], [0.36, 0.4], [0.64, 0.4], [0.76, 0.16], [1, 0.1]].forEach(function (q) { g.addColorStop(q[0], 'rgba(10,8,26,' + q[1] + ')'); }); p.rect(0, 0, W, H, g); }
         g = c.createLinearGradient(0, 0, 0, H); (W < H ? [[0, 1], [0.05, 0.72], [0.14, 0], [0.75, 0], [0.86, 0.74], [0.915, 1], [1, 1]] : [[0, 0.9], [0.06, 0.6], [0.2, 0], [0.86, 0], [1, 0.7]]).forEach(function (q) { g.addColorStop(q[0], 'rgba(7,5,18,' + q[1] + ')'); });
         p.rect(0, 0, W, H, g);
       }); budget = b; }

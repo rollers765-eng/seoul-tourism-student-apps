@@ -39,7 +39,7 @@
   var bga = null, show = null; /* show: FEVER·하이라이트 무대 쇼(js/showtime.js) */
   var settings = {
     bgaOn: true, lyricsOn: true, showOn: true,
-    speed: 4.0, offsetMs: 0, gearOpacity: 60, bgBrightness: 0.85,
+    speed: 4.0, offsetMs: 0, gearOpacity: 25, gearClear: false, bgBrightness: 0.85,
     volume: 0.8, keySfx: true, sfx: true, showFastSlow: true, showSideAlarm: true, haptic: false,
     muted: false, easySide: true, reduceMotion: false, previewOn: true, hitShape: 'gem', keySwitch: 'drum'
   };
@@ -91,6 +91,13 @@
     storeOriginal = data;
     if (data.settings && typeof data.settings === 'object') Object.keys(settings).forEach(function (k) { if (typeof data.settings[k] === typeof settings[k]) settings[k] = data.settings[k]; });
     if (data.best && typeof data.best === 'object' && !Array.isArray(data.best)) best = data.best;
+    clearOldGear(data);
+  }
+  /* 2026-12-29: 노트 판을 투명하게 바꾸며 기본 진하기도 60에서 25로 낮췄다. 예전 기본값이 그대로 저장된 기기만 한 번 새 기본값으로 옮기고, 직접 고른 값은 둔다 */
+  function clearOldGear(data) {
+    var old = data.settings && typeof data.settings === 'object' ? data.settings : {};
+    if (old.gearClear !== true && old.gearOpacity === 60) settings.gearOpacity = 25;
+    settings.gearClear = true;
   }
   /* 같은 채보 기록이 두 벌이면(다른 탭) 항목마다 높은 쪽을 남깁니다. 어느 쪽 기록도 낮아지지 않습니다. */
   function mergeBest(mine, theirs) {
@@ -490,7 +497,8 @@
   function updateGlass(stage) {
     var level = settings.gearOpacity / 100;
     stage.style.setProperty('--base-glass', 'rgba(12,7,30,' + (.14 + level * .72).toFixed(2) + ')');
-    stage.style.setProperty('--bga-glass', 'rgba(10,8,28,' + (.16 + level * .08).toFixed(2) + ')');
+    /* 배경 그림 위의 판: 위(가사와 노트가 오는 곳)는 조금 진하게, 아래는 옅게. 진하기 설정이 그대로 먹는다(0이면 판 없음) */
+    [['--veil-top', .9], ['--veil-mid', .8], ['--veil-low', .55], ['--veil-end', .5]].forEach(function (v) { stage.style.setProperty(v[0], (level * v[1]).toFixed(3)); });
   }
   function applySettings() {
     if (AUDIO.setKeyKind) AUDIO.setKeyKind(keySwitchOf());
@@ -1437,6 +1445,8 @@
   var noteSprites = {}, noteSpriteCount = 0;
   function paintNoteBlock(c, col, x, y, w, h) {
     c.save();
+    /* 판이 투명해져도 노트가 배경에 묻히지 않게, 빛 바깥에 어두운 그늘을 먼저 깐다 */
+    c.shadowColor = 'rgba(8,5,22,0.95)'; c.shadowBlur = 15 * geom.dpr; c.fillStyle = '#0a061a'; roundRect(c, x - 4, y - 4, w + 8, h + 8, 9); c.globalAlpha = 0.62; c.fill(); c.globalAlpha = 1;
     c.shadowColor = col; c.shadowBlur = 10 * geom.dpr; /* 흐림 크기는 확대와 무관해 화면 배율을 곱한다 */
     c.fillStyle = col; roundRect(c, x, y, w, h, 6); c.fill(); c.fill();
     c.shadowColor = 'transparent'; c.shadowBlur = 0;
