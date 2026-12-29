@@ -157,3 +157,13 @@ test('꿈결 초원에서 8대가 세 난이도 모두 두 바퀴를 완주한�
   while(r.time<170&&r.cars.some(c=>!c.finish)){r.update(r.phase==='race'||r.phase==='done'?P.aiInput(r.player,meadow,.7,r.cars):idle,1/60);for(const c of r.cars)assert.ok(Math.abs(c.offset)<=meadow.at(c.d).half+meadow.margin+.6);}
   assert.ok(r.cars.every(c=>c.finish),'level '+level);}
 });
+test('드리프트는 꺾은 쪽으로 각도를 잡고 돌며, 놓으면 다시 붙고, 벽에 닿아도 옆으로 걸리지 않는다',()=>{
+ for(const [k,way] of [course,alley,grand,meadow].entries())for(const s of [-1,1]){
+  const d=[300,120,300,300][k],c=P.makeCar(P.CARS[0],way,d,0),y0=c.yaw;c.vx=Math.sin(c.yaw)*24;c.vz=Math.cos(c.yaw)*24;c.boost=0;
+  for(let t=0;t<.6;t+=DT)P.step(c,{...idle,throttle:1,steer:s,hand:true},way,DT);
+  assert.equal(c.skid,s);assert.ok(-s*c.slip>.3,'slip '+c.slip);assert.ok(-s*(c.yaw-y0)>.6,'turn');assert.ok(c.speed>14,'speed '+c.speed);assert.ok(c.boost>.1);
+  for(let t=0;t<2;t+=DT)P.step(c,{...idle,throttle:1},way,DT);
+  const p=way.at(c.d);assert.equal(c.skid,0);assert.ok(Math.abs(Math.sin(c.yaw-Math.atan2(p.tx,p.tz)))<.6,'길 방향 '+k+s);assert.ok(c.speed>9,'다시 달린다 '+c.speed);}
+ const slow=P.makeCar(P.CARS[0],course,300,0);P.step(slow,{...idle,steer:1,hand:true},course,DT);assert.equal(slow.skid,0,'느리면 안 미끄러진다');
+});
+test('길 위로 굽은 버섯과 버섯 집의 줄기는 길 밖에 있다',()=>{const {bends,houses,free}=globalThis.RallyMeadow.plan(meadow);assert.equal(houses.length,4);assert.ok(bends.length>8);for(const b of bends){assert.ok(free(b.x,b.z,b.stem)>.5);assert.ok(b.h-4>7);}for(const h of houses)assert.ok(free(h.x,h.z,h.stem)>1.5);});

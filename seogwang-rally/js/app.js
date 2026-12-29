@@ -95,9 +95,9 @@ function ui(){
  const turn=n=>{save.car=(save.car+n+8)%8;store();audio.start();audio.click();garage();};$('prev').onclick=()=>turn(-1);$('next').onclick=()=>turn(1);
  $('start').onclick=begin;$('again').onclick=begin;$('home').onclick=garage;$('pause').onclick=()=>pause(true);$('openSet').onclick=()=>openSet(false);$('closeSet').onclick=()=>$('set').close();$('resume').onclick=()=>pause(false);$('retry').onclick=()=>{$('set').close();audio.resume();begin();};$('garage').onclick=()=>{$('set').close();audio.resume();garage();};
  $('set').addEventListener('cancel',e=>{if(paused){e.preventDefault();pause(false);}});
- addEventListener('keydown',e=>{if(screen==='menu'&&!$('set').open){if($('ranks').open)return;if(e.code==='ArrowLeft'||e.code==='ArrowRight'){turn(e.code==='ArrowLeft'?-1:1);e.preventDefault();}return;}if(screen!=='race'||paused)return;if(MAP[e.code]){keys[MAP[e.code]]=true;e.preventDefault();}else if(e.repeat)return;else if(e.code==='Escape'){e.preventDefault();pause(true);}else if(e.code==='KeyC'){view=(view+1)%3;camera.userData.ready=false;}else if(e.code==='KeyR'&&race.phase==='race'){P.reset(race.player,course);camera.userData.ready=false;}});
- addEventListener('keyup',e=>{if(MAP[e.code])keys[MAP[e.code]]=false;});
- const pad=$('touch'),sync=()=>{for(const b of pad.children)b.classList.toggle('down',[...held.values()].includes(b.dataset.k));},hitKey=e=>{const b=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('#touch button');return b&&b.dataset.k;};
+ addEventListener('keydown',e=>{if(screen==='menu'&&!$('set').open){if($('ranks').open)return;if(e.code==='ArrowLeft'||e.code==='ArrowRight'){turn(e.code==='ArrowLeft'?-1:1);e.preventDefault();}return;}if(screen!=='race'||paused)return;if(MAP[e.code]){keys[MAP[e.code]]=true;sync();e.preventDefault();}else if(e.repeat)return;else if(e.code==='Escape'){e.preventDefault();pause(true);}else if(e.code==='KeyC'){view=(view+1)%3;camera.userData.ready=false;}else if(e.code==='KeyR'&&race.phase==='race'){P.reset(race.player,course);camera.userData.ready=false;}});
+ addEventListener('keyup',e=>{if(MAP[e.code]){keys[MAP[e.code]]=false;sync();}});
+ const pad=$('touch'),sync=()=>{for(const b of pad.children)b.classList.toggle('down',[...held.values()].includes(b.dataset.k)||!!keys[b.dataset.k]);},hitKey=e=>{const b=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('#touch button');return b&&b.dataset.k;};
  pad.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();if(b.hasPointerCapture?.(e.pointerId))b.releasePointerCapture(e.pointerId);held.set(e.pointerId,b.dataset.k);sync();});
  // 좌우 단추 사이로 손가락을 밀어도 이어진다
  addEventListener('pointermove',e=>{if(!held.has(e.pointerId))return;const k=hitKey(e),old=held.get(e.pointerId);if(k&&k!==old&&(k==='left'||k==='right')&&(old==='left'||old==='right')){held.set(e.pointerId,k);sync();}});
@@ -146,7 +146,7 @@ function frame(raw,auto){const dt=clamp(raw,0,.1);
   bump=Math.max(0,bump-dt);const lost=h0-Math.hypot(c.vx,c.vz);if(lost>2.2&&bump===0&&!c.braking){shake=Math.min(1,lost*.09);audio.thud(lost);bump=.25;}
   const cheer=course.at(c.d),crowd=course.cheer.test(cheer.name)?1:.35;audio.drive(c,screen==='race'?input().throttle:0,crowd,false);
   if(race.phase==='done'){if(!endT){endT=1.7;big('도착!',true);audio.fanfare();}else if(endT>0){endT-=dt;if(endT<=0){endT=-1;finish();}}}
-  chase(c,dt);race.cars.forEach((k,i)=>{models[i].group.visible=k===c||Math.hypot(k.x-camera.position.x,k.z-camera.position.z)>3.3;});if(screen==='race')hud(dt);world.update(dt,c,camera.position);
+  chase(c,dt);race.cars.forEach((k,i)=>{models[i].group.visible=k===c||Math.hypot(k.x-camera.position.x,k.z-camera.position.z)>3.3;});if(screen==='race')hud(dt);$('touch').classList.toggle('drift',!!c.skid);world.update(dt,c,camera.position);
   // 느린 기기에서는 해상도를 조금씩 낮춘다
   frames++;slow=mix(slow||raw,raw,.05);if(frames>90&&slow>1/48&&ratio>.7&&raw<.3){ratio=Math.max(.7,Math.min(ratio,devicePixelRatio||1)-.2);frames=0;resize();}
  }else if(!race){audio.drive({rpm:.2,speed:0,slip:0,surface:'road',air:0},0,0,true);pose(dt);const q=course.at(course.show);world.update(dt,{x:q.x,y:q.h,z:q.z},camera.position);}

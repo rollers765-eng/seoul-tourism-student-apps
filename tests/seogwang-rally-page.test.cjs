@@ -17,3 +17,4 @@ test('자동 가속은 기본으로 켜져 있고 끌 수 있으며, 제동할 �
  assert.equal(drive(false,1,{}).throttle,1);assert.equal(drive(false,1,{brake:true}).throttle,0);assert.equal(drive(false,0,{}).throttle,0);assert.equal(drive(false,0,{up:true}).throttle,1);
  assert.equal(drive(true,0,{}).throttle,1,'가속 단추가 없는 휴대폰은 늘 자동');
 });
+test('드리프트 단추는 PC와 휴대폰에 모두 있고 Space와 이어진다',()=>{const fs=require('fs'),path=require('path'),read=f=>fs.readFileSync(path.join(__dirname,'../seogwang-rally',f),'utf8');assert.match(read('index.html'),/data-k="hand">드리프트/);assert.match(read('js/app.js'),/Space:'hand'/);assert.match(read('style.css'),/body:not\(\.touch\) #touch \[data-k=hand\]\{display:block/);});

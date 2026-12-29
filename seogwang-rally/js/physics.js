@@ -15,7 +15,7 @@ const CARS=[
 const GRIP={road:19,brick:17.8,cement:18.4,dirt:14.2,grass:11};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function place(car,course,d,offset){
- const p=course.at(d);Object.assign(car,{x:p.x-p.tz*offset,z:p.z+p.tx*offset,y:p.h,yaw:Math.atan2(p.tx,p.tz),vx:0,vy:0,vz:0,yawRate:0,steer:0,slip:0,d,offset,air:0,hit:0,stuck:0,speed:0,along:0,surface:p.surface});
+ const p=course.at(d);Object.assign(car,{x:p.x-p.tz*offset,z:p.z+p.tx*offset,y:p.h,yaw:Math.atan2(p.tx,p.tz),vx:0,vy:0,vz:0,yawRate:0,steer:0,slip:0,d,offset,air:0,hit:0,stuck:0,speed:0,along:0,skid:0,out:0,wall:0,surface:p.surface});
  car.i=Math.round(d/C.STEP);car.i=course.nearest(car.x,car.z,car.i).i;return car;
 }
 const makeCar=(spec,course,d,offset)=>place({spec,boost:.35,boosting:false,spin:0,pitch:0,roll:0,push:1,gear:1,rpm:.2,drift:0,braking:false,landed:0},course,d,offset);
@@ -30,33 +30,44 @@ function step(car,input,course,dt){
  const free=Math.abs(input.steer)<.05,quick=(free||input.steer*car.steer<0?14:7.5)*dt;car.steer+=clamp(input.steer-car.steer,-quick,quick);
  car.boosting=!!input.boost&&car.boost>.01&&v>4&&input.throttle>0;if(car.boosting)car.boost=Math.max(0,car.boost-dt*.34);
  const top=S.top*(car.boosting?1.2:1)*(off?.72:1),power=S.accel*(loose?.93*S.rough:1)*car.push;
+ // 드리프트: 꺾은 채 누르면 그쪽으로 뒤가 흐르고, 반대로 꺾으면 펴졌다가 방향이 바뀌며, 놓으면 차가 보는 쪽으로 붙는다
+ if(!flying){if(car.skid){if(!input.hand||v<6||vf<0){car.skid=0;car.out=vf>6?.45:0;}else if(car.steer*car.skid<-.8&&Math.abs(car.slip)<.12)car.skid=-car.skid;}else if(input.hand&&!(car.wall>0)&&vf>9&&Math.abs(car.steer)>.3){car.skid=Math.sign(car.steer);car.out=0;}}
  let a=0;
  if(!flying){
   if(input.throttle)a+=vf<-1?14:input.throttle*(power*(1-Math.min(1.3,(Math.max(0,vf)/top)**2))+(car.boosting?6:0));
   if(input.brake)a-=vf>1?input.brake*20:input.brake*7*Math.max(0,1+vf/11);
   if(!input.throttle&&!input.brake)a-=clamp(vf*3,-1.8,1.8);
-  if(input.hand)a-=clamp(vf*3,-5.2,5.2);
+  if(input.hand)a-=car.skid?2.4:clamp(vf*3,-5.2,5.2);
   a-=G*.32*p.slope*Math.sign(fx*p.tx+fz*p.tz||1);
   a-=vf*(off?.12:.008);
  }
  car.braking=!!input.brake&&vf>1;
+ if(!flying&&(car.skid||car.out>0)){
+  let dir=Math.atan2(car.vx,car.vz);const road=wrap(Math.atan2(p.tx,p.tz)-dir);
+  if(car.skid){const s=car.steer*car.skid,angle=(s>0?.46+.16*s:.46+.42*s)/S.grip;let w=-car.skid*grip/Math.max(9,v)*clamp(.6+.65*s,-.1,1.25);if(car.assist&&!off&&Math.abs(road)<.9)w+=road*car.assist*.7;dir+=w*dt;car.yawRate+=(clamp(wrap(dir-car.skid*angle-car.yaw)*6+w,-3.4,3.4)-car.yawRate)*Math.min(1,dt*10);}
+  else{car.out-=dt;const gap=wrap(car.yaw-dir);dir+=gap*Math.min(1,dt*5);car.yawRate+=(-gap*4-car.yawRate)*Math.min(1,dt*10);}
+  car.yaw+=car.yawRate*dt;const go=Math.max(0,v+a*dt);car.vx=Math.sin(dir)*go;car.vz=Math.cos(dir)*go;
+ }else{
  // 회전: 느릴 때는 바퀴 각도만큼, 빠를 때는 접지력만큼 돈다
- let want=-car.steer*Math.sign(vf||1)*Math.min(Math.abs(vf)/5.2,grip*1.18/Math.max(6,Math.abs(vf)))*(input.hand&&v>7?1.75:1);
+ let want=-car.steer*Math.sign(vf||1)*Math.min(Math.abs(vf)/5.2,grip*1.18/Math.max(6,Math.abs(vf)));
  // 핸들 도움(플레이어만): 키를 놓고 있으면 차가 길 방향으로 천천히 선다
  if(car.assist&&!input.hand&&!off&&vf>8){const turn=wrap(Math.atan2(p.tx,p.tz)-car.yaw),calm=1-Math.min(1,Math.abs(car.steer)*2);if(Math.abs(turn)<.6)want+=(turn*1.6-p.curve*vf*.6)*car.assist*calm;}
  car.yawRate+=(want-car.yawRate)*Math.min(1,dt*(flying?.6:input.hand?7:free?15:11));car.yaw+=car.yawRate*dt;
  // 옆 미끄럼: 접지력 한도 안에서만 줄어든다
  const sliding=Math.abs(car.slip)>.2&&v>8,hold=input.hand?.36:sliding&&input.throttle?.74:1;
  if(!flying){vr-=clamp(vr*11*dt,-grip*hold*dt,grip*hold*dt);vf+=a*dt;}
- const f2x=Math.sin(car.yaw),f2z=Math.cos(car.yaw);
  // 속도 벡터는 세상 기준으로 유지하고 차체만 돌아가야 미끄러진다
  car.vx=fx*vf+rx*vr;car.vz=fz*vf+rz*vr;
+ }
+ const f2x=Math.sin(car.yaw),f2z=Math.cos(car.yaw);
  car.x+=car.vx*dt;car.z+=car.vz*dt;
  const q=course.nearest(car.x,car.z,car.i);car.i=q.i;car.d=q.d;car.offset=q.offset;
  const n=course.at(q.d),limit=n.half+course.margin-1.1;car.hit=0;
  if(Math.abs(q.offset)>limit){const s=Math.sign(q.offset),nx=-n.tz*s,nz=n.tx*s,over=Math.abs(q.offset)-limit;car.x-=nx*over;car.z-=nz*over;car.offset=limit*s;
-  const vn=car.vx*nx+car.vz*nz;if(vn>0){car.vx-=nx*vn*1.3;car.vz-=nz*vn*1.3;const k=1-Math.min(.35,vn*.014);car.vx*=k;car.vz*=k;car.hit=vn;}
+  const vn=car.vx*nx+car.vz*nz;if(vn>0){car.vx-=nx*vn*1.3;car.vz-=nz*vn*1.3;const k=1-Math.min(.35,vn*.014);car.vx*=k;car.vz*=k;car.hit=vn;if((car.skid||car.out>0)&&vn>2){car.skid=car.out=0;car.wall=.8;}}
   const turn=Math.sin(Math.atan2(n.tx,n.tz)-car.yaw);if(vf>3)car.yaw+=turn*dt*1.6;}
+ // 드리프트하다 담장에 닿으면 차를 길 방향으로 빨리 세워 준다
+ if(car.wall>0){car.wall-=dt;car.yaw+=clamp(wrap(Math.atan2(n.tx,n.tz)-car.yaw)*5,-3.2,3.2)*dt;}
  for(const [end,s] of [[4,-1],[course.length-6,1]])if((q.d-end)*s>0){const vn=(car.vx*n.tx+car.vz*n.tz)*s;if(vn>0){car.vx-=n.tx*vn*s*1.2;car.vz-=n.tz*vn*s*1.2;}car.x-=n.tx*(q.d-end);car.z-=n.tz*(q.d-end);car.d=end;}
  car.speed=car.vx*f2x+car.vz*f2z;const side=-car.vx*f2z+car.vz*f2x,total=Math.hypot(car.speed,side);
  car.slip=total>3?Math.atan2(side,Math.abs(car.speed)):0;car.along=car.vx*n.tx+car.vz*n.tz;
