@@ -59,14 +59,16 @@ select pg_temp.play(21,'fruit',777,600,now());
 select pg_temp.play(22,'fruit',99999,600,now()-interval '7 days');
 select pg_temp.ok('20명까지', jsonb_array_length(public.block_trio_board('friends'))::text, '20');
 select pg_temp.ok('1위', public.block_trio_board('friends')->0->>'nickname', '학생45');
-select pg_temp.ok('게임마다 따로', public.block_trio_board('fruit')::text, '[{"place": 1, "score": 777, "nickname": "학생21"}]');
-select pg_temp.ok('지난주는 빠짐', public.block_trio_tops()->'fruit'->>'score', '777');
+select pg_temp.ok('게임마다 따로, 지난주 기록도 함께', public.block_trio_board('fruit')::text, '[{"place": 1, "score": 99999, "nickname": "학생22"}, {"place": 2, "score": 777, "nickname": "학생21"}]');
+select pg_temp.ok('카드의 1위는 모든 주에서', public.block_trio_tops()->'fruit'->>'score', '99999');
+select pg_temp.ok('지난주보다 낮으면 최고 그대로', pg_temp.play(22,'fruit',500,600,now())->>'best', '99999');
+select pg_temp.ok('두 주에 올려도 한 줄', jsonb_array_length(public.block_trio_board('fruit'))::text, '2');
 select pg_temp.ok('카드의 1위', public.block_trio_tops()->'friends'->>'nickname', '학생45');
 select pg_temp.ok('기록 없는 게임은 빠짐', (public.block_trio_tops() ? 'luggage')::text, 'false');
 select pg_temp.ok('같은 점수는 먼저 낸 쪽이 위', pg_temp.play(46,'friends',1045,600,now()+interval '1 second')->>'place', '2');
 select pg_temp.ok('낮은 점수는 최고를 안 바꿈', pg_temp.play(45,'friends',600,600,now())->>'best', '1045');
 select pg_temp.ok('별명은 세 게임이 함께', pg_temp.play(21,'luggage',500,600,now(),'새이름')->>'nickname', '새이름');
-select pg_temp.ok('다른 게임 순위에도 새 별명', public.block_trio_board('fruit')->0->>'nickname', '새이름');
+select pg_temp.ok('다른 게임 순위에도 새 별명', public.block_trio_board('fruit')->1->>'nickname', '새이름');
 select pg_temp.ok('없는 게임 순위', public.block_trio_board('moon')::text, '[]');
 
 -- 다시 오지 않는 기기의 오래된 확인도 다른 사람이 시작할 때 조금씩 치운다

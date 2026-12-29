@@ -32,7 +32,7 @@
     <ul id="how"></ul>
     <p id="aim"></p>
     <button type="button" class="go" id="start">시작</button>
-    <div class="foot"><p id="mine"></p><button type="button" id="rankReady">이번 주 순위</button></div>
+    <div class="foot"><p id="mine"></p><button type="button" id="rankReady">누적 순위</button></div>
   </div>
 </section>
 <section id="game" aria-label="게임">
@@ -58,24 +58,24 @@
     <p id="sheetText"></p>
     <dl id="result"></dl>
     <div id="toClear" hidden><p></p><i><b></b></i></div>
-    <form id="register" hidden><label for="nickname">별명을 적고 이번 주 순위에 올려요</label><div class="name"><input id="nickname" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="2~12자"><button id="send">올리기</button></div><small>별명과 점수가 모두에게 보여요. 실명과 학번은 쓰지 마세요.</small></form>
+    <form id="register" hidden><label for="nickname">별명을 적고 누적 순위에 올려요</label><div class="name"><input id="nickname" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="2~12자"><button id="send">올리기</button></div><small>별명과 점수가 모두에게 보여요. 실명과 학번은 쓰지 마세요.</small></form>
     <p id="sent" role="status"></p>
     <p id="rest" hidden>30분 넘게 달렸네요. 잠깐 쉬어 갈까요?</p>
     <button type="button" class="go" id="again"></button>
     <button type="button" class="plain" id="restart">처음부터</button>
-    <div class="pair"><button type="button" class="plain" id="rankOver" hidden>이번 주 순위</button><button type="button" class="plain" id="toMenu">다른 게임</button></div>
+    <div class="pair"><button type="button" class="plain" id="rankOver" hidden>누적 순위</button><button type="button" class="plain" id="toMenu">다른 게임</button></div>
     <div class="switches"><button type="button" id="music" aria-pressed="true">음악</button><button type="button" id="sfx" aria-pressed="true">효과음</button><button type="button" id="voice" aria-pressed="true">목소리</button><button type="button" id="buzz" aria-pressed="true">진동</button><button type="button" id="calm" aria-pressed="false">흔들림 줄이기</button><button type="button" id="buttons" aria-pressed="false">화면 버튼</button></div>
   </div>
 </div>
 <div id="ranks" role="dialog" aria-modal="true" aria-labelledby="ranksTitle" hidden>
   <div class="box">
-    <h2 id="ranksTitle">이번 주 순위</h2>
+    <h2 id="ranksTitle">누적 순위</h2>
     <div class="tabs"><button type="button" data-rank="luggage">수하물</button><button type="button" data-rank="friends">친구들</button><button type="button" data-rank="fruit">과일</button></div>
     <p id="ranksNote" role="status"></p>
     <ol id="board" tabindex="0" aria-live="polite"></ol>
     <form id="rename" hidden><label for="newname">이미 쓰는 별명이라 못 올린 기록이 있어요. 새 별명을 적어 주세요.</label><div class="name"><input id="newname" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="2~12자"><button>올리기</button></div></form>
     <p id="renamed" role="status"></p>
-    <small>게임마다 20위까지. 월요일 0시에 새로 시작해요.</small>
+    <small>게임마다 20위까지. 초기화 없이 최고 기록이 계속 쌓여요.</small>
     <button type="button" class="go" id="ranksClose">닫기</button>
   </div>
 </div>
@@ -87,10 +87,10 @@
 <script src="js/voice.js?v=7"></script>
 <script src="js/music.js?v=7"></script>
 <script src="js/sound.js?v=7"></script>
-<script src="js/rank.js?v=6"></script>
+<script src="js/rank.js?v=7"></script>
 <script src="js/draw-luggage.js?v=6"></script>
 <script src="js/draw-friends.js?v=6"></script>
 <script src="js/scene.js?v=6"></script>
-<script src="js/app.js?v=7"></script>
+<script src="js/app.js?v=8"></script>
 </body>
 </html>

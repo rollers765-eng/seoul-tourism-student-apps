@@ -20,7 +20,8 @@ test('임시 데이터베이스에서 순위 시험', {skip}, async () => {
   const {PGlite} = await lib('dist/index.js'), {pgcrypto} = await lib('dist/contrib/pgcrypto.js'), db = await PGlite.create({extensions: {pgcrypto}}); let ok = 0;
   await db.exec('create schema extensions; create extension pgcrypto with schema extensions; create role anon; create role authenticated;');
   // 15번이 먼저 있는 실제 순서대로 적용한다.
-  await db.exec(read('supabase/migrations/20261226090000_turbulence_rank.sql')); await db.exec(sql); await db.exec(read('tests/block-trio-rank.sql'), {onNotice: n => { if (/^ok /.test(n.message)) ok++; }}); await db.close(); assert.ok(ok >= 55, String(ok));
+  await db.exec(read('supabase/migrations/20261226090000_turbulence_rank.sql')); await db.exec(sql); // 누적 순위로 바꾼 뒤의 규칙을 시험한다. 다른 게임 함수도 함께 든 파일이라 16번 부분만 골라 적용한다.
+  await db.exec(read('supabase/migrations/20261230000100_arcade_alltime_rank.sql').split('16번 블록 삼총사')[1].replace(/^.*\n/, '')); await db.exec(read('tests/block-trio-rank.sql'), {onNotice: n => { if (/^ok /.test(n.message)) ok++; }}); await db.close(); assert.ok(ok >= 55, String(ok));
 });
 test('임시 데이터베이스에서 16번 집계를 넓혀도 쌓인 숫자가 남는다', {skip}, async () => {
   const {PGlite} = await lib('dist/index.js'), db = await PGlite.create(); await db.exec('create role anon; create role authenticated;');

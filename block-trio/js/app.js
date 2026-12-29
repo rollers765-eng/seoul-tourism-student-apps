@@ -136,7 +136,7 @@
     $('rest').hidden = !breaks.due(); pic.hidden = false; scene.paint(pic, name, (c, w, h) => { if (record || done) { c.save(); c.translate(w / 2, h * .62); for (let i = 0; i < 16; i++) { c.rotate(Math.PI / 8); c.fillStyle = '#ffe89a4d'; c.beginPath(); c.moveTo(0, 0); c.lineTo(-w * .06, -w); c.lineTo(w * .06, -w); c.fill(); } c.restore(); } scene.hero(c, name, w / 2, h - 8, Math.min(w * .7, h * 1.12), best.fruit); });
     if (set.calm || end < 20) return; const from = performance.now(), mine = game; (function up() { if (state !== 'over' || game !== mine) return; const q = Math.min(1, (performance.now() - from) / 700); big.textContent = num(end * (1 - Math.pow(1 - q, 3))); if (q < 1) requestAnimationFrame(up); })();
   }
-  /* 순위: 끝난 판을 별명과 함께 올리고, 게임마다 이번 주 20위까지 보여 준다. */
+  /* 순위: 끝난 판을 별명과 함께 올리고, 게임마다 누적 20위까지 보여 준다. */
   const Rank = BT.Rank, SOON = '순위는 오락실에 공개된 뒤에 열려요.', live = () => Rank.live(location);
   const rank = Rank.create({load: store.get, save: store.set, rpc: (f, data) => (Rank.live(location) ? Rank.online : Rank.offline)(f, data)}), typed = id => $(id).value.normalize('NFC').trim();
   function offer() {
@@ -168,8 +168,8 @@
   $('rename').onsubmit = async e => { e.preventDefault(); const name = typed('newname'), wrong = Rank.nameProblem(name); if (wrong) { $('renamed').textContent = wrong; return; } $('newname').blur(); $('renamed').textContent = '올리는 중…'; const r = await flush(name); if (r.done.length) store.set('nickname', r.done[0].result.nickname); $('renamed').textContent = r.needName ? Rank.say({reason: 'nickname_in_use'}) : r.done.length ? '기록을 올렸어요.' : r.left ? '지금은 연결할 수 없어요. 연결되면 자동으로 올려요.' : '2시간이 지난 기록이라 올리지 못했어요.'; $('rename').hidden = !r.needName; if (r.done.length) { const on = document.querySelector('[data-rank][aria-pressed=true]'); board(on ? on.dataset.rank : 'luggage'); } };
   document.querySelectorAll('[data-rank]').forEach(b => b.addEventListener('click', () => { snd.tap(); board(b.dataset.rank); }));
   $('rankMenu').onclick = () => ranks(name || 'luggage'); $('rankReady').onclick = $('rankOver').onclick = () => ranks(name); $('ranksClose').onclick = () => { snd.tap(); ranksClose(); };
-  // 카드의 이번 주 1위: 1분에 한 번만 묻고, 못 받으면 비워 둔다.
-  async function peek() { if (Date.now() - topsAt < 6e4) return; topsAt = Date.now(); try { tops = await rank.tops() || {}; } catch { topsAt = 0; } document.querySelectorAll('[data-top]').forEach(e => { const t = tops[e.dataset.top]; e.textContent = t ? `이번 주 1위 ${t.nickname} ${num(t.score)}점` : ''; }); }
+  // 카드의 누적 1위: 1분에 한 번만 묻고, 못 받으면 비워 둔다.
+  async function peek() { if (Date.now() - topsAt < 6e4) return; topsAt = Date.now(); try { tops = await rank.tops() || {}; } catch { topsAt = 0; } document.querySelectorAll('[data-top]').forEach(e => { const t = tops[e.dataset.top]; e.textContent = t ? `누적 1위 ${t.nickname} ${num(t.score)}점` : ''; }); }
   addEventListener('online', () => flush()); setInterval(() => { if (!document.hidden && rank.pending()) flush(); }, 45000);
 
   function sheet(title, text, go, rows) { $('register').hidden = $('rankOver').hidden = true; $('sent').textContent = ''; $('sheetTitle').textContent = title; $('sheetText').textContent = text; $('again').textContent = go; $('again').hidden = !go; $('restart').hidden = state !== 'paused'; $('toMenu').hidden = state === 'menu'; $('toClear').hidden = $('trophy').hidden = $('rest').hidden = true; $('result').innerHTML = ''; for (const [a, b, big] of rows) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = a; dd.textContent = b; if (big) dd.className = big; $('result').append(dt, dd); } $('sheet').hidden = false; $('sheet').scrollTop = 0; layers(); $(go ? 'again' : 'toMenu').focus({preventScroll: true}); }

@@ -99,7 +99,7 @@ h1,p{margin:0}
 <a class="bt2-back" href="../arcade/#featured-block-tower-2">‹ 오락실</a>
 </div></header>
 <div class="bt2-cab">
-<p class="bt2-mode" id="bt2Mode">1인 모드 · 주간 순위 도전</p>
+<p class="bt2-mode" id="bt2Mode">1인 모드 · 누적 순위 도전</p>
 <p class="bt2-turn" id="bt2Turn" hidden></p>
 <div class="bt2-stats">
 <div>목숨<strong class="bt2-lives" id="bt2Lives">♥♥♥</strong></div>
@@ -143,7 +143,7 @@ h1,p{margin:0}
 <button type="button" class="bt2-toggle" data-audio="sfx" aria-pressed="true">효과음</button>
 <button type="button" class="bt2-toggle" data-audio="voice" aria-pressed="true">게임 음성</button>
 </div>
-<p class="bt2-save" id="bt2Save" aria-live="polite">누적 기록은 이 기기에 저장되고, 주간 랭킹은 별명으로 공개 등록할 수 있어요.</p>
+<p class="bt2-save" id="bt2Save" aria-live="polite">내 기록은 이 기기에 저장되고, 누적 랭킹은 별명으로 공개 등록할 수 있어요.</p>
 <section class="bt2-missions" id="bt2Missions" aria-labelledby="bt2MissionsTitle">
 <div class="bt2-missions-head"><h2 id="bt2MissionsTitle">오늘의 미션</h2><span class="bt2-title-badge" id="bt2TitleBadge" hidden></span></div>
 <ul class="bt2-mission-list" id="bt2MissionList"></ul>
@@ -159,10 +159,10 @@ h1,p{margin:0}
   <ol id="bt2HistoryList" aria-label="최근 경기 기록"></ol>
   <p class="bt2-history-note">최근 24판을 표시해요. 누적 횟수와 점수는 계속 쌓여요.</p>
 </details>
-<button type="button" class="bt2-ghost bt2-rankbtn" id="bt2RankBtn" aria-expanded="false">주간 랭킹 보기</button>
+<button type="button" class="bt2-ghost bt2-rankbtn" id="bt2RankBtn" aria-expanded="false">누적 랭킹 보기</button>
 <section class="bt2-rank" id="bt2Rank" hidden aria-labelledby="bt2RankTitle">
-<div class="bt2-rankhead"><h2 id="bt2RankTitle">60초 블록 탑 : 리뉴얼 · 주간 랭킹</h2><button type="button" class="bt2-ghost" id="bt2RankRefresh">새로고침</button></div>
-<p class="bt2-rank-period" id="bt2RankPeriod">매주 월요일 0시 갱신 · 한국시간</p>
+<div class="bt2-rankhead"><h2 id="bt2RankTitle">60초 블록 탑 : 리뉴얼 · 누적 랭킹</h2><button type="button" class="bt2-ghost" id="bt2RankRefresh">새로고침</button></div>
+<p class="bt2-rank-period" id="bt2RankPeriod">초기화 없이 최고 기록이 계속 쌓여요.</p>
 <p class="bt2-rank-status" id="bt2RankStatus" role="status" aria-live="polite"></p>
 <button type="button" class="bt2-rank-retry" id="bt2RankRetry" hidden>이 점수 다시 확인</button>
 <form class="bt2-rank-form" id="bt2RankForm" hidden>
@@ -171,14 +171,14 @@ h1,p{margin:0}
 <div class="bt2-rank-entry"><input id="bt2RankNick" maxlength="12" autocomplete="off" spellcheck="false" required placeholder="예: 블록별17"><button type="submit" id="bt2RankSubmit">순위 등록</button></div>
 <p class="bt2-rank-shared" id="bt2RankShared" hidden>지난번 별명 <b id="bt2RankSharedName"></b>이 채워졌어요. 공용 기기라면 <button type="button" id="bt2RankChangeNick">별명 변경</button>을 눌러 내 별명을 적어 주세요.</p>
 <label class="bt2-rank-consent"><input type="checkbox" id="bt2RankAttest" required> 실명·학번이 아닌 별명으로 등록합니다.</label>
-<p class="bt2-rank-note">별명과 점수는 공개됩니다. 1인 모드만 등록할 수 있으며, 주간 최고 기록 1개가 남아요.</p>
+<p class="bt2-rank-note">별명과 점수는 공개됩니다. 1인 모드만 등록할 수 있으며, 별명마다 최고 기록 1개가 계속 남아요.</p>
 </form>
 <div class="bt2-rank-who" id="bt2RankWho" role="group" aria-labelledby="bt2RankWhoText" hidden>
 <p id="bt2RankWhoText"></p>
 <button type="button" id="bt2RankOther">다른 친구예요</button>
 <button type="button" id="bt2RankSame">나예요, 별명만 바꿔요</button>
 </div>
-<ol class="bt2-rank-list" id="bt2RankList" aria-label="이번 주 상위 20위"></ol>
+<ol class="bt2-rank-list" id="bt2RankList" aria-label="누적 상위 20위"></ol>
 <p class="bt2-rank-note">실명·학번과 사람 이름처럼 보이는 별명은 등록할 수 없어요.</p>
 </section>
 </div>
@@ -186,7 +186,7 @@ h1,p{margin:0}
 <footer class="bt2-footer">서울관광고 학생용 웹앱 · 서광 오락실</footer>
 </main>
 <script src="../arcade/audio.js"></script>
-<script src="../block-tower-2/weekly-rank.js?v=5"></script>
+<script src="../block-tower-2/weekly-rank.js?v=6"></script>
 <script src="../block-tower-2/studio-art.js?v=2"></script>
 <script src="../block-tower-2/studio-music.js?v=2"></script>
 <script src="../block-tower-2/studio-records.js?v=3"></script>
@@ -618,7 +618,7 @@ function updateGap(entries){
     E.gap.textContent=total>cut?'🎉 TOP 20 진입 점수예요! (20위 '+fmt(cut)+'점)':'TOP 20까지 '+(cut-total+1)+'점 남았어요! (20위 '+fmt(cut)+'점)';
   } else {
     const top=Number(rows[0].score);
-    E.gap.textContent=total>top?'🎉 이번 주 1위보다 높은 점수예요! (지금 1위 '+fmt(top)+'점)':total===top?'🎉 이번 주 1위와 같은 점수예요! ('+fmt(top)+'점)':'TOP 20 자리가 남아 있어요! 1위까지 '+(top-total+1)+'점 남았어요.';
+    E.gap.textContent=total>top?'🎉 누적 1위보다 높은 점수예요! (지금 1위 '+fmt(top)+'점)':total===top?'🎉 누적 1위와 같은 점수예요! ('+fmt(top)+'점)':'TOP 20 자리가 남아 있어요! 1위까지 '+(top-total+1)+'점 남았어요.';
   }
   E.gap.hidden=false;
 }
@@ -680,7 +680,7 @@ function finish(type,endMs){
     E.start.focus({preventScroll:true});
     ensurePlayVisible();
     window.BT2WeeklyRank?.play?.(false);
-    if(players===2) window.BT2WeeklyRank?.note('2인 모드는 주간 순위에 등록되지 않아요. 개인 기록은 1인 모드로 도전해 주세요.');
+    if(players===2) window.BT2WeeklyRank?.note('2인 모드는 누적 순위에 등록되지 않아요. 개인 기록은 1인 모드로 도전해 주세요.');
     else {
       void window.BT2WeeklyRank?.finish(submittedRound,submittedTrace,submittedEnd,type);
       void window.BT2WeeklyRank?.board?.();
@@ -702,7 +702,7 @@ function attachLate(id,round){
   if(round&&s.maxFloor<10){
     s={...s,rngState:round.seed>>>0||1};
     rankedRound=round;
-    E.mode.textContent='1인 모드 · 이번 판 주간 순위 도전';
+    E.mode.textContent='1인 모드 · 이번 판 누적 순위 도전';
   } else E.mode.textContent='1인 모드 · 연결 없이 플레이';
 }
 async function beginRound(){
@@ -729,7 +729,7 @@ async function beginRound(){
   E.overlay.hidden=true; E.start.textContent='그만두기'; E.drop.disabled=pausedAt!==null;
   E.start.disabled=false;
   E.gap.hidden=true; E.share.hidden=true;
-  E.mode.textContent=players===2?'2인 모드 · 번갈아 쌓기 · 목숨 3개 공유 · 순위 제외':round?'1인 모드 · 이번 판 주간 순위 도전':round===false?'1인 모드 · 순위 연결을 기다리는 중':'1인 모드 · 연결 없이 플레이';
+  E.mode.textContent=players===2?'2인 모드 · 번갈아 쌓기 · 목숨 3개 공유 · 순위 제외':round?'1인 모드 · 이번 판 누적 순위 도전':round===false?'1인 모드 · 순위 연결을 기다리는 중':'1인 모드 · 연결 없이 플레이';
   BGM.start();
   if(unlocked&&typeof unlocked.then==='function'){
     void unlocked.then(()=>{ if(id===roundId&&s&&!s.ended) AUDIO.play('start'); }).catch(()=>{});
@@ -854,7 +854,7 @@ function setPlayers(n){
   E.mode2.classList.toggle('bt2-modebtn-on',n===2);
   E.mode1.setAttribute('aria-pressed',String(n===1));
   E.mode2.setAttribute('aria-pressed',String(n===2));
-  if(!s||s.ended) E.mode.textContent=n===2?'2인 모드 · 번갈아 쌓기 · 목숨 3개 공유':'1인 모드 · 주간 순위 도전';
+  if(!s||s.ended) E.mode.textContent=n===2?'2인 모드 · 번갈아 쌓기 · 목숨 3개 공유':'1인 모드 · 누적 순위 도전';
 }
 function press(el,fn,guardMs,immediate=false){
   const guard=guardMs||400;

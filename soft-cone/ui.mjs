@@ -70,7 +70,7 @@ const won=x=>x.toLocaleString('ko-KR')+'원';
 function announce(text){if(text!==lastStatus){lastStatus=text;$('message').textContent=text;}}
 function paintBest(){
  const mine=best?'내 최고 '+won(best):legacyBest?'이전 기준 내 최고 '+won(legacyBest):'첫 도전!',board=best?'내 최고 '+won(best):legacyBest?'이전 기준 '+won(legacyBest):'첫 도전';
- const line=topPrice?mine+' · 이달 1위 '+won(topPrice):mine;
+ const line=topPrice?mine+' · 역대 1위 '+won(topPrice):mine;
  if(bestLine.textContent!==line)bestLine.textContent=line;
  if(miniBest.textContent!==board)miniBest.textContent=board;
 }
@@ -144,7 +144,7 @@ function show(){
   const gap=[];
   if(improved)gap.push((firstUnderNewRule?'새 기준 내 최고 기록! ':'내 최고 기록! ')+won(best));
   else if(before)gap.push('내 최고 '+won(before)+' · '+won(before-record.price)+' 차이');
-  if(topPrice>record.price)gap.push('이달 1위 '+won(topPrice)+' · '+won(topPrice-record.price)+' 차이');
+  if(topPrice>record.price)gap.push('역대 1위 '+won(topPrice)+' · '+won(topPrice-record.price)+' 차이');
   bestDelta.textContent=gap.join(' · ');
   $('headline').textContent=scoreMm(s.result);
   const {balance,spacing,rim,clean}=record.shape;
@@ -290,7 +290,7 @@ function showRank(j){
   place.textContent=record.rank+'위';nick.textContent=record.nickname;price.textContent=won(record.price);row.append(place,nick,price);
   for(const list of lists)list.append(row.cloneNode(true));
  }
- $('rankStatus').textContent=j.month+' · '+(lists[0].children.length?'모두의 공개 월간 TOP 5':'아직 등록된 기록이 없어요.');
+ $('rankStatus').textContent=lists[0].children.length?'모두의 공개 누적 TOP 5 · 초기화 없이 계속 쌓여요':'아직 등록된 기록이 없어요.';
  const first=j.entries[0];
  topPrice=Number.isInteger(first?.price)?first.price:0;
  const top=topPrice&&typeof first.nickname==='string'?'1위 '+first.nickname+' · '+won(topPrice):'TOP 5';
@@ -382,7 +382,7 @@ async function publishRecord(nickname,enableAuto,kept=null){
    catch{autoMessage=' 이 탭을 닫기 전까지만 자동 등록돼요.';}
   }
   share.textContent=j.saved===false?'최고 기록 유지':'등록 확인 완료';
-  status((j.saved===false?'주간·월간의 기존 최고 기록을 유지했어요.':'주간·월간 최고 기록을 저장했어요. 이달의 우수직원 화면에는 상위 5명만 표시돼요.')+(mine?' 지금 이달 '+mine.rank+'위예요!':'')+autoMessage);
+  status((j.saved===false?'기존 최고 기록을 유지했어요.':'누적 최고 기록을 저장했어요. 명예의 우수직원 화면에는 상위 5명만 표시돼요.')+(mine?' 지금 누적 '+mine.rank+'위예요!':'')+autoMessage);
  }catch(err){
   // 서버가 순위에 받지 않는 그림이라고 답하면 다시 보내도 같으므로 여기서 끝낸다.
   const refused={409:'똑같은 그림이 이미 순위에 있어요. 새로 감은 콘으로 도전해 주세요.',422:'저절로 그려진 원은 순위에 올릴 수 없어요. 손가락이나 마우스로 감아 주세요.'}[err.status];
@@ -394,12 +394,12 @@ async function publishRecord(nickname,enableAuto,kept=null){
 }
 // 아직 등록하지 않은 가장 좋은 기록 하나를 이 기기에 남겨 두었다가 순위 창에서 다시 보낼 수 있게 한다.
 // 서버가 판 번호로 중복을 막으므로 같은 기록을 다시 보내도 두 번 저장되지 않는다.
-const pendingStorage='watdaga-soft-public-pending-v1',kstMonth=()=>new Date(Date.now()+324e5).toISOString().slice(0,7);
+const pendingStorage='watdaga-soft-public-pending-v1';
 let pending=null;
-try{const old=JSON.parse(localStorage.getItem(pendingStorage));if(old?.month===kstMonth()&&old.version===VERSION&&typeof old.attempt==='string'&&Array.isArray(old.frames)&&Number.isInteger(old.price))pending=old;else if(old)localStorage.removeItem(pendingStorage);}catch{}
+try{const old=JSON.parse(localStorage.getItem(pendingStorage));if(old?.version===VERSION&&typeof old.attempt==='string'&&Array.isArray(old.frames)&&Number.isInteger(old.price))pending=old;else if(old)localStorage.removeItem(pendingStorage);}catch{}
 function keepPending(record){
- if(!MONTHLY_ENDPOINT||pending&&pending.month===kstMonth()&&pending.price>=record.price)return;
- pending={...record,version:VERSION,month:kstMonth()};
+ if(!MONTHLY_ENDPOINT||pending&&pending.price>=record.price)return;
+ pending={...record,version:VERSION};
  try{localStorage.setItem(pendingStorage,JSON.stringify(pending));}catch{}
  paintPending();
 }
@@ -415,6 +415,6 @@ function paintPending(){
 scene.addEventListener('webglcontextlost',()=>cancel());
 scene.addEventListener('stage-restored',()=>{size();rendering(s,true);});
 const ro=new ResizeObserver(()=>{size();rendering(s,true);});ro.observe(scene);
-$('scaleNote').hidden=kstMonth()!=='2026-12';paintPending();
+paintPending();
 size();hud();rendering(s);refreshRank();
 })();

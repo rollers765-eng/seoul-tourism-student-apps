@@ -116,11 +116,11 @@ button:focus-visible,a:focus-visible{outline:3px solid #a64930;outline-offset:3p
 <header class="topbar" aria-label="소프트콘 메뉴">
 <a href="https://rollers765-eng.github.io/seoul-tourism-student-apps/arcade/#watdaga-soft-cone">← 서광 오락실</a>
 <button id="sound" type="button" aria-pressed="true">🔊 소리 켬</button>
-<button id="openRank" type="button" aria-haspopup="dialog">이달의 우수직원</button>
+<button id="openRank" type="button" aria-haspopup="dialog">명예의 우수직원</button>
 </header>
-<aside class="mini-board" aria-label="이달의 우수직원"><span id="miniRankStatus">이 기기 기록</span><ol id="miniRankList"></ol><span id="miniBest">내 최고 —</span></aside>
+<aside class="mini-board" aria-label="명예의 우수직원"><span id="miniRankStatus">이 기기 기록</span><ol id="miniRankList"></ol><span id="miniBest">내 최고 —</span></aside>
 <p class="height-readout" aria-label="현재 높이"><strong id="height">0.0 cm</strong></p>
-<div class="intro" id="intro"><h1>왔다가게 소프트콘 챌린지</h1><p>오늘의 맛 · 바닐라</p><p>테두리 채우기 → 높이에 맞춰 콘 내리기 → 끝 정리</p><p id="bestLine">내 최고 — · 이달 1위 —</p></div>
+<div class="intro" id="intro"><h1>왔다가게 소프트콘 챌린지</h1><p>오늘의 맛 · 바닐라</p><p>테두리 채우기 → 높이에 맞춰 콘 내리기 → 끝 정리</p><p id="bestLine">내 최고 — · 역대 1위 —</p></div>
 <div class="gauge" id="gauge" role="progressbar" aria-label="크림 안정도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><div class="gauge-track"><i id="gaugeFill"></i><b class="gauge-mark" aria-hidden="true"></b></div><p id="gaugeLabel">균형 안정</p></div>
 <p class="settle" id="settle" role="status" hidden>균형 확인 · <strong id="settleLeft">2.0</strong>초</p>
 <p class="webgl-error" id="webglError" role="alert" hidden></p>
@@ -131,11 +131,11 @@ button:focus-visible,a:focus-visible{outline:3px solid #a64930;outline-offset:3p
 <button class="pad" id="pad" aria-label="크림 조작판. 원 안을 누른 채 자유롭게 돌리세요. 키보드는 스페이스를 누르고 왼쪽이나 오른쪽 방향키로 돌립니다. 키보드로 만든 콘은 순위에 올라가지 않는 연습 기록입니다."><span class="ring" id="padGuide"></span><span class="cursor" id="cursor">●</span><span class="pad-txt" id="guideHint">누른 채 자유롭게 돌리기</span></button>
 </div>
 <dialog id="rankDialog" class="modal ranking" aria-labelledby="rankTitle">
-<div class="rankhead"><h2 id="rankTitle">이달의 우수직원 · TOP 5</h2><button id="refreshRank" type="button">새로고침</button><button id="closeRank" type="button" autofocus>닫기</button></div>
+<div class="rankhead"><h2 id="rankTitle">명예의 우수직원 · 누적 TOP 5</h2><button id="refreshRank" type="button">새로고침</button><button id="closeRank" type="button" autofocus>닫기</button></div>
 <p id="rankStatus" role="status">순위를 불러오는 중…</p><ol id="rankList"></ol><p class="smallprint" id="scaleNote">12월 18일부터 형상 점수 비중이 높은 새 기준으로 기록돼요. 이전 기록은 그대로 남아 있어요.</p><button id="pendingRank" type="button" hidden></button> <button id="stopAuto" type="button" hidden>이 기기의 자동 등록 끄기</button>
 </dialog>
-<dialog id="shareDialog" class="modal share-dialog"><form id="shareForm"><h2>우수직원 순위에 등록</h2><p id="shareHeight"></p><p class="smallprint">별명과 최고 기록이 주간·월간 순위에 공개돼요. 게임 안 월간 순위는 상위 5명만 표시돼요. 실명과 학번은 쓰지 마세요. 한 기기를 같이 쓰면 별명마다 기록이 따로 남아요.</p><label for="nickname">별명 (2~10자)</label><input id="nickname" name="nickname" minlength="2" maxlength="10" autocomplete="off" required><label for="autoShare" class="smallprint"><input id="autoShare" type="checkbox" style="width:auto"> 다음 도전부터 이 별명으로 주간·월간 최고 기록 자동 등록</label><p id="shareStatus" role="status"></p><div class="result-actions"><button id="publish" type="submit">주간·월간 순위에 등록</button><button id="closeShare" type="button">닫기</button></div></form></dialog>
+<dialog id="shareDialog" class="modal share-dialog"><form id="shareForm"><h2>우수직원 순위에 등록</h2><p id="shareHeight"></p><p class="smallprint">별명과 최고 기록이 누적 순위에 공개돼요. 게임 안에는 상위 5명만, 오락실에는 20명까지 표시돼요. 실명과 학번은 쓰지 마세요. 한 기기를 같이 쓰면 별명마다 기록이 따로 남아요.</p><label for="nickname">별명 (2~10자)</label><input id="nickname" name="nickname" minlength="2" maxlength="10" autocomplete="off" required><label for="autoShare" class="smallprint"><input id="autoShare" type="checkbox" style="width:auto"> 다음 도전부터 이 별명으로 최고 기록 자동 등록</label><p id="shareStatus" role="status"></p><div class="result-actions"><button id="publish" type="submit">누적 순위에 등록</button><button id="closeShare" type="button">닫기</button></div></form></dialog>
 </main>
 <script src="../str/vendor/three.min.js"></script>
-<script type="module" src="ui.mjs?v=20261224-names"></script>
+<script type="module" src="ui.mjs?v=20261230-alltime"></script>
 </body></html>

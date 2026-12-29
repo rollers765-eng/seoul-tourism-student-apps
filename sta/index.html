@@ -233,7 +233,7 @@ main[data-view=play] .hud{flex-wrap:wrap}
 <div class="buttons"><button id="take" class="primary" hidden>이륙 허가</button><button id="lineup" hidden>활주로 진입</button><button id="wait" hidden>대기</button><button id="slow" hidden>감속</button><button id="normal" hidden>보통</button><button id="fast" hidden>가속</button><button id="around" class="amber" hidden>복행</button><button id="landA" class="primary" hidden>A 착륙 허가</button><button id="landB" class="primary" hidden>B 착륙 허가</button><button id="landC" class="primary" hidden>C 착륙 허가</button><button id="landD" class="primary" hidden>D 착륙 허가</button><button id="landE" hidden>E 착륙 허가</button><button id="landF" hidden>F 착륙 허가</button><button id="landG" hidden>G 착륙 허가</button><button id="landH" hidden>H 착륙 허가</button><button id="landI" hidden>I 착륙 허가</button><button id="landJ" hidden>J 착륙 허가</button><button id="landClear" class="primary" hidden>착륙 허가</button></div>
 <h3 id="flightHeading">항공편 <span>편명을 눌러 관제</span></h3><div id="flights" class="flights" aria-labelledby="flightHeading"></div></section></div>
 <section id="results" class="panel" hidden><p class="eyebrow">관제 리포트</p><h2 id="outcome"></h2><p id="totals"></p><div id="grade" hidden><b id="gradeLetter">A</b><p id="gradeNote"></p></div><p id="airportBest" hidden></p><p id="summary"></p><p id="satisResult"></p><p id="roundRule"></p><p id="status" role="status"></p><p id="nextHint" role="status" hidden></p><form id="publishScore" hidden><label for="nickname">공유 순위에 올릴 별명</label><input id="nickname" required minlength="2" maxlength="10" autocomplete="off" placeholder="한글·영문·숫자 2~10자"><button type="submit">순위 등록</button><p id="publishStatus" role="status"></p></form><div class="sta-actions"><button id="nextStage" class="primary" hidden>다음 공항 바로가기 ▸</button> <button id="retry" class="primary">다시 도전</button> <button id="resultBoard">순위와 기록</button> <button id="home">타이틀로</button></div></section>
-<section id="board" class="panel" hidden><p class="eyebrow" id="boardWeek"></p><h2 id="boardTitle">이번 주 누적 순위</h2><div id="soloNav" hidden><label for="soloAirport">공항 선택</label> <select id="soloAirport"></select> <a id="soloPlay" style="display:inline-flex;align-items:center;min-height:44px;color:#ffe08a;font-weight:800">이 공항 단판 도전</a><p><button id="backCampaignBoard" type="button">5공항 누적 순위</button></p></div><ol id="publicBoard" aria-label="공유 순위"></ol><p id="rankStatus" role="status"></p><p id="boardStatus" role="status"></p><button id="archiveBoard" hidden>이전 버전 순위</button> <button id="closeBoard">닫기</button></section>
+<section id="board" class="panel" hidden><p class="eyebrow" id="boardWeek"></p><h2 id="boardTitle">5공항 누적 순위</h2><div id="soloNav" hidden><label for="soloAirport">공항 선택</label> <select id="soloAirport"></select> <a id="soloPlay" style="display:inline-flex;align-items:center;min-height:44px;color:#ffe08a;font-weight:800">이 공항 단판 도전</a><p><button id="backCampaignBoard" type="button">5공항 누적 순위</button></p></div><ol id="publicBoard" aria-label="공유 순위"></ol><p id="rankStatus" role="status"></p><p id="boardStatus" role="status"></p><button id="archiveBoard" hidden>이전 버전 순위</button> <button id="closeBoard">닫기</button></section>
 </main><script>
 // Deterministic fixed-step simulation; rendering can use requestAnimationFrame.
 const FPS=30, HALF=180*FPS, VERSION='sta-crossing-v1', WIDTH=1200;
@@ -3357,7 +3357,7 @@ function describeStage(){
  $('newCampaign').hidden=practice||STAGE===1;$('newCampaign').textContent=campaignVersion<7?'새 다방향 규칙으로 1번부터':'1번 공항부터';
 }
 describeStage();
-$('week').textContent=weekLabel(weekKey());
+$('week').textContent=weekLabel(weekKey())+' 관제 일정';
 function view(next){which=next;
  const ops=$('windHud'),home=$('compactOps');
  if(ops.parentNode!==home)home.append(ops);
@@ -3801,8 +3801,8 @@ async function start(){
   campaign.week=weekKey();campaign.token=null;
   if(publicRelease&&device&&STAGE===1){
    starting=true;$('start').disabled=true;$('start').textContent='관제 준비 중 ···';
-   try{const result=await rankRequest('start',{device},6800);if(/^\d{4}-W\d{2}$/.test(result.week)&&typeof result.token==='string'){campaign.week=result.week;campaign.token=result.token;}else startNotice='누적 순위 등록 준비에 실패했어요 · 이번 주 기록은 기기에만 저장돼요';}
-   catch(error){startNotice=(error?.status===429?'누적 순위 요청이 잠시 몰렸어요':'누적 순위 서버에 연결하지 못했어요')+' · 이번 주 기록은 기기에만 저장돼요';}
+   try{const result=await rankRequest('start',{device},6800);if(/^\d{4}-W\d{2}$/.test(result.week)&&typeof result.token==='string'){campaign.week=result.week;campaign.token=result.token;}else startNotice='누적 순위 등록 준비에 실패했어요 · 이번 기록은 기기에만 저장돼요';}
+   catch(error){startNotice=(error?.status===429?'누적 순위 요청이 잠시 몰렸어요':'누적 순위 서버에 연결하지 못했어요')+' · 이번 기록은 기기에만 저장돼요';}
    finally{starting=false;$('start').disabled=false;}
   }
   saveCampaign();
@@ -3945,8 +3945,8 @@ function finish(){
  $('summary').dataset.review='26';
  $('summary').textContent='이륙 완료 '+sim.departures+'대 · 착륙 및 입고 '+sim.arrivals+'대 · 미처리 '+sim.unfinished().length+'대 · 복행 '+sim.goArounds+'회. 처리 '+sim.points+'점 · 지연 −'+sim.penalty+'점'+(success?' · 무사고 +500점':'')+' · 승객 불만 '+sim.complaints+'건';
  $('roundRule').textContent='완료 조건: 무충돌·미처리 0대·활주로 비움. 제한 시간 이후 새 기체는 추가되지 않으며 최대 100초간 마무리할 수 있습니다. 막판 입고편의 후속 출발은 추가 점수이고, 보냈다가 이륙하지 못해도 실패가 아닙니다. 다만 뒤에 들어올 비행기가 있으면 탑승구를 비워 주세요.';
- $('status').textContent=publicRelease?(finale?(pendingShare?'원하면 별명으로 이번 주 누적 순위에 등록할 수 있어요.':'이번 누적 점수는 이 기기에만 저장됩니다.'):campaignComplete&&STAGE===5?'5개 공항 누적 기록은 그대로예요. 이번 다시하기 판은 기기에만 저장됩니다.':'모든 공항을 완료하면 누적 점수를 순위에 올릴 수 있어요.'):(saved?'검수판 기록은 이 기기에만 저장됩니다.':'이 브라우저에는 기록을 저장하지 못했어요.');
- if(publicRelease&&practice)$('status').textContent=pendingShare?'별명으로 이 공항의 이번 주 단판 순위에 등록할 수 있어요.':success?'이번 판은 기기에만 저장됐어요. 공유 순위에 도전하려면 새 판을 시작해 주세요.':'무사고 관제를 마치면 이 공항의 단판 순위에 등록할 수 있어요.';
+ $('status').textContent=publicRelease?(finale?(pendingShare?'원하면 별명으로 5공항 누적 순위에 등록할 수 있어요.':'이번 누적 점수는 이 기기에만 저장됩니다.'):campaignComplete&&STAGE===5?'5개 공항 누적 기록은 그대로예요. 이번 다시하기 판은 기기에만 저장됩니다.':'모든 공항을 완료하면 누적 점수를 순위에 올릴 수 있어요.'):(saved?'검수판 기록은 이 기기에만 저장됩니다.':'이 브라우저에는 기록을 저장하지 못했어요.');
+ if(publicRelease&&practice)$('status').textContent=pendingShare?'별명으로 이 공항의 단판 순위에 등록할 수 있어요.':success?'이번 판은 기기에만 저장됐어요. 공유 순위에 도전하려면 새 판을 시작해 주세요.':'무사고 관제를 마치면 이 공항의 단판 순위에 등록할 수 있어요.';
  if(publicRelease&&!practice&&pendingShare?.airport)$('status').textContent='지금 별명으로 '+mapNames[STAGE-1]+' 단판 순위에 올릴 수 있어요.'+(finale||campaignComplete?'':' 5개 공항을 모두 마치면 누적 순위에도 올라가요.');
  // 다시하기로 성공해도(이미 기록된 공항) [다음 공항 바로가기]는 사라지지 않는다.
  const nextReady=step||(success&&!practice&&STAGE<5);
@@ -3993,20 +3993,22 @@ $('publishScore').onsubmit=async e=>{
  }catch(error){if(error.status===422&&pendingShare)delete pendingShare.receipts;status.textContent=pendingShare?.airport&&error.status===409?'이번 단판 도전이 만료됐거나 이미 등록됐어요. 순위를 확인하거나 새로 도전해 주세요.':pendingShare?.airport&&error.status===422?'관제 기록을 확인하지 못했어요. 새로 도전해 주세요.':'등록하지 못했어요. 연결을 확인하고 다시 눌러 주세요.';submit.disabled=false;}
 };
 let boardSerial=0,boardVersion=latestCampaignVersion;
+const ALL_TIME='초기화 없이 최고 기록이 계속 쌓여요';
+// 기기 기록은 주마다 따로 적혀 있어서 그 가운데 가장 높은 점수를 보여 준다.
+const bestOf=weeks=>{const scores=Object.values(weeks??{}).map(Number).filter(Number.isFinite);return scores.length?Math.max(...scores):null;};
 async function board(version=campaignVersion){
  if(which!=='board'){previousView=which;view('board');}boardVersion=version;$('soloNav').hidden=true;
  $('archiveBoard').hidden=!publicRelease;$('archiveBoard').textContent=({8:'이전 버전 순위',7:'이전 6분 순위',6:'이전 3분 순위',5:'더 이전 순위',4:'더 이전 순위',3:'초기 버전 순위',2:'현재 버전 순위'})[boardVersion];
- $('boardTitle').textContent=({8:'이번 주 누적 순위 · 출발 관제',7:'이전 순위 · 다방향 관제',6:'이전 순위 · 전·후반 관제',5:'이전 순위 · 공항별 3분',4:'이전 버전 순위 · 강변 공항 개선판',3:'풍향 업데이트 버전 순위',2:'초기 버전 순위'})[boardVersion];const w=sim?.week??weekKey(),v=records(boardVersion)[w];$('boardWeek').textContent=weekLabel(w);
+ $('boardTitle').textContent=({8:'5공항 누적 순위 · 출발 관제',7:'이전 순위 · 다방향 관제',6:'이전 순위 · 전·후반 관제',5:'이전 순위 · 공항별 3분',4:'이전 버전 순위 · 강변 공항 개선판',3:'풍향 업데이트 버전 순위',2:'초기 버전 순위'})[boardVersion];const v=bestOf(records(boardVersion));$('boardWeek').textContent=ALL_TIME;
  const out=$('publicBoard'),status=$('rankStatus');out.textContent='';
- let localBest=null;try{localBest=JSON.parse(localStorage.getItem('sta-campaign-best-v'+boardVersion)||'{}')[w]??null;}catch{}
+ let localBest=null;try{localBest=bestOf(JSON.parse(localStorage.getItem('sta-campaign-best-v'+boardVersion)||'{}'));}catch{}
  $('boardStatus').textContent=localBest!=null?'이 기기의 누적 최고 '+localBest.toLocaleString()+'점':v!=null?'이 공항의 기기 최고 '+v.toLocaleString()+'점':'이 기기에는 아직 기록이 없어요.';
  if(!publicRelease){status.textContent='검수판에는 공유 순위가 표시되지 않아요.';return;}
- const req=++boardSerial;status.textContent='이번 주 공유 순위를 불러오는 중…';
+ const req=++boardSerial;status.textContent='공유 순위를 불러오는 중…';
  try{
   const board=await rankRequest('board',undefined,6000,boardVersion);if(req!==boardSerial||which!=='board')return;
-  $('boardWeek').textContent=weekLabel(board.week||w);
   const medals=['🥇 ','🥈 ','🥉 '];out.append(...(board.entries||[]).map((entry,i)=>{const li=document.createElement('li');li.textContent=(medals[i]||'')+entry.nickname+' · '+Number(entry.score).toLocaleString()+'점 · '+entry.clear+'대';return li;}));
-  status.textContent=(board.entries||[]).length?'공항 5곳 무사고 완료 기록입니다.':'이번 주 등록된 기록이 아직 없어요.';
+  status.textContent=(board.entries||[]).length?'공항 5곳 무사고 완료 기록입니다.':'등록된 기록이 아직 없어요.';
  }catch{if(req===boardSerial)status.textContent='공유 순위를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.';}
 }
 async function soloBoard(airport=STAGE){
@@ -4014,13 +4016,12 @@ async function soloBoard(airport=STAGE){
  if(which!=='board'){previousView=which;view('board');}
  $('soloNav').hidden=false;$('archiveBoard').hidden=true;
  $('soloAirport').value=String(airport);$('soloPlay').href='?practice='+airport+'&menu=1';
- $('boardTitle').textContent=mapNames[airport-1]+' · 이번 주 단판 순위';
- $('boardWeek').textContent=weekLabel(weekKey());$('boardStatus').textContent='';
+ $('boardTitle').textContent=mapNames[airport-1]+' · 단판 누적 순위';
+ $('boardWeek').textContent=ALL_TIME;$('boardStatus').textContent='';
  const list=$('publicBoard'),status=$('rankStatus'),request=++boardSerial;
- list.textContent='';status.textContent='이번 주 공유 순위를 불러오는 중…';
+ list.textContent='';status.textContent='공유 순위를 불러오는 중…';
  try{
   const result=await rankRequest('board',undefined,6000,8,airport);if(request!==boardSerial||which!=='board')return;
-  $('boardWeek').textContent=weekLabel(result.week);
   for(const e of result.entries){
    const li=document.createElement('li');li.textContent=e.nickname+' · '+Number(e.score).toLocaleString()+'점 · '+e.clear+'대';list.append(li);
   }
