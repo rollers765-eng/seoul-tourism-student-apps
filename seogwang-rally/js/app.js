@@ -3,7 +3,7 @@
 'use strict';
 const T=root.THREE,C=root.RallyCourse,P=root.RallyPhysics,R=root.RallyRace,K=root.RallyKit,Rank=root.RallyRank,$=id=>document.getElementById(id),{clamp,mix}=C;
 const KEY='seogwang-rally-v1',TOUCH=matchMedia('(pointer:coarse)').matches,CALM=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const save=Object.assign({course:0,car:0,mode:'race',level:1,gfx:'',snd:1,mus:1,best:{}},(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{};}catch{return {};}})());
+const save=Object.assign({course:0,car:0,mode:'race',level:1,gfx:'',snd:1,mus:1,auto:1,best:{}},(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{};}catch{return {};}})());
 // 순위용 값(기기 확인값, 별명, 보관 기록)은 기기 기록과 따로 둔다
 const RKEY='seogwang-rally-rank-v1',rget=()=>{try{return JSON.parse(localStorage.getItem(RKEY))||{};}catch{return {};}},rset=(k,v)=>{try{localStorage.setItem(RKEY,JSON.stringify({...rget(),[k]:v}));return true;}catch{return false;}};
 const rank=Rank.create({load:k=>rget()[k]??null,save:rset,rpc:(f,data)=>(Rank.live(location)?Rank.online:Rank.offline)(f,data)});
@@ -86,10 +86,10 @@ function openSet(inRace){$('setTitle').textContent=inRace?'일시정지':'설정
 /* 입력 */
 const keys={},MAP={KeyW:'up',ArrowUp:'up',KeyS:'brake',ArrowDown:'brake',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',Space:'hand',ShiftLeft:'boost',ShiftRight:'boost'},held=new Map();
 function release(){for(const k in keys)keys[k]=false;held.clear();for(const b of $('touch').children)b.classList.remove('down');}
-function input(){const t=new Set(held.values()),k=n=>keys[n]||t.has(n),brake=k('brake');return {steer:(k('right')?1:0)-(k('left')?1:0),throttle:k('up')||(TOUCH&&!brake)?1:0,brake:brake?1:0,hand:!!k('hand'),boost:!!k('boost')};}
+function input(){const t=new Set(held.values()),k=n=>keys[n]||t.has(n),brake=k('brake');return {steer:(k('right')?1:0)-(k('left')?1:0),throttle:k('up')||((TOUCH||save.auto)&&!brake)?1:0,brake:brake?1:0,hand:!!k('hand'),boost:!!k('boost')};}
 function ui(){
  const seg=(id,key,cast,then)=>{const paintSeg=()=>{for(const b of $(id).children)b.setAttribute('aria-pressed',String(String(save[key])===b.dataset.v));};paintSeg();$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;save[key]=cast(b.dataset.v);store();paintSeg();audio.click();then&&then();});};
- seg('mode','mode',String,bestText);seg('level','level',Number,bestText);seg('snd','snd',Number,()=>{audio.sound=!!save.snd;});seg('mus','mus',Number,()=>{audio.music=!!save.mus;});seg('gfx','gfx',String,()=>location.reload());
+ seg('mode','mode',String,bestText);seg('level','level',Number,bestText);seg('snd','snd',Number,()=>{audio.sound=!!save.snd;});seg('mus','mus',Number,()=>{audio.music=!!save.mus;});seg('auto','auto',Number);seg('gfx','gfx',String,()=>location.reload());
  for(const b of document.querySelectorAll('.ticket[data-course]'))b.onclick=async()=>{const n=+b.dataset.course;if(n===save.course||screen!=='menu')return;save.course=n;store();audio.start();audio.click();mark();go('load');await mount();garage();$('start').focus({preventScroll:true});};
  const mark=()=>{for(const b of document.querySelectorAll('.ticket[data-course]')){const on=+b.dataset.course===save.course;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));}};mark();
  const turn=n=>{save.car=(save.car+n+8)%8;store();audio.start();audio.click();garage();};$('prev').onclick=()=>turn(-1);$('next').onclick=()=>turn(1);
