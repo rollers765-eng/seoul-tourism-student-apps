@@ -20,13 +20,15 @@
     return '';
   }
   function say(r) {
-    if (r.ok) return `「${r.nickname}」, ${r.dept}로 등록했어요. 이번 주 ${r.place}위, 최고 ${Number(r.best).toLocaleString('ko-KR')}점`;
+    if (r.ok) return `「${r.nickname}」, ${r.dept}로 등록했어요. 전체 ${r.place}위, 최고 ${Number(r.best).toLocaleString('ko-KR')}점`;
     return {no_ticket: '이 판은 온라인으로 시작하지 못해 순위에 올릴 수 없어요. 기기 기록은 남아 있어요.',
       kept: '연결이 끊겨 기록을 보관했어요. 30분 안에 연결되면 자동으로 올려요.',
       nickname_in_use: '이미 쓰는 별명이에요. 기록은 그대로 있으니 별명만 바꿔 주세요.',
       nickname_invalid: r.message || '다른 별명을 써 주세요. 실명과 학번은 쓰지 마세요.'}[r.reason] || '이 판은 순위에 올리지 못했어요. 기기 기록은 남아 있어요.';
   }
 
+  // 별명과 학과가 모두 정해져 있으면 묻지 않고 올린다.
+  const ready = s => !nameProblem(s.nickname) && DEPTS.includes(s.dept);
   function create({rpc, storage, now = () => Date.now(), wait = ms => new Promise(done => setTimeout(done, ms))}) {
     let memory = null, flushing = null; const busy = new Set();
     const read = () => { if (memory) return memory; try { const v = JSON.parse(storage.getItem(PENDING)); return Array.isArray(v) ? v.filter(i => i && i.ticket) : []; } catch { return []; } };
@@ -124,7 +126,7 @@
   // 미리보기에서 연 기록이 실제 순위에 섞이지 않게, 공개 주소에서만 서버에 연결한다.
   const live = place => place.hostname === 'rollers765-eng.github.io' && place.pathname.startsWith('/seoul-tourism-student-apps/turbulence/');
   const offline = async () => { throw Object.assign(new Error('preview'), {noRetry: true}); };
-  const Rank = {create, nameProblem, say, BANNED, DEPTS, rpc, live, offline};
+  const Rank = {create, nameProblem, ready, say, BANNED, DEPTS, rpc, live, offline};
   root.Rank = Rank;
   if (typeof module === 'object') module.exports = Rank;
 })(globalThis);

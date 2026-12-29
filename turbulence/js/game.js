@@ -53,7 +53,19 @@
     document.body.classList.toggle('known', known);
     for (const [b, practice] of [[$('first'), !known], [$('second'), known]]) { b.dataset.start = practice ? 'practice' : 'round'; put(b, practice ? '10초 연습하기' : known ? '시작하기 (75초)' : '바로 시작 (75초)'); }
     put($('grade'), g.name + (g.left ? ` · ${g.next}까지 ${g.left}건` : '')); put($('met'), book.filter(x => x.met).length + '/' + book.length);
-    film = null; audio.hold(true); choose(venue.id); show('title');
+    film = null; names(); audio.hold(true); choose(venue.id); show('title');
+  }
+  // 처음 화면의 별명 버튼: 겹친 별명으로 묶인 기록이 있으면 그 안내가 먼저다.
+  function names() {
+    const stuck = rank.needName(); $('rename-open').hidden = !stuck && !settings.nickname;
+    put($('rename-open'), stuck ? '별명을 바꿔야 올라가는 기록이 있어요' : `별명 「${settings.nickname}」 바꾸기`);
+  }
+  // 결과 화면은 등록 양식과 별명 바꾸기 가운데 하나만 보여 준다.
+  function form(open) { $('register').hidden = !open; $('rename-done').hidden = open || !round.score || !settings.nickname; }
+  function rename() {
+    const stuck = rank.needName(); fromDone = document.body.dataset.screen === 'done'; put($('rename-back'), fromDone ? '결과로 돌아가기' : '처음 화면');
+    put($('rename-why'), stuck ? '다른 사람이 먼저 쓴 별명이라 기록이 아직 올라가지 못했어요.' : `지금 별명은 「${settings.nickname}」. 새 별명은 다음 판부터 쓰고, 앞서 올린 기록의 이름도 그때 함께 바뀌어요.`);
+    put($('rename-send'), stuck ? '올리기' : '바꾸기'); put($('renamed'), ''); $('newname').value = ''; show('rename');
   }
   function pickDept(name) {
     if (name !== settings.dept) progress.set('dept', name);
@@ -76,8 +88,9 @@
     $('record').hidden = !got.isBest;
     $('promoted').hidden = !got.rankUp; put($('promoted'), got.rankUp ? `승진! 이제 ${got.rankUp}이에요.` : '');
     $('newbies').hidden = !got.newGuests.length; put($('newbies'), `새 손님 ${got.newGuests.length}명: ${got.newGuests.map(id => names.get(id)).join(', ')}`);
-    $('send').disabled = false; $('register').hidden = !round.score; $('nickname').value = settings.nickname; put($('sent'), round.score ? '' : '0점인 판은 순위에 올릴 수 없어요.');
-    const mine = run; if (round.score) mine.ticket.then(t => { if (!t && mine === run) { $('register').hidden = true; put($('sent'), Rank.say({reason: 'no_ticket'})); } });
+    $('send').disabled = false; const auto = round.score > 0 && Rank.ready(settings); form(round.score > 0 && !auto); $('nickname').value = settings.nickname; put($('sent'), round.score ? '' : '0점인 판은 순위에 올릴 수 없어요.');
+    const mine = run; if (round.score) mine.ticket.then(t => { if (!t && mine === run) { form(false); put($('sent'), Rank.say({reason: 'no_ticket'})); } });
+    if (auto) register();
     put($('final'), round.score.toLocaleString('ko-KR')); put($('r-delivered'), round.delivered + '건');
     put($('r-streak'), round.bestStreak + '번'); put($('r-spilled'), round.spilled + '개');
     put($('verdict'), !round.spilled && round.delivered ? '완벽한 서비스!' : WORDS[venue.id].end);
@@ -110,7 +123,7 @@
     if (document.body.dataset.screen !== 'board') { fromDone = document.body.dataset.screen === 'done'; put($('board-back'), fromDone ? '결과로 돌아가기' : '처음 화면'); }
     const mine = ++asked, rows = $('rows'), depts = id === 'depts'; if (document.body.dataset.screen !== 'board') show('board');
     for (const b of document.querySelectorAll('[data-board]')) b.setAttribute('aria-pressed', b.dataset.board === id);
-    put($('board-note'), depts ? '학과마다 무대별 상위 5명의 평균을 더해요. 월요일마다 새로 시작해요.' : '월요일마다 새로 시작해요. 20위까지 보여요.');
+    put($('board-note'), depts ? '학과마다 무대별 상위 5명의 평균을 더해요. 학과는 마지막에 올린 기록을 따라요.' : '지금까지의 최고 점수예요. 20위까지 보여요.');
     rows.replaceChildren(make('li', '순위를 불러오는 중이에요…', 'note'));
     try {
       const data = await (depts ? rank.depts() : rank.board(id)); if (mine !== asked) return; if (!Array.isArray(data)) throw new Error('response');
@@ -123,26 +136,28 @@
         } else { const box = make('span'); box.append(make('b', r.nickname), make('small', r.dept)); li.append(box); }
         li.append(make('strong', Number(depts ? r.total : r.score).toLocaleString('ko-KR'))); return li;
       }));
-      if (!data.length) rows.replaceChildren(make('li', '이번 주 첫 기록을 올려 보세요.', 'note'));
+      if (!data.length) rows.replaceChildren(make('li', '첫 기록을 올려 보세요.', 'note'));
     } catch { if (mine === asked) rows.replaceChildren(make('li', '순위표에 연결하지 못했어요. 게임은 그대로 할 수 있어요.', 'note')); }
   }
   async function register() {
-    const mine = run, nickname = $('nickname').value.normalize('NFC').trim(), dept = settings.dept;
+    const mine = run, first = !$('register').hidden, nickname = $('nickname').value.normalize('NFC').trim(), dept = settings.dept;
     if (!mine || $('send').disabled) return;
     if (!dept) { put($('sent'), '학과를 골라 주세요.'); return; }
+    // 답을 기다리지 않고 다시 해도 다음 판이 저절로 올라가게, 올리기를 누를 때 별명을 정한다.
+    if (first && !Rank.nameProblem(nickname)) progress.set('nickname', nickname);
     $('send').disabled = true; put($('sent'), '기록을 올리고 있어요…');
     const r = await rank.submit(mine, {nickname, dept, score: round.score, delivered: round.delivered});
     if (mine === run) $('send').disabled = false;
     // 앞서 보관한 판도 방금 정한 별명으로 함께 올린다.
-    if (r.ok && mine === run) { progress.set('nickname', r.nickname); flush(r.nickname); }
-    $('rename-open').hidden = !rank.needName();
+    if (r.ok && mine === run) flush(settings.nickname);
+    names();
     if (mine !== run) return;
-    if (r.reason !== 'nickname_in_use' && r.reason !== 'nickname_invalid') $('register').hidden = true;
-    put($('sent'), Rank.say(r));
+    form(r.reason === 'nickname_in_use' || r.reason === 'nickname_invalid');
+    put($('sent'), Rank.say(r) + (r.ok && first ? '. 다음 판부터는 저절로 올라가요.' : ''));
   }
   async function flush(name) {
     const r = await rank.flush(name), mine = run && r.done.find(d => d.ticket === run.id);
-    $('rename-open').hidden = !r.needName; if (mine) { $('register').hidden = true; put($('sent'), Rank.say(mine.result)); }
+    names(); if (mine) { form(false); put($('sent'), Rank.say(mine.result)); }
     return r;
   }
   function pause() { if (document.body.dataset.screen !== 'play' || clock.state === 'done') return; clock.pause(); input.reset(); audio.hold(true); show('paused'); }
@@ -194,9 +209,9 @@
     else if (b.dataset.board) board(b.dataset.board);
     else if (b.dataset.go === 'book') book();
     else if (b.dataset.go === 'board') board(venue.id);
-    else if (b.dataset.go) show(b.dataset.go);
+    else if (b.dataset.go === 'rename') rename();
     else if (b.id === 'skip') results();
-    else if (b.id === 'board-back') { if (fromDone) show('done'); else home(); }
+    else if (b.id === 'board-back' || b.id === 'rename-back') { if (fromDone) show('done'); else home(); }
     else if (b.dataset.start) start(b.dataset.start === 'same' ? round.practice : b.dataset.start === 'practice');
     else if ('home' in b.dataset) home();
     else if (b.id === 'resume') { last = performance.now(); show('play'); audio.hold(false); clock.resume(); }
@@ -211,9 +226,10 @@
   $('register').addEventListener('submit', e => { e.preventDefault(); register(); });
   $('rename').addEventListener('submit', async e => {
     e.preventDefault(); const name = $('newname').value.normalize('NFC').trim(), bad = Rank.nameProblem(name); if (bad) { put($('renamed'), bad); return; }
-    put($('renamed'), '기록을 올리고 있어요…'); const r = await flush(name);
-    if (r.sent) progress.set('nickname', name);
-    put($('renamed'), r.needName ? Rank.say({reason: 'nickname_in_use'}) : r.sent ? '기록을 올렸어요.' : '지금은 연결할 수 없어요. 잠시 뒤 다시 해 주세요.');
+    // 방금 끝난 판이 올라가는 중이면 답을 받은 뒤에, 남은 기록만 새 별명으로 보낸다.
+    put($('renamed'), '별명을 바꾸고 있어요…'); if (run?.busy) await run.busy;
+    const r = await flush(name); if (!r.needName) { progress.set('nickname', name); names(); }
+    put($('renamed'), r.needName ? Rank.say({reason: 'nickname_in_use'}) : r.sent ? `「${name}」 별명으로 기록을 올렸어요.` : r.left ? `지금은 연결할 수 없어요. 연결되면 「${name}」 별명으로 올려요.` : `다음 판부터 「${name}」 별명으로 올라가요.`);
   });
   // 약한 와이파이는 online 신호 없이 살아나므로, 보관한 기록이 있으면 45초마다 다시 보낸다.
   addEventListener('online', () => flush()); setInterval(() => { if (!document.hidden && rank.pending()) flush(); }, 45000);
