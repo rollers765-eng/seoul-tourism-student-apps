@@ -56,11 +56,12 @@ function pieces(scene,Q,night=0){
  const M3={big:paint,brick:wallM.brick,plaster:wallM.plaster,paint,glass:K.std({color:'#4b5f78',roughness:.12,metalness:.4,envMapIntensity:2}),lit:K.std({vertexColors:true,color:'#5a4630',roughness:.5}),sign:K.std({map:signs,emissiveMap:signs,emissive:'#ffffff',emissiveIntensity:night?1.15:.75,roughness:.5})};
  // 켜진 창과 전구는 정점 색 그대로 빛난다
  M3.lit.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vColor.rgb*1.5;');};
- const cells=new Map(),bag=(m,x,z)=>{const k=m+'|'+Math.floor(x/70)+','+Math.floor(z/70);if(!cells.has(k))cells.set(k,new K.Bag());return cells.get(k);};
+ // 가볍게 그릴 때(near<1)는 구역을 넓혀 그리기 명령을 줄이고, 보이는 거리를 당기고, 그림자를 만들지 않는다
+ const near=Q.near||1,size=near<1?110:70,cells=new Map(),bag=(m,x,z)=>{const k=m+'|'+Math.floor(x/size)+','+Math.floor(z/size);if(!cells.has(k))cells.set(k,new K.Bag());return cells.get(k);};
  const shown=[];
  // 멀리 있는 작은 물건은 거의 안 보이므로 그리지 않는다
- return {bag,cull(cam){for(const [x,c,far] of shown)x.visible=Math.hypot(c.x-cam.x,c.z-cam.z)<far;},flush(){
- for(const [k,g] of cells){const m=k.split('|')[0],x=g.mesh(M3[m],{cast:m==='brick'||m==='plaster'||m==='big'});scene.add(x);x.geometry.computeBoundingSphere();const s=x.geometry.boundingSphere;shown.push([x,s.center,s.radius+({paint:190,glass:190,sign:320,lit:520}[m]||650)]);}
+ return {bag,cull(cam,reach=1){for(const [x,c,R,far] of shown)x.visible=Math.hypot(c.x-cam.x,c.z-cam.z)<R+far*reach;},flush(){
+ for(const [k,g] of cells){const m=k.split('|')[0],x=g.mesh(M3[m],{cast:near===1&&(m==='brick'||m==='plaster'||m==='big')});scene.add(x);x.geometry.computeBoundingSphere();const s=x.geometry.boundingSphere;shown.push([x,s.center,s.radius,({paint:190,glass:190,sign:320,lit:520}[m]||650)*near]);if(near<1)x.matrixAutoUpdate=false;}
  }};
 }
 function houses({homes,bag,Q,person,pick,lit=.36}){

@@ -71,9 +71,11 @@ function build(scene,course,Q){
  const geo={cone:cone(),drum:drum(),boardR:board(1),boardL:board(-1)},mat=K.paint({roughness:.55});if(night)mat.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*'+night.toFixed(2)+';');};
  const sets=new Map();for(const b of sim.bodies){const kind=b.kind==='board'?b.kind+(b.right?'R':'L'):b.kind,k=b.corner+kind;if(!sets.has(k))sets.set(k,{kind,list:[]});sets.get(k).list.push(b);}
  const m=new T.Matrix4(),p=new T.Vector3(),q=new T.Quaternion(),one=new T.Vector3(1,1,1);
- for(const s of sets.values()){const g=s.mesh=new T.InstancedMesh(geo[s.kind],mat,s.list.length);g.castShadow=g.receiveShadow=true;g.instanceMatrix.setUsage(T.DynamicDrawUsage);const c=new T.Vector3();for(const b of s.list)c.add(p.set(...b.p));c.multiplyScalar(1/s.list.length);g.boundingSphere=new T.Sphere(c,Math.max(...s.list.map(b=>c.distanceTo(p.set(...b.p))))+45);scene.add(g);}
+ for(const s of sets.values()){const g=s.mesh=new T.InstancedMesh(geo[s.kind],mat,s.list.length);g.castShadow=g.receiveShadow=true;g.instanceMatrix.setUsage(T.DynamicDrawUsage);const c=new T.Vector3();for(const b of s.list)c.add(p.set(...b.p));c.multiplyScalar(1/s.list.length);const R=Math.max(...s.list.map(b=>c.distanceTo(p.set(...b.p))));g.boundingSphere=new T.Sphere(c,R+45);g.matrixAutoUpdate=false;s.far=R+(Q.detail<.5?130:300);scene.add(g);}
  const draw=()=>{for(const s of sets.values()){let any=false;s.list.forEach((b,i)=>{if(!b.moved)return;b.moved=false;any=true;s.mesh.setMatrixAt(i,m.compose(p.set(...b.p),q.set(...b.q),one));});if(any)s.mesh.instanceMatrix.needsUpdate=true;}};draw();
- return {sim,update(cars,dt,onHit){sim.step(cars,dt,onHit);draw();},reset(){sim.reset();draw();}};
+ return {sim,update(cars,dt,onHit){sim.step(cars,dt,onHit);draw();},reset(){sim.reset();draw();},
+  // 멀리 있는 굽이의 것은 점만 하게 보이므로 그리지 않는다
+  see(cam){for(const s of sets.values()){const c=s.mesh.boundingSphere.center;s.mesh.visible=Math.hypot(c.x-cam.x,c.z-cam.z)<s.far;}}};
 }
 return {KINDS,corners,place,makeSim,build};
 });

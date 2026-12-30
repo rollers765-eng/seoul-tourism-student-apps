@@ -12,7 +12,7 @@ function sky(scene,look=MORNING){
   fragmentShader:`varying vec3 d;uniform vec3 sun,zenith,horizon,haze,cloud,shade;uniform float time,gain,hazeMin,night;
   float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-  float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
+  float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<${look.fine||5};i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
   void main(){vec3 v=normalize(d);float y=max(v.y,0.),s=max(dot(v,sun),0.);
    vec3 c=mix(horizon,zenith,pow(y,.55));c=mix(c,haze,pow(1.-y,7.)*(hazeMin+.55*pow(s,2.)));
    vec2 q=v.xz/(y+.16)*1.25+time*.004;float f=fb(q),g=fb(q+sun.xz*.16);float k=smoothstep(.50,.78,f)*smoothstep(.02,.20,y);
@@ -20,7 +20,7 @@ function sky(scene,look=MORNING){
    if(night>.5){vec2 w=v.xz/(y+.35)*90.;float t=h(floor(w));c+=vec3(.9,.95,1.)*step(.988,t)*smoothstep(.45,.0,length(fract(w)-.5))*smoothstep(.06,.3,y)*(1.-k)*(.5+.5*sin(time*2.+t*900.));c+=vec3(.5,.6,.95)*(pow(s,60.)*.22)+vec3(1.9,1.85,1.6)*smoothstep(.9988,.9991,s);}
    else c+=vec3(1.,.82,.55)*(pow(s,9.)*.16+pow(s,220.)*1.1)+vec3(8.,6.6,4.6)*smoothstep(.9994,.9998,s);
    gl_FragColor=vec4(c*gain,1.);}`});
- const m=new T.Mesh(new T.SphereGeometry(10,40,24),mat);m.frustumCulled=false;m.renderOrder=-10;scene.add(m);return {mesh:m,mat};
+ const m=new T.Mesh(new T.SphereGeometry(10,40,24),mat);m.frustumCulled=false;m.renderOrder=10;scene.add(m);return {mesh:m,mat}; // 하늘은 계산이 무거워, 다른 것을 그린 뒤 빈 곳만 칠한다
 }
 function textures(size){
  const {fbm,cells}=K,tint=(a,b,t)=>[mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)];

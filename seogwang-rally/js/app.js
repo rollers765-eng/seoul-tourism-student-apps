@@ -28,12 +28,14 @@ async function boot(){
  camera=new T.PerspectiveCamera(60,1,.12,4200);
  post=root.RallyFx.makePost(renderer,Q.post,Q.samples);await mount();ui();rankUi();C.DEFS.forEach((_,i)=>drawMap($('mapArt'+i),true,C.makeCourse(i)));garage();await load('출발 준비 끝',100);loop.last=performance.now();requestAnimationFrame(loop);
 }
+// 3코스는 물건이 많아 휴대폰 화질에서는 멀리 있는 것과 그림자를 덜 그린다
+const LITE=()=>save.gfx==='low'&&C.DEFS[save.course].id==='grand';
 // 고른 코스의 세상을 새로 만든다. 앞 코스의 그래픽 메모리는 비운다
 async function mount(){
  if(scene){clearCars();const seen=new Set();scene.traverse(o=>{o.geometry?.dispose();o.dispose?.();for(const m of [o.material].flat())if(m&&!seen.has(m)){seen.add(m);for(const k in m)if(m[k]?.isTexture)m[k].dispose();m.dispose();}});envRT?.dispose();}
- camera.clear();scene=new T.Scene();scene.add(camera);miniBase=null;const kind=C.DEFS[save.course].id;
+ camera.clear();renderer.shadowMap.type=LITE()?T.PCFShadowMap:T.PCFSoftShadowMap;slow=frames=0;tune=0;scene=new T.Scene();scene.add(camera);miniBase=null;const kind=C.DEFS[save.course].id;
  await load({school:'등굣길 닦는 중',alley:'골목길 닦는 중',grand:'한강 다리 놓는 중',meadow:'점심시간에 스르르 잠드는 중'}[kind],12);course=C.makeCourse(save.course);
- if(kind==='grand'){await load('서울에 불 켜는 중',30);world=root.RallyGrand.build(scene,course,Q);school={update:world.tick,steam:world.steam};}
+ if(kind==='grand'){await load('서울에 불 켜는 중',30);world=root.RallyGrand.build(scene,course,LITE()?{...Q,near:.55}:Q);school={update:world.tick,steam:world.steam};}
  else if(kind==='meadow'){await load('꿈속에 꽃씨 뿌리는 중',30);world=root.RallyMeadow.build(scene,course,Q);school={update:world.tick,steam:world.steam};}
  else if(kind==='alley'){await load('집집마다 불 켜는 중',30);world=root.RallyAlley.build(scene,course,Q);school={update:world.tick,steam:world.steam};}
  else{await load('벚꽃 심는 중',28);world=root.RallyWorld.build(scene,course,Q);await load('학교 세우는 중',66);school=root.RallySchool.build(scene,course,Q,world);}
@@ -60,7 +62,7 @@ const myLap=()=>{const n=save.course,k=n?'c'+(n+1)+':':'',l=[save.lap[n],...(cou
 function bestText(){const b=save.best[bestKey()],l=myLap();$('best').textContent=(b?`내 최고 기록 ${fmt(b)}`:'아직 기록이 없어요. 첫 완주에 도전!')+(l?` · 베스트랩 ${fmt(l)}`:'');$('level').hidden=save.mode==='time';}
 
 /* 경주 시작과 끝 */
-function begin(){fin(false);props.reset();run=rank.begin(Rank.COURSES[save.course],P.CARS[save.car].id);run.time=save.mode==='time';getTops();if(run)run.ticket.then(t=>t&&flush());audio.start();clearCars();skids.clear();race=R.makeRace({course,carIndex:save.car,mode:save.mode,level:save.level,pick:Math.random});for(const c of race.cars){const m=root.RallyCar.build(c.spec);scene.add(m.group);models.push(m);c.box=m.type;}paused=false;zone='';lapN=-1;lastCount=9;lapSeen=1;endT=0;big('');camera.userData.ready=false;$('pos').hidden=save.mode==='time';release();go('race');audio.play(true);}
+function begin(){fin(false);props.reset();run=rank.begin(Rank.COURSES[save.course],P.CARS[save.car].id);run.time=save.mode==='time';getTops();if(run)run.ticket.then(t=>t&&flush());audio.start();clearCars();skids.clear();race=R.makeRace({course,carIndex:save.car,mode:save.mode,level:save.level,pick:Math.random});for(const c of race.cars){const m=root.RallyCar.build(c.spec);scene.add(m.group);models.push(m);c.box=m.type;if(LITE()&&!c.isPlayer)m.group.traverse(o=>{if(o!==m.body.children[0])o.castShadow=false;});}paused=false;zone='';lapN=-1;lastCount=9;lapSeen=1;endT=0;big('');camera.userData.ready=false;$('pos').hidden=save.mode==='time';release();go('race');audio.play(true);}
 function finish(){const lap=Math.min(...race.laps),was=myLap(),list=race.results(),me=list.find(r=>r.isPlayer),k=bestKey(),old=save.best[k],mine=me.time,best=!old||mine<old;if(best)save.best[k]=mine;const fast=!was||lap<was;if(fast)save.lap[save.course]=lap;if(best||fast)store();
  $('doneTitle').textContent=race.mode==='time'?(best||fast?'새 기록이에요!':`${course.goal} 도착!`):me.rank===1?`1등으로 ${course.goal} 도착!`:`${me.rank}등으로 ${course.goal} 도착`;$('doneTime').textContent=course.laps>1?`완주 ${fmt(mine)}${best?' · 내 최고 기록':' · 내 최고 '+fmt(old)}`:'';
  $('doneLap').textContent=fmt(lap);$('lapWord').textContent=course.laps>1?'가장 빠른 바퀴':'랩타임';record={lap,was,fast};versus();
@@ -187,9 +189,9 @@ function frame(raw,auto){const dt=clamp(raw,0,.1);
   bump=Math.max(0,bump-dt);const lost=h0-Math.hypot(c.vx,c.vz);if(lost>2.2&&bump===0&&!c.braking){shake=Math.min(1,lost*.09);audio.thud(lost);bump=.25;}
   const cheer=course.at(c.d),crowd=course.cheer.test(cheer.name)?1:.35;let near=null,nd=26;for(const o of race.cars)if(o!==c){const d=Math.hypot(o.x-c.x,o.z-c.z);if(d<nd){nd=d;near=o;}}audio.drive(c,screen==='race'&&race.phase!=='count'?input().throttle:0,crowd,false,{wet:c.y<course.ford,near,nd,cam:camera});
   if(race.phase==='done'){if(!endT){endT=1.9;big('도착! '+fmt(race.laps[race.laps.length-1]),true);fin(true);audio.fanfare();}else if(endT>0){endT-=dt;if(endT<=0){endT=-1;finish();}}}
-  chase(c,dt);race.cars.forEach((k,i)=>{models[i].group.visible=k===c||Math.hypot(k.x-camera.position.x,k.z-camera.position.z)>3.3;});if(screen==='race')hud(dt);$('touch').classList.toggle('drift',!!c.skid);world.update(dt,c,camera.position);
+  chase(c,dt);race.cars.forEach((k,i)=>{models[i].group.visible=k===c||Math.hypot(k.x-camera.position.x,k.z-camera.position.z)>3.3;});props.see(camera.position);if(screen==='race')hud(dt);$('touch').classList.toggle('drift',!!c.skid);world.update(dt,c,camera.position);
   // 느린 기기에서는 해상도를 낮춰 보고, 그래도 빨라지지 않으면 되돌린 뒤 더 손대지 않는다
-  if(raw<.3){frames++;slow=mix(slow||raw,raw,.05);}else frames=0;if(frames>150&&tune>=0){const cap=Math.min(ratio,devicePixelRatio||1);if(tune&&slow>tune*.92){ratio=cap+.2;tune=-1;resize();}else if(slow>1/48&&cap>.7){tune=slow;ratio=Math.max(.7,cap-.2);resize();}frames=0;}
+  if(raw<.3){frames++;slow=mix(slow||raw,raw,.05);}else frames=0;if(frames>150&&tune>=0){const cap=Math.min(ratio,devicePixelRatio||1);if(tune&&slow>tune*.92){ratio=cap+.2;tune=-1;resize();}else if(slow>1/48&&cap>.7){tune=slow;ratio=Math.max(.7,cap-.2);resize();}else if((tune<0||cap<=.7)&&slow>1/42&&world.lean){world.lean();world.lean=null;}frames=0;}
  }else if(!race){audio.drive({spec:P.CARS[save.car],rpm:.2,gear:1,speed:0,slip:0,surface:'road',air:0},0,0,true);pose(dt);const q=course.at(course.show);world.update(dt,{x:q.x,y:q.h,z:q.z},camera.position);}
  if(!paused){party.update(dt);school.update(dt);for(const s of school.steam)if(Math.random()<dt*5&&s.distanceTo(camera.position)<320)parts.spawn(s.x,s.y,s.z,1+Math.random(),2.6,.4,1.4,7,4.2,[1,.99,.96],.3);parts.update(dt,camera.position);}
  const c=race&&race.player;post.render(scene,camera,!CALM&&c&&!paused?clamp((Math.hypot(c.vx,c.vz)-24)/34,0,1)*(c.boosting?1.5:.7):0);

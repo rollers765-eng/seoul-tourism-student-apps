@@ -17,7 +17,7 @@ function lots(course){
  return out;
 }
 function build(scene,course,Q){
- const T=root.THREE,K=root.RallyKit,W=root.RallyWorld,S=root.RallySchool,A=root.RallyAlley,look=W.NIGHT,M=course.margin,rnd=rng(5150),pick=a=>a[Math.floor(rnd()*a.length)];
+ const T=root.THREE,K=root.RallyKit,W=root.RallyWorld,S=root.RallySchool,A=root.RallyAlley,look=(Q.near||1)<1?{...W.NIGHT,fine:3}:W.NIGHT,M=course.margin,rnd=rng(5150),pick=a=>a[Math.floor(rnd()*a.length)];
  const tex=W.textures(Q.tex),sky=W.sky(scene,look),{sun,hemi,follow}=W.lights(scene,Q,look),track=course.track,lap=course.lap,paint=K.paint(),E=q=>q.half+M,campus=new T.Group(),river=new T.Group();scene.add(campus,river);
  const V=(x,y,z)=>new T.Vector3(x,y,z),side=(q,o,y=0)=>V(q.x-q.tz*o,q.h+y,q.z+q.tx*o),names={};for(const q of track){(names[q.name]??=[q.d,q.d])[1]=q.d;}
  const span=(a,b)=>({track:track.filter(q=>q.d>=a&&q.d<=b)}),[b0,b1]=names['서광대교'],[t0,t1]=names['서광터널'],gateD=names['정문'][0],inTown=n=>n==='도심'||n==='한강공원'||n==='서광대교'||n==='서광터널';
@@ -150,7 +150,7 @@ function build(scene,course,Q){
  const zones=(a,b,n)=>{for(let d=a;d<b;d+=1/(n*Q.crowd))for(const s of [-1,1]){const q=course.at(d+rnd()),p=side(q,s*(E(q)+.8+rnd()*1.2),0);if(rnd()<.2||zebra.some(k=>Math.abs(k-d)<5))continue;person(p.x,q.h+.06,p.z,Math.atan2(q.tz*s,-q.tx*s));}};
  zones(course.start+50,course.start+150,.4);for(const d of zebra)zones(d-24,d+24,.8);zones(gateD-70,gateD-16,.6);const time={value:0};S.cheer(scene,people,time);
  A.wiring(scene,wires,'#171a30');A.wiring(river,cables,'#a9c4ff');A.glowPools(scene,pools,15);A.glowPools(scene,cool,16,'#8fb0ff');flush();
- for(const [k,B] of blocks)add(B.geometry(),facades[+k[0]],{receive:false});
+ const towers=[...blocks].map(([k,B])=>add(B.geometry(),facades[+k[0]],{receive:false}));
  /* 불꽃놀이: 한강 위와 급식실 위 */
  const burst=(list,to)=>{const P=[],O=[],L=[],H=[],r=rng(12),c=new T.Color(),n=Math.round(110+130*Q.detail);for(const [x,y,z,s,h] of list){const ph=r();for(let i=0;i<n;i++){const u=1-2*(i+.5)/n,a=i*2.39996,q=Math.sqrt(1-u*u),k=s*(.85+r()*.3);P.push(Math.cos(a)*q*k,u*k,Math.sin(a)*q*k);O.push(x,y,z);c.setHSL((h+(i%5?0:.12))%1,.95,.66);L.push(c.r,c.g,c.b);H.push(ph);}}
   const g=new T.BufferGeometry();for(const [k,a,s] of [['position',P,3],['origin',O,3],['tint',L,3],['phase',H,1]])g.setAttribute(k,new T.Float32BufferAttribute(a,s));const m=new T.Points(g,new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{time},vertexShader:'uniform float time;attribute vec3 origin,tint;attribute float phase;varying vec4 c;void main(){float t=fract(time/3.4+phase);vec3 p=origin+position*(1.-exp(-4.*t))-vec3(0.,16.*t*t,0.);vec4 m=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;gl_PointSize=clamp(2300./-m.z,2.5,13.);c=vec4(tint,pow(1.-t,1.6)*step(.02,t));}',fragmentShader:'varying vec4 c;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(c.rgb*2.2,c.a*smoothstep(.5,.05,d));}'}));m.frustumCulled=false;m.renderOrder=3;to.add(m);};
@@ -159,11 +159,15 @@ function build(scene,course,Q){
  /* 전조등 */
  const head=new T.SpotLight('#ffe9c4',0,85,.46,.75,1.25);scene.add(head,head.target);
  // 나무와 사람도 멀면 그리지 않는다
- const herd=[];scene.traverse(o=>{if(!o.isInstancedMesh||!o.frustumCulled)return;o.computeBoundingSphere();const s=o.boundingSphere;herd.push([o,s.center,s.radius+(o.castShadow?330:620)]);});
+ // 휴대폰에서는 작은 것일수록 가까이서만 그리고, 밤안개를 당겨 사라지는 자리를 가린다
+ const lite=(Q.near||1)<1,herd=[];let reach=1;scene.traverse(o=>{if(!o.isInstancedMesh||!o.frustumCulled)return;o.computeBoundingSphere();const s=o.boundingSphere;let far=o.castShadow?330:620;if(lite){o.geometry.computeBoundingSphere();far=clamp(o.geometry.boundingSphere.radius*62,70,300);o.castShadow=false;o.matrixAutoUpdate=false;}herd.push([o,s.center,s.radius,far]);});
+ if(lite){scene.fog.near=130;scene.fog.far=950;for(const m of towers){m.geometry.computeBoundingSphere();const s=m.geometry.boundingSphere;herd.push([m,s.center,s.radius,520]);m.matrixAutoUpdate=false;}
+  // 학교 간판과 창틀처럼 한 장씩 붙은 것도 크기에 맞는 거리에서만 그린다
+  scene.updateMatrixWorld(true);for(const o of [...scene.children,...campus.children]){if(!o.isMesh||!o.frustumCulled||!o.matrixAutoUpdate)continue;o.castShadow=o.matrixAutoUpdate=false;o.geometry.computeBoundingSphere();const s=o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld);herd.push([o,s.center,s.radius,clamp(s.radius*22,110,460)]);}}
  const horizon=W.skyline(scene,look);let clock=0;
- return {sun,hemi,sky,steam:school.steam,homes,city,tick(dt){time.value+=dt;school.update(dt);},update(dt,focus,cam){clock+=dt;F.wind.value+=dt;sky.mat.uniforms.time.value+=dt;horizon.position.set(cam.x*.92,0,cam.z*.92);follow(focus);
+ return {sun,hemi,sky,lean:lite?()=>{reach=.6;}:null,steam:school.steam,homes,city,tick(dt){time.value+=dt;school.update(dt);},update(dt,focus,cam){clock+=dt;F.wind.value+=dt;sky.mat.uniforms.time.value+=dt;horizon.position.set(cam.x*.92,0,cam.z*.92);follow(focus);
   wave.offset.set(clock*.012,clock*.02);jet.offset.y=-clock*.9;deco.update(dt);const u=(clock/46)%2,k=smooth(u<1?u:2-u);metro.position.set(RX,13,mix(rail[0]+20,rail[1]-90,k));
-  cull(cam);for(const [o,c,far] of herd)o.visible=Math.hypot(c.x-cam.x,c.z-cam.z)<far;const d=focus.d??course.show;river.visible=d<t0;campus.visible=d>t1;party.visible=d>course.finish-520;
+  cull(cam,reach);for(const [o,c,R,far] of herd)o.visible=Math.hypot(c.x-cam.x,c.z-cam.z)<R+far*reach;const d=focus.d??course.show;river.visible=d<t0;campus.visible=d>t1;party.visible=d>course.finish-520;
   if(focus.yaw!==undefined){const s=Math.sin(focus.yaw),c=Math.cos(focus.yaw);head.intensity=260;head.position.set(focus.x+s*1.6,focus.y+1.5,focus.z+c*1.6);head.target.position.set(focus.x+s*24,focus.y+(focus.pitch?0:0)+.2+Math.sin(Math.atan(course.at(d).slope))*24,focus.z+c*24);}else head.intensity=0;}};
 }
 root.RallyGrand={lots,build};
