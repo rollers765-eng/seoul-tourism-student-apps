@@ -55,11 +55,16 @@ test('아무렇게나 몰아도 울타리 안에 있다',()=>{
 test('울타리에 박아도 후진으로 나온다',()=>{
  const c=P.makeCar(P.CARS[0],course,300,0);c.yaw+=Math.PI/2;drive(c,{...idle,throttle:1},4);const x=c.x,z=c.z;drive(c,{...idle,brake:1},4);assert.ok(Math.hypot(c.x-x,c.z-z)>10);
 });
-function lap(level){const r=R.makeRace({course,carIndex:0,mode:'time',level});r.player.push=R.PACE[level];for(let i=0;i<120*200&&r.phase!=='done';i++)r.update(r.phase==='race'?P.aiInput(r.player,course,R.SKILL[level],r.cars):idle,DT);assert.equal(r.phase,'done');return r.time;}
-test('AI가 세 난이도 모두 완주하고 기록이 목표 안이다',()=>{
- const t=[0,1,2].map(lap);console.log('AI 기록',t.map(v=>v.toFixed(1)).join(' / '));
- assert.ok(t[1]>=60&&t[1]<=80,'normal '+t[1]);assert.ok(t[0]-t[2]>=6,'난이도 차이');assert.ok(t[1]<t[0]&&t[2]<t[1]);
+// 플레이어 자리에도 같은 AI를 앉혀 상대 일곱 대의 완주 시간을 잰다
+function rivals(way,level,best){const r=R.makeRace({course:way,carIndex:0,mode:'race',level,best}),hold=R.mates(way,1,best)[3].hold;while(r.time<200&&r.cars.some(c=>!c.finish)){r.player.hold=r.player.push=hold;r.player.boost=Math.min(1,r.player.boost+.08/60);r.update(r.phase==='count'?idle:P.aiInput(r.player,way,.9,r.cars),1/60);}return r.cars.filter(c=>!c.isPlayer).map(c=>c.finish).sort((x,y)=>x-y);}
+test('상대 차는 내 최고 기록과 비슷한 시간에 들어온다',()=>{
+ for(const [way,best] of [[course,50],[alley,74]]){const [easy,normal,hard]=[0,1,2].map(l=>rivals(way,l,best));console.log(way.name,best,normal.map(v=>v.toFixed(1)).join(' '));
+  for(const l of [easy,normal,hard])assert.ok(l[0]>0);assert.ok(normal[0]>best*.94&&normal[0]<best*1.04,'빠른 상대 '+normal[0]);assert.ok(normal[3]<best*1.09&&normal[6]<best*1.14,'가운데와 끝 '+normal[3]+' '+normal[6]);assert.ok(easy[3]>normal[3]&&hard[3]<normal[3]);}
 });
+test('기록이 빨라지면 상대도 빨라지고, 처음이거나 아주 느려도 정해진 범위 안이다',()=>{
+ for(const way of [course,alley,grand,meadow]){assert.equal(way.pace.length,R.HOLD.length);assert.ok(way.pace.every((t,i)=>!i||t<way.pace[i-1]));const hold=b=>R.mates(way,1,b)[3].hold;assert.ok(hold(way.pace[6])>hold(way.pace[3])&&hold(way.pace[3])>hold(way.pace[1]));for(const b of [0,1,999])for(const l of [0,1,2])for(const m of R.mates(way,l,b))assert.ok(m.hold>=.7&&m.hold<=1.71,b+' '+m.hold);}
+});
+test('플레이어의 차에는 상대용 배율이 붙지 않는다',()=>{const r=R.makeRace({course,carIndex:0,mode:'race',level:2,best:46});for(let i=0;i<900;i++)r.update({...idle,throttle:1},1/60);assert.equal(r.player.hold,1);assert.equal(r.player.push,1);assert.ok(r.cars.some(c=>c.hold>1.2));});
 test('8대가 함께 달려도 모두 완주한다',()=>{
  const r=R.makeRace({course,carIndex:2,mode:'race',level:1});assert.equal(r.cars.length,8);
  for(let i=0;i<120*150&&!(r.cars.every(c=>c.finish)&&r.time>r.player.finish+1);i++)r.update(P.aiInput(r.player,course,.85,r.cars),DT);
@@ -114,7 +119,7 @@ test('집은 담장을 넘지 않고 서로 겹치지 않는다',()=>{
 test('골목에서 8대가 세 난이도 모두 두 바퀴를 완주한다',()=>{
  for(const level of [0,1,2]){const r=R.makeRace({course:alley,carIndex:0,mode:'race',level}),laps=new Set();
   while(r.time<150&&r.cars.some(c=>!c.finish)){r.update(r.phase==='race'||r.phase==='done'?P.aiInput(r.player,alley,.7,r.cars):idle,1/60);laps.add(r.lap);for(const c of r.cars)assert.ok(Math.abs(c.offset)<=alley.at(c.d).half+alley.margin+.6);}
-  assert.ok(r.cars.every(c=>c.finish),'level '+level);assert.deepEqual([...laps].sort(),[1,2]);if(level===1)assert.ok(r.cars[1].finish>60&&r.cars[1].finish<102,'time '+r.cars[1].finish);}
+  assert.ok(r.cars.every(c=>c.finish),'level '+level);assert.deepEqual([...laps].sort(),[1,2]);if(level===1)assert.ok(r.cars[1].finish>78&&r.cars[1].finish<100,'time '+r.cars[1].finish);}
 });
 
 /* 3코스 서울 그랑프리 */
@@ -142,7 +147,7 @@ test('다리와 터널에서 카메라 바닥은 길 높이다',()=>{
 test('그랑프리에서 8대가 세 난이도 모두 완주한다',()=>{
  for(const level of [0,1,2]){const r=R.makeRace({course:grand,carIndex:0,mode:'race',level});
   while(r.time<230&&r.cars.some(c=>!c.finish)){r.update(r.phase==='race'||r.phase==='done'?P.aiInput(r.player,grand,.7,r.cars):idle,1/60);for(const c of r.cars)assert.ok(Math.abs(c.offset)<=grand.at(c.d).half+grand.margin+.6);}
-  assert.ok(r.cars.every(c=>c.finish),'level '+level);if(level===1)assert.ok(r.cars[1].finish>130&&r.cars[1].finish<180,'time '+r.cars[1].finish);}
+  assert.ok(r.cars.every(c=>c.finish),'level '+level);if(level===1)assert.ok(r.cars[1].finish>125&&r.cars[1].finish<160,'time '+r.cars[1].finish);}
 });
 
 /* 보너스 꿈결 초원 */

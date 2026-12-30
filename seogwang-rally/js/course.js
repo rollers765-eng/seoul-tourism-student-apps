@@ -71,10 +71,10 @@ function wild4(x,z){
  return field(x,z)-lake+brook(x,z)+bell(x,z,20,20,90,80,9)+Math.sin(x*.031+z*.017)*1.3+Math.cos(z*.037-x*.013)*1.3+far*(30+16*Math.sin(x*.012+1)*Math.cos(z*.011)+7*Math.sin(x*.027-z*.021));
 }
 const DEFS=[
- {id:'school',name:'등교 랠리',route:ROUTE,margin:MARGIN,passes:70,ground:base,wild,buildings:BUILDINGS,humps:[[8,172,1.5,10],[20,-259,1.7,10]],start:92,show:101,laps:1,finishAt:[-4,-353],goal:'급식실',cheer:/정문|운동장|급식실/,shown:'정문 → 운동장 → 급식실'},
- {id:'alley',name:'골목 랠리',route:ALLEY,margin:1.6,passes:42,ground:slope2,wild:wild2,buildings:[{id:'back',name:'후문 교사',x:76,z:-150,w:92,d:24,h:16}],humps:[[-5,-30,1.1,9],[150,-30,1.2,9]],start:88,show:97,laps:2,rival:[1.15,.96,.89],goal:'결승선',cheer:/은천로|시장|후문/,shown:'은천로 → 시장 → 후문 · 2바퀴'},
- {id:'grand',name:'서울 그랑프리',rival:[1.5,1.21,1.07],route:GRAND,margin:2.4,passes:60,ground:ground3,wild:wild3,free:/서광대교|서광터널/,buildings:BUILDINGS,humps:[[606,-1158,1.3,11],[720,-712,1,9],[770,-68,1.2,9],[8,172,1.5,10],[20,-259,1.7,10]],start:92,show:101,laps:1,finishAt:[-4,-353],goal:'급식실',cheer:/한강공원|도심|정문|운동장|급식실/,shown:'한강 → 도심 → 골목 → 학교'},
- {id:'meadow',name:'꿈결 초원',bonus:true,rival:[1.6,1.3,1.25],route:MEADOW,margin:3,passes:46,ground:field4,wild:wild4,free:/무지개 다리/,ford:1.95,buildings:[],humps:[[196,92,1.4,9],[240,-24,1.5,10],[130,-166,1.2,9],[-262,122,1.3,9]],start:88,show:97,laps:2,goal:'결승선',cheer:/꽃바다|풍차|무지개/,shown:'꽃바다 → 풍차 언덕 → 무지개 다리 · 2바퀴'}];
+ {id:'school',name:'등교 랠리',pace:[62.7,58.7,55.4,52.6,51.4,50.8,48.8,46.2,44.1],route:ROUTE,margin:MARGIN,passes:70,ground:base,wild,buildings:BUILDINGS,humps:[[8,172,1.5,10],[20,-259,1.7,10]],start:92,show:101,laps:1,finishAt:[-4,-353],goal:'급식실',cheer:/정문|운동장|급식실/,shown:'정문 → 운동장 → 급식실'},
+ {id:'alley',name:'골목 랠리',route:ALLEY,margin:1.6,passes:42,ground:slope2,wild:wild2,buildings:[{id:'back',name:'후문 교사',x:76,z:-150,w:92,d:24,h:16}],humps:[[-5,-30,1.1,9],[150,-30,1.2,9]],start:88,show:97,laps:2,pace:[97,92.7,88.1,84.9,81.6,78.2,76.1,72.4,69.1],goal:'결승선',cheer:/은천로|시장|후문/,shown:'은천로 → 시장 → 후문 · 2바퀴'},
+ {id:'grand',name:'서울 그랑프리',pace:[157,146.8,138.8,132.1,127.7,123,118.3,112.3,106.9],route:GRAND,margin:2.4,passes:60,ground:ground3,wild:wild3,free:/서광대교|서광터널/,buildings:BUILDINGS,humps:[[606,-1158,1.3,11],[720,-712,1,9],[770,-68,1.2,9],[8,172,1.5,10],[20,-259,1.7,10]],start:92,show:101,laps:1,finishAt:[-4,-353],goal:'급식실',cheer:/한강공원|도심|정문|운동장|급식실/,shown:'한강 → 도심 → 골목 → 학교'},
+ {id:'meadow',name:'꿈결 초원',bonus:true,pace:[112,105.5,100.8,97.1,93.2,90.7,88.2,85,81.6],route:MEADOW,margin:3,passes:46,ground:field4,wild:wild4,free:/무지개 다리/,ford:1.95,buildings:[],humps:[[196,92,1.4,9],[240,-24,1.5,10],[130,-166,1.2,9],[-262,122,1.3,9]],start:88,show:97,laps:2,goal:'결승선',cheer:/꽃바다|풍차|무지개/,shown:'꽃바다 → 풍차 언덕 → 무지개 다리 · 2바퀴'}];
 function makeCourse(which=0){
  const D=DEFS[which],loop=D.laps>1,route=D.route,R=route.length,pick=i=>loop?route[(i+R)%R]:route[clamp(i,0,R-1)];
  const cat=(a,b,c,d,t)=>.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);
@@ -121,7 +121,7 @@ function makeCourse(which=0){
  }
  // 카메라가 서는 바닥: 터널 안에서는 산이 아니라 길 높이
  const floor=(x,z)=>{if(D.free){const p=at(nearest(x,z).d);if(D.free.test(p.name))return p.h;}return height(x,z);};
- return {id:D.id,index:which,floor,rival:D.rival||[1,1,1],bonus:!!D.bonus,ford:D.ford,name:D.name,goal:D.goal,cheer:D.cheer,margin:D.margin,laps:D.laps,lap:loop?lap:length,path,track,length,start:D.start,show:D.show,finish:loop?D.start+lap*D.laps:where(...D.finishAt),buildings:pads,at,nearest,height,wild:D.wild,roadHeight:q=>at(q).h};
+ return {id:D.id,index:which,floor,pace:D.pace,bonus:!!D.bonus,ford:D.ford,name:D.name,goal:D.goal,cheer:D.cheer,margin:D.margin,laps:D.laps,lap:loop?lap:length,path,track,length,start:D.start,show:D.show,finish:loop?D.start+lap*D.laps:where(...D.finishAt),buildings:pads,at,nearest,height,wild:D.wild,roadHeight:q=>at(q).h};
 }
 return {makeCourse,DEFS,RIVER,LAKE,MARGIN,STEP,smooth,clamp,mix};
 });
