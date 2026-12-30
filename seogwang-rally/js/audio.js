@@ -2,8 +2,8 @@
    엔진: 실린더가 하나씩 터지는 소리를 차례로 이어 고리로 만들고, 낮은·높은 회전용 두 고리를 섞어 빠르기를 바꾼다. */
 (function(root){
 'use strict';
-// 엔진 성격: 실린더 수, 회전 범위(초당 폭발 수), 울림 높이, 거칠기, 고르지 않은 정도, 음량, 고음 휘파람
-const ENGINES={four:{cyl:4,lo:34,hi:205,body:150,rough:.35,uneven:.12,vol:1,whine:.05},mini:{cyl:4,lo:42,hi:250,body:210,rough:.3,uneven:.1,vol:.85,whine:.03},six:{cyl:6,lo:42,hi:270,body:135,rough:.22,uneven:.06,vol:1,whine:.1},v8:{cyl:8,lo:32,hi:215,body:92,rough:.5,uneven:.42,vol:1.15,whine:.02},diesel:{cyl:4,lo:26,hi:128,body:108,rough:.85,uneven:.16,vol:1.05,whine:.13},ev:{cyl:0,lo:60,hi:560,body:240,rough:.05,uneven:0,vol:.5,whine:.5}};
+// 엔진 성격: 실린더 수, 회전 범위(초당 폭발 수), 울림 높이, 거칠기, 고르지 않은 정도, 음량, 고음 휘파람. deep이 있으면 저음을 더하고 고음을 덜며, 타이어 소리도 낮고 부드럽다 (선생님, 2026-12-30)
+const ENGINES={four:{deep:1,cyl:4,lo:27,hi:158,body:112,rough:.35,uneven:.12,vol:1.25,whine:.05},mini:{deep:1,cyl:4,lo:33,hi:192,body:150,rough:.3,uneven:.1,vol:1.08,whine:.03},six:{deep:1,cyl:6,lo:33,hi:205,body:102,rough:.22,uneven:.06,vol:1,whine:.1},v8:{deep:1,cyl:8,lo:26,hi:165,body:74,rough:.5,uneven:.42,vol:1.15,whine:.02},diesel:{cyl:4,lo:26,hi:128,body:108,rough:.85,uneven:.16,vol:1.05,whine:.13},ev:{cyl:0,lo:60,hi:560,body:240,rough:.05,uneven:0,vol:.5,whine:.5}};
 function make(){
  let ac,master,fx,mus,N={},on=true,music=true,timer=0,next=0,step=0,playing=false,kind='',gear=1,cut=0,revT=0,was=0,pop=0,slid=0;
  const buf=(sec,f)=>{const n=Math.floor(ac.sampleRate*sec),b=ac.createBuffer(1,n,ac.sampleRate);f(b.getChannelData(0),n,ac.sampleRate);let m=0;const d=b.getChannelData(0);for(let i=0;i<n;i++)m=Math.max(m,Math.abs(d[i]));for(let i=0;i<n;i++)d[i]/=m||1;return b;};
@@ -41,16 +41,16 @@ function make(){
   const v=Math.min(1,Math.abs(c.speed)/45),fly=c.air>.09?0:1,slide=fly&&v>.16?Math.max(0,Math.min(1,(Math.abs(c.slip)-.12)/.36)):0;if(!E.cyl&&!show)rpm=.12+v*.8;rpm=Math.min(1.08,rpm+slide*.12+(fly?0:.15)+(c.boosting?.05:0));
   const hz=E.lo+(E.hi-E.lo)*Math.max(0,(rpm-.12)/.88),load=gas*(cut>now?.15:1),lag=cut>now?.02:.045,hi=Math.max(0,Math.min(1,(rpm-.3)/.4));
   for(const [i,o] of N.src.entries()){set(o.s.playbackRate,hz/o.r,lag);set(o.g.gain,i?Math.sin(hi*1.57):Math.cos(hi*1.57)*.95,.05);}
-  set(N.valve.frequency,380+rpm*1500+load*(1500+rpm*2600),.05);set(N.eng.gain,k*E.vol*(.085+rpm*.03+load*(.1+rpm*.04)),.035);
-  set(N.sub.o.frequency,hz/2,lag);set(N.sub.g.gain,E.cyl?.28+load*.2:0);
+  set(N.valve.frequency,(380+rpm*1500+load*(1500+rpm*2600))*(E.deep?.62:1),.05);set(N.eng.gain,k*E.vol*(.085+rpm*.03+load*(.1+rpm*.04)),.035);
+  set(N.sub.o.frequency,hz/2,lag);set(N.sub.g.gain,E.cyl?(.28+load*.2)*(E.deep?1.5:1):0);
   const w=E.cyl?hz*(E===ENGINES.diesel?9:7.3):hz*2.1;set(N.whine.o.frequency,w,.05);set(N.whine.g.gain,k*E.whine*(E.cyl?.03+load*rpm*.3:.07+load*.13+v*.06),.08);set(N.whine2.o.frequency,w*1.502,.05);set(N.whine2.g.gain,E.cyl?0:k*(.012+load*.04)*Math.min(1,v*3+.2),.08);
   set(N.intake.b.frequency,420+hz*4.5);set(N.intake.g.gain,k*load*(E.cyl?.02+rpm*.055:0));
   // 노면: 구르는 소리, 포장길의 쉬익, 바람, 자갈, 벽돌
   const loose=c.surface==='dirt'||c.surface==='grass',roll=quiet?0:fly*v,wetK=wet&&fly&&v>.05?1:0;set(N.road.g.gain,roll*(loose?.3:.24));set(N.road.b.frequency,220+v*(loose?520:380));set(N.hiss.g.gain,roll*v*(loose?.012:.05));set(N.wind.g.gain,(quiet?0:v*v)*.11,.15);set(N.wind.b.frequency,320+v*620);
   set(N.gravel.g.gain,(c.surface==='dirt'?roll*(.3+slide*.3):c.surface==='grass'?roll*.09:0));set(N.gravel.s.playbackRate,.7+v*.8);set(N.brick.g.gain,roll*(c.surface==='brick'?.34:c.surface==='cement'?.12:c.surface==='road'?.045:0));set(N.brick.s.playbackRate,Math.max(.1,Math.abs(c.speed)/(c.surface==='brick'?16:34)));set(N.water.g.gain,quiet?0:wetK*(.12+v*.25),.05);
   // 드리프트: 포장길은 고무 비명, 흙길은 긁히는 소리. 깊고 빠를수록 크고 높다
-  const hard=slide*(wetK?0:1);if(!quiet&&hard>.25&&slid<=.25)loose?puff('bandpass',700,.2,.22):puff('bandpass',1500,.15,.14,3);slid=quiet?0:hard;
-  set(N.squeal.g.gain,k*(loose?0:hard**1.3*(.14+v*.12))+(quiet||loose||!c.braking||v<.3?0:.035),.05);set(N.squeal.s.playbackRate,.82+v*.2+hard*.14-(c.surface==='brick'||c.surface==='cement'?.12:0),.08);set(N.squeal.b.frequency,900+hard*420+v*200);set(N.scrape.g.gain,k*hard*(loose?.3:.07));set(N.scrape.b.frequency,loose?480+v*420:1500);
+  const hard=slide*(wetK?0:1),low=E.deep?.7:1;if(!quiet&&hard>.25&&slid<=.25)loose?puff('bandpass',700*low,.2*low,.22):puff('bandpass',1500*low,.15*low,.14,E.deep?1.5:3);slid=quiet?0:hard;
+  set(N.squeal.g.gain,k*(loose?0:hard**1.3*(.14+v*.12))+(quiet||loose||!c.braking||v<.3?0:.035),.05);set(N.squeal.s.playbackRate,(.82+v*.2+hard*.14-(c.surface==='brick'||c.surface==='cement'?.12:0))*low,E.deep?.14:.08);set(N.squeal.b.frequency,(900+hard*420+v*200)*(E.deep?.55:1));set(N.scrape.g.gain,k*hard*(loose?.3:.07));set(N.scrape.b.frequency,(loose?480+v*420:1500)*low);
   set(N.crowd.g.gain,(quiet?0:crowd)*.14,.3);set(N.boost.g.gain,quiet?0:c.boosting?.2:0,c.boosting?.05:.16);set(N.boost.b.frequency,c.boosting?2500:700,.35);
   if(near&&!quiet){const e=cam?cam.matrixWorld.elements:null,x=near.x-c.x,z=near.z-c.z;set(N.rs.playbackRate,.5+near.rpm*1.25);set(N.rg.gain,.13*Math.max(0,1-nd/26)**1.5);if(N.pan.pan&&e)set(N.pan.pan,Math.max(-.8,Math.min(.8,(x*e[0]+z*e[2])/Math.max(4,nd))));}else set(N.rg.gain,0);}
  // 차고에서 차를 고르면 그 차의 엔진을 한 번 울린다
