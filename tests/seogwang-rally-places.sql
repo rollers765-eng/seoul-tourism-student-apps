@@ -1,0 +1,25 @@
+-- 랩타임 종합 순위 시험. seogwang-rally-laps.sql 뒤에 20261231100000 파일을 적용하고 돌린다.
+select pg_temp.ok('적용해도 있던 다섯 명은 그대로', (select string_agg(ms::text, ',' order by ms) from seogwang_rally_private.laps where course='alley-v1'), '39000,40011,40012,40012,40013');
+select pg_temp.ok('여섯 번째도 받고 순위를 줌', pg_temp.lap(31,'alley-v1',41000)->>'place', '6');
+select pg_temp.ok('일곱 번째', pg_temp.lap(32,'alley-v1',42000)->>'place', '7');
+select pg_temp.ok('같은 기록이면 먼저 세운 사람이 앞', pg_temp.lap(33,'alley-v1',41000,600,pg_temp.noon()+interval '1 second')->>'place', '7');
+select pg_temp.ok('아무도 지워지지 않음', (select count(*)::text from seogwang_rally_private.laps where course='alley-v1'), '8');
+select pg_temp.ok('베스트랩 목록은 다섯 명', jsonb_array_length(public.seogwang_rally_laps()->'alley-v1')::text, '5');
+select pg_temp.ok('느린 기록은 최고를 안 바꿈', pg_temp.lap(32,'alley-v1',45000)->>'best', '42000');
+select pg_temp.ok('줄이면 한 자리만', pg_temp.lap(32,'alley-v1',38000)->>'place', '1');
+select pg_temp.ok('하한은 그대로', pg_temp.lap(34,'alley-v1',28999)->>'reason', 'invalid_round');
+select pg_temp.ok('30분도 그대로', pg_temp.lap(34,'alley-v1',40000,1801)->>'reason', 'invalid_round');
+select pg_temp.ok('겹친 별명도 그대로', pg_temp.lap(34,'alley-v1',40000,600,pg_temp.noon(),'학생31')->>'reason', 'nickname_in_use');
+select pg_temp.ok('내 기록은 따로, 남의 기록만 셈', (public.seogwang_rally_places(pg_temp.tk(31))->'alley-v1')::text, '{"mine": 41000, "times": [38000, 39000, 40011, 40012, 40012, 40013, 41000], "others": 7}');
+select pg_temp.ok('처음 온 사람', (public.seogwang_rally_places(repeat('f',64))->'alley-v1'->>'others')||(public.seogwang_rally_places(repeat('f',64))->'alley-v1'->>'mine' is null)::text, '8true');
+select pg_temp.ok('빈 값과 이상한 값', (public.seogwang_rally_places(null)->'alley-v1'->>'others')||(public.seogwang_rally_places('x')->'alley-v1'->>'others'), '88');
+select pg_temp.ok('빈 코스', (public.seogwang_rally_places(null)->'meadow-v1')::text, '{"mine": null, "times": [], "others": 0}');
+select pg_temp.ok('별명과 기기 값은 안 줌', (public.seogwang_rally_places(pg_temp.tk(31))::text ~ '학생|nickname|owner')::text, 'false');
+insert into seogwang_rally_private.players(owner_hash,nickname) select extensions.digest('many'||n,'sha256'),'많음'||n from generate_series(1,1200) n;
+insert into seogwang_rally_private.laps select 'grand-v1',extensions.digest('many'||n,'sha256'),150000+n,'baram',pg_temp.noon() from generate_series(1,1200) n;
+select pg_temp.ok('많아도 숫자는 1000개까지, 인원은 모두', (v->>'others')||' '||jsonb_array_length(v->'times'), '1200 1000') from (select public.seogwang_rally_places(null)->'grand-v1' v) q;
+select pg_temp.ok(r||' 랩 표는 여전히 못 봄', has_table_privilege(r,'seogwang_rally_private.laps','select,insert,update,delete')::text, 'false') from unnest(array['anon','authenticated']) r;
+select pg_temp.ok('내부 함수도 못 부름', has_function_privilege('anon','seogwang_rally_private.lap_at(text,uuid,text,text,integer,timestamptz)','execute')::text, 'false');
+set role anon;
+select public.seogwang_rally_places(repeat('a',64));
+reset role;

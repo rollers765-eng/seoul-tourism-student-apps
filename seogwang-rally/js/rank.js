@@ -20,14 +20,16 @@
     if (BANNED.some(word => name.toLowerCase().includes(word))) return '쓸 수 없는 말이 들어 있어요. 다른 별명을 써 주세요.';
     return '';
   }
-  // 랩타임(ms)이 베스트랩 5에서 몇 위인지. 다섯 명 밖이면 place는 0이고, gap은 바로 위 기록까지 남은 시간이다. 서버는 다섯 명만 남겨서 6위부터는 셀 수 없다
-  function standing(list, ms, name) {
-    if (!Array.isArray(list) || !(ms > 0)) return null;
-    const over = list.filter(r => r.nickname !== name && r.ms <= ms), out = over.length >= 5 || (list.length >= 5 && ms > list[4].ms), next = out ? list[4] : over[over.length - 1];
-    return {place: out ? 0 : over.length + 1, up: out ? 5 : over.length, gap: next ? Math.floor(ms / 10) - Math.floor(next.ms / 10) : 0};
+  // 랩타임(ms)이 코스 전체에서 몇 위인지. gap은 바로 위 기록까지 남은 시간, of는 나까지 더한 인원이다.
+  // all은 서버의 seogwang_rally_places 한 코스. 없으면(서버가 옛 판) 다섯 명 목록으로 세고, 그 밖이면 place가 0이다
+  function standing(list, ms, name, all) {
+    if (!(ms > 0) || !(all || Array.isArray(list))) return null;
+    const times = all ? all.times : list.filter(r => r.nickname !== name).map(r => r.ms), over = times.filter(t => t <= ms).length;
+    const out = all ? over === times.length && all.others > over : over >= 5 || (list.length >= 5 && ms > list[4].ms), next = out && !all ? list[4].ms : times[over - 1];
+    return {place: out ? 0 : over + 1, up: out && !all ? 5 : over, gap: next ? Math.floor(ms / 10) - Math.floor(next / 10) : 0, of: all ? all.others + 1 : 0};
   }
   function say(r) {
-    if (r.ok && r.lap) return `「${r.nickname}」 베스트랩 5 ${r.place}위! 내 베스트랩 ${fmt(r.best)}`;
+    if (r.ok && r.lap) return `「${r.nickname}」 ${r.place > 5 ? '종합' : '베스트랩 5'} ${r.place}위! 내 베스트랩 ${fmt(r.best)}`;
     if (r.ok) return `「${r.nickname}」 누적 ${r.place}위! 내 최고 기록 ${fmt(r.best)}`;
     return {not_top: '그사이 더 빠른 랩타임이 올라와 다섯 명 안에 들지 못했어요.', no_ticket: '온라인으로 출발하지 못한 기록이라 기기에만 남겼어요.',
       kept: '연결이 끊겨 기록을 보관했어요. 출발하고 30분 안에 연결되면 자동으로 올려요.',
@@ -92,7 +94,7 @@
       begin(course, car) { const run = {course, car, id: '', at: 0, ticket: null, result: null, busy: null}; run.ticket = issue(run); return run; },
       // 같은 판의 랩타임. 확인값은 함께 쓰고 결과만 따로 둔다
       lapOf: run => Object.assign(Object.create(run), {lap: true, result: null, busy: null}),
-      laps: () => rpc('seogwang_rally_laps', {}),
+      laps: () => rpc('seogwang_rally_laps', {}), places: () => rpc('seogwang_rally_places', {p_owner: owner}),
       submit(run, nickname, seconds) {
         const message = nameProblem(nickname); if (message) return Promise.resolve({ok: false, reason: 'nickname_invalid', message});
         if (run.result) return Promise.resolve(run.result);
