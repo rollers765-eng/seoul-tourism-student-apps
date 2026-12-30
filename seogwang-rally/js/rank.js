@@ -20,6 +20,12 @@
     if (BANNED.some(word => name.toLowerCase().includes(word))) return '쓸 수 없는 말이 들어 있어요. 다른 별명을 써 주세요.';
     return '';
   }
+  // 랩타임(ms)이 베스트랩 5에서 몇 위인지. 다섯 명 밖이면 place는 0이고, gap은 바로 위 기록까지 남은 시간이다. 서버는 다섯 명만 남겨서 6위부터는 셀 수 없다
+  function standing(list, ms, name) {
+    if (!Array.isArray(list) || !(ms > 0)) return null;
+    const over = list.filter(r => r.nickname !== name && r.ms <= ms), out = over.length >= 5 || (list.length >= 5 && ms > list[4].ms), next = out ? list[4] : over[over.length - 1];
+    return {place: out ? 0 : over.length + 1, up: out ? 5 : over.length, gap: next ? Math.floor(ms / 10) - Math.floor(next.ms / 10) : 0};
+  }
   function say(r) {
     if (r.ok && r.lap) return `「${r.nickname}」 베스트랩 5 ${r.place}위! 내 베스트랩 ${fmt(r.best)}`;
     if (r.ok) return `「${r.nickname}」 누적 ${r.place}위! 내 최고 기록 ${fmt(r.best)}`;
@@ -114,5 +120,5 @@
   // 미리보기에서 연 기록이 실제 순위에 섞이지 않게, 공개 주소에서만 서버에 연결한다.
   const live = place => place.hostname === 'rollers765-eng.github.io' && place.pathname.startsWith('/seoul-tourism-student-apps/seogwang-rally/');
   const offline = async () => { throw Object.assign(new Error('preview'), {noRetry: true}); };
-  root.RallyRank = {create, fmt, COURSES, nameProblem, say, BANNED, EXPIRE, live, online, offline};
+  root.RallyRank = {create, fmt, COURSES, nameProblem, standing, say, BANNED, EXPIRE, live, online, offline};
 })(globalThis);

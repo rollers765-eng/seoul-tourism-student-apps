@@ -55,11 +55,13 @@ function clearCars(){for(const m of models)drop(m);models=[];if(show){drop(show)
 const fin=v=>{document.body.classList.toggle('fin',v);v?party.start():party.stop();};
 function garage(){race=null;fin(false);props.reset();clock=0;paused=false;clearCars();skids.clear();audio.play(false);const spec=P.CARS[save.car];show=root.RallyCar.build(spec);const q=course.at(course.show),yaw=Math.atan2(q.tx,q.tz)+Math.PI-.62;show.update({x:q.x,y:q.h,z:q.z,pitch:0,yaw,roll:0,spin:0,steer:-.55,speed:0,landed:0,air:0,surface:'road'},0);scene.add(show.group);
  $('dept').textContent=`${spec.kind} · ${spec.dept} · ${save.car+1}/${P.CARS.length}`;$('carName').textContent=spec.name;$('carNote').textContent=spec.note;const bar=(v,a,b)=>Math.round(clamp((v-a)/(b-a),0,1)*82+18);
- $('stats').innerHTML=[['최고 속도',bar(spec.top,46.5,51.3)],['가속',bar(spec.accel,10.3,11.5)],['코너링',bar(spec.grip,.97,1.05)],['흙길',bar(spec.rough,.92,1.08)]].map(([a,b])=>`<dt>${a}</dt><dd><i style="width:${b}%"></i></dd>`).join('');bestText();go('menu');}
+ $('stats').innerHTML=[['최고 속도',bar(spec.top,46.5,51.3)],['가속',bar(spec.accel,10.3,11.5)],['코너링',bar(spec.grip,.97,1.05)],['흙길',bar(spec.rough,.92,1.08)]].map(([a,b])=>`<dt>${a}</dt><dd><i style="width:${b}%"></i></dd>`).join('');bestText();if(!tops)getTops().then(()=>{if(screen==='menu')bestText();});go('menu');}
 const bestKey=()=>(save.course?'c'+(save.course+1)+':':'')+(save.mode==='time'?'time':'race'+save.level);
 // 내 베스트랩. 한 바퀴 코스는 예전 완주 기록도 한 바퀴 기록으로 친다
 const myLap=()=>{const n=save.course,k=n?'c'+(n+1)+':':'',l=[save.lap[n],...(course.laps<2?['time','race0','race1','race2'].map(m=>save.best[k+m]):[])].filter(Boolean);return l.length?Math.min(...l):0;};
-function bestText(){const b=save.best[bestKey()],l=myLap();$('best').textContent=(b?`내 최고 기록 ${fmt(b)}`:'아직 기록이 없어요. 첫 완주에 도전!')+(l?` · 베스트랩 ${fmt(l)}`:'');$('level').hidden=save.mode==='time';}
+// 랩타임이 이 코스 전체에서 몇 위인지 짧게 적는다
+const place=t=>Rank.standing(tops?.[Rank.COURSES[save.course]],Math.floor(t*1000+1e-6),rget().nickname),placeText=t=>{const p=t?place(t):null;return p?p.place?`종합 ${p.place}위`:'종합 5위 밖':'';};
+function bestText(){const b=save.best[bestKey()],l=myLap(),p=placeText(l);$('best').textContent=(b?`내 최고 기록 ${fmt(b)}`:'아직 기록이 없어요. 첫 완주에 도전!')+(l?` · 베스트랩 ${fmt(l)}${p?` (${p})`:''}`:'');$('level').hidden=save.mode==='time';}
 
 /* 경주 시작과 끝 */
 // 이 코스를 완주한 내 가장 빠른 기록. 상대 차가 여기에 맞춰 달린다
@@ -72,8 +74,11 @@ function finish(){const lap=Math.min(...race.laps),was=myLap(),list=race.results
  offer(mine,lap);go('done');document.querySelector('.sheet').scrollTop=0;if(!keys.hand)$('again').focus({preventScroll:true});toName();}
 // 랩타임을 내 최고, 역대 1위와 견준다. 앞서면 빨라요, 뒤지면 늦어요로 글로도 알린다
 let record=null;const cs=t=>Math.floor(t*100+1e-6),gapText=(a,b)=>{const d=cs(a)-cs(b);return [d?`${(Math.abs(d)/100).toFixed(2)}초 ${d<0?'빨라요':'늦어요'}`:'똑같아요',d<0?'up':d?'down':''];};
-function versus(){const {lap,was,fast}=record,top=tops?.[Rank.COURSES[save.course]]?.[0],first=!!tops&&(!top||cs(lap)<cs(top.ms/1000)),dl=$('versus');dl.textContent='';$('badge').textContent=first?'역대 1위 랩타임!':fast?(was?'랩타임 신기록!':'첫 랩타임 기록!'):'';
- for(const [name,t,none] of [['내 최고',was,'이번이 처음이에요'],[top?`역대 1위 ${top.nickname}`:'역대 1위',top?top.ms/1000:0,tops?'아직 없어요':'불러오지 못했어요']]){const [say,cls]=t?gapText(lap,t):[none,''];for(const [tag,text,c] of [['dt',name,''],['dd',t?fmt(t):'',''],['dd',say,cls]]){const e=document.createElement(tag);e.textContent=text;e.className=c;dl.append(e);}}}
+// 개인 기록과 종합 순위를 나란히 놓는다
+function versus(){const {lap,was,fast}=record,p=place(lap),top=tops?.[Rank.COURSES[save.course]]?.[0],first=!!tops&&(!top||cs(lap)<cs(top.ms/1000)),dl=$('versus'),mine=was?gapText(lap,was):['첫 기록이에요',''];dl.textContent='';
+ $('myBest').textContent=fmt(fast?lap:was);$('myGap').textContent=fast?(was?`${mine[0].replace('빨라요','당겼어요')}`:mine[0]):mine[0];$('allPlace').textContent=p?p.place?p.place+'위':'5위 밖':'–';$('allGap').textContent=!p?(tops?'':'불러오지 못했어요'):p.up?`${p.up}위까지 ${(p.gap/100).toFixed(2)}초`:'가장 빨라요';$('allPlace').className=p&&p.place?'in':'';
+ $('badge').textContent=first?'역대 1위 랩타임!':fast?(was?'랩타임 신기록!':'첫 랩타임 기록!'):'';
+ for(const [name,t,none] of [[top?`역대 1위 ${top.nickname}`:'역대 1위',top?top.ms/1000:0,tops?'아직 없어요':'불러오지 못했어요']]){const [say,cls]=t?gapText(lap,t):[none,''];for(const [tag,text,c] of [['dt',name,''],['dd',t?fmt(t):'',''],['dd',say,cls]]){const e=document.createElement(tag);e.textContent=text;e.className=c;dl.append(e);}}}
 // 별명 칸이 열리면 바로 쓸 수 있게 한다. 휴대폰은 자판이 화면을 가리지 않게 누를 때 연다
 const toName=()=>{const a=document.activeElement;if(!TOUCH&&screen==='done'&&!$('register').hidden&&!$('ranks').open&&(a===$('again')||a===document.body)){const n=$('nickname');n.focus({preventScroll:true});n.setSelectionRange(n.value.length,n.value.length);}};
 
@@ -179,7 +184,7 @@ let hudN=0,lapN=-1;
 function hud(dt){const c=race.player;if(race.phase==='count'){const n=Math.ceil(race.count-.2);if(n!==lastCount&&n<=3&&n>0){lastCount=n;big(n);audio.beep(false);}}else if(lastCount!==0){lastCount=0;big('출발!',true);audio.beep(true);}
  else if(race.lap!==lapSeen){lapSeen=race.lap;big(lapSeen===course.laps?'마지막 바퀴!':lapSeen+'바퀴째',true);audio.beep(true);}
  if(bigT>0){bigT-=dt;if(bigT<=0)big('');}
- $('speed').firstChild.textContent=Math.round(Math.abs(c.speed)*3.6);$('boost').firstChild.style.transform=`scaleX(${c.boost})`;$('boost').className=c.boosting?'on':'';$('time').textContent=fmt(c.finish||race.time);if(race.laps.length!==lapN){lapN=race.laps.length;const l=lapN?Math.min(...race.laps,myLap()||999):myLap();$('lapT').textContent=(course.laps>1&&lapN?`${lapN}바퀴 ${fmt(race.laps[lapN-1])} · `:'')+(l?`베스트랩 ${fmt(l)}`:'');}$('warn').className=race.wrongWay?'on':'';
+ $('speed').firstChild.textContent=Math.round(Math.abs(c.speed)*3.6);$('boost').firstChild.style.transform=`scaleX(${c.boost})`;$('boost').className=c.boosting?'on':'';$('time').textContent=fmt(c.finish||race.time);if(race.laps.length!==lapN){lapN=race.laps.length;const l=lapN?Math.min(...race.laps,myLap()||999):myLap();$('lapT').textContent=(course.laps>1&&lapN?`${lapN}바퀴 ${fmt(race.laps[lapN-1])} ${placeText(race.laps[lapN-1])} · `:'')+(l?`베스트랩 ${fmt(l)} ${course.laps>1&&lapN?'':placeText(l)}`:'');}$('warn').className=race.wrongWay?'on':'';
  if(hudN++%4===0){mini();$('pos').firstChild.textContent=race.rank();$('left').textContent=`${course.laps>1?`${race.lap}/${course.laps}바퀴 · `:`${course.goal}까지 `}${Math.max(0,Math.round((course.finish-c.d)/10)*10)}m`;const n=course.at(c.d).name;if(n!==zone){zone=n;$('zone').textContent=n;}}}
 
 function loop(now){requestAnimationFrame(loop);const raw=(now-loop.last)/1000;loop.last=now;if(!document.hidden)frame(raw);}
