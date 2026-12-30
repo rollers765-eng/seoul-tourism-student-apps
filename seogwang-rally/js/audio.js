@@ -22,8 +22,9 @@ function make(){
   const osc=(type,dst,v=0)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;g.gain.value=v;o.connect(g).connect(dst);o.start();return {o,g};};N.sub=osc('sine',N.eng);N.whine=osc('sine',fx);N.whine2=osc('triangle',fx);
   const loop=(b,type,hz,q,to=fx)=>{const s=ac.createBufferSource(),b2=f(type,hz,q),g=ac.createGain();s.buffer=b;s.loop=true;g.gain.value=0;s.connect(b2).connect(g).connect(to);s.start(0,Math.random());return {s,b:b2,g};};
   N.intake=loop(nb,'bandpass',700,.9);N.road=loop(nb,'lowpass',420,.6);N.hiss=loop(nb,'bandpass',2600,.5);N.wind=loop(nb,'bandpass',520,.7);N.crowd=loop(nb,'bandpass',900,.8);N.boost=loop(nb,'bandpass',1500,1.2);N.water=loop(nb,'highpass',1300,.5);
-  // 자갈: 크고 작은 돌이 불규칙하게 튀는 소리. 벽돌: 줄눈을 넘는 규칙적인 두드림
-  N.gravel=loop(buf(2.3,(d,n,sr)=>{for(let k=0;k<620;k++){const at=Math.floor(Math.random()*n),a=Math.random()**2.4,hz=900+Math.random()*3200,l=sr*(.003+Math.random()*.012);for(let i=0;i<l;i++)d[(at+i)%n]+=a*Math.exp(-i/l*4)*Math.sin(6.283*hz*i/sr);}}),'lowpass',3600,.4);
+  // 자갈: 고음 사인파의 물방울 같은 울림 대신, 크고 작은 돌의 짧은 비주기 잡음 충격을 겹친다.
+  // 넓은 대역의 '사각사각'하는 마른 흙·자갈 질감. 벽돌: 줄눈을 넘는 규칙적인 두드림.
+  N.gravel=loop(buf(2.3,(d,n,sr)=>{for(let k=0;k<620;k++){const at=Math.floor(Math.random()*n),a=.18+Math.random()**2.4*.82,l=Math.floor(sr*(.004+Math.random()*.012));let fast=0,slow=0;for(let i=0;i<l;i++){const r=Math.random()*2-1;fast+=(r-fast)*.55;slow+=(r-slow)*.13;const env=Math.min(1,i/(sr*.0005))*Math.exp(-i/l*4);d[(at+i)%n]+=a*env*(.74*fast+.26*slow);}}}),'lowpass',2800,.4);
   N.brick=loop(buf(1,(d,n,sr)=>{for(let k=0;k<20;k++){const at=Math.floor(k*n/20);for(let i=0;i<sr*.03;i++)d[(at+i)%n]+=(.8+((k*7)%5)*.08)*Math.exp(-i/sr*130)*(Math.sin(6.283*95*i/sr)+(Math.random()-.5)*.5);}}),'lowpass',900,.5);
   // 타이어 비명: 고무가 붙었다 떨어지는 떨림. 음높이가 살짝 흔들리는 톱니 소리 세 줄에 거친 숨을 섞는다
   N.squeal=loop(buf(3,(d,n,sr)=>{const ph=[0,0,0];for(let i=0;i<n;i++){const t=i/n*6.283,w=1+.035*Math.sin(t*7)+.022*Math.sin(t*19+1)+.014*Math.sin(t*41+2);let v=0;[[620,1],[934,.55],[1255,.38]].forEach(([hz,a],k)=>{ph[k]=(ph[k]+hz*w*(1+k*.004*Math.sin(t*(11+k*6)))/sr)%1;v+=a*(ph[k]*2-1);});d[i]=v*(.72+.28*Math.sin(t*23+Math.sin(t*5)*2))+(Math.random()*2-1)*.5;}const m=Math.floor(sr*.06);for(let i=0;i<m;i++)d[i]=d[i]*(i/m)+d[n-m+i]*(1-i/m);}),'bandpass',1050,.75);N.squeal.s.loopEnd=2.94;
@@ -47,7 +48,7 @@ function make(){
   set(N.intake.b.frequency,420+hz*4.5);set(N.intake.g.gain,k*load*(E.cyl?.02+rpm*.055:0));
   // 노면: 구르는 소리, 포장길의 쉬익, 바람, 자갈, 벽돌
   const loose=c.surface==='dirt'||c.surface==='grass',roll=quiet?0:fly*v,wetK=wet&&fly&&v>.05?1:0;set(N.road.g.gain,roll*(loose?.3:.24));set(N.road.b.frequency,220+v*(loose?520:380));set(N.hiss.g.gain,roll*v*(loose?.012:.05));set(N.wind.g.gain,(quiet?0:v*v)*.11,.15);set(N.wind.b.frequency,320+v*620);
-  set(N.gravel.g.gain,(c.surface==='dirt'?roll*(.3+slide*.3):c.surface==='grass'?roll*.09:0));set(N.gravel.s.playbackRate,.7+v*.8);set(N.brick.g.gain,roll*(c.surface==='brick'?.34:c.surface==='cement'?.12:c.surface==='road'?.045:0));set(N.brick.s.playbackRate,Math.max(.1,Math.abs(c.speed)/(c.surface==='brick'?16:34)));set(N.water.g.gain,quiet?0:wetK*(.12+v*.25),.05);
+  set(N.gravel.g.gain,wetK?0:(c.surface==='dirt'?roll*(.23+slide*.18):c.surface==='grass'?roll*.07:0));set(N.gravel.s.playbackRate,.9+v*.22);set(N.brick.g.gain,roll*(c.surface==='brick'?.34:c.surface==='cement'?.12:c.surface==='road'?.045:0));set(N.brick.s.playbackRate,Math.max(.1,Math.abs(c.speed)/(c.surface==='brick'?16:34)));set(N.water.g.gain,quiet?0:wetK*(.12+v*.25),.05);
   // 드리프트: 포장길은 고무 비명, 흙길은 긁히는 소리. 깊고 빠를수록 크고 높다
   const hard=slide*(wetK?0:1),low=E.deep?.7:1;if(!quiet&&hard>.25&&slid<=.25)loose?puff('bandpass',700*low,.2*low,.22):puff('bandpass',1500*low,.15*low,.14,E.deep?1.5:3);slid=quiet?0:hard;
   set(N.squeal.g.gain,k*(loose?0:hard**1.3*(.14+v*.12))+(quiet||loose||!c.braking||v<.3?0:.035),.05);set(N.squeal.s.playbackRate,(.82+v*.2+hard*.14-(c.surface==='brick'||c.surface==='cement'?.12:0))*low,E.deep?.14:.08);set(N.squeal.b.frequency,(900+hard*420+v*200)*(E.deep?.55:1));set(N.scrape.g.gain,k*hard*(loose?.3:.07));set(N.scrape.b.frequency,(loose?480+v*420:1500)*low);
