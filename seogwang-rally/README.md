@@ -1,9 +1,9 @@
 # 서광 랠리
 
-서울관광고와 동네를 달리는 3D 랠리 게임. 1코스 「등교 랠리」(정문 → 운동장 → 급식실), 2코스 「골목 랠리」(은천로 → 시장 → 후문, 두 바퀴), 3코스 「서울 그랑프리」(한강 → 도심 → 골목 → 학교, 밤), 보너스 「꿈결 초원」(꽃바다 → 풍차 언덕 → 버섯 숲 → 무지개 다리 → 별빛 여울, 두 바퀴)을 달린다. 오락실 등록은 아직 없다.
+서울관광고와 동네를 달리는 3D 랠리 게임. 1코스 「등교 랠리」(정문 → 운동장 → 급식실), 2코스 「골목 랠리」(은천로 → 시장 → 후문, 두 바퀴), 3코스 「서울 그랑프리」(한강 → 도심 → 골목 → 학교, 밤), 보너스 「꿈결 초원」(꽃바다 → 풍차 언덕 → 버섯 숲 → 무지개 다리 → 별빛 여울, 두 바퀴)을 달린다. 오락실 17번 오락기다.
 
 - 열기: 저장소 루트에서 정적 서버를 켜고 `/seogwang-rally/`
-- 시험: `node --test tests/seogwang-rally-core.test.cjs tests/seogwang-rally-page.test.cjs tests/seogwang-rally-rank.test.cjs`. 순위 서버 규칙(`tests/seogwang-rally-rank.sql`)까지 돌리려면 `@electric-sql/pglite`가 있는 폴더를 `PGLITE` 환경 변수로 준다
+- 시험: `node --test tests/seogwang-rally-core.test.cjs tests/seogwang-rally-page.test.cjs tests/seogwang-rally-rank.test.cjs tests/seogwang-rally-props.test.cjs tests/seogwang-rally-arcade.test.cjs`. 순위 서버 규칙(`tests/seogwang-rally-rank.sql`)까지 돌리려면 `@electric-sql/pglite`가 있는 폴더를 `PGLITE` 환경 변수로 준다
 - 설계: `docs/superpowers/specs/2026-12-28-seogwang-rally-design.md`
 
 모양·질감·소리는 모두 코드로 만든다. 이미지·음원·모델 파일은 없고, 외부 접속은 공개 주소에서 여는 순위 서버(`js/rank.js`) 하나뿐이다. Three.js r160 라이선스는 `vendor/three.LICENSE.txt`.
@@ -17,6 +17,8 @@
 | `js/grand.js` | 3코스 밤 풍경: 한강, 다리, 도심, 터널. 골목과 학교는 위 파일의 함수를 함께 쓴다 |
 | `js/glow.js` | 3코스 밤 장식: 다리의 빛 고리, 유람선, 빛섬, 전망탑, 성문, 청사초롱, 터널 별빛, 골목 등불 |
 | `js/meadow.js` | 보너스 풍경: 꽃밭, 풍차와 바람개비, 버섯 숲, 떠 있는 섬, 하늘 고래, 무지개 다리, 꿈속 급식실 |
+| `js/props.js` | 굽이마다 놓인 라바콘·안전판·드럼통의 자리와 움직임. 차의 기록에는 영향을 주지 않는다 |
+| `js/party.js` | 도착 연출: 꽃가루와 체크기 |
 | `js/fx.js` `js/audio.js` `js/app.js` | 효과(먼지·돌·물·바퀴자국), 소리(엔진 성격은 `audio.js`의 `ENGINES`), 화면과 입력. 노면별 효과는 `app.js`의 `GROUND` |
 | `js/rank.js` | 타임어택 누적 순위와 베스트랩 5: 출발 확인, 전송, 보관과 재전송. 길이나 운전감을 바꾸면 `COURSES`와 서버의 `limits` 판 번호를 함께 올린다 |
 

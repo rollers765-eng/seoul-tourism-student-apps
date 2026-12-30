@@ -57,6 +57,8 @@ function make(){
  function rev(spec){if(!ac)return;engine(spec.engine||'four');revT=ac.currentTime+1.5;}
  function tone(f,len,vol=.2,type='triangle',at=0,dst){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(g).connect(dst||fx);o.start(t);o.stop(t+len+.02);}
  function thud(v){if(!ac)return;const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=N.nb;b.type='lowpass';b.frequency.value=420;g.gain.setValueAtTime(Math.min(.9,v*.07),t);g.gain.exponentialRampToValueAtTime(.001,t+.24);s.connect(b).connect(g).connect(fx);s.start(t,Math.random());s.stop(t+.26);}
+ // 라바콘·안전판·드럼을 치는 소리: 낮고 무른 '통'
+ function knock(kind,v){if(!ac)return;const k=Math.min(1,.3+v*.022);puff('lowpass',kind==='board'?620:kind==='drum'?300:420,.34*k,.12);tone(kind==='board'?165:kind==='drum'?92:128,.16,.3*k,'sine');}
  // 음악: 네 마디 되풀이. 밝은 학교 응원가 느낌의 자작 진행
  const CH=[[57,60,64,69],[53,57,60,65],[48,55,60,64],[55,59,62,67]],LEAD=[76,0,74,72,0,69,72,0,72,0,69,67,0,65,69,0,67,0,72,74,0,76,79,0,74,0,71,74,0,79,0,0],hz=n=>440*2**((n-69)/12);
  function hit(at,type,f,vol,len){const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=N.nb;b.type=type;b.frequency.value=f;g.gain.setValueAtTime(vol,at);g.gain.exponentialRampToValueAtTime(.001,at+len);s.connect(b).connect(g).connect(mus);s.start(at,Math.random());s.stop(at+len+.01);}
@@ -65,7 +67,7 @@ function make(){
    if(q%4===2)for(const n of ch.slice(1))tone(hz(n),.13,.12,'square',at,N.pad||(N.pad=(()=>{const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=1700;f.connect(mus);return f;})()));
    const l=LEAD[(step>>1)%32];if(step%2===0&&l&&(step>>6)%2)tone(hz(l),.24,.2,'triangle',at,mus);next+=S;step++;}}
  function play(v){playing=v;clearInterval(timer);if(v&&ac&&music){next=ac.currentTime+.05;timer=setInterval(beat,70);}}
- return {start,drive,rev,thud,beep:last=>tone(last?1047:523,last?.6:.16,.3,'square'),fanfare(){[60,64,67,72,76,79].forEach((n,i)=>tone(hz(n+12),.5,.22,'triangle',i*.11));},click(){tone(660,.06,.1,'triangle');},play,suspend(){if(ac)ac.suspend();},resume(){if(ac)ac.resume();},
+ return {start,drive,rev,thud,knock,beep:last=>tone(last?1047:523,last?.6:.16,.3,'square'),fanfare(){[60,64,67,72,76,79].forEach((n,i)=>tone(hz(n+12),.5,.22,'triangle',i*.11));},click(){tone(660,.06,.1,'triangle');},play,suspend(){if(ac)ac.suspend();},resume(){if(ac)ac.resume();},
   set sound(v){on=v;if(ac)set(fx.gain,v?.8:0);},set music(v){music=v;if(ac){set(mus.gain,v?.22:0);play(playing);}}};
 }
 root.RallyAudio={make,ENGINES};

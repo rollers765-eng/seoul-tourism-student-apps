@@ -28,9 +28,10 @@ function stage(scene,course,night=false){
 }
 // 굽은 길 안내 화살표
 function arrows(scene,course,solid,{min=.0135,out=1.1,every=9,glow=0}={}){
- const MARGIN=course.margin;
+ // 표지판이 울타리 안으로 튀어나오지 않을 만큼 길 쪽으로 돌려 세운다
+ const MARGIN=course.margin,turn=Math.max(.5,Math.acos(Math.min(1,(out-.05)/1.7)));
  const arrow=K.texture(K.canvas(256,128,g=>{g.fillStyle='#d9281e';g.fillRect(0,0,256,128);g.fillStyle='#fff';for(let i=0;i<2;i++){g.beginPath();const x=i*118+30;g.moveTo(x,20);g.lineTo(x+46,20);g.lineTo(x+90,64);g.lineTo(x+46,108);g.lineTo(x,108);g.lineTo(x+44,64);g.fill();}}),{repeat:true}),ag=[new T.PlaneGeometry(3.4,1.6),new T.PlaneGeometry(3.4,1.6)];{const U=ag[1].attributes.uv;for(let i=0;i<U.count;i++)U.setX(i,1-U.getX(i));}
- const am=K.std(shine({map:arrow,roughness:.5,side:T.DoubleSide},glow,glow)),marks=[[],[]];let last=-99;for(const q of course.track){if(Math.abs(q.curve)<min||q.d-last<every)continue;last=q.d;const right=q.curve>0,o=(right?-1:1)*(q.half+MARGIN+out);marks[right?0:1].push({x:q.x-q.tz*o,z:q.z+q.tx*o,y:q.h+2,ry:Math.atan2(q.tx,q.tz)+Math.PI+(right?.5:-.5)});}
+ const am=K.std(shine({map:arrow,roughness:.5,side:T.DoubleSide},glow,glow)),marks=[[],[]];let last=-99;for(const q of course.track){if(Math.abs(q.curve)<min||q.d-last<every)continue;last=q.d;const right=q.curve>0,o=(right?-1:1)*(q.half+MARGIN+out);marks[right?0:1].push({x:q.x-q.tz*o,z:q.z+q.tx*o,y:q.h+2,ry:Math.atan2(q.tx,q.tz)+Math.PI+(right?turn:-turn)});}
  marks.forEach((m,i)=>{if(m.length)K.scatter(scene,ag[i],am,m);for(const p of m)solid.cyl('#d5d8d8',p.x,p.y-.9,p.z,.07,2.2,6);});
 }
 function cheer(scene,people,time){
@@ -82,7 +83,8 @@ function build(scene,course,quality,world,{night=0,title='서광 랠리',shift=0
   const ring=new T.RingGeometry(8.9,9.1,40);ring.rotateX(-Math.PI/2);solid.add(ring,'#f3ead6',K.M(cx,Y(cx,cz)+.12,cz));
   // 구령대는 소망관 쪽
   const py=Y(-14,-48);solid.box('#c9c3b5',-14,py+.7,-47,16,1.6,6);solid.box('#2c6fb3',-14,py+5.4,-47,18,.35,8);for(const sx of [-7.4,7.4])solid.cyl('#e9ece9',-14+sx,py+3.4,-45,.18,4.2,8);label('오늘도 힘찬 하루',-14,py+4.4,-51.1,Math.PI,12,1.7,{w:1024,h:146,bg:'#fff',fg:'#1f5fd0',size:96});
-  const flags=['#e2553d','#ffcf3f','#2f7fd1','#38a169','#ffffff','#f08bb0'];const tri=new T.CircleGeometry(.62,3,-Math.PI/2);for(const [ax,az,bx,bz] of [[-118,-196,-14,-128],[96,-192,-14,-128],[-118,-56,-14,-128],[70,-46,-14,-128]]){const ay=Y(ax,az)+9,byy=Y(bx,bz)+15;for(let i=1;i<34;i++){const t=i/34,x=ax+(bx-ax)*t,z=az+(bz-az)*t,yy=ay+(byy-ay)*t-Math.sin(t*Math.PI)*4;for(const r of [0,Math.PI])solid.add(tri,flags[i%6],K.M(x,yy-.4,z,Math.atan2(bz-az,-(bx-ax))*-1+r));}solid.cyl('#dfe3e4',ax,ay-4.6,az,.12,9.4,6);}solid.cyl('#dfe3e4',-14,Y(-14,-128)+7.5,-128,.16,15,8);}
+  // 만국기 깃대는 모두 길 밖에 세운다
+  const flags=['#e2553d','#ffcf3f','#2f7fd1','#38a169','#ffffff','#f08bb0'];const tri=new T.CircleGeometry(.62,3,-Math.PI/2);for(const [ax,az,bx,bz] of [[-118,-196,-14,-128],[96,-192,-14,-128],[-118,-56,-14,-128],[92,-62,-14,-128]]){const ay=Y(ax,az)+9,byy=Y(bx,bz)+15;for(let i=1;i<34;i++){const t=i/34,x=ax+(bx-ax)*t,z=az+(bz-az)*t,yy=ay+(byy-ay)*t-Math.sin(t*Math.PI)*4;for(const r of [0,Math.PI])solid.add(tri,flags[i%6],K.M(x,yy-.4,z,Math.atan2(bz-az,-(bx-ax))*-1+r));}solid.cyl('#dfe3e4',ax,ay-4.6,az,.12,9.4,6);}solid.cyl('#dfe3e4',-14,Y(-14,-128)+7.5,-128,.16,15,8);}
  // 농구장
  {const x=166,z=-52,y=course.height(x,z);solid.box('#2f6fb0',x,y+.02,z,34,.12,18);solid.box('#ffffff',x,y+.1,z,.15,.03,18);for(const s of [-1,1]){solid.cyl('#d7dadb',x+s*16.5,y+1.7,z,.13,3.6,8);solid.box('#fff',x+s*15.4,y+3.6,z,.12,1.2,1.9);solid.add(new T.TorusGeometry(.32,.04,5,14),'#ee6b2d',K.M(x+s*14.9,y+3.2,z,0,1,1,1,Math.PI/2));}}
  /* 길 위의 문: 정문, 출발, 결승 */
