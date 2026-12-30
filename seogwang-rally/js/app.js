@@ -70,18 +70,17 @@ let run=null,mineTime=0,mineLap=0,lapRun=null,asked=0,tops=null;
 // 베스트랩 5는 출발할 때 미리 받아 두고, 완주하면 다시 확인한다
 const getTops=()=>rank.laps().then(r=>{if(r&&typeof r==='object')tops=r;return tops;}).catch(()=>tops),row=(list,r,car)=>{const li=document.createElement('li');if(r.nickname===rget().nickname)li.className='me';for(const t of [r.place,r.nickname,car(r.car),Rank.fmt(r.ms)]){const s=document.createElement('span');s.textContent=t;li.append(s);}list.append(li);},carName=id=>(P.CARS.find(c=>c.id===id)||{name:''}).name;
 const typed=id=>$(id).value.normalize('NFC').trim();
-// 주간 순위(타임어택)와 베스트랩 5(두 방식 모두)를 별명 한 번으로 함께 올린다
+// 누적 순위(타임어택)와 베스트랩 5(두 방식 모두)를 별명 한 번으로 함께 올린다
 function offer(t,lap){mineTime=t;mineLap=lap;lapRun=null;const mine=run,name=rget().nickname||'';$('register').hidden=!mine.time;$('tryTime').hidden=mine.time;$('send').disabled=false;$('sent').textContent='';$('nickname').value=name;$('askName').textContent='별명으로 순위에 올리기';
  mine.ticket.then(async ok=>{if(run!==mine)return;if(!ok){$('register').hidden=true;if(mine.time)$('sent').textContent=Rank.say({reason:'no_ticket'});return;}
   const l=(await getTops())?.[Rank.COURSES[save.course]];if(run!==mine||screen!=='done'||!Array.isArray(l)||mine.result)return;const ms=Math.floor(lap*1000+1e-6),own=l.find(r=>r.nickname===name),others=l.filter(r=>r!==own&&r.ms<=ms).length;
   if(others<5&&!(own&&own.ms<=ms)){lapRun=rank.lapOf(mine);$('askName').textContent=`베스트랩 5에 들었어요! 역대 ${others+1}위 ${Rank.fmt(ms)}`;$('register').hidden=false;}});}
 async function flush(name){const r=await rank.flush(name),mine=run?r.done.filter(d=>d.ticket===run.id):[];if(mine.length&&screen==='done'){$('sent').textContent=mine.map(d=>Rank.say(d.result)).join(' ');$('register').hidden=true;}return r;}
-async function board(n){const my=++asked,list=$('board'),fast=$('laps');for(const b of $('rankTabs').children)b.setAttribute('aria-pressed',String(+b.dataset.v===n));list.textContent=fast.textContent='';$('champ').hidden=true;$('lapsNote').textContent='';$('ranksNote').textContent='불러오는 중…';$('rename').hidden=!rank.needName();
- let rows=null,champs=null,all=null;try{[rows,champs,all]=await Promise.all([rank.board(Rank.COURSES[n]),rank.champs(),getTops()]);}catch{/* 아래에서 안내한다 */}if(my!==asked)return;
+async function board(n){const my=++asked,list=$('board'),fast=$('laps');for(const b of $('rankTabs').children)b.setAttribute('aria-pressed',String(+b.dataset.v===n));list.textContent=fast.textContent='';$('lapsNote').textContent='';$('ranksNote').textContent='불러오는 중…';$('rename').hidden=!rank.needName();
+ let rows=null,all=null;try{[rows,all]=await Promise.all([rank.board(Rank.COURSES[n]),getTops()]);}catch{/* 아래에서 안내한다 */}if(my!==asked)return;
  const five=all&&all[Rank.COURSES[n]];for(const r of five||[])row(fast,r,carName);$('lapsNote').textContent=!five?'베스트랩을 불러오지 못했어요.':five.length?'':'아직 비어 있어요. 레이스든 타임어택이든 완주하면 도전할 수 있어요!';
  if(!Array.isArray(rows)){$('ranksNote').textContent='순위를 불러오지 못했어요. 기기 기록은 그대로 있어요.';return;}
- const top=champs&&champs[Rank.COURSES[n]];if(top){$('champ').hidden=false;$('champ').textContent=`역대 1위 ${top.nickname} · ${carName(top.car)} · ${Rank.fmt(top.ms)}`;}
- $('ranksNote').textContent=rows.length?'':'이번 주 기록이 아직 없어요. 첫 번째로 올려 보세요!';
+ $('ranksNote').textContent=rows.length?'':'아직 기록이 없어요. 첫 번째로 올려 보세요!';
  for(const r of rows)row(list,r,carName);}
 function openRanks(){audio.click();$('renamed').textContent='';$('ranks').showModal();$('ranks').scrollTop=0;board(Rank.COURSES[save.course]?save.course:0);}
 function rankUi(){

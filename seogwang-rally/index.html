@@ -9,7 +9,8 @@
 <meta name="description" content="서울관광고 정문에서 급식실까지 달리는 3D 랠리 게임">
 <title>서광 랠리 · 서광 오락실</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
+<script src="/seoul-tourism-student-apps/assets/sths-usage.js?v=20261223a" data-usage-app="arcade-17" defer></script>
 </head>
 <body data-screen="load">
 <canvas id="view" aria-label="서광 랠리 경기 화면"></canvas>
@@ -18,7 +19,7 @@
 
 <main id="menu">
   <header>
-    <h1>서광 랠리</h1>
+    <div><a id="home2" href="../arcade/#seogwang-rally">‹ 오락실</a><h1>서광 랠리</h1></div>
     <div class="top"><button type="button" id="openRanks">순위</button><button type="button" id="openSet">설정 · 조작법</button></div>
   </header>
   <div class="car">
@@ -69,8 +70,7 @@
   <p class="week"><b>베스트랩 5</b> 역대 가장 빠른 한 바퀴, 딱 다섯 명</p>
   <ol id="laps"></ol>
   <p id="lapsNote" role="status"></p>
-  <p class="week"><b>이번 주 타임어택</b> 월요일 0시에 새로 시작해요</p>
-  <p id="champ" hidden></p>
+  <p class="week"><b>타임어택 누적 순위</b> 한 사람에 가장 빠른 기록 하나, 20위까지</p>
   <ol id="board"></ol>
   <p id="ranksNote" role="status"></p>
   <form id="rename" hidden><label for="newname">겹친 별명을 바꾸면 보관한 기록을 올려요</label><div><input id="newname" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="새 별명 2~12자"><button type="submit">올리기</button></div></form>
@@ -86,20 +86,20 @@
 </section>
 
 <script src="vendor/three.min.js"></script>
-<script src="js/course.js?v=20"></script>
-<script src="js/physics.js?v=20"></script>
-<script src="js/race.js?v=20"></script>
-<script src="js/kit.js?v=20"></script>
-<script src="js/world.js?v=20"></script>
-<script src="js/school.js?v=20"></script>
-<script src="js/alley.js?v=20"></script>
-<script src="js/glow.js?v=20"></script>
-<script src="js/grand.js?v=20"></script>
-<script src="js/meadow.js?v=20"></script>
-<script src="js/carmodel.js?v=20"></script>
-<script src="js/fx.js?v=20"></script>
-<script src="js/audio.js?v=20"></script>
-<script src="js/rank.js?v=20"></script>
-<script src="js/app.js?v=20"></script>
+<script src="js/course.js?v=21"></script>
+<script src="js/physics.js?v=21"></script>
+<script src="js/race.js?v=21"></script>
+<script src="js/kit.js?v=21"></script>
+<script src="js/world.js?v=21"></script>
+<script src="js/school.js?v=21"></script>
+<script src="js/alley.js?v=21"></script>
+<script src="js/glow.js?v=21"></script>
+<script src="js/grand.js?v=21"></script>
+<script src="js/meadow.js?v=21"></script>
+<script src="js/carmodel.js?v=21"></script>
+<script src="js/fx.js?v=21"></script>
+<script src="js/audio.js?v=21"></script>
+<script src="js/rank.js?v=21"></script>
+<script src="js/app.js?v=21"></script>
 </body>
 </html>

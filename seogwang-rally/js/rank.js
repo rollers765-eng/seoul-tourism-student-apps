@@ -1,4 +1,4 @@
-/* 주간 타임어택 순위와 역대 「베스트랩 5」 등록. 출발할 때 서버 확인(ticket)을 받고, 완주한 뒤 별명과 함께 한 번 보낸다.
+/* 타임어택 누적 순위와 역대 「베스트랩 5」 등록. 출발할 때 서버 확인(ticket)을 받고, 완주한 뒤 별명과 함께 한 번 보낸다.
    연결이 끊기면 기기에 보관했다가 30분 안에 다시 보낸다. 화면은 app.js가 맡는다. (16번 block-trio/js/rank.js와 같은 방식) */
 (function (root) {
   'use strict';
@@ -22,7 +22,7 @@
   }
   function say(r) {
     if (r.ok && r.lap) return `「${r.nickname}」 베스트랩 5 ${r.place}위! 내 베스트랩 ${fmt(r.best)}`;
-    if (r.ok) return `「${r.nickname}」 이번 주 ${r.place}위! 이번 주 최고 ${fmt(r.best)}`;
+    if (r.ok) return `「${r.nickname}」 누적 ${r.place}위! 내 최고 기록 ${fmt(r.best)}`;
     return {not_top: '그사이 더 빠른 랩타임이 올라와 다섯 명 안에 들지 못했어요.', no_ticket: '온라인으로 출발하지 못한 기록이라 기기에만 남겼어요.',
       kept: '연결이 끊겨 기록을 보관했어요. 출발하고 30분 안에 연결되면 자동으로 올려요.',
       nickname_in_use: '이미 쓰는 별명이에요. 기록은 그대로 있으니 별명만 바꿔 주세요.',
@@ -35,7 +35,7 @@
     // save가 false를 돌려주면(저장소가 막힌 기기) 화면을 닫을 때까지만 기억한다.
     const read = () => memory || (Array.isArray(load('pending')) ? load('pending').filter(i => i && i.ticket) : []);
     const write = list => { memory = save('pending', list.slice(-20)) === false ? list.slice(-20) : null; };
-    // 한 판의 ticket으로 주간 기록과 랩타임을 따로 보낸다
+    // 한 판의 ticket으로 타임어택 기록과 랩타임을 따로 보낸다
     const key = i => i.ticket + (i.lap ? ':lap' : ''), keep = item => write([...read().filter(i => key(i) !== key(item)), item]), drop = item => write(read().filter(i => key(i) !== key(item)));
     let owner = load('owner'); if (!/^[a-f0-9]{64}$/.test(owner)) { owner = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join(''); save('owner', owner); }
     async function issue(run) {
@@ -100,7 +100,7 @@
         const current = job.finally(() => { if (flushing === current) flushing = null; });
         flushing = current; return current;
       },
-      pending: () => read().length, needName, board: course => rpc('seogwang_rally_board', {p_course: course}), champs: () => rpc('seogwang_rally_champs', {}),
+      pending: () => read().length, needName, board: course => rpc('seogwang_rally_board', {p_course: course}),
     };
   }
   async function online(name, data) {

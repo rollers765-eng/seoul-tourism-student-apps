@@ -62,8 +62,14 @@ select pg_temp.play(21,'school-v1',61234,600,now(),null,'bulmat');
 select pg_temp.play(22,'school-v1',58000,600,now()-interval '7 days',null,'guksa');
 select pg_temp.ok('20명까지', jsonb_array_length(public.seogwang_rally_board('alley-v1'))::text, '20');
 select pg_temp.ok('빠른 기록이 1위', public.seogwang_rally_board('alley-v1')->0->>'nickname', '학생21');
-select pg_temp.ok('코스마다 따로, 지난주는 빠짐', public.seogwang_rally_board('school-v1')::text, '[{"ms": 61234, "car": "bulmat", "place": 1, "nickname": "학생21"}]');
-select pg_temp.ok('역대 1위는 지난주도 셈', (public.seogwang_rally_champs()->'school-v1')::text, '{"ms": 58000, "car": "guksa", "nickname": "학생22"}');
+select pg_temp.ok('코스마다 따로, 지난주 기록도 남음', public.seogwang_rally_board('school-v1')::text, '[{"ms": 58000, "car": "guksa", "place": 1, "nickname": "학생22"}, {"ms": 61234, "car": "bulmat", "place": 2, "nickname": "학생21"}]');
+-- 같은 학생이 다른 주에 더 느리게 달려도 최고 기록 하나만 남고, 더 빠르면 바뀐다
+select pg_temp.ok('다른 주의 느린 기록은 내 최고 그대로', (select (r->>'best')||'/'||(r->>'place') from pg_temp.play(22,'school-v1',70000,600,now()) r), '58000/1');
+select pg_temp.ok('한 사람은 한 줄', jsonb_array_length(public.seogwang_rally_board('school-v1'))::text, '2');
+select pg_temp.ok('기록은 주마다 그대로 보관', (select count(*)::text from seogwang_rally_private.scores where owner_hash=pg_temp.own(22) and course='school-v1'), '2');
+select pg_temp.ok('다른 주에 더 빠르면 앞지름', (select (r->>'best')||'/'||(r->>'place') from pg_temp.play(21,'school-v1',57000,600,now()+interval '7 days',null,'bulmat') r), '57000/1');
+select pg_temp.ok('앞지른 뒤 순위', public.seogwang_rally_board('school-v1')->1->>'nickname', '학생22');
+select pg_temp.ok('역대 1위는 누적 1위와 같음', (public.seogwang_rally_champs()->'school-v1')::text, '{"ms": 57000, "car": "bulmat", "nickname": "학생21"}');
 select pg_temp.ok('초원 기록', pg_temp.play(23,'meadow-v1',101234,600,now(),null,'ttang')->>'place', '1');
 select pg_temp.ok('초원 순위는 따로', public.seogwang_rally_board('meadow-v1')::text, '[{"ms": 101234, "car": "ttang", "place": 1, "nickname": "학생23"}]');
 select pg_temp.ok('초원 역대 1위', public.seogwang_rally_champs()->'meadow-v1'->>'nickname', '학생23');
