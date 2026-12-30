@@ -12,7 +12,7 @@
   'use strict';
   var TYPE = root.GEM_LYRIC_TYPE || (typeof require === 'function' ? require('./lyric-type.js') : null);
   var TAU = Math.PI * 2, FONT_V = 'type1225';
-  var SHY = { least: 0.55, from: 2, full: 8 }; /* 위쪽에 뜬 노트가 from개면 그대로, full개면 least까지 옅어진다. */
+  var SHY = { least: 0.7, from: 2, full: 8 }; /* 위쪽에 뜬 노트가 from개면 그대로, full개면 least까지 옅어진다. */
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function outCubic(p) { p = 1 - clamp(p, 0, 1); return 1 - p * p * p; }
@@ -141,6 +141,11 @@
         else { x.globalAlpha = 0.14; x.fill(); x.globalAlpha = 0.8; x.lineWidth = 1.3; x.stroke(); x.globalAlpha = 1; x.fillText(g.ch, cx, by); if (songId === 'first-travel') { x.globalCompositeOperation = 'destination-out'; x.fillRect(bx, h / 2 - 0.6, b, 1.2); x.globalCompositeOperation = 'source-over'; } }
       } else if (g.m === 'hole') { x.lineWidth = px * 0.42; x.strokeText(g.ch, cx, by); x.fillText(g.ch, cx, by); }
       else x.fillText(g.ch, cx, by);
+      if (g.m !== 'hole' && g.m !== 'soft' && g.m !== 'key') { /* 밝아진 배경 위에서도 읽히게 글자 밑에 어두운 테를 깐다(글자 그림을 만들 때 한 번) */
+        x.globalCompositeOperation = 'destination-over'; x.strokeStyle = x.fillStyle = '#0a061a';
+        x.globalAlpha = 0.5; x.lineWidth = px * 0.07 + 1.5; x.strokeText(g.ch, cx, by); x.fillText(g.ch, cx, by); x.globalAlpha = 0.18; x.lineWidth = px * 0.17 + 3; x.strokeText(g.ch, cx, by);
+        x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
+      }
       count++; return (sprites[id] = { c: c, w: w, h: h });
     }
     function stamp(S, cut) { /* cut: 가로로 잘라 위아래를 어긋나게 */

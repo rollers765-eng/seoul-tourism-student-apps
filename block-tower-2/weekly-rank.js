@@ -9,7 +9,6 @@ const period=$('bt2RankPeriod'),status=$('bt2RankStatus'),list=$('bt2RankList');
 const form=$('bt2RankForm'),nameInput=$('bt2RankNick'),attest=$('bt2RankAttest'),submitButton=$('bt2RankSubmit');
 const playerKey=STORE;
 const scoreFormat=new Intl.NumberFormat('ko-KR');
-const dateFormat=new Intl.DateTimeFormat('ko-KR',{month:'numeric',day:'numeric',timeZone:'Asia/Seoul'});
 const shared=$('bt2RankShared'),sharedName=$('bt2RankSharedName'),changeNick=$('bt2RankChangeNick');
 const pickLine=$('bt2RankPick'),pickText=$('bt2RankPickText'),swapButton=$('bt2RankSwap'),retryButton=$('bt2RankRetry');
 const whoBox=$('bt2RankWho'),whoText=$('bt2RankWhoText'),otherButton=$('bt2RankOther'),sameButton=$('bt2RankSame');
@@ -104,13 +103,11 @@ async function request(action,data=null,timeoutMs=6000){
 function showPanel(open){
   panel.hidden=!open;
   toggle.setAttribute('aria-expanded',String(open));
-  toggle.textContent=open?'주간 랭킹 닫기':'주간 랭킹 보기';
+  toggle.textContent=open?'누적 랭킹 닫기':'누적 랭킹 보기';
 }
 function renderBoard(data,quiet){
-  if(!data||!Array.isArray(data.entries)||!/^\d{4}-\d{2}-\d{2}$/.test(data.week||''))throw new Error('순위 응답을 확인할 수 없어요.');
-  const start=Date.parse(data.week+'T00:00:00+09:00'),close=Date.parse(data.closes);
-  if(!Number.isFinite(start)||!Number.isFinite(close))throw new Error('순위 날짜를 확인할 수 없어요.');
-  period.textContent=dateFormat.format(start)+' ~ '+dateFormat.format(close-1)+' · 한국시간 월요일 0시 갱신';
+  if(!data||!Array.isArray(data.entries))throw new Error('순위 응답을 확인할 수 없어요.');
+  period.textContent='초기화 없이 최고 기록이 계속 쌓여요.';
   list.replaceChildren();
   data.entries.slice(0,20).forEach((row,index)=>{
     if(!row||typeof row.nickname!=='string'||!Number.isFinite(Number(row.score)))return;
@@ -120,13 +117,13 @@ function renderBoard(data,quiet){
     const points=document.createElement('b');points.textContent=scoreFormat.format(Number(row.score))+'점';
     item.append(rank,nick,points);list.append(item);
   });
-  if(!quiet)status.textContent=list.children.length?'이번 주 상위 20위':'아직 이번 주에 등록된 기록이 없어요.';
+  if(!quiet)status.textContent=list.children.length?'누적 상위 20위':'아직 등록된 기록이 없어요.';
   lastBoard=data.entries.slice(0,20);
-  try{window.dispatchEvent(new CustomEvent('bt2-board',{detail:{entries:lastBoard,week:data.week,closes:data.closes}}));}catch{}
+  try{window.dispatchEvent(new CustomEvent('bt2-board',{detail:{entries:lastBoard}}));}catch{}
 }
 async function refresh(quiet=false){
   const seq=++sequence;
-  if(!quiet)status.textContent='주간 순위를 불러오는 중이에요…';
+  if(!quiet)status.textContent='누적 순위를 불러오는 중이에요…';
   try{const data=await request('board');if(seq===sequence&& !panel.hidden)renderBoard(data,quiet);}
   catch(error){if(!quiet&&seq===sequence&& !panel.hidden)status.textContent=error.message;}
 }
@@ -135,7 +132,7 @@ async function board(){
   try{const data=await request('board');
     if(!data||!Array.isArray(data.entries))return lastBoard;
     lastBoard=data.entries.slice(0,20);
-    try{window.dispatchEvent(new CustomEvent('bt2-board',{detail:{entries:lastBoard,week:data.week,closes:data.closes}}));}catch{}
+    try{window.dispatchEvent(new CustomEvent('bt2-board',{detail:{entries:lastBoard}}));}catch{}
     return lastBoard;
   }catch{return lastBoard;}
 }
@@ -198,7 +195,7 @@ async function offer(entry,seq,note=''){
   if(seq!==finishSeq)return;
   if(Number.isFinite(result.score))entry.score=result.score;
   if(result.eligible){
-    // Whether this number already holds a record this week. Unknown counts as yes.
+    // Whether this number already holds a record. Unknown counts as yes.
     if(entry.player===entry.owner)entry.recorded=!!result.nickname;
     active=entry;
     autoFilled=nickname||(entry.player===entry.owner&&result.nickname)||'';
@@ -211,7 +208,7 @@ async function offer(entry,seq,note=''){
     if(!playing)nameInput.focus({preventScroll:true});
     return;
   }
-  const message=result.message||'이번 점수는 주간 순위에 등록되지 않았어요.';
+  const message=result.message||'이번 점수는 누적 순위에 등록되지 않았어요.';
   if(result.reason==='personal'&&entry.player===entry.owner){
     // Lower than this nickname's own record. A different student may still have played the last round.
     held=held.filter(h=>h.owner!==player||h===latest||h.score>entry.score);
@@ -219,7 +216,7 @@ async function offer(entry,seq,note=''){
     status.textContent=message;
     if(held.includes(latest)&&latest.owner===player&&nickname){
       lowEntry=latest;latest.low=true;
-      whoText.textContent='「'+nickname+'」의 이번 주 기록이 더 높아요. 다른 친구가 한 판이면 그 친구 별명으로 올릴 수 있어요.';
+      whoText.textContent='「'+nickname+'」의 최고 기록이 더 높아요. 다른 친구가 한 판이면 그 친구 별명으로 올릴 수 있어요.';
       otherButton.textContent='다른 친구가 했어요';
       sameButton.hidden=true;whoBox.hidden=false;
     }
@@ -261,11 +258,11 @@ async function register(){
   const checked=validNickname(nameInput.value);
   if(!checked.ok){status.textContent=checked.message;nameInput.focus();return;}
   const name=checked.value,entry=active;
-  if(entry.low&&name===nickname){status.textContent='「'+name+'」의 이번 주 기록이 더 높아요. 다른 별명을 적어 주세요.';nameInput.focus();return;}
+  if(entry.low&&name===nickname){status.textContent='「'+name+'」의 최고 기록이 더 높아요. 다른 별명을 적어 주세요.';nameInput.focus();return;}
   const target=numberFor(entry,name);
   if(target===undefined){status.textContent='이 브라우저에서는 새 별명을 따로 등록할 수 없어요.';return;}
   if(target===null){
-    whoText.textContent='이 기기에는 「'+nickname+'」의 이번 주 기록이 있어요. 「'+name+'」 별명은 누가 쓰나요?'+(entry!==latest&&held.includes(latest)&&latest.owner===entry.owner?' 다른 친구면 방금 판 '+points(latest)+'이 올라가요.':'');
+    whoText.textContent='이 기기에는 「'+nickname+'」의 기록이 있어요. 「'+name+'」 별명은 누가 쓰나요?'+(entry!==latest&&held.includes(latest)&&latest.owner===entry.owner?' 다른 친구면 방금 판 '+points(latest)+'이 올라가요.':'');
     otherButton.textContent='다른 친구예요';sameButton.hidden=false;whoBox.hidden=false;
     status.textContent='누구 별명인지 골라 주세요. 다른 친구를 고르면 「'+nickname+'」 기록은 그대로 남아요.';
     if(!playing)otherButton.focus({preventScroll:true});
@@ -299,7 +296,7 @@ async function register(){
       if(seq===finishSeq){hideForm();hideWho();autoFilled='';if(shared)shared.hidden=true;}
       switchTo(target,name,true);
       await refresh(true);
-      if(seq===finishSeq)status.textContent=points(round)+' · '+(saved.message||'이번 주 주간 순위판에 기록을 올렸어요.');
+      if(seq===finishSeq)status.textContent=points(round)+' · '+(saved.message||'누적 순위판에 기록을 올렸어요.');
     }else if(['used','round','expired','week','score','personal','rank'].includes(saved.reason)){
       drop(round);
       if(target!==player&&['personal','rank'].includes(saved.reason))switchTo(target,name,true);

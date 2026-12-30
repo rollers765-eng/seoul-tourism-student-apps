@@ -152,7 +152,7 @@ body{min-height:100vh;background-repeat:no-repeat}
 .p-burst.c6:not(.ice-shards){--spark:#b4ffeb}
 .p-burst.c7:not(.ice-shards){--spark:#ffe0d2}
 .pop-stage-tag{display:table;margin:0 auto 6px;border-radius:99px;padding:2px 9px;background:#59346e;color:#fff6f9;font-size:.74rem;font-weight:900;letter-spacing:.07em}
-.pop-rank-mode{display:block;margin:0 0 8px;font-size:.85rem;color:inherit}.pop-rank-mode select{font:inherit;margin-left:.4em;padding:.3em .5em;border-radius:.5em}
+
 
  .pop-goal{text-align:center;margin:5px 0;color:#462456;font-size:clamp(.78rem,3.4vw,.95rem);font-weight:850}
  .pop-board[data-stage="1"]{background:#49345c}
@@ -179,19 +179,19 @@ body{min-height:100vh;background-repeat:no-repeat}
 <section id="lobby">
 <header class="sign"><div class="marquee"><small>✦ RETRO ’88 · SEOGWANG ARCADE</small><h1><span>서광</span> 오락실</h1><p>한 판 더? 오늘의 기록에 도전!</p></div><span class="open-sign" aria-hidden="true"><i></i> OPEN</span></header>
 <div class="section"><h2>대표 게임</h2><span class="lcd">CARTRIDGE 01</span></div>
-<article class="feature"><div class="art" aria-hidden="true"><div class="cab-art"><div class="cab-light"></div><div class="cab-glass"><div class="tower"><i style="--w:54px;--c:#f8a9ca;--x:12px"></i><i style="--w:67px;--c:#a2f5d3;--x:5px"></i><i style="--w:83px;--c:#ad9fe9;--x:0px"></i><i style="--w:105px;--c:#fdd171;--x:-6px"></i></div></div><div class="cab-controls"><span></span><span></span><b></b></div></div><span class="badge">▰ BLOCK TOWER / 01</span></div><div class="copy"><span class="over">혼자서 · 60초</span><h2>60초 블록 탑</h2><p>움직이는 블록을 내려놓아 탑을 쌓아요. 어긋날수록 다음 블록이 좁아져요.</p><div class="lobby-card-actions"><div class="lobby-play"><p class="loc">내 최고 <strong id="lobbyBest">0</strong>점</p><button class="primary" id="enter">▶ 플레이하기</button></div><button type="button" class="lobby-rank" data-lobby-rank="tower" aria-label="60초 블록 탑 주간 순위 1~20위" aria-haspopup="dialog"><span class="lobby-rank-top"><b>주간 순위</b><span>TOP 20 ›</span></span><span class="lobby-rank-medals"><span><span aria-label="1위 금메달">🥇</span><span data-name>…</span></span><span><span aria-label="2위 은메달">🥈</span><span data-name>…</span></span><span><span aria-label="3위 동메달">🥉</span><span data-name>…</span></span></span></button></div></div></article>
+<article class="feature"><div class="art" aria-hidden="true"><div class="cab-art"><div class="cab-light"></div><div class="cab-glass"><div class="tower"><i style="--w:54px;--c:#f8a9ca;--x:12px"></i><i style="--w:67px;--c:#a2f5d3;--x:5px"></i><i style="--w:83px;--c:#ad9fe9;--x:0px"></i><i style="--w:105px;--c:#fdd171;--x:-6px"></i></div></div><div class="cab-controls"><span></span><span></span><b></b></div></div><span class="badge">▰ BLOCK TOWER / 01</span></div><div class="copy"><span class="over">혼자서 · 60초</span><h2>60초 블록 탑</h2><p>움직이는 블록을 내려놓아 탑을 쌓아요. 어긋날수록 다음 블록이 좁아져요.</p><div class="lobby-card-actions"><div class="lobby-play"><p class="loc">내 최고 <strong id="lobbyBest">0</strong>점</p><button class="primary" id="enter">▶ 플레이하기</button></div><button type="button" class="lobby-rank" data-lobby-rank="tower" aria-label="60초 블록 탑 누적 순위 1~20위" aria-haspopup="dialog"><span class="lobby-rank-top"><b>누적 순위</b><span>TOP 20 ›</span></span><span class="lobby-rank-medals"><span><span aria-label="1위 금메달">🥇</span><span data-name>…</span></span><span><span aria-label="2위 은메달">🥈</span><span data-name>…</span></span><span><span aria-label="3위 동메달">🥉</span><span data-name>…</span></span></span></button></div></div></article>
 <section class="rank-panel" aria-labelledby="rankTitle" id="rankBoard" hidden>
-<div class="rank-heading"><div><span class="over">WEEKLY CHALLENGE</span><h2 id="rankTitle">이번 주 랭킹</h2></div><button class="ghost" id="rankRefresh" type="button">새로고침</button></div>
-<p class="rank-period" id="rankPeriod">순위는 매주 월요일 0시(한국시간)에 바뀌어요.</p>
-<form id="rankForm" hidden><label for="rankName">게임 별명</label><div><input id="rankName" name="nickname" maxlength="12" placeholder="예: 블록별17" required autocomplete="off" spellcheck="false"><button class="primary" type="submit">랭킹 도전</button></div><p>별명과 점수는 주간 순위판에 공개돼요. 2~12자로 학교·학번·실명 대신 별명을 써 주세요.</p></form>
+<div class="rank-heading"><div><span class="over">ALL-TIME CHALLENGE</span><h2 id="rankTitle">누적 랭킹</h2></div><button class="ghost" id="rankRefresh" type="button">새로고침</button></div>
+<p class="rank-period" id="rankPeriod">초기화 없이 최고 기록이 계속 쌓여요.</p>
+<form id="rankForm" hidden><label for="rankName">게임 별명</label><div><input id="rankName" name="nickname" maxlength="12" placeholder="예: 블록별17" required autocomplete="off" spellcheck="false"><button class="primary" type="submit">랭킹 도전</button></div><p>별명과 점수는 누적 순위판에 공개돼요. 2~12자로 학교·학번·실명 대신 별명을 써 주세요.</p></form>
 <p id="rankMessage" class="rank-status" role="status" aria-live="polite"></p>
-<ol class="podium" id="rankPodium" aria-label="이번 주 금·은·동"></ol>
+<ol class="podium" id="rankPodium" aria-label="누적 금·은·동"></ol>
 <p id="rankMine" class="rank-mine" hidden></p>
-<ol id="rankOthers" class="rank-others" start="4" aria-label="이번 주 4위 이하"></ol>
+<ol id="rankOthers" class="rank-others" start="4" aria-label="누적 4위 이하"></ol>
 <p id="rankEmpty" hidden class="rank-status">아직 등록된 기록이 없어요. 첫 기록을 남겨보세요!</p>
 </section>
 <div class="section"><h2>새로 들어온 오락기</h2><span class="lcd">CARTRIDGE 02</span></div>
-<article class="pop-card" id="anipangpanggo"><div class="pop-poster" aria-hidden="true"><span>SEOGWANG FESTIVAL</span><img class="pop-card-cast" src="./art/pop-school-characters.webp" width="1000" height="289" alt="" loading="lazy"><div id="popTeaser"></div><b>POP!</b></div><div class="pop-card-copy"><span class="pop-label">NEW · MATCH 3</span><h2>애니팡팡고</h2><p>처음 만난 서광 친구들이 돌아왔어요! 60초 안에 목표 점수를 채우며 10단계에 도전하세요.</p><div class="lobby-card-actions"><div class="lobby-play"><p class="loc">내 최고 <strong id="popLobbyBest">0</strong>점</p><button type="button" id="popEnter" class="primary">▶ 팡팡 고!</button></div><button type="button" class="lobby-rank" data-lobby-rank="pop" aria-label="애니팡팡고 주간 순위 1~20위" aria-haspopup="dialog"><span class="lobby-rank-top"><b>주간 순위</b><span>TOP 20 ›</span></span><span class="lobby-rank-medals"><span><span aria-label="1위 금메달">🥇</span><span data-name>…</span></span><span><span aria-label="2위 은메달">🥈</span><span data-name>…</span></span><span><span aria-label="3위 동메달">🥉</span><span data-name>…</span></span></span></button></div></div></article>
+<article class="pop-card" id="anipangpanggo"><div class="pop-poster" aria-hidden="true"><span>SEOGWANG FESTIVAL</span><img class="pop-card-cast" src="./art/pop-school-characters.webp" width="1000" height="289" alt="" loading="lazy"><div id="popTeaser"></div><b>POP!</b></div><div class="pop-card-copy"><span class="pop-label">NEW · MATCH 3</span><h2>애니팡팡고</h2><p>처음 만난 서광 친구들이 돌아왔어요! 60초 안에 목표 점수를 채우며 10단계에 도전하세요.</p><div class="lobby-card-actions"><div class="lobby-play"><p class="loc">내 최고 <strong id="popLobbyBest">0</strong>점</p><button type="button" id="popEnter" class="primary">▶ 팡팡 고!</button></div><button type="button" class="lobby-rank" data-lobby-rank="pop" aria-label="애니팡팡고 누적 순위 1~20위" aria-haspopup="dialog"><span class="lobby-rank-top"><b>누적 순위</b><span>TOP 20 ›</span></span><span class="lobby-rank-medals"><span><span aria-label="1위 금메달">🥇</span><span data-name>…</span></span><span><span aria-label="2위 은메달">🥈</span><span data-name>…</span></span><span><span aria-label="3위 동메달">🥉</span><span data-name>…</span></span></span></button></div></div></article>
 <div class="section"><h2>3번 오락기</h2><span class="lcd">CARTRIDGE 03</span></div>
 <article class="pop-card str-release-card" id="seoul-tour-racing" aria-labelledby="str-release-title">
     <div class="pop-poster str-release-poster" aria-hidden="true">
@@ -234,7 +234,7 @@ body{min-height:100vh;background-repeat:no-repeat}
     <span class="pop-label">소프트아이스크림 쌓기</span>
     <h2 id="soft-coming-title">왔다가게 소프트콘 챌린지</h2>
     <p>콘을 움직여 아이스크림을 높이 쌓고, 손을 뗀 뒤 2초 동안 버티면 기록 인정!</p>
-    <div class="lobby-card-actions"><a class="primary str-release-play" href="../soft-cone/?v=retry1">플레이하기</a><button type="button" class="lobby-rank" data-lobby-rank="soft" aria-label="왔다가게 소프트콘 챌린지 주간 순위 1~20위" aria-haspopup="dialog"><span class="lobby-rank-top"><b>주간 순위</b><span>TOP 20 ›</span></span><span class="lobby-rank-medals"><span><span aria-label="1위 금메달">🥇</span><span data-name>…</span></span><span><span aria-label="2위 은메달">🥈</span><span data-name>…</span></span><span><span aria-label="3위 동메달">🥉</span><span data-name>…</span></span></span></button></div>
+    <div class="lobby-card-actions"><a class="primary str-release-play" href="../soft-cone/?v=retry1">플레이하기</a><button type="button" class="lobby-rank" data-lobby-rank="soft" aria-label="왔다가게 소프트콘 챌린지 누적 순위 1~20위" aria-haspopup="dialog"><span class="lobby-rank-top"><b>누적 순위</b><span>TOP 20 ›</span></span><span class="lobby-rank-medals"><span><span aria-label="1위 금메달">🥇</span><span data-name>…</span></span><span><span aria-label="2위 은메달">🥈</span><span data-name>…</span></span><span><span aria-label="3위 동메달">🥉</span><span data-name>…</span></span></span></button></div>
   </div>
 </article>
 <div class="section"><h2>6번 오락기</h2><span class="lcd">CARTRIDGE 06</span></div>
@@ -318,11 +318,11 @@ body{min-height:100vh;background-repeat:no-repeat}
 <div class="pop-field"><div id="popBoard" class="pop-board" aria-label="애니팡팡고 8×8 보드"></div><div class="pop-overlay" id="popOverlay"><div><img class="pop-overlay-cast" src="./art/pop-school-characters.webp" width="1000" height="289" alt="서울관광고 웹자료실의 교복·전공 캐릭터" loading="lazy"><span>✦ READY ✦</span><strong id="popResult">팡팡, 준비됐나요?</strong><p id="popDesc">서광 친구들과 10단계에 도전! 각 단계는 60초예요.</p><button type="button" class="primary" id="popOverlayStart">게임 시작</button></div></div><div id="popCombo" aria-hidden="true"></div></div>
 <div class="pop-actions"><button type="button" class="ghost" id="popHint" disabled>힌트</button><button type="button" class="ghost" id="popSound" aria-pressed="true">소리</button><span>내 최고 <b id="popBest">0</b>점</span></div>
 <p id="popStatus" role="status" aria-live="polite">블록을 밀거나 두 칸을 차례로 누르세요.</p>
-<div class="pop-rules"><b>✦ 특수 블록</b><span>같은 친구 4개 일자 <strong>줄팡</strong></span><span>2×2 네모 <strong>별사탕</strong></span><span>5개 일자 <strong>무지개팡</strong></span><small>특수 블록을 한 번 더 누르면 터져요. 게임이 끝나면 별명으로 주간 기록을 남길 수 있어요.</small></div>
+<div class="pop-rules"><b>✦ 특수 블록</b><span>같은 친구 4개 일자 <strong>줄팡</strong></span><span>2×2 네모 <strong>별사탕</strong></span><span>5개 일자 <strong>무지개팡</strong></span><small>특수 블록을 한 번 더 누르면 터져요. 게임이 끝나면 별명으로 누적 순위에 기록을 남길 수 있어요.</small></div>
 </div></section>
 <dialog id="lobbyRankDialog" class="pop-rank-dialog" aria-labelledby="lobbyRankTitle">
-<header><div><small>WEEKLY SCOREBOARD</small><h2 id="lobbyRankTitle"></h2></div><button type="button" class="pop-rank-close" aria-label="순위 닫기" autofocus>✕</button></header>
-<section class="pop-rank-content"><p id="lobbyRankWeek" class="pop-rank-week"></p><p id="lobbyRankStatus" class="pop-rank-msg" role="status"></p><button id="lobbyRankRetry" class="ghost" type="button" hidden>다시 불러오기</button><ol id="lobbyRankList" class="pop-rank-list" aria-label="주간 상위 20위"></ol></section>
+<header><div><small>ALL-TIME SCOREBOARD</small><h2 id="lobbyRankTitle"></h2></div><button type="button" class="pop-rank-close" aria-label="순위 닫기" autofocus>✕</button></header>
+<section class="pop-rank-content"><p id="lobbyRankWeek" class="pop-rank-week"></p><p id="lobbyRankStatus" class="pop-rank-msg" role="status"></p><button id="lobbyRankRetry" class="ghost" type="button" hidden>다시 불러오기</button><ol id="lobbyRankList" class="pop-rank-list" aria-label="누적 상위 20위"></ol></section>
 </dialog>
 <footer>서울관광고 학생용 웹앱 · 서광 오락실</footer>
 </main><script src="./audio.js?v=pop-classic10"></script><script src="./pop-audio.js"></script><script>
@@ -349,6 +349,8 @@ const CORE=(()=>{
   return {W,initial,remaining,movingX,drop};
 })();
 if(typeof module!=='undefined')module.exports=CORE;
+// 1탄 블록 탑과 애니팡팡고의 누적 순위 서버. 공개용 열쇠라 화면에 있어도 된다.
+const RANK_API='https://tstjreubarmklckjhelv.supabase.co/functions/v1/arcade-classic-rank/',RANK_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdGpyZXViYXJta2xja2poZWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxMzk5NjMsImV4cCI6MjEwOTcxNTk2M30.tm-tMip7NkXPCJ7JZ9D95CkOjTGgtT75UaR9zZ53pKw';
 const RANK=(()=>{
  const $=id=>document.getElementById(id), disk='seogwang.arcade.public-rank.v1';
  let player=null,nick='',loading=0,view=0,active=null;
@@ -364,10 +366,10 @@ const RANK=(()=>{
  const pretty=n=>Number(n).toLocaleString('ko-KR');
  async function api(path,data,ms=5500){
   const control=new AbortController(),timeout=setTimeout(()=>control.abort(),ms);
-  const req={headers:{'Accept':'application/json'},signal:control.signal};if(player)req.headers['X-Arcade-Player']=player;
+  const req={headers:{'Accept':'application/json',apikey:RANK_KEY,Authorization:'Bearer '+RANK_KEY},signal:control.signal};if(player)req.headers['X-Arcade-Player']=player;
   if(data){req.method='POST';req.headers['Content-Type']='application/json';req.body=JSON.stringify({player,...data});}
   try{
-   const res=await fetch('https://seogwang-arcade-preview.rollers765.chatgpt.site/api/'+path,req);const b=await res.json();
+   const res=await fetch(RANK_API+path,req);const b=await res.json();
    if(!res.ok)throw Object.assign(new Error(b.error||'랭킹에 연결하지 못했어요.'),{nickname:b.nickname,eligible:b.eligible});
    return b;
   }catch(e){if(e.name==='AbortError'||e instanceof TypeError||e instanceof SyntaxError)throw new Error('랭킹 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.');throw e;}
@@ -375,10 +377,7 @@ const RANK=(()=>{
  }
  function el(tag,value,cls){const node=document.createElement(tag);if(cls)node.className=cls;if(value!==null)node.textContent=value;return node;}
  function render(data){
-  const start=data.week.split('-').slice(1).map(Number).join('/');
-  const close=Date.parse(data.closes);const endParts=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric'}).formatToParts(new Date(close-1));
-  const end=['month','day'].map(k=>endParts.find(p=>p.type===k).value).join('/');
-  $('rankPeriod').textContent=start+' ~ '+end+' · 한국시간 월요일 0시 새 순위';
+  $('rankPeriod').textContent='초기화 없이 최고 기록이 계속 쌓여요.';
   const podium=$('rankPodium'),others=$('rankOthers');podium.replaceChildren();others.replaceChildren();
   const medals=[['🥇','금','gold'],['🥈','은','silver'],['🥉','동','bronze']];
   medals.forEach(([emoji,metal,cls],i)=>{
@@ -418,7 +417,7 @@ const RANK=(()=>{
     if(check.eligible){
      active={proof,session};input.value=check.nickname||nick;input.readOnly=Boolean(check.nickname);
      form.hidden=false;message.textContent=pretty(check.score)+'점! 현재 '+check.rank+'위 후보예요. 별명을 확인한 뒤 등록하세요.';
-    }else message.textContent=check.reason==='zero'?'한 층 이상 쌓아야 순위에 등록할 수 있어요.':check.reason==='personal'?'이번 주에 등록한 내 최고 기록을 유지했어요.':'이번 점수는 주간 20위 안에 들지 않았어요.';
+    }else message.textContent=check.reason==='zero'?'한 층 이상 쌓아야 순위에 등록할 수 있어요.':check.reason==='personal'?'지금까지 등록한 내 최고 기록을 유지했어요.':'이번 점수는 누적 20위 안에 들지 않았어요.';
    }catch(e){if(session===view&&!game.hidden)message.textContent=e.message+' 기기 기록은 유지돼요.';}
   }
   await reply;
@@ -435,7 +434,7 @@ const RANK=(()=>{
    if(view!==request.session||game.hidden)return;
    if(saved.saved){
     nick=raw;try{localStorage.setItem(disk,JSON.stringify({player,nick}));}catch{}
-    active=null;form.hidden=true;message.textContent='이번 주 순위판에 기록을 올렸어요.';await refresh();if(view===request.session&&!game.hidden)heading.focus();
+    active=null;form.hidden=true;message.textContent='누적 순위판에 기록을 올렸어요.';await refresh();if(view===request.session&&!game.hidden)heading.focus();
    }
   }catch(e){
    if(view!==request.session||game.hidden)return;
@@ -500,7 +499,7 @@ async function begin(){
  const sound=AUDIO?.unlock(),round=await RANK.begin();
  if(version!==startVersion||E.game.hidden)return;
  rankedRound=round;trace=[];lastDrop=-1000;
- mode.textContent=rankedRound?'이번 판 · 주간 랭킹 도전':'오프라인 연습 · 기기 기록만 저장';
+ mode.textContent=rankedRound?'이번 판 · 누적 랭킹 도전':'오프라인 연습 · 기기 기록만 저장';
  const now=performance.now();if(sound)void sound.then(()=>{if(s && !s.ended && s.start===now){AUDIO.play('start');AUDIO.startMusic();}});sparkle=null;cancelAnimationFrame(raf);s=CORE.initial(now);E.overlay.hidden=true;E.start.textContent='시작';E.drop.disabled=false;E.drop.focus();messageUntil=0;window.scrollTo(0,0);frame(now);
 }
 function drop(){if(!s||s.ended)return;const elapsed=Math.floor(performance.now()-s.start);if(elapsed-lastDrop<55)return;lastDrop=elapsed;const now=s.start+elapsed,old=s;if(rankedRound&&elapsed<60000)trace.push(elapsed);s=CORE.drop(s,position(now),now);outputs(now);render(now);
@@ -508,7 +507,7 @@ function drop(){if(!s||s.ended)return;const elapsed=Math.floor(performance.now()
  const perfect=s.score-old.score===150;AUDIO?.play(perfect?'perfect':'place');if(perfect){const b=s.blocks.at(-1);sparkle={x:b.x+b.width/2,y:259-Math.min(s.blocks.length-1,9)*22,at:now};}
  dropMessage=perfect?(s.streak>1?'딱 맞았다! '+s.streak+'연속 · +150':'딱 맞았다! +150'):'좋아요! +100';messageUntil=now+720;E.feedback.textContent=dropMessage;
 }
-function open(){RANK.hide();mode.textContent='한 판을 끝내면 이번 주 순위를 확인할 수 있어요.';if(AUDIO)void AUDIO.unlock().then(()=>{if(!E.game.hidden&&!s)AUDIO.play('menu');});E.lobby.hidden=true;E.game.hidden=false;window.scrollTo(0,0);render(0);outputs(0);E.gameTitle.focus();}
+function open(){RANK.hide();mode.textContent='한 판을 끝내면 누적 순위를 확인할 수 있어요.';if(AUDIO)void AUDIO.unlock().then(()=>{if(!E.game.hidden&&!s)AUDIO.play('menu');});E.lobby.hidden=true;E.game.hidden=false;window.scrollTo(0,0);render(0);outputs(0);E.gameTitle.focus();}
 function close(){startVersion++;rankedRound=null;RANK.hide();AUDIO?.stopMusic();AUDIO?.play('menu');sparkle=null;cancelAnimationFrame(raf);raf=0;s=null;E.overlay.hidden=false;E.result.textContent='준비되면 시작!';E.detail.textContent='움직이는 블록을 탑 위에 맞춰요.';E.start.textContent='시작';E.start.disabled=false;E.drop.disabled=true;E.feedback.textContent='';E.game.hidden=true;E.lobby.hidden=false;window.scrollTo(0,0);E.enter.focus();}
 if(location.pathname.split('/').includes('seogwang-arcade'))E.portal.href='../';
 E.enter.addEventListener('click',open);E.back.addEventListener('click',()=>{location.href='../arcade/#featured-block-tower-2';});E.start.addEventListener('click',begin);E.drop.addEventListener('click',drop);E.canvas.addEventListener('click',drop);
@@ -654,20 +653,21 @@ if(typeof module!=='undefined')module.exports=POP;
  const popup=document.createElement('dialog');
  popup.className='pop-rank-dialog';
  popup.setAttribute('aria-labelledby','popRankTitle');
- popup.innerHTML='<header><div><small>ANIPANGPANGGO SCOREBOARD</small><h2 id="popRankTitle">애니팡팡고 주간 랭킹</h2></div><button type="button" class="pop-rank-close" aria-label="순위 닫기">✕</button></header><section class="pop-rank-content"><label class="pop-rank-mode">경기 방식<select aria-label="순위 경기 방식"><option value="5">서광 10단계 · 확장 보드</option><option value="4">이전 10단계</option><option value="3">이전 진로 3단계</option><option value="2">이전 3단계 합계</option><option value="1">기존 60초</option></select></label><p class="pop-rank-week"></p><form class="pop-rank-form" hidden><label for="popRankNickname">별명 <span>2~12자 · 별명과 점수 공개 · 실명·학번 금지</span></label><div><input id="popRankNickname" maxlength="12" autocomplete="off" spellcheck="false" required placeholder="예: 딸기용사"><button type="submit" class="primary">기록 올리기</button></div><p class="pop-rank-result"></p></form><p class="pop-rank-msg" role="status" aria-live="polite"></p><ol class="pop-rank-list" aria-label="주간 상위 20위"></ol></section>';
+ popup.innerHTML='<header><div><small>ANIPANGPANGGO SCOREBOARD</small><h2 id="popRankTitle">애니팡팡고 누적 랭킹</h2></div><button type="button" class="pop-rank-close" aria-label="순위 닫기">✕</button></header><section class="pop-rank-content"><p class="pop-rank-week"></p><form class="pop-rank-form" hidden><label for="popRankNickname">별명 <span>2~12자 · 별명과 점수 공개 · 실명·학번 금지</span></label><div><input id="popRankNickname" maxlength="12" autocomplete="off" spellcheck="false" required placeholder="예: 딸기용사"><button type="submit" class="primary">기록 올리기</button></div><p class="pop-rank-result"></p></form><p class="pop-rank-msg" role="status" aria-live="polite"></p><ol class="pop-rank-list" aria-label="누적 상위 20위"></ol></section>';
  document.body.append(popup);
  const q=s=>popup.querySelector(s);
  const form=q('form'), input=q('input'), message=q('.pop-rank-msg'), week=q('.pop-rank-week'), table=q('ol');
- const rules=q('select'), total=q('.pop-rank-result'), submit=q('[type="submit"]');
+ const total=q('.pop-rank-result'), submit=q('[type="submit"]');
  const reveal=document.createElement('button');
  reveal.className='ghost pop-rank-reopen';reveal.type='button';reveal.textContent='🏆 기록 올리기 · 순위';reveal.hidden=true;
  document.getElementById('popOverlayStart')?.after(reveal);
  async function request(path,body,timeout=5000){
   const timeoutId=new AbortController(),timer=setTimeout(()=>timeoutId.abort(),timeout);
   try{
-   const res=await fetch('https://seogwang-arcade-preview.rollers765.chatgpt.site/api/pop/'+path,{
+   const res=await fetch(RANK_API+'pop/'+path,{
     method:body?'POST':'GET',signal:timeoutId.signal,
-    ...(body?{body:JSON.stringify(body),headers:{'Content-Type':'application/json'}}:{})
+    headers:{apikey:RANK_KEY,Authorization:'Bearer '+RANK_KEY,...(body?{'Content-Type':'application/json'}:{})},
+    ...(body?{body:JSON.stringify(body)}:{})
    });
    const result=await res.json().catch(()=>null);
    if(!res.ok||!result||typeof result!=='object')throw Object.assign(new Error(result?.error||'서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.'),{nickname:result?.nickname});
@@ -681,14 +681,6 @@ if(typeof module!=='undefined')module.exports=POP;
  const fmt=n=>n.toLocaleString('ko-KR');
  function paint(data){
   table.replaceChildren();
-  if(typeof data?.closes==='string'){
-   const closes=new Date(data.closes);
-   if(!Number.isNaN(closes.getTime())){
-    const prev=new Date(closes.getTime()-7*86400000), end=new Date(closes.getTime()-1);
-    const dc=new Intl.DateTimeFormat('ko-KR',{month:'numeric',day:'numeric',timeZone:'Asia/Seoul'});
-    week.textContent=dc.format(prev)+' ~ '+dc.format(end)+' · 월요일 0시 갱신';
-   }
-  }
   for(const row of data.entries||[]){
    const li=document.createElement('li');
    if(row.rank<=3)li.dataset.medal=String(row.rank);
@@ -701,21 +693,20 @@ if(typeof module!=='undefined')module.exports=POP;
   const readId=++reading;
   if(!keepMessage)message.textContent='순위를 불러오는 중이에요…';
   try{
-   const data=await request('rank?rules='+rules.value);if(sequence!==opening||readId!==reading||!popup.open)return;
+   const data=await request('rank');if(sequence!==opening||readId!==reading||!popup.open)return;
    paint(data);
-   if(!keepMessage)message.textContent=data.entries?.length?'상위 20위까지 표시돼요.':'아직 이번 주에 올라온 기록이 없어요.';
+   if(!keepMessage)message.textContent=data.entries?.length?'상위 20위까지 표시돼요.':'아직 올라온 기록이 없어요.';
   }catch(err){if(sequence===opening&&readId===reading&&popup.open&&!keepMessage)message.textContent=err.message;}
  }
  function show(record=null){
-  opening++;rules.value='5';rules.disabled=!!record;form.hidden=!record;
+  opening++;form.hidden=!record;
   submit.disabled=false;
   if(record){total.textContent=(record.outcome==='clear'?'10단계 완주':record.reached+'단계까지 도전')+' · 누적 '+fmt(record.score)+'점';input.value=nick;}
-  week.textContent='월요일 0시 갱신 · 한국시간';table.replaceChildren();
+  week.textContent='초기화 없이 최고 기록이 계속 쌓여요.';table.replaceChildren();
   if(!popup.open)popup.showModal();
   if(record)input.focus({preventScroll:true});
   void read(opening);
  }
- rules.addEventListener('change',()=>{table.replaceChildren();void read(opening);});
  const historyButton=document.createElement('button');
  historyButton.type='button';historyButton.className='ghost';historyButton.textContent='순위 보기';
  document.getElementById('popSound')?.after(historyButton);
@@ -733,10 +724,10 @@ if(typeof module!=='undefined')module.exports=POP;
   submit.disabled=true;message.textContent='기록을 올리는 중이에요…';const sequence=opening;
   try{
    const response=await request('score',{player,token:record.session.token,nick:label,moves:record.moves,outcome:record.outcome,reached:record.reached});
-   if(pending===record){pending=null;reveal.textContent='🏆 주간 순위';}
+   if(pending===record){pending=null;reveal.textContent='🏆 누적 순위';}
    nick=response.mine?.nickname||label;persist();
    if(sequence!==opening||!popup.open)return;
-   form.hidden=true;rules.disabled=false;
+   form.hidden=true;
    const mine=response.mine;
    message.textContent=(response.saved?'기록을 올렸어요!':'기존 최고점을 유지했어요.')+(mine?' 내 순위 '+mine.rank+'위 · '+fmt(mine.score)+'점.':'');
    await read(sequence,true);
@@ -757,7 +748,7 @@ if(typeof module!=='undefined')module.exports=POP;
    if(!Number.isSafeInteger(score)||score<=0)return;
    reveal.hidden=false;
    if(!session||!Array.isArray(moves)||!moves.length||moves.length>150*POP.classicTargets.length){
-    pending=null;reveal.textContent='🏆 주간 순위';return;
+    pending=null;reveal.textContent='🏆 누적 순위';return;
    }
    if(!pending||pending.score<score||outcome==='clear'){
     pending={session,moves:moves.map(m=>m.slice()),score,outcome,reached};
@@ -860,7 +851,7 @@ function finishStage(passed){
   if(cumulative>0)window.PopRank?.finish?.({session:rankTicket,moves:moves.slice(),score:cumulative,outcome:'timeout',reached:stage+1});
   moves.length=stageMoveStart;report();$('popScore').textContent=fmt(cumulative);
   $('popResult').textContent=(stage+1)+'단계 시간 종료';
-  $('popDesc').textContent='목표까지 '+fmt(POP.classicTargets[stage]-score)+'점이 남았어요. 누적 '+fmt(cumulative)+'점'+(rankTicket&&cumulative>0?' · 지금 점수도 주간 순위에 올릴 수 있어요.':rankTicket?'':' · 내 기기에만 기록했어요.');
+  $('popDesc').textContent='목표까지 '+fmt(POP.classicTargets[stage]-score)+'점이 남았어요. 누적 '+fmt(cumulative)+'점'+(rankTicket&&cumulative>0?' · 지금 점수도 누적 순위에 올릴 수 있어요.':rankTicket?'':' · 내 기기에만 기록했어요.');
   $('popOverlayStart').textContent='이 단계 다시 도전';
   snd('end');overlay.hidden=false;$('popOverlayStart').focus({preventScroll:true});return;
  }
@@ -1003,8 +994,8 @@ report();
   const dialog = document.getElementById('lobbyRankDialog');
   if (!dialog || typeof dialog.showModal !== 'function') return;
   const games = {
-    tower:{name:'60초 블록 탑', path:'https://seogwang-arcade-preview.rollers765.chatgpt.site/api/rank'},
-    pop:{name:'애니팡팡고 · 10단계', path:'https://seogwang-arcade-preview.rollers765.chatgpt.site/api/pop/rank?rules=5'},
+    tower:{name:'60초 블록 탑', path:RANK_API+'rank', headers:{apikey:RANK_KEY, Authorization:'Bearer '+RANK_KEY}},
+    pop:{name:'애니팡팡고 · 10단계', path:RANK_API+'pop/rank', headers:{apikey:RANK_KEY, Authorization:'Bearer '+RANK_KEY}},
     soft:{name:'왔다가게 소프트콘 챌린지', path:'https://tstjreubarmklckjhelv.supabase.co/functions/v1/soft-cone-rank-v3?action=board&period=week'}
   };
   const title = document.getElementById('lobbyRankTitle');
@@ -1012,7 +1003,6 @@ report();
   const status = document.getElementById('lobbyRankStatus');
   const list = document.getElementById('lobbyRankList');
   const retry = document.getElementById('lobbyRankRetry');
-  const dateFormat = new Intl.DateTimeFormat('ko-KR',{month:'numeric',day:'numeric',timeZone:'Asia/Seoul'});
   const scoreFormat = new Intl.NumberFormat('ko-KR');
   const medals = ['🥇','🥈','🥉'];
   const buttons = document.querySelectorAll('[data-lobby-rank]');
@@ -1024,17 +1014,14 @@ report();
     if (pending.has(key)) return pending.get(key);
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(),5000);
-    const request = fetch(games[key].path,{signal:controller.signal,headers:{Accept:'application/json',...(key==='soft'?{apikey:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdGpyZXViYXJta2xja2poZWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxMzk5NjMsImV4cCI6MjEwOTcxNTk2M30.tm-tMip7NkXPCJ7JZ9D95CkOjTGgtT75UaR9zZ53pKw",Authorization:'Bearer '+"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdGpyZXViYXJta2xja2poZWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxMzk5NjMsImV4cCI6MjEwOTcxNTk2M30.tm-tMip7NkXPCJ7JZ9D95CkOjTGgtT75UaR9zZ53pKw"}:{} )},cache:'no-store'})
+    const request = fetch(games[key].path,{signal:controller.signal,headers:{Accept:'application/json',...(games[key].headers||{}),...(key==='soft'?{apikey:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdGpyZXViYXJta2xja2poZWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxMzk5NjMsImV4cCI6MjEwOTcxNTk2M30.tm-tMip7NkXPCJ7JZ9D95CkOjTGgtT75UaR9zZ53pKw",Authorization:'Bearer '+"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdGpyZXViYXJta2xja2poZWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxMzk5NjMsImV4cCI6MjEwOTcxNTk2M30.tm-tMip7NkXPCJ7JZ9D95CkOjTGgtT75UaR9zZ53pKw"}:{} )},cache:'no-store'})
       .then(async response => {
         if (!response.ok) throw new Error('Rank unavailable');
         const data = await response.json();
-        const asKst = value => /^\d{4}-\d{2}-\d{2}$/.test(value||'') ? Date.parse(value+'T00:00:00+09:00') : Date.parse(value);
-        const begin=key==='soft'?asKst(data.week?.startsOn):NaN;
-        const close=Number.isFinite(begin)?begin+7*86400000:Date.parse(data.closes);
-        if (!Array.isArray(data.entries) || !Number.isFinite(close)) throw new Error('Invalid rank');
+        if (!Array.isArray(data.entries)) throw new Error('Invalid rank');
         const rows = data.entries.slice(0,20);
         if (rows.some(row => !row || typeof row.nickname !== 'string' || !Number.isFinite(row.score))) throw new Error('Invalid row');
-        const result = {rows,closes:close};
+        const result = {rows};
         cache.set(key,result);
         return result;
       }).finally(() => {clearTimeout(timeout);pending.delete(key);});
@@ -1049,7 +1036,7 @@ report();
   async function refreshSummary(button) {
     const key = button.dataset.lobbyRank;
     try {paintSummary(button,(await load(key)).rows,'—');}
-    catch {if ((cache.get(key)?.closes ?? 0) <= Date.now()) paintSummary(button,[], '—');}
+    catch {if (!cache.has(key)) paintSummary(button,[], '—');}
   }
   function appendText(parent, type, text){
     const el = document.createElement(type);
@@ -1059,18 +1046,17 @@ report();
   async function show(button){
     const key = button.dataset.lobbyRank, current = ++sequence;
     active = button;
-    title.textContent = games[key].name+' 주간 순위';
-    dates.textContent = '매주 월요일 0시 갱신 · 한국시간';
+    title.textContent = games[key].name+' 누적 순위';
+    dates.textContent = '초기화 없이 최고 기록이 계속 쌓여요.';
     status.textContent = '순위를 불러오는 중이에요…';
     retry.hidden = true;
     list.replaceChildren();
     if (!dialog.open) dialog.showModal();
     try {
-      const {rows,closes} = await load(key);
+      const {rows} = await load(key);
       if (current !== sequence || !dialog.open) return;
       paintSummary(button,rows,'—');
-      dates.textContent = dateFormat.format(closes-7*86400000)+' ~ '+dateFormat.format(closes-1)+' · 한국시간';
-      status.textContent = rows.length ? '주간 상위 20위' : '아직 이번 주에 등록된 기록이 없어요.';
+      status.textContent = rows.length ? '누적 상위 20위' : '아직 등록된 기록이 없어요.';
       rows.forEach(({nickname,score},i)=>{
         const row = document.createElement('li');
         if (i < 3) row.dataset.medal = String(i+1);

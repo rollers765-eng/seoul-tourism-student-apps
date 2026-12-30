@@ -52,8 +52,8 @@ do $$declare n timestamptz := pg_temp.noon(); t uuid := pg_temp.issue(10,'cabin'
  perform pg_temp.ok('겹침', turbulence_private.submit_at(pg_temp.tk(10),t,'학생1','카페경영과',1000,5,n)->>'reason', 'nickname_in_use');
  perform pg_temp.ok('겹친 뒤 다시', turbulence_private.submit_at(pg_temp.tk(10),t,'새이름','외식조리과',1000,5,n)->>'dept', '외식조리과'); end$$;
 
-select pg_temp.ok('주중 학과 변경', pg_temp.play(10,'cafe','관광서비스과',1000,5,80,pg_temp.noon(),'새이름')->>'dept', '외식조리과');
-select pg_temp.ok('다음 주 학과 변경', pg_temp.play(10,'cafe','관광서비스과',1000,5,80,pg_temp.noon()+interval '7 days','새이름')->>'dept', '관광서비스과');
+select pg_temp.ok('학과 변경은 바로', pg_temp.play(10,'cafe','관광서비스과',1000,5,80,pg_temp.noon(),'새이름')->>'dept', '관광서비스과');
+select pg_temp.ok('다음 주 학과 변경', pg_temp.play(10,'cafe','카페경영과',900,5,80,pg_temp.noon()+interval '7 days','새이름')->>'dept', '카페경영과');
 -- 일요일 23:59 발급, 월요일 00:01 제출. 2026-12-28이 월요일이다.
 select pg_temp.ok('일요일 밤', pg_temp.play(11,'banquet','카페경영과',1000,5,120,'2026-12-28 00:01+09')->>'ok', 'true');
 select pg_temp.ok('월요일 주에 저장', (select week::text from turbulence_private.scores where owner_hash=extensions.digest(pg_temp.tk(11),'sha256')), '2026-12-28');
@@ -77,6 +77,20 @@ select pg_temp.ok('빈 무대', public.turbulence_board('banquet')::text, '[]');
 select pg_temp.ok('없는 무대 순위', public.turbulence_board('moon')::text, '[]');
 select pg_temp.ok('순위표에 네 칸만', (select string_agg(k,',' order by k) from jsonb_object_keys(public.turbulence_board('cabin')->0) k), 'dept,nickname,place,score');
 
+-- 누적: 주가 바뀌어도 최고 점수가 남고, 한 사람은 한 줄이며, 학과는 마지막에 올린 학과 하나로 센다.
+truncate turbulence_private.scores, turbulence_private.weekly_dept, turbulence_private.tickets;
+select pg_temp.play(61,'cabin','카페경영과',2000,5,80,now()-interval '21 days');
+select pg_temp.play(62,'cabin','외식조리과',1500,5,80,now()-interval '14 days');
+select pg_temp.ok('지난주 최고가 이번 주 응답에', pg_temp.play(61,'cabin','카페경영과',900,5,80,now())->>'best', '2000');
+select pg_temp.ok('지난 기록까지 넣은 등수', pg_temp.play(63,'cabin','외식조리과',1800,5,80,now())->>'place', '2');
+select pg_temp.ok('한 사람 한 줄', (select string_agg((b->>'place')||(b->>'nickname')||(b->>'score'), ' ' order by (b->>'place')::int) from jsonb_array_elements(public.turbulence_board('cabin')) b), '1학생612000 2학생631800 3학생621500');
+select pg_temp.ok('같은 점수는 먼저 낸 사람이 위', pg_temp.play(64,'cabin','외식조리과',2000,5,80,now())->>'place', '2');
+select pg_temp.ok('같은 점수를 다시 내도 처음 낸 때로 센다', pg_temp.play(61,'cabin','카페경영과',2000,5,80,now())->>'place', '1');
+select pg_temp.ok('학과는 한 사람을 한 번만', (select d->'venues'->>'cabin' from jsonb_array_elements(public.turbulence_depts()) d where d->>'dept'='카페경영과'), '400');
+select pg_temp.ok('학과를 바꾸면', pg_temp.play(61,'cafe','관광서비스과',1000,5,80,now())->>'dept', '관광서비스과');
+select pg_temp.ok('앞 기록도 새 학과로', (select string_agg((d->>'dept')||(d->>'total'), ' ' order by d->>'dept') from jsonb_array_elements(public.turbulence_depts()) d), '관광서비스과600 외식조리과1060 카페경영과0');
+select pg_temp.ok('순위표의 학과도', public.turbulence_board('cabin')->0->>'dept', '관광서비스과');
+
 -- 다시 오지 않는 기기의 오래된 확인도 다른 사람이 시작할 때 조금씩 치운다
 truncate turbulence_private.tickets;
 insert into turbulence_private.tickets (owner_hash, venue, started_at) select extensions.digest('떠남'||n,'sha256'),'cabin',clock_timestamp()-interval '2 days' from generate_series(1,70) n;
@@ -87,7 +101,7 @@ select public.turbulence_start(repeat('b',64),'cabin');
 select pg_temp.ok('진행 중인 확인은 남음', (select count(*) from turbulence_private.tickets)::text, '3');
 
 -- 권한
-select pg_temp.ok(r||' 표 '||t, has_table_privilege(r,'turbulence_private.'||t,'select,insert,update,delete')::text, 'false') from unnest(array['anon','authenticated']) r, unnest(array['tickets','players','weekly_dept','scores']) t;
+select pg_temp.ok(r||' 표 '||t, has_table_privilege(r,'turbulence_private.'||t,'select,insert,update,delete')::text, 'false') from unnest(array['anon','authenticated']) r, unnest(array['tickets','players','weekly_dept','scores','bests','homes']) t;
 select pg_temp.ok(r||' 스키마', has_schema_privilege(r,'turbulence_private','usage')::text, 'false') from unnest(array['anon','authenticated']) r;
 select pg_temp.ok('내부 함수', has_function_privilege('anon','turbulence_private.submit_at(text,uuid,text,text,integer,integer,timestamptz)','execute')::text, 'false');
 select pg_temp.ok('공개 함수 '||p.proname, has_function_privilege('anon',p.oid,'execute')::text, 'true') from pg_proc p where p.pronamespace='public'::regnamespace and p.proname like 'turbulence%';

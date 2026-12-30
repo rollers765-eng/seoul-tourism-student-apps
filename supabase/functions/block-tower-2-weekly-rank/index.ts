@@ -50,9 +50,8 @@ function uuid(value: unknown) {
 function messageFor(reason: string) {
   const messages: Record<string, string> = {
     zero: '한 층 이상 쌓은 1인 기록부터 순위에 등록할 수 있어요.',
-    personal: '이번 주에 올린 내 최고 기록보다 높은 점수만 등록할 수 있어요.',
-    rank: '이번 점수는 주간 TOP 20에 들지 못했어요.',
-    week: '주간 순위가 바뀌었어요. 새 주에 다시 도전해 주세요.',
+    personal: '지금까지 올린 내 최고 기록보다 높은 점수만 등록할 수 있어요.',
+    rank: '이번 점수는 누적 TOP 20에 들지 못했어요.',
     expired: '기록 시간이 지났어요. 한 판 더 플레이해 주세요.',
     nickname: '별명 형식을 확인해 주세요. 실명·학번은 사용할 수 없어요.',
     name: '사람 이름처럼 보이는 별명은 사용할 수 없어요. 게임 별명을 골라 주세요.',
@@ -75,8 +74,6 @@ async function verifyAttempt(body: Record<string, unknown>, now = Date.now()) {
   if (!playerId || !roundId) return {error: 'round'} as const;
   const round = await getRound(roundId, playerId);
   if (!round || round.used_at) return {error: 'round'} as const;
-  const week = weekInfo(new Date(now));
-  if (round.week_start !== week.start) return {error: 'week'} as const;
   if (Date.parse(round.expires_at) <= now) return {error: 'expired'} as const;
 
   // v2 sends elapsed active play time; background pauses do not advance the game.
@@ -113,6 +110,7 @@ async function claim(body: Record<string, unknown>) {
   return claimed === true ? {claimed: true} : {claimed: false, reason: 'round', message: messageFor('round')};
 }
 
+// 순위는 초기화 없이 쌓인다. week와 closes는 예전 화면이 응답을 확인하는 데 쓰는 값이라 남겨 둔다.
 async function board() {
   const week = weekInfo();
   const rows = await rpc('bt2_weekly_board', {p_week_start: week.start});
@@ -175,7 +173,7 @@ async function submit(body: Record<string, unknown>) {
   const reason = typeof (result as Record<string, unknown>).reason === 'string' ? String((result as Record<string, unknown>).reason) : '';
   return {
     ...result,
-    message: saved ? '이번 주 순위판에 기록을 올렸어요.' : messageFor(reason),
+    message: saved ? '누적 순위판에 기록을 올렸어요.' : messageFor(reason),
   };
 }
 

@@ -10,3 +10,7 @@ test('도감 그림 위에서도 화면을 밀 수 있다', () => assert.match(c
 test('연습 중 처음부터를 누르면 연습을 다시 한다', () => assert.match(section('paused'), /data-start="same"/));
 test('오래된 브라우저에 없는 배열 at을 쓰지 않는다', () => { for (const f of fs.readdirSync(path.join(__dirname, '../turbulence/js'))) assert.doesNotMatch(read('js/' + f), /\.(at|findLast|toSorted)\(|structuredClone/, f); });
 test('파일을 고치면 버전 번호가 모두 같다', () => assert.equal(new Set([...html.matchAll(/(?:js\/\w+\.js|"style\.css)\?v=(\d+)/g)].map(m => m[1])).size, 1));
+test('순위는 누적이라 주마다 비운다는 말이 화면에 없다', () => {
+  for (const f of ['index.html', 'js/game.js', 'js/rank.js']) assert.doesNotMatch(read(f), /주간|이번 주|월요일/, f);
+  assert.match(section('board'), /누적 순위/);
+});

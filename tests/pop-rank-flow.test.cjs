@@ -10,7 +10,7 @@ function lab({ask=()=>true}={}){
  const document={getElementById:i=>ids[i]??=node(),querySelector:()=>node(),createElement:t=>t==='dialog'?popup:node(),body:node()};
  const window={HTMLDialogElement:true,dispatchEvent(){}};
  const clip=[];
- const c=vm.createContext({window,document,console,AbortController,setTimeout,clearTimeout,clearInterval,CustomEvent:class{},navigator:{clipboard:{writeText:async t=>{clip.push(t)}}},performance,
+ const c=vm.createContext({RANK_API:'https://rank.test/',RANK_KEY:'k',window,document,console,AbortController,setTimeout,clearTimeout,clearInterval,CustomEvent:class{},navigator:{clipboard:{writeText:async t=>{clip.push(t)}}},performance,
   localStorage:{getItem:()=>null,setItem(){}},POP:{SEED_V5:100,classicTargets:Array(10).fill(500),ices:()=>Array(10).fill([])},
   fetch:async(u,o)=>{if(u.includes('/round'))return{ok:true,json:async()=>({seed:200,token})};if(u.includes('/score')){posted.push(JSON.parse(o.body));return{ok:true,json:async()=>({saved:true,mine:{rank:2,score:c.lastScore,nickname:'팡팡이'}})}}return{ok:true,json:async()=>({entries:[]})}},
   confirm:m=>{asked.push(m);return ask(m)},addEventListener:(k,f)=>{if(k==='popstate')pops.push(f)},
@@ -40,7 +40,7 @@ test('올리지 않은 기록이 있으면 나가기 전에 물어보고, 올린
 });
 test('올린 뒤에도 공유 문구를 복사할 수 있다',async()=>{
  const l=lab();await l.api.ticket();l.api.play(900,true);await l.send();await l.ids.popOverlayShare.listeners.click();await new Promise(r=>setImmediate(r));
- assert.match(l.clip[0]||'',/1단계 900점.*주간 2위/);
+ assert.match(l.clip[0]||'',/1단계 900점.*누적 2위/);
 });
 test('휴대폰 뒤로가기는 게임만 닫고, 취소하면 판이 그대로 남는다',async()=>{
  assert.match(html,/history\.pushState\(\{popGame:true\},''\);\n status\(/);

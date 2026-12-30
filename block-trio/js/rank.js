@@ -18,7 +18,7 @@
     return '';
   }
   function say(r) {
-    if (r.ok) return `「${r.nickname}」 이번 주 ${r.place}위! 이번 주 최고 ${Number(r.best).toLocaleString('ko-KR')}점`;
+    if (r.ok) return `「${r.nickname}」 누적 ${r.place}위! 내 최고 ${Number(r.best).toLocaleString('ko-KR')}점`;
     return {no_ticket: '온라인으로 시작하지 못한 판이라 기기 기록만 남겼어요.',
       kept: '연결이 끊겨 기록을 보관했어요. 시작하고 2시간 안에 연결되면 자동으로 올려요.',
       nickname_in_use: '이미 쓰는 별명이에요. 기록은 그대로 있으니 별명만 바꿔 주세요.',

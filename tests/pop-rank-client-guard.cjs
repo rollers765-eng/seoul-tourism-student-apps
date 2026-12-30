@@ -11,7 +11,7 @@ const source=fs.readFileSync(process.argv[2]||'arcade/index.html','utf8');
 const begin=source.indexOf("(() => {\n 'use strict';\n const game=document.getElementById('popGame')");
 const end=source.indexOf('})();',source.indexOf('window.PopRank=',begin))+5;
 assert.ok(begin>=0&&end>begin);
-vm.runInNewContext(source.slice(begin,end),{window,document,localStorage,POP,fetch,AbortController,setTimeout,clearTimeout});
+vm.runInNewContext(source.slice(begin,end),{RANK_API:'https://rank.test/',RANK_KEY:'k',window,document,localStorage,POP,fetch,AbortController,setTimeout,clearTimeout});
 (async()=>{const r=window.PopRank, session=await r.start();assert.equal(rounds,2);assert.equal(session.token,token);
 r.finish({session,moves:[[0,1,2]],score:30,outcome:'timeout',reached:1});
 ids.popOverlayRank.listeners.click();selectors.input.value='테스트';

@@ -588,7 +588,7 @@
         const blend = transition(cut,t,options.reduced);
         if (blend < 1) draw(previous,t,1);
         draw(cut,t,blend);
-        if (art) art.veil(ctx,canvas.width,canvas.height,.24);
+        if (art) art.veil(ctx,canvas.width,canvas.height,.16);
       }
       current = cut;
       dirty = false;
