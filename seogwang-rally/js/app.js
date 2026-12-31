@@ -63,9 +63,10 @@ const fin=(v,small)=>{document.body.classList.toggle('fin',v);v?party.start(smal
 function garage(){race=null;audio.hush();fin(false);props.reset();clock=0;paused=false;clearCars();skids.clear();audio.play(false);const spec=P.CARS[shown()];show=root.RallyCar.build(spec);const q=course.at(course.show),yaw=Math.atan2(q.tx,q.tz)+Math.PI-.62;show.update({x:q.x,y:q.h,z:q.z,pitch:0,yaw,roll:0,spin:0,steer:-.55,speed:0,landed:0,air:0,surface:'road'},0);scene.add(show.group);
  $('dept').textContent=`${spec.kind} · ${spec.dept} · ${shown()+1}/${P.CARS.length}`;$('carName').textContent=spec.name;$('carNote').textContent=spec.note;const bar=(v,a,b)=>Math.round(clamp((v-a)/(b-a),0,1)*82+18);
  $('stats').innerHTML=[['최고 속도',bar(spec.top,46.5,51.3)],['가속',bar(spec.accel,10.3,11.5)],['코너링',bar(spec.grip,.97,1.05)],['흙길',bar(spec.rough,.92,1.08)]].map(([a,b])=>`<dt>${a}</dt><dd><i style="width:${b}%"></i></dd>`).join('');bestText();if(!tops)getTops().then(()=>{if(screen==='menu')bestText();});go('menu');}
+const soloKey=(n,level)=>(n?'c'+(n+1)+':':'')+'race'+level; // 그랑프리 라운드가 남길 칸. 아래 bestKey의 레이스 칸과 같다
 const bestKey=()=>(save.course?'c'+(save.course+1)+':':'')+(save.mode==='time'?'time':'race'+save.level);
 // 내 베스트랩. 한 바퀴 코스는 예전 완주 기록도 한 바퀴 기록으로 친다
-const myLap=()=>{const n=save.course,k=n?'c'+(n+1)+':':'',l=[save.lap[n],...(course.laps<2?['time','race0','race1','race2'].map(m=>save.best[k+m]):[])].filter(Boolean);return l.length?Math.min(...l):0;};
+const myLap=(n=save.course)=>{const k=n?'c'+(n+1)+':':'',l=[save.lap[n],...((C.DEFS[n].laps||1)<2?['time','race0','race1','race2'].map(m=>save.best[k+m]):[])].filter(Boolean);return l.length?Math.min(...l):0;};
 // 랩타임이 이 코스 전체에서 몇 위인지 짧게 적는다
 const place=t=>Rank.standing(tops?.[Rank.COURSES[save.course]],Math.floor(t*1000+1e-6),rget().nickname,places?.[Rank.COURSES[save.course]]),placeText=t=>{const p=t?place(t):null;return p?p.place?`종합 ${p.place}위`:`종합 ${p.up}위 밖`:'';};
 function bestText(){const b=save.best[bestKey()],l=myLap(),p=placeText(l);$('best').textContent=(b?`내 최고 기록 ${fmt(b)}`:'아직 기록이 없어요. 첫 완주에 도전!')+(l?` · 베스트랩 ${fmt(l)}${p?` (${p})`:''}`:'');cupUi();}
@@ -76,7 +77,9 @@ const fastest=()=>{const k=save.course?'c'+(save.course+1)+':':'',l=['time','rac
 // 순위가 없는 코스는 서버를 부르지 않고 기기에만 남긴다
 const ranked=()=>!C.DEFS[save.course].local;
 function begin(){fin(false);props.reset();counting=false;if(cup||!ranked())run=null;else{run=rank.begin(Rank.COURSES[save.course],P.CARS[save.car].id);run.time=save.mode==='time';getTops();run.ticket.then(t=>t&&flush());}audio.start();clearCars();skids.clear();race=R.makeRace(cup?{course,carIndex:carNo(cup.carId),roster:cup.roster.map(carNo),level:cup.level,best:save.gp[cup.series].roundBest[cup.level]?.[course.id]||0}:{course,carIndex:save.car,mode:save.mode,level:save.level,best:fastest(),pick:Math.random});for(const c of race.cars){const m=root.RallyCar.build(c.spec);scene.add(m.group);models.push(m);c.box=m.type;if(LITE()&&!c.isPlayer)m.group.traverse(o=>{if(o!==m.body.children[0])o.castShadow=false;});}paused=false;zone='';callT=0;$('call').textContent='';if(world.begin)world.begin();lapN=-1;lastCount=9;lapSeen=1;endT=0;big('');camera.userData.ready=false;$('pos').hidden=race.mode==='time';release();go('race');audio.play(true);}
-function finish(){const lap=Math.min(...race.laps),was=myLap(),list=race.results(),me=list.find(r=>r.isPlayer),k=bestKey(),old=save.best[k],mine=me.time,best=!old||mine<old;if(best)save.best[k]=mine;const fast=!was||lap<was;if(fast)save.lap[save.course]=lap;if(best||fast)store();
+// 완주 기록과 랩타임을 코스 n의 개인 기록에 남긴다. 단일 코스와 그랑프리가 함께 쓴다
+function keep(n,k,mine,lap){const was=myLap(n),old=save.best[k],best=!old||mine<old,fast=!was||lap<was;if(best)save.best[k]=mine;if(fast)save.lap[n]=lap;return {was,old,best,fast};}
+function finish(){const lap=Math.min(...race.laps),list=race.results(),me=list.find(r=>r.isPlayer),mine=me.time,{was,old,best,fast}=keep(save.course,bestKey(),mine,lap);if(best||fast)store();
  $('doneTitle').textContent=race.mode==='time'?(best||fast?'새 기록이에요!':`${course.goal} 도착!`):me.rank===1?`1등으로 ${course.goal} 도착!`:`${me.rank}등으로 ${course.goal} 도착`;$('doneTime').textContent=course.laps>1?`완주 ${fmt(mine)}${best?' · 내 최고 기록':' · 내 최고 '+fmt(old)}`:'';
  $('doneLap').textContent=fmt(lap);$('lapWord').textContent=course.laps>1?'가장 빠른 바퀴':'랩타임';record={lap,was,fast};versus();
  const ol=$('list');ol.textContent='';if(race.mode==='race')for(const r of list){const li=document.createElement('li');if(r.isPlayer)li.className='me';for(const t of [r.rank,r.spec.name,(r.done?'':'약 ')+fmt(r.time)]){const s=document.createElement('span');s.textContent=t;li.append(s);}ol.append(li);}
@@ -91,7 +94,7 @@ function versus(){const {lap,was,fast}=record,p=ranked()?place(lap):null,top=top
 // 별명 칸이 열리면 바로 쓸 수 있게 한다. 휴대폰은 자판이 화면을 가리지 않게 누를 때 연다
 const toName=()=>{const a=document.activeElement;if(!TOUCH&&screen==='done'&&!$('register').hidden&&!$('ranks').open&&(a===$('again')||a===document.body)){const n=$('nickname');n.focus({preventScroll:true});n.setSelectionRange(n.value.length,n.value.length);}};
 
-/* 그랑프리: 시즌마다 세 코스 점수 합산. 기기에만 남기고 순위 서버와 단일 코스 기록은 건드리지 않는다 */
+/* 그랑프리: 시즌마다 세 코스 점수 합산. 기기에만 남기고 순위 서버는 부르지 않는다. 완주한 라운드는 그 코스의 개인 기록(레이스, 같은 난이도)에도 남긴다 */
 let cup=null,counting=false,tab=save.gp.active?'gp':'one',safe=true;
 const LEVELS=['쉬움','보통','어려움'],sets=a=>GP.SERIES[a?a.series:save.gp.season],carNo=id=>P.CARS.findIndex(c=>c.id===id),courseNo=id=>C.DEFS.findIndex(d=>d.id===id),going=()=>tab==='gp'?save.gp.active:null,shown=()=>going()?carNo(going().carId):save.car;
 const put=(to,tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;to.append(e);return e;},UNSAVED='이 기기에는 저장되지 않아 이 화면에서만 이어갈 수 있어요.';
@@ -106,10 +109,10 @@ async function gpGo(){if(!save.gp.active){save.gp.active=GP.begin(save.gp.season
 // 차고로. 그랑프리로 다른 코스를 지었으면 마지막에 고른 단일 코스로 되돌린다
 async function goHome(){cup=null;counting=false;try{if(stage!==save.course){fin(false);go('load');await mount();}garage();}catch(e){fail(e);}}
 // 남은 상대까지 모두 들어온 뒤에 점수를 매긴다
-function gpRound(){const a=cup;GP.record(a,race.results().map(r=>[r.spec.id,r.done?r.time:0]));const end=GP.over(a),i=a.round-1,rows=GP.standings(a),me=rows.find(r=>r.id===a.carId),now=me.each[i],last=end&&GP.settle(save.gp,a);safe=store();
+function gpRound(){const a=cup,solo=courseNo(course.id),t=race.player.finish,lap=t?Math.min(...race.laps):0,kept=t?keep(solo,soloKey(solo,a.level),t,lap):{};GP.record(a,race.results().map(r=>[r.spec.id,r.done?r.time:0]));const end=GP.over(a),i=a.round-1,rows=GP.standings(a),me=rows.find(r=>r.id===a.carId),now=me.each[i],last=end&&GP.settle(save.gp,a);safe=store();
  $('cupTitle').textContent=!end?`${i+1}R ${now.rank?now.rank+'위':'포기'} · ${now.points}점${now.rank?' 획득!':''}`:!last.clean?'끝까지 달렸어요!':me.rank===1?`그랑프리 ${sets(a).season} 챔피언!`:me.rank<4?'시상대에 올랐어요!':'세 경기를 모두 완주했어요!';
  $('cupSum').textContent=`종합 ${me.rank}위 · ${me.points}점`;$('cupArt').toggleAttribute('hidden',!end||me.rank>3);$('cupArt').setAttribute('class',['','gold','silver','bronze'][me.rank]||'');
- $('cupNote').textContent=[end&&P.CARS[carNo(a.carId)].name,last&&last.fresh&&'내 최고 기록!',last&&!last.clean&&'포기한 라운드가 있어 최고 기록에는 넣지 않아요.',!safe&&UNSAVED].filter(Boolean).join(' · ');
+ $('cupNote').textContent=[end&&P.CARS[carNo(a.carId)].name,last&&last.fresh&&'그랑프리 최고 기록!',kept.fast?`${course.name} 랩타임 신기록! ${fmt(lap)}`:kept.best&&`${course.name} 완주 신기록! ${fmt(t)}`,last&&!last.clean&&'포기한 라운드가 있어 최고 기록에는 넣지 않아요.',!safe&&UNSAVED].filter(Boolean).join(' · ');
  steps($('cupSteps'),a);const ol=$('cupList');ol.textContent='';for(const r of rows){const li=put(ol,'li',null,r.id===a.carId?'me':'');put(li,'span',r.rank);put(li,'span',P.CARS[carNo(r.id)].name);put(li,'span',r.each.map(x=>x.rank?x.points:'포기').join(' + '));put(li,'b',r.points+'점');}
  $('cupNext').textContent=end?'한 번 더':'다음 라운드';$('cupLater').textContent=end?'차고로':'나중에 계속';$('cupDone').className=CALM?'':'move';release();go('cup');document.querySelector('#cupDone .sheet').scrollTop=0;$('cupNext').focus({preventScroll:true});}
 function gpKeys(){$('season').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||b.dataset.v===save.gp.season)return;save.gp.season=b.dataset.v;safe=store();audio.start();audio.click();cupUi();};$('kind').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===tab)return;tab=b.dataset.v;audio.start();audio.click();garage();};
