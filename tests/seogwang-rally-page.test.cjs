@@ -6,11 +6,11 @@ const own=walk(dir).filter(f=>!f.includes('vendor'));
 const SHARE=/<meta (?:property="og:image(?::secure_url)?"|name="twitter:image") content="https:\/\/rollers765-eng\.github\.io\/seoul-tourism-student-apps\/arcade\/art\/share-seogwang-rally-v3\.jpg\?v=\d+">/g;
 test('참조한 파일이 모두 있다',()=>{for(const m of html.matchAll(/(?:src|href)="([^"#]+?)(?:\?[^"]*)?"/g)){if(m[1].startsWith('data:'))continue;const own=m[1].replace(/^\/seoul-tourism-student-apps\//,'../');assert.ok(fs.existsSync(path.join(dir,own)),m[1]);}});
 test('순위 서버 말고는 외부 접속이 없고, 이미지·음원·모델 파일이 없다',()=>{for(const f of own){assert.match(f,/\.(html|css|js|md)$/);if(f.endsWith('.md'))continue;const text=fs.readFileSync(f,'utf8').replace(SHARE,'');if(path.basename(f)==='rank.js')assert.deepEqual(text.match(/https?:\/\/[^/'"]+/g),['https://tstjreubarmklckjhelv.supabase.co'],'순위 서버 한 곳만');else assert.doesNotMatch(text,/https?:\/\//,f);}});
-test('게임 코드는 460KB 이하',()=>{const n=own.filter(f=>!f.endsWith('.md')).reduce((s,f)=>s+fs.statSync(f).size,0);assert.ok(n<460*1024,'size '+n);});
+test('게임 코드는 500KB 이하',()=>{const n=own.filter(f=>!f.endsWith('.md')).reduce((s,f)=>s+fs.statSync(f).size,0);assert.ok(n<500*1024,'size '+n);});
 test('화면에서 찾는 요소가 모두 있다',()=>{const app=fs.readFileSync(path.join(dir,'js/app.js'),'utf8');for(const m of app.matchAll(/\$\('([A-Za-z]+)'\)/g))assert.ok(html.includes(`id="${m[1]}"`),m[1]);});
 test('기록은 경주 시계가 아니라 내 완주 시간으로 저장한다',()=>{const app=fs.readFileSync(path.join(dir,'js/app.js'),'utf8');assert.doesNotMatch(app,/save\.best\[k\]=race\.time/);assert.match(app,/mine=me\.time/);});
 test('코스마다 기록 칸이 다르고 1코스 기록 이름은 그대로다',()=>{const app=fs.readFileSync(path.join(dir,'js/app.js'),'utf8'),m=app.match(/const bestKey=\(\)=>(.+);/);const key=(course,mode,level)=>new Function('save','return '+m[1])({course,mode,level});assert.equal(key(0,'race',1),'race1');assert.equal(key(0,'time',1),'time');assert.equal(key(1,'race',1),'c2:race1');assert.equal(key(1,'time',0),'c2:time');assert.equal(key(2,'race',2),'c3:race2');assert.equal(key(2,'time',1),'c3:time');assert.equal(key(3,'race',1),'c4:race1');assert.equal(key(3,'time',1),'c4:time');});
-test('세 코스와 보너스 트랙을 모두 고를 수 있다',()=>{for(const n of [0,1,2,3,4,5]){assert.ok(html.includes(`data-course="${n}"`),n);assert.ok(html.includes(`id="mapArt${n}"`),n);}assert.doesNotMatch(html,/준비 중/);});
+test('세 코스와 보너스 트랙을 모두 고를 수 있다',()=>{for(const n of [0,1,2,3,4,5,6]){assert.ok(html.includes(`data-course="${n}"`),n);assert.ok(html.includes(`id="mapArt${n}"`),n);}assert.doesNotMatch(html,/준비 중/);});
 
 test('자동 가속은 기본으로 켜져 있고 끌 수 있으며, 제동할 때는 쉰다',()=>{
  const fs=require('fs'),path=require('path'),app=fs.readFileSync(path.join(__dirname,'../seogwang-rally/js/app.js'),'utf8'),html=fs.readFileSync(path.join(__dirname,'../seogwang-rally/index.html'),'utf8');
@@ -28,8 +28,8 @@ test('소리에는 언제나 올바른 숫자만 들어간다 (차고에서 차�
  const box={AudioContext:AC,setInterval:()=>0,clearInterval(){},setTimeout:()=>0,Math,Float32Array,console,Number};box.window=box.self=box.globalThis=box;vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../seogwang-rally/js/audio.js'),'utf8'),box);const a=box.RallyAudio.make();a.start();
  const car=(engine,o)=>({spec:{engine},rpm:.2,gear:1,speed:0,slip:0,surface:'road',air:0,...o});
  for(const e of Object.keys(box.RallyAudio.ENGINES))for(let i=0;i<60;i++){now+=.0371;a.rev({engine:e});for(const t of [0,1e-9,.2,.7,1.4,.3]){now+=t;a.drive(car(e),0,0,true);}for(const sp of [-6,0,12,45])for(const surface of ['road','brick','cement','dirt','grass'])a.drive(car(e,{speed:sp,surface,slip:.6,rpm:1,gear:3,boosting:true}),1,.5,false,{wet:true});}});
-test('구름 공항은 4코스로 보이고 카드 차례는 1, 2, 3, 4, 5코스, 보너스다',()=>{
- const cards=[...html.matchAll(/data-course="(\d)".*?<small>(.*?)<\/small><b>(.*?)<\/b>/g)].map(m=>m.slice(1));assert.deepEqual(cards.map(c=>c[0]),['0','1','2','4','5','3']);assert.deepEqual(cards.map(c=>c[1].split(' ')[0]),['1코스','2코스','3코스','4코스','5코스','보너스']);assert.equal(cards[3][2],'구름 공항');assert.equal(cards[4][2],'왔다가게');
+test('구름 공항은 4코스로 보이고 카드 차례는 1, 2, 3, 4, 5, 6코스, 보너스다',()=>{
+ const cards=[...html.matchAll(/data-course="(\d)".*?<small>(.*?)<\/small><b>(.*?)<\/b>/g)].map(m=>m.slice(1));assert.deepEqual(cards.map(c=>c[0]),['0','1','2','4','5','6','3']);assert.deepEqual(cards.map(c=>c[1].split(' ')[0]),['1코스','2코스','3코스','4코스','5코스','6코스','보너스']);assert.equal(cards[3][2],'구름 공항');assert.equal(cards[4][2],'왔다가게');assert.equal(cards[5][2],'제주 바람길');
 });
 test('안내방송은 소리를 끄면 멈추고, 문장을 밖으로 보내지 않는 한국어 목소리만 쓴다',()=>{
  const vm=require('node:vm'),said=[],go=voices=>{said.length=0;const wait=[],param=()=>new Proxy({},{get:()=>()=>{},set:()=>true}),node=()=>new Proxy({},{get:(t,k)=>k==='connect'?x=>x:k==='start'||k==='stop'?()=>{}:t[k]||(t[k]=param())}),AC=function(){return new Proxy({sampleRate:800,currentTime:0,state:'running',createBuffer:(c,n)=>{const d=new Float32Array(n);return {getChannelData:()=>d};}},{get:(t,k)=>k in t?t[k]:/^create/.test(String(k))?node:()=>{}});};

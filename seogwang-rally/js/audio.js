@@ -32,7 +32,7 @@ function make(){
   // 가까운 상대 차
   N.pan=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();N.pan.connect(fx);const rs=ac.createBufferSource(),rl=f('lowpass',900,.6);N.rg=ac.createGain();N.rg.gain.value=0;rs.buffer=engineBuf(ENGINES.four,95);rs.loop=true;rs.connect(rl).connect(N.rg).connect(N.pan);rs.start();N.rs=rs;
   // 제트 엔진: 낮게 우르릉거리는 바람과 가늘게 떨리는 높은 바람
-  N.jet=loop(nb,'lowpass',420,.5);N.jetHi=loop(nb,'bandpass',2300,3.2);}
+  N.jet=loop(nb,'lowpass',420,.5);N.jetHi=loop(nb,'bandpass',2300,3.2);N.sea=loop(nb,'lowpass',520,.4);}
  const set=(p,v,t=.06)=>{if(Number.isFinite(v))p.setTargetAtTime(v,ac.currentTime,t);};
  // 짧은 잡음 한 번: 변속, 배기 펑, 바퀴가 미끄러지기 시작하는 순간
  function puff(type,hz,vol,len,q=1){const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=N.nb;b.type=type;b.frequency.value=hz;b.Q.value=q;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);s.connect(b).connect(g).connect(fx);s.start(t,Math.random());s.stop(t+len+.02);}
@@ -58,6 +58,8 @@ function make(){
   if(near&&!quiet){const e=cam?cam.matrixWorld.elements:null,x=near.x-c.x,z=near.z-c.z;set(N.rs.playbackRate,.5+near.rpm*1.25);set(N.rg.gain,.13*Math.max(0,1-nd/26)**1.5);if(N.pan.pan&&e)set(N.pan.pan,Math.max(-.8,Math.min(.8,(x*e[0]+z*e[2])/Math.max(4,nd))));}else set(N.rg.gain,0);}
  // 가까이 지나가는 비행기. v 크기 0~1, p 높이(다가오면 1보다 크고 멀어지면 작다)
  function jet(v=0,p=1){if(!ac)return;set(N.jet.g.gain,v*.95,.12);set(N.jet.b.frequency,(240+v*620)*p,.12);set(N.jetHi.g.gain,v*v*.2,.12);set(N.jetHi.b.frequency,2300*p,.12);}
+ // 자연의 소리: 밀려왔다 물러가는 낮은 파도와, 숲에서 이따금 우는 새. 엔진 소리보다 훨씬 작다
+ let bird=0;function air(sea=0,wood=0){if(!ac)return;const t=ac.currentTime;set(N.sea.g.gain,sea*(.075+.055*Math.sin(t*.75))+wood*.03,.3);set(N.sea.b.frequency,420+240*Math.sin(t*.75),.3);if(wood>.6&&t>bird){bird=t+1.8+Math.random()*3;const f=2700+Math.random()*1300;for(let i=0;i<3;i++)tone(f*(1+i*.07),.09,.028,'sine',i*.13);}}
  // 안내방송: 딩동댕동 뒤에 기기에 들어 있는 한국어 목소리로 읽는다. 문장을 밖으로 보내는 목소리는 쓰지 않으며, 없으면 차임과 자막만 나온다
  let talk=0;const hush=()=>{clearTimeout(talk);if(root.speechSynthesis)root.speechSynthesis.cancel();};
  // 매점 소리: 문에 달린 종 '딸랑딸랑', 계산대 '삑'
@@ -79,7 +81,7 @@ function make(){
    if(q%4===2)for(const n of ch.slice(1))tone(hz(n),.13,.12,'square',at,N.pad||(N.pad=(()=>{const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=1700;f.connect(mus);return f;})()));
    const l=LEAD[(step>>1)%32];if(step%2===0&&l&&(step>>6)%2)tone(hz(l),.24,.2,'triangle',at,mus);next+=S;step++;}}
  function play(v){playing=v;clearInterval(timer);if(v&&ac&&music){next=ac.currentTime+.05;timer=setInterval(beat,70);}}
- return {start,drive,jet,announce,ring,hush,rev,thud,knock,beep:last=>tone(last?1047:523,last?.6:.16,.3,'square'),fanfare(short){(short?[67,72,76]:[60,64,67,72,76,79]).forEach((n,i)=>tone(hz(n+12),.5,.22,'triangle',i*.11));},click(){tone(660,.06,.1,'triangle');},play,suspend(){hush();if(ac)ac.suspend();},resume(){if(ac)ac.resume();},
+ return {start,drive,jet,air,announce,ring,hush,rev,thud,knock,beep:last=>tone(last?1047:523,last?.6:.16,.3,'square'),fanfare(short){(short?[67,72,76]:[60,64,67,72,76,79]).forEach((n,i)=>tone(hz(n+12),.5,.22,'triangle',i*.11));},click(){tone(660,.06,.1,'triangle');},play,suspend(){hush();if(ac)ac.suspend();},resume(){if(ac)ac.resume();},
   set sound(v){on=v;if(!v)hush();if(ac)set(fx.gain,v?.8:0);},set music(v){music=v;if(ac){set(mus.gain,v?.22:0);play(playing);}}};
 }
 root.RallyAudio={make,ENGINES};

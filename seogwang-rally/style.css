@@ -86,4 +86,9 @@ input{flex:1;min-width:0;min-height:48px;padding:0 12px;font:inherit;font-size:1
 body:not(.touch) #touch{display:block}body:not(.touch) #touch button{display:none}body:not(.touch) #touch [data-k=hand]{display:block;position:absolute;right:max(18px,env(safe-area-inset-right));bottom:136px;width:104px;height:64px;border-radius:14px;padding:0;background:rgba(12,24,48,.62);border:2px solid var(--line);font-weight:800;font-size:17px;line-height:1.25}body:not(.touch) #touch [data-k=hand].down{background:var(--chalk);color:var(--navy);text-shadow:none}
 body #touch.drift button[data-k=hand]{background:#ffc53a!important;color:#14284b!important;border-color:#fff;text-shadow:none}
 /* 왔다가게는 배경이 알록달록해서 차 설명 뒤를 어둡게 받친다 */
-[data-at=store] .car{background:rgba(12,24,48,.62);box-shadow:0 0 0 10px rgba(12,24,48,.62);border-radius:4px}
+[data-at=store] .car,[data-at=jeju] .car{background:rgba(12,24,48,.62);box-shadow:0 0 0 10px rgba(12,24,48,.62);border-radius:4px}
+/* 코스가 일곱 개라, 낮은 화면에서는 네 칸씩 두 줄로 놓아 출발 단추가 밀려나지 않게 한다 */
+@media(min-width:900px) and (max-width:1099px){.courses{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:640px) and (max-width:1099px){.ticket{padding:8px 10px;gap:8px;min-height:74px}.ticket canvas{width:40px;height:40px}.ticket b{font-size:17px}.ticket em{display:none}}
+@media(min-width:640px) and (max-height:700px) and (orientation:landscape){.courses{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.ticket canvas,.ticket em{display:none}.ticket b{font-size:clamp(13px,1.7vw,19px);white-space:nowrap}}
+@media(min-width:640px) and (max-width:780px) and (max-height:700px) and (orientation:landscape){.deck{grid-template-columns:1fr 236px;gap:12px}.ticket{padding:8px 7px!important}.ticket small{font-size:11px;white-space:nowrap}.ticket b{letter-spacing:-.05em}}

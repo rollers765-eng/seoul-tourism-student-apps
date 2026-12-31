@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const load=f=>vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../seogwang-rally',f),'utf8'),{filename:f});
 for(const f of ['course','physics','race','props'])load('js/'+f+'.js');
-const C=globalThis.RallyCourse,P=globalThis.RallyPhysics,R=globalThis.RallyRace,O=globalThis.RallyProps,courses=[0,1,2,3,4,5].map(n=>C.makeCourse(n));
+const C=globalThis.RallyCourse,P=globalThis.RallyPhysics,R=globalThis.RallyRace,O=globalThis.RallyProps,courses=[0,1,2,3,4,5,6].map(n=>C.makeCourse(n));
 const near=(c,b)=>{const q=c.nearest(b.p?b.p[0]:b.x,b.p?b.p[2]:b.z);return {q,a:c.at(q.d)};};
 test('모든 코스의 모든 굽이 바깥에 라바콘과 안전판이 있다',()=>{for(const c of courses){const all=O.corners(c),items=O.place(c);assert.ok(all.length>=6);assert.ok(items.length<420,'많으면 휴대폰이 느리다 '+items.length);
  all.forEach((k,n)=>{const mine=items.filter(i=>i.corner===n&&near(c,i).q.offset*k.s<0);assert.ok(mine.some(i=>i.kind==='cone'),c.id+n);assert.ok(mine.some(i=>i.kind==='board'),c.id+n);});}});
@@ -18,9 +18,9 @@ test('차의 기록은 라바콘을 쳐도 그대로다',()=>{const c=courses[1]
 // 화면을 실제로 지어 보고, 차가 닿는 폭 안에 기둥 같은 물체가 있는지 모두 잰다
 test('길 위에 부딪히지 않는 기둥이나 표지판이 없다',()=>{
  const g2=new Proxy({},{get:(t,k)=>k==='measureText'?()=>({width:100}):k==='createImageData'||k==='getImageData'?(...a)=>{const [w,h]=a.slice(-2);return {width:w,height:h,data:new Uint8ClampedArray(w*h*4)};}:k==='createRadialGradient'||k==='createLinearGradient'?()=>({addColorStop(){}}):()=>{},set:()=>true});
- globalThis.document={createElement:()=>({getContext:()=>g2,width:1,height:1})};globalThis.self=globalThis;load('vendor/three.min.js');for(const f of ['kit','world','school','alley','glow','grand','meadow','skyport','store'])load('js/'+f+'.js');
- let sky,shop;const T=globalThis.THREE,Q={tex:16,shadow:64,shadowRange:40,cell:9,detail:.3,leaves:8,crowd:.3,particles:10,petals:0};
- const build=[(s,c)=>{const w=globalThis.RallyWorld.build(s,c,Q);globalThis.RallySchool.build(s,c,Q,w);},(s,c)=>globalThis.RallyAlley.build(s,c,Q),(s,c)=>globalThis.RallyGrand.build(s,c,Q),(s,c)=>globalThis.RallyMeadow.build(s,c,Q),(s,c)=>{sky=globalThis.RallySkyport.build(s,c,Q);},(s,c)=>{shop=globalThis.RallyStore.build(s,c,Q);}];
+ globalThis.document={createElement:()=>({getContext:()=>g2,width:1,height:1})};globalThis.self=globalThis;load('vendor/three.min.js');for(const f of ['kit','world','school','alley','glow','grand','meadow','skyport','store','jeju'])load('js/'+f+'.js');
+ let sky,shop,isle;const T=globalThis.THREE,Q={tex:16,shadow:64,shadowRange:40,cell:9,detail:.3,leaves:8,crowd:.3,particles:10,petals:0};
+ const build=[(s,c)=>{const w=globalThis.RallyWorld.build(s,c,Q);globalThis.RallySchool.build(s,c,Q,w);},(s,c)=>globalThis.RallyAlley.build(s,c,Q),(s,c)=>globalThis.RallyGrand.build(s,c,Q),(s,c)=>globalThis.RallyMeadow.build(s,c,Q),(s,c)=>{sky=globalThis.RallySkyport.build(s,c,Q);},(s,c)=>{shop=globalThis.RallyStore.build(s,c,Q);},(s,c)=>{isle=globalThis.RallyJeju.build(s,c,Q);}];
  courses.forEach((c,n)=>{const scene=new T.Scene();build[n](scene,c);scene.updateMatrixWorld(true);const cell=8,grid=new Set(),memo=new Map(),bad=new Set(),v=[0,1,2].map(()=>new T.Vector3()),m=new T.Matrix4();for(const p of c.track)for(let a=-2;a<3;a++)for(let b=-2;b<3;b++)grid.add(Math.floor(p.x/cell+a)+','+Math.floor(p.z/cell+b));
   const look=(x,y,z)=>{if(!grid.has(Math.floor(x/cell)+','+Math.floor(z/cell)))return;const key=Math.round(x*3)*1e5+Math.round(z*3);let e=memo.get(key);if(!e){const q=c.nearest(x,z);memo.set(key,e={q,a:c.at(q.d)});}const {q,a}=e,h=y-a.h;if(h<1.1||h>2.45||q.dist>a.half+c.margin)return;const t=c.nearest(x,z),b=c.at(t.d),up=y-b.h;if(up>1.35&&up<2.2&&t.dist<b.half+c.margin-.5)bad.add(Math.round(t.d/5)*5+'m');};
   scene.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.position||o.geometry.isInstancedBufferGeometry||(!o.frustumCulled&&!o.isInstancedMesh))return;const p=o.geometry.attributes.position,ix=o.geometry.index,N=ix?ix.count:p.count;
@@ -36,6 +36,9 @@ test('길 위에 부딪히지 않는 기둥이나 표지판이 없다',()=>{
  // 매점의 집게와 큰 손은 차에 닿지 않는 높이로만 길 위를 지난다
  {const c=courses[5],T=globalThis.THREE,box=new T.Box3(),p=new T.Vector3();let over=0;for(let t=0;t<40;t+=.25){shop.tick(.25);for(const g of [shop.claw,shop.hand,...shop.hang]){g.updateMatrixWorld(true);box.setFromObject(g);for(const x of [box.min.x,g.position.x,box.max.x])for(const z of [box.min.z,g.position.z,box.max.z]){const q=c.nearest(x,z),a=c.at(q.d);if(q.dist<a.half+c.margin){over++;assert.ok(box.min.y>a.h+5,Math.round(q.d)+'m '+(box.min.y-a.h));}}}}assert.ok(over>0,'집게가 길 위를 지난다');
   shop.begin();assert.match(shop.call('매점 앞 줄'),/왔다가게입니다/);assert.match(shop.call('매점 앞 줄'),/한 바퀴/);assert.equal(shop.call('매점 앞 줄'),'');assert.equal(shop.ring('계산대 광장'),'beep');assert.equal(shop.ring('젤리 고개'),'');}
+ // 제주: 갈매기와 풍력발전기 날개는 길 위를 낮게 지나지 않고, 파도 소리는 바닷가에서, 새소리는 숲에서만 난다
+ {const c=courses[6],T=globalThis.THREE,cam=new T.Vector3(),hear=d=>{const q=c.at(d);isle.update(.1,{x:q.x,y:q.h,z:q.z,yaw:0,d},cam.set(q.x,q.h+3,q.z));return {...isle.air};};for(let t=0;t<40;t+=.5){isle.tick(.5);for(const m of isle.gulls){const q=c.nearest(m.position.x,m.position.z);assert.ok(m.position.y>c.at(q.d).h+5);}}const p=new T.Vector3();for(const m of isle.rotors){m.getWorldPosition(p);const q=c.nearest(p.x,p.z),a=c.at(q.d);if(q.dist<a.half+c.margin+32)assert.ok(p.y-30>a.h+5,'날개 '+Math.round(q.d)+' '+(p.y-a.h));}
+  assert.ok(hear(300).sea>.5&&hear(300).wood===0);assert.ok(hear(2000).wood>.9&&hear(2000).sea<.1);assert.equal(isle.call('바람의 오름').length>0,true);assert.equal(isle.ring('바람의 오름'),'');}
  // 안내방송은 두 바퀴 동안 구간마다 정해진 말만 한 번씩 나오고, 다시 시작하면 처음부터다
  const lap=['활주로','계류장','출발층','지하차도'],say=()=>lap.map(n=>sky.call(n));sky.begin();const one=say();assert.ok(one.every(Boolean));say();assert.deepEqual(say(),['','','','']);sky.begin();assert.deepEqual(say(),one);
 });

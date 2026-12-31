@@ -97,6 +97,25 @@ const STORE=[[-150,212,13,'brick','매점 앞 줄'],[-70,216,13,'brick','매점 
 const shelf=(x,z)=>30+bell(x,z,52,-70,80,90,24)-bell(x,z,-250,-50,60,60,4);
 // 콜라 강: 빨대 다리 밑을 가로질러 안쪽 웅덩이에서 끝난다
 const cola=(x,z)=>13*smooth((48-Math.abs((z+164)*.316-(x+163)*.95))/18)*smooth((64-(x+163)*.316-(z+164)*.95)/26);
+/* 6코스 「제주 바람길」: 북쪽 바닷가에서 돌담 마을, 삼나무 숲, 오름을 지나 남쪽 절벽 해안으로 내려와 일출봉을 보며 끝난다.
+   제주에서 따온 풍경을 5km로 줄여 이은 가상의 랠리 전용 도로다. 여섯째 값은 길의 높이 */
+const JEJU=[
+ [-770,-864,9,'road','바람의 출발선',17],[-680,-862,9,'road','바람의 출발선',17],[-590,-864,9,'road','바람의 출발선',17],[-500,-862,9,'road','바람의 출발선',17],[-405,-840,9,'road','바람의 출발선',17],[-310,-846,9,'road','바람의 출발선',17],[-215,-874,9,'road','바람의 출발선',17],[-125,-868,9,'road','바람의 출발선',17],[-45,-836,9,'road','바람의 출발선',17],[26,-800,8.6,'road','바람의 출발선',16],
+ [84,-744,7.6,'road','검은 돌담길',16],[102,-676,7,'brick','검은 돌담길',17],[62,-620,6.6,'brick','검은 돌담길',18],[94,-564,6.6,'brick','검은 돌담길',20],[160,-538,6.6,'brick','검은 돌담길',22],[192,-478,6.6,'cement','검은 돌담길',24],[152,-424,6.6,'cement','검은 돌담길',26],[84,-408,6.8,'cement','검은 돌담길',29],[36,-362,7,'cement','검은 돌담길',31],[-16,-318,7.2,'cement','검은 돌담길',33],
+ [-80,-304,7.4,'dirt','삼나무 터널',35],[-126,-352,7.4,'dirt','삼나무 터널',37],[-196,-334,7.4,'dirt','삼나무 터널',39],[-256,-370,7.4,'dirt','삼나무 터널',41],[-316,-326,8,'dirt','삼나무 터널',43],[-306,-252,8,'dirt','삼나무 터널',45],[-238,-214,8,'dirt','삼나무 터널',47],[-168,-188,8,'dirt','삼나무 터널',49],[-150,-116,8,'dirt','삼나무 터널',51],[-206,-66,7.4,'dirt','삼나무 터널',53],[-272,-94,7.4,'dirt','삼나무 터널',55],[-326,-44,7.4,'dirt','삼나무 터널',57],[-396,-52,7.4,'dirt','삼나무 터널',58],
+ [-444,40,7.6,'dirt','바람의 오름',60],[-452,114,7.6,'dirt','바람의 오름',63],[-414,172,7.6,'dirt','바람의 오름',66],[-346,190,7.4,'road','바람의 오름',70],[-276,176,7.4,'road','바람의 오름',74],[-206,164,7.4,'road','바람의 오름',78],[-146,180,8,'road','바람의 오름',81],[-124,228,8,'road','바람의 오름',83],[-160,270,8,'road','바람의 오름',85],[-230,274,7.4,'road','바람의 오름',87],[-300,278,7.6,'road','바람의 오름',90],[-342,314,8,'road','바람의 오름',92],[-326,362,8,'road','바람의 오름',94],[-264,382,7.6,'road','바람의 오름',96],[-190,370,7.6,'road','바람의 오름',96],[-112,366,7.6,'road','바람의 오름',92],
+ [-32,372,8,'road','검은 바위 해안',86],[46,360,8.2,'road','검은 바위 해안',80],[112,298,8.2,'road','검은 바위 해안',73],[200,280,8.2,'road','검은 바위 해안',66],[268,330,8.2,'road','검은 바위 해안',59],[338,382,8.2,'cement','검은 바위 해안',51],[430,382,8.2,'cement','검은 바위 해안',44],[492,320,8.2,'cement','검은 바위 해안',38],[578,292,8.2,'road','검은 바위 해안',32],[652,340,8.4,'road','검은 바위 해안',27],[732,380,8.6,'road','검은 바위 해안',22],[812,350,8.8,'road','검은 바위 해안',20],[862,288,9,'road','검은 바위 해안',18],
+ [880,208,9,'road','일출봉 앞길',16],[858,128,9,'road','일출봉 앞길',15],[858,44,9,'road','일출봉 앞길',14],[882,-38,9,'road','일출봉 앞길',14],[886,-124,9,'road','일출봉 앞길',14],[882,-212,9,'road','일출봉 앞길',14],[880,-300,9,'road','일출봉 앞길',14],[880,-390,9,'road','일출봉 앞길',14],[880,-480,9,'road','일출봉 앞길',14],[880,-560,9,'road','일출봉 앞길',14],[880,-630,9,'road','일출봉 앞길',14]];
+// 길가 높이를 거리로 섞어 펴면 산비탈이 된다. 가까운 길일수록 크게 친다
+const jejuland=(x,z)=>{let s=0,n=0;for(const p of JEJU){const w=1/(1+((p[0]-x)**2+(p[1]-z)**2)/3200)**3;s+=w*p[5];n+=w;}return s/n;};
+// 바다까지의 거리. 양수면 바다. 북쪽은 모래밭, 남쪽은 절벽, 동쪽은 검은 바위
+const shore=(x,z)=>{// neck: 일출봉으로 이어지는 땅
+ const n=-z-918-8*Math.sin(x*.013)-5*Math.sin(x*.031+1),e=x-922-7*Math.sin(z*.017),s=z-424-900*smooth((330-x)/330)-8*Math.sin(x*.027),neck=Math.abs(x-900)<140?smooth((140-Math.abs(x-900))/90)*smooth((z+960)/40)*60:0;return Math.max(n-neck,e,s);};
+const OREUM=[[-690,120,130,120,78],[-560,420,130,120,66],[-60,40,95,85,36],[-10,535,140,80,38],[150,150,92,80,38],[360,170,100,80,34],[560,120,110,95,42],[-620,-330,150,130,46],[-430,-520,120,95,34],[380,-260,130,100,38],[620,-240,110,100,34],[430,-620,120,80,26],[-240,580,180,95,58]];
+function wild6(x,z){
+ const s=shore(x,z),far=smooth((-x-650)/260)*30+smooth((z-470)/200)*26,h=jejuland(x,z)+OREUM.reduce((a,o)=>a+bell(x,z,...o),0)+far+Math.sin(x*.031+z*.017)*1.1+Math.cos(z*.037-x*.013)*1.1,cliff=z>250?14:34;
+ return mix(h,-7,smooth((s+cliff)/cliff*.8))-6*smooth(s/90);
+}
 const DEFS=[
  {id:'school',name:'등교 랠리',pace:[62.7,58.7,55.4,52.6,51.4,50.8,48.8,46.2,44.1],route:ROUTE,margin:MARGIN,passes:70,ground:base,wild,buildings:BUILDINGS,humps:[[8,172,1.5,10],[20,-259,1.7,10]],start:92,show:101,laps:1,finishAt:[-4,-353],goal:'급식실',cheer:/정문|운동장|급식실/,shown:'정문 → 운동장 → 급식실'},
  {id:'alley',name:'골목 랠리',route:ALLEY,margin:1.6,passes:42,ground:slope2,wild:wild2,buildings:[{id:'back',name:'후문 교사',x:76,z:-150,w:92,d:24,h:16}],humps:[[-5,-30,1.1,9],[150,-30,1.2,9]],start:88,show:97,laps:2,pace:[97,92.7,88.1,84.9,81.6,78.2,76.1,72.4,69.1],goal:'결승선',cheer:/은천로|시장|후문/,shown:'은천로 → 시장 → 후문 · 2바퀴'},
@@ -104,7 +123,9 @@ const DEFS=[
  {id:'meadow',name:'꿈결 초원',bonus:true,pace:[112,105.5,100.8,97.1,93.2,90.7,88.2,85,81.6],route:MEADOW,margin:3,passes:46,ground:field4,wild:wild4,free:/무지개 다리/,ford:1.95,buildings:[],humps:[[196,92,1.4,9],[240,-24,1.5,10],[130,-166,1.2,9],[-262,122,1.3,9]],start:88,show:97,laps:2,goal:'결승선',cheer:/꽃바다|풍차|무지개/,shown:'꽃바다 → 풍차 언덕 → 무지개 다리 · 2바퀴'},
  // local: 온라인 순위가 아직 없어 기록을 기기에만 남긴다. cloud: 흙길 자리가 구름길이다
  {id:'skyport',name:'구름 공항',local:true,cloud:true,rival:{ref:3,k:.002,up:1.18,down:.86},pace:[173.2,162.3,154.4,147.8,142.4,136.8,131.4,125.9,118.8],route:SKYPORT,margin:3,passes:44,ground:ground5,wild:wild5,free:/하늘 대교|지하차도/,buildings:[{id:'hall',name:'터미널',x:30,z:38,w:262,d:68,h:22},{id:'tower',name:'관제탑',x:222,z:204,w:20,d:20,h:58}],humps:[[213,-214,1.6,9],[9,-236,1.5,12],[-288,140,1.3,9],[196,-54,1.4,9]],start:88,show:97,laps:2,goal:'결승선',cheer:/활주로|계류장|출발층/,shown:'활주로 → 계류장 → 하늘 대교 · 2바퀴'},
- {id:'store',name:'왔다가게',local:true,cloud:true,rival:{ref:3,k:.002,up:1.18,down:.86},pace:[133.1,127.6,121.9,118.1,113.6,109.8,107,102.9,98.7],route:STORE,margin:3,passes:44,ground:shelf,wild:(x,z)=>shelf(x,z)-cola(x,z),free:/빨대 다리/,ford:26.6,buildings:[{id:'shop',name:'매점',x:28,z:142,w:104,d:34,h:44}],humps:[[236,-116,1.4,9],[92,-66,1.5,9],[-166,-166,1.5,12],[-226,205,1.2,9]],start:88,show:97,laps:2,goal:'결승선',cheer:/매점 앞 줄|젤리|계산대/,shown:'과자 진열대 → 젤리 고개 → 빨대 다리 · 2바퀴'}];
+ {id:'store',name:'왔다가게',local:true,cloud:true,rival:{ref:3,k:.002,up:1.18,down:.86},pace:[133.1,127.6,121.9,118.1,113.6,109.8,107,102.9,98.7],route:STORE,margin:3,passes:44,ground:shelf,wild:(x,z)=>shelf(x,z)-cola(x,z),free:/빨대 다리/,ford:26.6,buildings:[{id:'shop',name:'매점',x:28,z:142,w:104,d:34,h:44}],humps:[[236,-116,1.4,9],[92,-66,1.5,9],[-166,-166,1.5,12],[-226,205,1.2,9]],start:88,show:97,laps:2,goal:'결승선',cheer:/매점 앞 줄|젤리|계산대/,shown:'과자 진열대 → 젤리 고개 → 빨대 다리 · 2바퀴'},
+ // scoria: 흙길 자리가 붉은 화산송이 길이다
+ {id:'jeju',name:'제주 바람길',local:true,scoria:true,rival:{ref:3,k:.002,up:1.18,down:.86},pace:[162.5,151.9,143.4,136.2,130.3,125.1,120.7,114.8,109.8],route:JEJU,margin:3,passes:34,level:500,ground:jejuland,wild:wild6,buildings:[],humps:[[-444,40,1.2,11],[-226,376,1.6,12]],start:92,show:101,laps:1,finishAt:[880,-385],goal:'일출봉',cheer:/출발선|돌담길|일출봉/,shown:'해안 → 삼나무 숲 → 오름 → 일출봉'}];
 function makeCourse(which=0){
  const D=DEFS[which],loop=D.laps>1,route=D.route,R=route.length,pick=i=>loop?route[(i+R)%R]:route[clamp(i,0,R-1)];
  const cat=(a,b,c,d,t)=>.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);
@@ -122,7 +143,10 @@ function makeCourse(which=0){
  one.forEach((p,i)=>{const a=W(i,-1),b=W(i,1),l=Math.hypot(b.x-a.x,b.z-a.z);p.tx=(b.x-a.x)/l;p.tz=(b.z-a.z)/l;});
  const where=(x,z)=>one.reduce((a,b)=>Math.hypot(a.x-x,a.z-z)<Math.hypot(b.x-x,b.z-z)?a:b).d;
  const humps=D.humps.map(([x,z,h,w])=>[where(x,z),h,w]);
- one.forEach(p=>{p.h=D.ground(p.x,p.z)+humps.reduce((s,[c,h,w])=>s+h*Math.exp(-(((p.d-c)/w)**2)),0);});
+ one.forEach(p=>{p.h=D.ground(p.x,p.z);});
+ // level: 먼 길의 오르내림을 고르게 편다
+ for(let k=0;k<(D.level||0);k++){const h=one.map((p,i)=>(W(i,-1).h+2*p.h+W(i,1).h)/4);one.forEach((p,i)=>p.h=h[i]);}
+ one.forEach(p=>{p.h+=humps.reduce((s,[c,h,w])=>s+h*Math.exp(-(((p.d-c)/w)**2)),0);});
  for(let k=0;k<2;k++){const h=one.map((p,i)=>(W(i,-1).h+2*p.h+W(i,1).h)/4);one.forEach((p,i)=>p.h=h[i]);}
  one.forEach((p,i)=>{const a=W(i,-1),b=W(i,1);p.slope=(b.h-a.h)/gap(i,-1,1);
   const u=W(i,-3),v=W(i,3);p.curve=-(Math.atan2(u.tz*v.tx-u.tx*v.tz,u.tx*v.tx+u.tz*v.tz))/gap(i,-3,3);}); // 오른쪽 굽이가 양수
@@ -154,7 +178,7 @@ function makeCourse(which=0){
  }
  // 카메라가 서는 바닥: 터널 안에서는 산이 아니라 길 높이
  const floor=(x,z)=>{const q=nearest(x,z);if(D.free){const p=at(q.d);if(D.free.test(p.name))return p.h;}return height(x,z,q);};
- return {id:D.id,index:which,floor,pace:D.pace,rival:D.rival,bonus:!!D.bonus,ford:D.ford,local:!!D.local,cloud:!!D.cloud,name:D.name,goal:D.goal,cheer:D.cheer,margin:D.margin,laps:D.laps,lap:loop?lap:length,path,track,length,start:D.start,show:D.show,finish:loop?D.start+lap*D.laps:where(...D.finishAt),buildings:pads,at,surfaceAt,nearest,height,wild:D.wild,roadHeight:q=>at(q).h};
+ return {id:D.id,index:which,floor,pace:D.pace,rival:D.rival,bonus:!!D.bonus,ford:D.ford,local:!!D.local,cloud:!!D.cloud,scoria:!!D.scoria,name:D.name,goal:D.goal,cheer:D.cheer,margin:D.margin,laps:D.laps,lap:loop?lap:length,path,track,length,start:D.start,show:D.show,finish:loop?D.start+lap*D.laps:where(...D.finishAt),buildings:pads,at,surfaceAt,nearest,height,wild:D.wild,roadHeight:q=>at(q).h};
 }
-return {makeCourse,DEFS,isle,RIVER,LAKE,MARGIN,STEP,smooth,clamp,mix};
+return {makeCourse,DEFS,isle,shore,OREUM,RIVER,LAKE,MARGIN,STEP,smooth,clamp,mix};
 });
