@@ -28,7 +28,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="서광 랠리">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=39">
+<link rel="stylesheet" href="style.css?v=40">
 <script src="/seoul-tourism-student-apps/assets/sths-usage.js?v=20261223a" data-usage-app="arcade-17" defer></script>
 </head>
 <body data-screen="load">
@@ -49,15 +49,8 @@
   <div class="deck">
     <div class="plan"><div class="seg" id="kind" role="group" aria-label="경기 종류"><button type="button" data-v="one">단일 코스</button><button type="button" data-v="gp">그랑프리</button></div>
     <section id="gpCard" aria-label="그랑프리" hidden><div class="seg" id="season" role="group" aria-label="시즌"><button type="button" data-v="gp1">시즌 1</button><button type="button" data-v="gp2">시즌 2</button></div><h3 id="gpName"></h3><ol class="steps" id="gpSteps"></ol><p id="gpNote"></p></section>
-    <div class="courses" role="group" aria-label="코스 선택">
-      <button type="button" class="ticket on" data-course="0" aria-pressed="true"><canvas id="mapArt0" width="120" height="120" aria-hidden="true"></canvas><span><small>1코스</small><b>등교 랠리</b><em>정문 → 운동장 → 급식실</em></span></button>
-      <button type="button" class="ticket" data-course="1" aria-pressed="false"><canvas id="mapArt1" width="120" height="120" aria-hidden="true"></canvas><span><small>2코스 · 2바퀴</small><b>골목 랠리</b><em>은천로 → 시장 → 후문</em></span></button>
-      <button type="button" class="ticket" data-course="2" aria-pressed="false"><canvas id="mapArt2" width="120" height="120" aria-hidden="true"></canvas><span><small>3코스 · 5.3km</small><b>서울 그랑프리</b><em>한강 → 도심 → 학교</em></span></button>
-      <button type="button" class="ticket" data-course="4" aria-pressed="false"><canvas id="mapArt4" width="120" height="120" aria-hidden="true"></canvas><span><small>4코스 · 2바퀴</small><b>구름 공항</b><em>활주로 → 계류장 → 하늘 대교</em></span></button>
-      <button type="button" class="ticket" data-course="5" aria-pressed="false"><canvas id="mapArt5" width="120" height="120" aria-hidden="true"></canvas><span><small>5코스 · 2바퀴</small><b>왔다가게</b><em>과자 → 젤리 → 빨대 다리</em></span></button>
-      <button type="button" class="ticket" data-course="6" aria-pressed="false"><canvas id="mapArt6" width="120" height="120" aria-hidden="true"></canvas><span><small>6코스 · 6.4km</small><b>제주 바람길</b><em>해변 → 한라산 눈길 → 일출봉</em></span></button>
-      <button type="button" class="ticket bonus" data-course="3" aria-pressed="false"><canvas id="mapArt3" width="120" height="120" aria-hidden="true"></canvas><span><small>보너스 · 2바퀴</small><b>꿈결 초원</b><em>꽃바다 → 풍차 → 무지개 다리</em></span></button>
-    </div></div>
+    <button type="button" id="openPick"><img id="nowArt" alt="" width="800" height="450"><span><small id="nowNo"></small><b id="nowName"></b><em id="nowWay"></em></span><i>코스 고르기 ›</i></button>
+    </div>
     <div class="go">
       <div class="seg" id="mode" role="group" aria-label="경기 방식"><button type="button" data-v="race">8대 레이스</button><button type="button" data-v="time">타임어택</button></div>
       <div class="seg" id="level" role="group" aria-label="난이도"><button type="button" data-v="0">쉬움</button><button type="button" data-v="1">보통</button><button type="button" data-v="2">어려움</button></div>
@@ -67,6 +60,20 @@
     </div>
   </div>
 </main>
+
+<dialog id="pick" aria-labelledby="pickTitle">
+  <header><button type="button" id="pickBack">‹ 차고</button><h2 id="pickTitle">어디를 달릴까요?</h2></header>
+  <div id="rail" role="group" aria-label="코스 목록. 좌우로 밀어서 고르기">
+    <article class="slide" data-course="0"><div class="info"><div><small>1코스</small><b>등교 랠리</b><em>정문 → 운동장 → 급식실</em></div><canvas id="mapArt0" width="280" height="280" role="img" aria-label="코스 모양"></canvas></div></article>
+    <article class="slide" data-course="1"><div class="info"><div><small>2코스 · 2바퀴</small><b>골목 랠리</b><em>은천로 → 시장 → 후문</em></div><canvas id="mapArt1" width="280" height="280" role="img" aria-label="코스 모양"></canvas></div></article>
+    <article class="slide" data-course="2"><div class="info"><div><small>3코스 · 5.3km</small><b>서울 그랑프리</b><em>한강 → 도심 → 학교</em></div><canvas id="mapArt2" width="280" height="280" role="img" aria-label="코스 모양"></canvas></div></article>
+    <article class="slide" data-course="4"><div class="info"><div><small>4코스 · 2바퀴</small><b>구름 공항</b><em>활주로 → 계류장 → 하늘 대교</em></div><canvas id="mapArt4" width="280" height="280" role="img" aria-label="코스 모양"></canvas></div></article>
+    <article class="slide" data-course="5"><div class="info"><div><small>5코스 · 2바퀴</small><b>왔다가게</b><em>과자 → 젤리 → 빨대 다리</em></div><canvas id="mapArt5" width="280" height="280" role="img" aria-label="코스 모양"></canvas></div></article>
+    <article class="slide" data-course="6"><div class="info"><div><small>6코스 · 6.4km</small><b>제주 바람길</b><em>해변 → 한라산 눈길 → 일출봉</em></div><canvas id="mapArt6" width="280" height="280" role="img" aria-label="코스 모양"></canvas></div></article>
+    <article class="slide bonus" data-course="3"><div class="info"><div><small>보너스 · 2바퀴</small><b>꿈결 초원</b><em>꽃바다 → 풍차 → 무지개 다리</em></div><canvas id="mapArt3" width="280" height="280" role="img" aria-label="코스 모양"></canvas></div></article>
+  </div>
+  <footer><button type="button" id="pickPrev" aria-label="이전 코스">‹</button><div><div id="dots"></div><p id="pickBest" role="status"></p></div><button type="button" id="pickOk">이 코스로 정하기</button><button type="button" id="pickNext" aria-label="다음 코스">›</button></footer>
+</dialog>
 
 <section id="hud" aria-label="주행 정보">
   <div class="tl"><p id="pos"><b>1</b><span>/8</span></p><p id="zone"></p></div>
@@ -120,26 +127,28 @@
 </section>
 
 <script src="vendor/three.min.js"></script>
-<script src="js/course.js?v=39"></script>
-<script src="js/physics.js?v=39"></script>
-<script src="js/race.js?v=39"></script>
-<script src="js/gp.js?v=39"></script>
-<script src="js/kit.js?v=39"></script>
-<script src="js/world.js?v=39"></script>
-<script src="js/school.js?v=39"></script>
-<script src="js/alley.js?v=39"></script>
-<script src="js/glow.js?v=39"></script>
-<script src="js/grand.js?v=39"></script>
-<script src="js/meadow.js?v=39"></script>
-<script src="js/skyport.js?v=39"></script>
-<script src="js/store.js?v=39"></script>
-<script src="js/jeju.js?v=39"></script>
-<script src="js/carmodel.js?v=39"></script>
-<script src="js/fx.js?v=39"></script>
-<script src="js/props.js?v=39"></script>
-<script src="js/party.js?v=39"></script>
-<script src="js/audio.js?v=39"></script>
-<script src="js/rank.js?v=39"></script>
-<script src="js/app.js?v=39"></script>
+<script src="js/course.js?v=40"></script>
+<script src="js/physics.js?v=40"></script>
+<script src="js/race.js?v=40"></script>
+<script src="js/gp.js?v=40"></script>
+<script src="js/kit.js?v=40"></script>
+<script src="js/world.js?v=40"></script>
+<script src="js/school.js?v=40"></script>
+<script src="js/alley.js?v=40"></script>
+<script src="js/glow.js?v=40"></script>
+<script src="js/grand.js?v=40"></script>
+<script src="js/meadow.js?v=40"></script>
+<script src="js/skyport.js?v=40"></script>
+<script src="js/store.js?v=40"></script>
+<script src="js/jeju.js?v=40"></script>
+<script src="js/carmodel.js?v=40"></script>
+<script src="js/fx.js?v=40"></script>
+<script src="js/props.js?v=40"></script>
+<script src="js/party.js?v=40"></script>
+<script src="js/garage.js?v=40"></script>
+<script src="js/picker.js?v=40"></script>
+<script src="js/audio.js?v=40"></script>
+<script src="js/rank.js?v=40"></script>
+<script src="js/app.js?v=40"></script>
 </body>
 </html>
