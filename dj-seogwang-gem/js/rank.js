@@ -14,6 +14,7 @@
   var GAME_KEY = 'dj_seogwang_gem_v1';
   var TOKEN_KEY = 'dj_seogwang_gem_rank_token_v1';
   var NICK_KEY = 'dj_seogwang_gem_rank_nick_v1';
+  var PENDING_KEY = 'dj_seogwang_gem_rank_pending_v1'; // 끝낸 판 가운데 아직 서버에 닿지 못한 기록
   var SONG_IDS = ['chef-rap', 'dream-checkpoint', 'first-greeting-b', 'first-train-a', 'first-travel', 'one-kind-word-b', 'smokefree-a', 'today-cup-smile'];
   /* 차트 파일이 아직 없을 때만 쓰는 기본 제목(실제로는 songs/*.js → js/charts.js의 제목을 쓴다). */
   var FALLBACK_TITLES = {
@@ -30,6 +31,7 @@
   var DIFFS = ['NORMAL', 'HARD', 'MAXIMUM'];
   var RANKS = ['S', 'A', 'B', 'C'];
   var LIMIT = 50;
+  var MODE_LIMIT = 10;              // 곡별 「전체」에서 4B·5B·6B 칸마다 보여 줄 사람 수
   var MAX_TOTAL = 8000000;
 
   var state = {
@@ -38,7 +40,7 @@
     profileLoading: false, savingName: false, syncing: false,
     tab: 'total', songId: SONG_IDS[0], mode: '', diff: '',
     modalOpen: false, nameNote: null, resultSongId: null,
-    profileReq: 0, totalReq: 0, songReq: 0, resultReq: 0
+    profileReq: 0, totalReq: 0, songReq: 0, resultReq: 0, flushing: false
   };
   var bound = false;
 
@@ -407,16 +409,50 @@
     next();
   }
 
+  /* ---------------- 못 보낸 기록 다시 보내기 ----------------
+   * 판이 끝난 순간 통신이 끊기거나 화면을 닫으면 그 기록이 서버에 영영 빠졌다.
+   * 보내기 전에 (곡, 모드, 난이도) 칸에 적어 두고, 서버가 답하면 지운다. 남은 것은 다음 기회에 다시 보낸다. */
+  function pendingKey(rec) { return rec.songId + '|' + rec.mode + '|' + rec.difficulty; }
+  function readPending() {
+    var raw = readJson(PENDING_KEY, null), out = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    Object.keys(raw).forEach(function (k) { var rec = normalizePayload(raw[k]); if (rec) out[pendingKey(rec)] = rec; });
+    return out;
+  }
+  function addPending(rec) {
+    var all = readPending(), k = pendingKey(rec);
+    if (!all[k] || better(rec, all[k])) { all[k] = rec; writeRaw(PENDING_KEY, JSON.stringify(all)); }
+  }
+  function dropPending(rec) {
+    var all = readPending(), k = pendingKey(rec);
+    if (!all[k] || better(all[k], rec)) return; /* 그 사이 더 좋은 기록이 적혔으면 남겨 둔다 */
+    delete all[k];
+    writeRaw(PENDING_KEY, JSON.stringify(all));
+  }
+  /* 서버가 받았거나(더 낮아서 그대로 둔 것 포함) 값이 잘못됐다고 답하면 끝난 것. 토큰 문제면 새 토큰으로 다시 보낸다. */
+  function settlePending(rec, r) { if (r && (r.ok || (r.reason && r.reason !== 'invalid_token'))) dropPending(rec); }
+  function flushPending() {
+    if (state.flushing) return Promise.resolve(0);
+    var all = readPending(), recs = Object.keys(all).map(function (k) { return all[k]; }), sent = 0;
+    if (!recs.length) return Promise.resolve(0);
+    state.flushing = true;
+    return recs.reduce(function (p, rec) {
+      return p.then(function () {
+        return callRpc('dj_gem_submit', toSubmitArgs(getToken(), rec)).then(function (r) { settlePending(rec, r); if (r && r.ok) sent++; });
+      });
+    }, Promise.resolve()).catch(function () { /* 아직 연결이 안 되면 다음에 다시 */ }).then(function () { state.flushing = false; return sent; });
+  }
+
   /* ---------------- 결과 화면 요약 · 기록 제출 ---------------- */
   function setResultSummary(text, hide) {
     var el = by('result-share-rank'); if (!el) return;
     el.textContent = text || '';
     el.hidden = !!hide || !text;
   }
-  function summarizeResult(req, token, songId) {
+  function summarizeResult(req, token, songId, mode) {
     return Promise.all([
       callRpc('dj_gem_my_rank', { p_token: token, p_song_id: null, p_mode: null, p_difficulty: null }),
-      callRpc('dj_gem_my_rank', { p_token: token, p_song_id: songId, p_mode: null, p_difficulty: null })
+      callRpc('dj_gem_my_rank', { p_token: token, p_song_id: songId, p_mode: mode, p_difficulty: null })
     ]).then(function (rs) {
       if (req !== state.resultReq) return;
       var total = rs[0], song = rs[1];
@@ -431,7 +467,7 @@
       }
       var parts = [];
       if (total.ranked) parts.push('종합 ' + total.place + '위 / ' + fmt(total.players) + '명');
-      if (song.ranked) parts.push('이 곡 ' + song.place + '위 / ' + fmt(song.players) + '명');
+      if (song.ranked) parts.push('이 곡 ' + mode + ' ' + song.place + '위 / ' + fmt(song.players) + '명');
       setResultSummary('🏆 공유 랭킹 · ' + parts.join(' · '));
     }).catch(function (e) {
       if (req !== state.resultReq) return;
@@ -447,7 +483,10 @@
     var req = ++state.resultReq;
     var token = getToken();
     setResultSummary('🏆 공유 랭킹 기록 저장 중…');
+    addPending(rec);
     callRpc('dj_gem_submit', toSubmitArgs(token, rec)).then(function (r) {
+      settlePending(rec, r);
+      if (r && r.ok) flushPending(); /* 전에 못 보낸 기록도 이참에 */
       if (req !== state.resultReq) return;
       if (!r || !r.ok) {
         if (r && r.reason === 'invalid_token') { getToken(true); setResultSummary(''); return; }
@@ -460,10 +499,10 @@
         }).catch(function () {}).then(function () {
           if (req !== state.resultReq) return;
           if (!state.nickname) { setResultSummary('🏆 공유 랭킹에 기록됐어요 · 닉네임을 저장하면 순위가 보여요'); return; }
-          return summarizeResult(req, token, rec.songId);
+          return summarizeResult(req, token, rec.songId, rec.mode);
         });
       }
-      return summarizeResult(req, token, rec.songId);
+      return summarizeResult(req, token, rec.songId, rec.mode);
     }).catch(function (e) {
       if (req !== state.resultReq) return;
       if (e && e.unavailable) setServer('down');
@@ -555,7 +594,7 @@
         list.appendChild(ul);
       }
     }
-    setStatus('rank-total-status', rows.length ? ('참가 ' + fmt(players) + '명 · 상위 ' + rows.length + '명 표시') : '');
+    setStatus('rank-total-status', rows.length ? ('참가 ' + fmt(players) + '명 · 상위 ' + rows.length + '명 표시 · 곡마다 4B·5B·6B 중 최고 점수 하나씩 더해요') : '');
   }
 
   function renderSongServer(board, mine) {
@@ -590,6 +629,71 @@
     setStatus('rank-song-status', rows.length ? ('이 곡 ' + fmt(players) + '명 기록 · 상위 ' + rows.length + '명 표시') : '');
   }
 
+  /* 곡별 「전체」: 4B·5B·6B를 한 줄로 합치지 않고 칸을 나눠 각각의 최고 기록과 순위를 보여 준다. */
+  function modeCard(label, cells) {
+    var card = h('div', 'rank-my-card');
+    card.appendChild(h('span', 'rank-my-label', label));
+    var grid = h('div', 'rank-mode-grid');
+    cells.forEach(function (c) {
+      var cell = h('div', 'rank-mode-cell' + (c.rec ? '' : ' is-empty'));
+      cell.appendChild(h('b', '', c.mode));
+      if (c.rec) {
+        cell.appendChild(h('strong', 'num', fmt(c.rec.score)));
+        cell.appendChild(h('span', '', (c.place ? c.place + '위 / ' + fmt(c.players) + '명' : fmtRate(c.rec.rate)) ));
+        cell.appendChild(h('span', '', c.rec.rank + ' · ' + c.rec.difficulty + (c.rec.pp ? ' · PP' : c.rec.fc ? ' · FC' : '')));
+      } else cell.appendChild(h('span', '', '기록 없음'));
+      grid.appendChild(cell);
+    });
+    card.appendChild(grid);
+    return card;
+  }
+  function modeSection(mode, note) {
+    var sec = h('section', 'rank-mode-sec');
+    var head = h('div', 'rank-mode-head');
+    head.appendChild(h('h4', '', mode));
+    head.appendChild(h('span', '', note));
+    sec.appendChild(head);
+    return { sec: sec, head: head };
+  }
+  function renderSongModes(boards, mines) {
+    var myBox = by('rank-my-song'), list = by('rank-song-list');
+    var named = mines.some(function (m) { return m && m.nickname; });
+    var people = 0;
+    if (myBox) {
+      myBox.innerHTML = '';
+      if (named) {
+        myBox.appendChild(modeCard('이 곡 내 최고기록' + (state.diff ? ' (' + state.diff + ')' : ''), MODES.map(function (mode, i) {
+          var m = mines[i];
+          return { mode: mode, rec: m && m.ranked ? m : null, place: m && m.place, players: m && m.players };
+        })));
+      } else myBox.appendChild(myCard({ label: '이 곡 내 순위', text: '닉네임을 저장하면 이 곡의 내 순위가 보여요.' }));
+    }
+    if (list) {
+      list.innerHTML = '';
+      MODES.forEach(function (mode, i) {
+        var board = boards[i], mine = mines[i], rows = Array.isArray(board.rows) ? board.rows : [];
+        var players = typeof board.players === 'number' ? board.players : rows.length;
+        people += players;
+        var part = modeSection(mode, players ? fmt(players) + '명' : '');
+        if (rows.length) {
+          var ul = h('ol', 'rank-list');
+          rows.forEach(function (row) {
+            ul.appendChild(songRow(row, !!(mine && mine.ranked && mine.nickname && row.nickname === mine.nickname && row.place === mine.place)));
+          });
+          part.sec.appendChild(ul);
+          if (players > rows.length) {
+            var more = h('button', 'rank-mode-more', mode + ' 더 보기');
+            more.type = 'button';
+            more.addEventListener('click', function () { state.mode = mode; updateFilters(); loadActive(); });
+            part.sec.appendChild(more);
+          }
+        } else part.sec.appendChild(h('p', 'rank-mode-empty', '아직 기록이 없어요.'));
+        list.appendChild(part.sec);
+      });
+    }
+    setStatus('rank-song-status', people ? '4B · 5B · 6B 기록은 각각 따로 남아요.' : '');
+  }
+
   function renderTotalFallback() {
     var myBox = by('rank-my-total'), list = by('rank-total-list');
     var recs = collectLocalRecords(), sum = localSummary(recs);
@@ -616,6 +720,18 @@
   function renderSongFallback() {
     var myBox = by('rank-my-song'), list = by('rank-song-list');
     var recs = collectLocalRecords();
+    if (!state.mode) {
+      var cells = MODES.map(function (mode) { return { mode: mode, rec: pickLocalSong(recs, state.songId, mode, state.diff) }; });
+      var any = cells.some(function (c) { return !!c.rec; });
+      if (myBox) {
+        myBox.innerHTML = '';
+        myBox.appendChild(any ? modeCard('내 기기 기록 · 이 곡' + (state.diff ? ' (' + state.diff + ')' : ''), cells)
+          : myCard({ label: '내 기기 기록 · 이 곡', text: '이 곡·조건의 기기 기록이 없어요.' }));
+      }
+      if (list) list.innerHTML = '';
+      setStatus('rank-song-status', '지금은 내 기기 기록만 보여 드려요.');
+      return;
+    }
     var best = pickLocalSong(recs, state.songId, state.mode, state.diff);
     var filterTxt = (state.mode || '전체') + ' · ' + (state.diff || '전체');
     if (myBox) {
@@ -665,17 +781,18 @@
     var req = ++state.songReq;
     setStatus('rank-song-status', '순위 불러오는 중…');
     var token = getToken();
-    var args = { p_token: token, p_song_id: state.songId, p_mode: state.mode || null, p_difficulty: state.diff || null };
-    Promise.all([
-      callRpc('dj_gem_board_song', { p_song_id: state.songId, p_mode: state.mode || null, p_difficulty: state.diff || null, p_limit: LIMIT }),
-      callRpc('dj_gem_my_rank', args)
-    ]).then(function (rs) {
+    var modes = state.mode ? [state.mode] : MODES, limit = state.mode ? LIMIT : MODE_LIMIT, diff = state.diff || null;
+    Promise.all(modes.map(function (mode) {
+      return callRpc('dj_gem_board_song', { p_song_id: state.songId, p_mode: mode, p_difficulty: diff, p_limit: limit });
+    }).concat(modes.map(function (mode) {
+      return callRpc('dj_gem_my_rank', { p_token: token, p_song_id: state.songId, p_mode: mode, p_difficulty: diff });
+    }))).then(function (rs) {
       if (req !== state.songReq || !state.modalOpen) return;
-      var board = rs[0], mine = rs[1];
-      if (!board || board.ok === false) { var e = new Error('board'); e.unavailable = true; throw e; }
-      if (!mine || mine.ok === false) mine = null;
+      var boards = rs.slice(0, modes.length);
+      var mines = rs.slice(modes.length).map(function (m) { return m && m.ok !== false ? m : null; });
+      if (boards.some(function (b) { return !b || b.ok === false; })) { var e = new Error('board'); e.unavailable = true; throw e; }
       setServer('ok');
-      renderSongServer(board, mine);
+      if (modes.length === 1) renderSongServer(boards[0], mines[0]); else renderSongModes(boards, mines);
     }).catch(function (e) {
       if (req !== state.songReq) return;
       if (e && e.unavailable) { setServer('down'); renderSongFallback(); }
@@ -737,7 +854,9 @@
     } else {
       fetchProfile().then(function () {
         if (!state.modalOpen) return;
-        if (state.server === 'ok') loadActive(); else renderActive();
+        if (state.server !== 'ok') { renderActive(); return; }
+        loadActive();
+        flushPending().then(function (n) { if (n && state.modalOpen) loadActive(); });
       });
     }
   }
@@ -795,6 +914,7 @@
     state.nickname = loadCachedNickname();
     state.songId = songList()[0].id;
     bind();
+    flushPending();
   }
 
   window.GEM_RANK = {
@@ -804,6 +924,7 @@
     _internals: {
       collectLocalRecords: collectLocalRecords, localSummary: localSummary, pickLocalSong: pickLocalSong,
       checkNickname: checkNickname, normalizePayload: normalizePayload, better: better, songList: songList,
+      readPending: readPending, flushPending: flushPending,
       state: state
     }
   };

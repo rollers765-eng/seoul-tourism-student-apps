@@ -142,7 +142,7 @@ test('onFinish: 제출 인자와 결과 화면 공유 순위 요약', async () =
   a.equal(summary.hidden, false);
   a.match(summary.textContent, /공유 랭킹/);
   a.match(summary.textContent, /종합 3위 \/ 12명/);
-  a.match(summary.textContent, /이 곡 2위 \/ 5명/);
+  a.match(summary.textContent, /이 곡 4B 2위 \/ 5명/);
   // 같은 토큰이 기기에 남는다
   a.match(h.storage.get('dj_seogwang_gem_rank_token_v1'), /^[a-f0-9]{64}$/);
   a.equal(h.storage.get('dj_seogwang_gem_rank_nick_v1'), '비트장인');
@@ -186,8 +186,7 @@ test('SQL 미적용(404)·네트워크 오류: 조용히 숨기고, 기기 기�
   h.els['rank-song-select'].value = 'first-greeting-b';
   h.els['rank-song-select'].listeners.change.forEach(f => f());
   await flush(10);
-  a.match(textOf(h.els['rank-my-song']), /981,200점 · 98.12%/);
-  a.match(textOf(h.els['rank-song-list']), /등급|S/);
+  a.match(textOf(h.els['rank-my-song']), /4B 981,200 98\.12% S · NORMAL · FC 5B 902,500 90\.25% A · HARD 6B 기록 없음/);
   a.equal(h.els['rank-panel-song'].hidden, false);
   a.equal(h.els['rank-panel-total'].hidden, true);
 });
@@ -237,7 +236,7 @@ test('서버 연결 시: 프로필 저장 → 내 기록 올리기 → 랭킹 �
   // 곡별 탭
   h.els['rank-tab-song'].listeners.click.forEach(f => f());
   await flush(30);
-  a.match(textOf(h.els['rank-my-song']), /981,200점 · 98.12%/);
+  a.match(textOf(h.els['rank-my-song']), /4B 981,200 1위/);
   a.match(textOf(h.els['rank-song-list']), /비트장인/);
   a.match(textOf(h.els['rank-song-list']), /4B · NORMAL/);
   // 읽기 전용 저장소 보존
@@ -313,8 +312,8 @@ test('finishSong 훅 오류·rank.js 미로드: 결과 화면과 기기 기록 �
 
 test('index.html: 랭킹 진입점·모달·결과 요약과 캐시 버전', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  a.match(html, /<link rel="stylesheet" href="rank\.css\?v=rank1229">/);
-  a.match(html, /<script src="js\/rank\.js\?v=rank1229" defer><\/script>/);
+  a.match(html, /<link rel="stylesheet" href="rank\.css\?v=[a-z0-9]+">/);
+  a.match(html, /<script src="js\/rank\.js\?v=[a-z0-9]+" defer><\/script>/);
   a.match(html, /<script src="js\/game\.js\?v=[a-z0-9]+" defer><\/script>/);
   a.ok(html.indexOf('js/rank.js') < html.indexOf('js/game.js'));
   for (const id of ['btn-rank', 'rank-modal', 'rank-nickname', 'rank-name-save', 'rank-sync', 'rank-tab-total', 'rank-tab-song', 'rank-song-select', 'rank-mode-filter', 'rank-diff-filter', 'rank-my-total', 'rank-total-list', 'rank-my-song', 'rank-song-list', 'rank-server-note', 'rank-retry', 'result-share-rank', 'btn-result-rank']) {
