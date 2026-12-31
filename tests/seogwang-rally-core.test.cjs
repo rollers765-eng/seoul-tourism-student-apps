@@ -172,7 +172,7 @@ test('꿈결 초원에서 8대가 세 난이도 모두 두 바퀴를 완주한�
 /* 보너스 구름 공항 */
 const skyport=C.makeCourse(4),store=C.makeCourse(5),jeju=C.makeCourse(6);
 test('구름 공항은 두 바퀴 도는 고리이고 구간이 순서대로다',()=>{
- assert.equal(skyport.laps,2);assert.ok(!skyport.bonus&&skyport.local);const t=skyport.track,a=t[0],b=t.at(-1);assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<.01&&Math.abs(a.h-b.h)<.01);assert.ok(skyport.lap>2750&&skyport.lap<2950,'lap '+skyport.lap);
+ assert.equal(skyport.laps,2);assert.ok(!skyport.bonus&&!skyport.local);const t=skyport.track,a=t[0],b=t.at(-1);assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<.01&&Math.abs(a.h-b.h)<.01);assert.ok(skyport.lap>2750&&skyport.lap<2950,'lap '+skyport.lap);
  const seen=[];for(const p of t)if(seen.at(-1)!==p.name)seen.push(p.name);assert.deepEqual(seen,['활주로','유도로','계류장','수하물 처리장','출발층','주차장','구름 언덕','하늘 대교','공항로','지하차도','공항로','활주로']);
  for(let i=1;i<t.length;i++)assert.ok(Math.abs(t[i].h-t[i-1].h)/(t[i].d-t[i-1].d)<=.3,'grade '+t[i].d);
  for(let i=0;i<t.length;i+=4)for(let j=i+4;j<t.length;j+=4){const gap=t[j].d-t[i].d;if(Math.min(gap,skyport.lap-gap)<90)continue;assert.ok(Math.hypot(t[i].x-t[j].x,t[i].z-t[j].z)>t[i].half+t[j].half+10,t[i].d+'-'+t[j].d);}
@@ -197,7 +197,7 @@ test('구름 공항, 왔다가게, 제주 바람길만 상대가 더 빠르게 �
 });
 /* 5코스 왔다가게 */
 test('왔다가게는 두 바퀴 도는 고리이고 구간이 순서대로다',()=>{
- assert.equal(store.laps,2);assert.ok(store.local&&!store.bonus&&store.index===5);const t=store.track,a=t[0],b=t.at(-1);assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<.01&&Math.abs(a.h-b.h)<.01);assert.ok(store.lap>1980&&store.lap<2130,'lap '+store.lap);
+ assert.equal(store.laps,2);assert.ok(!store.local&&!store.bonus&&store.index===5);const t=store.track,a=t[0],b=t.at(-1);assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<.01&&Math.abs(a.h-b.h)<.01);assert.ok(store.lap>1980&&store.lap<2130,'lap '+store.lap);
  const seen=[];for(const p of t)if(seen.at(-1)!==p.name)seen.push(p.name);assert.deepEqual(seen,['매점 앞 줄','과자 진열대','아이스크림 냉동고','젤리 고개','빨대 다리','컵라면 온천','계산대 광장','영수증 터널','매점 앞 줄']);
  for(let i=1;i<t.length;i++)assert.ok(Math.abs(t[i].h-t[i-1].h)/(t[i].d-t[i-1].d)<=.3,'grade '+t[i].d);
  for(let i=0;i<t.length;i+=4)for(let j=i+4;j<t.length;j+=4){const gap=t[j].d-t[i].d;if(Math.min(gap,store.lap-gap)<90)continue;assert.ok(Math.hypot(t[i].x-t[j].x,t[i].z-t[j].z)>t[i].half+t[j].half+10,t[i].d+'-'+t[j].d);}
@@ -215,7 +215,7 @@ test('왔다가게에서 8대가 세 난이도 모두 두 바퀴를 완주하고
 });
 /* 6코스 제주 바람길 */
 test('제주 바람길은 6km 남짓한 한 방향 길이고 구간, 경사, 굽이, 노면이 설계와 같다',()=>{
- assert.equal(jeju.laps,1);assert.ok(jeju.local&&!jeju.bonus&&jeju.index===6);const len=jeju.finish-jeju.start,t=jeju.track;assert.ok(len>=6200&&len<=6500,'거리 '+len);assert.ok(jeju.length-jeju.finish>150,'멈출 자리');
+ assert.equal(jeju.laps,1);assert.ok(!jeju.local&&!jeju.bonus&&jeju.index===6);const len=jeju.finish-jeju.start,t=jeju.track;assert.ok(len>=6200&&len<=6500,'거리 '+len);assert.ok(jeju.length-jeju.finish>150,'멈출 자리');
  const seen=[];for(const p of t)if(seen.at(-1)!==p.name)seen.push(p.name);assert.deepEqual(seen,['바람의 출발선','모래 해변길','검은 돌담길','귤나무밭 길','삼나무 터널','한라산 눈길','바람의 오름','하늘 폭포길','검은 바위 해안','현무암 해안도로','일출봉 앞길']);
  const h=t.map(p=>p.h);assert.ok(Math.max(...h)>130&&Math.max(...h)<142&&Math.min(...h)>5);assert.ok(t.every(p=>Math.abs(p.slope)<.13));assert.ok(t.filter(p=>Math.abs(p.slope)>.1).length*2<40,'가파른 곳은 뜨는 자리뿐');assert.ok(t.every(p=>Math.abs(p.curve)<1/20),'굽이');
  for(let i=0;i<t.length;i+=4)for(let j=i+4;j<t.length;j+=4){if(t[j].d-t[i].d<90)continue;assert.ok(Math.hypot(t[i].x-t[j].x,t[i].z-t[j].z)>t[i].half+t[j].half+30,t[i].d+'-'+t[j].d);}
