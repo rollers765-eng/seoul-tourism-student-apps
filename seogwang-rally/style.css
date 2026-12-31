@@ -20,7 +20,7 @@ h1{font-size:clamp(34px,5vw,60px);font-weight:900;line-height:1;letter-spacing:-
 #carNote{margin:8px 0 10px;font-weight:600}
 #stats{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;align-items:center;font-size:14px;font-weight:700;max-width:330px}#stats dd{height:7px;background:rgba(12,24,48,.55);border-radius:4px;overflow:hidden}#stats i{display:block;height:100%;background:var(--sun);transition:width .25s}
 .deck{display:grid;grid-template-columns:1fr minmax(290px,340px);gap:22px;align-items:end}
-.courses{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.courses{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(min-width:1100px),(max-height:520px) and (min-width:640px){.courses{grid-template-columns:repeat(3,minmax(0,1fr))}.ticket{padding:8px 12px!important;gap:10px!important}.ticket canvas{width:54px!important;height:54px!important}}
 .ticket{display:flex;align-items:center;gap:12px;text-align:left;padding:8px 16px;min-height:86px;border-radius:12px;background:rgba(12,24,48,.7)}
 .ticket.on{background:var(--chalk);color:var(--navy)}.ticket:disabled{cursor:default;color:#c4cbd9}
 .ticket canvas{width:64px;height:64px;flex:none}.ticket:not(.on) canvas{background:rgba(255,250,240,.88);border-radius:10px}.ticket span{display:grid;gap:2px}.ticket small{font-weight:700;font-size:13px}.ticket b{font-size:21px;font-weight:900}.ticket em{font-style:normal;font-size:14px;font-weight:600}

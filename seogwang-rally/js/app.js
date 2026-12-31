@@ -5,7 +5,7 @@ const T=root.THREE,C=root.RallyCourse,P=root.RallyPhysics,R=root.RallyRace,K=roo
 const KEY='seogwang-rally-v1',TOUCH=matchMedia('(pointer:coarse)').matches;
 // 저장값이 상해도 열리게 틀린 칸만 처음 값으로 돌린다. 맞는 값과 모르는 칸은 그대로 둔다
 const box=v=>v&&typeof v==='object'?{...v}:{},getBox=k=>{try{return box(JSON.parse(localStorage.getItem(k)));}catch{return {};}};
-const VERS=Object.fromEntries(C.DEFS.map((d,i)=>[d.id,Rank.COURSES[i]]));
+const VERS=Object.fromEntries(C.DEFS.map((d,i)=>[d.id,Rank.COURSES[i]]).filter(v=>v[1]));
 function tidy(o){const s={course:0,car:0,mode:'race',level:1,gfx:'',snd:1,mus:1,auto:1,move:'',...box(o)},only=(k,list,v)=>{if(!list.includes(s[k]))s[k]=v;};only('course',[...C.DEFS.keys()],0);only('mode',['race','time'],'race');only('level',[0,1,2],1);for(const k of ['snd','mus','auto'])only(k,[0,1],1);
  for(const [k,own] of [['best',/^(c\d+:)?(time|race\d)$/],['lap',/^\d+$/]]){const b=s[k]=box(s[k]);for(const n in b)if(own.test(n)&&!(Number.isFinite(b[n])&&b[n]>0))delete b[n];}s.gp=GP.tidy(s.gp,P.CARS.map(c=>c.id),VERS);return s;}
 const save=tidy(getBox(KEY));
@@ -34,7 +34,7 @@ async function boot(){
 }
 // 코스마다 짓는 법. 새 코스는 여기에 올린다. lite: 물건이 많아 휴대폰 화질에서는 멀리 있는 것과 그림자를 덜 그린다
 const STAGES={school:{word:'등굣길 닦는 중',step:'벚꽃 심는 중',at:28,async build(q){world=root.RallyWorld.build(scene,course,q);await load('학교 세우는 중',66);return root.RallySchool.build(scene,course,q,world);}},
- alley:{word:'골목길 닦는 중',step:'집집마다 불 켜는 중',maker:'RallyAlley'},grand:{word:'한강 다리 놓는 중',step:'서울에 불 켜는 중',maker:'RallyGrand',lite:{near:.55}},meadow:{word:'점심시간에 스르르 잠드는 중',step:'꿈속에 꽃씨 뿌리는 중',maker:'RallyMeadow'}};
+ alley:{word:'골목길 닦는 중',step:'집집마다 불 켜는 중',maker:'RallyAlley'},grand:{word:'한강 다리 놓는 중',step:'서울에 불 켜는 중',maker:'RallyGrand',lite:{near:.55}},meadow:{word:'점심시간에 스르르 잠드는 중',step:'꿈속에 꽃씨 뿌리는 중',maker:'RallyMeadow'},skyport:{word:'구름 위에 활주로 까는 중',step:'비행기 띄우는 중',maker:'RallySkyport'}};
 // stage: 지금 지어진 코스. 그랑프리는 고른 코스(save.course)를 건드리지 않고 이것만 바꾼다
 let stage=save.course;const LITE=()=>save.gfx==='low'&&STAGES[C.DEFS[stage].id].lite;
 // 고른 코스의 세상을 새로 만든다. 앞 코스의 그래픽 메모리는 비운다
@@ -71,7 +71,9 @@ function bestText(){const b=save.best[bestKey()],l=myLap(),p=placeText(l);$('bes
 /* 경주 시작과 끝 */
 // 이 코스를 완주한 내 가장 빠른 기록. 상대 차가 여기에 맞춰 달린다
 const fastest=()=>{const k=save.course?'c'+(save.course+1)+':':'',l=['time','race0','race1','race2'].map(m=>save.best[k+m]).filter(Boolean);return l.length?Math.min(...l):0;};
-function begin(){fin(false);props.reset();counting=false;if(cup)run=null;else{run=rank.begin(Rank.COURSES[save.course],P.CARS[save.car].id);run.time=save.mode==='time';getTops();run.ticket.then(t=>t&&flush());}audio.start();clearCars();skids.clear();race=R.makeRace(cup?{course,carIndex:carNo(cup.carId),roster:cup.roster.map(carNo),level:cup.level,best:save.gp.gp1.roundBest[cup.level]?.[course.id]||0}:{course,carIndex:save.car,mode:save.mode,level:save.level,best:fastest(),pick:Math.random});for(const c of race.cars){const m=root.RallyCar.build(c.spec);scene.add(m.group);models.push(m);c.box=m.type;if(LITE()&&!c.isPlayer)m.group.traverse(o=>{if(o!==m.body.children[0])o.castShadow=false;});}paused=false;zone='';lapN=-1;lastCount=9;lapSeen=1;endT=0;big('');camera.userData.ready=false;$('pos').hidden=race.mode==='time';release();go('race');audio.play(true);}
+// 순위가 없는 코스는 서버를 부르지 않고 기기에만 남긴다
+const ranked=()=>!C.DEFS[save.course].local;
+function begin(){fin(false);props.reset();counting=false;if(cup||!ranked())run=null;else{run=rank.begin(Rank.COURSES[save.course],P.CARS[save.car].id);run.time=save.mode==='time';getTops();run.ticket.then(t=>t&&flush());}audio.start();clearCars();skids.clear();race=R.makeRace(cup?{course,carIndex:carNo(cup.carId),roster:cup.roster.map(carNo),level:cup.level,best:save.gp.gp1.roundBest[cup.level]?.[course.id]||0}:{course,carIndex:save.car,mode:save.mode,level:save.level,best:fastest(),pick:Math.random});for(const c of race.cars){const m=root.RallyCar.build(c.spec);scene.add(m.group);models.push(m);c.box=m.type;if(LITE()&&!c.isPlayer)m.group.traverse(o=>{if(o!==m.body.children[0])o.castShadow=false;});}paused=false;zone='';lapN=-1;lastCount=9;lapSeen=1;endT=0;big('');camera.userData.ready=false;$('pos').hidden=race.mode==='time';release();go('race');audio.play(true);}
 function finish(){const lap=Math.min(...race.laps),was=myLap(),list=race.results(),me=list.find(r=>r.isPlayer),k=bestKey(),old=save.best[k],mine=me.time,best=!old||mine<old;if(best)save.best[k]=mine;const fast=!was||lap<was;if(fast)save.lap[save.course]=lap;if(best||fast)store();
  $('doneTitle').textContent=race.mode==='time'?(best||fast?'새 기록이에요!':`${course.goal} 도착!`):me.rank===1?`1등으로 ${course.goal} 도착!`:`${me.rank}등으로 ${course.goal} 도착`;$('doneTime').textContent=course.laps>1?`완주 ${fmt(mine)}${best?' · 내 최고 기록':' · 내 최고 '+fmt(old)}`:'';
  $('doneLap').textContent=fmt(lap);$('lapWord').textContent=course.laps>1?'가장 빠른 바퀴':'랩타임';record={lap,was,fast};versus();
@@ -80,10 +82,10 @@ function finish(){const lap=Math.min(...race.laps),was=myLap(),list=race.results
 // 랩타임을 내 최고, 역대 1위와 견준다. 앞서면 빨라요, 뒤지면 늦어요로 글로도 알린다
 let record=null;const cs=t=>Math.floor(t*100+1e-6),gapText=(a,b)=>{const d=cs(a)-cs(b);return [d?`${(Math.abs(d)/100).toFixed(2)}초 ${d<0?'빨라요':'늦어요'}`:'똑같아요',d<0?'up':d?'down':''];};
 // 개인 기록과 종합 순위를 나란히 놓는다
-function versus(){const {lap,was,fast}=record,p=place(lap),top=tops?.[Rank.COURSES[save.course]]?.[0],first=!!tops&&(!top||cs(lap)<cs(top.ms/1000)),dl=$('versus'),mine=was?gapText(lap,was):['첫 기록이에요',''];dl.textContent='';
- $('myBest').textContent=fmt(fast?lap:was);$('myGap').textContent=fast?(was?`${mine[0].replace('빨라요','당겼어요')}`:mine[0]):mine[0];$('allPlace').textContent=p?p.place?p.place+'위':p.up+'위 밖':'–';$('allWord').textContent='종합 순위'+(p&&p.of?` · ${p.of}명 중`:'');$('allGap').textContent=!p?(tops?'':'불러오지 못했어요'):p.up?`${p.up}위까지 ${(p.gap/100).toFixed(2)}초`:'가장 빨라요';$('allPlace').className=p&&p.place?'in':'';
+function versus(){const {lap,was,fast}=record,p=ranked()?place(lap):null,top=tops?.[Rank.COURSES[save.course]]?.[0],first=ranked()&&!!tops&&(!top||cs(lap)<cs(top.ms/1000)),dl=$('versus'),mine=was?gapText(lap,was):['첫 기록이에요',''];dl.textContent='';
+ $('myBest').textContent=fmt(fast?lap:was);$('myGap').textContent=fast?(was?`${mine[0].replace('빨라요','당겼어요')}`:mine[0]):mine[0];$('allPlace').textContent=p?p.place?p.place+'위':p.up+'위 밖':'–';$('allWord').textContent='종합 순위'+(p&&p.of?` · ${p.of}명 중`:'');$('allGap').textContent=!p?(!ranked()?'아직 순위가 없어요':tops?'':'불러오지 못했어요'):p.up?`${p.up}위까지 ${(p.gap/100).toFixed(2)}초`:'가장 빨라요';$('allPlace').className=p&&p.place?'in':'';
  $('badge').textContent=first?'역대 1위 랩타임!':fast?(was?'랩타임 신기록!':'첫 랩타임 기록!'):'';
- for(const [name,t,none] of [[top?`역대 1위 ${top.nickname}`:'역대 1위',top?top.ms/1000:0,tops?'아직 없어요':'불러오지 못했어요']]){const [say,cls]=t?gapText(lap,t):[none,''];for(const [tag,text,c] of [['dt',name,''],['dd',t?fmt(t):'',''],['dd',say,cls]]){const e=document.createElement(tag);e.textContent=text;e.className=c;dl.append(e);}}}
+ for(const [name,t,none] of !ranked()?[]:[[top?`역대 1위 ${top.nickname}`:'역대 1위',top?top.ms/1000:0,tops?'아직 없어요':'불러오지 못했어요']]){const [say,cls]=t?gapText(lap,t):[none,''];for(const [tag,text,c] of [['dt',name,''],['dd',t?fmt(t):'',''],['dd',say,cls]]){const e=document.createElement(tag);e.textContent=text;e.className=c;dl.append(e);}}}
 // 별명 칸이 열리면 바로 쓸 수 있게 한다. 휴대폰은 자판이 화면을 가리지 않게 누를 때 연다
 const toName=()=>{const a=document.activeElement;if(!TOUCH&&screen==='done'&&!$('register').hidden&&!$('ranks').open&&(a===$('again')||a===document.body)){const n=$('nickname');n.focus({preventScroll:true});n.setSelectionRange(n.value.length,n.value.length);}};
 
@@ -120,7 +122,7 @@ let topAsk=0,topGot=0;const getTops=()=>{const my=++topAsk;return Promise.all([r
 const typed=id=>$(id).value.normalize('NFC').trim();
 // 누적 순위(타임어택)와 베스트랩 5(두 방식 모두)를 별명 한 번으로 함께 올린다
 // 타임어택은 순위 답이 늦거나 끊겨도 랩타임까지 올리도록 먼저 후보로 잡고, 답이 오면 줄인 기록이 아닐 때만 뺀다
-function offer(t,lap){const mine=run,id=mine.course;mineTime=t;mineLap=lap;lapRun=mine.time?rank.lapOf(mine):null;const name=rget().nickname||'';$('register').hidden=!mine.time;$('tryTime').hidden=mine.time;$('send').disabled=false;$('sent').textContent='';$('nickname').value=name;$('askName').textContent=record.fast?'기록을 깼어요! 별명을 남겨 주세요':'별명으로 순위에 올리기';
+function offer(t,lap){if(!run){$('register').hidden=$('tryTime').hidden=true;lapRun=null;$('sent').textContent='이 코스는 아직 온라인 순위가 없어요. 기록은 이 기기에 남아요.';return;}const mine=run,id=mine.course;mineTime=t;mineLap=lap;lapRun=mine.time?rank.lapOf(mine):null;const name=rget().nickname||'';$('register').hidden=!mine.time;$('tryTime').hidden=mine.time;$('send').disabled=false;$('sent').textContent='';$('nickname').value=name;$('askName').textContent=record.fast?'기록을 깼어요! 별명을 남겨 주세요':'별명으로 순위에 올리기';
  mine.ticket.then(async ok=>{if(run!==mine)return;if(!ok){$('register').hidden=true;if(mine.time)$('sent').textContent=Rank.say({reason:'no_ticket'});return;}
   const l=(await getTops())?.[id];if(run!==mine||screen!=='done'||!Array.isArray(l))return;versus();if(mine.result||$('send').disabled)return;const ms=Math.floor(lap*1000+1e-6),own=l.find(r=>r.nickname===name),others=l.filter(r=>r!==own&&r.ms<=ms).length,all=places?.[id],spot=place(lap);
   if(all?!(all.mine&&all.mine<=ms):others<5&&!(own&&own.ms<=ms)){lapRun=lapRun||rank.lapOf(mine);$('askName').textContent=others<5?`베스트랩 5에 들었어요! 역대 ${others+1}위 ${Rank.fmt(ms)}`:spot?.place?`종합 ${spot.place}위 기록이에요! ${Rank.fmt(ms)}`:'별명으로 순위에 올리기';$('register').hidden=false;if(others<5)toName();}
@@ -192,14 +194,14 @@ function chase(c,dt){
 function pose(dt){clock+=CALM?dt*.65:dt;const q=course.at(course.show),tall=camera.aspect<1,a=Math.atan2(q.tx,q.tz)+Math.PI+.02+clock*K.TAU/27,big=Math.max(0,show.tall-1.6),far=(tall?10.5:6.1)+big*(tall?3.4:1.5),turn=a-Math.atan2(q.tx,q.tz),d=1/Math.hypot(Math.sin(turn)/Math.min(far,q.half-.4),Math.cos(turn)/far),fov=Math.atan(Math.tan(K.TAU*25/360)*far/d)*720/K.TAU;const p=new T.Vector3(q.x+Math.sin(a)*d,q.h+1.5-Math.cos(clock*.233)*.35,q.z+Math.cos(a)*d);p.y=Math.max(p.y,course.floor(p.x,p.z)+.7);camera.position.copy(p);const s=tall?0:.95;camera.lookAt(q.x-Math.cos(a)*s,q.h+(tall?-1.1:.8),q.z+Math.sin(a)*s);if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix();}}
 
 /* 먼지와 자국: 노면마다 날리는 것이 다르다. dust 달릴 때, slip 미끄러질 때, bit 튀는 조각 */
-const GROUND={dirt:{dust:26,slip:26,puff:[.76,.6,.42],size:3.6,a:.55,bit:12,bits:[[.36,.27,.19],[.5,.42,.34],[.27,.21,.16]]},grass:{dust:9,slip:20,puff:[.5,.47,.3],size:2.8,a:.38,bit:15,bits:[[.2,.36,.1],[.3,.44,.14],[.26,.18,.1]]},brick:{dust:0,air:13,slip:26,puff:[.72,.66,.6],size:2.5,a:.26,bit:3,bits:[[.45,.3,.24],[.5,.45,.4]]},cement:{dust:0,air:13,slip:28,puff:[.78,.76,.73],size:2.6,a:.28,bit:3,bits:[[.5,.49,.47]]},road:{dust:0,air:15,slip:32,puff:[.8,.8,.83],size:2.9,a:.3,bit:1.2,bits:[[.3,.3,.31],[.42,.41,.4]]}};
+const GROUND={cloud:{dust:30,slip:30,puff:[1.25,1.27,1.34],size:3.8,a:.5,bit:5,bits:[[1.2,1.22,1.3]]},dirt:{dust:26,slip:26,puff:[.76,.6,.42],size:3.6,a:.55,bit:12,bits:[[.36,.27,.19],[.5,.42,.34],[.27,.21,.16]]},grass:{dust:9,slip:20,puff:[.5,.47,.3],size:2.8,a:.38,bit:15,bits:[[.2,.36,.1],[.3,.44,.14],[.26,.18,.1]]},brick:{dust:0,air:13,slip:26,puff:[.72,.66,.6],size:2.5,a:.26,bit:3,bits:[[.45,.3,.24],[.5,.45,.4]]},cement:{dust:0,air:13,slip:28,puff:[.78,.76,.73],size:2.6,a:.28,bit:3,bits:[[.5,.49,.47]]},road:{dust:0,air:15,slip:32,puff:[.8,.8,.83],size:2.9,a:.3,bit:1.2,bits:[[.3,.3,.31],[.42,.41,.4]]}};
 const rnd=k=>(Math.random()-.5)*k,some=n=>Math.floor(n+Math.random());
 function effects(c,m,i,dt){
  if(Math.hypot(c.x-camera.position.x,c.z-camera.position.z)>130)return;
- const v=Math.hypot(c.vx,c.vz),me=c.isPlayer,fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),W=m.type,G=GROUND[c.surface]||GROUND.road,pool=c.y<course.ford&&v>3,on=c.air<.09,slide=v>7?clamp((Math.abs(c.slip)-.1)/.3,0,1):0,share=me?1:.4,big=W.r>.4?1.25:1,run=clamp(v/22,0,1);
+ const v=Math.hypot(c.vx,c.vz),me=c.isPlayer,fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),W=m.type,sf=course.cloud&&(c.surface==='dirt'||c.surface==='grass'&&course.surfaceAt(c.d)==='dirt')?'cloud':c.surface,G=GROUND[sf]||GROUND.road,pool=c.y<course.ford&&v>3,on=c.air<.09,slide=v>7?clamp((Math.abs(c.slip)-.1)/.3,0,1):0,share=me?1:.4,big=W.r>.4?1.25:1,run=clamp(v/22,0,1);
  m.wet=pool?1.6:Math.max(0,(m.wet||0)-dt);const dx=v>2?c.vx/v:fx,dz=v>2?c.vz/v:fz,loose=c.surface==='dirt'||c.surface==='grass',y=c.y+.1;
  for(const s of [-1,1]){const x=c.x+fx*W.rw-fz*W.wx*s,z=c.z+fz*W.rw+fx*W.wx*s;
-  if(me||slide)skids.mark(i*2+(s>0?1:0),x,z,dx,dz,y,!on||pool?0:Math.max(slide,c.braking&&v>12?.7:0,m.wet*.4,loose&&v>4?.34:0),m.wet>0&&!slide?'wet':c.surface,(.11+slide*.05)*big);
+  if(me||slide)skids.mark(i*2+(s>0?1:0),x,z,dx,dz,y,!on||pool?0:Math.max(slide,c.braking&&v>12?.7:0,m.wet*.4,loose&&v>4?.34:0),m.wet>0&&!slide?'wet':sf,(.11+slide*.05)*big);
   if(!on)continue;const put=(n,f)=>{for(let k=some(n*dt*share);k>0;k--){const back=Math.random()*dt;f(x-c.vx*back+rnd(.3),z-c.vz*back+rnd(.3));}};
   if(pool){const w=Math.max(y,course.ford+.06);put(run*130,(X,Z)=>{const o=s*(1+Math.random()*4.5),l=.07+Math.random()*.13;parts.spawn(X,w,Z,c.vx*.78-fz*o,2.2+Math.random()*3.8,c.vz*.78+fx*o,l,l*.6,1,[1.5,1.7,1.85],.95,3,w-.1);});put(run*46,(X,Z)=>parts.spawn(X-fz*s*.3,w+.2,Z+fx*s*.3,c.vx*.7-fz*s*3,1.6+Math.random()*1.6,c.vz*.7+fx*s*3,.6,3,.8,[1.45,1.6,1.7],.8,0,w-.1));continue;}
   // 젖은 바퀴는 먼지를 내지 않는다
