@@ -70,7 +70,7 @@ function wild4(x,z){
  const far=smooth((Math.hypot(x-10,z+20)-330)/190),lake=(field(x,z)-LAKE[3]+7)*smooth((LAKE[2]+14-Math.hypot(x-LAKE[0],z-LAKE[1]))/34);
  return field(x,z)-lake+brook(x,z)+bell(x,z,20,20,90,80,9)+Math.sin(x*.031+z*.017)*1.3+Math.cos(z*.037-x*.013)*1.3+far*(30+16*Math.sin(x*.012+1)*Math.cos(z*.011)+7*Math.sin(x*.027-z*.021));
 }
-/* 보너스 「구름 공항」: 구름 위에 뜬 공항을 한 바퀴 둘러본다. 넓은 활주로와 주차장, 좁은 수하물 처리장과 비행기 사이를 번갈아 지난다.
+/* 4코스 「구름 공항」: 구름 위에 뜬 공항을 한 바퀴 둘러본다. 넓은 활주로와 주차장, 좁은 수하물 처리장과 비행기 사이를 번갈아 지난다.
    분위기는 인천공항에서 따왔지만 이름, 비행기, 간판은 모두 지어낸 것이다 */
 const SKYPORT=[
  [-175,262,14,'road','활주로'],[-92,264,14,'road','활주로'],[-9,264,14,'road','활주로'],[74,264,14,'road','활주로'],[156,262,14,'road','활주로'],
@@ -91,7 +91,7 @@ const DEFS=[
  {id:'grand',name:'서울 그랑프리',pace:[157,146.8,138.8,132.1,127.7,123,118.3,112.3,106.9],route:GRAND,margin:2.4,passes:60,ground:ground3,wild:wild3,free:/서광대교|서광터널/,buildings:BUILDINGS,humps:[[606,-1158,1.3,11],[720,-712,1,9],[770,-68,1.2,9],[8,172,1.5,10],[20,-259,1.7,10]],start:92,show:101,laps:1,finishAt:[-4,-353],goal:'급식실',cheer:/한강공원|도심|정문|운동장|급식실/,shown:'한강 → 도심 → 골목 → 학교'},
  {id:'meadow',name:'꿈결 초원',bonus:true,pace:[112,105.5,100.8,97.1,93.2,90.7,88.2,85,81.6],route:MEADOW,margin:3,passes:46,ground:field4,wild:wild4,free:/무지개 다리/,ford:1.95,buildings:[],humps:[[196,92,1.4,9],[240,-24,1.5,10],[130,-166,1.2,9],[-262,122,1.3,9]],start:88,show:97,laps:2,goal:'결승선',cheer:/꽃바다|풍차|무지개/,shown:'꽃바다 → 풍차 언덕 → 무지개 다리 · 2바퀴'},
  // local: 온라인 순위가 아직 없어 기록을 기기에만 남긴다. cloud: 흙길 자리가 구름길이다
- {id:'skyport',name:'구름 공항',bonus:true,local:true,cloud:true,rival:{ref:3,k:.002,up:1.18,down:.86},pace:[173.2,162.3,154.4,147.8,142.4,136.8,131.4,125.9,118.8],route:SKYPORT,margin:3,passes:44,ground:ground5,wild:wild5,free:/하늘 대교|지하차도/,buildings:[{id:'hall',name:'터미널',x:30,z:38,w:262,d:68,h:22},{id:'tower',name:'관제탑',x:222,z:204,w:20,d:20,h:58}],humps:[[213,-214,1.6,9],[9,-236,1.5,12],[-288,140,1.3,9],[196,-54,1.4,9]],start:88,show:97,laps:2,goal:'결승선',cheer:/활주로|계류장|출발층/,shown:'활주로 → 계류장 → 하늘 대교 · 2바퀴'}];
+ {id:'skyport',name:'구름 공항',local:true,cloud:true,rival:{ref:3,k:.002,up:1.18,down:.86},pace:[173.2,162.3,154.4,147.8,142.4,136.8,131.4,125.9,118.8],route:SKYPORT,margin:3,passes:44,ground:ground5,wild:wild5,free:/하늘 대교|지하차도/,buildings:[{id:'hall',name:'터미널',x:30,z:38,w:262,d:68,h:22},{id:'tower',name:'관제탑',x:222,z:204,w:20,d:20,h:58}],humps:[[213,-214,1.6,9],[9,-236,1.5,12],[-288,140,1.3,9],[196,-54,1.4,9]],start:88,show:97,laps:2,goal:'결승선',cheer:/활주로|계류장|출발층/,shown:'활주로 → 계류장 → 하늘 대교 · 2바퀴'}];
 function makeCourse(which=0){
  const D=DEFS[which],loop=D.laps>1,route=D.route,R=route.length,pick=i=>loop?route[(i+R)%R]:route[clamp(i,0,R-1)];
  const cat=(a,b,c,d,t)=>.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);
