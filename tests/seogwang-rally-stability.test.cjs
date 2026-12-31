@@ -27,3 +27,7 @@ test('순위가 없는 코스는 서버를 부르지 않고 기기에만 남긴�
  // 순위 있는 코스는 모두 서버 이름이 있고, 없는 코스는 이름이 없다
  const Rank=globalThis.RallyRank;D.forEach((d,i)=>assert.equal(!!Rank.COURSES[i],!d.local,d.id));
  const el={},$=id=>el[id]||(el[id]={hidden:false,textContent:''}),offer=new Function('$','run','let lapRun=1;'+cut('function offer(','const mine=run')+'}return offer;')($,null);offer(100,50);assert.ok(el.register.hidden&&el.tryTime.hidden);assert.match(el.sent.textContent,/이 기기에 남아요/);});
+test('길을 새로 그린 코스의 옛 기기 기록만 한 번 옮긴다',()=>{const move=new Function('save',cut('for(const [id,n] of [[','// 순위용 값')+'return save;'),had=()=>({best:{time:60,'c5:time':150,'c6:time':120,'c7:time':140,'c7:race1':138},lap:{0:60,4:70,5:58,6:138},gp:{x:1},car:3});
+ let s=move(had());assert.deepEqual(s.best,{time:60,'c6:time':120});assert.deepEqual(s.lap,{0:60,5:58});assert.deepEqual(s.jejuOld,{'c7:time':140,'c7:race1':138,lap:138});assert.deepEqual(s.skyOld,{'c5:time':150,lap:70});assert.equal(s.car,3);assert.deepEqual(s.gp,{x:1});
+ s.best['c7:time']=190;s.lap[6]=190;s=move(JSON.parse(JSON.stringify(s)));assert.equal(s.best['c7:time'],190);assert.equal(s.lap[6],190);assert.equal(s.jejuOld.lap,138);
+ s=move({...had(),sky:2});assert.equal(s.best['c5:time'],150,'이미 옮긴 구름 공항은 그대로');assert.equal(s.lap[4],70);assert.equal(s.best['c7:time'],undefined);assert.equal(move({best:{},lap:{}}).jejuOld,undefined);});

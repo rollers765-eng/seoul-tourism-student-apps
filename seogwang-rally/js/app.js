@@ -9,8 +9,8 @@ const VERS=Object.fromEntries(C.DEFS.map((d,i)=>[d.id,Rank.COURSES[i]]).filter(v
 function tidy(o){const s={course:0,car:0,mode:'race',level:1,gfx:'',snd:1,mus:1,auto:1,move:'',...box(o)},only=(k,list,v)=>{if(!list.includes(s[k]))s[k]=v;};only('course',[...C.DEFS.keys()],0);only('mode',['race','time'],'race');only('level',[0,1,2],1);for(const k of ['snd','mus','auto'])only(k,[0,1],1);
  for(const [k,own] of [['best',/^(c\d+:)?(time|race\d)$/],['lap',/^\d+$/]]){const b=s[k]=box(s[k]);for(const n in b)if(own.test(n)&&!(Number.isFinite(b[n])&&b[n]>0))delete b[n];}s.gp=GP.tidy(s.gp,P.CARS.map(c=>c.id),VERS);return s;}
 const save=tidy(getBox(KEY));
-// 구름 공항은 2026-12-31에 길을 새로 그렸다. 옛 길의 기록은 지우지 않고 skyOld로 옮기고 새로 쌓는다
-if(save.sky!==2){const old={};for(const k in save.best)if(k.startsWith('c5:')){old[k]=save.best[k];delete save.best[k];}if(save.lap[4]){old.lap=save.lap[4];delete save.lap[4];}if(Object.keys(old).length)save.skyOld=old;save.sky=2;}
+// 구름 공항과 제주 바람길은 2026-12-31에 길을 새로 그렸다. 옛 길의 기록은 지우지 않고 skyOld, jejuOld로 옮기고 새로 쌓는다
+for(const [id,n] of [['sky',4],['jeju',6]])if(save[id]!==2){const old={};for(const k in save.best)if(k.startsWith('c'+(n+1)+':')){old[k]=save.best[k];delete save.best[k];}if(save.lap[n]){old.lap=save.lap[n];delete save.lap[n];}if(Object.keys(old).length)save[id+'Old']=old;save[id]=2;}
 // 순위용 값(기기 확인값, 별명, 보관 기록)은 기기 기록과 따로 둔다
 const RKEY='seogwang-rally-rank-v1',rget=()=>getBox(RKEY),rset=(k,v)=>{try{localStorage.setItem(RKEY,JSON.stringify({...rget(),[k]:v}));return true;}catch{return false;}};
 const rank=Rank.create({load:k=>rget()[k]??null,save:rset,rpc:(f,data)=>(Rank.live(location)?Rank.online:Rank.offline)(f,data)});
