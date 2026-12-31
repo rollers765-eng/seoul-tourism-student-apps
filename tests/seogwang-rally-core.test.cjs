@@ -216,13 +216,13 @@ test('왔다가게에서 8대가 세 난이도 모두 두 바퀴를 완주하고
 /* 6코스 제주 바람길 */
 test('제주 바람길은 5km 남짓한 한 방향 길이고 구간, 경사, 굽이, 노면이 설계와 같다',()=>{
  assert.equal(jeju.laps,1);assert.ok(jeju.local&&!jeju.bonus&&jeju.index===6);const len=jeju.finish-jeju.start,t=jeju.track;assert.ok(len>=4800&&len<=5320,'거리 '+len);assert.ok(jeju.length-jeju.finish>150,'멈출 자리');
- const seen=[];for(const p of t)if(seen.at(-1)!==p.name)seen.push(p.name);assert.deepEqual(seen,['바람의 출발선','검은 돌담길','삼나무 터널','바람의 오름','검은 바위 해안','일출봉 앞길']);
+ const seen=[];for(const p of t)if(seen.at(-1)!==p.name)seen.push(p.name);assert.deepEqual(seen,['바람의 출발선','검은 돌담길','귤나무밭 길','삼나무 터널','바람의 오름','하늘 폭포길','검은 바위 해안','일출봉 앞길']);
  const h=t.map(p=>p.h);assert.ok(Math.max(...h)>85&&Math.max(...h)<100&&Math.min(...h)>8);assert.ok(t.every(p=>Math.abs(p.slope)<.13));assert.ok(t.filter(p=>Math.abs(p.slope)>.1).length*2<40,'가파른 곳은 뜨는 자리뿐');assert.ok(t.every(p=>Math.abs(p.curve)<1/20),'굽이');
  for(let i=0;i<t.length;i+=4)for(let j=i+4;j<t.length;j+=4){if(t[j].d-t[i].d<90)continue;assert.ok(Math.hypot(t[i].x-t[j].x,t[i].z-t[j].z)>t[i].half+t[j].half+30,t[i].d+'-'+t[j].d);}
- assert.ok(t.filter(p=>p.name==='삼나무 터널').every(p=>p.surface==='dirt'));assert.equal(jeju.ford,undefined,'물길이 없다');for(const p of t)assert.ok(C.shore(p.x,p.z)+p.half+jeju.margin<-10,'바다와 떨어져 있다 '+p.d);
+ assert.ok(t.filter(p=>p.name==='삼나무 터널').every(p=>p.surface==='dirt'));assert.equal(jeju.ford,undefined,'물길이 없다');assert.ok(t.every(p=>p.half>=4.2&&p.half<=5.8),'좁은 길');assert.equal(jeju.margin,1.5);{const F=C.FALLS,q=jeju.nearest(F.x,F.z);assert.equal(jeju.at(q.d).name,'하늘 폭포길');assert.ok(q.dist>45&&q.dist<75);assert.ok(jeju.height(F.x-F.fx*20,F.z-F.fz*20)-jeju.height(F.x+F.fx*10,F.z+F.fz*10)>35,'폭포 절벽');}for(const p of t)assert.ok(C.shore(p.x,p.z)+p.half+jeju.margin<-10,'바다와 떨어져 있다 '+p.d);
 });
 test('제주 바람길의 큰 물건은 길을 막지 않고, 8대가 세 난이도 모두 완주한다',()=>{
- const {goods,free}=globalThis.RallyJeju.plan(jeju),n=k=>goods.filter(g=>g.kind===k).length;assert.ok(n('mill')>=10&&n('hut')>=8&&n('grove')>=20&&n('cafe')>=6&&n('stone')>=6&&n('light')===2&&n('pony')>=8,JSON.stringify(['mill','hut','grove','cafe','stone','light','pony'].map(n)));for(const g of goods)assert.ok(free(g.x,g.z,g.r)>=.8,g.kind+' '+g.x);
+ const {goods,free}=globalThis.RallyJeju.plan(jeju),n=k=>goods.filter(g=>g.kind===k).length;assert.ok(n('mill')>=10&&n('hut')>=40&&n('grove')>=60&&n('falls')===1&&n('cafe')>=6&&n('stone')>=30&&n('light')===2&&n('pony')>=8,JSON.stringify(['mill','hut','grove','cafe','stone','light','pony'].map(n)));for(const g of goods)assert.ok(free(g.x,g.z,g.r)>=.8,g.kind+' '+g.x);
  for(const level of [0,1,2]){const r=R.makeRace({course:jeju,carIndex:0,mode:'race',level});while(r.time<300&&r.cars.some(c=>!c.finish)){r.update(r.phase==='race'||r.phase==='done'?P.aiInput(r.player,jeju,.7,r.cars):idle,1/60);for(const c of r.cars)assert.ok(Math.abs(c.offset)<=jeju.at(c.d).half+jeju.margin+.6);}assert.ok(r.cars.every(c=>c.finish),'level '+level);}
 });
 test('제주 바람길은 모든 차가 완주하고, 화면이 느려도 기록이 거의 같으며, 풀밭으로는 빨라지지 않는다',()=>{
