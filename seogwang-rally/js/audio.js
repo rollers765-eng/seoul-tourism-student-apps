@@ -68,7 +68,7 @@ function make(){
    if(q%4===2)for(const n of ch.slice(1))tone(hz(n),.13,.12,'square',at,N.pad||(N.pad=(()=>{const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=1700;f.connect(mus);return f;})()));
    const l=LEAD[(step>>1)%32];if(step%2===0&&l&&(step>>6)%2)tone(hz(l),.24,.2,'triangle',at,mus);next+=S;step++;}}
  function play(v){playing=v;clearInterval(timer);if(v&&ac&&music){next=ac.currentTime+.05;timer=setInterval(beat,70);}}
- return {start,drive,rev,thud,knock,beep:last=>tone(last?1047:523,last?.6:.16,.3,'square'),fanfare(){[60,64,67,72,76,79].forEach((n,i)=>tone(hz(n+12),.5,.22,'triangle',i*.11));},click(){tone(660,.06,.1,'triangle');},play,suspend(){if(ac)ac.suspend();},resume(){if(ac)ac.resume();},
+ return {start,drive,rev,thud,knock,beep:last=>tone(last?1047:523,last?.6:.16,.3,'square'),fanfare(short){(short?[67,72,76]:[60,64,67,72,76,79]).forEach((n,i)=>tone(hz(n+12),.5,.22,'triangle',i*.11));},click(){tone(660,.06,.1,'triangle');},play,suspend(){if(ac)ac.suspend();},resume(){if(ac)ac.resume();},
   set sound(v){on=v;if(ac)set(fx.gain,v?.8:0);},set music(v){music=v;if(ac){set(mus.gain,v?.22:0);play(playing);}}};
 }
 root.RallyAudio={make,ENGINES};

@@ -26,11 +26,11 @@ function make(scene,camera,course,Q,calm){
   if(at.w<0.){p=vec3(at.x+sin(age*1.3+e*40.)*.8,at.y-age*(1.3+e),at.z+cos(age*1.1+e*30.)*.8)-cameraPosition;p=vec3(mod(p.x,24.)-12.,mod(p.y,11.)-4.,mod(p.z,24.)-12.);size*=smoothstep(1.6,3.4,length(p))*.8*smoothstep(.2+e,1.2+e,t);p+=cameraPosition;}
   else{float k=(1.-exp(-1.5*t))/1.5;p=at.xyz+go.xyz*k*1.5+vec3(sin(t*2.+e*40.)*.4,-1.5*max(0.,t-.4)-.35*t*t,cos(t*2.3+e*30.)*.4);if(t<0.)size=0.;}
   size*=1.-smoothstep(9.,12.,age);float a=age*(5.+e*7.)+e*60.,b=age*(3.+e*5.)+e*20.;vec3 q=vec3(position.x,position.y*.62,0.)*size;q=vec3(q.x,q.y*cos(a),q.y*sin(a));q=vec3(q.x*cos(b)-q.z*sin(b),q.y,q.x*sin(b)+q.z*cos(b));c=tint*(.72+.42*abs(cos(a)));gl_Position=projectionMatrix*viewMatrix*vec4(p+q,1.);}`,fragmentShader:`varying vec3 c;void main(){gl_FragColor=vec4(c,1.);${TONE}}`}));
- paper.frustumCulled=false;paper.visible=false;scene.add(paper);let on=false;
- return {start(){fill(calm());on=true;age.value=0;paper.visible=flag.visible=true;},stop(){on=false;paper.visible=flag.visible=false;},
+ paper.frustumCulled=false;paper.visible=false;scene.add(paper);let on=false,mini=1;
+ return {start(small){fill(calm());on=true;mini=small?.6:1;age.value=0;flag.visible=true;paper.visible=!small;},stop(){on=false;paper.visible=flag.visible=false;},
   update(dt){time.value+=dt;wave.value=calm()?.6:1;if(!on)return;age.value+=dt;const t=age.value;if(t>12)paper.visible=false;
    // 화면 왼쪽 위에서 휘둘러 들어와 살랑인다
-   const h=Math.tan(camera.fov*Math.PI/360)*3,w=h*camera.aspect,tall=camera.aspect<1,size=tall?w*.72:Math.min(h*.72,w*.36),k=Math.min(1,t/.7),e=1-(1-k)**3;flag.scale.setScalar(size);flag.position.set(-w*(tall?.86:.95)-(1-e)*size*1.6,h*(tall?.62:.35),-3);flag.rotation.z=(1-e)*1.1+(calm()?0:Math.sin(t*2.1)*.09*Math.min(1,t)-.04);}};
+   const h=Math.tan(camera.fov*Math.PI/360)*3,w=h*camera.aspect,tall=camera.aspect<1,size=tall?w*.72:Math.min(h*.72,w*.36),k=Math.min(1,t/.7),e=1-(1-k)**3;flag.scale.setScalar(size*mini);flag.position.set(-w*(tall?.86:.95)-(1-e)*size*1.6,h*(tall?.62:.35),-3);flag.rotation.z=(1-e)*1.1+(calm()?0:Math.sin(t*2.1)*.09*Math.min(1,t)-.04);}};
 }
 root.RallyParty={make};
 })(globalThis);
