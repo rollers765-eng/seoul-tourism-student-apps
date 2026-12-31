@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 // 브라우저의 <script>처럼 차례로 불러온다
-for(const f of ['course','physics','race','alley','grand','meadow','skyport'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../seogwang-rally/js',f+'.js'),'utf8'),{filename:f+'.js'});
+for(const f of ['course','physics','race','alley','grand','meadow','skyport','store'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../seogwang-rally/js',f+'.js'),'utf8'),{filename:f+'.js'});
 const C=globalThis.RallyCourse,P=globalThis.RallyPhysics,R=globalThis.RallyRace;
 const course=C.makeCourse(),DT=1/120;
 const idle={steer:0,throttle:0,brake:0,hand:false,boost:false};
@@ -35,7 +35,7 @@ test('가속하면 앞으로, 오른쪽 조향은 오른쪽으로',()=>{
  const b=P.makeCar(P.CARS[0],course,60,0);drive(b,{...idle,throttle:1},1.5);const before=b.offset;drive(b,{...idle,throttle:1,steer:1},.7);assert.ok(b.offset>before+.4,'offset '+(b.offset-before));
 });
 test('바퀴마다 랩타임을 재고 합은 완주 시간과 같다',()=>{
- for(const way of [course,alley,grand,meadow,skyport]){const r=R.makeRace({course:way,carIndex:3,mode:'time',level:1});while(r.phase!=='done'&&r.time<220)r.update(r.phase==='race'?P.aiInput(r.player,way,1,[]):idle,1/60);
+ for(const way of [course,alley,grand,meadow,skyport,store]){const r=R.makeRace({course:way,carIndex:3,mode:'time',level:1});while(r.phase!=='done'&&r.time<220)r.update(r.phase==='race'?P.aiInput(r.player,way,1,[]):idle,1/60);
   assert.equal(r.laps.length,way.laps,way.name);assert.ok(Math.abs(r.laps.reduce((a,b)=>a+b)-r.player.finish)<1e-6);assert.ok(r.laps.every(l=>l>25));}
 });
 test('열 대 가운데 상대 일곱 대를 겹치지 않게 고른다',()=>{assert.equal(P.CARS.length,10);assert.equal(new Set(P.CARS.map(c=>c.id)).size,10);assert.equal(new Set(P.CARS.map(c=>c.no)).size,10);
@@ -62,7 +62,7 @@ test('상대 차는 내 최고 기록과 비슷한 시간에 들어온다',()=>{
   for(const l of [easy,normal,hard])assert.ok(l[0]>0);assert.ok(normal[0]>best*.94&&normal[0]<best*1.04,'빠른 상대 '+normal[0]);assert.ok(normal[3]<best*1.09&&normal[6]<best*1.14,'가운데와 끝 '+normal[3]+' '+normal[6]);assert.ok(easy[3]>normal[3]&&hard[3]<normal[3]);}
 });
 test('기록이 빨라지면 상대도 빨라지고, 처음이거나 아주 느려도 정해진 범위 안이다',()=>{
- for(const way of [course,alley,grand,meadow,skyport]){assert.equal(way.pace.length,R.HOLD.length);assert.ok(way.pace.every((t,i)=>!i||t<way.pace[i-1]));const hold=b=>R.mates(way,1,b)[3].hold;assert.ok(hold(way.pace[6])>hold(way.pace[3])&&hold(way.pace[3])>hold(way.pace[1]));for(const b of [0,1,999])for(const l of [0,1,2])for(const m of R.mates(way,l,b))assert.ok(m.hold>=.7&&m.hold<=1.71,b+' '+m.hold);}
+ for(const way of [course,alley,grand,meadow,skyport,store]){assert.equal(way.pace.length,R.HOLD.length);assert.ok(way.pace.every((t,i)=>!i||t<way.pace[i-1]));const hold=b=>R.mates(way,1,b)[3].hold;assert.ok(hold(way.pace[6])>hold(way.pace[3])&&hold(way.pace[3])>hold(way.pace[1]));for(const b of [0,1,999])for(const l of [0,1,2])for(const m of R.mates(way,l,b))assert.ok(m.hold>=.7&&m.hold<=1.71,b+' '+m.hold);}
 });
 test('플레이어의 차에는 상대용 배율이 붙지 않는다',()=>{const r=R.makeRace({course,carIndex:0,mode:'race',level:2,best:46});for(let i=0;i<900;i++)r.update({...idle,throttle:1},1/60);assert.equal(r.player.hold,1);assert.equal(r.player.push,1);assert.ok(r.cars.some(c=>c.hold>1.2));});
 test('8대가 함께 달려도 모두 완주한다',()=>{
@@ -170,7 +170,7 @@ test('꿈결 초원에서 8대가 세 난이도 모두 두 바퀴를 완주한�
   assert.ok(r.cars.every(c=>c.finish),'level '+level);}
 });
 /* 보너스 구름 공항 */
-const skyport=C.makeCourse(4);
+const skyport=C.makeCourse(4),store=C.makeCourse(5);
 test('구름 공항은 두 바퀴 도는 고리이고 구간이 순서대로다',()=>{
  assert.equal(skyport.laps,2);assert.ok(!skyport.bonus&&skyport.local);const t=skyport.track,a=t[0],b=t.at(-1);assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<.01&&Math.abs(a.h-b.h)<.01);assert.ok(skyport.lap>2750&&skyport.lap<2950,'lap '+skyport.lap);
  const seen=[];for(const p of t)if(seen.at(-1)!==p.name)seen.push(p.name);assert.deepEqual(seen,['활주로','유도로','계류장','수하물 처리장','출발층','주차장','구름 언덕','하늘 대교','공항로','지하차도','공항로','활주로']);
@@ -190,14 +190,32 @@ test('구름 공항에서 8대가 세 난이도 모두 두 바퀴를 완주하�
   assert.ok(r.cars.every(c=>c.finish),'level '+level);}
  const c=P.makeCar(P.CARS[0],skyport,skyport.start-7,0);let jumps=0,up=0,t=0;while(c.d<skyport.start+skyport.lap&&t<120){P.step(c,P.aiInput(c,skyport,1,[c]),skyport,DT);t+=DT;if(c.air>.15&&!up){up=1;jumps++;}if(c.air<.01)up=0;}assert.equal(jumps,4);
 });
-test('구름 공항만 상대가 더 빠르게 시작해 가까이 붙고, 다른 코스의 상대는 그대로다',()=>{
+test('구름 공항과 왔다가게만 상대가 더 빠르게 시작해 가까이 붙고, 다른 코스의 상대는 그대로다',()=>{
  for(const way of [course,alley,grand,meadow]){assert.equal(way.rival,undefined);assert.ok(Math.abs(R.mates(way,1,0)[3].goal-way.pace[2]*.985)<1e-9);}
- assert.ok(Math.abs(R.mates(skyport,1,0)[3].goal-skyport.pace[3]*.985)<1e-9);
+ for(const way of [skyport,store])assert.ok(Math.abs(R.mates(way,1,0)[3].goal-way.pace[3]*.985)<1e-9);
  const r=R.makeRace({course:skyport,carIndex:0,mode:'race',level:1}),me=r.player;let near=0,n=0,k=0;while(!me.finish&&r.time<200){me.hold=me.push=1.15;r.update(r.phase==='race'?P.aiInput(me,skyport,1,r.cars):idle,1/60);if(r.time>10&&++k%60===0){n++;if(r.cars.some(c=>c!==me&&Math.abs(c.d-me.d)<40))near++;}}assert.ok(me.finish&&near/n>.7,'가까이 달린 때 '+near/n);
 });
+/* 5코스 왔다가게 */
+test('왔다가게는 두 바퀴 도는 고리이고 구간이 순서대로다',()=>{
+ assert.equal(store.laps,2);assert.ok(store.local&&!store.bonus&&store.index===5);const t=store.track,a=t[0],b=t.at(-1);assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<.01&&Math.abs(a.h-b.h)<.01);assert.ok(store.lap>1980&&store.lap<2130,'lap '+store.lap);
+ const seen=[];for(const p of t)if(seen.at(-1)!==p.name)seen.push(p.name);assert.deepEqual(seen,['매점 앞 줄','과자 진열대','아이스크림 냉동고','젤리 고개','빨대 다리','컵라면 온천','계산대 광장','영수증 터널','매점 앞 줄']);
+ for(let i=1;i<t.length;i++)assert.ok(Math.abs(t[i].h-t[i-1].h)/(t[i].d-t[i-1].d)<=.3,'grade '+t[i].d);
+ for(let i=0;i<t.length;i+=4)for(let j=i+4;j<t.length;j+=4){const gap=t[j].d-t[i].d;if(Math.min(gap,store.lap-gap)<90)continue;assert.ok(Math.hypot(t[i].x-t[j].x,t[i].z-t[j].z)>t[i].half+t[j].half+10,t[i].d+'-'+t[j].d);}
+ assert.ok(t.filter(p=>p.name==='아이스크림 냉동고').every(p=>p.surface==='dirt'),'얼음길은 미끄럽다');assert.ok(t.some(p=>p.name==='컵라면 온천'&&p.h<store.ford),'국물을 건넌다');
+});
+test('왔다가게의 과자와 물건이 길을 막지 않고, 다리 밑은 콜라 강이다',()=>{
+ const {goods,free}=globalThis.RallyStore.plan(store),n=k=>goods.filter(g=>g.kind===k).length;assert.ok(n('snack')>60&&n('bear')>40&&n('cup')>12&&n('cone')>15&&n('can')>30);for(const k of ['machine','till','roll'])assert.equal(n(k),1,k);assert.equal(n('coin'),3);for(const g of goods)assert.ok(free(g.x,g.z,g.r)>1,g.kind+' '+g.x);
+ for(const b of store.buildings)for(const p of store.track)assert.ok(edge(b,p.x,p.z)>p.half+store.margin+3,b.id+' '+p.d);const L=store.track.filter(p=>p.name==='빨대 다리'),q=L[L.length>>1];assert.ok(Math.abs(store.floor(q.x,q.z)-q.h)<.5);assert.ok(q.h-store.height(q.x,q.z)>10,'다리 밑');
+});
+test('왔다가게에서 8대가 세 난이도 모두 두 바퀴를 완주하고, 한 바퀴에 네 번 뜬다',()=>{
+ for(const level of [0,1,2]){const r=R.makeRace({course:store,carIndex:0,mode:'race',level});
+  while(r.time<220&&r.cars.some(c=>!c.finish)){r.update(r.phase==='race'||r.phase==='done'?P.aiInput(r.player,store,.7,r.cars):idle,1/60);for(const c of r.cars)assert.ok(Math.abs(c.offset)<=store.at(c.d).half+store.margin+.6);}
+  assert.ok(r.cars.every(c=>c.finish),'level '+level);}
+ const c=P.makeCar(P.CARS[0],store,store.start-7,0);let jumps=0,up=0,t=0;while(c.d<store.start+store.lap&&t<120){P.step(c,P.aiInput(c,store,1,[c]),store,DT);t+=DT;if(c.air>.15&&!up){up=1;jumps++;}if(c.air<.01)up=0;}assert.equal(jumps,4);
+});
 test('드리프트는 꺾은 쪽으로 각도를 잡고 돌며, 놓으면 다시 붙고, 벽에 닿아도 옆으로 걸리지 않는다',()=>{
- for(const [k,way] of [course,alley,grand,meadow,skyport].entries())for(const s of [-1,1]){
-  const d=[300,120,300,300,200][k],c=P.makeCar(P.CARS[0],way,d,0),y0=c.yaw;c.vx=Math.sin(c.yaw)*24;c.vz=Math.cos(c.yaw)*24;c.boost=0;
+ for(const [k,way] of [course,alley,grand,meadow,skyport,store].entries())for(const s of [-1,1]){
+  const d=[300,120,300,300,200,130][k],c=P.makeCar(P.CARS[0],way,d,0),y0=c.yaw;c.vx=Math.sin(c.yaw)*24;c.vz=Math.cos(c.yaw)*24;c.boost=0;
   for(let t=0;t<.6;t+=DT)P.step(c,{...idle,throttle:1,steer:s,hand:true},way,DT);
   assert.equal(c.skid,s);assert.ok(-s*c.slip>.25,'slip '+c.slip);assert.ok(-s*(c.yaw-y0)>.45,'turn');assert.ok(c.speed>14,'speed '+c.speed);assert.ok(c.boost>.03);
   for(let t=0;t<2;t+=DT)P.step(c,{...idle,throttle:1},way,DT);

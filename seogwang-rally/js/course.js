@@ -85,13 +85,26 @@ const upland=(x,z)=>40+bell(x,z,235,-205,95,70,13)+bell(x,z,-18,-48,120,26,3),gr
 // 섬 밖과 다리 밑은 구름바다다. 지하차도 위로는 땅이 그대로 이어진다
 const isle=(x,z)=>1-Math.max(smooth((Math.hypot((x+4)/400,(z-25)/340)-1)/.12),smooth((132-Math.abs(x+28))/30)*smooth((-150-z)/26));
 const wild5=(x,z)=>mix(4+Math.sin(x*.023+z*.011)*3+Math.cos(z*.031-x*.013)*3,upland(x,z),isle(x,z));
+/* 5코스 「왔다가게」: 장난감만큼 작아진 차로 학교 매점 안을 달린다. 과자와 음료 이름은 모두 지어낸 것이다 */
+const STORE=[[-150,212,13,'brick','매점 앞 줄'],[-70,216,13,'brick','매점 앞 줄'],[10,216,13,'brick','매점 앞 줄'],[90,212,12,'brick','매점 앞 줄'],
+[166,188,9,'cement','과자 진열대'],[194,136,7,'cement','과자 진열대'],[166,88,6.6,'cement','과자 진열대'],[192,38,6.6,'cement','과자 진열대'],[232,-4,7.4,'cement','과자 진열대'],
+[258,-58,9,'dirt','아이스크림 냉동고'],[236,-116,10.5,'dirt','아이스크림 냉동고'],[178,-146,10.5,'dirt','아이스크림 냉동고'],
+[118,-122,8.4,'road','젤리 고개'],[95,-66,8.5,'road','젤리 고개'],[53,-18,10.5,'road','젤리 고개'],[8,-54,8.5,'road','젤리 고개'],[-4,-114,8.4,'road','젤리 고개'],[-40,-162,8.6,'road','젤리 고개'],
+[-100,-176,9,'road','빨대 다리'],[-166,-166,9,'road','빨대 다리'],[-226,-134,9,'road','빨대 다리'],
+[-262,-80,9,'cement','컵라면 온천'],[-244,-22,9,'cement','컵라면 온천'],[-190,8,9,'cement','컵라면 온천'],
+[-128,-6,12,'road','계산대 광장'],[-72,28,13.5,'road','계산대 광장'],[-78,86,13.5,'road','계산대 광장'],[-134,108,11,'road','계산대 광장'],
+[-196,98,8.5,'road','영수증 터널'],[-252,118,8.5,'road','영수증 터널'],[-268,172,9,'road','영수증 터널'],[-222,208,11,'brick','매점 앞 줄']];
+const shelf=(x,z)=>30+bell(x,z,52,-70,80,90,24)-bell(x,z,-250,-50,60,60,4);
+// 콜라 강: 빨대 다리 밑을 가로질러 안쪽 웅덩이에서 끝난다
+const cola=(x,z)=>13*smooth((48-Math.abs((z+164)*.316-(x+163)*.95))/18)*smooth((64-(x+163)*.316-(z+164)*.95)/26);
 const DEFS=[
  {id:'school',name:'등교 랠리',pace:[62.7,58.7,55.4,52.6,51.4,50.8,48.8,46.2,44.1],route:ROUTE,margin:MARGIN,passes:70,ground:base,wild,buildings:BUILDINGS,humps:[[8,172,1.5,10],[20,-259,1.7,10]],start:92,show:101,laps:1,finishAt:[-4,-353],goal:'급식실',cheer:/정문|운동장|급식실/,shown:'정문 → 운동장 → 급식실'},
  {id:'alley',name:'골목 랠리',route:ALLEY,margin:1.6,passes:42,ground:slope2,wild:wild2,buildings:[{id:'back',name:'후문 교사',x:76,z:-150,w:92,d:24,h:16}],humps:[[-5,-30,1.1,9],[150,-30,1.2,9]],start:88,show:97,laps:2,pace:[97,92.7,88.1,84.9,81.6,78.2,76.1,72.4,69.1],goal:'결승선',cheer:/은천로|시장|후문/,shown:'은천로 → 시장 → 후문 · 2바퀴'},
  {id:'grand',name:'서울 그랑프리',pace:[157,146.8,138.8,132.1,127.7,123,118.3,112.3,106.9],route:GRAND,margin:2.4,passes:60,ground:ground3,wild:wild3,free:/서광대교|서광터널/,buildings:BUILDINGS,humps:[[606,-1158,1.3,11],[720,-712,1,9],[770,-68,1.2,9],[8,172,1.5,10],[20,-259,1.7,10]],start:92,show:101,laps:1,finishAt:[-4,-353],goal:'급식실',cheer:/한강공원|도심|정문|운동장|급식실/,shown:'한강 → 도심 → 골목 → 학교'},
  {id:'meadow',name:'꿈결 초원',bonus:true,pace:[112,105.5,100.8,97.1,93.2,90.7,88.2,85,81.6],route:MEADOW,margin:3,passes:46,ground:field4,wild:wild4,free:/무지개 다리/,ford:1.95,buildings:[],humps:[[196,92,1.4,9],[240,-24,1.5,10],[130,-166,1.2,9],[-262,122,1.3,9]],start:88,show:97,laps:2,goal:'결승선',cheer:/꽃바다|풍차|무지개/,shown:'꽃바다 → 풍차 언덕 → 무지개 다리 · 2바퀴'},
  // local: 온라인 순위가 아직 없어 기록을 기기에만 남긴다. cloud: 흙길 자리가 구름길이다
- {id:'skyport',name:'구름 공항',local:true,cloud:true,rival:{ref:3,k:.002,up:1.18,down:.86},pace:[173.2,162.3,154.4,147.8,142.4,136.8,131.4,125.9,118.8],route:SKYPORT,margin:3,passes:44,ground:ground5,wild:wild5,free:/하늘 대교|지하차도/,buildings:[{id:'hall',name:'터미널',x:30,z:38,w:262,d:68,h:22},{id:'tower',name:'관제탑',x:222,z:204,w:20,d:20,h:58}],humps:[[213,-214,1.6,9],[9,-236,1.5,12],[-288,140,1.3,9],[196,-54,1.4,9]],start:88,show:97,laps:2,goal:'결승선',cheer:/활주로|계류장|출발층/,shown:'활주로 → 계류장 → 하늘 대교 · 2바퀴'}];
+ {id:'skyport',name:'구름 공항',local:true,cloud:true,rival:{ref:3,k:.002,up:1.18,down:.86},pace:[173.2,162.3,154.4,147.8,142.4,136.8,131.4,125.9,118.8],route:SKYPORT,margin:3,passes:44,ground:ground5,wild:wild5,free:/하늘 대교|지하차도/,buildings:[{id:'hall',name:'터미널',x:30,z:38,w:262,d:68,h:22},{id:'tower',name:'관제탑',x:222,z:204,w:20,d:20,h:58}],humps:[[213,-214,1.6,9],[9,-236,1.5,12],[-288,140,1.3,9],[196,-54,1.4,9]],start:88,show:97,laps:2,goal:'결승선',cheer:/활주로|계류장|출발층/,shown:'활주로 → 계류장 → 하늘 대교 · 2바퀴'},
+ {id:'store',name:'왔다가게',local:true,cloud:true,rival:{ref:3,k:.002,up:1.18,down:.86},pace:[133.1,127.6,121.9,118.1,113.6,109.8,107,102.9,98.7],route:STORE,margin:3,passes:44,ground:shelf,wild:(x,z)=>shelf(x,z)-cola(x,z),free:/빨대 다리/,ford:26.6,buildings:[{id:'shop',name:'매점',x:28,z:142,w:104,d:34,h:44}],humps:[[236,-116,1.4,9],[92,-66,1.5,9],[-166,-166,1.5,12],[-226,205,1.2,9]],start:88,show:97,laps:2,goal:'결승선',cheer:/매점 앞 줄|젤리|계산대/,shown:'과자 진열대 → 젤리 고개 → 빨대 다리 · 2바퀴'}];
 function makeCourse(which=0){
  const D=DEFS[which],loop=D.laps>1,route=D.route,R=route.length,pick=i=>loop?route[(i+R)%R]:route[clamp(i,0,R-1)];
  const cat=(a,b,c,d,t)=>.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);

@@ -85,3 +85,5 @@ input{flex:1;min-width:0;min-height:48px;padding:0 12px;font:inherit;font-size:1
 #touch small{display:block;font-size:12px;font-weight:700;opacity:.85}.touch #touch small{display:none}
 body:not(.touch) #touch{display:block}body:not(.touch) #touch button{display:none}body:not(.touch) #touch [data-k=hand]{display:block;position:absolute;right:max(18px,env(safe-area-inset-right));bottom:136px;width:104px;height:64px;border-radius:14px;padding:0;background:rgba(12,24,48,.62);border:2px solid var(--line);font-weight:800;font-size:17px;line-height:1.25}body:not(.touch) #touch [data-k=hand].down{background:var(--chalk);color:var(--navy);text-shadow:none}
 body #touch.drift button[data-k=hand]{background:#ffc53a!important;color:#14284b!important;border-color:#fff;text-shadow:none}
+/* 왔다가게는 배경이 알록달록해서 차 설명 뒤를 어둡게 받친다 */
+[data-at=store] .car{background:rgba(12,24,48,.62);box-shadow:0 0 0 10px rgba(12,24,48,.62);border-radius:4px}

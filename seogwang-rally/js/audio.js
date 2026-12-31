@@ -60,8 +60,11 @@ function make(){
  function jet(v=0,p=1){if(!ac)return;set(N.jet.g.gain,v*.95,.12);set(N.jet.b.frequency,(240+v*620)*p,.12);set(N.jetHi.g.gain,v*v*.2,.12);set(N.jetHi.b.frequency,2300*p,.12);}
  // 안내방송: 딩동댕동 뒤에 기기에 들어 있는 한국어 목소리로 읽는다. 문장을 밖으로 보내는 목소리는 쓰지 않으며, 없으면 차임과 자막만 나온다
  let talk=0;const hush=()=>{clearTimeout(talk);if(root.speechSynthesis)root.speechSynthesis.cancel();};
- function announce(text){if(!ac||!on)return;hush();[76,72,67,60].forEach((n,i)=>{tone(hz(n),1.1,.16,'sine',i*.34);tone(hz(n+12),.7,.04,'sine',i*.34);});const S=root.speechSynthesis;if(!S)return;
-  talk=setTimeout(()=>{const v=S.getVoices().find(v=>/^ko/i.test(v.lang)&&v.localService);if(!v||!on)return;const u=new root.SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.rate=1.05;u.pitch=1.1;u.volume=.85;S.speak(u);},1500);}
+ // 매점 소리: 문에 달린 종 '딸랑딸랑', 계산대 '삑'
+ function ring(kind){if(!ac)return;if(kind==='beep')tone(1980,.13,.12,'square');else [0,.13,.34,.47].forEach((at,i)=>{for(const [f,v] of [[2093,.13],[3322,.07],[5270,.035]])tone(f*(i%2?1.12:1),.5,v*(i>1?.7:1),'sine',at);});}
+ // calm: 차임 없이 말만 한다
+ function announce(text,calm){if(!ac||!on)return;hush();if(!calm)[76,72,67,60].forEach((n,i)=>{tone(hz(n),1.1,.16,'sine',i*.34);tone(hz(n+12),.7,.04,'sine',i*.34);});const S=root.speechSynthesis;if(!S)return;
+  talk=setTimeout(()=>{const v=S.getVoices().find(v=>/^ko/i.test(v.lang)&&v.localService);if(!v||!on)return;const u=new root.SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.rate=1.05;u.pitch=1.1;u.volume=.85;S.speak(u);},calm?700:1500);}
  // 차고에서 차를 고르면 그 차의 엔진을 한 번 울린다
  function rev(spec){if(!ac)return;engine(spec.engine||'four');revT=ac.currentTime+1.5;}
  function tone(f,len,vol=.2,type='triangle',at=0,dst){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(g).connect(dst||fx);o.start(t);o.stop(t+len+.02);}
@@ -76,7 +79,7 @@ function make(){
    if(q%4===2)for(const n of ch.slice(1))tone(hz(n),.13,.12,'square',at,N.pad||(N.pad=(()=>{const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=1700;f.connect(mus);return f;})()));
    const l=LEAD[(step>>1)%32];if(step%2===0&&l&&(step>>6)%2)tone(hz(l),.24,.2,'triangle',at,mus);next+=S;step++;}}
  function play(v){playing=v;clearInterval(timer);if(v&&ac&&music){next=ac.currentTime+.05;timer=setInterval(beat,70);}}
- return {start,drive,jet,announce,hush,rev,thud,knock,beep:last=>tone(last?1047:523,last?.6:.16,.3,'square'),fanfare(short){(short?[67,72,76]:[60,64,67,72,76,79]).forEach((n,i)=>tone(hz(n+12),.5,.22,'triangle',i*.11));},click(){tone(660,.06,.1,'triangle');},play,suspend(){hush();if(ac)ac.suspend();},resume(){if(ac)ac.resume();},
+ return {start,drive,jet,announce,ring,hush,rev,thud,knock,beep:last=>tone(last?1047:523,last?.6:.16,.3,'square'),fanfare(short){(short?[67,72,76]:[60,64,67,72,76,79]).forEach((n,i)=>tone(hz(n+12),.5,.22,'triangle',i*.11));},click(){tone(660,.06,.1,'triangle');},play,suspend(){hush();if(ac)ac.suspend();},resume(){if(ac)ac.resume();},
   set sound(v){on=v;if(!v)hush();if(ac)set(fx.gain,v?.8:0);},set music(v){music=v;if(ac){set(mus.gain,v?.22:0);play(playing);}}};
 }
 root.RallyAudio={make,ENGINES};
