@@ -172,22 +172,28 @@ test('꿈결 초원에서 8대가 세 난이도 모두 두 바퀴를 완주한�
 /* 보너스 구름 공항 */
 const skyport=C.makeCourse(4);
 test('구름 공항은 두 바퀴 도는 고리이고 구간이 순서대로다',()=>{
- assert.equal(skyport.laps,2);assert.ok(skyport.bonus&&skyport.local);const t=skyport.track,a=t[0],b=t.at(-1);assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<.01&&Math.abs(a.h-b.h)<.01);assert.ok(skyport.lap>1750&&skyport.lap<1950,'lap '+skyport.lap);
- const seen=[];for(const p of t)if(seen.at(-1)!==p.name)seen.push(p.name);assert.deepEqual(seen,['활주로','관제탑','구름 언덕','하늘 다리','수하물 벨트','터미널','활주로']);
+ assert.equal(skyport.laps,2);assert.ok(skyport.bonus&&skyport.local);const t=skyport.track,a=t[0],b=t.at(-1);assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<.01&&Math.abs(a.h-b.h)<.01);assert.ok(skyport.lap>2750&&skyport.lap<2950,'lap '+skyport.lap);
+ const seen=[];for(const p of t)if(seen.at(-1)!==p.name)seen.push(p.name);assert.deepEqual(seen,['활주로','유도로','계류장','수하물 처리장','출발층','주차장','구름 언덕','하늘 대교','공항로','지하차도','공항로','활주로']);
  for(let i=1;i<t.length;i++)assert.ok(Math.abs(t[i].h-t[i-1].h)/(t[i].d-t[i-1].d)<=.3,'grade '+t[i].d);
  for(let i=0;i<t.length;i+=4)for(let j=i+4;j<t.length;j+=4){const gap=t[j].d-t[i].d;if(Math.min(gap,skyport.lap-gap)<90)continue;assert.ok(Math.hypot(t[i].x-t[j].x,t[i].z-t[j].z)>t[i].half+t[j].half+10,t[i].d+'-'+t[j].d);}
- const widest=n=>Math.max(...t.filter(p=>p.name===n).map(p=>p.half)),slim=n=>Math.min(...t.filter(p=>p.name===n).map(p=>p.half));assert.ok(widest('활주로')>=12);assert.ok(['관제탑','구름 언덕','하늘 다리','터미널'].every(n=>slim(n)>slim('수하물 벨트')));
+ const widest=n=>Math.max(...t.filter(p=>p.name===n).map(p=>p.half)),slim=n=>Math.min(...t.filter(p=>p.name===n).map(p=>p.half));assert.ok(widest('활주로')>=14&&widest('주차장')>=12.5);assert.ok(slim('수하물 처리장')<6.6&&slim('계류장')<7.8,'넓은 곳과 좁은 곳이 번갈아 나온다');
+ const low=t.filter(p=>p.name==='지하차도');assert.ok(low.every(p=>skyport.height(p.x,p.z)-p.h>8),'지하차도 위로 땅이 이어진다');assert.ok(low.every(p=>Math.abs(skyport.floor(p.x,p.z)-p.h)<.5));
 });
 test('가방, 비행기, 건물이 길을 막지 않고, 다리 밑은 구름바다다',()=>{
- const {bags,planes,free}=globalThis.RallySkyport.plan(skyport);assert.ok(bags.length>30&&planes.length>=5);for(const b of bags)assert.ok(free(b.x,b.z,b.s*.75)>.7);for(const p of planes)assert.ok(free(p.x,p.z,p.r)>5);
+ const {bags,planes,free}=globalThis.RallySkyport.plan(skyport);assert.ok(bags.length>30&&planes.length>=5);for(const b of bags)assert.ok(free(b.x,b.z,b.s*.75)>.7);for(const p of planes)for(const [x,z,r] of p.low)assert.ok(free(x,z,r)>1.5,'비행기 '+p.k);assert.ok(planes.some(p=>p.low.some(([x,z,r])=>free(x,z,r)<14)),'비행기 바로 옆을 지난다');
  for(const b of skyport.buildings)for(const p of skyport.track)assert.ok(edge(b,p.x,p.z)>p.half+skyport.margin+3,b.id+' '+p.d);
- const L=skyport.track.filter(p=>p.name==='하늘 다리'),q=L[L.length>>1];assert.ok(Math.abs(skyport.floor(q.x,q.z)-q.h)<.5);assert.ok(q.h-skyport.height(q.x,q.z)>20,'다리 밑');
+ const L=skyport.track.filter(p=>p.name==='하늘 대교'),q=L[L.length>>1];assert.ok(Math.abs(skyport.floor(q.x,q.z)-q.h)<.5);assert.ok(q.h-skyport.height(q.x,q.z)>20,'다리 밑');
 });
 test('구름 공항에서 8대가 세 난이도 모두 두 바퀴를 완주하고, 한 바퀴에 네 번 뜬다',()=>{
  for(const level of [0,1,2]){const r=R.makeRace({course:skyport,carIndex:0,mode:'race',level});
-  while(r.time<170&&r.cars.some(c=>!c.finish)){r.update(r.phase==='race'||r.phase==='done'?P.aiInput(r.player,skyport,.7,r.cars):idle,1/60);for(const c of r.cars)assert.ok(Math.abs(c.offset)<=skyport.at(c.d).half+skyport.margin+.6);}
+  while(r.time<260&&r.cars.some(c=>!c.finish)){r.update(r.phase==='race'||r.phase==='done'?P.aiInput(r.player,skyport,.7,r.cars):idle,1/60);for(const c of r.cars)assert.ok(Math.abs(c.offset)<=skyport.at(c.d).half+skyport.margin+.6);}
   assert.ok(r.cars.every(c=>c.finish),'level '+level);}
  const c=P.makeCar(P.CARS[0],skyport,skyport.start-7,0);let jumps=0,up=0,t=0;while(c.d<skyport.start+skyport.lap&&t<120){P.step(c,P.aiInput(c,skyport,1,[c]),skyport,DT);t+=DT;if(c.air>.15&&!up){up=1;jumps++;}if(c.air<.01)up=0;}assert.equal(jumps,4);
+});
+test('구름 공항만 상대가 더 빠르게 시작해 가까이 붙고, 다른 코스의 상대는 그대로다',()=>{
+ for(const way of [course,alley,grand,meadow]){assert.equal(way.rival,undefined);assert.ok(Math.abs(R.mates(way,1,0)[3].goal-way.pace[2]*.985)<1e-9);}
+ assert.ok(Math.abs(R.mates(skyport,1,0)[3].goal-skyport.pace[3]*.985)<1e-9);
+ const r=R.makeRace({course:skyport,carIndex:0,mode:'race',level:1}),me=r.player;let near=0,n=0,k=0;while(!me.finish&&r.time<200){me.hold=me.push=1.15;r.update(r.phase==='race'?P.aiInput(me,skyport,1,r.cars):idle,1/60);if(r.time>10&&++k%60===0){n++;if(r.cars.some(c=>c!==me&&Math.abs(c.d-me.d)<40))near++;}}assert.ok(me.finish&&near/n>.7,'가까이 달린 때 '+near/n);
 });
 test('드리프트는 꺾은 쪽으로 각도를 잡고 돌며, 놓으면 다시 붙고, 벽에 닿아도 옆으로 걸리지 않는다',()=>{
  for(const [k,way] of [course,alley,grand,meadow,skyport].entries())for(const s of [-1,1]){

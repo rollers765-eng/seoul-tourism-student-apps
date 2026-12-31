@@ -70,23 +70,28 @@ function wild4(x,z){
  const far=smooth((Math.hypot(x-10,z+20)-330)/190),lake=(field(x,z)-LAKE[3]+7)*smooth((LAKE[2]+14-Math.hypot(x-LAKE[0],z-LAKE[1]))/34);
  return field(x,z)-lake+brook(x,z)+bell(x,z,20,20,90,80,9)+Math.sin(x*.031+z*.017)*1.3+Math.cos(z*.037-x*.013)*1.3+far*(30+16*Math.sin(x*.012+1)*Math.cos(z*.011)+7*Math.sin(x*.027-z*.021));
 }
-/* 보너스 「구름 공항」: 구름 위에 뜬 공항 섬. 활주로에서 구름 언덕을 넘고, 섬 북쪽의 빈 하늘을 다리로 건넌다. 공항과 비행기는 모두 가상이다 */
+/* 보너스 「구름 공항」: 구름 위에 뜬 공항을 한 바퀴 둘러본다. 넓은 활주로와 주차장, 좁은 수하물 처리장과 비행기 사이를 번갈아 지난다.
+   분위기는 인천공항에서 따왔지만 이름, 비행기, 간판은 모두 지어낸 것이다 */
 const SKYPORT=[
- [-190,240,12,'road','활주로'],[-110,242,12,'road','활주로'],[-20,242,12,'road','활주로'],[70,242,12,'road','활주로'],[160,240,12,'road','활주로'],[240,226,10,'road','관제탑'],[296,186,9,'road','관제탑'],[306,126,9,'road','관제탑'],
- [262,82,9,'dirt','구름 언덕'],[258,26,9,'dirt','구름 언덕'],[312,-14,9,'dirt','구름 언덕'],[322,-76,9,'dirt','구름 언덕'],[274,-122,9,'dirt','구름 언덕'],[206,-118,9,'dirt','구름 언덕'],
- [140,-146,9,'road','하늘 다리'],[66,-178,9,'road','하늘 다리'],[-14,-190,9,'road','하늘 다리'],[-94,-180,9,'road','하늘 다리'],
- [-160,-148,8,'cement','수하물 벨트'],[-190,-92,7.6,'cement','수하물 벨트'],[-150,-44,7.6,'cement','수하물 벨트'],[-158,14,7.6,'cement','수하물 벨트'],[-216,40,7.6,'cement','수하물 벨트'],[-256,86,9,'brick','터미널'],[-276,146,9,'brick','터미널'],[-256,208,10,'brick','터미널']];
-const ground5=(x,z)=>40+bell(x,z,290,-50,110,110,24)+bell(x,z,-170,-60,90,120,7);
-// 섬 밖과 다리 밑은 구름바다다
-const isle=(x,z)=>1-Math.max(smooth((Math.hypot((x-25)/392,(z-38)/268)-1)/.13),smooth((138-Math.abs(x-12))/30)*smooth((-100-z)/24));
-const wild5=(x,z)=>mix(4+Math.sin(x*.023+z*.011)*3+Math.cos(z*.031-x*.013)*3,ground5(x,z)+Math.sin(x*.05)*Math.cos(z*.043)*.35,isle(x,z));
+ [-175,262,14,'road','활주로'],[-92,264,14,'road','활주로'],[-9,264,14,'road','활주로'],[74,264,14,'road','활주로'],[156,262,14,'road','활주로'],
+ [236,252,11,'road','유도로'],[287,214,8.5,'road','유도로'],[276,164,8,'road','유도로'],
+ [228,146,8,'cement','계류장'],[175,162,8,'cement','계류장'],[105,118,7.5,'cement','계류장'],[35,162,7.5,'cement','계류장'],[-35,118,7.5,'cement','계류장'],[-105,158,8,'cement','계류장'],
+ [-171,146,7,'cement','수하물 처리장'],[-208,96,6.4,'cement','수하물 처리장'],[-190,48,6.4,'cement','수하물 처리장'],[-208,0,6.4,'cement','수하물 처리장'],[-178,-42,6.8,'cement','수하물 처리장'],
+ [-120,-52,9.5,'brick','출발층'],[-46,-46,9.5,'brick','출발층'],[28,-46,9.5,'brick','출발층'],[101,-54,10,'brick','출발층'],
+ [171,-50,13,'road','주차장'],[236,-66,13,'road','주차장'],[276,-116,12,'road','주차장'],[267,-178,9,'dirt','구름 언덕'],[213,-214,9,'dirt','구름 언덕'],[149,-200,9,'dirt','구름 언덕'],
+ [83,-220,9,'road','하늘 대교'],[9,-236,9,'road','하늘 대교'],[-64,-236,9,'road','하늘 대교'],[-138,-222,9,'road','하늘 대교'],
+ [-221,-190,9,'road','공항로'],[-276,-140,8.5,'road','공항로'],[-291,-92,8.5,'road','공항로'],[-292,-30,8.5,'road','지하차도'],[-292,30,8.5,'road','지하차도'],[-291,92,8.5,'road','공항로'],[-287,150,9,'road','공항로'],[-267,214,11,'road','공항로'],[-226,250,13,'road','활주로']];
+const upland=(x,z)=>40+bell(x,z,235,-205,95,70,13)+bell(x,z,-18,-48,120,26,3),ground5=(x,z)=>upland(x,z)-bell(x,z,-292,0,60,150,11.5);
+// 섬 밖과 다리 밑은 구름바다다. 지하차도 위로는 땅이 그대로 이어진다
+const isle=(x,z)=>1-Math.max(smooth((Math.hypot((x+4)/400,(z-25)/340)-1)/.12),smooth((132-Math.abs(x+28))/30)*smooth((-150-z)/26));
+const wild5=(x,z)=>mix(4+Math.sin(x*.023+z*.011)*3+Math.cos(z*.031-x*.013)*3,upland(x,z),isle(x,z));
 const DEFS=[
  {id:'school',name:'등교 랠리',pace:[62.7,58.7,55.4,52.6,51.4,50.8,48.8,46.2,44.1],route:ROUTE,margin:MARGIN,passes:70,ground:base,wild,buildings:BUILDINGS,humps:[[8,172,1.5,10],[20,-259,1.7,10]],start:92,show:101,laps:1,finishAt:[-4,-353],goal:'급식실',cheer:/정문|운동장|급식실/,shown:'정문 → 운동장 → 급식실'},
  {id:'alley',name:'골목 랠리',route:ALLEY,margin:1.6,passes:42,ground:slope2,wild:wild2,buildings:[{id:'back',name:'후문 교사',x:76,z:-150,w:92,d:24,h:16}],humps:[[-5,-30,1.1,9],[150,-30,1.2,9]],start:88,show:97,laps:2,pace:[97,92.7,88.1,84.9,81.6,78.2,76.1,72.4,69.1],goal:'결승선',cheer:/은천로|시장|후문/,shown:'은천로 → 시장 → 후문 · 2바퀴'},
  {id:'grand',name:'서울 그랑프리',pace:[157,146.8,138.8,132.1,127.7,123,118.3,112.3,106.9],route:GRAND,margin:2.4,passes:60,ground:ground3,wild:wild3,free:/서광대교|서광터널/,buildings:BUILDINGS,humps:[[606,-1158,1.3,11],[720,-712,1,9],[770,-68,1.2,9],[8,172,1.5,10],[20,-259,1.7,10]],start:92,show:101,laps:1,finishAt:[-4,-353],goal:'급식실',cheer:/한강공원|도심|정문|운동장|급식실/,shown:'한강 → 도심 → 골목 → 학교'},
  {id:'meadow',name:'꿈결 초원',bonus:true,pace:[112,105.5,100.8,97.1,93.2,90.7,88.2,85,81.6],route:MEADOW,margin:3,passes:46,ground:field4,wild:wild4,free:/무지개 다리/,ford:1.95,buildings:[],humps:[[196,92,1.4,9],[240,-24,1.5,10],[130,-166,1.2,9],[-262,122,1.3,9]],start:88,show:97,laps:2,goal:'결승선',cheer:/꽃바다|풍차|무지개/,shown:'꽃바다 → 풍차 언덕 → 무지개 다리 · 2바퀴'},
  // local: 온라인 순위가 아직 없어 기록을 기기에만 남긴다. cloud: 흙길 자리가 구름길이다
- {id:'skyport',name:'구름 공항',bonus:true,local:true,cloud:true,pace:[112.8,105.8,100.2,95.4,92.9,90.9,87.9,83.3,79.6],route:SKYPORT,margin:3,passes:44,ground:ground5,wild:wild5,free:/하늘 다리/,buildings:[{id:'hall',name:'터미널',x:-198,z:142,w:52,d:84,h:16},{id:'tower',name:'관제탑',x:232,z:164,w:24,d:24,h:46}],humps:[[285,-4,1.5,9],[236,-120,1.6,9],[-14,-190,1.5,12],[-154,-20,1.1,9]],start:88,show:97,laps:2,goal:'결승선',cheer:/활주로|관제탑|터미널/,shown:'활주로 → 구름 언덕 → 하늘 다리 · 2바퀴'}];
+ {id:'skyport',name:'구름 공항',bonus:true,local:true,cloud:true,rival:{ref:3,k:.002,up:1.18,down:.86},pace:[173.2,162.3,154.4,147.8,142.4,136.8,131.4,125.9,118.8],route:SKYPORT,margin:3,passes:44,ground:ground5,wild:wild5,free:/하늘 대교|지하차도/,buildings:[{id:'hall',name:'터미널',x:30,z:38,w:262,d:68,h:22},{id:'tower',name:'관제탑',x:222,z:204,w:20,d:20,h:58}],humps:[[213,-214,1.6,9],[9,-236,1.5,12],[-288,140,1.3,9],[196,-54,1.4,9]],start:88,show:97,laps:2,goal:'결승선',cheer:/활주로|계류장|출발층/,shown:'활주로 → 계류장 → 하늘 대교 · 2바퀴'}];
 function makeCourse(which=0){
  const D=DEFS[which],loop=D.laps>1,route=D.route,R=route.length,pick=i=>loop?route[(i+R)%R]:route[clamp(i,0,R-1)];
  const cat=(a,b,c,d,t)=>.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);
@@ -136,7 +141,7 @@ function makeCourse(which=0){
  }
  // 카메라가 서는 바닥: 터널 안에서는 산이 아니라 길 높이
  const floor=(x,z)=>{const q=nearest(x,z);if(D.free){const p=at(q.d);if(D.free.test(p.name))return p.h;}return height(x,z,q);};
- return {id:D.id,index:which,floor,pace:D.pace,bonus:!!D.bonus,ford:D.ford,local:!!D.local,cloud:!!D.cloud,name:D.name,goal:D.goal,cheer:D.cheer,margin:D.margin,laps:D.laps,lap:loop?lap:length,path,track,length,start:D.start,show:D.show,finish:loop?D.start+lap*D.laps:where(...D.finishAt),buildings:pads,at,surfaceAt,nearest,height,wild:D.wild,roadHeight:q=>at(q).h};
+ return {id:D.id,index:which,floor,pace:D.pace,rival:D.rival,bonus:!!D.bonus,ford:D.ford,local:!!D.local,cloud:!!D.cloud,name:D.name,goal:D.goal,cheer:D.cheer,margin:D.margin,laps:D.laps,lap:loop?lap:length,path,track,length,start:D.start,show:D.show,finish:loop?D.start+lap*D.laps:where(...D.finishAt),buildings:pads,at,surfaceAt,nearest,height,wild:D.wild,roadHeight:q=>at(q).h};
 }
 return {makeCourse,DEFS,isle,RIVER,LAKE,MARGIN,STEP,smooth,clamp,mix};
 });
