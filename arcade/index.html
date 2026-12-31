@@ -330,7 +330,7 @@ body{min-height:100vh;background-repeat:no-repeat}
   <div class="pop-card-copy">
     <span class="pop-label">3D 랠리 · 코스 7개 · 차 10대</span>
     <h2 id="seogwang-rally-title">서광 랠리</h2>
-    <p>정문에서 운동장을 지나 급식실까지! 골목길, 밤의 한강과 도심, 꿈결 초원도 달려 보세요. 가속은 저절로 되니 방향만 잡고, 드리프트로 부스트를 채우면 돼요.</p>
+    <p>정문에서 운동장을 지나 급식실까지! 골목길과 밤의 한강, 구름 위 공항, 과자 가득한 왔다가게, 눈 덮인 한라산과 제주 바다도 달려 보세요. 가속은 저절로 되니 방향만 잡고, 드리프트로 부스트를 채우면 돼요.</p>
     <a class="primary str-release-play" href="../seogwang-rally/">플레이하기</a>
     <p class="sta-lobby-tip"><b id="rallyLobbyBest">첫 도전을 기다려요</b> · 한 판 1~3분 · 누적 순위</p>
   </div>
@@ -1548,7 +1548,7 @@ report();
     gemLobbyBest: () => { const v = top(Object.values((parse('dj_seogwang_gem_v1') || {}).best || {}).map(row => row && row.score)); return v && '내 최고 ' + format.format(v) + '점'; },
     trioLobbyBest: () => [['수하물', 'luggage'], ['친구들', 'friends'], ['과일', 'fruit']].map(([label, key]) => [label, top([read('blockTrio.v1.best.' + key)])]).filter(row => row[1]).map(([label, v]) => label + ' ' + format.format(v) + '점').join(' · '),
     // 코스마다 타임어택과 레이스를 통틀어 가장 빠른 완주. 키는 seogwang-rally/js/app.js의 bestKey와 같다
-    rallyLobbyBest: () => { const best = (parse('seogwang-rally-v1') || {}).best || {}; return [['등교', ''], ['골목', 'c2:'], ['그랑프리', 'c3:'], ['초원', 'c4:']].map(([label, key]) => [label, Math.min(...['time', 'race0', 'race1', 'race2'].map(m => Number(best[key + m])).filter(v => v > 0))]).filter(row => Number.isFinite(row[1])).map(([label, v]) => { const c = Math.floor(v * 100 + 1e-6); return label + ' ' + Math.floor(c / 6000) + ':' + String(Math.floor(c / 100) % 60).padStart(2, '0') + '.' + String(c % 100).padStart(2, '0'); }).join(' · '); },
+    rallyLobbyBest: () => { const best = (parse('seogwang-rally-v1') || {}).best || {}; return [['등교', ''], ['골목', 'c2:'], ['그랑프리', 'c3:'], ['공항', 'c5:'], ['왔다가게', 'c6:'], ['제주', 'c7:'], ['초원', 'c4:']].map(([label, key]) => [label, Math.min(...['time', 'race0', 'race1', 'race2'].map(m => Number(best[key + m])).filter(v => v > 0))]).filter(row => Number.isFinite(row[1])).map(([label, v]) => { const c = Math.floor(v * 100 + 1e-6); return label + ' ' + Math.floor(c / 6000) + ':' + String(Math.floor(c / 100) % 60).padStart(2, '0') + '.' + String(c % 100).padStart(2, '0'); }).join(' · '); },
     turbLobbyBest: () => { const v = top(Object.values((parse('turbulence.v1.progress') || {}).best || {})); return v && '내 최고 ' + format.format(v) + '점'; },
   };
   function refresh(){

@@ -8,3 +8,5 @@ test('전체 게임은 최신 출시순이고 번호와 카드가 짝이 맞는�
 test('로비의 내 최고는 게임이 남긴 값을 읽는다',()=>{assert.match(card,/id="rallyLobbyBest"/);const line=lobby.match(/rallyLobbyBest: (\(\) => \{.*\}),\r?\n/)[1],of=best=>new Function('parse','return ('+line+')()')(()=>best&&{best});
  assert.equal(of(null),'');assert.equal(of({time:82.149,race1:80,'c4:race0':101.239}),'등교 1:20.00 · 초원 1:41.23');const app=read('seogwang-rally/js/app.js');assert.match(app,/'seogwang-rally-v1'/);assert.match(app,/bestKey=\(\)=>\(save\.course\?'c'\+\(save\.course\+1\)\+':':''\)\+\(save\.mode==='time'\?'time':'race'\+save\.level\)/);});
 test('이용 집계 arcade-17이 페이지와 경로표에 있다',()=>{assert.match(page,/data-usage-app="arcade-17" defer/);assert.equal(JSON.parse(read('docs/student-usage-routes.json'))['seogwang-rally/index.html'],'arcade-17');});
+
+test('로비의 내 최고는 일곱 코스를 모두 읽는다',()=>{const line=lobby.match(/rallyLobbyBest: (\(\) => \{.*\}),\r?\n/)[1],best={race1:60};for(const n of [2,3,4,5,6,7])best['c'+n+':race1']=60+n;const text=new Function('parse','return ('+line+')()')(()=>({best}));assert.equal(text.split(' · ').length,7);for(const w of ['공항 1:05.00','왔다가게 1:06.00','제주 1:07.00'])assert.ok(text.includes(w),w);});
