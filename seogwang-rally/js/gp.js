@@ -1,7 +1,7 @@
 /* 그랑프리 규칙: 점수, 동점 처리, 명단, 저장값 검사. 화면과 서버를 모른다 */
 (function(root,make){const M=make();if(typeof module==='object')module.exports=M;else root.RallyGp=M;})(typeof globalThis==='object'?globalThis:this,function(){
 'use strict';
-const POINTS=[12,10,8,6,4,3,2,1],RULES=1,SERIES={gp1:{name:'학교에서 서울까지',courses:['school','alley','grand']}};
+const POINTS=[12,10,8,6,4,3,2,1],RULES=1,SERIES={gp1:{season:'시즌 1',name:'학교에서 서울까지',courses:['school','alley','grand']},gp2:{season:'시즌 2',name:'하늘에서 제주까지',courses:['skyport','store','jeju']}};
 const box=v=>v&&typeof v==='object'&&!Array.isArray(v)?{...v}:{},num=v=>Number.isFinite(v)&&v>0,LV=['0','1','2'];
 // 플레이어 한 대와 상대 일곱 대를 세 라운드 내내 쓴다. 플레이어는 여섯 번째 자리에서 출발한다
 function begin(series,carId,ids,level,versions,pick=Math.random){
@@ -36,7 +36,7 @@ function tidy(o,ids,versions){
  const g={...box(o),version:1};for(const k in SERIES){const s=g[k]=box(g[k]);s.best=box(s.best);s.roundBest=box(s.roundBest);
   for(const l of LV){const b=s.best[l];if(l in s.best&&!(b&&Number.isInteger(b.points)&&b.points>=0&&b.points<=36&&Number.isInteger(b.rank)&&b.rank>0&&b.rank<9&&num(b.time)))delete s.best[l];
    if(l in s.roundBest){const r=s.roundBest[l]=box(s.roundBest[l]);for(const c of SERIES[k].courses)if(c in r&&!num(r[c]))delete r[c];}}}
- g.active=sound(g.active,ids,versions)?g.active:null;return g;
+ g.active=sound(g.active,ids,versions)?g.active:null;g.season=g.active?g.active.series:Object.hasOwn(SERIES,g.season)?g.season:'gp1';return g;
 }
 return {POINTS,SERIES,RULES,begin,record,over,scoreOf,standings,settle,tidy};
 });

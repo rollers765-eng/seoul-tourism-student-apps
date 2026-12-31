@@ -11,7 +11,7 @@
 | 파일 | 하는 일 |
 |---|---|
 | `js/course.js` | 길, 높이, 건물 자리, 코스별 설정(`DEFS`). 1코스 길은 `ROUTE`, 2코스 길은 `ALLEY`, 3코스 길은 `GRAND`, 보너스 길은 `MEADOW`(`ford`는 여울의 물 높이). 상대 차의 배율별 완주 시간은 `pace`(상대는 내 최고 기록에 맞춰 달린다) |
-| `js/gp.js` | 그랑프리 규칙: 점수, 동점 처리, 명단, 저장값 검사. 기기에만 남긴다(`seogwang-rally-v1`의 `gp`) |
+| `js/gp.js` | 그랑프리 규칙(시즌 1: 1~3코스, 시즌 2: 4~6코스): 점수, 동점 처리, 명단, 저장값 검사. 기기에만 남긴다(`seogwang-rally-v1`의 `gp`) |
 | `js/physics.js` `js/race.js` | 차 10대의 성능과 움직임, AI, 순위와 완주, 바퀴별 기록(`race.laps`) |
 | `js/world.js` `js/school.js` `js/carmodel.js` | 자연과 동네, 학교, 차 10대의 모양(형태 10가지) |
 | `js/alley.js` | 2코스 골목 동네: 집·가게·시장·후문 |
