@@ -48,7 +48,7 @@ function makeParticles(scene,quality,reduced){
   const on=PN&&!reduced();pm.visible=on;if(on){for(let i=0;i<PN;i++){const s=seed[i];pp[i*3]=wrap(s[0]+clock*1.7+Math.sin(clock+s[3])*1.2,cam.x);pp[i*3+1]=cam.y-5+((s[1]-clock*.85)%14+14)%14;pp[i*3+2]=wrap(s[2]+clock*.8+Math.cos(clock*.8+s[3])*1.2,cam.z);}pg.attributes.position.needsUpdate=true;}}};
 }
 /* 바퀴 자국: 달린 방향에 수직인 띠를 잇는다. 가장자리는 무늬로 흐리고, 오래된 것부터 서서히 옅어진다 */
-const RUT={scoria:[.13,.045,.03,.7],cloud:[.42,.52,.74,.5],road:[.018,.018,.02,.85],brick:[.05,.035,.03,.75],cement:[.05,.05,.052,.75],dirt:[.15,.09,.045,.72],grass:[.12,.085,.035,.75],wet:[.05,.05,.06,.5]};
+const RUT={snow:[.42,.5,.62,.55],sand:[.34,.26,.15,.6],scoria:[.13,.045,.03,.7],cloud:[.42,.52,.74,.5],road:[.018,.018,.02,.85],brick:[.05,.035,.03,.75],cement:[.05,.05,.052,.75],dirt:[.15,.09,.045,.72],grass:[.12,.085,.035,.75],wet:[.05,.05,.06,.5]};
 function makeSkids(scene){
  const N=1800,g=new T.BufferGeometry(),at=(k,n)=>{const a=new T.BufferAttribute(new Float32Array(N*4*n),n);a.setUsage(T.DynamicDrawUsage);g.setAttribute(k,a);return a;},P=at('position',3),C=at('color',4),U=at('uv',2),S=at('born',1),idx=[];for(let i=0;i<N;i++)idx.push(i*4,i*4+1,i*4+2,i*4+2,i*4+1,i*4+3);g.setIndex(idx);
  const map=K.texture(K.canvas(64,128,c=>{const d=c.createImageData(64,128),r=K.seeded(8);for(let y=0;y<128;y++)for(let x=0;x<64;x++){const e=Math.min(1,Math.min(x,63-x)/13),i=(y*64+x)*4;d.data[i]=d.data[i+1]=d.data[i+2]=255;d.data[i+3]=255*e*e*(3-2*e)*(.66+.34*r())*(.8+.2*Math.cos(x*.62));}c.putImageData(d,0,0);})),head={value:0};

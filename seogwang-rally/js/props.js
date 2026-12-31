@@ -11,7 +11,8 @@ function corners(course){
  const out=[];for(const p of course.track){const s=Math.abs(p.curve)>.009?Math.sign(p.curve):0,l=out[out.length-1];if(!s)continue;if(l&&l.s===s&&p.d-l.b<=12){l.b=p.d;l.turn+=p.curve*2;}else out.push({s,a:p.d,b:p.d,turn:p.curve*2});}
  return out.filter(c=>Math.abs(c.turn)>.3);
 }
-function place(course,few=1){
+function place(course,few=1){few*=Math.min(1,6000/course.lap); // 아주 긴 길은 조금 성기게 놓아 전체 수를 지킨다
+
  const items=[],put=(kind,d,o,n,s)=>{const q=course.at(clamp(d,0,course.lap)),side=o*(q.half+(kind==='board'?.65:.4));if(course.ford&&q.h<course.ford+.2)return;items.push({kind,corner:n,right:s>0,d:q.d,x:q.x-q.tz*side,z:q.z+q.tx*side,yaw:Math.atan2(q.tx,q.tz)+Math.PI});};
  corners(course).forEach((c,n)=>{const a=c.a-5,b=c.b+5,count=Math.max(4,Math.min(Math.round(21*few),Math.round((b-a)/5.5*few))),mid=(c.a+c.b)/2;
   for(let i=0;i<=count;i++)put(!i||i===count?'drum':i%4===2?'board':'cone',a+(b-a)*i/count,-c.s,n,c.s);
