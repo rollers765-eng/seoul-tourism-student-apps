@@ -1,4 +1,4 @@
-/* 코스 고르기: 주요 장면 사진과 지도가 있는 카드를 좌우로 밀어 고른다 */
+/* 차고 화면의 코스 칸: 장면 사진, 지도, 베스트랩 5가 있는 카드를 좌우로 밀어 고른다 */
 (function(root){
 'use strict';
 const C=root.RallyCourse,$=id=>document.getElementById(id);
@@ -12,30 +12,35 @@ const SPOTS={
  jeju:[['모래 해변길',450,'에메랄드빛 바다 옆'],['귤나무밭 길',1380,'돌담과 귤밭 사이'],['한라산 눈길',3100,'구불구불 눈 덮인 산길'],['일출봉 앞길',6300,'일출봉을 보며 결승선']],
  meadow:[['꽃바다',180,'끝없이 펼쳐진 꽃밭'],['풍차 언덕',520,'풍차가 도는 언덕'],['버섯 숲',880,'커다란 버섯 사이로'],['무지개 다리',1240,'하늘을 가르는 무지개']]};
 const V='?v=1',src=(id,i)=>`shots/${id}-${i+1}.webp${V}`,put=(to,tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;to.append(e);return e;};
-function make({now,draw,best,fmt,calm,click,choose}){
- const box=$('pick'),rail=$('rail'),cards=[...rail.children],num=c=>+c.dataset.course,ways=[],seen=cards.map(()=>0);let at=0,wait=0,opening=false;
- const paint=i=>{const c=cards[i],n=num(c),id=C.DEFS[n].id;ways[i]=ways[i]||C.makeCourse(n);const m=$('mapArt'+n);m.getContext('2d').clearRect(0,0,m.width,m.height);draw(m,true,ways[i],SPOTS[id].map((s,k)=>[s[1],k===seen[i]]));};
- const look=(i,k)=>{const c=cards[i],id=C.DEFS[num(c)].id,s=SPOTS[id][k],b=c.querySelector('.big img');seen[i]=k;b.src=src(id,k);b.alt=`${C.DEFS[num(c)].name} ${s[0]}`;c.querySelector('.big figcaption').textContent=`${k+1}. ${s[0]} · ${s[2]}`;[...c.querySelectorAll('.spots button')].forEach((e,j)=>e.setAttribute('aria-pressed',String(j===k)));paint(i);};
- // 카드 속 사진 칸을 만든다. 사진은 카드가 가까이 올 때 받는다
- cards.forEach((c,i)=>{const id=C.DEFS[num(c)].id,f=document.createElement('figure');f.className='big';const im=put(f,'img');im.draggable=false;im.width=800;im.height=450;put(f,'figcaption');c.prepend(f);const l=document.createElement('div');l.className='spots';f.after(l);
-  SPOTS[id].forEach((s,k)=>{const b=put(l,'button');b.type='button';b.setAttribute('aria-label',`${k+1}번 장면 ${s[0]}`);const t=put(b,'img');t.alt='';t.draggable=false;t.loading='lazy';t.dataset.src=src(id,k);put(b,'span','',s[0]);b.onclick=()=>{if(moved)return;if(i!==at)return go(i);click();look(i,k);};});
-  f.onclick=()=>{if(moved)return;if(i!==at)go(i);else{click();look(i,(seen[i]+1)%4);}};});
- const near=i=>{for(const k of [i-1,i,i+1]){const c=cards[k];if(!c||c.dataset.on)continue;c.dataset.on=1;for(const t of c.querySelectorAll('.spots img'))t.src=t.dataset.src;look(k,0);}};
- const x=i=>cards[i].offsetLeft-(rail.clientWidth-cards[i].offsetWidth)/2,go=(i,quick)=>{i=Math.max(0,Math.min(cards.length-1,i));rail.scrollTo({left:x(i),behavior:quick||calm()?'instant':'smooth'});if(quick)mark(i,true);};
- function mark(i,quiet){near(i);at=i;const n=num(cards[i]),l=best(n);cards.forEach((c,k)=>{c.classList.toggle('on',k===i);if(k===i)c.setAttribute('aria-current','true');else c.removeAttribute('aria-current');});[...$('dots').children].forEach((d,k)=>d.setAttribute('aria-current',String(k===i)));$('pickPrev').disabled=!i;$('pickNext').disabled=i===cards.length-1;$('pickBest').textContent=l?`내 베스트랩 ${fmt(l)}`:'아직 기록이 없어요. 첫 완주에 도전!';if(n!==now()){choose(n);if(!quiet)click();}front();}
- // 가운데에 온 카드가 고른 코스가 된다
- const settle=()=>{if(!box.open||opening||drag)return;const mid=rail.scrollLeft;let b=0;cards.forEach((_,i)=>{if(Math.abs(x(i)-mid)<Math.abs(x(b)-mid))b=i;});if(b!==at)mark(b);};
- rail.addEventListener('scroll',()=>{clearTimeout(wait);wait=setTimeout(settle,90);},{passive:true});
- // 마우스로 끌기. 손가락은 브라우저가 알아서 밀어 준다
- let drag=null,moved=false;rail.addEventListener('pointerdown',e=>{moved=false;if(e.pointerType==='mouse'&&!e.button)drag={x:e.clientX,left:rail.scrollLeft,at};});
- addEventListener('pointermove',e=>{if(!drag)return;const d=e.clientX-drag.x;if(Math.abs(d)>6&&!moved){moved=true;rail.classList.add('drag');}if(moved)rail.scrollLeft=drag.left-d;});
- for(const n of ['pointerup','pointercancel'])addEventListener(n,e=>{if(!drag)return;const d=e.clientX-drag.x,from=drag.at,wide=cards[0].offsetWidth;drag=null;if(!moved)return;const step=Math.abs(d)<wide*.12?0:-Math.sign(d)*Math.max(1,Math.round(Math.abs(d)/wide));go(from+step);setTimeout(()=>rail.classList.remove('drag'),calm()?0:420);setTimeout(()=>{moved=false;},0);});
- // 메인 화면의 코스 단추
- function front(){const n=now(),d=C.DEFS[n],c=cards.find(k=>num(k)===n);$('nowArt').src=src(d.id,0);$('nowNo').textContent=c.querySelector('small').textContent;$('nowName').textContent=c.querySelector('b').textContent;$('nowWay').textContent=c.querySelector('em').textContent;}
- cards.forEach((c,i)=>{const b=put($('dots'),'button');b.type='button';b.setAttribute('aria-label',c.querySelector('b').textContent);b.onclick=()=>{click();go(i);};});
- $('pickPrev').onclick=()=>{click();go(at-1);};$('pickNext').onclick=()=>{click();go(at+1);};$('pickOk').onclick=$('pickBack').onclick=()=>{settle();click();box.close();};
- box.addEventListener('cancel',settle);box.addEventListener('keydown',e=>{if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();go(at+(e.code==='ArrowLeft'?-1:1));}});addEventListener('resize',()=>{if(box.open)go(at,true);});
- front();return {open(){click();opening=true;box.showModal();go(cards.findIndex(c=>num(c)===now()),true);$('pickOk').focus({preventScroll:true});requestAnimationFrame(()=>{opening=false;});}};
+// 코스 모양과 지금 보이는 장면의 자리
+function map(cv,way,id,k){const g=cv.getContext('2d'),W=cv.width,p=way.track,xs=p.map(a=>a.x),zs=p.map(a=>a.z),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs),s=W*.76/Math.max(x1-x0,z1-z0),ox=(W-(x1-x0)*s)/2,oz=(W-(z1-z0)*s)/2;
+ g.clearRect(0,0,W,W);g.strokeStyle='#14284b';g.lineWidth=W*.06;g.lineJoin=g.lineCap='round';g.beginPath();p.forEach((a,i)=>i%4||g.lineTo(ox+(a.x-x0)*s,oz+(a.z-z0)*s));g.stroke();
+ const a=way.at(SPOTS[id][k][1]);g.fillStyle='#e2432f';g.strokeStyle='#fffaf0';g.lineWidth=W*.035;g.beginPath();g.arc(ox+(a.x-x0)*s,oz+(a.z-z0)*s,W*.1,0,7);g.fill();g.stroke();}
+// 차고의 코스 칸. 좌우로 밀거나 화살표를 누르면 코스가 바뀌고, 고른 코스의 장면 사진이 차례로 바뀐다
+// 화면 움직임을 줄인 기기에서도 사진은 바뀐다. 겹쳐 넘기는 효과만 뺀다
+const BEAT=1200;
+function make({now,tops,me,fmt,calm,on,click,choose}){
+ const box=$('courses'),rail=$('rail'),cards=[...rail.children],N=cards.length,num=c=>+c.dataset.course,idOf=c=>C.DEFS[num(c)].id,name=i=>cards[(i+N)%N].querySelector('b').textContent,ways=[];let at=0,seen=0,timer=0,drag=null,moved=false;
+ const kit=cards.map((c,i)=>{const f=document.createElement('figure');f.className='big';c.prepend(f);const pics=SPOTS[idOf(c)].map(()=>{const e=put(f,'img');e.alt='';e.draggable=false;return e;}),art=put(f,'canvas');art.width=art.height=160;const say=put(f,'figcaption'),five=put(c,'div','five');put(five,'small','','베스트랩 5');const list=put(five,'ol'),note=put(five,'p');f.onclick=()=>{if(!moved&&i===at){show(seen+1,true);beat();}};put($('dots'),'i');return {pics,art,say,list,note};});
+ const load=(i,all)=>{const c=cards[(i+N)%N];kit[(i+N)%N].pics.forEach((e,k)=>{if((all||!k)&&!e.src)e.src=src(idOf(c),k);});};
+ const draw=(i,k)=>{const n=num(cards[i]),t=kit[i],s=SPOTS[idOf(cards[i])][k];ways[n]=ways[n]||C.makeCourse(n);t.pics.forEach((e,j)=>e.classList.toggle('on',j===k));t.say.textContent=`${k+1}. ${s[0]}`;map(t.art,ways[n],idOf(cards[i]),k);};
+ // 아직 받지 못한 사진은 건너뛴다
+ function show(k){for(let j=0;j<4;j++){const m=(k+j)%4;if(kit[at].pics[m].naturalWidth){seen=m;draw(at,m);return;}}}
+ const beat=()=>{clearInterval(timer);timer=setInterval(()=>{if(on()&&!document.hidden&&!drag)show(seen+1);},BEAT);};
+ // 이웃한 카드만 보이게 두어 끝에서 처음으로도 이어진다
+ const lay=(dx=0)=>cards.forEach((c,i)=>{const o=((i-at+3)%N+N)%N-3;c.style.transform=`translateX(calc(${o*103}% + ${dx}px))`;c.style.visibility=Math.abs(o)<2?'visible':'hidden';c.setAttribute('aria-hidden',String(!!o));});
+ function mark(i){at=(i+N)%N;seen=0;rail.classList.toggle('calm',calm());load(at,true);load(at-1);load(at+1);for(const k of [at-1,at,at+1])draw((k+N)%N,0);[...$('dots').children].forEach((d,k)=>d.classList.toggle('on',k===at));$('pickPrev').setAttribute('aria-label','이전 코스 '+name(at-1));$('pickNext').setAttribute('aria-label','다음 코스 '+name(at+1));lay();beat();}
+ const go=step=>{mark(at+step);click();$('nowSay').textContent=name(at);choose(num(cards[at]));};
+ rail.addEventListener('pointerdown',e=>{if(e.button||!e.isPrimary)return;moved=false;drag={id:e.pointerId,x:e.clientX,t:e.timeStamp};});
+ rail.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const d=e.clientX-drag.x,w=rail.clientWidth;if(!moved&&Math.abs(d)>7){moved=true;rail.setPointerCapture(e.pointerId);rail.classList.add('drag');}if(moved)lay(Math.max(-w,Math.min(w,d)));});
+ // 조금만 밀어도, 짧게 튕겨도 넘어간다
+ for(const n of ['pointerup','pointercancel'])rail.addEventListener(n,e=>{if(!drag||e.pointerId!==drag.id)return;const d=e.clientX-drag.x,quick=e.timeStamp-drag.t<350&&Math.abs(d)>20;drag=null;rail.classList.remove('drag');if(!moved)return;if(n==='pointerup'&&(quick||Math.abs(d)>rail.clientWidth*.16))go(d<0?1:-1);else lay();});
+ $('pickPrev').onclick=()=>go(-1);$('pickNext').onclick=()=>go(1);
+ box.addEventListener('keydown',e=>{if(e.code!=='ArrowLeft'&&e.code!=='ArrowRight')return;e.preventDefault();e.stopPropagation();go(e.code==='ArrowLeft'?-1:1);});
+ // 역대 베스트랩 1~5위. 빈 자리는 줄로 남긴다
+ const rows=()=>cards.forEach((c,i)=>{const {list,note}=kit[i],r=tops(num(c)),ok=Array.isArray(r);list.textContent='';note.textContent=ok?'':r;if(ok)for(let k=0;k<5;k++){const x=r[k],li=put(list,'li',x&&x.nickname===me()?'me':'');put(li,'span','',k+1);put(li,'span','',x?x.nickname:'–');put(li,'span','',x?fmt(x.ms):'');}});
+ const sync=()=>{const i=cards.findIndex(c=>num(c)===now());if(i!==at||!timer)mark(i);rows();};
+ sync();return {sync,rows};
 }
 root.RallyPicker={make,SPOTS};
 })(globalThis);
