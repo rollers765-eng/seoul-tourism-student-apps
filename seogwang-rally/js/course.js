@@ -102,6 +102,8 @@ function makeCourse(which=0){
  const n=path.length,length=(n-1)*STEP,seen=track.length-1;
  const at=q=>{const f=clamp(q/STEP,0,n-1),i=Math.min(n-2,Math.floor(f)),t=f-i,a=path[i],b=path[i+1],m=k=>mix(a[k],b[k],t),tx=m('tx'),tz=m('tz'),l=Math.hypot(tx,tz);
   return {x:m('x'),z:m('z'),h:m('h'),d:clamp(q,0,length),tx:tx/l,tz:tz/l,half:m('half'),slope:m('slope'),curve:m('curve'),surface:(t<.5?a:b).surface,name:(t<.5?a:b).name};};
+ // at(q).surface만 가볍게 묻는다. 표본을 고르는 규칙이 at과 같아야 한다
+ const surfaceAt=q=>{const f=clamp(q/STEP,0,n-1),i=Math.min(n-2,Math.floor(f));return path[f-i<.5?i:i+1].surface;};
  function nearest(x,z,hint){
   let lo=0,hi=seen,stride=6;if(hint!==undefined){lo=Math.max(0,hint-14);hi=Math.min(n-1,hint+14);stride=1;}
   let best=lo,bd=Infinity;const scan=(a,b,s)=>{for(let i=a;i<=b;i+=s){const p=path[i],q=(p.x-x)**2+(p.z-z)**2;if(q<bd){bd=q;best=i;}}};
@@ -112,16 +114,17 @@ function makeCourse(which=0){
   return {i:best,d:mix(a.d,b.d,t),dist:Math.hypot(x-cx,z-cz),offset:-(x-cx)*tz+(z-cz)*tx};
  }
  const pads=D.buildings.map(b=>({...b,y:D.ground(b.x,b.z)}));
- function height(x,z){
+ // q는 힌트 없이 구한 nearest(x,z). 이미 구했으면 넘겨 다시 찾지 않는다
+ function height(x,z,q=nearest(x,z)){
   let h=D.wild(x,z);
   for(const b of pads){const e=Math.hypot(Math.max(0,Math.abs(x-b.x)-b.w/2-3),Math.max(0,Math.abs(z-b.z)-b.d/2-3));if(e<9)h=mix(b.y,h,smooth(e/9));}
-  const q=nearest(x,z),p=at(q.d),e=q.dist-p.half-D.margin;
+  const p=at(q.d),e=q.dist-p.half-D.margin;
   if(D.free&&D.free.test(p.name))return h; // 다리 밑 물과 터널 위 산은 길을 따라가지 않는다
   return e<14?mix(p.h,h,smooth(e/14)):h;
  }
  // 카메라가 서는 바닥: 터널 안에서는 산이 아니라 길 높이
- const floor=(x,z)=>{if(D.free){const p=at(nearest(x,z).d);if(D.free.test(p.name))return p.h;}return height(x,z);};
- return {id:D.id,index:which,floor,pace:D.pace,bonus:!!D.bonus,ford:D.ford,name:D.name,goal:D.goal,cheer:D.cheer,margin:D.margin,laps:D.laps,lap:loop?lap:length,path,track,length,start:D.start,show:D.show,finish:loop?D.start+lap*D.laps:where(...D.finishAt),buildings:pads,at,nearest,height,wild:D.wild,roadHeight:q=>at(q).h};
+ const floor=(x,z)=>{const q=nearest(x,z);if(D.free){const p=at(q.d);if(D.free.test(p.name))return p.h;}return height(x,z,q);};
+ return {id:D.id,index:which,floor,pace:D.pace,bonus:!!D.bonus,ford:D.ford,name:D.name,goal:D.goal,cheer:D.cheer,margin:D.margin,laps:D.laps,lap:loop?lap:length,path,track,length,start:D.start,show:D.show,finish:loop?D.start+lap*D.laps:where(...D.finishAt),buildings:pads,at,surfaceAt,nearest,height,wild:D.wild,roadHeight:q=>at(q).h};
 }
 return {makeCourse,DEFS,RIVER,LAKE,MARGIN,STEP,smooth,clamp,mix};
 });

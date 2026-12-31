@@ -96,7 +96,7 @@ function build(scene,course,quality){
  const {sun,hemi,follow}=lights(scene,Q);
  /* 땅 */
  const X0=-620,X1=760,Z0=-820,Z1=640,st=Q.cell,nx=Math.round((X1-X0)/st),nz=Math.round((Z1-Z0)/st),pos=[],uv=[],col=[],idx=[],c=new T.Color(),a=new T.Color('#fff'),b=new T.Color(),bldg=course.buildings;
- for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const x=X0+i*st,z=Z0+j*st,q=course.nearest(x,z),e=q.dist-course.at(q.d).half-MARGIN;let h=course.height(x,z);if(e<.5)h-=.7;pos.push(x,h,z);uv.push(x/7,z/7);
+ for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const x=X0+i*st,z=Z0+j*st,q=course.nearest(x,z),e=q.dist-course.at(q.d).half-MARGIN;let h=course.height(x,z,q);if(e<.5)h-=.7;pos.push(x,h,z);uv.push(x/7,z/7);
   const n=K.noise(x*.013+50,z*.013+50,4096,2),m=K.noise(x*.06+50,z*.06+50,4096,3);c.setRGB(.86+n*.34,.92+m*.2,.78+n*.2);
   const forest=smooth((h-26)/40)*smooth((-z-330)/90+smooth((Math.abs(x-40)-260)/80));b.setRGB(.52,.66,.5);c.lerp(b,forest*.8);
   if(z>250){b.setRGB(1.15,1.02,1.05);c.lerp(b,.5*smooth((z-250)/60));}
@@ -104,7 +104,7 @@ function build(scene,course,quality){
  const tg=new T.BufferGeometry();tg.setAttribute('position',new T.Float32BufferAttribute(pos,3));tg.setAttribute('uv',new T.Float32BufferAttribute(uv,2));tg.setAttribute('color',new T.Float32BufferAttribute(col,3));tg.setIndex(idx);tg.computeVertexNormals();
  const land=new T.Mesh(tg,K.std({...tex.grass,vertexColors:true,roughness:1}));land.receiveShadow=true;scene.add(land);
  // 땅에 깔린 마당: 운동장 흙, 교사 앞 벽돌
- const drape=(x0,z0,x1,z1,mat,k,lift=.05,s=4)=>{const g=new T.PlaneGeometry(x1-x0,z1-z0,Math.ceil((x1-x0)/s),Math.ceil((z1-z0)/s));g.rotateX(-Math.PI/2);g.translate((x0+x1)/2,0,(z0+z1)/2);const P=g.attributes.position,U=g.attributes.uv;for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i),q=course.nearest(x,z),e=q.dist-course.at(q.d).half-MARGIN;P.setY(i,course.height(x,z)+(e<.5?-.6:lift));U.setXY(i,x/k,z/k);}g.computeVertexNormals();const m=new T.Mesh(g,mat);m.receiveShadow=true;scene.add(m);return m;};
+ const drape=(x0,z0,x1,z1,mat,k,lift=.05,s=4)=>{const g=new T.PlaneGeometry(x1-x0,z1-z0,Math.ceil((x1-x0)/s),Math.ceil((z1-z0)/s));g.rotateX(-Math.PI/2);g.translate((x0+x1)/2,0,(z0+z1)/2);const P=g.attributes.position,U=g.attributes.uv;for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i),q=course.nearest(x,z),e=q.dist-course.at(q.d).half-MARGIN;P.setY(i,course.height(x,z,q)+(e<.5?-.6:lift));U.setXY(i,x/k,z/k);}g.computeVertexNormals();const m=new T.Mesh(g,mat);m.receiveShadow=true;scene.add(m);return m;};
  const mats={};for(const k of ['grass','dirt','road','brick'])mats[k]=K.std({...tex[k],roughness:k==='road'?.82:.96,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
  mats.dirt.color.set('#fff2df');
  drape(-124,-196,102,-52,mats.dirt,9,.09);drape(-74,82,66,162,mats.brick,3.4,.06);drape(-74,-2,70,50,mats.brick,3.4,.06);drape(-58,-384,60,-366,mats.brick,3.4,.06);drape(-76,-298,14,-286,mats.brick,3.4,.06);drape(128,-162,204,-68,mats.brick,3.4,.07);

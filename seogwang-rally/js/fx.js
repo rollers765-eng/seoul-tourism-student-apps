@@ -37,7 +37,7 @@ function makeParticles(scene,quality,reduced){
  const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.renderOrder=5;scene.add(mesh);const live=Array.from({length:N},()=>({t:1}));let next=0;
  function spawn(x,y,z,vx,vy,vz,s0,s1,life,rgb,a,kind=0,ground=-1e4){const p=live[next];next=(next+1)%N;p.x=x;p.y=y;p.z=z;p.vx=vx;p.vy=vy;p.vz=vz;p.s0=s0;p.s1=s1;p.life=life;p.rgb=rgb;p.a=a;p.kind=kind||(Math.random()<.5?0:1);p.ground=ground;p.t=0;p.rot=Math.random()*7;p.turn=(Math.random()-.5)*(kind===2?18:1.1);}
  // 꽃잎은 카메라 둘레를 돌며 되풀이된다
- const PN=reduced?0:quality.petals,pp=new Float32Array(PN*3),pg=new T.BufferGeometry(),r=K.seeded(12),seed=Array.from({length:PN},()=>[r()*60,r()*18,r()*60,r()*6]);pg.setAttribute('position',new T.BufferAttribute(pp,3));
+ const PN=quality.petals,pp=new Float32Array(PN*3),pg=new T.BufferGeometry(),r=K.seeded(12),seed=Array.from({length:PN},()=>[r()*60,r()*18,r()*60,r()*6]);pg.setAttribute('position',new T.BufferAttribute(pp,3));
  const petal=K.texture(K.canvas(32,32,c=>{c.fillStyle='#ffd0de';c.translate(16,16);c.rotate(.6);c.beginPath();c.ellipse(0,0,12,7,0,0,7);c.fill();c.fillStyle='#fff0f4';c.beginPath();c.ellipse(-2,-1,7,4,0,0,7);c.fill();}),{repeat:false}),pm=new T.Points(pg,new T.PointsMaterial({map:petal,size:.13,alphaTest:.4,transparent:false}));pm.frustumCulled=false;if(PN)scene.add(pm);let clock=0;
  const wrap=(v,c)=>c-30+((v-c+30)%60+60)%60;
  return {spawn,update(dt,cam){clock+=dt;let n=0;
@@ -45,7 +45,7 @@ function makeParticles(scene,quality,reduced){
    if(hard){p.vy-=9.8*dt;if(p.y<p.ground&&p.vy<0){if(p.kind===3)p.t=Math.max(p.t,.9);p.y=p.ground;p.vy*=-.36;p.vx*=.55;p.vz*=.55;p.turn*=.5;}}else p.vy*=1-dt*1.5;
    const o=n*4,k=p.t,fade=hard?Math.min(1,(1-k)*5):Math.min(1,k*20)*(1-k)*(1-k*.45);A.array[o]=p.x;A.array[o+1]=p.y;A.array[o+2]=p.z;A.array[o+3]=p.s0+(p.s1-p.s0)*(1-(1-k)*(1-k));B.array[o]=p.rgb[0];B.array[o+1]=p.rgb[1];B.array[o+2]=p.rgb[2];B.array[o+3]=p.a*fade;C.array[o]=p.rot;C.array[o+1]=p.kind;C.array[o+2]=p.ground;n++;}
   g.instanceCount=n;mesh.visible=n>0;for(const a of [A,B,C])a.needsUpdate=n>0;
-  for(let i=0;i<PN;i++){const s=seed[i];pp[i*3]=wrap(s[0]+clock*1.7+Math.sin(clock+s[3])*1.2,cam.x);pp[i*3+1]=cam.y-5+((s[1]-clock*.85)%14+14)%14;pp[i*3+2]=wrap(s[2]+clock*.8+Math.cos(clock*.8+s[3])*1.2,cam.z);}if(PN)pg.attributes.position.needsUpdate=true;}};
+  const on=PN&&!reduced();pm.visible=on;if(on){for(let i=0;i<PN;i++){const s=seed[i];pp[i*3]=wrap(s[0]+clock*1.7+Math.sin(clock+s[3])*1.2,cam.x);pp[i*3+1]=cam.y-5+((s[1]-clock*.85)%14+14)%14;pp[i*3+2]=wrap(s[2]+clock*.8+Math.cos(clock*.8+s[3])*1.2,cam.z);}pg.attributes.position.needsUpdate=true;}}};
 }
 /* 바퀴 자국: 달린 방향에 수직인 띠를 잇는다. 가장자리는 무늬로 흐리고, 오래된 것부터 서서히 옅어진다 */
 const RUT={road:[.018,.018,.02,.85],brick:[.05,.035,.03,.75],cement:[.05,.05,.052,.75],dirt:[.15,.09,.045,.72],grass:[.12,.085,.035,.75],wet:[.05,.05,.06,.5]};

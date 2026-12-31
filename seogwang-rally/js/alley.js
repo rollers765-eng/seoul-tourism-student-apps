@@ -126,7 +126,7 @@ function build(scene,course,Q){
  const paint=K.paint(),V=(x,y,z)=>new T.Vector3(x,y,z),track=course.track,lap=course.lap;
  /* 땅: 길 가까이는 시멘트빛, 멀어지면 풀빛 언덕 */
  const X0=-640,X1=700,Z0=-700,Z1=620,st=Q.cell*1.1,nx=Math.round((X1-X0)/st),nz=Math.round((Z1-Z0)/st),pos=[],uv=[],col=[],idx=[],near=new T.Color(),wild=new T.Color();
- for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const x=X0+i*st,z=Z0+j*st,q=course.nearest(x,z),e=q.dist-course.at(q.d).half-M;let h=course.height(x,z);if(e<7)h-=.55;pos.push(x,h,z);uv.push(x/8,z/8);
+ for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const x=X0+i*st,z=Z0+j*st,q=course.nearest(x,z),e=q.dist-course.at(q.d).half-M;let h=course.height(x,z,q);if(e<7)h-=.55;pos.push(x,h,z);uv.push(x/8,z/8);
   const n=K.noise(x*.03+50,z*.03+50,4096,2);near.setRGB(.86+n*.2,.80+n*.18,.74+n*.14);wild.setRGB(.42+n*.2,.56+n*.2,.24+n*.08);near.lerp(wild,clamp(smooth((e-26)/90)*.75+smooth((-z-190)/60),0,1));col.push(near.r,near.g,near.b);if(i&&j){const k=j*(nx+1)+i;idx.push(k-nx-2,k-1,k-nx-1,k-nx-1,k-1,k);}}
  const tg=new T.BufferGeometry();tg.setAttribute('position',new T.Float32BufferAttribute(pos,3));tg.setAttribute('uv',new T.Float32BufferAttribute(uv,2));tg.setAttribute('color',new T.Float32BufferAttribute(col,3));tg.setIndex(idx);tg.computeVertexNormals();
  const land=new T.Mesh(tg,K.std({...tex.cement,vertexColors:true,roughness:1}));land.receiveShadow=true;scene.add(land);

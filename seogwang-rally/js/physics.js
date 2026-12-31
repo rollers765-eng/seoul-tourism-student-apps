@@ -109,7 +109,7 @@ function lane(course){
  L={o,k,get:(a,d)=>{const q=clamp(d/LANE,0,n-1.001),i=q|0;return mix(a[i],a[i+1],q-i);}};lanes.set(course,L);return L;
 }
 function aiInput(car,course,skill,cars){
- const L=lane(course),v=Math.max(0,car.speed),ahead=5+v*.3,p=course.at(car.d+ahead),grip=c=>GRIP[c.surface]*car.spec.grip*(c.surface==='dirt'||c.surface==='grass'?car.spec.rough*.88:1)*car.hold;
+ const L=lane(course),v=Math.max(0,car.speed),ahead=5+v*.3,p=course.at(car.d+ahead),grip=s=>GRIP[s]*car.spec.grip*(s==='dirt'||s==='grass'?car.spec.rough*.88:1)*car.hold;
  // 앞차가 막으면 비켜 간다
  let line=L.get(L.o,car.d+ahead)+(car.lane||0);
  for(const o of cars||[])if(o!==car){const gap=o.d-car.d;if(gap>0&&gap<14&&Math.abs(o.offset-car.offset)<2.6)line+=(car.offset>=o.offset?1:-1)*3.2;}
@@ -117,7 +117,7 @@ function aiInput(car,course,skill,cars){
  const tx=p.x-p.tz*line-car.x,tz=p.z+p.tx*line-car.z,move=v>6?Math.atan2(car.vx,car.vz):car.yaw,aim=Math.atan2(tx,tz);
  const err=wrap(aim-car.yaw)*.5+wrap(aim-move)*.5;
  // 앞 굽이마다 돌 수 있는 속도에 브레이크로 줄일 수 있는 만큼을 더한다
- let limit=99;for(let s=0;s<110;s+=LANE)limit=Math.min(limit,Math.sqrt(grip(course.at(car.d+s))*.9*skill/Math.max(.002,Math.abs(L.get(L.k,car.d+s)))+2*15*skill*s));
+ let limit=99;for(let s=0;s<110;s+=LANE)limit=Math.min(limit,Math.sqrt(grip(course.surfaceAt(car.d+s))*.9*skill/Math.max(.002,Math.abs(L.get(L.k,car.d+s)))+2*15*skill*s));
  // 달리는 길에서 밀려났거나 미끄러지면 발을 떼어 접지력을 되찾는다
  const wide=Math.abs(car.offset-L.get(L.o,car.d))-2.2,loose=v>9&&Math.abs(car.slip)>.2;if(wide>0&&limit<60)limit*=1-Math.min(.2,wide*.07);
  const slow=v>limit+.6;

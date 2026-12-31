@@ -25,7 +25,7 @@ function build(scene,course,Q){
  const bloomAt=(x,z)=>{const n=K.noise(x*.017+60,z*.017+60,4096,5);if(n<.44)return [-1,0];return [Math.floor(K.noise(x*.009+90,z*.012+90,4096,8)*9.99)%5,smooth((n-.44)/.12)];};
  /* 땅 */
  const R0=-640,R1=640,st=Q.cell*1.08,nn=Math.round((R1-R0)/st),pos=[],uv=[],col=[],idx=[],a=new T.Color(),b=new T.Color(),TINT=[[2.5,1.15,3.6],[1.75,1.25,5],[2.6,1.9,1.1],[1.2,1.65,4.8],[2.4,2.0,4.2]];
- for(let j=0;j<=nn;j++)for(let i=0;i<=nn;i++){const x=R0+i*st,z=R0+j*st,q=course.nearest(x,z),p=course.at(q.d),e=q.dist-p.half-M;let h=course.height(x,z);if(e<.6)h-=onBridge(p)?.3:.7;pos.push(x,h,z);uv.push(x/7,z/7);
+ for(let j=0;j<=nn;j++)for(let i=0;i<=nn;i++){const x=R0+i*st,z=R0+j*st,q=course.nearest(x,z),p=course.at(q.d),e=q.dist-p.half-M;let h=course.height(x,z,q);if(e<.6)h-=onBridge(p)?.3:.7;pos.push(x,h,z);uv.push(x/7,z/7);
   const n=K.noise(x*.03+50,z*.03+50,4096,3);a.setRGB(1.25+n*.35,1.6+n*.3,1.2+n*.4);const [f,k]=bloomAt(x,z);if(f>=0){b.setRGB(...TINT[f]);a.lerp(b,k*(e>30?.8:.5)*smooth((e-1)/6));}
   const w=lakeD(x,z);if(w<C.LAKE[2]+18){b.setRGB(3.2,2.6,4.6);a.lerp(b,smooth((C.LAKE[2]+18-w)/16));}if(p.name===WOOD&&e<60){b.setRGB(1.0,1.35,2.2);a.lerp(b,.55*smooth((60-e)/40));}
   const far=smooth((Math.hypot(x,z)-360)/160);b.setRGB(1.35,1.45,2.9);a.lerp(b,far*.45);col.push(a.r,a.g,a.b);if(i&&j){const c=j*(nn+1)+i;idx.push(c-nn-2,c-1,c-nn-1,c-nn-1,c-1,c);}}

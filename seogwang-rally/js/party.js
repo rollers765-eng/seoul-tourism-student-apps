@@ -3,7 +3,7 @@
 'use strict';
 const T=root.THREE,K=root.RallyKit,TONE='\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 function make(scene,camera,course,Q,calm){
- const time={value:0},wave={value:calm?.6:1};
+ const time={value:0},wave={value:1};
  // 천: 깃대 쪽은 붙어 있고 끝으로 갈수록 크게 물결친다. 기울기로 명암을 낸다
  const cloth=new T.PlaneGeometry(1,1,22,8);cloth.translate(.5,0,0);
  const silk=over=>new T.ShaderMaterial({side:T.DoubleSide,transparent:over,depthTest:!over,depthWrite:!over,uniforms:{time,wave,lit:{value:over||!course.index?1:.75}},vertexShader:`uniform float time,wave;varying vec2 v;varying float s;void main(){v=uv;vec3 p=position;mat4 m=modelMatrix;
@@ -18,18 +18,19 @@ function make(scene,camera,course,Q,calm){
  // 화면에 휘날리는 큰 체크기
  const flag=new T.Group(),big=new T.Mesh(cloth,silk(true)),pole=new T.Mesh(new T.CylinderGeometry(.014,.018,1.75,8),new T.MeshBasicMaterial({color:'#d8b36a',depthTest:false,transparent:true}));big.scale.set(1.5,1,1);big.position.y=.3;big.renderOrder=21;pole.position.y=-.02;pole.renderOrder=22;for(const o of [big,pole])o.frustumCulled=false;flag.add(big,pole);flag.visible=false;camera.add(flag);
  // 꽃가루: 앞쪽은 길 양쪽에서 터지고, 나머지는 카메라 둘레에 흩날린다
- const N=Math.round((Q.particles<300?300:Q.particles<600?620:900)*(calm?.75:1)),g=new T.InstancedBufferGeometry(),quad=new T.PlaneGeometry(1,1),r=K.seeded(31),O=new Float32Array(N*4),V=new Float32Array(N*4),C=new Float32Array(N*3),col=new T.Color(),tint=['#ff4d4d','#ffc52e','#2f9bff','#37c871','#ff7ab8','#fff7e6','#9a6bff'];
- for(let i=0;i<N;i++){const burst=calm||i<N*.55,j=i%8,s=j%2?1:-1;if(burst){const q=course.at(course.finish+15+(j>>1)*15),o=s*(q.half+course.margin*.8),up=8+r()*8,a=2+r()*7;O.set([q.x-q.tz*o,q.h+.8,q.z+q.tx*o,(j>>1)*.28],i*4);V.set([q.tz*s*a+q.tx*(r()*9-1),up,-q.tx*s*a+q.tz*(r()*9-1),r()],i*4);}else{O.set([r()*24,r()*11,r()*24,-1],i*4);V.set([0,0,0,r()],i*4);}col.set(tint[Math.floor(r()*7)]);C.set([col.r,col.g,col.b],i*3);}
- g.index=quad.index;g.setAttribute('position',quad.attributes.position);for(const [k,a,n] of [['at',O,4],['go',V,4],['tint',C,3]])g.setAttribute(k,new T.InstancedBufferAttribute(a,n));g.instanceCount=N;
+ const N=Q.particles<300?300:Q.particles<600?620:900,g=new T.InstancedBufferGeometry(),quad=new T.PlaneGeometry(1,1),O=new Float32Array(N*4),V=new Float32Array(N*4),C=new Float32Array(N*3),col=new T.Color(),tint=['#ff4d4d','#ffc52e','#2f9bff','#37c871','#ff7ab8','#fff7e6','#9a6bff'];
+ const fill=still=>{const r=K.seeded(31),M=still?Math.round(N*.75):N;for(let i=0;i<M;i++){const burst=still||i<N*.55,j=i%8,s=j%2?1:-1;if(burst){const q=course.at(course.finish+15+(j>>1)*15),o=s*(q.half+course.margin*.8),up=8+r()*8,a=2+r()*7;O.set([q.x-q.tz*o,q.h+.8,q.z+q.tx*o,(j>>1)*.28],i*4);V.set([q.tz*s*a+q.tx*(r()*9-1),up,-q.tx*s*a+q.tz*(r()*9-1),r()],i*4);}else{O.set([r()*24,r()*11,r()*24,-1],i*4);V.set([0,0,0,r()],i*4);}col.set(tint[Math.floor(r()*7)]);C.set([col.r,col.g,col.b],i*3);}
+  g.instanceCount=M;for(const k of ['at','go','tint'])g.attributes[k].needsUpdate=true;};
+ g.index=quad.index;g.setAttribute('position',quad.attributes.position);for(const [k,a,n] of [['at',O,4],['go',V,4],['tint',C,3]])g.setAttribute(k,new T.InstancedBufferAttribute(a,n));fill(calm());
  const age={value:0},paper=new T.Mesh(g,new T.ShaderMaterial({side:T.DoubleSide,uniforms:{age},vertexShader:`uniform float age;attribute vec4 at,go;attribute vec3 tint;varying vec3 c;void main(){float t=age-max(at.w,0.),e=go.w;vec3 p;float size=.17+e*.13;
   if(at.w<0.){p=vec3(at.x+sin(age*1.3+e*40.)*.8,at.y-age*(1.3+e),at.z+cos(age*1.1+e*30.)*.8)-cameraPosition;p=vec3(mod(p.x,24.)-12.,mod(p.y,11.)-4.,mod(p.z,24.)-12.);size*=smoothstep(1.6,3.4,length(p))*.8*smoothstep(.2+e,1.2+e,t);p+=cameraPosition;}
   else{float k=(1.-exp(-1.5*t))/1.5;p=at.xyz+go.xyz*k*1.5+vec3(sin(t*2.+e*40.)*.4,-1.5*max(0.,t-.4)-.35*t*t,cos(t*2.3+e*30.)*.4);if(t<0.)size=0.;}
   size*=1.-smoothstep(9.,12.,age);float a=age*(5.+e*7.)+e*60.,b=age*(3.+e*5.)+e*20.;vec3 q=vec3(position.x,position.y*.62,0.)*size;q=vec3(q.x,q.y*cos(a),q.y*sin(a));q=vec3(q.x*cos(b)-q.z*sin(b),q.y,q.x*sin(b)+q.z*cos(b));c=tint*(.72+.42*abs(cos(a)));gl_Position=projectionMatrix*viewMatrix*vec4(p+q,1.);}`,fragmentShader:`varying vec3 c;void main(){gl_FragColor=vec4(c,1.);${TONE}}`}));
  paper.frustumCulled=false;paper.visible=false;scene.add(paper);let on=false;
- return {start(){on=true;age.value=0;paper.visible=flag.visible=true;},stop(){on=false;paper.visible=flag.visible=false;},
-  update(dt){time.value+=dt;if(!on)return;age.value+=dt;const t=age.value;if(t>12)paper.visible=false;
+ return {start(){fill(calm());on=true;age.value=0;paper.visible=flag.visible=true;},stop(){on=false;paper.visible=flag.visible=false;},
+  update(dt){time.value+=dt;wave.value=calm()?.6:1;if(!on)return;age.value+=dt;const t=age.value;if(t>12)paper.visible=false;
    // 화면 왼쪽 위에서 휘둘러 들어와 살랑인다
-   const h=Math.tan(camera.fov*Math.PI/360)*3,w=h*camera.aspect,tall=camera.aspect<1,size=tall?w*.72:Math.min(h*.72,w*.36),k=Math.min(1,t/.7),e=1-(1-k)**3;flag.scale.setScalar(size);flag.position.set(-w*(tall?.86:.95)-(1-e)*size*1.6,h*(tall?.62:.35),-3);flag.rotation.z=(1-e)*1.1+(calm?0:Math.sin(t*2.1)*.09*Math.min(1,t)-.04);}};
+   const h=Math.tan(camera.fov*Math.PI/360)*3,w=h*camera.aspect,tall=camera.aspect<1,size=tall?w*.72:Math.min(h*.72,w*.36),k=Math.min(1,t/.7),e=1-(1-k)**3;flag.scale.setScalar(size);flag.position.set(-w*(tall?.86:.95)-(1-e)*size*1.6,h*(tall?.62:.35),-3);flag.rotation.z=(1-e)*1.1+(calm()?0:Math.sin(t*2.1)*.09*Math.min(1,t)-.04);}};
 }
 root.RallyParty={make};
 })(globalThis);
