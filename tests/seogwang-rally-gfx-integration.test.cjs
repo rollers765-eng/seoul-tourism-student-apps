@@ -6,7 +6,7 @@ const part=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+1);assert.ok(i>=0&&j>i
 test('스크립트 문법과 캐시, DOM·코스·순위 탭 계약',()=>{
  const refs=[...html.matchAll(/(?:src|href)="((?:js\/[^"]+\.js|style\.css)\?v=\d+)"/g)].map(m=>m[1]);
  assert.equal(refs.length,24);
- for(const f of refs){assert.ok(f.endsWith('?v=46'));if(f.startsWith('js/'))new vm.Script(read(f.split('?')[0]),{filename:f})}
+ for(const f of refs){assert.ok(f.endsWith('?v=47'));if(f.startsWith('js/'))new vm.Script(read(f.split('?')[0]),{filename:f})}
  assert.equal(new Set([...app.matchAll(/\$\('([A-Za-z]+)'\)/g)].map(m=>m[1])).size,86);
  assert.deepEqual([...html.matchAll(/data-course="(\d)"/g)].map(m=>+m[1]),[0,1,2,4,5,6,3]);
  assert.deepEqual([...part(html,'id="rankTabs"','</div>').matchAll(/data-v="(\d)"/g)].map(m=>+m[1]),[0,1,2,3,4,5,6]);

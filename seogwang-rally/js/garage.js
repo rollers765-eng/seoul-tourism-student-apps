@@ -183,9 +183,37 @@ if(fine&&Q.samples===4)for(const s of [-1,1])
  // 정비소를 한 바퀴 찍어 차체에 비칠 그림으로 쓴다
  function shine(){u.far.value=1;scene.position.y=-1.3;scene.updateMatrixWorld(true);const pm=new T.PMREMGenerator(renderer),was=scene.environment,rt=pm.fromScene(scene,.015,.1,80);scene.environment=rt.texture;scene.environmentIntensity=1;pm.dispose();scene.position.y=0;scene.updateMatrixWorld(true);u.far.value=0;}
  const stale=()=>{sun.shadow.needsUpdate=key.shadow.needsUpdate=true;};shade.visible=false;stale();shine();shade.visible=true;
- return {scene,accent,get car(){return show;},
+const parked47=new Map();
+function prepare47(spec){
+ let m=parked47.get(spec.id);
+ if(m)return m;
+ m=root.RallyCar.build(spec);
+ try{m.update({x:0,y:-.06,z:0,pitch:0,yaw:.62,roll:0,spin:0,steer:-.42,
+  speed:0,air:0,landed:0,surface:'road',material:'road',braking:false},0)}catch(e){m.dispose();throw e}
+ parked47.set(spec.id,m);
+ return m;
+}
+function park47(spec){
+ const next=prepare47(spec);
+ if(next===show)return;
+ if(show)scene.remove(show.group);
+ show=next;show.group.visible=show.body.visible=true;
+ show.paintM.envMapIntensity=1.9;
+ scene.add(show.group);
+ const t=show.type;
+ shade.rotation.y=.62;
+ shade.scale.set(t.wx*2/1.62,1,(t.nose-t.tail)/4.1);
+ contact(t);stale();
+}
+function clearPark47(){
+ if(show)scene.remove(show.group);
+ show=null;
+ for(const m of parked47.values())m.dispose();
+ parked47.clear();keyLast=-1;
+}
+ return {scene,accent,prepare:prepare47,clearPark:clearPark47,hasCar:id=>parked47.has(id),get car(){return show;},
   // 한가운데에 차를 세운다
-  park(spec){if(show){scene.remove(show.group);show.dispose();}show=root.RallyCar.build(spec);show.update({x:0,y:-.06,z:0,pitch:0,yaw:.62,roll:0,spin:0,steer:-.42,speed:0,landed:0,air:0,surface:'road'},0);scene.add(show.group);const t=show.type;shade.rotation.y=.62;shade.scale.set((t.wx||.8)*2/1.62,1,((t.nose||2)-(t.tail||-2))/4.1);contact(t);stale();},
+  park:park47,
   resize(w,h){const k=fine?1:.8;view.setSize(Math.ceil(w*k),Math.ceil(h*k));u.px.value.set(w,h);glass&&glass.setSize(w>>1,h>>1);},
   // 카메라를 옮긴 뒤 부른다. 문이 보일 때만 바깥을 그린다
   draw(camera,dt){out.update(dt);camera.updateMatrixWorld();camera.getWorldDirection(dir);const old=renderer.getRenderTarget();
