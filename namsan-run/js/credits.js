@@ -7,6 +7,7 @@ const A=(to,href,text)=>{const a=document.createElement('a');a.href=href;a.textC
 function fill(to){P(to,'h3','참고한 게임');let p=P(to,'p','다른 학교 선생님이 만드신 「서라벌 GP」의 차 파일과 차 칠하는 방법을 허락받아 썼어요. ');A(p,'https://pse915.github.io/tile-battle/games/seorabeol-gp/','pse915.github.io/tile-battle/games/seorabeol-gp');
  P(to,'h3','차 모델');p=P(to,'p','스케치팹의 공개 모델이에요. 모두 ');A(p,'https://creativecommons.org/licenses/by/4.0/deed.ko','CC BY 4.0');p.append('이고, 휴대폰에 맞게 줄이고 로고와 글자를 지우고 색과 일부 바퀴를 바꿨어요. 이름은 게임 안에서만 쓰는 이름이에요. 「서울투어 2층」은 직접 만든 모델이에요.');const ul=P(to,'ul','');for(const [n,by,id] of CARS){const li=P(ul,'li','');A(li,S+id,n);li.append(' · '+by);}
  P(to,'h3','지도와 땅');p=P(to,'p','길과 건물 자리: ');A(p,'https://www.openstreetmap.org/copyright','© OpenStreetMap contributors');p.append(', ');A(p,'https://docs.overturemaps.org/attribution/','Overture Maps Foundation');p.append(' (ODbL). 땅 높이: ');A(p,'https://github.com/tilezen/joerd/blob/master/docs/attribution.md','Terrain Tiles');p.append(' (Mapzen, SRTM 자료는 미국 지질조사국).');
+ P(to,'h3','사진 재질');p=P(to,'p','길, 보도, 벽돌, 풀, 낮 하늘의 사진: ');A(p,'https://polyhaven.com/license','Poly Haven');p.append(', 건물 외벽 사진: ');A(p,'https://docs.ambientcg.com/license/','ambientCG');p.append(' (모두 CC0). 「서라벌 GP」에서 받아 휴대폰에 맞게 줄였어요.');
  P(to,'p','건물의 겉모습과 가게 이름은 지어낸 것이라 실제와 달라요.');P(to,'h3','프로그램');P(to,'p','three.js r160, meshoptimizer (MIT). 하늘, 건물, 나무, 소리는 코드로 그리고 만들었어요.');}
 root.NamsanCredits={fill,CARS};
 })(globalThis);

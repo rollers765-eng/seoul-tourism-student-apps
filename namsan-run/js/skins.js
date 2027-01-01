@@ -1,7 +1,7 @@
 /* 벽, 가게, 간판, 길의 그림. 모두 코드로 그리고 가게 이름은 지어낸 것이다 */
 (function(root){
 'use strict';
-const T=root.THREE,K=root.RallyKit;
+const T=root.THREE,K=root.RallyKit,PH=root.NamsanPhoto;
 const pair=(w,h,draw)=>{const c=()=>{const k=document.createElement('canvas');k.width=w;k.height=h;return k;},a=c(),b=c(),g=a.getContext('2d'),e=b.getContext('2d');e.fillStyle='#000';e.fillRect(0,0,w,h);draw(g,e);return {map:K.texture(a),lit:K.texture(b)};};
 const pickOf=r=>a=>a[Math.floor(r()*a.length)];
 /* 창문 하나: 낮에는 하늘이 비친 유리와 커튼, 밤에는 켜진 방. kind 0 두 짝 미닫이, 1 넓은 통창, 2 띠창 */
@@ -33,11 +33,11 @@ const N=8;
 function facades(px){
  const c=px/N,make=(seed,wall,cell)=>pair(px,px,(g,e)=>{const r=K.seeded(seed),q=K.seeded(seed+50);wall(g,r);grime(g,q,px);for(let j=0;j<N;j++)for(let i=0;i<N;i++)cell(g,e,r,i*c,j*c,i,j);
   // 빠르게 지나갈 때 밝은 벽과 검은 창이 번쩍이지 않게 사이를 좁힌다
-  calm(g,px);});
+  if(seed!==11&&seed!==41)PH.tile(g,'plaster',px,px,4,{mode:'overlay',alpha:.55});calm(g,px);});
  const TXT=[['영어','#2f6fd8'],['수학','#d8442f'],['피아노','#3a3a44'],['태권도','#1f8a5a'],['미술','#e08a1f'],['독서실','#5a4a9a'],['요가','#c0568a'],['한의원','#7a5a34']];
- return [
+ const list=[
   // 0 벽돌 빌라: 층마다 흰 띠, 두 짝 창
-  make(11,(g,r)=>{bricks(g,r,px,96,[158,92,70],46,'#b9a594');g.fillStyle='#d9d2c6';for(let j=0;j<N;j++){g.fillRect(0,j*c+c*.93,px,c*.07);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,j*c+px/N-1,px,2);g.fillStyle='#d9d2c6';}},
+  make(11,(g,r)=>{if(!PH.tile(g,'brick',px,px,10))bricks(g,r,px,96,[158,92,70],46,'#b9a594');g.fillStyle='#d9d2c6';for(let j=0;j<N;j++){g.fillRect(0,j*c+c*.93,px,c*.07);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,j*c+px/N-1,px,2);g.fillStyle='#d9d2c6';}},
    (g,e,r,x,y,i)=>{if(i%4===3){win(g,e,r,x+c*.34,y+c*.3,c*.3,c*.42,{on:.5,warm:['#fff0cf']});return;}win(g,e,r,x+c*.14,y+c*.24,c*.72,c*.5,{on:.42,bar:r()<.3});drips(g,r,x+c*.14,y+c*.78,c*.72,c*.14,.3);}),
   // 1 상가: 밝은 판 마감, 넓은 창과 창에 붙인 글씨
   make(23,(g,r)=>{g.fillStyle='#d6d2c8';g.fillRect(0,0,px,px);for(let j=0;j<N*2;j++)for(let i=0;i<N;i++){const v=200+r()*22;g.fillStyle=`rgb(${v+6},${v+2},${v-8})`;g.fillRect(i*c+1,j*c/2+1,c-2,c/2-2);}},
@@ -54,6 +54,12 @@ function facades(px){
   // 5 낡은 모르타르: 물자국, 작은 창, 바깥 실외기
   make(67,(g,r)=>{g.fillStyle='#cfc2a8';g.fillRect(0,0,px,px);for(let i=0;i<500;i++){g.fillStyle=`rgba(${r()<.5?'120,96,70':'244,236,216'},${.06+r()*.06})`;g.beginPath();g.ellipse(r()*px,r()*px,20+r()*60,8+r()*30,0,0,7);g.fill();}},
    (g,e,r,x,y,i)=>{if(i%3===2){if(r()<.6){g.fillStyle='#d7dad8';g.fillRect(x+c*.24,y+c*.5,c*.5,c*.28);g.fillStyle='#6f7678';g.beginPath();g.arc(x+c*.42,y+c*.64,c*.11,0,7);g.fill();g.fillStyle='rgba(0,0,0,.3)';g.fillRect(x+c*.22,y+c*.78,c*.54,c*.03);}return;}win(g,e,r,x+c*.16,y+c*.24,c*.7,c*.5,{on:.4,frame:r()<.5?'#8b6b4c':'#e6e2d8',bar:r()<.35});drips(g,r,x+c*.1,y+c*.78,c*.8,c*.22,.34);})];
+ // 6~9 외벽 사진. 밝은 창은 밤에 켜진 방이 된다
+ if(PH.has('facades'))for(let k=0;k<4;k++)list.push(pair(px,px,(g,e)=>{const r=K.seeded(300+k);for(let j=0;j<N;j++){const on=r();for(let i=0;i<N;i++){const s=PH.wall(k,Math.floor(r()*40),Math.floor(r()*40));g.drawImage(...s,i*c,j*c,c+.5,c+.5);
+   // 유리에 하늘빛이 비친다
+   const gx=k===3?[[.1,.38],[.6,.38]]:[[.16,.68]],y0=k===3?.05:.2,gh=k===3?.8:.68;for(const [a,w] of gx){const q=g.createLinearGradient(0,(j+y0)*c,0,(j+y0+gh)*c);q.addColorStop(0,'rgba(170,200,225,.42)');q.addColorStop(.5,'rgba(120,150,175,.16)');q.addColorStop(1,'rgba(20,26,34,.1)');g.fillStyle=q;g.fillRect((i+a)*c,(j+y0)*c,w*c,gh*c);
+    if(r()<(on>.5?.72:.2)){e.globalAlpha=.5+r()*.45;e.fillStyle=['#ffe2ad','#fff3dc','#e6efff'][Math.floor(r()*3)];e.fillRect((i+a+.02)*c,(j+y0+.03)*c,(w-.04)*c,(gh-.06)*c);e.globalAlpha=1;e.fillStyle='#000';for(const t of [.33,.66])e.fillRect((i+a+w*t)*c,(j+y0)*c,Math.max(1,c*.02),gh*c);}}}}calm(g,px,.22);}));
+ return list;
 }
 /* 가게 열여섯 칸(가로 4, 세로 4). 위는 간판, 아래는 진열창과 문 */
 const SHOPS=[['노을 분식','#d8442f','#fff'],['은행잎 문구','#f2b51d','#3a2a10'],['달빛 약국','#1f8a5a','#fff'],['구름 세탁','#3f78c0','#fff'],['봄날 꽃집','#f4efe4','#c0467a'],['한입 김밥','#f08a24','#fff'],['동네 빵집','#5a3a24','#ffe9c4'],['모퉁이 찻집','#26463c','#f6efd9'],['바람 자전거','#20242b','#ffd23f'],['별빛 안경','#f7f7f4','#1d2c5c'],['푸른 서점','#1d3f6e','#fff'],['하루 국수','#f6ead0','#a5281e'],['손맛 반찬','#7a9a2e','#fff'],['남산골 만두','#a5281e','#ffe7b0'],['맑은 사진관','#3a3f48','#fff'],['해오름 떡집','#e9e1f2','#5a3a8a']];
@@ -99,6 +105,19 @@ function grounds(px){const {fbm,cells,surface}=K;
  const city=surface(px,(u,v)=>{const a=fbm(u,v,5,5,61),b=fbm(u,v,90,2,67),g=.36+a*.17+(b-.5)*.06;return [g*1.02,g,g*.96,b*.3];},.2);
  const leafy=surface(px,(u,v)=>{const a=fbm(u,v,6,5,3),b=fbm(u,v,60,2,9),[d,,id]=cells(u,v,40,12),l=d<.36?1:0,c=[.25+a*.12,.27+a*.14,.12+a*.05],L=id<.34?[.72,.36,.10]:id<.62?[.80,.58,.16]:id<.8?[.56,.20,.10]:[.34,.36,.16];return l?[...L.map(k=>k*(.7+b*.5)),.6]:[...c,a*.3+b*.4];},.7);
  const grass=surface(px,(u,v)=>{const a=fbm(u,v,8,5,3),b=fbm(u,v,64,2,9),t=a*.55+b*.55;return [.26+t*.24,.30+t*.2,.12+t*.1,a*.3+b*.7];},.7);
- return {road,walk,city,leafy,grass};}
-root.NamsanSkins={facades,shops,signs,tube,boards,grounds,SHOPS,TALL,WIDE,BOARDS,CELLS:N};
+ // 사진이 있으면 바닥 그림을 사진으로 바꾼다. 요철은 그대로 쓴다
+ const lay=(s,f)=>{s.map.dispose();s.map=K.texture(K.canvas(px*(px<512?2:1),px*(px<512?2:1),(g,w)=>f(g,w)));};
+ const mul=(g,w,c,mode='multiply')=>{g.save();g.globalCompositeOperation=mode;g.fillStyle=c;g.fillRect(0,0,w,w);g.restore();};
+ if(PH.has('asphalt'))lay(road,(g,w)=>{PH.tile(g,'asphalt',w,w,1);PH.tile(g,'asphalt',w,w,3,{mode:'overlay',alpha:.55,ox:.3,oy:.6});mul(g,w,'#b2b5ba');
+  // 갈라진 금과 때운 자국
+  const r=K.seeded(5);g.strokeStyle='rgba(24,24,26,.3)';g.lineWidth=Math.max(1,w/420);for(let i=0;i<2;i++){let x=r()*w,y=r()*w,a=r()*6.3;g.beginPath();g.moveTo(x,y);for(let k=0;k<16;k++){a+=(r()-.5)*1.1;x+=Math.cos(a)*w*.022;y+=Math.sin(a)*w*.022;g.lineTo(x,y);}g.stroke();}});
+ if(PH.has('pave'))lay(walk,(g,w)=>{PH.tile(g,'pave',w,w,2);mul(g,w,'#e8e2da');mul(g,w,'rgba(255,255,255,.10)','source-over');});
+ if(PH.has('plaster'))lay(city,(g,w)=>{PH.tile(g,'asphalt',w,w,1);PH.tile(g,'plaster',w,w,1,{mode:'overlay',alpha:.6});mul(g,w,'#b9b3a8');});
+ if(PH.has('grass'))lay(grass,(g,w)=>{PH.tile(g,'grass',w,w,2);mul(g,w,'#c6d6a8');});
+ if(PH.has('forest'))lay(leafy,(g,w)=>{PH.tile(g,'forest',w,w,2);const r=K.seeded(9);for(let i=0;i<w*2.4;i++){g.fillStyle=['#b8622a','#c98f2e','#8f3a1e','#7c6a2c','#d0a13c'][Math.floor(r()*5)];g.globalAlpha=.55+r()*.4;g.beginPath();g.ellipse(r()*w,r()*w,w*(.004+r()*.006),w*(.003+r()*.003),r()*3,0,7);g.fill();}g.globalAlpha=1;mul(g,w,'#d8cbb8');});
+ let conc=null;if(PH.has('plaster'))conc=K.texture(K.canvas(px,px,(g,w)=>{PH.tile(g,'plaster',w,w,1);mul(g,w,'rgba(255,255,255,.28)','source-over');g.fillStyle='rgba(30,28,26,.5)';g.fillRect(0,0,w,Math.max(1,w*.008));g.fillRect(0,0,Math.max(1,w*.008),w);for(const x of [.2,.8])for(const y of [.25,.75]){g.beginPath();g.arc(w*x,w*y,w*.012,0,7);g.fill();}}));
+ return {road,walk,city,leafy,grass,conc};}
+/* 아파트 옆벽의 동 번호와 색 띠. 열여섯 칸 */
+function dongs(px){const C=['#2f6d8f','#3f8a6a','#b4633a','#6a5a9a'];return K.texture(K.canvas(px,px,g=>{for(let i=0;i<16;i++){const x=(i%4)*px/4,y=(i>>2)*px/4,w=px/4,c=C[i%4];g.fillStyle='#efece4';g.fillRect(x,y,w,w);g.fillStyle=c;g.fillRect(x,y,w*.13,w);g.globalAlpha=.55;g.fillRect(x+w*.17,y,w*.035,w);g.globalAlpha=1;g.fillStyle=c;g.textAlign='center';g.textBaseline='middle';g.font=K.font(w*.36);g.fillText(101+i,x+w*.58,y+w*.34);g.beginPath();g.moveTo(x+w*.36,y+w*.78);g.quadraticCurveTo(x+w*.5,y+w*.56,x+w*.58,y+w*.74);g.quadraticCurveTo(x+w*.66,y+w*.6,x+w*.82,y+w*.78);g.fill();}}),{repeat:false});}
+root.NamsanSkins={dongs,facades,shops,signs,tube,boards,grounds,SHOPS,TALL,WIDE,BOARDS,CELLS:N};
 })(globalThis);

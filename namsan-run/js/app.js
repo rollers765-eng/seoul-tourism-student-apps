@@ -27,7 +27,7 @@ async function boot(){
 }
 /* 길과 도시를 짓는다. 차고에서 처음 출발할 때 한 번만 */
 async function mount(){
- await load('은천로에 은행나무 심는 중',14);scene=new T.Scene();scene.add(camera);sky=root.NamsanSky.make(scene,Q);P.lane(course);await load('서울에 건물 세우는 중',24);city=root.NamsanCity.make(scene,course,Q,sky);
+ await load('서울 사진 펼치는 중',8);await root.NamsanPhoto.load();await load('은천로에 은행나무 심는 중',14);scene=new T.Scene();scene.add(camera);sky=root.NamsanSky.make(scene,Q);P.lane(course);await load('서울에 건물 세우는 중',24);city=root.NamsanCity.make(scene,course,Q,sky);
  await load('한강에 노을 띄우는 중',66);envs=[];if(renderer.capabilities.isWebGL2){const pm=new T.PMREMGenerator(renderer);for(const d of [0,1500,2600,3900,5400]){const e=new T.Scene();sky.set(d,true);const m=sky.mesh.clone();e.add(m);const f=new T.Mesh(new T.CircleGeometry(9,24),new T.MeshBasicMaterial({color:d>3500?'#14161f':'#3a342e'}));f.rotation.x=-Math.PI/2;f.position.y=-1;e.add(f);
    // 해가 지면 둘레의 창과 가로등이 차체에 비친다
    if(d>3000)for(let i=0;i<16;i++){const a=i/16*K.TAU,w=new T.Mesh(K.BOX,new T.MeshBasicMaterial({color:new T.Color(i%3?'#ffd9a0':'#bcd0ff').multiplyScalar(i%2?2.2:1.1)}));w.position.set(Math.sin(a)*7,.5+i%4*.7,Math.cos(a)*7);w.scale.set(.5,.35+i%3*.3,.5);e.add(w);}

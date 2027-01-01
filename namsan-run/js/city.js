@@ -16,9 +16,9 @@ function make(scene,C,Q,sky){
  /* 재료 */
  const lam=o=>new T.MeshLambertMaterial({vertexColors:true,...o}),lit=m=>lam({map:m.map,emissive:'#ffffff',emissiveMap:m.lit,emissiveIntensity:0});
  const M={};F.forEach((f,i)=>M['f'+i]=i===3?new T.MeshStandardMaterial({vertexColors:true,map:f.map,emissive:'#ffffff',emissiveMap:f.lit,emissiveIntensity:0,roughness:.12,metalness:.55,envMapIntensity:1.3}):lit(f));
- M.shop=lit(SH);M.sign=lit(SG);M.board=lam({map:BD,emissive:'#ffffff',emissiveMap:BD,emissiveIntensity:.05});
+ M.shop=lit(SH);M.sign=lit(SG);M.dong=lam({map:S.dongs(Q.tex>=512?1024:512)});M.board=lam({map:BD,emissive:'#ffffff',emissiveMap:BD,emissiveIntensity:.05});
  const tex=(t,o={})=>new T.MeshStandardMaterial({vertexColors:true,map:t.map,normalMap:Q.bump?t.normalMap:null,roughness:.92,metalness:0,envMapIntensity:.35,...o});
- M.road=tex(G.road,{roughness:.8});M.walk=tex(G.walk);M.city=lam({map:G.city.map});M.leafy=lam({map:G.leafy.map});M.grass=lam({map:G.grass.map});
+ M.road=tex(G.road,{roughness:.86,normalScale:new T.Vector2(.45,.45)});M.conc=lam({map:G.conc||null});M.walk=tex(G.walk);M.city=lam({map:G.city.map});M.leafy=lam({map:G.leafy.map});M.grass=lam({map:G.grass.map});
  M.plain=lam({});M.mark=lam({polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});M.fence=lam({map:fenceMap(Q.tex>=512?512:256),alphaTest:.5,side:T.DoubleSide});
  M.glow=new T.MeshBasicMaterial({vertexColors:true});M.tube=new T.MeshBasicMaterial({vertexColors:true,fog:false,map:S.tube(Q.tex>=512?1024:512)});M.pool=new T.MeshBasicMaterial({vertexColors:true,map:soft(.8,.5),transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,fog:false});
  M.tpool=M.pool.clone();M.tpool.opacity=.5;
@@ -34,13 +34,16 @@ function make(scene,C,Q,sky){
  const zone=d=>{let z=D.zones[0][1];for(const q of D.zones)if(q[0]<=d)z=q[1];return z;};
  /* 차도와 차선 */
  const L=C.length,MG=C.margin;
- sweep('road',0,L,4,p=>[[-p.half-MG,0],[-p.half*.5,.03],[0,.05],[p.half*.5,.03],[p.half+MG,0]],(d,i)=>{const v=.86+K.noise(d*.03+i*7.3,i*3.1,997,3)*.2;return [v,v,v];},{uv:'world'});
+ const LANE=[-1,-.86,-.64,-.5,-.36,-.14,0,.14,.36,.5,.64,.86,1],crown=t=>.05*(1-t*t);
+ sweep('road',0,L,4,p=>[[-p.half-MG,0],...LANE.map(t=>[t*p.half,crown(t)]),[p.half+MG,0]],(d,i)=>{const e=Math.min(i,LANE.length-i),rut=i===0||i===LANE.length?.74:[,1,.92,1,1,.94,1][e]||1,v=rut*(.84+K.noise(d*.03+i*.9,i*.31,997,3)*.3);return [v,v*.995,v*.985];},{uv:'world'});
  const line=(d0,d1,o,w,c,y=.065)=>sweep('mark',d0,d1,4,p=>{const q=o(p);return [[q-w/2,y-Math.abs(q)*.003],[q+w/2,y-Math.abs(q)*.003]];},c);
  const WHITE='#d9d9d2',YEL='#d79a20',wide=D.cross.filter(c=>c[3]>=6).map(c=>c[0]),near=(d,r)=>wide.some(w=>Math.abs(w-d)<r);
  for(let d=0;d<L;d+=4)if(!near(d+2,13)){for(const o of [-.17,.17])line(d,d+4,()=>o,.12,YEL);}
  for(let d=2;d<L;d+=9)if(!near(d+1.5,16))for(const s of [-1,1])line(d,Math.min(L,d+3.6),p=>s*p.half*.5,.13,WHITE);
  for(const s of [-1,1])line(0,L,p=>s*(p.half-.05),.13,WHITE,.06);
  for(const w of [...new Set(wide)])if(!inTunnel(w))for(const e of [-1,1]){const d=w+e*13.5;if(d<20||d>L-20||hill(d)||wide.some(q=>q!==w&&Math.abs(q-d)<9))continue;const p=at(d);for(let o=-p.half+.5;o<p.half-.4;o+=1.15)line(d-1.9,d+1.9,()=>o,.56,WHITE,.07);if(e<0)line(d-4.6,d-4.1,()=>p.half*.5,p.half*.94,WHITE,.07);}
+ // 때운 자국, 맨홀, 이음매: 되풀이되지 않게 아무 데나 둔다
+ for(let d=30;d<L-30;d+=7+rnd()*16){if(inTunnel(d)||near(d,15))continue;const p=at(d),q=rnd(),o=(rnd()*2-1)*(p.half-1.6),y=.056;if(q<.5){const w=.9+rnd()*1.7,l=2+rnd()*6,v=.5+rnd()*.22,f=p=>{const a=o-w/2,b=o+w/2,c=q=>crown(q/p.half)+.014;return [[a,c(a)],[b,c(b)]];};sweep('road',d,d+l,3,f,[v,v,v*1.02],{uv:'world'});}else if(q<.72){const [x,z,h]=P(d,o),n=14,ring=(r,c,yy)=>{const m=B(d,'mark');for(let i=0;i<n;i+=2){const a=i/n*6.28319,b=(i+1)/n*6.28319,e=(i+2)/n*6.28319,f=t=>[x+Math.cos(t)*r,h+yy+(Math.cos(t)*p.tx+Math.sin(t)*p.tz)*r*p.slope,z+Math.sin(t)*r];m.quad([x,h+yy,z],f(e),f(b),f(a),[0,1,0],[0,0,1,0,1,1,0,1],c);}};ring(.42,[.05,.05,.05],y+.006);ring(.34,[.13,.13,.125],y+.012);}else if(q<.8)line(d,d+.14,()=>0,p.half*2,[.05,.05,.052],y);}
  /* 연석, 보도, 울타리 */
  for(const s of [-1,1]){
   const pf=f=>p=>{const q=f(p);return s>0?q:q.map(([o,y])=>[-o,y]).reverse();},skipT=d=>inTunnel(d);
@@ -65,9 +68,9 @@ function make(scene,C,Q,sky){
   // 건물이 없는 길가의 빈 땅은 잔디로 덮고 나무를 심는다
   lawn=(x,z,q)=>!full.has(key(Math.floor(x/g0),Math.floor(z/g0)))&&q.dist<80&&!onBridge(q.d)&&!D.cross.some(c=>Math.abs(c[0]-q.d)<c[3]+7&&c[1]===Math.sign(q.offset));
   for(const [I,j] of seen.values()){const n=[N(I,j+1),N(I+1,j+1),N(I+1,j),N(I,j)];if(n.every(q=>q.w>.72))continue;const T1=n.filter(q=>q.t&&q.q.dist<24).length,T0=n.filter(q=>!q.t&&q.q.dist<24).length;if(T1&&T0)continue;
-   const m=n[3],kind=m.c===3||(hill(m.q.d)&&m.q.dist>14&&m.c!==0)?'leafy':m.c===1||m.w>.12||lawn(m.x+5,m.z+5,m.q)?'grass':'city',v=.82+K.noise(I*.37,j*.41,997,8)*.3,c=kind==='leafy'?[v,v,v*.96]:kind==='grass'?[v*1.02,v,v*.9]:[v*.98,v*.96,v*.92],mm=B(m.q.d,kind),s=kind==='city'?1/7:1/6;
+   const m=n[3],steep=Math.max(...n.map(q=>q.h))-Math.min(...n.map(q=>q.h))>3.2&&!onBridge(m.q.d),kind=steep||m.c===3||(hill(m.q.d)&&m.q.dist>14&&m.c!==0)?'leafy':m.c===1||m.w>.12||lawn(m.x+5,m.z+5,m.q)?'grass':'city',v=.82+K.noise(I*.37,j*.41,997,8)*.3,c=kind==='leafy'?[v,v,v*.96]:kind==='grass'?[v*1.02,v,v*.9]:[v*1.3,v*1.28,v*1.24],mm=B(m.q.d,kind),s=kind==='city'?1/7:1/6;
    mm.quad(...n.map(q=>[q.x,q.h,q.z]),[0,1,0],n.flatMap(q=>[q.x*s,-q.z*s]),c);const R=[nrm(I,j+1),nrm(I+1,j+1),nrm(I+1,j),nrm(I,j)];mm.n.splice(-12,12,...R.flat());}}
- const ctx={scene,C,Q,sky,ads:[],D,M,B,P,at,sweep,lampAt,rnd,K,inTunnel,onBridge,hill,wk,mouth,zone,CH,FH,L,MG,S,chunks,norm,time};
+ const ctx={photo:!!root.NamsanPhoto?.has('facades'),scene,C,Q,sky,ads:[],D,M,B,P,at,sweep,lampAt,rnd,K,inTunnel,onBridge,hill,wk,mouth,zone,CH,FH,L,MG,S,chunks,norm,time};
  root.NamsanBuild.buildings(ctx);root.NamsanBuild.street(ctx);const marks=root.NamsanBuild.landmarks(ctx),life=root.NamsanLife.life(ctx);
  /* 나무 */
  const trees=[],plant=root.NamsanTrees.make(Q),T1=['#e3a92a','#d9931f','#edbf45','#c9861e'],T2=['#c2482a','#d9692b','#b8352a','#dd8a35'],green=['#6f8a45','#7f9650'];
@@ -76,7 +79,7 @@ function make(scene,C,Q,sky){
  {const n=Q.trees;let c=0;for(let k=0;k<n*14&&c<n;k++){const d=k%5?5400+rnd()*(L-5400):rnd()*5400,s=rnd()<.5?-1:1,o=s*(at(d).half+13+Math.pow(rnd(),1.4)*190),[x,z]=P(d,o),q=C.nearest(x,z);if(q.dist<at(q.d).half+MG+wk(q.d)+2.5)continue;const t=C.kindAt(x,z);if(!(t===3||(t===1&&rnd()<.35)||(q.d>5470&&t!==2&&rnd()<.5)||(t===0&&q.d<5470&&lawn(x,z,q)&&rnd()<.3)))continue;if(at(q.d).tunnel&&q.dist<9&&rnd()<.6)continue;if(ctx.taken(x,z,3.5))continue;c++;const near=q.dist<34;addT(rnd()<.3?'pine':'maple',q.d,x,z,C.height(x,z,q)-.2,1+rnd()*.7,{deep:!near});}}
  const wood=plant.plant(scene,trees,CH);
  /* 덩어리를 장면에 올린다 */
- let quads=0;for(const c of chunks){for(const k in c.m){const mm=c.m[k];if(!mm.v)continue;quads+=mm.i.length/3;const mesh=new T.Mesh(mm.geometry(),M[k]);mesh.castShadow=/^f|shop|plain|sign|tube/.test(k)&&k!=='fence';mesh.receiveShadow=!/glow|pool|tube/.test(k);if(/pool/.test(k)){mesh.renderOrder=3;if(k==='pool')c.pool=mesh;}c.g.add(mesh);}
+ let quads=0;for(const c of chunks){for(const k in c.m){const mm=c.m[k];if(!mm.v)continue;quads+=mm.i.length/3;const mesh=new T.Mesh(mm.geometry(),M[k]);mesh.castShadow=/^f|shop|plain|sign|tube|conc|dong/.test(k)&&k!=='fence';mesh.receiveShadow=!/glow|pool|tube/.test(k);if(/pool/.test(k)){mesh.renderOrder=3;if(k==='pool')c.pool=mesh;}c.g.add(mesh);}
   if(c.halo.length){const g=new T.BufferGeometry(),p=[],q=[];for(const h of c.halo){p.push(h[0],h[1],h[2]);q.push(h[3],h[4],h[5]);}g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(q,3));g.computeBoundingSphere();c.pts=new T.Points(g,halo);c.pts.renderOrder=4;c.g.add(c.pts);}c.m=null;scene.add(c.g);c.g.updateMatrixWorld(true);c.g.matrixAutoUpdate=false;c.g.traverse(o=>{o.matrixAutoUpdate=false;});
   const s=new T.Sphere();let first=true;c.g.traverse(o=>{if(o.geometry?.boundingSphere){if(first){s.copy(o.geometry.boundingSphere);first=false;}else s.union(o.geometry.boundingSphere);}});c.s=s;}
  const v=new T.Vector3();
