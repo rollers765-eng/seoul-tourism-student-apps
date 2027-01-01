@@ -5,8 +5,8 @@ const T=root.THREE,v3=(...a)=>new T.Vector3(...a),col=c=>{const k=new T.Color(c)
 const AZ=-.38,sunAt=e=>v3(Math.sin(AZ)*Math.cos(e),Math.sin(e),-Math.cos(AZ)*Math.cos(e)),MOON=v3(.42,.62,-.66).normalize();
 /* d: 달린 거리. sun 해의 높이, lamp 가로등, win 켜진 창, env 비치는 빛의 세기 */
 const KEYS=[
- {d:0,e:.40,zenith:v3(.13,.33,.70),horizon:v3(.80,.80,.78),haze:v3(1.10,.80,.52),cloud:v3(1.15,1.02,.9),shade:v3(.60,.64,.74),warm:v3(1.5,1.02,.58),fog:col('#cbbfae'),sun:col('#ffdcaa'),k:4.5,hemi:[col('#bdd2f5'),col('#8f7b62')],hk:2.2,night:0,lamp:0,win:.06,glow:.7},
- {d:1500,e:.27,zenith:v3(.14,.30,.66),horizon:v3(.95,.74,.55),haze:v3(1.3,.74,.38),cloud:v3(1.3,.88,.66),shade:v3(.54,.5,.66),warm:v3(1.7,.86,.34),fog:col('#d3ab8b'),sun:col('#ffbd78'),k:4.2,hemi:[col('#b6bcee'),col('#907058')],hk:2.2,night:0,lamp:.15,win:.2,glow:.9},
+ {d:0,e:.40,zenith:v3(.13,.33,.70),horizon:v3(.80,.80,.78),haze:v3(1.10,.80,.52),cloud:v3(1.15,1.02,.9),shade:v3(.60,.64,.74),warm:v3(1.5,1.02,.58),fog:col('#cbbfae'),sun:col('#ffdcaa'),k:4.1,hemi:[col('#bdd2f5'),col('#8f7b62')],hk:2.35,night:0,lamp:0,win:.06,glow:.7},
+ {d:1500,e:.27,zenith:v3(.14,.30,.66),horizon:v3(.95,.74,.55),haze:v3(1.3,.74,.38),cloud:v3(1.3,.88,.66),shade:v3(.54,.5,.66),warm:v3(1.7,.86,.34),fog:col('#d3ab8b'),sun:col('#ffbd78'),k:3.4,hemi:[col('#b6bcee'),col('#907058')],hk:2.6,night:0,lamp:.15,win:.2,glow:.9},
  {d:2450,e:.13,zenith:v3(.14,.22,.55),horizon:v3(1.02,.56,.34),haze:v3(1.5,.58,.22),cloud:v3(1.5,.66,.42),shade:v3(.42,.32,.52),warm:v3(2.0,.74,.20),fog:col('#cf8f70'),sun:col('#ff9348'),k:3.9,hemi:[col('#a7a2ea'),col('#8c6450')],hk:2.3,night:.05,lamp:.45,win:.45,glow:1},
  {d:3900,e:.0,zenith:v3(.07,.11,.34),horizon:v3(.60,.34,.40),haze:v3(1.0,.40,.28),cloud:v3(.72,.36,.42),shade:v3(.17,.15,.30),warm:v3(1.5,.5,.22),fog:col('#7a5c74'),sun:col('#ff7f58'),k:1.1,hemi:[col('#9a98d6'),col('#74554c')],hk:2.0,night:.35,lamp:.95,win:.85,glow:.8},
  {d:5300,e:-.12,zenith:v3(.022,.04,.14),horizon:v3(.20,.20,.44),haze:v3(.52,.28,.36),cloud:v3(.22,.2,.36),shade:v3(.06,.07,.17),warm:v3(.7,.3,.3),fog:col('#33345c'),sun:col('#c2cdf6'),k:1.5,hemi:[col('#8f9ce0'),col('#6b5040')],hk:2.1,night:.9,lamp:1.2,win:1.05,glow:.25},

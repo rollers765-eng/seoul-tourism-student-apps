@@ -25,12 +25,15 @@ function win(g,e,r,x,y,w,h,{kind=0,on=.4,frame='#e9e6de',warm=['#ffdf9e','#ffcf8
 const drips=(g,r,x,y,w,len,a)=>{for(let i=0;i<5;i++){const X=x+r()*w,l=len*(.3+r()*.7),q=g.createLinearGradient(0,y,0,y+l);q.addColorStop(0,`rgba(40,34,30,${a})`);q.addColorStop(1,'rgba(40,34,30,0)');g.fillStyle=q;g.fillRect(X,y,2+r()*4,l);}};
 const grime=(g,r,px,a=.05)=>{for(let i=0;i<260;i++){g.fillStyle=`rgba(${r()<.5?'0,0,0':'255,245,230'},${a*r()})`;g.fillRect(r()*px,r()*px,20+r()*90,3+r()*16);}};
 const bricks=(g,r,px,rows,base,var_,mortar)=>{g.fillStyle=mortar;g.fillRect(0,0,px,px);const h=px/rows,w=h*3;for(let j=0;j<rows;j++)for(let i=-1;i<px/w+1;i++){const v=(r()-.5)*var_;g.fillStyle=`rgb(${base.map(c=>Math.round(c+v*c/120)).join()})`;g.fillRect(i*w+(j%2)*w/2+.6,j*h+.6,w-1.2,h-1.2);}};
+// 벽 그림의 밝은 곳과 어두운 곳의 차이를 재어, 차이가 큰 벽일수록 제 가운데 색을 더 많이 덮는다
+function calm(g,px,span=.17){const S=64,k=document.createElement('canvas');k.width=k.height=S;const q=k.getContext('2d',{willReadFrequently:true});q.drawImage(g.canvas,0,0,S,S);const D=q.getImageData(0,0,S,S).data,L=[],m=[0,0,0];for(let i=0;i<D.length;i+=4){const v=[D[i],D[i+1],D[i+2]];v.forEach((x,j)=>m[j]+=x/S/S);L.push(.2126*(v[0]/255)**2.2+.7152*(v[1]/255)**2.2+.0722*(v[2]/255)**2.2);}L.sort((a,b)=>a-b);
+ const gap=L[L.length*.92|0]-L[L.length*.08|0],a=Math.min(.52,Math.max(.27,1-span/Math.max(gap,.01)));g.fillStyle=`rgba(${m.map(x=>Math.round(x*.6+146*.4)).join()},${a.toFixed(3)})`;g.fillRect(0,0,px,px);}
 /* 벽 여섯 가지. 가로 여덟 칸, 세로 여덟 층이 한 장이다 */
 const N=8;
 function facades(px){
  const c=px/N,make=(seed,wall,cell)=>pair(px,px,(g,e)=>{const r=K.seeded(seed),q=K.seeded(seed+50);wall(g,r);grime(g,q,px);for(let j=0;j<N;j++)for(let i=0;i<N;i++)cell(g,e,r,i*c,j*c,i,j);
   // 빠르게 지나갈 때 밝은 벽과 검은 창이 번쩍이지 않게 사이를 좁힌다
-  g.fillStyle='rgba(138,146,154,.27)';g.fillRect(0,0,px,px);});
+  calm(g,px);});
  const TXT=[['영어','#2f6fd8'],['수학','#d8442f'],['피아노','#3a3a44'],['태권도','#1f8a5a'],['미술','#e08a1f'],['독서실','#5a4a9a'],['요가','#c0568a'],['한의원','#7a5a34']];
  return [
   // 0 벽돌 빌라: 층마다 흰 띠, 두 짝 창
