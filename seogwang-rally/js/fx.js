@@ -74,7 +74,7 @@ const DOT={petal:c=>{c.fillStyle='#ffd0de';c.rotate(.6);c.beginPath();c.ellipse(
  kind=(map,o={})=>({map,n:1,move:[.85,1.7,.8,1.2],size:.13,cap:.06,...o}),off={n:0,move:[0,0,0,0]},
  AIR=(()=>{const petal=kind('petal'),seeds=kind('seed',{n:.9,size:.17,move:[.25,1.5,.5,1.6]}),none=off;return {petal,
   alley:{all:kind('leaf',{n:.8,size:.15,move:[1.1,1.3,.7,1.5]})},
-  grand:{'서광대교':none,'도심':kind('rain',{n:2.4,size:1.05,cap:.14,dim:.78,move:[15,1.2,.6,0],tall:13,wide:36,fog:['#343a62',150,1250]}),'서광터널':none},
+  grand:{'서광대교':none,'도심':kind('rain',{n:1.9,size:1.05,cap:.14,dim:.78,move:[15,1.2,.6,0],tall:13,wide:36,fog:['#343a62',150,1250]}),'서광터널':none},
   meadow:{all:seeds,'버섯 숲':kind('spore',{n:1.1,size:.1,cap:.04,move:[-.35,.5,.3,1.4],fog:['#c9b2f2',150,1150]}),'무지개 다리':none,'별빛 여울':kind('spore',{n:.9,size:.09,cap:.04,move:[-.3,.4,.2,1.2]})},
   skyport:{'수하물 처리장':none,'출발층':none,'지하차도':none,'구름 언덕':kind('mote',{n:1.2,size:.12,cap:.04,move:[-.2,2.2,.6,1]}),'하늘 대교':none},
   store:{all:none,'매점 앞 줄':petal,'아이스크림 냉동고':kind('snow',{n:.6,size:.07,cap:.022,move:[1.3,.7,.3,.8],fog:['#dcefff',170,1300]})},

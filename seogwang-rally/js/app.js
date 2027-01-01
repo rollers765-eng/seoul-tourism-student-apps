@@ -199,7 +199,7 @@ function chase(c,dt){
 }
 // 차고: 카메라가 42초에 한 바퀴 차 둘레를 돈다. 단추를 뺀 빈자리(baySafe)를 재어 차가 그 가운데에 오게 화면을 옮긴다
 // BAY: 빈자리에 맞춘 크기의 배수. 1이면 빈자리 안에 꼭 들고, 크면 차가 크게 보인다
-const BAY=1.5;
+const BAY=[1,1.5]; // 세로 화면, 가로 화면
 let exhibit=null,points=[],baySafe=null,dirty=true,chosen=null;
 const tmp=new T.Vector3();
 const invalidate=()=>{dirty=true};
@@ -246,7 +246,7 @@ if(exhibit!==car){
  }
  if(scale<=0){if(!document.body.classList.contains('tightBay')){
   document.body.classList.add('tightBay');dirty=true}return}
- const zoom=Math.min(1.12,scale*BAY);
+ const zoom=Math.min(1.12,scale*BAY[W<H?0:1]);
  camera.fov=360/Math.PI*Math.atan(Math.tan(Math.PI*25/180)/zoom);
  camera.updateProjectionMatrix();
  const e=camera.projectionMatrix.elements;
