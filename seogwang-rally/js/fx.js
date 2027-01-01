@@ -93,7 +93,7 @@ const DOT={petal:c=>{c.fillStyle='#ffd0de';c.rotate(.6);c.beginPath();c.ellipse(
   meadow:{all:seeds,'버섯 숲':kind('spore',{n:1.1,size:.1,cap:.04,move:[-.35,.5,.3,1.4],fog:['#c9b2f2',150,1150]}),'무지개 다리':none,'별빛 여울':kind('spore',{n:.9,size:.09,cap:.04,move:[-.3,.4,.2,1.2]})},
   skyport:{'수하물 처리장':none,'출발층':none,'지하차도':none,'구름 언덕':kind('mote',{n:1.2,size:.12,cap:.04,move:[-.2,2.2,.6,1]}),'하늘 대교':none},
   store:{all:none,'매점 앞 줄':petal,'아이스크림 냉동고':kind('snow',{n:1,size:.075,cap:.022,move:[1.3,.7,.3,.8],fog:['#dcefff',170,1300]})},
-  jeju:{all:kind('canola',{n:.7,size:.12,move:[.7,2.4,1,1.2]}),'모래 해변길':none,'삼나무 터널':kind('mote',{n:.7,size:.07,cap:.03,move:[.15,.3,.2,.9],fog:['#b7cdb8',150,1500]}),'한라산 눈길':kind('snow',{n:2.3,size:.1,cap:.026,move:[2.1,2.8,1.1,.9],fog:['#dbe6f0',140,1300]}),'바람의 오름':{...seeds,n:1.3,move:[.3,4.4,1.6,1.8],fog:['#ecd9b4',240,1900]},'검은 바위 해안':none,'현무암 해안도로':none}};})();
+  jeju:{all:kind('canola',{n:.7,size:.12,move:[.7,2.4,1,1.2]}),'모래 해변길':none,'삼나무 터널':kind('mote',{n:.7,size:.07,cap:.03,move:[.15,.3,.2,.9],fog:['#b7cdb8',150,1500]}),'한라산 눈길':{...off,fog:['#dbe6f0',140,1300]}/* 눈발은 jeju.js의 flurry */,'바람의 오름':{...seeds,n:1.3,move:[.3,4.4,1.6,1.8],fog:['#ecd9b4',240,1900]},'검은 바위 해안':none,'현무암 해안도로':none}};})();
 function makeParticles(scene,quality,reduced,course){
  const N=quality.particles,A=new T.InstancedBufferAttribute(new Float32Array(N*4),4),B=new T.InstancedBufferAttribute(new Float32Array(N*4),4),C=new T.InstancedBufferAttribute(new Float32Array(N*4),4),g=new T.InstancedBufferGeometry(),q=new T.PlaneGeometry(1,1);
  g.index=q.index;g.setAttribute('position',q.attributes.position);g.setAttribute('at',A);g.setAttribute('tint',B);g.setAttribute('more',C);for(const a of [A,B,C])a.setUsage(T.DynamicDrawUsage);

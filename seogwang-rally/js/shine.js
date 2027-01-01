@@ -4,7 +4,7 @@
 'use strict';
 const T=root.THREE,K=root.RallyKit,clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),mix=(a,b,k)=>a+(b-a)*k;
 // level 3 모두, 2 비침을 끔, 1 번짐도 끔(날씨는 줄임), 0 모두 끔
-const FX={level:3,on:true,mirroring:false,get n(){return this.on?this.level:0;}};
+const FX={level:3,on:true,calm:false,mirroring:false,get n(){return this.on?this.level:0;}};
 /* 세기. SMEAR: 가장 빠를 때 길 무늬가 번지는 길이(m). NEAR: 가까이 스치는 울타리는 그 몇 배인지. WET: 웅덩이와 나머지 젖은 길이 비치는 정도. BEAM: 빛줄기 밝기와 길이(m). TRAIL: 뒷등 꼬리의 길이(m)와 밝기 */
 const SMEAR=.42,NEAR=1.7,WET=[.95,.34],BEAM=[.46,24],TRAIL=[3.4,.34];
 // 코스와 구역마다 전조등을 켜는 정도. 없으면 낮이라 켜지 않는다
@@ -91,7 +91,7 @@ function trims(scene,course,fine){
   }};
 }
 // 한 화면마다 번짐의 길이를 정한다
-function tick(dt,v,boost,calm){U.time.value+=dt;U.wetOn.value=FX.on?1:0;const want=FX.n>1&&!calm?clamp((v-14)/32)*SMEAR*more*(boost?1.3:1):0;U.smear.value+=(want-U.smear.value)*Math.min(1,dt*6);}
+function tick(dt,v,boost,calm){FX.calm=calm;U.time.value+=dt;U.wetOn.value=FX.on?1:0;const want=FX.n>1&&!calm?clamp((v-14)/32)*SMEAR*more*(boost?1.3:1):0;U.smear.value+=(want-U.smear.value)*Math.min(1,dt*6);}
 const rest=()=>{U.smear.value=0;};
 root.RallyShine={FX,U,hook,smear,wet,mirror,trims,tick,rest,LAMPS,WETS};
 })(globalThis);
