@@ -14,7 +14,7 @@ const PLACE={school:{wind:[1,1],gust:[.02,520],murmur:.5,bird:.5},alley:{wind:[.
 const RAIN=/^도심$/,SNOW=/눈길|냉동고/,SAND=/모래/,SOFT=/구름|꽃바다|언덕|버섯|여울/,JOINT=/대교|다리$/,ECHO=/^(서광터널|지하차도|수하물 처리장|영수증 터널)$/;
 const MUS=.5; // 배경 음악의 크기. 엔진보다 살짝 아래에 또렷하게 들리도록 재서 정했다
 function make(){
- let ac,master,fx,mus,talkG,room=null,echo=false,spool=0,hiss=0,joint=0,placeAt=-9,lowered=0,lounge=null,raced=false,N={},on=true,music=true,timer=0,next=0,step=0,playing=false,kind='',gear=1,inten=0,dropBars=0,cut=0,revT=0,was=0,pop=0,slid=0,lit=false,litAt=-9,gasAt=0,gasOn=false;const SOUND=root.RallyBoost?root.RallyBoost.ON.sound:0,LOUD=root.RallyBoost?root.RallyBoost.POWER.sound**1.66:1; // 귀로 느끼는 크기를 소리 값으로 바꾼다
+ let ac,master,fx,mus,talkG,room=null,echo=false,spool=0,hiss=0,joint=0,placeAt=-9,lowered=0,lounge=null,N={},on=true,music=true,timer=0,next=0,step=0,playing=false,kind='',gear=1,inten=0,dropBars=0,cut=0,revT=0,was=0,pop=0,slid=0,lit=false,litAt=-9,gasAt=0,gasOn=false;const SOUND=root.RallyBoost?root.RallyBoost.ON.sound:0,LOUD=root.RallyBoost?root.RallyBoost.POWER.sound**1.66:1; // 귀로 느끼는 크기를 소리 값으로 바꾼다
  const buf=(sec,f)=>{const n=Math.floor(ac.sampleRate*sec),b=ac.createBuffer(1,n,ac.sampleRate);f(b.getChannelData(0),n,ac.sampleRate);let m=0;const d=b.getChannelData(0);for(let i=0;i<n;i++)m=Math.max(m,Math.abs(d[i]));for(let i=0;i<n;i++)d[i]/=m||1;return b;};
  // 고리의 끝과 처음이 이어지도록 터지는 소리를 돌려 담는다
  const engineBuf=(E,rate)=>{const cyl=E.cyl||2,turns=6,every=ac.sampleRate/rate;return buf(cyl*turns/rate,(d,n,sr)=>{const w=[...Array(cyl)].map((_,i)=>({a:1+(((i*7+3)%cyl)/cyl-.5)*E.uneven*2,t:(((i*5+1)%cyl)/cyl-.5)*E.uneven*.5}));
@@ -66,8 +66,8 @@ function make(){
  function aside(sec,run=.45,tune=.3){const t=ac.currentTime;if(t+sec<lowered)return;lowered=t+sec;for(const [p,v] of [[N.run.gain,run],[talkG.gain,tune]]){p.cancelScheduledValues?.(t);p.setTargetAtTime(v,t,.05);p.setTargetAtTime(1,t+sec,.3);}}
  // 음악만 잠깐 숨을 멈췄다가 터진다: 부스트에 불이 붙을 때와 결승선을 넘을 때
  function breath(sec){const t=ac.currentTime,p=talkG.gain;if(t<lowered)return;p.cancelScheduledValues?.(t);p.setTargetAtTime(.04,t,.012);p.setTargetAtTime(1.12,t+sec,.012);p.setTargetAtTime(1,t+sec+.5,.5);}
- // 차고에서는 차고 음악을, 달리면 달리는 음악을 튼다. 한 판 달리고 돌아올 때마다 다음 곡으로 넘어간다
- function garage(q){const want=q&&music&&!playing;if(want===!!lounge)return;if(!want){lounge.stop();lounge=null;}else if(root.RallyTunes){if(raced){raced=false;root.RallyTunes.pick++;}lounge=root.RallyTunes.play(ac,mus);}}
+ // 차고에서는 차고 음악을, 달리면 달리는 음악을 튼다. 곡은 선생님이 고르신 1번 정비소의 아침이다(tunes.js의 pick)
+ function garage(q){const want=q&&music&&!playing;if(want===!!lounge)return;if(!want){lounge.stop();lounge=null;}else if(root.RallyTunes)lounge=root.RallyTunes.play(ac,mus);}
  // 짧은 잡음 한 번: 변속, 배기 펑, 바퀴가 미끄러지기 시작하는 순간
  function puff(type,hz,vol,len,q=1){const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=N.nb;b.type=type;b.frequency.value=hz;b.Q.value=q;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);s.connect(b).connect(g).connect(N.shot);s.start(t,Math.random());s.stop(t+len+.02);}
  // 가스에 불이 붙는 순간의 '퍽'. 짧게 여러 번 누르면 점점 작아져 겹쳐 커지지 않는다
@@ -154,7 +154,7 @@ function make(){
    const lead=(i>>6)%2?LEAD_B:LEAD_A,l=lead[(step>>1)%32];
    if(step%2===0&&l&&(!drop||q%8===0)){tone(hz(l),.24,.2,'triangle',at,mus);if(hot&&!drop)tone(hz(l+12),.18,.06,'sine',at,mus);}
    next+=S;step++;}}
- function play(v){playing=v;if(v)raced=true;if(v&&lounge){lounge.stop();lounge=null;}clearInterval(timer);if(v&&ac&&music){step=0;dropBars=1;next=ac.currentTime+.05;timer=setInterval(beat,70);}}
+ function play(v){playing=v;if(v&&lounge){lounge.stop();lounge=null;}clearInterval(timer);if(v&&ac&&music){step=0;dropBars=1;next=ac.currentTime+.05;timer=setInterval(beat,70);}}
  return {start,drive,jet,air,announce,ring,hush,rev,thud,knock,crash,// 출발 신호: 셋, 둘, 하나는 낮고 짧게, 출발은 화음으로 길게
   beep(last){if(!ac)return;if(last){aside(.5,.6,.6);for(const [n,v] of [[72,.17],[76,.12],[79,.12],[84,.16]]){tone(hz(n),.75,v,'square');tone(hz(n)*1.004,.75,v*.5,'sawtooth');}puff('highpass',4200,.12,.35);}else{aside(.18,.7,.7);tone(523,.2,.2,'square');tone(1046,.16,.13,'triangle');hit2(0,262,.24,.1);puff('bandpass',2600,.10,.03,1.2);}},
   // 순위가 오르면 또랑또랑 두 음, 내리면 낮고 부드러운 두 음
