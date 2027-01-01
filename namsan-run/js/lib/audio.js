@@ -13,7 +13,7 @@ function make(){
  const loops={};
  function engine(name){if(kind===name)return;kind=name;const E=ENGINES[name]||ENGINES.four,t=ac.currentTime;for(const o of N.src||[]){o.g.gain.setTargetAtTime(0,t,.03);o.s.stop(t+.25);}N.src=[];N.E=E;
   if(E.cyl){const L=loops[name]||(loops[name]=[E.lo*1.7,E.hi*.62].map(r=>[engineBuf(E,r),r]));for(const [b,r] of L){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=true;g.gain.value=0;s.connect(g).connect(N.mix);s.start();N.src.push({s,g,r});}}}
- function start(){if(ac){if(ac.state==='suspended')ac.resume();return;}const A=root.AudioContext||root.webkitAudioContext;if(!A)return;ac=new A();master=ac.createDynamicsCompressor();master.threshold.value=-16;master.ratio.value=5;master.connect(ac.destination);fx=ac.createGain();mus=ac.createGain();fx.connect(master);mus.connect(master);fx.gain.value=on?.8:0;mus.gain.value=music?.22:0;
+ function start(){if(ac){if(ac.state==='suspended')ac.resume();return;}const A=root.AudioContext||root.webkitAudioContext;if(!A)return;ac=new A();master=ac.createDynamicsCompressor();master.threshold.value=-16;master.ratio.value=5;master.connect(ac.destination);fx=ac.createGain();mus=ac.createGain();fx.connect(master);mus.connect(master);fx.gain.value=on?.8:0;mus.gain.value=music?.34:0;
   const nb=N.nb=buf(2,(d,n)=>{for(let i=0;i<n;i++)d[i]=Math.random()*2-1;});
   // 엔진 줄: 두 고리 → 살짝 찌그러뜨림 → 밸브(가속하면 열림) → 배기관 울림
   const f=(type,hz,q=1,gain=0)=>{const b=ac.createBiquadFilter();b.type=type;b.frequency.value=hz;b.Q.value=q;b.gain.value=gain;return b;},ws=ac.createWaveShaper(),cv=new Float32Array(257);for(let i=0;i<257;i++)cv[i]=Math.tanh((i/128-1)*1.9);ws.curve=cv;
@@ -72,7 +72,7 @@ function make(){
  // 매점 소리: 문에 달린 종 '딸랑딸랑', 계산대 '삑'
  function ring(kind){if(!ac)return;if(kind==='beep')tone(1980,.13,.12,'square');else [0,.13,.34,.47].forEach((at,i)=>{for(const [f,v] of [[2093,.13],[3322,.07],[5270,.035]])tone(f*(i%2?1.12:1),.5,v*(i>1?.7:1),'sine',at);});}
  // calm: 차임 없이 말만 한다
- function announce(text,calm){if(!ac||!on)return;hush();if(mus&&music){const t0=ac.currentTime;mus.gain.cancelScheduledValues(t0);mus.gain.setTargetAtTime(.07,t0,.08);mus.gain.setTargetAtTime(.22,t0+2.6,.25);}if(!calm)[76,72,67,60].forEach((n,i)=>{tone(hz(n),1.1,.16,'sine',i*.34);tone(hz(n+12),.7,.04,'sine',i*.34);});const S=root.speechSynthesis;if(!S)return;
+ function announce(text,calm){if(!ac||!on)return;hush();if(mus&&music){const t0=ac.currentTime;mus.gain.cancelScheduledValues(t0);mus.gain.setTargetAtTime(.1,t0,.08);mus.gain.setTargetAtTime(.34,t0+2.6,.25);}if(!calm)[76,72,67,60].forEach((n,i)=>{tone(hz(n),1.1,.16,'sine',i*.34);tone(hz(n+12),.7,.04,'sine',i*.34);});const S=root.speechSynthesis;if(!S)return;
   talk=setTimeout(()=>{const v=S.getVoices().find(v=>/^ko/i.test(v.lang)&&v.localService);if(!v||!on)return;const u=new root.SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.rate=1.05;u.pitch=1.1;u.volume=.85;S.speak(u);},calm?700:1500);}
  // 차고에서 차를 고르면 그 차의 엔진을 한 번 울린다
  function rev(spec){if(!ac)return;engine(spec.engine||'four');revT=ac.currentTime+1.5;}
@@ -109,7 +109,7 @@ function make(){
    next+=S;step++;}}
  function play(v){playing=v;clearInterval(timer);if(v&&ac&&music){step=0;dropBars=2;next=ac.currentTime+.05;timer=setInterval(beat,70);}}
  return {start,drive,jet,air,announce,ring,hush,rev,thud,knock,crash,beep:last=>tone(last?1047:523,last?.6:.16,.3,'square'),fanfare(short){if(!ac)return;const seq=short?[67,72,76,79]:[60,64,67,72,76,79,84];seq.forEach((n,i)=>tone(hz(n+12),.6,.22,'triangle',i*.11));if(!short){[72,76,79].forEach(n=>tone(hz(n),1.4,.12,'triangle',.77,mus));for(let i=0;i<14;i++)hit(ac.currentTime+.77+Math.random()*.9,'highpass',7000+Math.random()*4000,.08,.18);}},click(){tone(660,.06,.1,'triangle');},play,suspend(){hush();if(ac)ac.suspend();},resume(){if(ac)ac.resume();},
-  set sound(v){on=v;if(!v)hush();if(ac)set(fx.gain,v?.8:0);},set music(v){music=v;if(ac){set(mus.gain,v?.22:0);play(playing);}}};
+  set sound(v){on=v;if(!v)hush();if(ac)set(fx.gain,v?.8:0);},set music(v){music=v;if(ac){set(mus.gain,v?.34:0);play(playing);}}};
 }
 root.RallyAudio={make,ENGINES};
 })(globalThis);

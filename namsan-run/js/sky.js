@@ -28,7 +28,11 @@ function make(scene,Q){
    vec3 cl=mix(cloud,shade,clamp((g-.42)*1.9,0.,1.));cl=mix(cl,warm*1.15,min(.8,glow*pow(s,3.)*(1.15-k)));c=mix(c,cl,k*.88);
    if(night>.2){vec2 w=v.xz/(y+.35)*90.;float t=h(floor(w));c+=night*vec3(.9,.95,1.)*step(.986,t)*smoothstep(.45,.0,length(fract(w)-.5))*smoothstep(.06,.3,y)*(1.-k)*(.5+.5*sin(time*2.+t*900.));float m=max(dot(v,moon),0.);c+=night*(vec3(.5,.6,.95)*pow(m,60.)*.2+vec3(1.9,1.85,1.6)*smoothstep(.9988,.9991,m));}
    float up=smoothstep(-.03,.03,sun.y);c+=up*(vec3(1.,.72,.42)*(pow(s,9.)*.16+pow(s,220.)*1.1)+vec3(7.,4.8,2.6)*smoothstep(.9989,.9994,s));
-   gl_FragColor=vec4(c*gain,1.);}`});
+   // 눈에 보일 빛깔로 적은 값을 빛의 양으로 바꾼다. 그래야 가벼운 화질과 좋은 화질의 하늘이 같다
+   gl_FragColor=vec4(pow(clamp(c,0.,5.),vec3(2.2))*.82*gain,1.);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`});
  const mesh=new T.Mesh(new T.SphereGeometry(10,40,24),mat);mesh.frustumCulled=false;mesh.renderOrder=10;scene.add(mesh);
  const hemi=new T.HemisphereLight('#fff','#888',1),sun=new T.DirectionalLight('#fff',5);sun.castShadow=Q.shadow>0;sun.shadow.mapSize.set(Q.shadow||512,Q.shadow||512);
  const sc=sun.shadow.camera,R=Q.shadowRange;Object.assign(sc,{left:-R,right:R,top:R,bottom:-R,near:10,far:460});sc.updateProjectionMatrix();sun.shadow.bias=-.0005;sun.shadow.normalBias=.07;sun.shadow.radius=2.4;scene.add(hemi,sun,sun.target);

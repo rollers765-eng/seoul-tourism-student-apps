@@ -31,7 +31,7 @@ async function mount(){
  await load('한강에 노을 띄우는 중',66);envs=[];if(renderer.capabilities.isWebGL2){const pm=new T.PMREMGenerator(renderer);for(const d of [0,1500,2600,3900,5400]){const e=new T.Scene();sky.set(d,true);const m=sky.mesh.clone();e.add(m);const f=new T.Mesh(new T.CircleGeometry(9,24),new T.MeshBasicMaterial({color:d>3500?'#14161f':'#3a342e'}));f.rotation.x=-Math.PI/2;f.position.y=-1;e.add(f);
    // 해가 지면 둘레의 창과 가로등이 차체에 비친다
    if(d>3000)for(let i=0;i<16;i++){const a=i/16*K.TAU,w=new T.Mesh(K.BOX,new T.MeshBasicMaterial({color:new T.Color(i%3?'#ffd9a0':'#bcd0ff').multiplyScalar(i%2?2.2:1.1)}));w.position.set(Math.sin(a)*7,.5+i%4*.7,Math.cos(a)*7);w.scale.set(.5,.35+i%3*.3,.5);e.add(w);}
-   sky.mat.uniforms.gain.value=d>3500?.9:.55;envs.push({d,t:pm.fromScene(e,.02).texture});sky.mat.uniforms.gain.value=1;}pm.dispose();}
+   sky.mat.uniforms.gain.value=d>3500?1.7:.95;envs.push({d,t:pm.fromScene(e,.02).texture});sky.mat.uniforms.gain.value=1;}pm.dispose();}
  await load('달릴 준비하는 중',78);scene.userData.grade=root.RallyFx.GRADE.namsan;const fog=scene.fog;scene.fog=null;parts=root.RallyFx.makeParticles(scene,Q,()=>CALM,course);scene.fog=fog;skids=root.RallyFx.makeSkids(scene);trims=Shine.trims(scene,course,Q.post);bits=Crash.debris(scene,!Q.post);flame=Boost.flames(scene,()=>CALM);veil=Boost.veil(renderer);party=root.RallyParty.make(scene,camera,course,Q,()=>CALM);stamps=Spots.stamps(scene,course);line=Spots.line(scene,course,P);Shine.rest();resize();
 }
 // 달리다 처음 보는 것에서 멈칫하지 않게, 안 보이는 것까지 한 번 그려 둔다
@@ -109,7 +109,7 @@ function chase(c,dt){
  if(!dist){const s=Math.sin(c.yaw),k=Math.cos(c.yaw);camP.set(c.x+s*.42,c.y+1.36,c.z+k*.42);camL.set(c.x+s*20,c.y+1+Math.sin(c.pitch)*20,c.z+k*20);me.group.visible=false;}
  else{me.group.visible=true;const o=clamp(orbit,0,1),back=dist*(camera.aspect<1?1.3:1)+tall+v*.012+(c.boosting?.5:0)-I*.9+o*1.2;want.set(c.x-f[0]*back,c.y+mix(up+tall,1.05,I)-o*.7,c.z-f[1]*back);if(orbit>0){const q=course.nearest(want.x,want.z),p=course.at(q.d),m=p.half+course.margin-.5;if(Math.abs(q.offset)>m){const e=(Math.abs(q.offset)-m)*Math.sign(q.offset);want.x+=p.tz*e;want.z-=p.tx*e;}}want.y=Math.max(want.y,course.floor(want.x,want.z)+.7);const ah=ahead*(1-Math.max(I,o));aimAt.set(c.x+f[0]*ah,c.y+.95+tall*.5+c.pitch*4*(1-I)+o*.5,c.z+f[1]*ah);const k=first||I>0?1:Math.min(1,dt*13);camP.x=want.x;camP.z=want.z;camP.y=first||I>0?want.y:mix(camP.y,want.y,Math.min(1,dt*9));camL.x=aimAt.x;camL.z=aimAt.z;camL.y=first?aimAt.y:mix(camL.y,aimAt.y,k);}
  camera.userData.ready=true;camera.position.copy(camP);shake=Math.max(0,shake-dt*2.6);if(!CALM&&!I&&!orbit){const s=shake*.16+(c.boosting?.012:0),hum=c.air<.09?clamp((v-14)/32,0,1)*.007:0;camera.position.y+=(Math.sin(c.d*1.9)+Math.sin(c.d*.83+1)*.8)*hum;camera.position.x+=(Math.random()-.5)*s;camera.position.y+=(Math.random()-.5)*s;}
- camera.lookAt(camL);if(!CALM)camera.rotateZ(clamp(c.yawRate*.022,-.035,.035));const tf=(camera.aspect<1?74:58)+Math.min(1,v/55)*13*(orbit?0:1)+(c.boosting&&!CALM?FX.n>1?7+2*Boost.POWER.veil:7:0);fov=first?tf:mix(fov,tf,Math.min(1,dt*4));if(Math.abs(camera.fov-fov)>.02){camera.fov=fov;camera.updateProjectionMatrix();}
+ camera.lookAt(camL);if(!CALM)camera.rotateZ(clamp(c.yawRate*.022,-.035,.035));const tf=(camera.aspect<1?74:58)+Math.min(1,v/55)*13*(orbit?0:1)+(c.boosting&&!CALM?FX.n>0?7+2*Boost.POWER.veil:7:0);fov=first?tf:mix(fov,tf,Math.min(1,dt*4));if(Math.abs(camera.fov-fov)>.02){camera.fov=fov;camera.updateProjectionMatrix();}
 }
 /* 먼지와 자국 */
 const rnd=k=>(Math.random()-.5)*k,some=n=>Math.floor(n+Math.random()),PUFF=[.8,.8,.83],GRIT=[[.3,.3,.31],[.42,.41,.4]],LEAF=[[.95,.62,.12],[.85,.42,.1],[.98,.75,.2]];
@@ -149,10 +149,10 @@ function frame(raw,auto){const dt=clamp(raw,0,.1);if(screen==='load')return;
   party.update(dt);parts.air.material.color.setScalar(1-.62*nl.night);parts.update(dt,camera.position);bits.update(dt);
   // 느린 기기에서는 화면 효과와 해상도를 차례로 낮춰 보고, 그래도 빨라지지 않으면 되돌린다
   if(raw<.3){frames++;slow=mix(slow||raw,raw,.05);}else frames=0;if(frames>150&&tune>=0&&!fixed){const cap=Math.min(ratio,devicePixelRatio||1);if(tune>0&&slow>tune*.92){if(cap<.95)ratio=cap+.2;tune=-1;resize();}else if(slow>1/48){if(FX.level>1)FX.level=1;if(cap>.72){tune=slow;ratio=Math.max(.72,cap-.2);resize();}else tune=-1;}frames=0;}}
- const c=race.player;post.render(scene,camera,!CALM&&!paused&&race.phase!=='done'?clamp((Math.hypot(c.vx,c.vz)-24)/34,0,1)*(c.boosting?1.5:.7):0,!paused&&FX.n>1?race.cars:null,dt);if(veil)veil.render(c,view===2?-1:models[race.cars.indexOf(c)]?.tall||1.5,camera,paused?0:dt,FX.n>1&&!CALM&&screen==='race');
+ const c=race.player;post.render(scene,camera,!CALM&&!paused&&race.phase!=='done'?clamp((Math.hypot(c.vx,c.vz)-24)/34,0,1)*(c.boosting?1.5:.7):0,!paused&&FX.n>1?race.cars:null,dt);if(veil)veil.render(c,view===2?-1:models[race.cars.indexOf(c)]?.tall||1.5,camera,paused?0:dt,FX.n>0&&!CALM&&screen==='race',FX.n<2);
 }
 // 차고에서 글자와 단추를 뺀 빈자리
-function space(){const W=innerWidth,H=innerHeight,r=q=>document.querySelector('#menu '+q).getBoundingClientRect(),top=r('header').bottom,car=r('.car'),deck2=r('.deck');if(W<H*1.05)return [0,top-10,W,Math.min(car.top,deck2.top)+6];return [Math.min(car.right*.72,W*.34),Math.min(top*.6,60),W,H-Math.max(0,(H-deck2.top)*.45)];}
+function space(){const W=innerWidth,H=innerHeight,r=q=>document.querySelector('#menu '+q).getBoundingClientRect(),top=r('header').bottom,car=r('.car'),deck2=r('.deck');if(W<H*1.05)return [0,top-10,W,Math.min(car.top,deck2.top)+6];return [W*.18,Math.min(top*.55,48),W*.88,deck2.top+30];}
 const fail=e=>{console.error(e);$('loadText').textContent='게임을 여는 데 실패했어요. 새로고침해 주세요.';go('load');};boot().catch(fail);
 root.NamsanApp={frame,depart,garage,back,set fixed(v){fixed=v;},get race(){return race;},get course(){return course;},get tape(){return tape;},get stamps(){return stamps;},get info(){return renderer.info;},get scene(){return scene;},get camera(){return camera;},get bay(){return bay;},get screen(){return screen;},get save(){return save;},get city(){return city;},get renderer(){return renderer;}};
 })(globalThis);
