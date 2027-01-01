@@ -88,7 +88,7 @@ function build(renderer,Q){
  for(const z of [6.6,9])for(let i=0;i<3;i++)gloss.add(new T.TorusGeometry(.3+i*.05,.03,6,26),i?'#1b1c1f':'#e2662a',K.M(W-.15,2.4,z,Math.PI/2));
  const hz=K.std({map:stripes(),roughness:.6});for(const s of [-1,1]){const g=K.BOX.clone(),U=g.attributes.uv;for(let i=0;i<U.count;i++)U.setY(i,U.getY(i)*8);const o=add(g,hz,s*(DOOR+.16),UP/2,-D-.1);o.scale.set(.34,UP,.62);o.castShadow=true;}
  decal(3.4,.8,K.sign('출발은 이쪽 →',{w:512,h:120,bg:'#1f7a4a',size:72}),-10.4,3.2,-D+.03,0);decal(3,1.9,K.texture(K.canvas(480,304,g=>{const s=g.createLinearGradient(0,0,0,304);s.addColorStop(0,'#ff9f6b');s.addColorStop(1,'#ffd9a0');g.fillStyle=s;g.fillRect(0,0,480,304);g.fillStyle='#7c3f63';g.beginPath();g.moveTo(0,210);g.lineTo(120,110);g.lineTo(230,200);g.lineTo(340,90);g.lineTo(480,210);g.lineTo(480,304);g.lineTo(0,304);g.fill();g.fillStyle='#fff';g.font=K.font(62);g.textAlign='center';g.fillText('SEOGWANG',240,262);g.font=K.font(30);g.fillText('RALLY TEAM',240,292);}),{repeat:false}),-W+.04,3.3,6.6,Math.PI/2);
- for(const [b,m] of [[solid,K.paint({roughness:.75})],[steel,K.paint({roughness:.38,metalness:.55})],[gloss,K.paint({roughness:.24,metalness:.08})]])scene.add(b.mesh(m));scene.add(lamp.mesh(new T.MeshBasicMaterial({vertexColors:true,color:new T.Color(2.6,2.6,2.5)}),{cast:false,receive:false}));
+ for(const [b,m] of [[solid,K.paint({roughness:.75})],[steel,K.paint({roughness:.38,metalness:.55})],[gloss,K.paint({roughness:.24,metalness:.08})]])scene.add(b.mesh(m));const lampMesh=lamp.mesh(new T.MeshBasicMaterial({vertexColors:true,color:new T.Color(2.6,2.6,2.5)}),{cast:false,receive:false});scene.add(lampMesh);
  const raised=root.RallyCar.build(root.RallyPhysics.CARS.find(c=>c.id==='bulmat'));raised.update({x:-11.6,y:1.75,z:1.5,pitch:0,yaw:0,roll:0,spin:0,steer:0,speed:0,landed:0,air:0,surface:'road'},0);scene.add(raised.group);
  /* 빛: 문으로 드는 아침 햇살, 천장 등, 작업 자리 위 조명. 그림자는 차가 바뀔 때만 다시 그린다 */
  const sun=new T.DirectionalLight('#ffe2b4',5.2),key=new T.SpotLight('#fff6ea',150,14,.72,.7,2);sun.position.set(-9,15,-24);sun.target.position.set(0,0,-3);Object.assign(sun.shadow.camera,{left:-19,right:19,top:17,bottom:-17,near:2,far:60});sun.shadow.mapSize.set(2048,2048);key.position.set(1.4,6.9,1.6);key.shadow.mapSize.set(1024,1024);
@@ -103,18 +103,28 @@ function build(renderer,Q){
  const glass=fine?new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter}):null,mir=new T.PerspectiveCamera(),mat=new T.Matrix4(),dir=new T.Vector3();
  if(glass)for(const m of [fm,paintM])m.onBeforeCompile=s=>{s.uniforms.mir={value:glass.texture};s.uniforms.mirM={value:mat};s.vertexShader='uniform mat4 mirM;varying vec4 mv;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nmv=mirM*modelMatrix*vec4(transformed,1.);');
   s.fragmentShader='uniform sampler2D mir;varying vec4 mv;\n'+s.fragmentShader.replace('#include <opaque_fragment>','vec2 mu=mv.xy/mv.w+normal.xz*.012;vec3 mc=texture2D(mir,mu,1.6).rgb*.6+texture2D(mir,mu,3.4).rgb*.4;outgoingLight+=min(mc,vec3(3.))*(.13+.55*pow(1.-max(dot(normalize(vViewPosition),normal),0.),4.));\n#include <opaque_fragment>');};
+ /* 가벼운 화질의 바닥 반사: 한 번 더 그리는 대신 차와 벽, 등을 바닥 아래에 거꾸로 세워 두고 바닥을 조금 비치게 한다.
+    SHINE: 내려다볼 때와 비스듬히 볼 때 비치는 정도(0 안 비침, 1 거울) */
+ const SHINE=[.16,.62],flip=o=>{const g=new T.Group();g.scale.y=-1;g.add(o.clone());g.traverse(q=>{q.castShadow=q.receiveShadow=false;});return g;};
+ if(!glass){for(const o of [wm,lampMesh])scene.add(flip(o));for(const [m,o,n] of [[fm,floor,-2],[paintM,lm,-1]]){m.transparent=true;o.renderOrder=n;m.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <opaque_fragment>',`float see=mix(${SHINE[0].toFixed(3)},${SHINE[1].toFixed(3)},pow(1.-max(dot(normalize(vViewPosition),normal),0.),3.));diffuseColor.a*=1.-see;\n#include <opaque_fragment>`);};}}
  const u=pane.material.uniforms,sight=new T.Frustum(),gate=new T.Box3(new T.Vector3(-DOOR,0,-D-.3),new T.Vector3(DOOR,UP,-D-.1));let show=null;
  // 정비소를 한 바퀴 찍어 차체에 비칠 그림으로 쓴다
  function shine(){u.far.value=1;scene.position.y=-1.3;scene.updateMatrixWorld(true);const pm=new T.PMREMGenerator(renderer),was=scene.environment,rt=pm.fromScene(scene,.015,.1,80);scene.environment=rt.texture;scene.environmentIntensity=1;pm.dispose();scene.position.y=0;scene.updateMatrixWorld(true);u.far.value=0;}
  const stale=()=>{sun.shadow.needsUpdate=key.shadow.needsUpdate=true;};shade.visible=false;stale();shine();shade.visible=true;
- return {scene,get car(){return show;},
-  // 한가운데에 차를 세운다
-  park(spec){if(show){scene.remove(show.group);show.dispose();}show=root.RallyCar.build(spec);show.update({x:0,y:-.06,z:0,pitch:0,yaw:.62,roll:0,spin:0,steer:-.42,speed:0,landed:0,air:0,surface:'road'},0);scene.add(show.group);const t=show.type;shade.rotation.y=.62;shade.scale.set((t.wx||.8)*2/1.62,1,((t.nose||2)-(t.tail||-2))/4.1);stale();},
+ // 지어 둔 차. 옆 차를 미리 지어 두면 넘길 때 멈칫하지 않는다. 그래픽 메모리를 아끼려고 네 대까지만 둔다
+ const kept=new Map();let todo=[],still=0;
+ function ready(spec){let c=kept.get(spec.id);kept.delete(spec.id);if(!c){c=root.RallyCar.build(spec);c.update({x:0,y:-.06,z:0,pitch:0,yaw:.62,roll:0,spin:0,steer:-.42,speed:0,landed:0,air:0,surface:'road'},0);if(!glass)c.twin=flip(c.group);c.body.traverse(o=>{if(o.material&&o.material.map)renderer.initTexture(o.material.map);});}
+  kept.set(spec.id,c);for(const [id,o] of kept){if(kept.size<=4)break;if(o!==show&&o!==c){kept.delete(id);o.dispose();}}return c;}
+ return {scene,get car(){return show;},get kept(){return kept.size;},
+  // 한가운데에 차를 세운다. 지어 둔 차는 다시 쓴다
+  park(spec){const next=ready(spec);if(next===show)return;if(show){scene.remove(show.group);if(show.twin)scene.remove(show.twin);}show=next;scene.add(show.group);if(show.twin)scene.add(show.twin);
+   const t=show.type;shade.rotation.y=.62;shade.scale.set((t.wx||.8)*2/1.62,1,((t.nose||2)-(t.tail||-2))/4.1);stale();
+   const L=root.RallyPhysics.CARS,i=L.indexOf(spec);if(i>=0){todo=[L[(i+1)%L.length],L[(i+L.length-1)%L.length]];still=0;}},
   resize(w,h){const k=fine?1:.8;view.setSize(Math.ceil(w*k),Math.ceil(h*k));u.px.value.set(w,h);glass&&glass.setSize(w>>1,h>>1);},
   // 카메라를 옮긴 뒤 부른다. 문이 보일 때만 바깥을 그린다
-  draw(camera,dt){out.update(dt);camera.updateMatrixWorld();camera.getWorldDirection(dir);const old=renderer.getRenderTarget();
+  draw(camera,dt){if(todo.length&&(still+=dt)>.45){still=0;const n=todo.shift();if(!kept.has(n.id))ready(n);}out.update(dt);camera.updateMatrixWorld();camera.getWorldDirection(dir);const old=renderer.getRenderTarget();
    if(sight.setFromProjectionMatrix(mat.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)).intersectsBox(gate)){renderer.setRenderTarget(view);renderer.render(out.scene,camera);}
-   if(glass){const p=camera.position;mir.fov=camera.fov;mir.aspect=camera.aspect;mir.near=.1;mir.far=90;mir.updateProjectionMatrix();mir.position.set(p.x,-p.y,p.z);mir.up.set(0,-1,0);mir.lookAt(p.x+dir.x,-p.y-dir.y,p.z+dir.z);mir.updateMatrixWorld();mat.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(mir.projectionMatrix).multiply(mir.matrixWorldInverse);
+   if(glass){const p=camera.position;mir.fov=camera.fov;mir.aspect=camera.aspect;mir.near=.1;mir.far=90;mir.updateProjectionMatrix();mir.projectionMatrix.elements[8]=camera.projectionMatrix.elements[8];mir.projectionMatrix.elements[9]=camera.projectionMatrix.elements[9];mir.projectionMatrixInverse.copy(mir.projectionMatrix).invert();mir.position.set(p.x,-p.y,p.z);mir.up.set(0,-1,0);mir.lookAt(p.x+dir.x,-p.y-dir.y,p.z+dir.z);mir.updateMatrixWorld();mat.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(mir.projectionMatrix).multiply(mir.matrixWorldInverse);
     floor.visible=lm.visible=shade.visible=false;u.far.value=1;renderer.setRenderTarget(glass);renderer.render(scene,mir);u.far.value=0;floor.visible=lm.visible=shade.visible=true;}
    renderer.setRenderTarget(old);}};
 }

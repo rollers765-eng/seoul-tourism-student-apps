@@ -14,13 +14,15 @@ const CARS=[
  {id:'cream',engine:'diesel',wheel:'lock',flare:'#5b6f4a',name:'리지 오프로더',dept:'STR 레이싱팀',kind:'정통 오프로더',body:'offroad',color:'#e9d9b2',second:'#5b6f4a',accent:'#c43b2e',no:62,top:47.2,accel:11.2,grip:1.0,rough:1.07,top2:'#fffaf0',rim:'#d9d3c2',note:'각진 몸에 짐을 싣고 비·흙길을 가리지 않는다.'},
  {id:'berry',engine:'ev',wheel:'aero',name:'프리즘 픽업',dept:'STR 레이싱팀',kind:'각진 전기 트럭',body:'wedge',color:'#c9d0d5',second:'#aeb8bf',accent:'#3a4046',no:99,top:50.9,accel:10.8,grip:.99,rough:.96,metal:1,rim:'#6d757c',note:'종이를 접은 듯한 쇠붙이 트럭. 힘이 세고 무겁다.'},
  {id:'village01',engine:'diesel',wheel:'steel',flare:'#2d6a41',name:'관악03 마을버스',dept:'STR 레이싱팀',kind:'마을버스',body:'bus',color:'#3f8f58',second:'#f4f7ee',accent:'#9ed989',no:30,top:47.6,accel:11.0,grip:1.01,rough:1.0,sign:'관악03',note:'언덕길을 매일 오르내린 실력. 크고 묵직하다.'}];
-const GRIP={road:19,brick:17.8,cement:18.4,dirt:14.2,grass:11};
+const GRIP={road:21.4,brick:20,cement:20.7,dirt:16.4,grass:12.4};
+// 차의 힘. 사람 차와 상대 차가 똑같이 쓴다. REACH: 상대가 hold로 세져도 최고 속도는 이만큼만 따라 늘어난다. KICK: 드리프트를 놓을 때 뒤에서 밀어 주는 힘, 받으려면 미끄러져야 하는 시간, 가장 긴 시간, 다시 받을 때까지 쉬는 시간(초)
+const POWER=1.24,TOP=1.06,REACH=.35,BOOST=11,KICK={push:15,min:.5,len:.8,rest:2.2};
 const OUT=.7,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function place(car,course,d,offset){
  const p=course.at(d);Object.assign(car,{x:p.x-p.tz*offset,z:p.z+p.tx*offset,y:p.h,yaw:Math.atan2(p.tx,p.tz),vx:0,vy:0,vz:0,yawRate:0,steer:0,slip:0,d,offset,air:0,hit:0,stuck:0,speed:0,along:0,skid:0,deep:0,out:0,wall:0,surface:p.surface});
  car.i=Math.round(d/C.STEP);car.i=course.nearest(car.x,car.z,car.i).i;return car;
 }
-const makeCar=(spec,course,d,offset)=>place({spec,boost:.35,boosting:false,spin:0,pitch:0,roll:0,push:1,hold:1,gear:1,rpm:.2,drift:0,swing:0,braking:false,landed:0},course,d,offset);
+const makeCar=(spec,course,d,offset)=>place({spec,boost:.35,boosting:false,spin:0,pitch:0,roll:0,push:1,hold:1,gear:1,rpm:.2,drift:0,swing:0,braking:false,landed:0,kick:0,held:0,tired:0},course,d,offset);
 const reset=(car,course)=>place(car,course,Math.max(4,car.d),clamp(car.offset,-3,3));
 function step(car,input,course,dt){
  const S=car.spec,p=course.at(car.d),fx=Math.sin(car.yaw),fz=Math.cos(car.yaw),rx=-fz,rz=fx;
@@ -31,15 +33,16 @@ function step(car,input,course,dt){
  // 핸들은 빨리 돌고, 놓거나 반대로 꺾으면 더 빨리 풀린다
  const free=Math.abs(input.steer)<.05,quick=(free||input.steer*car.steer<0?14:7.5)*dt;car.steer+=clamp(input.steer-car.steer,-quick,quick);
  car.boosting=!!input.boost&&car.boost>.01&&v>4&&input.throttle>0;if(car.boosting)car.boost=Math.max(0,car.boost-dt*.34);
- const top=S.top*car.hold*(car.boosting?1.2:1)*(off?.72:1),power=S.accel*(loose?.93*S.rough:1)*car.push;
+ const shove=car.kick>0&&!off&&input.throttle>0;car.kick=Math.max(0,car.kick-dt);car.tired=Math.max(0,car.tired-dt);if(shove)car.boosting=true;
+ const top=S.top*TOP*(1+(car.hold-1)*REACH)*(car.boosting?1.2:1)*(off?.72:1),power=S.accel*POWER*(loose?.93*S.rough:1)*car.push;
  // 드리프트: 꺾은 채 누르면 그쪽으로 뒤가 흐르고, 반대로 꺾으면 진행 방향이 바로 따라오고 차체가 시계추처럼 넘어가며, 놓으면 차가 보는 쪽으로 붙는다
- if(!flying){if(car.skid){if(!input.hand||v<6||vf<0){car.skid=0;car.out=vf>6?OUT:0;}else if(car.steer*car.skid<-.55){car.skid=-car.skid;car.deep=-car.deep;car.swing=.6;}}else if(input.hand&&!(car.wall>0)&&vf>8&&Math.abs(car.steer)>.3){car.skid=Math.sign(car.steer);car.out=0;car.deep=clamp(-car.slip*car.skid*1.6,-1,1);}}
+ if(!flying){if(car.skid){if(!input.hand||v<6||vf<0){if(vf>10&&!off&&car.held>KICK.min&&!(car.tired>0)){car.kick=Math.min(KICK.len,(car.held-KICK.min)*.8+.3);car.tired=KICK.rest;}car.skid=0;car.held=0;car.out=vf>6?OUT:0;}else if(car.steer*car.skid<-.55){car.skid=-car.skid;car.deep=-car.deep;car.swing=.6;}}else if(input.hand&&!(car.wall>0)&&vf>8&&Math.abs(car.steer)>.3){car.skid=Math.sign(car.steer);car.out=0;car.deep=clamp(-car.slip*car.skid*1.6,-1,1);}}
  let a=0;
  if(!flying){
-  if(input.throttle)a+=vf<-1?14:input.throttle*(power*(1-Math.min(1.3,(Math.max(0,vf)/top)**2))+(car.boosting?6:0));
+  if(input.throttle)a+=vf<-1?14:input.throttle*(power+(shove?KICK.push:car.boosting?BOOST:0))*(1-Math.min(1.3,(Math.max(0,vf>0&&(car.skid||car.out>0)?v:vf)/top)**2));
   if(input.brake)a-=vf>1?input.brake*20:input.brake*7*Math.max(0,1+vf/11);
   if(!input.throttle&&!input.brake)a-=clamp(vf*3,-1.8,1.8);
-  if(input.hand)a-=car.skid?3.6:clamp(vf*3,-5.2,5.2);
+  if(input.hand)a-=car.skid?1.4:clamp(vf*3,-5.2,5.2);
   a-=G*.32*p.slope*Math.sign(fx*p.tx+fz*p.tz||1);
   a-=vf*(off?.12:.008);
  }
@@ -48,7 +51,7 @@ function step(car,input,course,dt){
   let dir=Math.atan2(car.vx,car.vz);const road=wrap(Math.atan2(p.tx,p.tz)-dir);
   const plain=-car.steer*grip*1.18/Math.max(6,v);
   // 각도와 도는 힘이 0.45초에 걸쳐 차오른다. deep이 음수면 반대쪽에서 넘어오는 중이다. 그냥 꺾을 때보다 약 40% 더 돈다
-  if(car.skid){const cap=car.swing>0?3.4:2.4;car.swing-=dt;car.deep=Math.min(1,car.deep+dt/(car.deep<0?.2:.45));const m=Math.abs(car.deep),e=Math.sign(car.deep)*m*m*(3-2*m),s=Math.max(0,car.steer*car.skid),angle=(.36+.18*s)/S.grip*e;let w=mix(plain,-car.skid*grip/Math.max(8,v)*(.62+1.03*s),Math.max(0,e));
+  if(car.skid){const cap=car.swing>0?3.4:2.4;car.swing-=dt;car.deep=Math.min(1,car.deep+dt/(car.deep<0?.2:.43));if(car.deep>.7&&Math.abs(car.slip)>.2)car.held+=dt;const m=Math.abs(car.deep),e=Math.sign(car.deep)*m*m*(3-2*m),s=Math.max(0,car.steer*car.skid),angle=(.36+.18*s)/S.grip*e;let w=mix(plain,-car.skid*grip/Math.max(8,v)*(.62+1.03*s),Math.max(0,e));
    // 길 쪽으로 당기는 도움은 꺾는 핸들과 맞서지 않는다
    if(car.assist&&!off&&Math.abs(road)<.9)w+=road*car.assist*.7*(road*car.skid<0?1:1-Math.min(1,Math.abs(car.steer)));
    dir+=w*dt;car.yawRate+=(clamp(wrap(dir-car.skid*angle-car.yaw)*7+w,-cap,cap)-car.yawRate)*Math.min(1,dt*(cap>3?11:8));}
@@ -74,7 +77,7 @@ function step(car,input,course,dt){
  const q=course.nearest(car.x,car.z,car.i);car.i=q.i;car.d=q.d;car.offset=q.offset;
  const n=course.at(q.d),limit=n.half+course.margin-1.1;car.hit=0;
  if(Math.abs(q.offset)>limit){const s=Math.sign(q.offset),nx=-n.tz*s,nz=n.tx*s,over=Math.abs(q.offset)-limit;car.x-=nx*over;car.z-=nz*over;car.offset=limit*s;
-  const vn=car.vx*nx+car.vz*nz;if(vn>0){car.vx-=nx*vn*1.3;car.vz-=nz*vn*1.3;const k=1-Math.min(.35,vn*.014);car.vx*=k;car.vz*=k;car.hit=vn;if((car.skid||car.out>0)&&vn>2){car.skid=car.out=0;car.wall=.8;}}
+  const vn=car.vx*nx+car.vz*nz;if(vn>0){car.vx-=nx*vn*1.3;car.vz-=nz*vn*1.3;const k=1-Math.min(.22,vn*.009);car.vx*=k;car.vz*=k;car.hit=vn;if((car.skid||car.out>0)&&vn>2){car.skid=car.out=car.held=0;car.wall=.8;}}
   const turn=Math.sin(Math.atan2(n.tx,n.tz)-car.yaw);if(vf>3)car.yaw+=turn*dt*1.6;}
  // 드리프트하다 담장에 닿으면 차를 길 방향으로 빨리 세워 준다. 담장에서 떨어지는 쪽으로 꺾으면 핸들이 이긴다
  if(car.wall>0){car.wall-=dt;const gap=wrap(Math.atan2(n.tx,n.tz)-car.yaw),s=Math.sign(car.offset);car.yaw+=clamp(gap*5,-3.2,3.2)*(gap*s>0?1:1-clamp(-car.steer*s,0,1))*dt;}
@@ -89,7 +92,7 @@ function step(car,input,course,dt){
  car.pitch=mix(car.pitch,(car.air>.09?lean*.4:lean)+clamp(a*.0032,-.045,.035),Math.min(1,dt*9));
  car.roll=mix(car.roll,clamp(car.yawRate*total*.0042,-.075,.075),Math.min(1,dt*7));
  car.spin+=(input.hand&&!input.throttle?0:car.speed)*dt/.34;
- const g=Math.abs(car.speed)/S.top*5.2;car.gear=car.speed<-.5?0:Math.min(6,1+Math.floor(g));car.rpm=clamp(.25+(g-Math.floor(g))*.7,.2,1);
+ const g=Math.abs(car.speed)/(S.top*TOP)*5.2;car.gear=car.speed<-.5?0:Math.min(6,1+Math.floor(g));car.rpm=clamp(.25+(g-Math.floor(g))*.7,.2,1);
 }
 function collide(cars){
  for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){const a=cars[i],b=cars[j];

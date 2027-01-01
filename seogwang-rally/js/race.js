@@ -1,19 +1,24 @@
 /* 경주 진행: 카운트다운, 순위, 완주, 역주행 */
 (function(root,make){const N=typeof module==='object',M=make(N?require('./physics.js'):root.RallyPhysics);if(N)module.exports=M;else root.RallyRace=M;})(typeof globalThis==='object'?globalThis:this,function(P){
 'use strict';
-const DT=1/120,HOLD=[.8,.9,1,1.1,1.2,1.3,1.4,1.55,1.7],LEVEL=[1.06,.985,.96],SPREAD=[.012,-.012,.03,0,.042,-.005,.02],ASSIST=[1,.6,.3],NEAR={k:.0007,up:1.05,down:.94},STILL={steer:0,throttle:0,brake:1,hand:false,boost:false};
-// 상대는 플레이어의 최고 기록(best, 초)에 맞춰 달린다. 기록이 없으면 코스의 보통 기록을 쓴다.
-// course.rival이 있으면 그 코스만 첫 판 기준(ref)이 더 빠르고, 플레이어와 벌어졌을 때 따라붙는 정도(k, up, down)가 다르다
-// course.pace는 HOLD(접지력·힘·최고 속도 배율)마다 혼자 달린 완주 시간. AI 운전이나 길을 바꾸면 다시 잰다
-function mates(course,level,best){const P=course.pace,n=P.length-1,ref=best>0?Math.max(P[n],Math.min(P[0],best)):P[course.rival?course.rival.ref:2];
- return SPREAD.map(x=>{const goal=Math.max(P[n],Math.min(P[0]*1.04,ref*LEVEL[level]*(1+x)));let i=0;while(i<n-1&&goal<P[i+1])i++;return {goal,hold:HOLD[i]+(HOLD[i+1]-HOLD[i])*(P[i]-goal)/(P[i]-P[i+1])};});}
-function makeRace({course,carIndex=0,mode='race',level=1,best=0,pick=()=>0,roster=null}){
+const DT=1/120,HOLD=[.35,.5,.65,.8,1,1.2,1.45,1.7],ASSIST=[1,.6,.3],STILL={steer:0,throttle:0,brake:1,hand:false,boost:false};
+/* 상대의 빠르기. 쉬움·보통·어려움 차례
+   FIRST  첫 판(기록이 없을 때)에 쓰는 course.pace 자리
+   LEVEL  플레이어의 요즘 기록에 곱하는 값. 1보다 크면 상대가 느리다
+   NEAR   경주 도중 맞춰 주는 정도. k: 1m 벌어질 때마다 바뀌는 비율, up: 뒤처진 상대가 세지는 한계, down: 앞선 상대가 늦추는 한계 */
+const FIRST=[1.5,2.6,4],LEVEL=[1.07,1.005,.97],NEAR=[{k:.006,up:1.1,down:.5},{k:.004,up:1.28,down:.58},{k:.0018,up:1.2,down:.86}],SPREAD=[.014,-.012,.03,0,.055,-.004,.04];
+// 상대는 플레이어의 요즘 기록(best, 초)에 맞춰 달린다. 기록이 없으면 난이도마다 정한 첫 판 기준을 쓴다
+// course.pace는 HOLD(접지력·힘 배율)마다 혼자 달린 완주 시간. AI 운전이나 길, 차의 힘을 바꾸면 다시 잰다
+// old: 요즘 기록은 없고 예전 최고 기록만 있을 때. 최고 기록은 평소 달리기보다 빠르므로 첫 판 기준에서 조금만 당긴다
+function mates(course,level,best,old=0){const P=course.pace,n=P.length-1,f=FIRST[level],i0=f|0,first=P[i0]+(P[Math.min(n,i0+1)]-P[i0])*(f-i0),ref=best>0?Math.max(P[n],Math.min(P[0],best)):old>0?Math.min(first,Math.max(old*1.1,first*.94)):first;
+ return SPREAD.map(x=>{const goal=Math.max(P[n],Math.min(P[0]*1.04,ref*(best>0?LEVEL[level]:1)*(1+x)));let i=0;while(i<n-1&&goal<P[i+1])i++;return {goal,hold:HOLD[i]+(HOLD[i+1]-HOLD[i])*(P[i]-goal)/(P[i]-P[i+1])};});}
+function makeRace({course,carIndex=0,mode='race',level=1,best=0,old=0,pick=()=>0,roster=null}){
  // 상대 일곱 대. pick이 난수면 판마다 다른 차가 나온다
  const rest=P.CARS.map((_,i)=>i).filter(i=>i!==carIndex),order=roster?[...roster]:mode==='race'?Array.from({length:7},()=>rest.splice(Math.floor(pick()*rest.length),1)[0]):[];if(!roster)order.splice(mode==='race'?5:0,0,carIndex); // 6번째 자리에서 출발
  const cars=order.map((n,k)=>{const lane=k%2?3:-3,c=P.makeCar(P.CARS[n],course,mode==='race'?course.start-7-k*5.5:course.start-7,mode==='race'?lane:0);
   c.index=n;c.isPlayer=n===carIndex;c.lane=((k*37)%5-2)*.5;c.finish=0;return c;});
- const team=mates(course,level,best);cars.filter(c=>!c.isPlayer).forEach((c,k)=>Object.assign(c,{goal:team[k].goal,pace:team[k].hold}));
- const player=cars.find(c=>c.isPlayer);player.assist=mode==='time'?.6:ASSIST[level];const near=course.rival||NEAR;let bank=0,back=0,from=0,live=cars; // live: 포기하지 않은 차
+ const team=mates(course,level,best,old);cars.filter(c=>!c.isPlayer).forEach((c,k)=>Object.assign(c,{goal:team[k].goal,pace:team[k].hold}));
+ const player=cars.find(c=>c.isPlayer);player.assist=mode==='time'?.6:ASSIST[level];const near=NEAR[level]||NEAR[1];let bank=0,back=0,from=0,live=cars; // live: 포기하지 않은 차
  const race={course,cars,player,mode,level,phase:'count',count:3.4,time:0,wrongWay:false,laps:[],update,rank,results,retire,settle,get lap(){return Math.max(1,Math.min(course.laps,Math.floor((player.d-course.start)/course.lap)+1));}};
  function tick(input){
   if(race.phase==='count'){race.count-=DT;if(race.count<=0)race.phase='race';return;}

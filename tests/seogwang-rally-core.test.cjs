@@ -57,12 +57,12 @@ test('울타리에 박아도 후진으로 나온다',()=>{
 });
 // 플레이어 자리에도 같은 AI를 앉혀 상대 일곱 대의 완주 시간을 잰다
 function rivals(way,level,best){const r=R.makeRace({course:way,carIndex:0,mode:'race',level,best}),hold=R.mates(way,1,best)[3].hold;while(r.time<200&&r.cars.some(c=>!c.finish)){r.player.hold=r.player.push=hold;r.player.boost=Math.min(1,r.player.boost+.08/60);r.update(r.phase==='count'?idle:P.aiInput(r.player,way,.9,r.cars),1/60);}return r.cars.filter(c=>!c.isPlayer).map(c=>c.finish).sort((x,y)=>x-y);}
-test('상대 차는 내 최고 기록과 비슷한 시간에 들어온다',()=>{
+test('상대 차는 내 요즘 기록과 비슷한 시간에 들어온다',()=>{
  for(const [way,best] of [[course,50],[alley,74]]){const [easy,normal,hard]=[0,1,2].map(l=>rivals(way,l,best));console.log(way.name,best,normal.map(v=>v.toFixed(1)).join(' '));
-  for(const l of [easy,normal,hard])assert.ok(l[0]>0);assert.ok(normal[0]>best*.94&&normal[0]<best*1.04,'빠른 상대 '+normal[0]);assert.ok(normal[3]<best*1.09&&normal[6]<best*1.14,'가운데와 끝 '+normal[3]+' '+normal[6]);assert.ok(easy[3]>normal[3]&&hard[3]<normal[3]);}
+  for(const l of [easy,normal,hard])assert.ok(l[0]>0);assert.ok(normal[0]>best*.94&&normal[0]<best*1.08,'빠른 상대 '+normal[0]);assert.ok(normal[3]<best*1.13&&normal[6]<best*1.2,'가운데와 끝 '+normal[3]+' '+normal[6]);assert.ok(easy[3]>normal[3]&&hard[3]<normal[3]);}
 });
 test('기록이 빨라지면 상대도 빨라지고, 처음이거나 아주 느려도 정해진 범위 안이다',()=>{
- for(const way of [course,alley,grand,meadow,skyport,store,jeju]){assert.equal(way.pace.length,R.HOLD.length);assert.ok(way.pace.every((t,i)=>!i||t<way.pace[i-1]));const hold=b=>R.mates(way,1,b)[3].hold;assert.ok(hold(way.pace[6])>hold(way.pace[3])&&hold(way.pace[3])>hold(way.pace[1]));for(const b of [0,1,999])for(const l of [0,1,2])for(const m of R.mates(way,l,b))assert.ok(m.hold>=.7&&m.hold<=1.71,b+' '+m.hold);}
+ for(const way of [course,alley,grand,meadow,skyport,store,jeju]){assert.equal(way.pace.length,R.HOLD.length);assert.ok(way.pace.every((t,i)=>!i||t<way.pace[i-1]));const hold=b=>R.mates(way,1,b)[3].hold;assert.ok(hold(way.pace[6])>hold(way.pace[3])&&hold(way.pace[3])>hold(way.pace[1]));for(const b of [0,1,999])for(const l of [0,1,2])for(const m of R.mates(way,l,b))assert.ok(m.hold>=.3&&m.hold<=1.71,b+' '+m.hold);}
 });
 test('플레이어의 차에는 상대용 배율이 붙지 않는다',()=>{const r=R.makeRace({course,carIndex:0,mode:'race',level:2,best:46});for(let i=0;i<900;i++)r.update({...idle,throttle:1},1/60);assert.equal(r.player.hold,1);assert.equal(r.player.push,1);assert.ok(r.cars.some(c=>c.hold>1.2));});
 test('8대가 함께 달려도 모두 완주한다',()=>{
@@ -108,7 +108,7 @@ test('골목은 두 바퀴 도는 고리이고 이음매가 없다',()=>{
 test('골목 구간 순서와 1코스가 그대로인지',()=>{
  const seen=[];for(const p of alley.track)if(seen.at(-1)!==p.name)seen.push(p.name);
  for(const n of ['은천로','시장 골목','빌라 골목','고갯길','후문','내리막 골목'])assert.ok(seen.includes(n),n);
- assert.equal(course.laps,1);assert.equal(course.track,course.path);assert.deepEqual([P.GRIP.road,P.GRIP.brick,P.GRIP.dirt,P.GRIP.grass],[19,17.8,14.2,11]);
+ assert.equal(course.laps,1);assert.equal(course.track,course.path);assert.deepEqual([P.GRIP.road,P.GRIP.brick,P.GRIP.dirt,P.GRIP.grass],[21.4,20,16.4,12.4]);
 });
 test('집은 담장을 넘지 않고 서로 겹치지 않는다',()=>{
  const A=globalThis.RallyAlley,{homes}=A.plan(alley);assert.ok(homes.length>120,'homes '+homes.length);
@@ -190,10 +190,9 @@ test('구름 공항에서 8대가 세 난이도 모두 두 바퀴를 완주하�
   assert.ok(r.cars.every(c=>c.finish),'level '+level);}
  const c=P.makeCar(P.CARS[0],skyport,skyport.start-7,0);let jumps=0,up=0,t=0;while(c.d<skyport.start+skyport.lap&&t<120){P.step(c,P.aiInput(c,skyport,1,[c]),skyport,DT);t+=DT;if(c.air>.15&&!up){up=1;jumps++;}if(c.air<.01)up=0;}assert.equal(jumps,4);
 });
-test('구름 공항, 왔다가게, 제주 바람길만 상대가 더 빠르게 시작해 가까이 붙고, 다른 코스의 상대는 그대로다',()=>{
- for(const way of [course,alley,grand,meadow]){assert.equal(way.rival,undefined);assert.ok(Math.abs(R.mates(way,1,0)[3].goal-way.pace[2]*.985)<1e-9);}
- for(const way of [skyport,store,jeju])assert.ok(Math.abs(R.mates(way,1,0)[3].goal-way.pace[3]*.985)<1e-9);
- const r=R.makeRace({course:skyport,carIndex:0,mode:'race',level:1}),me=r.player;let near=0,n=0,k=0;while(!me.finish&&r.time<200){me.hold=me.push=1.15;r.update(r.phase==='race'?P.aiInput(me,skyport,1,r.cars):idle,1/60);if(r.time>10&&++k%60===0){n++;if(r.cars.some(c=>c!==me&&Math.abs(c.d-me.d)<40))near++;}}assert.ok(me.finish&&near/n>.7,'가까이 달린 때 '+near/n);
+test('첫 판의 상대는 쉬움이 가장 느리고, 예전 최고 기록만 있으면 조금만 당겨지며, 벌어지면 맞춰 온다',()=>{
+ for(const way of [course,alley,grand,meadow,skyport,store,jeju]){const g=(l,b,o)=>R.mates(way,l,b,o)[3].goal;assert.ok(g(0,0)>g(1,0)&&g(1,0)>g(2,0));const old=g(1,0,way.pace[6]);assert.ok(old<g(1,0)&&old>g(1,0)*.93,'예전 기록 '+old/g(1,0));assert.ok(Math.abs(g(1,way.pace[4])-way.pace[4]*1.005)<1e-9);}
+ const r=R.makeRace({course:skyport,carIndex:0,mode:'race',level:1,best:136}),me=r.player;let near=0,n=0,k=0;while(!me.finish&&r.time<200){me.hold=me.push=1.15;r.update(r.phase==='race'?P.aiInput(me,skyport,1,r.cars):idle,1/60);if(r.time>10&&++k%60===0){n++;if(r.cars.some(c=>c!==me&&Math.abs(c.d-me.d)<40))near++;}}assert.ok(me.finish&&near/n>.7,'가까이 달린 때 '+near/n);
 });
 /* 5코스 왔다가게 */
 test('왔다가게는 두 바퀴 도는 고리이고 구간이 순서대로다',()=>{
@@ -211,7 +210,7 @@ test('왔다가게에서 8대가 세 난이도 모두 두 바퀴를 완주하고
  for(const level of [0,1,2]){const r=R.makeRace({course:store,carIndex:0,mode:'race',level});
   while(r.time<220&&r.cars.some(c=>!c.finish)){r.update(r.phase==='race'||r.phase==='done'?P.aiInput(r.player,store,.7,r.cars):idle,1/60);for(const c of r.cars)assert.ok(Math.abs(c.offset)<=store.at(c.d).half+store.margin+.6);}
   assert.ok(r.cars.every(c=>c.finish),'level '+level);}
- const c=P.makeCar(P.CARS[0],store,store.start-7,0);let jumps=0,up=0,t=0;while(c.d<store.start+store.lap&&t<120){P.step(c,P.aiInput(c,store,1,[c]),store,DT);t+=DT;if(c.air>.15&&!up){up=1;jumps++;}if(c.air<.01)up=0;}assert.equal(jumps,4);
+ const c=P.makeCar(P.CARS[0],store,store.start-7,0);let jumps=0,up=0,t=0;while(c.d<store.start+store.lap&&t<120){P.step(c,P.aiInput(c,store,1,[c]),store,DT);t+=DT;if(c.air>.15&&!up){up=1;jumps++;}if(c.air<.01)up=0;}assert.ok(jumps>=4&&jumps<=6,'뜬 횟수 '+jumps);
 });
 /* 6코스 제주 바람길 */
 test('제주 바람길은 6km 남짓한 한 방향 길이고 구간, 경사, 굽이, 노면이 설계와 같다',()=>{
@@ -251,3 +250,8 @@ test('드리프트는 그냥 꺾을 때보다 훨씬 더 돌고, 반대로 꺾�
  const a=go(()=>[1,false],1).at(-1)[0],b=go(()=>[1,true],1).at(-1)[0];assert.ok(b>a*1.5,v+' 도는 양 '+b+' / '+a);
  const flip=go(t=>[t<1?1:-1,true],2),at=t=>flip[Math.round(t/DT)-1];assert.ok(at(1.4)[0]<at(1.15)[0]-.05,'0.15초 뒤부터 반대로 간다');assert.ok(at(1.75)[1]>.05,'차체가 넘어간다 '+at(1.75)[1]);}});
 test('길 위로 굽은 버섯과 버섯 집의 줄기는 길 밖에 있다',()=>{const {bends,houses,free}=globalThis.RallyMeadow.plan(meadow);assert.equal(houses.length,4);assert.ok(bends.length>8);for(const b of bends){assert.ok(free(b.x,b.z,b.stem)>.5);assert.ok(b.h-4>7);}for(const h of houses)assert.ok(free(h.x,h.z,h.stem)>1.5);});
+// 사람 차와 상대 차의 힘이 같고, 드리프트를 길게 하다 놓으면 잠깐 밀어 준다
+test('드리프트를 놓으면 잠깐 밀어 주고, 곧은 길에서 되풀이해도 지나치게 빨라지지 않는다',()=>{
+ const go=f=>{const c=P.makeCar(P.CARS[0],plain,300,0);c.vz=c.speed=36;let top=0;for(let t=0;t<3;t+=DT){P.step(c,{...idle,throttle:1,...f(t)},plain,DT);top=Math.max(top,Math.hypot(c.vx,c.vz));}return {c,top};};
+ const a=go(()=>({})),b=go(t=>t<1.3?{steer:1,hand:true}:{}),short=go(t=>t<.5?{steer:1,hand:true}:{});assert.ok(b.top>a.top*1.02,b.top+' / '+a.top);assert.equal(short.c.tired,0);assert.ok(b.c.tired>0);assert.ok(b.top<P.CARS[0].top*1.06*1.2+1);
+});

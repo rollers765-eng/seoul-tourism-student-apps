@@ -16,7 +16,7 @@ function plan(course){
 }
 function build(scene,course,Q){
  const T=root.THREE,K=root.RallyKit,W=root.RallyWorld,S=root.RallySchool,A=root.RallyAlley,M=course.margin,TAU=K.TAU,rnd=rng(1717),pick=a=>a[Math.floor(rnd()*a.length)],V=(x,y,z)=>new T.Vector3(x,y,z);
- const look={sun:V(-.46,.46,.50).normalize(),...(Q.post?{zenith:V(.06,.27,.98),horizon:V(.72,.90,1.35),haze:V(1.5,1.12,.86)}:{zenith:V(.09,.31,.74),horizon:V(.62,.78,.96),haze:V(1,.84,.70)}),hazeMin:.35,cloud:V(1.5,1.45,1.42),shade:V(.92,.96,1.2),fog:'#d5e6f7',fogRange:[260,1500],hemi:['#e6f0ff','#c4cfe2',1.3],light:['#ffe9c8',7.4],hills:['#e3edf8','#eef4fb'],tower:['#e3edf8','#e3edf8']};
+ const look={sun:V(-.46,.46,.50).normalize(),...(Q.post?{zenith:V(.06,.27,.98),horizon:V(.72,.90,1.35),haze:V(1.5,1.12,.86)}:{zenith:V(.09,.31,.74),horizon:V(.62,.78,.96),haze:V(1,.84,.70)}),hazeMin:.35,cloud:V(1.5,1.45,1.42),shade:V(.92,.96,1.2),fog:'#d5e6f7',fogRange:[260,1500],hemi:['#cfe4ff','#c4cfe2',1.3],light:['#ffe2b0',7.4],hills:['#e3edf8','#eef4fb'],tower:['#e3edf8','#e3edf8']};
  const tex=W.textures(Q.tex),sky=W.sky(scene,look),{sun,hemi,follow}=W.lights(scene,Q,look),track=course.track,lap=course.lap,E=q=>q.half+M,time={value:0},lite=Q.detail<.5;
  const add=(g,m,{cast=false,receive=true,to=scene}={})=>{const x=new T.Mesh(g,m);x.castShadow=cast;x.receiveShadow=receive;to.add(x);return x;},side=(q,o,y=0)=>V(q.x-q.tz*o,q.h+y,q.z+q.tx*o),yaw=q=>Math.atan2(q.tx,q.tz),{bag,flush,cull}=A.pieces(scene,Q),{bags,planes,free}=plan(course),pads=course.buildings,on=n=>q=>q.name===n,span=n=>{const l=track.filter(on(n));return [l[0].d,l.at(-1).d];};
  // 활주로는 출발선을 품고 있어 끝이 두 토막이다. 앞 토막만 쓴다
@@ -32,8 +32,14 @@ function build(scene,course,Q){
  /* 길 */
  const over={polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1},strips=(cols,lift,uvf,want)=>{const g=W.ribbon(course,cols,lift,uvf),ix=g.index.array,per=(cols.length-1)*6,keep=[];for(let i=1;i<track.length;i++)if(want(track[i]))keep.push(...ix.slice((i-1)*per,i*per));g.setIndex(keep);return g;},land=q=>q.name!==BRIDGE;
  const cotton=K.surface(Q.tex,(u,v)=>{const n=K.fbm(u,v,7,5,12),m=K.fbm(u,v,34,2,19);return [.80+n*.2,.85+n*.15,.95+n*.05,n*.8+m*.2];},.5),tile=K.surface(Q.tex,(u,v)=>{const x=u*4%1,y=v*4%1,e=Math.min(x,1-x,y,1-y),d=(Math.floor(u*4)+Math.floor(v*4))%2;return e<.025?[.55,.60,.66,.2]:[d?.84:.70,d?.87:.78,d?.89:.85,.6];},.12);
- const verge=f=>q=>[f*(E(q)+.7),-.02-Math.max(0,Math.abs(f)-.5)*.1],shoulder=[q=>[-(E(q)+2.6),-1.5],...[-1,-.5,0,.5,1].map(verge),q=>[E(q)+2.6,-1.5]],mesh=(cols,lift,uvf,want,m,o)=>add(strips(cols,lift,uvf,want),K.std({roughness:.9,...over,...m}),o),round=k=>d=>d/lap*Math.round(lap/k),v7=round(7);
- const grassM=mesh(shoulder,.03,(o,d)=>[o/7,v7(d)],q=>land(q)&&q.name!==HILL,tex.grass);grassM.material.color.setRGB(1.6,1.9,1.45);mesh(shoulder,.03,(o,d)=>[o/9,d/9],on(HILL),cotton);
+ const verge=f=>q=>[f*(E(q)+.7),-.02-Math.max(0,Math.abs(f)-.5)*.1],shoulder=[q=>[-(E(q)+2.6),-1.5],...[-1,-.5,0,.5,1].map(verge),q=>[E(q)+2.6,-1.5]],mesh=(cols,lift,uvf,want,m,o)=>{
+ const g=strips(cols,lift,uvf,want),base=course.id==='skyport'?.9:.85;
+ const mat=K.std({roughness:base,...over,...m});
+ if(lift===.07&&mat.roughness===base&&cols===flat)W.sheen(g,mat,course,Q);
+ if(lift===.07&&cols===flat)W.wear(g,mat,course,q=>q.name===HALL?'shop':q.name===BELT?'':q.surface);
+ return add(g,mat,o);
+},round=k=>d=>d/lap*Math.round(lap/k),v7=round(7);
+ const grassM=mesh(shoulder,.03,(o,d)=>[o/7,v7(d)],q=>land(q)&&q.name!==HILL,tex.grass);grassM.material.color.setRGB(1.6,1.9,1.45);mesh(shoulder,.03,(o,d)=>[o/9,d/9],on(HILL),{...cotton,color:'#c6d6ef'});
  const flat=[-1,-.72,-.4,0,.4,.72,1].map(f=>q=>[f*q.half,(1-Math.abs(f))*.05]),wavy=[-1,-.72,-.4,0,.4,.72,1].map(f=>q=>[f*q.half+(Math.abs(f)===1?(Math.sin(q.d*.31)*.3+Math.sin(q.d*.97)*.16)*f:0),(1-Math.abs(f))*.05]);
  mesh(flat,.07,(o,d)=>[o/7,v7(d)],q=>[RUN,'유도로',PARK,'공항로',TUNNEL].includes(q.name),tex.road);mesh(flat,.07,(o,d)=>[o/6,d/6],on(APRON),{...tex.cement,color:'#d3d9e0'});mesh(wavy,.07,(o,d)=>[o/9,d/9],on(HILL),{...cotton,color:'#8fa9e0'});mesh(flat,.07,(o,d)=>[o/9,d/9],on(HALL),{...tile,roughness:.35});
  const belt=K.texture(K.canvas(256,128,g=>{g.fillStyle='#34383f';g.fillRect(0,0,256,128);g.fillStyle='#272a30';for(let i=0;i<4;i++)g.fillRect(0,i*32,256,4);g.strokeStyle='#ffc21a';g.lineWidth=11;for(const x of [64,128,192]){g.beginPath();g.moveTo(x-20,38);g.lineTo(x,62);g.lineTo(x+20,38);g.stroke();}}));
@@ -117,7 +123,9 @@ function build(scene,course,Q){
  /* 셔틀버스와 주차된 차 */
  const cars=[],car=new K.Bag();car.box('#ffffff',0,.75,0,1.8,.8,4.2);car.box('#ffffff',0,1.35,-.2,1.6,.65,2.2);car.box('#2b3950',0,1.36,-.2,1.64,.45,2);for(const f of [-1.3,1.3])car.box('#22262e',0,.36,f,1.86,.72,.72);
  for(let i=0;i<14;i++)for(const z of [-88,-94.5,-108,-114.5,-128,-134.5,-22,-15]){const x=134+i*2.9+(z>-60?6:0),y=course.height(x,z);if(free(x,z,3)<1||Math.abs(x-railX)<5||rnd()<.16)continue;cars.push({x,y:y+.05,z,ry:rnd()<.5?0:Math.PI,color:pick(['#f4f6f8','#2f86e0','#e2452f','#3a4250','#ffc93c','#9fb3c4','#38b48b','#fbfcfe'])});bag('paint',x,z).box('#ffffff',x-1.45,y+.07,z,.12,.03,5);}
- fade(K.scatter(scene,car.geometry(),K.paint({roughness:.35}),cars,{cell:90,cast:!lite}),lite?170:320);
+ const parkingMeshes=K.scatter(scene,car.geometry(),K.paint({roughness:.35}),W.dispersed(cars),{cell:90,cast:!lite});
+ for(const o of parkingMeshes)o.userData.parking=true;
+ fade(parkingMeshes,lite?170:320);
  for(const [x,t] of [[-84,'셔틀버스'],[-4,'서광고 통학'],[70,'셔틀버스']]){const q=course.at(course.nearest(x,-50).d),p=side(q,(q.tx>0?1:-1)*(E(q)+3)),B=bag('big',p.x,p.z),ry=yaw(q),c=t[0]==='서'?'#ffc93c':'#38b48b',L=at(p.x,p.z,ry),y=course.height(p.x,p.z);B.box(c,p.x,y+1.8,p.z,2.5,2.6,10,ry);B.box('#22324e',p.x,y+2.3,p.z,2.56,1,9.4,ry);B.box('#fbfcfe',p.x,y+3.2,p.z,2.5,.3,10,ry);for(const f of [-3,3])for(const o of [-1.1,1.1]){const w=L(o,f);B.cyl('#22262e',w[0],y+.5,w[1],.5,.3,10,.5,0,Math.PI/2,ry);}}
  for(const [x,z] of [[150,-84],[186,-104]]){if(free(x,z,1)<1)continue;const y=course.height(x,z);bag('paint',x,z).cyl('#8b97a6',x,y+3.5,z,.2,7,8);for(const s of [0,Math.PI])sign('P',x+Math.sin(s)*.12,y+7.4,z+Math.cos(s)*.12,s,3.2,3.2,{w:128,h:128,bg:'#1f65b4',size:100});}
  /* 수하물 처리장: 지붕 있는 건물 안. 머리 위 벨트로 가방이 흘러간다 */
@@ -164,6 +172,10 @@ function build(scene,course,Q){
   const gait=go=>{const m=K.paint({roughness:.85});m.onBeforeCompile=s=>{s.uniforms.time=time;s.vertexShader='uniform float time;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3].x*1.3+instanceMatrix[3].z*2.1;'+(go?'float k=fract(time*.07+ph);transformed*=smoothstep(0.,.06,k)*smoothstep(1.,.94,k);transformed.z+=(k-.5)*15.;transformed.y+=abs(sin(time*6.+ph))*.05;':'transformed.y+=max(0.,sin(time*5.+ph))*.07;')+'\n#endif');};return m;};
   for(const [l,m] of [[still,gait(0)],[walk,gait(1)]])parts3.forEach((g,i)=>fade(K.scatter(scene,g,m,l.map((p,n)=>i?{...p,color:i>1?TONE[n%6][0]:p.color}:{...p,color:'#ffffff'}),{cell:90,cast:i===1&&!lite}),lite?90:180));}
  const F=W.flora(Q),blossom=[],green=[],tufts=[];for(let i=0;i<900*Math.max(.5,Q.detail);i++){const x=-385+rnd()*770,z=-290+rnd()*640;if(!clear(x,z,4.5)||course.at(course.nearest(x,z).d).name===HILL)continue;const l=rnd()<.4?blossom:green;l.push({x,z,y:course.height(x,z)-.15,s:1+rnd()*.7,ry:rnd()*6,color:pick(l===blossom?['#ffd9e4','#ffc6d8','#ffe6ec']:['#a9d272','#8fc46a','#c1dc84']),far:course.nearest(x,z).dist>54});}
+ // 공항로와 주차장의 가로수
+ {const r=K.seeded(71);for(let d=8;d<lap;d+=15)for(const s of [-1,1]){const q=course.at(d+r()*3),p=side(q,s*(E(q)+4.6+r()*2.4));if(![PARK,'공항로'].includes(q.name)||!clear(p.x,p.z,2.6))continue;const b=r()<.45;(b?blossom:green).push({x:p.x,z:p.z,y:course.height(p.x,p.z)-.15,s:.95+r()*.35,ry:r()*6,color:(b?['#ffd9e4','#ffc6d8']:['#a9d272','#8fc46a'])[r()<.5?0:1],far:false});}}
+ W.roadside(scene,course,Q,(x,z,s)=>s<=.8?free(x,z,s)>0&&!pads.some(b=>Math.abs(x-b.x)<b.w/2+2&&Math.abs(z-b.z)<b.d/2+2):clear(x,z,s),[[[RUN,'유도로'],26,1.5,.2,'flag',['#ff6a3c','#2f86e0','#ffd23c','#22b28a'],{even:1,face:1,r:.2}],[['유도로',RUN],44,2.6,.6,'sign',['#ffcf2e','#ffcf2e','#e5483a'],{face:1,r:.8}],[[RUN,'유도로'],7,3.2,16,'bush',['#6f9f45','#5c8c39','#82b055'],{p:.6,r:1,size:1.8}],
+  [[PARK,'공항로'],6.5,1.5,1,'bush',['#5c8c39','#6f9f45','#4d7c33'],{p:.75,size:1.7}],[[PARK,'공항로','유도로'],11,2.2,6,'bloom',['#ffffff','#ffd24a','#ff8fb0','#b79cff'],{size:1.35,r:1}],[['공항로'],28,1.3,.1,'flag',['#2f86e0','#ffd23c','#ff7a4d'],{even:1,face:1,r:.2}]],{gain:.9});
  F.plant(scene,blossom,green,[]);for(let i=0;i<5200*Q.detail;i++){const q=course.at(rnd()*lap),p=side(q,(rnd()<.5?-1:1)*(E(q)+.8+rnd()*rnd()*32));if([BRIDGE,HILL,APRON,TUNNEL].includes(q.name)||!clear(p.x,p.z,.6))continue;tufts.push({x:p.x,z:p.z,y:course.height(p.x,p.z)-.03,s:.6+rnd()*.6,ry:rnd()*6});}F.grass(scene,tufts);
  flush();let clock=0,go=0,heard={};const mid=course.at((b0+b1)/2),takeoff=course.at(course.start),mt=new T.Matrix4(),v1=V(1,1,1),q4=new T.Quaternion(),UP=V(0,1,0);
  // 가장 크게 들리는 비행기 하나의 크기와 높이
@@ -183,7 +195,7 @@ function build(scene,course,Q){
    {const [u,r]=shuttle(clock*.016),[w,e]=shuttle(clock*.03+.2);taxi[0].position.set(mix(-150,150,u),FLAT+.1,214);taxi[0].rotation.y=Math.PI/2+r;taxi[1].position.set(mix(-350,-262,w),FLAT+.12,0);taxi[1].rotation.y=Math.PI/2+e;}
    train.position.z=mix(-128,6,shuttle(clock*.05)[0]);
    for(const m of load){for(let i=0;i<44;i++){const s=i%2?1:-1,L=l1-l0-82,f=((i/44+clock*.012)%1)*L,q=course.at(l0+45+(s>0?f:L-f)),o=s*(E(q)+1.6);m.setMatrixAt(i,mt.compose(V(q.x-q.tz*o,q.h+5.2,q.z+q.tx*o),q4.setFromAxisAngle(UP,yaw(q)),v1));}m.instanceMatrix.needsUpdate=true;}},
-  update(dt,focus,cam){F.wind.value+=dt;const dim=focus.d===undefined?0:smooth((focus.d%lap-u0+4)/14)*smooth((u1+4-focus.d%lap)/14),shed=focus.d===undefined?0:smooth((focus.d%lap-l0-34)/14)*smooth((l1-34-focus.d%lap)/14);hemi.intensity=1.3-dim*.75-shed*.4;sky.mat.uniforms.time.value+=dt;follow(focus);cull(cam);for(const [m,c,d] of small)m.visible=c.distanceToSquared(cam)<d;hear(cam,dt);}};
+  update(dt,focus,cam){F.wind.value+=dt;const dim=focus.d===undefined?0:smooth((focus.d%lap-u0+4)/14)*smooth((u1+4-focus.d%lap)/14),shed=focus.d===undefined?0:smooth((focus.d%lap-l0-34)/14)*smooth((l1-34-focus.d%lap)/14);hemi.intensity=1.3-dim*.75-shed*.4;sky.mat.uniforms.time.value+=dt;follow(focus);cull(cam);for(const [m,c,d] of small){const dist=c.distanceToSquared(cam);m.visible=dist<d;if(m.visible&&m.userData.parking)W.thin(m,Math.sqrt(d)-Math.sqrt(dist),10,Q.post);}hear(cam,dt);}};
 }
 root.RallySkyport={plan,build};
 })(typeof globalThis==='object'?globalThis:this);

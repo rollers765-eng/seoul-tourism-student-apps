@@ -7,7 +7,7 @@ const KEY='seogwang-rally-v1',TOUCH=matchMedia('(pointer:coarse)').matches;
 const box=v=>v&&typeof v==='object'?{...v}:{},getBox=k=>{try{return box(JSON.parse(localStorage.getItem(k)));}catch{return {};}};
 const VERS=Object.fromEntries(C.DEFS.map((d,i)=>[d.id,Rank.COURSES[i]]).filter(v=>v[1]));
 function tidy(o){const s={course:0,car:0,mode:'race',level:1,gfx:'',snd:1,mus:1,auto:1,move:'',...box(o)},only=(k,list,v)=>{if(!list.includes(s[k]))s[k]=v;};only('course',[...C.DEFS.keys()],0);only('mode',['race','time'],'race');only('level',[0,1,2],1);for(const k of ['snd','mus','auto'])only(k,[0,1],1);
- for(const [k,own] of [['best',/^(c\d+:)?(time|race\d)$/],['lap',/^\d+$/]]){const b=s[k]=box(s[k]);for(const n in b)if(own.test(n)&&!(Number.isFinite(b[n])&&b[n]>0))delete b[n];}s.gp=GP.tidy(s.gp,P.CARS.map(c=>c.id),VERS);return s;}
+ for(const [k,own] of [['best',/^(c\d+:)?(time|race\d)$/],['lap',/^\d+$/]]){const b=s[k]=box(s[k]);for(const n in b)if(own.test(n)&&!(Number.isFinite(b[n])&&b[n]>0))delete b[n];}const now=s.recent=box(s.recent);for(const k in now)if(!Array.isArray(now[k])||!now[k].every(t=>Number.isFinite(t)&&t>0))delete now[k];s.gp=GP.tidy(s.gp,P.CARS.map(c=>c.id),VERS);return s;}
 const save=tidy(getBox(KEY));
 // 구름 공항과 제주 바람길은 2026-12-31에 길을 새로 그렸다. 옛 길의 기록은 지우지 않고 skyOld, jejuOld로 옮기고 새로 쌓는다
 for(const [id,n] of [['sky',4],['jeju',6]])if(save[id]!==2){const old={};for(const k in save.best)if(k.startsWith('c'+(n+1)+':')){old[k]=save.best[k];delete save.best[k];}if(save.lap[n]){old.lap=save.lap[n];delete save.lap[n];}if(Object.keys(old).length)save[id+'Old']=old;save[id]=2;}
@@ -49,7 +49,7 @@ async function mount(n=save.course){
  await load('랠리카 닦는 중',84);
  // 하늘을 비춘 반사
  const env=new T.Scene();env.add(world.sky.mesh.clone());const floor=new T.Mesh(new T.CircleGeometry(9,24),new T.MeshBasicMaterial({color:'#3a3828'}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.2;env.add(floor);world.sky.mat.uniforms.gain.value=.5;const pm=new T.PMREMGenerator(renderer);envRT=pm.fromScene(env,.02);scene.environment=envRT.texture;pm.dispose();world.sky.mat.uniforms.gain.value=1;
- parts=root.RallyFx.makeParticles(scene,Q,()=>CALM);skids=root.RallyFx.makeSkids(scene,course);props=root.RallyProps.build(scene,course,Q);party=root.RallyParty.make(scene,camera,course,Q,()=>CALM);
+ scene.userData.grade=root.RallyFx.GRADE?.[course.id];parts=root.RallyFx.makeParticles(scene,Q,()=>CALM,course);skids=root.RallyFx.makeSkids(scene,course);props=root.RallyProps.build(scene,course,Q);party=root.RallyParty.make(scene,camera,course,Q,()=>CALM);
  resize();
  // 달리다 처음 보는 풍경에서 멈칫하지 않게, 안 보이는 것까지 한 번 그려 그래픽 메모리에 미리 올린다
  await load('풍경 미리 그리는 중',92);const warm=root.RallyCar.build(P.CARS[0]).group;scene.add(warm);warm.visible=false;const off=[];scene.traverse(o=>{if(o.frustumCulled||!o.visible){off.push([o,o.frustumCulled,o.visible]);o.frustumCulled=false;o.visible=true;}});camera.position.set(course.at(course.show).x,course.at(course.show).h+3,course.at(course.show).z);post.render(scene,camera,0);for(const [o,f,v] of off){o.frustumCulled=f;o.visible=v;}
@@ -62,7 +62,7 @@ function clearCars(){for(const m of models)drop(m);models=[];}
 const fin=(v,small)=>{document.body.classList.toggle('fin',v);v?party.start(small):party&&party.stop();};
 function garage(){race=null;audio.hush();fin(false);paused=false;if(scene){props.reset();clearCars();skids.clear();}audio.play(false);const spec=P.CARS[shown()];den.park(spec);
  $('dept').textContent=`${spec.kind} · ${spec.dept} · ${shown()+1}/${P.CARS.length}`;$('carName').textContent=spec.name;$('carNote').textContent=spec.note;const bar=(v,a,b)=>Math.round(clamp((v-a)/(b-a),0,1)*82+18);
- $('stats').innerHTML=[['최고 속도',bar(spec.top,46.5,51.3)],['가속',bar(spec.accel,10.3,11.5)],['코너링',bar(spec.grip,.97,1.05)],['흙길',bar(spec.rough,.92,1.08)]].map(([a,b])=>`<dt>${a}</dt><dd><i style="width:${b}%"></i></dd>`).join('');bestText();if(!tops)getTops().then(()=>{if(screen==='menu')bestText();});go('menu');}
+ $('stats').innerHTML=[['최고 속도',bar(spec.top,46.5,51.3)],['가속',bar(spec.accel,10.3,11.5)],['코너링',bar(spec.grip,.97,1.05)],['흙길',bar(spec.rough,.92,1.08)]].map(([a,b])=>`<dt>${a}</dt><dd><i style="width:${b}%"></i></dd>`).join('');bestText();if(!tops)getTops().then(()=>{if(screen==='menu')bestText();});go('menu');invalidate();}
 const soloKey=(n,level)=>(n?'c'+(n+1)+':':'')+'race'+level; // 그랑프리 라운드가 남길 칸. 아래 bestKey의 레이스 칸과 같다
 const bestKey=()=>(save.course?'c'+(save.course+1)+':':'')+(save.mode==='time'?'time':'race'+save.level);
 // 내 베스트랩. 한 바퀴 코스는 예전 완주 기록도 한 바퀴 기록으로 친다
@@ -73,13 +73,15 @@ function bestText(){const b=save.best[bestKey()],l=myLap(),p=placeText(l);$('bes
 
 /* 경주 시작과 끝 */
 // 이 코스를 완주한 내 가장 빠른 기록. 상대 차가 여기에 맞춰 달린다
+// 요즘 기록: 코스마다 최근 경주 세 판의 완주 시간(save.recent). 상대의 빠르기를 여기에 맞춘다. 새로 생긴 칸이라 예전 기록은 건드리지 않는다
+const recent=n=>{const l=save.recent[C.DEFS[n].id]||[];return l.length?l.reduce((a,b)=>a+b)/l.length:0;},remember=(n,t)=>{const id=C.DEFS[n].id;save.recent[id]=[...(save.recent[id]||[]),t].slice(-3);};
 const fastest=()=>{const k=save.course?'c'+(save.course+1)+':':'',l=['time','race0','race1','race2'].map(m=>save.best[k+m]).filter(Boolean);return l.length?Math.min(...l):0;};
 // 순위가 없는 코스는 서버를 부르지 않고 기기에만 남긴다
 const ranked=()=>!C.DEFS[save.course].local;
-function begin(){fin(false);props.reset();counting=false;if(cup||!ranked())run=null;else{run=rank.begin(Rank.COURSES[save.course],P.CARS[save.car].id);run.time=save.mode==='time';getTops();run.ticket.then(t=>t&&flush());}audio.start();clearCars();skids.clear();race=R.makeRace(cup?{course,carIndex:carNo(cup.carId),roster:cup.roster.map(carNo),level:cup.level,best:save.gp[cup.series].roundBest[cup.level]?.[course.id]||0}:{course,carIndex:save.car,mode:save.mode,level:save.level,best:fastest(),pick:Math.random});for(const c of race.cars){const m=root.RallyCar.build(c.spec);scene.add(m.group);models.push(m);c.box=m.type;if(LITE()&&!c.isPlayer)m.group.traverse(o=>{if(o!==m.body.children[0])o.castShadow=false;});}paused=false;zone='';callT=0;$('call').textContent='';if(world.begin)world.begin();lapN=-1;lastCount=9;lapSeen=1;endT=0;big('');camera.userData.ready=false;$('pos').hidden=race.mode==='time';release();go('race');audio.play(true);}
+function begin(){fin(false);props.reset();counting=false;if(cup||!ranked())run=null;else{run=rank.begin(Rank.COURSES[save.course],P.CARS[save.car].id);run.time=save.mode==='time';getTops();run.ticket.then(t=>t&&flush());}audio.start();clearCars();skids.clear();race=R.makeRace(cup?{course,carIndex:carNo(cup.carId),roster:cup.roster.map(carNo),level:cup.level,best:recent(stage),old:save.gp[cup.series].roundBest[cup.level]?.[course.id]||0}:{course,carIndex:save.car,mode:save.mode,level:save.level,best:recent(save.course),old:fastest(),pick:Math.random});for(const c of race.cars){const m=root.RallyCar.build(c.spec);scene.add(m.group);models.push(m);c.box=m.type;if(LITE()&&!c.isPlayer)m.group.traverse(o=>{if(o!==m.body.children[0])o.castShadow=false;});}paused=false;zone='';callT=0;$('call').textContent='';if(world.begin)world.begin();lapN=-1;lastCount=9;lapSeen=1;endT=0;big('');camera.userData.ready=false;$('pos').hidden=race.mode==='time';release();go('race');audio.play(true);}
 // 완주 기록과 랩타임을 코스 n의 개인 기록에 남긴다. 단일 코스와 그랑프리가 함께 쓴다
 function keep(n,k,mine,lap){const was=myLap(n),old=save.best[k],best=!old||mine<old,fast=!was||lap<was;if(best)save.best[k]=mine;if(fast)save.lap[n]=lap;return {was,old,best,fast};}
-function finish(){const lap=Math.min(...race.laps),list=race.results(),me=list.find(r=>r.isPlayer),mine=me.time,{was,old,best,fast}=keep(save.course,bestKey(),mine,lap);if(best||fast)store();
+function finish(){const lap=Math.min(...race.laps),list=race.results(),me=list.find(r=>r.isPlayer),mine=me.time,{was,old,best,fast}=keep(save.course,bestKey(),mine,lap);if(race.mode==='race')remember(save.course,mine);store();
  $('doneTitle').textContent=race.mode==='time'?(best||fast?'새 기록이에요!':`${course.goal} 도착!`):me.rank===1?`1등으로 ${course.goal} 도착!`:`${me.rank}등으로 ${course.goal} 도착`;$('doneTime').textContent=course.laps>1?`완주 ${fmt(mine)}${best?' · 내 최고 기록':' · 내 최고 '+fmt(old)}`:'';
  $('doneLap').textContent=fmt(lap);$('lapWord').textContent=course.laps>1?'가장 빠른 바퀴':'랩타임';record={lap,was,fast};versus();
  const ol=$('list');ol.textContent='';if(race.mode==='race')for(const r of list){const li=document.createElement('li');if(r.isPlayer)li.className='me';for(const t of [r.rank,r.spec.name,(r.done?'':'약 ')+fmt(r.time)]){const s=document.createElement('span');s.textContent=t;li.append(s);}ol.append(li);}
@@ -111,7 +113,7 @@ function goHome(){cup=null;counting=false;garage();picker.sync();if(tops)getTops
 // 고른 코스로 출발. 아직 짓지 않은 코스면 먼저 짓는다
 async function depart(){audio.start();try{if(stage!==save.course){go('load');await mount();}begin();}catch(e){fail(e);}}
 // 남은 상대까지 모두 들어온 뒤에 점수를 매긴다
-function gpRound(){const a=cup,solo=courseNo(course.id),t=race.player.finish,lap=t?Math.min(...race.laps):0,kept=t?keep(solo,soloKey(solo,a.level),t,lap):{};GP.record(a,race.results().map(r=>[r.spec.id,r.done?r.time:0]));const end=GP.over(a),i=a.round-1,rows=GP.standings(a),me=rows.find(r=>r.id===a.carId),now=me.each[i],last=end&&GP.settle(save.gp,a);safe=store();
+function gpRound(){const a=cup,solo=courseNo(course.id),t=race.player.finish,lap=t?Math.min(...race.laps):0,kept=t?keep(solo,soloKey(solo,a.level),t,lap):{};if(t)remember(solo,t);GP.record(a,race.results().map(r=>[r.spec.id,r.done?r.time:0]));const end=GP.over(a),i=a.round-1,rows=GP.standings(a),me=rows.find(r=>r.id===a.carId),now=me.each[i],last=end&&GP.settle(save.gp,a);safe=store();
  $('cupTitle').textContent=!end?`${i+1}R ${now.rank?now.rank+'위':'포기'} · ${now.points}점${now.rank?' 획득!':''}`:!last.clean?'끝까지 달렸어요!':me.rank===1?`그랑프리 ${sets(a).season} 챔피언!`:me.rank<4?'시상대에 올랐어요!':'세 경기를 모두 완주했어요!';
  $('cupSum').textContent=`종합 ${me.rank}위 · ${me.points}점`;$('cupArt').toggleAttribute('hidden',!end||me.rank>3);$('cupArt').setAttribute('class',['','gold','silver','bronze'][me.rank]||'');
  $('cupNote').textContent=[end&&P.CARS[carNo(a.carId)].name,last&&last.fresh&&'그랑프리 최고 기록!',kept.fast?`${course.name} 랩타임 신기록! ${fmt(lap)}`:kept.best&&`${course.name} 완주 신기록! ${fmt(t)}`,last&&!last.clean&&'포기한 라운드가 있어 최고 기록에는 넣지 않아요.',!safe&&UNSAVED].filter(Boolean).join(' · ');
@@ -195,12 +197,66 @@ function chase(c,dt){
  camera.userData.ready=true;camera.position.copy(camP);shake=Math.max(0,shake-dt*2.6);if(!CALM){const s=shake*.16+(c.boosting?.012:0)+(c.surface==='dirt'?v*.0004:0),hum=c.air<.09&&c.surface!=='dirt'?clamp((v-14)/32,0,1)*(c.surface==='road'?.007:.012):0;camera.position.y+=(Math.sin(c.d*1.9)+Math.sin(c.d*.83+1)*.8)*hum;camera.position.x+=(Math.random()-.5)*s;camera.position.y+=(Math.random()-.5)*s;}
  camera.lookAt(camL);if(!CALM)camera.rotateZ(clamp(c.yawRate*.022,-.035,.035));const tf=(camera.aspect<1?74:58)+Math.min(1,v/55)*13+(c.boosting&&!CALM?7:0);fov=first?tf:mix(fov,tf,Math.min(1,dt*4));if(Math.abs(camera.fov-fov)>.02){camera.fov=fov;camera.updateProjectionMatrix();}
 }
-// 차고: 카메라가 42초에 한 바퀴 차 둘레를 돈다. 문 밖 풍경을 등진 앞모습에서 시작하고 높이도 천천히 오르내린다. 화면 움직임을 끄면 더 천천히 돈다
-// 세로 화면은 벽에 부딪히지 않게 거리 대신 시야를 넓힌다
-// 세로 화면에서는 제목과 차 이름 사이 빈자리 가운데에 차를 놓는다
-let seat=.25,back=1,seatN=0;
-function pose(dt){clock+=CALM?dt*.65:dt;const tall=camera.aspect<1;if(tall&&!(seatN++%20)){const a=document.querySelector('#menu header').getBoundingClientRect().bottom,b=document.querySelector('.car').getBoundingClientRect().top;seat=(a+b)/2/innerHeight;back=clamp(.17*innerHeight/Math.max(1,b-a),1,1.35);}const a=.1+clock*K.TAU/42,big=Math.max(0,den.car.tall-1.6),far=((tall?11.4:6.3)+big*(tall?3.4:1.5))*(tall?back:1),d=Math.min(far,8.4),fov=Math.atan(Math.tan(K.TAU*25/360)*far/d)*720/K.TAU,s=tall?0:.95;camera.position.set(Math.sin(a)*d,1.62-Math.cos(clock*.15)*.4,Math.cos(a)*d);camera.lookAt(-Math.cos(a)*s,tall?.85-Math.tan(K.TAU*25/360)*far*(1-2*seat):.72,Math.sin(a)*s);if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix();}}
+// 차고: 카메라가 42초에 한 바퀴 차 둘레를 돈다. 단추를 뺀 빈자리(baySafe)를 재어 차가 그 가운데에 오게 화면을 옮긴다
+// BAY: 빈자리에 맞춘 크기의 배수. 1이면 빈자리 안에 꼭 들고, 크면 차가 크게 보인다
+const BAY=1.5;
+let exhibit=null,points=[],baySafe=null,dirty=true,chosen=null;
+const tmp=new T.Vector3();
+const invalidate=()=>{dirty=true};
+const watch=typeof ResizeObserver==='function'?new ResizeObserver(invalidate):null;
+for(const s of ['#menu header','#menu .car','#menu .deck'])watch?.observe(document.querySelector(s));
+addEventListener('resize',()=>{document.body.classList.remove('tightBay');invalidate()});
+function pose(dt){
+ const car=den.car,W=innerWidth,H=innerHeight;
+if(exhibit!==car){
+ exhibit=car;dirty=true;
+ if(!car.parkPoints){
+  car.group.updateMatrixWorld(true);
+  const b=new T.Box3().setFromObject(car.group,true);
+  car.parkPoints=Array.from({length:8},(_,i)=>new T.Vector3(
+   (i&1?b.max:b.min).x,(i&2?b.max:b.min).y,(i&4?b.max:b.min).z));
+ }
+ points=car.parkPoints;
+}
+ if(dirty||!watch){
+  const rect=s=>document.querySelector('#menu '+s).getBoundingClientRect();
+  const top=rect('header').bottom+8,carBox=rect('.car'),deck=rect('.deck');
+  const bottom=deck.top-8,left=carBox.right+8;
+  baySafe=[[8,top,W-8,Math.min(bottom,carBox.top-8)]];
+  if(W>H)baySafe.push([left,top,W-8,bottom]);
+  dirty=false;chosen=null;
+ }
+ clock+=CALM?dt*.65:dt;
+ const a=.1+clock*K.TAU/42;
+ const d=W<H?8.4:Math.min(8.4,6+Math.max(0,car.tall-1.6)*1.5);
+ camera.position.set(Math.sin(a)*d,1.62-Math.cos(clock*.15)*.4,Math.cos(a)*d);
+ camera.lookAt(0,.85,0);
+ camera.fov=50;camera.aspect=W/H;camera.updateProjectionMatrix();camera.updateMatrixWorld();
+ let x0=W,x1=0,y0=H,y1=0;
+ for(const v of points){
+  tmp.copy(v).project(camera);
+  const x=(1+tmp.x)*W/2,y=(1-tmp.y)*H/2;
+  x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
+ }
+ let scale=0,cx=W/2,cy=H/2;
+ for(const rect of chosen?[chosen]:baySafe){
+  const [l,t,r,b]=rect;
+  const k=Math.min((r-l)/(x1-x0),(b-t)/(y1-y0),1);
+  if(k>scale){chosen=rect;scale=k;cx=(l+r)/2;cy=(t+b)/2}
+ }
+ if(scale<=0){if(!document.body.classList.contains('tightBay')){
+  document.body.classList.add('tightBay');dirty=true}return}
+ const zoom=Math.min(1.12,scale*BAY);
+ camera.fov=360/Math.PI*Math.atan(Math.tan(Math.PI*25/180)/zoom);
+ camera.updateProjectionMatrix();
+ const e=camera.projectionMatrix.elements;
+ e[8]=1-2*cx/W+zoom*((x0+x1)/W-1);
+ e[9]=2*cy/H-1+zoom*(1-(y0+y1)/H);
+ camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+}
 
+
+/* 먼지와 자국: 노면마다 날리는 것이 다르다. dust 달릴 때, slip 미끄러질 때, bit 튀는 조각 */
 /* 먼지와 자국: 노면마다 날리는 것이 다르다. dust 달릴 때, slip 미끄러질 때, bit 튀는 조각 */
 const GROUND={snow:{dust:30,slip:34,puff:[1.02,1.08,1.18],size:3.4,a:.5,bit:12,bits:[[.95,1,1.1],[.8,.88,1]]},sand:{dust:26,slip:30,puff:[1,.88,.64],size:3.4,a:.5,bit:14,bits:[[.78,.66,.45],[.9,.8,.58]]},scoria:{dust:26,slip:28,puff:[.66,.36,.25],size:3.6,a:.55,bit:16,bits:[[.34,.14,.1],[.46,.22,.15],[.2,.1,.09]]},cloud:{dust:30,slip:30,puff:[1.25,1.27,1.34],size:3.8,a:.5,bit:5,bits:[[1.2,1.22,1.3]]},dirt:{dust:26,slip:26,puff:[.76,.6,.42],size:3.6,a:.55,bit:12,bits:[[.36,.27,.19],[.5,.42,.34],[.27,.21,.16]]},grass:{dust:9,slip:20,puff:[.5,.47,.3],size:2.8,a:.38,bit:15,bits:[[.2,.36,.1],[.3,.44,.14],[.26,.18,.1]]},brick:{dust:0,air:13,slip:26,puff:[.72,.66,.6],size:2.5,a:.26,bit:3,bits:[[.45,.3,.24],[.5,.45,.4]]},cement:{dust:0,air:13,slip:28,puff:[.78,.76,.73],size:2.6,a:.28,bit:3,bits:[[.5,.49,.47]]},road:{dust:0,air:15,slip:32,puff:[.8,.8,.83],size:2.9,a:.3,bit:1.2,bits:[[.3,.3,.31],[.42,.41,.4]]}};
 const rnd=k=>(Math.random()-.5)*k,some=n=>Math.floor(n+Math.random());

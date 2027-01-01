@@ -42,7 +42,7 @@ function build(scene,course,Q){
  add(W.ribbon(span(gateD,lap),[q=>[-(E(q)+2.4),-1.5],q=>[-(E(q)+.7),-.07],q=>[-q.half,-.02],q=>[0,-.02],q=>[q.half,-.02],q=>[E(q)+.7,-.07],q=>[E(q)+2.4,-1.5]],.05,(o,d)=>[o/7,d/7]),mats.grass);
  const cols=[-1,-.6,-.25,.25,.6,1].map(f=>q=>[f*q.half,(1-Math.abs(f))*.05]),full=W.ribbon(course,cols,.09,(o,d)=>[o/7,d/7]),ix=full.index.array,per=(cols.length-1)*6,strip={road:[],brick:[],cement:[],dirt:[],lane:[]};
  for(let i=1;i<track.length;i++)strip[track[i].surface==='cement'&&A.ZONES[track[i].name]?'lane':track[i].surface].push(...ix.slice((i-1)*per,i*per));
- for(const s in strip){const g=full.clone();g.setIndex(strip[s]);if(s==='brick'){const U=g.attributes.uv.clone();for(let i=0;i<U.array.length;i++)U.array[i]*=2.8;g.setAttribute('uv',U);}add(g,mats[s]);}
+ for(const s in strip){const g=full.clone();g.setIndex(strip[s]);if(s==='brick'){const U=g.attributes.uv.clone();for(let i=0;i<U.array.length;i++)U.array[i]*=2.8;g.setAttribute('uv',U);}if(s==='road')W.sheen(g,mats[s],course,Q);add(g,s==='dirt'||s==='brick'?W.wear(g,mats[s].clone(),course):W.wear(g,mats[s],course,q=>s==='lane'?s:q.name==='도심'?'wet':s));}
  const edge=K.std({color:'#e4e6ee',roughness:.8,emissive:'#8f97b8',emissiveIntensity:.25,polygonOffset:true,polygonOffsetFactor:-2});
  for(const s of [-1,1]){const g=W.ribbon(course,(s<0?[1,0]:[0,1]).map(k=>q=>[s*(q.half-.45+k*.2),.05]),.1,(o,d)=>[o,d]),a=g.index.array,keep=[];for(let i=1;i<track.length;i++)if(track[i].surface!=='dirt')keep.push(...a.slice((i-1)*6,i*6));g.setIndex(keep);add(g,edge);}
  const mark=new K.Bag(),quad=(d,o,wd,ln,color)=>{const q=course.at(d);mark.box(color,q.x-q.tz*o,q.h+.14,q.z+q.tx*o,wd,.02,ln,Math.atan2(q.tx,q.tz),-Math.atan(q.slope));};
@@ -114,7 +114,7 @@ function build(scene,course,Q){
  const neon=t=>new T.MeshBasicMaterial({map:t,color:'#e8e8e8'});add(ledB.geometry(),neon(led),{receive:false});add(tallB.geometry(),neon(tall),{receive:false});
  // 뒤쪽 빌딩과 아파트. x0,x1,z0,z1,개수,종류,높이
  const free=(x,z,r)=>clear(x,z,r+1)&&!taken.some(t=>Math.hypot(t[0]-x,t[1]-z)<t[2]+r),dens=Math.max(.6,Q.detail);
- for(const [x0,x1,za,zb,n,k,lo,hi,s0,s1] of [[450,1080,-1125,-478,900,-1,34,120,18,30],[-420,1180,-1690,-1622,240,3,34,58,24,32],[-480,440,-1135,-880,260,3,30,56,22,30],[930,1220,-420,430,130,3,30,50,22,30],[-540,-250,-120,380,110,3,34,52,24,30]])for(let i=0;i<n*dens;i++){const x=x0+rnd()*(x1-x0),z=za+rnd()*(zb-za),w=s0+rnd()*(s1-s0);if(z>-480&&z<-250&&x>740||!free(x,z,w*.62))continue;const y=course.height(x,z);if(y>32&&k<0)continue;taken.push([x,z,w*.62]);const mid=1-Math.min(1,Math.hypot(x-740,z+820)/420),h=lo+Math.pow(rnd(),1.7)*(hi-lo)*(k<0?.45+mid:1);tower(k<0?Math.floor(rnd()*3):k,x,z,w,k===3?12:w*(.7+rnd()*.3),h,k===3?pick([0,.12,-.1]):pick([0,1.571])+(rnd()-.5)*.1,y-2,pick(TINT));}
+ for(const [x0,x1,za,zb,n,k,lo,hi,s0,s1] of [[450,1080,-1125,-478,900,-1,34,120,18,30],[-420,1180,-1690,-1622,240,3,34,58,24,32],[-480,440,-1135,-880,260,3,30,56,22,30],[930,1220,-420,430,130,3,30,50,22,30],[-540,-250,-120,380,110,3,34,52,24,30]])for(let i=0;i<n*dens;i++){const x=x0+rnd()*(x1-x0),z=za+rnd()*(zb-za),w=s0+rnd()*(s1-s0);if(z>-480&&z<-250&&x>740||!free(x,z,w*.62))continue;const y=course.height(x,z);if(y>32&&k<0)continue;taken.push([x,z,w*.62]);const mid=1-Math.min(1,Math.hypot(x-740,z+820)/420),h=lo+Math.pow(rnd(),1.7)*(hi-lo)*(k<0?.45+mid:1);tower(k<0?Math.floor(rnd()*3):k,x,z,w,k===3?12:w*(.7+rnd()*.3),h,k===3?pick([0,.12,-.1]):pick([0,1.571])+(rnd()-.5)*.1,y-2,new T.Color(pick(TINT)).multiplyScalar(.89/1.05));}
  /* 터널: 안쪽 벽과 등, 들머리 */
  {const lining=K.texture(K.canvas(1024,512,g=>{const a=g.createLinearGradient(0,0,1024,0);for(const [t,c] of [[0,'#a87a48'],[.2,'#f0bd74'],[.34,'#a8794a'],[.5,'#6e5238'],[.66,'#a8794a'],[.8,'#f0bd74'],[1,'#a87a48']])a.addColorStop(t,c);g.fillStyle=a;g.fillRect(0,0,1024,512);
    // 아래쪽 타일 벽: 밤하늘 띠와 별, 언덕, 달
@@ -140,6 +140,7 @@ function build(scene,course,Q){
  const F=W.flora(Q),blossom=[],green=[],pine=[],pinks=['#ffd9e4','#ffc6d8','#f9b9cf'],greens=['#8fb25a','#86a35c','#789f4e'],tree=(l,x,z,s,c)=>l.push({x,z,y:course.height(x,z)-.15,s,ry:rnd()*6,color:c,far:course.nearest(x,z).dist>50});
  for(let d=8;d<lap;d+=13)for(const s of [-1,1]){const q=course.at(d);if(q.name==='서광대교'||q.name==='서광터널'||(A.ZONES[q.name]&&A.ZONES[q.name].back<3)||Math.abs(d-course.start)<8)continue;const school=d>gateD,p=side(q,s*(E(q)+(school?3.8+rnd()*2:2.7)),0);if(!clear(p.x,p.z,school?2.4:1.4)||q.name==='한강공원'&&s>0&&d%26<13||school&&(q.name==='체육관'||q.name==='급식실'||rnd()<.35)||q.name==='도심'&&(rnd()<.35||Math.hypot(p.x-GATE[0],p.z-GATE[1])<44))continue;const ch=q.name!=='도심'&&rnd()<.75;tree(ch?blossom:green,p.x,p.z,(school?1:.72)+rnd()*.3,pick(ch?pinks:greens));}
  for(let i=0;i<9000*Q.detail;i++){const x=-550+rnd()*1500,z=-1800+rnd()*2040;const h=course.height(x,z);if(h<8&&!(z<z0-4&&z>-1610&&h>1)||h<9&&x>410&&z>-1480)continue;if(z>-1546&&z<z0||!free(x,z,3.4))continue;const k=rnd();tree(k<.14?blossom:k<.6?green:pine,x,z,1.15+rnd()*1.05,pick(k<.14?pinks:greens));}
+ W.roadside(scene,course,Q,(x,z,r)=>r<=.1?course.nearest(x,z).dist>12:clear(x,z,r),[[['운동장','체육관'],22,2.7,.1,'flag',['#ff6a3c','#5b8cff','#ffd23c','#3ddc97'],{even:1,face:1,r:.1}],[['운동장','소망관','믿음관','사랑관'],7,1.8,7,'bush',['#6f9a55','#5f8a4a','#7fae62'],{r:1,p:.7,size:1.8}],[['사랑관','소망관','믿음관','급식실','정문'],12,1.6,4,'bloom',['#ffffff','#ffd24a','#ff9cc0'],{size:1.5,r:.9}],[['한강공원'],9,2.2,8,'bush',['#5f8a6a','#6f9a78','#54805f'],{r:1,p:.7,size:1.8}]],{gain:1.5});
  F.plant(scene,blossom,green,pine);
  const tufts=[];for(let i=0;i<2600*Q.detail;i++){const d=gateD+rnd()*(lap-gateD),q=course.at(d);if(q.name==='운동장')continue;const p=side(q,(rnd()<.5?-1:1)*(E(q)+.7+rnd()*6),0);tufts.push({x:p.x,z:p.z,y:course.height(p.x,p.z)-.03,s:.55+rnd()*.7,ry:rnd()*6});}F.grass(campus,tufts);
  /* 학교: 1코스와 같은 건물에 불을 켠다 */
@@ -167,7 +168,9 @@ function build(scene,course,Q){
  const horizon=W.skyline(scene,look);let clock=0;
  return {sun,hemi,sky,lean:lite?()=>{reach=.6;}:null,steam:school.steam,homes,city,tick(dt){time.value+=dt;school.update(dt);},update(dt,focus,cam){clock+=dt;F.wind.value+=dt;sky.mat.uniforms.time.value+=dt;horizon.position.set(cam.x*.92,0,cam.z*.92);follow(focus);
   wave.offset.set(clock*.012,clock*.02);jet.offset.y=-clock*.9;deco.update(dt);const u=(clock/46)%2,k=smooth(u<1?u:2-u);metro.position.set(RX,13,mix(rail[0]+20,rail[1]-90,k));
-  cull(cam,reach);for(const [o,c,R,far] of herd)o.visible=Math.hypot(c.x-cam.x,c.z-cam.z)<R+far*reach;const d=focus.d??course.show;river.visible=d<t0;campus.visible=d>t1;party.visible=d>course.finish-520;
+  cull(cam,reach);for(const [o,c,R,far] of herd)o.visible=Math.hypot(c.x-cam.x,c.z-cam.z)<R+far*reach;const d=focus.d??course.show;river.visible=d<t0-(river.visible?0:8);
+campus.visible=d>t1+(campus.visible?0:8);
+party.visible=d>course.finish-520;
   if(focus.yaw!==undefined){const s=Math.sin(focus.yaw),c=Math.cos(focus.yaw);head.intensity=260;head.position.set(focus.x+s*1.6,focus.y+1.5,focus.z+c*1.6);head.target.position.set(focus.x+s*24,focus.y+(focus.pitch?0:0)+.2+Math.sin(Math.atan(course.at(d).slope))*24,focus.z+c*24);}else head.intensity=0;}};
 }
 root.RallyGrand={lots,build};
