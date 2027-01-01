@@ -314,7 +314,7 @@ function frame(raw,auto){const dt=clamp(raw,0,.1);
  if(race&&!paused&&counting){const t=performance.now();let ok;do ok=race.settle(40);while(!ok&&performance.now()-t<12);if(ok){counting=false;big('');gpRound();}}
  else if(show){if(showT>0&&(showT-=dt)<=0){showT=1;unveil();}show.update(dt);world.update(dt,show.spot,camera.position);soft.update(dt,show.spot.d);Detail.tick(dt);props.see(camera.position);}
  else if(race&&!paused){const c=race.player,h0=Math.hypot(c.vx,c.vz);race.update(auto&&race.phase==='race'?P.aiInput(race.player,course,auto,race.cars):screen==='race'?input():{},dt);
-  race.cars.forEach((k,i)=>{models[i].update(k,dt);effects(k,models[i],i,dt);});
+  race.cars.forEach((k,i)=>{models[i].update(k,dt,CALM);effects(k,models[i],i,dt);});
   if(race.phase!=='count')props.update(race.cars,dt,(b,v,k)=>{const d=k===c?1:1-Math.hypot(k.x-c.x,k.z-c.z)/45;if(d>.1)audio.knock(b.kind,v*d*d);});
   bump=Math.max(0,bump-dt);const lost=h0-Math.hypot(c.vx,c.vz);if(lost>2.2&&bump===0&&!c.braking){shake=Math.min(1,lost*.09);audio.thud(lost);bump=.25;}
   const cheer=course.at(c.d),crowd=course.cheer.test(cheer.name)?1:.35;let near=null,nd=26;for(const o of race.cars)if(o!==c){const d=Math.hypot(o.x-c.x,o.z-c.z);if(d<nd){nd=d;near=o;}}audio.drive(c,screen==='race'&&race.phase!=='count'?input().throttle:0,crowd,false,{wet:c.y<course.ford,near,nd,cam:camera});audio.jet(world.jet&&world.jet.v,world.jet&&world.jet.p);audio.air(world.air&&world.air.sea,world.air&&world.air.wood);
