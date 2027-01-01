@@ -13,13 +13,13 @@ const STUFF={road:'metal',bridge:'metal',rail:'metal',belt:'metal',hall:'metal',
 const BITS={
  metal:{shape:0,n:1.9,size:[.02,.036],up:4.4,life:[.34,.75],tint:[[2.1,1.0,.16],[2.0,.66,.07],[2.3,1.45,.45]]},
  wood:{shape:1,n:1,size:[.09,.19],up:3.8,life:[.7,1.2],tint:[[.42,.24,.12],[.58,.37,.19],[.30,.16,.08],[.70,.49,.28]],dust:[[.62,.47,.32],.3]},
- stone:{shape:2,n:1,size:[.07,.18],up:3.6,life:[.7,1.25],tint:[[.36,.35,.34],[.50,.48,.46],[.25,.24,.24]],dust:[[.62,.60,.57],.4]},
- brick:{shape:2,n:1,size:[.07,.17],up:3.6,life:[.7,1.2],tint:[[.46,.20,.13],[.56,.28,.19],[.34,.14,.10],[.62,.52,.42]],dust:[[.66,.47,.38],.38]},
- rubber:{shape:2,n:.7,size:[.07,.14],up:2.6,life:[.6,1],tint:[[.05,.05,.055],[.09,.09,.10]],dust:[[.42,.37,.31],.34]},
- snow:{shape:3,n:1,size:[.09,.2],up:3.6,life:[.6,1.05],tint:[[.86,.92,1],[.96,.98,1]],dust:[[.90,.95,1.04],.55]},
+ stone:{shape:2,n:1.2,size:[.10,.27],up:4.2,life:[.7,1.25],tint:[[.40,.38,.36],[.62,.59,.55],[.27,.26,.25]],dust:[[.62,.60,.57],.4]},
+ brick:{shape:2,n:1.2,size:[.10,.25],up:4.2,life:[.7,1.2],tint:[[.46,.20,.13],[.56,.28,.19],[.34,.14,.10],[.62,.52,.42]],dust:[[.66,.47,.38],.38]},
+ rubber:{shape:2,n:.8,size:[.08,.18],up:2.6,life:[.6,1],tint:[[.05,.05,.055],[.09,.09,.10]],dust:[[.42,.37,.31],.34]},
+ snow:{shape:3,n:1.15,size:[.12,.27],up:4,life:[.6,1.05],tint:[[.86,.92,1],[.96,.98,1]],dust:[[.90,.95,1.04],.55]},
  puff:{shape:3,n:.7,size:[.10,.22],up:2.6,life:[.6,1.1],tint:[[.95,.96,1],[1,.80,.88]],dust:[[.96,.97,1.04],.5]},
  leaf:{shape:4,n:1,size:[.09,.17],up:3.6,life:[.8,1.5],tint:[[.20,.42,.13],[.33,.56,.19],[.95,.45,.60],[1,.82,.35]],soft:1},
- ice:{shape:2,n:.95,size:[.07,.17],up:3.8,life:[.6,1.05],tint:[[.62,.86,1],[.85,.96,1]],dust:[[.85,.94,1.02],.34]},
+ ice:{shape:2,n:1.1,size:[.10,.24],up:3.8,life:[.6,1.05],tint:[[.62,.86,1],[.85,.96,1]],dust:[[.85,.94,1.02],.34]},
  jelly:{shape:3,n:.8,size:[.08,.16],up:3.8,life:[.7,1.1],tint:[[1,.20,.26],[1,.50,.08],[.15,.60,.50],[.42,.20,.75]]},
  plastic:{shape:1,n:.75,size:[.09,.17],up:3.8,life:[.7,1.1],tint:[[.95,.96,.95],[.10,.52,.46]]},
  cloth:{shape:4,n:.7,size:[.10,.18],up:3,life:[.8,1.4],tint:[[.66,.13,.08],[.78,.38,.20],[1,.72,.16]],soft:1,dust:[[.60,.54,.47],.25]}};
@@ -60,7 +60,7 @@ function debris(scene,low){
   }`}),mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.renderOrder=5;mesh.visible=false;g.instanceCount=0;scene.add(mesh);
  const live=Array.from({length:N},()=>({t:1}));let cur=0;
  return {mesh,rest(){for(const p of live)p.t=1;g.instanceCount=0;mesh.visible=false;},
-  throwBits(e,name,k=1,dustTo=null){const B=BITS[name]||BITS.metal,rub=e.kind==='rub',n=Math.round((rub?3:clamp(9+e.v*3.6,11,40))*B.n*k*(low?.72:1)),pw=rub?.55:clamp(.55+e.v*.07,.6,1.7),along=e.kind==='car'?.95:.85,tv=Math.hypot(e.tx,e.tz)||1;e.ux=e.tx/tv;e.uz=e.tz/tv;
+  throwBits(e,name,k=1,dustTo=null){const B=BITS[name]||BITS.metal,rub=e.kind==='rub',n=Math.round((rub?4:clamp(9+e.v*3.6,11,40))*B.n*k*(low?.72:1)),pw=rub?.55:clamp(.55+e.v*.07,.6,1.7),along=e.kind==='car'?.95:.85,tv=Math.hypot(e.tx,e.tz)||1;e.ux=e.tx/tv;e.uz=e.tz/tv;
    for(let i=0;i<n;i++){const p=live[cur];cur=(cur+1)%N;const a=Math.random()*6.283,o=(.8+Math.random()*3)*pw,side=e.kind==='car'?0:(.2+Math.random()*3.2)*pw;
     const r=e.kind==='car'?rnd(.8):1.1-Math.random()*3.4,f=along*(.42+Math.random()*.58);p.x=e.x+e.ux*r+rnd(.2);p.y=e.y+rnd(.5);p.z=e.z+e.uz*r+rnd(.2);p.vx=e.tx*f+e.nx*side+Math.cos(a)*o;p.vz=e.tz*f+e.nz*side+Math.sin(a)*o;p.vy=(.5+Math.random()*1.3)*B.up*Math.min(1.35,pw)*1.25;
     p.size=B.size[0]+Math.random()*(B.size[1]-B.size[0]);p.life=B.life[0]+Math.random()*(B.life[1]-B.life[0]);p.c=pick(B.tint);p.shape=B.shape;p.soft=B.soft||0;p.g=e.car.y+.04;p.bx=e.tx*.9;p.bz=e.tz*.9;p.t=0;p.r=a;p.w=rnd(B.soft?9:26);p.f=Math.random()*6;}

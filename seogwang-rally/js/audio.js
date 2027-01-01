@@ -3,9 +3,9 @@
 (function(root){
 'use strict';
 // 엔진 성격: 실린더 수, 회전 범위(초당 폭발 수), 울림 높이, 거칠기, 고르지 않은 정도, 음량, 고음 휘파람. deep이 있으면 저음을 더하고 고음을 덜며, 타이어 소리도 낮고 부드럽다 (선생님, 2026-12-30)
-const ENGINES={four:{deep:1,cyl:4,lo:27,hi:158,body:112,rough:.35,uneven:.12,vol:1.25,whine:.05},mini:{deep:1,cyl:4,lo:33,hi:192,body:150,rough:.3,uneven:.1,vol:1.08,whine:.03},six:{deep:1,cyl:6,lo:33,hi:205,body:102,rough:.22,uneven:.06,vol:1,whine:.1},v8:{deep:1,cyl:8,lo:26,hi:165,body:74,rough:.5,uneven:.42,vol:1.15,whine:.02},diesel:{cyl:4,lo:26,hi:128,body:108,rough:.85,uneven:.16,vol:1.05,whine:.13},ev:{cyl:0,lo:60,hi:560,body:240,rough:.05,uneven:0,vol:.5,whine:.5}};
+const ENGINES={four:{deep:1,cyl:4,lo:27,hi:158,body:112,rough:.35,uneven:.12,vol:1.25,whine:.05},mini:{deep:1,cyl:4,lo:33,hi:192,body:150,rough:.3,uneven:.1,vol:1.08,whine:.03},six:{deep:1,cyl:6,lo:33,hi:205,body:102,rough:.22,uneven:.06,vol:1,whine:.1},v8:{deep:1,cyl:8,lo:26,hi:165,body:74,rough:.5,uneven:.42,vol:1.15,whine:.02},diesel:{cyl:4,lo:26,hi:128,body:108,rough:.85,uneven:.16,vol:1.05,whine:.13},ev:{cyl:0,lo:60,hi:560,body:240,rough:.05,uneven:0,vol:.5,whine:.5},evgt:{cyl:0,lo:72,hi:640,body:190,rough:.04,uneven:0,vol:.62,whine:.62}};
 function make(){
- let ac,master,fx,mus,N={},on=true,music=true,timer=0,next=0,step=0,playing=false,kind='',gear=1,cut=0,revT=0,was=0,pop=0,slid=0,lit=false,litAt=-9,gasAt=0,gasOn=false;const SOUND=root.RallyBoost?root.RallyBoost.ON.sound:0;
+ let ac,master,fx,mus,N={},on=true,music=true,timer=0,next=0,step=0,playing=false,kind='',gear=1,cut=0,revT=0,was=0,pop=0,slid=0,lit=false,litAt=-9,gasAt=0,gasOn=false;const SOUND=root.RallyBoost?root.RallyBoost.ON.sound:0,LOUD=root.RallyBoost?root.RallyBoost.POWER.sound**1.66:1; // 귀로 느끼는 크기를 소리 값으로 바꾼다
  const buf=(sec,f)=>{const n=Math.floor(ac.sampleRate*sec),b=ac.createBuffer(1,n,ac.sampleRate);f(b.getChannelData(0),n,ac.sampleRate);let m=0;const d=b.getChannelData(0);for(let i=0;i<n;i++)m=Math.max(m,Math.abs(d[i]));for(let i=0;i<n;i++)d[i]/=m||1;return b;};
  // 고리의 끝과 처음이 이어지도록 터지는 소리를 돌려 담는다
  const engineBuf=(E,rate)=>{const cyl=E.cyl||2,turns=6,every=ac.sampleRate/rate;return buf(cyl*turns/rate,(d,n,sr)=>{const w=[...Array(cyl)].map((_,i)=>({a:1+(((i*7+3)%cyl)/cyl-.5)*E.uneven*2,t:(((i*5+1)%cyl)/cyl-.5)*E.uneven*.5}));
@@ -39,10 +39,10 @@ function make(){
  // 짧은 잡음 한 번: 변속, 배기 펑, 바퀴가 미끄러지기 시작하는 순간
  function puff(type,hz,vol,len,q=1){const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=N.nb;b.type=type;b.frequency.value=hz;b.Q.value=q;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);s.connect(b).connect(g).connect(fx);s.start(t,Math.random());s.stop(t+len+.02);}
  // 가스에 불이 붙는 순간의 '퍽'. 짧게 여러 번 누르면 점점 작아져 겹쳐 커지지 않는다
- function ignite(v){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.setValueAtTime(128,t);o.frequency.exponentialRampToValueAtTime(44,t+.24);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.38*v,t+.012);g.gain.exponentialRampToValueAtTime(.001,t+.32);o.connect(g).connect(fx);o.start(t);o.stop(t+.34);puff('lowpass',760,.34*v,.26,.6);puff('bandpass',1700,.13*v,.1,.7);}
+ function ignite(v){v*=LOUD;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.setValueAtTime(128,t);o.frequency.exponentialRampToValueAtTime(44,t+.24);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.38*v,t+.012);g.gain.exponentialRampToValueAtTime(.001,t+.32);o.connect(g).connect(fx);o.start(t);o.stop(t+.34);puff('lowpass',760,.34*v,.26,.6);puff('bandpass',1700,.13*v,.1,.7);}
  function burn(c,quiet,v){const now=ac.currentTime,on=!quiet&&c.boosting,small=c.kick>0?.62:1;if(on&&!gasOn)gasAt=now;gasOn=on;const age=now-gasAt;
-  if(on&&!lit&&age>=.1){lit=true;ignite(small*(.3+.7*Math.min(1,(now-litAt)/1.6)));litAt=now;}if(!on&&lit){lit=false;if(!quiet)puff('highpass',3600,.06,.2);}
-  set(N.gas.g.gain,on?(lit?.05:.2)*small:0,on?(lit?.06:.014):.05);set(N.gas.b.frequency,on&&!lit?3000+age*32000:4600,.03);set(N.burn.g.gain,lit?(now-litAt<.28?.62:.44)*small:0,lit?.03:.08);set(N.burn.s.playbackRate,.86+v*.24,.1);set(N.burn.b.frequency,1500+v*900,.1);}
+  if(on&&!lit&&age>=.1){lit=true;ignite(small*(.3+.7*Math.min(1,(now-litAt)/1.6)));litAt=now;}if(!on&&lit){lit=false;if(!quiet)puff('highpass',3600,.06*LOUD,.2);}
+  set(N.gas.g.gain,on?(lit?.05:.2)*small*LOUD:0,on?(lit?.06:.014):.05);set(N.gas.b.frequency,on&&!lit?3000+age*32000:4600,.03);set(N.burn.g.gain,lit?(now-litAt<.28?.62:.44)*small*LOUD:0,lit?.03:.08);set(N.burn.s.playbackRate,.86+v*.24,.1);set(N.burn.b.frequency,1500+v*900,.1);}
  function drive(c,throttle,crowd,quiet,{wet=false,near=null,nd=99,cam=null}={}){if(!ac)return;const now=ac.currentTime;engine(c.spec?.engine||'four');const E=N.E;
   let rpm=c.rpm,gas=throttle,k=quiet?0:1;const show=quiet&&revT>now;if(show){const u=Math.max(0,1-(revT-now)/1.5);rpm=.12+.75*Math.max(0,Math.sin(Math.min(1,u*1.15)*Math.PI))**1.4;gas=u<.45?1:0;k=.8*Math.min(1,(1-u)*5);}
   // 변속: 기어가 오르는 순간 힘이 잠깐 끊기고 회전이 떨어진다
@@ -61,7 +61,7 @@ function make(){
   // 드리프트: 포장길은 고무 비명, 흙길은 긁히는 소리. 깊고 빠를수록 크고 높다
   const hard=slide*(wetK?0:1),low=E.deep?.7:1;if(!quiet&&hard>.25&&slid<=.25)loose?puff('bandpass',700*low,.2*low,.22):puff('bandpass',1500*low,.15*low,.14,E.deep?1.5:3);slid=quiet?0:hard;
   set(N.squeal.g.gain,k*(loose?0:hard**1.3*(.14+v*.12))+(quiet||loose||!c.braking||v<.3?0:.035),.05);set(N.squeal.s.playbackRate,(.82+v*.2+hard*.14-(c.surface==='brick'||c.surface==='cement'?.12:0))*low,E.deep?.14:.08);set(N.squeal.b.frequency,(900+hard*420+v*200)*(E.deep?.55:1));set(N.scrape.g.gain,k*hard*(loose?.3:.07));set(N.scrape.b.frequency,(loose?480+v*420:1500)*low);
-  set(N.crowd.g.gain,(quiet?0:crowd)*.14,.3);if(SOUND)burn(c,quiet,v);set(N.boost.g.gain,quiet?0:c.boosting?SOUND?.07:.2:0,c.boosting?.05:.16);set(N.boost.b.frequency,c.boosting?2500:700,.35);
+  set(N.crowd.g.gain,(quiet?0:crowd)*.14,.3);if(SOUND)burn(c,quiet,v);set(N.boost.g.gain,quiet?0:c.boosting?SOUND?.07*LOUD:.2:0,c.boosting?.05:.16);set(N.boost.b.frequency,c.boosting?2500:700,.35);
   if(near&&!quiet){const e=cam?cam.matrixWorld.elements:null,x=near.x-c.x,z=near.z-c.z;set(N.rs.playbackRate,.5+near.rpm*1.25);set(N.rg.gain,.13*Math.max(0,1-nd/26)**1.5);if(N.pan.pan&&e)set(N.pan.pan,Math.max(-.8,Math.min(.8,(x*e[0]+z*e[2])/Math.max(4,nd))));}else set(N.rg.gain,0);}
  // 가까이 지나가는 비행기. v 크기 0~1, p 높이(다가오면 1보다 크고 멀어지면 작다)
  function jet(v=0,p=1){if(!ac)return;set(N.jet.g.gain,v*.95,.12);set(N.jet.b.frequency,(240+v*620)*p,.12);set(N.jetHi.g.gain,v*v*.2,.12);set(N.jetHi.b.frequency,2300*p,.12);}

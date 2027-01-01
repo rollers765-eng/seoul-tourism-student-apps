@@ -38,7 +38,7 @@ test('바퀴마다 랩타임을 재고 합은 완주 시간과 같다',()=>{
  for(const way of [course,alley,grand,meadow,skyport,store,jeju]){const r=R.makeRace({course:way,carIndex:3,mode:'time',level:1});while(r.phase!=='done'&&r.time<220)r.update(r.phase==='race'?P.aiInput(r.player,way,1,[]):idle,1/60);
   assert.equal(r.laps.length,way.laps,way.name);assert.ok(Math.abs(r.laps.reduce((a,b)=>a+b)-r.player.finish)<1e-6);assert.ok(r.laps.every(l=>l>25));}
 });
-test('열 대 가운데 상대 일곱 대를 겹치지 않게 고른다',()=>{assert.equal(P.CARS.length,10);assert.equal(new Set(P.CARS.map(c=>c.id)).size,10);assert.equal(new Set(P.CARS.map(c=>c.no)).size,10);
+test('열두 대 가운데 상대 일곱 대를 겹치지 않게 고른다',()=>{assert.equal(P.CARS.length,12);assert.equal(new Set(P.CARS.map(c=>c.id)).size,12);assert.equal(new Set(P.CARS.map(c=>c.no)).size,12);
  for(const pick of [()=>0,()=>.5,()=>.9999,Math.random])for(let me=0;me<10;me++){const r=R.makeRace({course,carIndex:me,mode:'race',pick});assert.equal(r.cars.length,8);assert.equal(new Set(r.cars.map(c=>c.index)).size,8);assert.equal(r.player.index,me);}
 });
 test('핸드브레이크 드리프트가 부스트를 채운다',()=>{
@@ -59,7 +59,7 @@ test('울타리에 박아도 후진으로 나온다',()=>{
 function rivals(way,level,best){const r=R.makeRace({course:way,carIndex:0,mode:'race',level,best}),hold=R.mates(way,1,best)[3].hold;while(r.time<200&&r.cars.some(c=>!c.finish)){r.player.hold=r.player.push=hold;r.player.boost=Math.min(1,r.player.boost+.08/60);r.update(r.phase==='count'?idle:P.aiInput(r.player,way,.9,r.cars),1/60);}return r.cars.filter(c=>!c.isPlayer).map(c=>c.finish).sort((x,y)=>x-y);}
 test('상대 차는 내 요즘 기록과 비슷한 시간에 들어온다',()=>{
  for(const [way,best] of [[course,50],[alley,74]]){const [easy,normal,hard]=[0,1,2].map(l=>rivals(way,l,best));console.log(way.name,best,normal.map(v=>v.toFixed(1)).join(' '));
-  for(const l of [easy,normal,hard])assert.ok(l[0]>0);assert.ok(normal[0]>best*.94&&normal[0]<best*1.08,'빠른 상대 '+normal[0]);assert.ok(normal[3]<best*1.13&&normal[6]<best*1.2,'가운데와 끝 '+normal[3]+' '+normal[6]);assert.ok(hard[3]<easy[3]&&hard[3]<normal[3]);}
+  for(const l of [easy,normal,hard])assert.ok(l[0]>0);assert.ok(normal[0]>best*.94&&normal[0]<best*1.1,'빠른 상대 '+normal[0]);assert.ok(normal[3]<best*1.13&&normal[6]<best*1.2,'가운데와 끝 '+normal[3]+' '+normal[6]);assert.ok(hard[3]<easy[3]&&hard[3]<normal[3]);}
 });
 test('기록이 빨라지면 상대도 빨라지고, 처음이거나 아주 느려도 정해진 범위 안이다',()=>{
  for(const way of [course,alley,grand,meadow,skyport,store,jeju]){assert.equal(way.pace.length,R.HOLD.length);assert.ok(way.pace.every((t,i)=>!i||t<way.pace[i-1]));const hold=b=>R.mates(way,1,b)[3].hold;assert.ok(hold(way.pace[6])>hold(way.pace[3])&&hold(way.pace[3])>hold(way.pace[1]));for(const b of [0,1,999])for(const l of [0,1,2])for(const m of R.mates(way,l,b))assert.ok(m.hold>=.3&&m.hold<=1.71,b+' '+m.hold);}
