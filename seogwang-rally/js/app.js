@@ -1,7 +1,7 @@
 /* 화면 전환, 입력, 카메라, 반복 */
 (function(root){
 'use strict';
-const T=root.THREE,C=root.RallyCourse,P=root.RallyPhysics,R=root.RallyRace,K=root.RallyKit,Rank=root.RallyRank,GP=root.RallyGp,Shine=root.RallyShine,FX=Shine.FX,$=id=>document.getElementById(id),{clamp,mix}=C;
+const T=root.THREE,C=root.RallyCourse,P=root.RallyPhysics,R=root.RallyRace,K=root.RallyKit,Rank=root.RallyRank,GP=root.RallyGp,Shine=root.RallyShine,Detail=root.RallyDetail,FX=Shine.FX,$=id=>document.getElementById(id),{clamp,mix}=C;
 const KEY='seogwang-rally-v1',TOUCH=matchMedia('(pointer:coarse)').matches;
 // 저장값이 상해도 열리게 틀린 칸만 처음 값으로 돌린다. 맞는 값과 모르는 칸은 그대로 둔다
 const box=v=>v&&typeof v==='object'?{...v}:{},getBox=k=>{try{return box(JSON.parse(localStorage.getItem(k)));}catch{return {};}};
@@ -23,7 +23,7 @@ const QUALITY={low:{tex:256,shadow:1024,shadowRange:42,cell:9,detail:.42,leaves:
 if(!Object.keys(QUALITY).includes(save.gfx))save.gfx=TOUCH?'low':'mid';
 const Q=QUALITY[save.gfx],fmt=t=>{const c=Math.floor(t*100+1e-6);return `${Math.floor(c/6000)}:${String(Math.floor(c/100)%60).padStart(2,'0')}.${String(c%100).padStart(2,'0')}`;};
 document.body.classList.toggle('touch',TOUCH);
-FX.on=!!save.fxs;let trims=null,glass=null,weather=null,judged=0;
+FX.on=!!save.fxs;let trims=null,glass=null,weather=null,soft=null,judged=0;
 let renderer,den,envRT,scene,camera,post,world,school,parts,skids,props,party,course,race=null,models=[],screen='load',paused=false,view=0,ratio=Q.ratio,shake=0,bump=0,zone='',callT=0,bigT=0,lastCount=9,lapSeen=1,clock=0,endT=0,slow=0,frames=0,tune=0;
 const audio=root.RallyAudio.make();audio.sound=!!save.snd;audio.music=!!save.mus;
 const go=s=>{screen=s;document.body.dataset.screen=s;};
@@ -50,7 +50,7 @@ async function mount(n=save.course){
  await load('랠리카 닦는 중',84);
  // 하늘을 비춘 반사
  const env=new T.Scene();env.add(world.sky.mesh.clone());const floor=new T.Mesh(new T.CircleGeometry(9,24),new T.MeshBasicMaterial({color:'#3a3828'}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.2;env.add(floor);world.sky.mat.uniforms.gain.value=.5;const pm=new T.PMREMGenerator(renderer);envRT=pm.fromScene(env,.02);scene.environment=envRT.texture;pm.dispose();world.sky.mat.uniforms.gain.value=1;
- scene.userData.grade=root.RallyFx.GRADE?.[course.id];parts=root.RallyFx.makeParticles(scene,Q,()=>CALM,course);skids=root.RallyFx.makeSkids(scene,course);trims=Shine.trims(scene,course,Q.post);glass=Shine.mirror(renderer,course,Q.post);weather=root.RallyWeather.make(scene,course,Q);Shine.rest();props=root.RallyProps.build(scene,course,Q);party=root.RallyParty.make(scene,camera,course,Q,()=>CALM);
+ scene.userData.grade=root.RallyFx.GRADE?.[course.id];parts=root.RallyFx.makeParticles(scene,Q,()=>CALM,course);skids=root.RallyFx.makeSkids(scene,course);trims=Shine.trims(scene,course,Q.post);glass=Shine.mirror(renderer,course,Q.post);weather=root.RallyWeather.make(scene,course,Q);soft=Detail.bounce(world,course);Shine.rest();props=root.RallyProps.build(scene,course,Q);party=root.RallyParty.make(scene,camera,course,Q,()=>CALM);
  resize();
  // 달리다 처음 보는 풍경에서 멈칫하지 않게, 안 보이는 것까지 한 번 그려 그래픽 메모리에 미리 올린다
  await load('풍경 미리 그리는 중',92);const warm=root.RallyCar.build(P.CARS[0]).group;scene.add(warm);warm.visible=false;const off=[];scene.traverse(o=>{if(o.frustumCulled||!o.visible){off.push([o,o.frustumCulled,o.visible]);o.frustumCulled=false;o.visible=true;}});camera.position.set(course.at(course.show).x,course.at(course.show).h+3,course.at(course.show).z);post.render(scene,camera,0);for(const [o,f,v] of off){o.frustumCulled=f;o.visible=v;}
@@ -310,7 +310,7 @@ function frame(raw,auto){const dt=clamp(raw,0,.1);
   bump=Math.max(0,bump-dt);const lost=h0-Math.hypot(c.vx,c.vz);if(lost>2.2&&bump===0&&!c.braking){shake=Math.min(1,lost*.09);audio.thud(lost);bump=.25;}
   const cheer=course.at(c.d),crowd=course.cheer.test(cheer.name)?1:.35;let near=null,nd=26;for(const o of race.cars)if(o!==c){const d=Math.hypot(o.x-c.x,o.z-c.z);if(d<nd){nd=d;near=o;}}audio.drive(c,screen==='race'&&race.phase!=='count'?input().throttle:0,crowd,false,{wet:c.y<course.ford,near,nd,cam:camera});audio.jet(world.jet&&world.jet.v,world.jet&&world.jet.p);audio.air(world.air&&world.air.sea,world.air&&world.air.wood);
   if(race.phase==='done'){if(!endT){endT=1.9;big('도착! '+fmt(race.laps[race.laps.length-1]),true);const small=!!cup&&cup.round<2;fin(true,small);audio.fanfare(small);}else if(endT>0){endT-=dt;if(endT<=0){endT=-1;if(cup)count();else finish();}}}
-  chase(c,dt);race.cars.forEach((k,i)=>{models[i].group.visible=k===c||Math.hypot(k.x-camera.position.x,k.z-camera.position.z)>3.3;});props.see(camera.position);trims.update(race.cars,models,camera,dt,CALM);Shine.tick(dt,Math.hypot(c.vx,c.vz),c.boosting,CALM);if(screen==='race')hud(dt);$('touch').classList.toggle('drift',!!c.skid);world.update(dt,c,camera.position);
+  chase(c,dt);race.cars.forEach((k,i)=>{models[i].group.visible=k===c||Math.hypot(k.x-camera.position.x,k.z-camera.position.z)>3.3;});props.see(camera.position);trims.update(race.cars,models,camera,dt,CALM);Shine.tick(dt,Math.hypot(c.vx,c.vz),c.boosting,CALM);if(screen==='race')hud(dt);$('touch').classList.toggle('drift',!!c.skid);world.update(dt,c,camera.position);soft.update(dt,c.d);Detail.tick(dt);
   // 느린 기기에서는 해상도를 낮춰 보고, 그래도 빨라지지 않으면 되돌린 뒤 더 손대지 않는다
   if(raw<.3){frames++;slow=mix(slow||raw,raw,.05);}else frames=0;if(frames>150&&eased()){frames=0;}else if(frames>150&&(tune>=0||world.lean)){const cap=Math.min(ratio,devicePixelRatio||1);if(tune>0&&slow>tune*.92){ratio=cap+.2;tune=-1;resize();}else if(tune>=0&&slow>1/48&&cap>.7){tune=slow;ratio=Math.max(.7,cap-.2);resize();}else if((tune<0||cap<=.7)&&slow>1/42&&world.lean){world.lean();world.lean=null;}frames=0;}
  }else if(!race){audio.drive({spec:P.CARS[shown()],rpm:.2,gear:1,speed:0,slip:0,surface:'road',air:0},0,0,true);audio.jet();audio.air();Shine.rest();if(document.querySelector('#pick[open]'))return;pose(dt);den.draw(camera,dt);}

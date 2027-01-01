@@ -43,23 +43,28 @@ function make(scene,course,Q){
   fragmentShader:`uniform float snow;varying vec2 q;varying float L;varying vec4 c;void main(){float d=length(vec2(q.x,q.y-clamp(q.y,0.,L))),a=snow>.5?smoothstep(1.,.1,d):(1.-d*d)*smoothstep(L+1.,L*.35,q.y);a*=c.a;if(a<.012)discard;gl_FragColor=vec4(c.rgb,a);${PLAIN}`});
  const drops=new T.Mesh(g,m);drops.frustumCulled=false;drops.renderOrder=6;drops.visible=false;scene.add(drops);
  /* 길 위의 것: 비는 떨어져 튀는 물관, 눈은 바람에 쓸려 길을 건너는 눈보라 */
- const art=K.texture(K.canvas(256,64,c=>{c.fillStyle='#fff';const S=K.seeded(9),blob=(x,y,l,a,k=1)=>{c.save();c.translate(x,y);c.scale(1,k);const q=c.createRadialGradient(0,0,0,0,0,l);q.addColorStop(0,`rgba(255,255,255,${a})`);q.addColorStop(.5,`rgba(255,255,255,${a*.6})`);q.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=q;c.fillRect(-l,-l,l*2,l*2);c.restore();};
-  // 세 칸: 막 튄 물기둥, 흩어지는 물방울, 퍼지는 물결
-  for(let f=0;f<3;f++){const x=f*64+32;blob(x,55,[13,22,29][f],[.95,.5,.34][f],.24);for(let i=0;i<[16,22,9][f];i++){const o=(S()-.5)*2,h=[30,42,26][f]*(1-o*o)*(.35+S()*.65);blob(x+o*[9,19,26][f],54-h,[5,3.6,2.6][f]*(.6+S()*.6),[.8,.75,.5][f]);}}
+ const art=K.texture(K.canvas(256,64,c=>{c.fillStyle='#fff';
+  // 오른쪽 칸: 길을 쓸고 가는 눈보라
   const R=K.seeded(5);for(let i=0;i<26;i++){const x=196+R()*56,y=6+R()*52,l=6+R()*9,a=.16+R()*.3,q=c.createRadialGradient(x,y,0,x,y,l);q.addColorStop(0,`rgba(255,255,255,${a})`);q.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=q;c.fillRect(193,0,62,64);}}),{srgb:false,repeat:false});u.pic.value=art;
  const M=fine?520:320,gg=inst(M,['seat']),floor=new T.Mesh(gg,new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,side:T.DoubleSide,
-  vertexShader:`attribute vec4 seat;uniform vec3 mid,run,way,lamp;uniform vec4 plane;uniform float amt,snow,time,beam,lit;varying vec2 v;varying vec4 c;
+  vertexShader:`attribute vec4 seat;uniform vec3 mid,run,way,lamp;uniform vec4 plane;uniform float amt,snow,time,beam,lit;varying vec2 v;varying vec4 c;varying vec3 b;
   float h(float n){return fract(sin(n*91.7)*4375.85);}
-  void main(){float T=snow>.5?0.:time*(2.6+seat.w)+seat.z*9.,life=fract(T),n=floor(T);vec2 B=snow>.5?vec2(40.,46.):vec2(24.,30.);
+  void main(){float T=snow>.5?0.:time*(1.7+seat.w*2.)+seat.z*9.,life=fract(T),n=floor(T);vec2 B=snow>.5?vec2(40.,46.):vec2(24.,30.);
    vec2 s=snow>.5?seat.xy*B+run.xz*(1.5+seat.w*.8):vec2(h(n+seat.x*57.),h(n*1.7+seat.y*83.))*B;
    vec2 o=(fract((s-mid.xz)/B+.5)-.5)*B,w=mid.xz+o,d=w-plane.xy;float y=plane.z+dot(d,way.xz)*plane.w,lat=abs(d.x*way.z-d.y*way.x);vec3 p=vec3(w.x,y,w.y);
    float z=-(viewMatrix*vec4(p,1.)).z,edge=smoothstep(.5,.38,max(abs(o.x)/B.x,abs(o.y)/B.y))*smoothstep(2.,5.,z);vec4 e;
    if(snow>.5){float k=sin(seat.z*6.3+time*(.5+seat.w*.5))*.5+.5;vec2 dir=normalize(run.xz+way.xz*.01);vec2 g=w+dir*(position.y-.5)*(3.+seat.w*5.)+vec2(-dir.y,dir.x)*position.x*(.18+seat.z*.34);
     g+=vec2(-dir.y,dir.x)*sin(position.y*3.+time+seat.x*6.)*.3;p=vec3(g.x,plane.z+dot(g-plane.xy,way.xz)*plane.w+.12,g.y);e=viewMatrix*vec4(p,1.);v=vec2(.76+.23*position.y,.5+position.x*.46);c=vec4(seat.w<.5?vec3(.47,.58,.78):vec3(1.15,1.18,1.25),edge*k*(seat.w<.5?.62:1.)*smoothstep(9.5,7.,lat));}
-   else{float q=.1+seat.w*.11;e=viewMatrix*vec4(p,1.);e.xy+=vec2(position.x,position.y*1.9-.18)*q;v=vec2((floor(life*3.)+.5+position.x*.46)*.25,position.y*.96+.02);
-    vec2 D=w-lamp.xz;c=vec4(vec3(.62,.72,.95)+vec3(.6,.5,.32)*beam*smoothstep(20.,4.,length(D)),edge*.8*(1.-life*.5)*smoothstep(13.,10.,lat));}
+   else{float g=h(n*2.3+seat.w*31.),q=.07+g*g*.2;b=vec3(life,h(n+seat.z*77.)*40.,g);e=viewMatrix*vec4(p,1.);e.xy+=vec2(position.x,position.y*1.9-.18)*q;v=vec2(position.x,position.y*1.9-.18);
+    vec2 D=w-lamp.xz;c=vec4(vec3(.62,.72,.95)+vec3(.6,.5,.32)*beam*smoothstep(20.,4.,length(D)),edge*(.35+.6*h(n*3.1+seat.x*19.))*smoothstep(13.,10.,lat));}
    c.rgb*=lit;if(seat.x>amt||c.a<.02)gl_Position=vec4(0.,0.,2.,1.);else gl_Position=projectionMatrix*e;}`,
-  fragmentShader:`uniform sampler2D pic;varying vec2 v;varying vec4 c;void main(){float a=texture2D(pic,v).a*c.a;if(a<.012)discard;gl_FragColor=vec4(c.rgb,a);${PLAIN}`}));
+  fragmentShader:`uniform sampler2D pic;uniform float snow;varying vec2 v;varying vec4 c;varying vec3 b;
+  float h(float n){return fract(sin(n*12.9898)*43758.5453);}
+  void main(){float a=0.;if(snow>.5)a=texture2D(pic,v).a;else{
+   // 물방울 하나하나가 제각기 튀어 올랐다 떨어진다. 바닥에는 얇은 물결이 퍼지며 옅어진다
+   float t=b.x;for(int i=0;i<6;i++){float k=b.y+float(i)*3.17,x=(h(k)-.5)*2.,u=(.9+h(k+1.3)*2.6),s=t*(.8+h(k+2.1)*.7);vec2 o=vec2(x*s*(.55+.45*b.z),u*s-2.9*s*s),f=v-o;float z=.045+.1*h(k+4.7)*(1.-t*.6);f.y*=.72;a+=smoothstep(z,z*.15,length(f))*step(0.,o.y+.05)*(.35+.65*h(k+5.9));}
+   float w=.12+t*.8,e=length(vec2(v.x,v.y*4.2));a+=(smoothstep(.16,0.,abs(e-w))*.3+smoothstep(w,0.,e)*.22)*(1.-t);a*=smoothstep(1.,.55,t)*smoothstep(0.,.06,t);}
+   a=min(a,1.)*c.a;if(a<.012)discard;gl_FragColor=vec4(c.rgb,a);${PLAIN}`}));
  floor.material.uniforms=u;floor.frustumCulled=false;floor.renderOrder=3;floor.visible=false;scene.add(floor);
  const look=new T.Vector3(),vel=new T.Vector3();let now=null,clock=0,k=0;
  return {hide:[drops,floor],rain:0,
@@ -67,7 +72,7 @@ function make(scene,course,Q){
    clock+=dt;const d=car.d;let z=zones.find(q=>d>q.a-60&&d<q.b+60);if(z)now=z;const FX=root.RallyShine.FX;
    k=z?smooth((d-z.a)/70)*smooth((z.b-d)/70):0;const q=now||zones[0],show=calm?0:k*q.n*(FX.n<2?.55:1);this.rain=q.kind==='rain'?k:0;
    const sky=world.sky&&world.sky.mat.uniforms;if(sky&&sky.gloom){const over=z?smooth((d-z.a+60)/160)*smooth((z.b+60-d)/160):0;sky.gloom.value=over*q.sky[0];sky.murk.value.copy(q.tone);}
-   drops.visible=show>.01;floor.visible=show>.01&&(q.kind==='rain'||!!q.drift);if(!drops.visible)return;
+   drops.visible=show>.01;floor.visible=show>.01&&FX.n>0&&(q.kind==='rain'||!!q.drift);if(!drops.visible)return;
    // 바람은 길을 가로지르며 세졌다 잦아든다
    const gust=.75+.45*Math.sin(clock*.55)+.2*Math.sin(clock*1.7+1),snow=q.kind==='snow';u.vel.value.set(q.wind*gust,-q.fall,q.wind*gust*.45);u.run.value.addScaledVector(u.vel.value,dt);
    vel.set(car.vx||0,car.vy||0,car.vz||0);vel.multiplyScalar(q.lean);u.carV.value.lerp(vel,Math.min(1,dt*9));camera.getWorldDirection(look);const h=Math.hypot(look.x,look.z)||1,p=camera.position;u.mid.value.set(p.x+look.x/h*11,p.y+1.2,p.z+look.z/h*11);

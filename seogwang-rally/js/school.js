@@ -42,12 +42,18 @@ function cheer(scene,people,time){
 }
 function build(scene,course,quality,world,{night=0,title='서광 랠리',shift=0,front=scene,arrow}={}){
  const MARGIN=course.margin,paint=K.paint(),solid=new K.Bag(),glassM=K.std({color:'#6f97a8',roughness:.08,metalness:.35,envMapIntensity:2.6}),by=Object.fromEntries(course.buildings.map(b=>[b.id,b])),add=m=>(scene.add(m),m);
- const label=(text,x,y,z,ry,w,h,o)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),K.std(shine({map:K.sign(text,o),roughness:.6},night)));m.position.set(x,y,z);m.rotation.y=ry;m.receiveShadow=true;return add(m);};
+ const old=root.RallyDetail.stains(scene,.55),rq=K.seeded(515);
+ const label=(text,x,y,z,ry,w,h,o)=>{const S=Math.sin(ry),N=Math.cos(ry);for(const k of [-.42,.42])old.put(1,x+k*w*N-S*.5,y-h/2,z-k*w*S-N*.5,ry,Math.min(1.5,w*.1),1.1+rq()*1.1,rq); // 간판 쇠틀 아래 녹물
+  const m=new T.Mesh(new T.PlaneGeometry(w,h),K.std(shine({map:K.sign(text,o),roughness:.6},night)));m.position.set(x,y,z);m.rotation.y=ry;m.receiveShadow=true;return add(m);};
  const roofM=K.std({map:K.texture(K.canvas(128,128,g=>{const r=K.seeded(4);g.fillStyle='#6fa081';g.fillRect(0,0,128,128);for(let i=0;i<500;i++){g.fillStyle=`rgba(${r()<.5?'20,50,30':'220,240,210'},.06)`;g.fillRect(r()*128,r()*128,9,9);}g.fillStyle='rgba(30,60,45,.3)';g.fillRect(0,0,128,2);})),roughness:.95});
  // 층과 창문이 있는 교사 한 채
  function hall(b,mat,floors,trim,o={}){
   const {x,z,w,d,h}=b,y=b.y-.2,bays=n=>Math.max(1,Math.round(n/7.6)),faces=[[w,0,d/2,0],[w,0,-d/2,Math.PI],[d,w/2,0,Math.PI/2],[d,-w/2,0,-Math.PI/2]];
   for(const [len,dx,dz,ry] of faces){const g=new T.PlaneGeometry(len,h),U=g.attributes.uv;for(let i=0;i<U.count;i++)U.setXY(i,U.getX(i)*bays(len)/2*(1),U.getY(i)*floors);const m=new T.Mesh(g,mat);m.position.set(x+dx,y+h/2,z+dz);m.rotation.y=ry;m.castShadow=m.receiveShadow=true;add(m);}
+  // 창턱 밑으로 흘러내린 빗물 자국과 처마 밑 얼룩. 창문 자리를 그대로 따라간다
+  {const q=K.seeded(Math.round(x*3+z*7+900)),sh=h/floors;for(const [len,dx,dz,ry] of faces){const n=bays(len),tw=len/n*1,s=Math.sin(ry),c=Math.cos(ry),put=(k,a,up,ww,hh)=>old.put(k,x+dx+a*c+s*.04,y+up,z+dz-a*s+c*.04,ry,ww,hh,q);
+   for(let f=0;f<floors;f++)for(let i=0;i<n;i++)if(q()<.62)put(0,-len/2+(i+.5)*tw,sh*(f+.212),tw*(.5+q()*.36),sh*(.16+q()*.26));
+   for(let a=-len/2+2;a<len/2-2;a+=3+q()*7)if(q()<.42)put(0,a,h-.3,1.6+q()*2.6,1.2+q()*1.8);}}
   const roof=new T.Mesh(new T.PlaneGeometry(w,d),roofM.clone());roof.material.map=roofM.map.clone();roof.material.map.repeat.set(w/8,d/8);roof.rotation.x=-Math.PI/2;roof.position.set(x,y+h,z);roof.receiveShadow=roof.castShadow=true;add(roof);
   solid.box('#a9a59b',x,y-4,z,w+1.6,8.6,d+1.6); // 기단
   for(const [dx,dz,ww,dd] of [[0,d/2,w+.7,.5],[0,-d/2,w+.7,.5],[w/2,0,.5,d+.7],[-w/2,0,.5,d+.7]])solid.box(trim,x+dx,y+h+.55,z+dz,ww,1.5,dd);
@@ -107,6 +113,7 @@ function build(scene,course,quality,world,{night=0,title='서광 랠리',shift=0
  const tent=new K.Bag();for(const [x,z] of [[-1.9,-1.4],[1.9,-1.4],[-1.9,1.4],[1.9,1.4]])tent.cyl('#e8ebeb',x,1.2,z,.06,2.4,6);const roof=new T.ConeGeometry(2.9,1.2,4,1);roof.rotateY(Math.PI/4);roof.scale(1.08,1,.82);tent.add(roof,'#ffffff',K.M(0,2.95,0));tent.box('#f6f2ea',0,.75,.7,3,.08,.9);for(const x of [-1.3,1.3])tent.box('#b9bfc1',x,.37,.7,.08,.74,.7);
  const tents=[];for(const [d,s] of [[46,1],[60,-1],[70,1],[122,-1],...[925,1000,1095,1150,1370].map(d=>[d+shift,-1]),[course.finish-70,1],[course.finish-45,1],[course.finish+36,1]]){const q=course.at(d),o=s*(q.half+MARGIN+6.2),x=q.x-q.tz*o,z=q.z+q.tx*o;if(!world.clear(x,z,3)&&q.name!=='운동장')continue;tents.push({x,z,y:course.height(x,z),ry:Math.atan2(q.tz*s,-q.tx*s),s:1.25,color:['#ff6b57','#4a9be0','#ffd04a','#57b97b'][tents.length%4]});}
  K.scatter(scene,tent.geometry(),paint,tents);
+ old.flush();
  return {update(dt){time.value+=dt;},steam:[-24,16].map(x=>new T.Vector3(by.dining.x+(x<0?-20:20),by.dining.y+by.dining.h+5.4,by.dining.z-4))};
 }
 root.RallySchool={build,stage,arrows,cheer,wallTile};
