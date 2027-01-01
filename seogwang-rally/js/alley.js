@@ -4,6 +4,7 @@
 const C=root.RallyCourse,{clamp,mix,smooth}=C;
 const rng=s=>()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
 // 구간마다 담장에서 집까지의 거리, 층수, 가게가 있을 확률, 지붕
+const SOFT={'은천로':1,'시장 골목':1};/* 가게가 줄지은 두 길은 차양과 유리의 밝기 차이를 줄여 번쩍임을 낮춘다 */
 const ZONES={
  '은천로':{back:4.4,floors:[3,4],shop:.9,gable:0,fence:'road',gap:.5},
  '시장 골목':{back:2.5,floors:[2,3],shop:1,gable:0,fence:'market',gap:.3},
@@ -36,7 +37,7 @@ function plan(course){
 // 시장과 벽화 담장
 function fences(){
  const K=root.RallyKit,kinds=root.RallyWorld.fenceKinds();
- kinds.market={h:.85,th:.3,len:12,map:K.texture(K.canvas(512,64,g=>{for(let i=0;i<16;i++){g.fillStyle=i%2?'#f7efe0':'#d8432f';g.fillRect(i*32,0,32,64);}g.fillStyle='#ffc93f';g.fillRect(0,52,512,12);}))};
+ kinds.market={h:.85,th:.3,len:12,map:K.texture(K.canvas(512,64,g=>{for(let i=0;i<16;i++){g.fillStyle=i%2?'#d98a5c':'#c8452f';g.fillRect(i*32,0,32,64);}g.fillStyle='#ffc93f';g.fillRect(0,52,512,12);}))};
  kinds.mural={h:1.3,th:.26,len:26,map:K.texture(K.canvas(2048,128,g=>{const r=rng(31),bg=['#f3d9a8','#a9d0c8','#f0b9a4','#bcc6e6'];bg.forEach((c,i)=>{g.fillStyle=c;g.fillRect(i*512,0,512,128);});
   for(let i=0;i<34;i++){const x=20+r()*470,h=34+r()*44;g.strokeStyle='#4f7d4c';g.lineWidth=4;g.beginPath();g.moveTo(x,128);g.lineTo(x,128-h);g.stroke();g.fillStyle=['#e2553d','#ffffff','#f2a32b','#c86fa0'][i%4];for(let k=0;k<5;k++){g.beginPath();g.arc(x+Math.cos(k*1.257)*8,128-h+Math.sin(k*1.257)*8,6,0,7);g.fill();}g.fillStyle='#ffd84d';g.beginPath();g.arc(x,128-h,5,0,7);g.fill();}
   g.fillStyle='#3f7f8f';for(let i=0;i<9;i++){g.beginPath();g.arc(512+30+i*58,140,42,0,7);g.fill();}g.fillStyle='#fff';for(const [x,y] of [[600,40],[800,34],[930,52]])for(const [a,b,c] of [[-18,4,14],[0,-4,20],[20,4,14]]){g.beginPath();g.arc(x+a,y+b,c,0,7);g.fill();}
@@ -55,7 +56,7 @@ function pieces(scene,Q,night=0){
  // big: 그림자를 만드는 큰 것, paint: 작은 물건
  const M3={big:paint,brick:wallM.brick,plaster:wallM.plaster,paint,glass:K.std({color:'#4b5f78',roughness:.12,metalness:.4,envMapIntensity:2}),lit:K.std({vertexColors:true,color:'#5a4630',roughness:.5}),sign:K.std({map:signs,emissiveMap:signs,emissive:'#ffffff',emissiveIntensity:night?1.15:.75,roughness:.5})};
  // 켜진 창과 전구는 정점 색 그대로 빛난다
- M3.lit.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vColor.rgb*1.5;');};
+ M3.lit.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>',`totalEmissiveRadiance+=vColor.rgb*${night?'1.5':'.55'};`);};
  // 가볍게 그릴 때(near<1)는 구역을 넓혀 그리기 명령을 줄이고, 보이는 거리를 당기고, 그림자를 만들지 않는다
  const near=Q.near||1,size=near<1?110:70,cells=new Map(),bag=(m,x,z)=>{const k=m+'|'+Math.floor(x/size)+','+Math.floor(z/size);if(!cells.has(k))cells.set(k,new K.Bag());return cells.get(k);};
  const shown=[];
@@ -83,10 +84,10 @@ function houses({homes,bag,Q,person,pick,lit=.36}){
   const n=Math.max(2,Math.round(w/3.3)),step=w/n;
   for(let f=0;f<h.floors;f++){const y=base+f*fh+1.55;
    if(f===0){if(h.shop>=0){ // 가게: 환한 유리문, 간판, 줄무늬 차양
-     box('#4a4038',0,1.35,F+.03,w*.9,2.7,.12);put('lit',plane,pick(['#ffe2ae','#fff1d4','#ffd08a']),K.M(0,1.3,F+.1,0,w*.84,2.3,1));for(let i=1;i<n*2;i++)box('#4a4038',-w*.42+i*w*.84/(n*2),1.3,F+.12,.08,2.3,.06);
+     box('#4a4038',0,1.35,F+.03,w*.9,2.7,.12);put('lit',plane,pick(SOFT[h.zone]?['#e6bd80','#e8c794','#e2b070']:['#ffe2ae','#fff1d4','#ffd08a']),K.M(0,1.3,F+.1,0,w*.84,2.3,1));for(let i=1;i<n*2;i++)box(SOFT[h.zone]?'#8a6c4e':'#4a4038',-w*.42+i*w*.84/(n*2),1.3,F+.12,.08,2.3,.06);
      for(let i=0;i<n;i++)box(pick(['#a86f43','#c98a4e','#7d8f5a']),-w*.36+i*w*.72/Math.max(1,n-1),.5,F+.16,.9,.9,.1);
      const g=plane.clone(),U=g.attributes.uv,cx=h.shop%2/2,cy=1-(h.shop>>1)/8;for(let i=0;i<4;i++)U.setXY(i,cx+U.getX(i)*.5,cy-.125+U.getY(i)*.125);const sw=Math.min(w*.92,5.6);box('#2b2a30',0,3.12,F+.2,sw+.16,sw/4.4+.12,.34);put('sign',g,'#fff',K.M(0,3.12,F+.39,0,sw,sw/4.4,1));
-     const a=pick(['#d8432f','#2f7a4d','#1d5fa8','#e08a2c']),m=Math.round(w*.9/.7);for(let i=0;i<m;i++)box(i%2?'#f7efe0':a,-w*.45+(i+.5)*w*.9/m,2.38,F+.62,w*.9/m,.06,1.2,0,.32,0,'big');
+     const a=pick(['#d8432f','#2f7a4d','#1d5fa8','#e08a2c']),m=Math.round(w*.9/.7);for(let i=0;i<m;i++)box(i%2?(SOFT[h.zone]?'#d9b48c':'#f7efe0'):a,-w*.45+(i+.5)*w*.9/m,2.38,F+.62,w*.9/m,.06,1.2,0,.32,0,'big');
     }else{box('#5b4a40',-w*.22,1.1,F+.05,1.2,2.2,.12);box('#8d9a96',-w*.22,1.1,F+.1,.95,2,.08);box('#cfc8ba',-w*.22,2.4,F+.5,1.9,.12,1);win(w*.22,1.6,F,0,1.7,1.2);}}
    else for(let i=0;i<n;i++){const x=-w/2+(i+.5)*step;win(x,y,F,0,Math.min(1.9,step*.62),1.35);if(r()<.2)box('#e6e7e4',x+step*.36,y-.75,F+.26,.8,.62,.4);}
    if(f&&r()<.42&&!h.gable){const bw=w*.44,bx=(r()<.5?-1:1)*w*.24;box('#c9c1b3',bx,y-1.18,F+.5,bw,.14,1,0,0,0,'big');for(let i=0;i<=5;i++)box('#7d8488',bx-bw/2+i*bw/5,y-.72,F+.97,.05,.85,.05);box('#7d8488',bx,y-.3,F+.97,bw,.07,.07);if(r()<.6)for(let i=0;i<3;i++)box(pick(['#4f8a4a','#6fa053','#c95f6f']),bx-bw*.3+i*bw*.3,y-.9,F+.7,.34,.42,.3);}
@@ -163,13 +164,13 @@ function build(scene,course,Q){
  const people=[[],[]],tops=['#f7f7f2','#2f5fa8','#e2553d','#ffcf3f','#38a169','#f08bb0','#8a6fc0','#36c0c4'],person=(x,y,z,ry)=>people[rnd()<.6?0:1].push({x,y,z,ry:ry+(rnd()-.5)*.6,s:.94+rnd()*.14,color:pick(tops)});
  houses({homes,bag,Q,person,pick});
  /* 시장 아케이드 */
- const mk=track.filter(q=>q.name==='시장 골목'),m0=mk[0].d+18,m1=mk.at(-1).d-14,inMarket=d=>d>m0-3&&d<m1+3,arcTex=K.texture(K.canvas(128,128,g=>{g.fillStyle='rgba(232,240,236,.34)';g.fillRect(0,0,128,128);g.fillStyle='rgba(250,250,245,.95)';g.fillRect(0,0,128,7);g.fillRect(0,0,6,128);g.fillStyle='rgba(224,92,66,.55)';g.fillRect(0,60,128,22);}));
- {const part={track:track.filter(q=>q.d>=m0&&q.d<=m1)},N=8,arc=Array.from({length:N+1},(_,i)=>{const a=Math.PI*(1-i/N);return q=>[Math.cos(a)*(E(q)+.55),5.1+Math.sin(a)*2.5];}),g=W.ribbon(part,arc,.1,(o,d)=>[o/2.4,d/4]);const m=new T.Mesh(g,new T.MeshStandardMaterial({map:arcTex,transparent:true,side:T.DoubleSide,roughness:.4,depthWrite:false,emissive:'#ffdcae',emissiveIntensity:.1}));m.renderOrder=2;scene.add(m);
-  for(let d=m0;d<=m1;d+=8){const q=course.at(d),e=E(q)+.55,g=new T.TorusGeometry(1,.016,5,18,Math.PI);bag('big',q.x,q.z).add(g,'#eef0ea',K.M(q.x,q.h+5.2,q.z,Math.atan2(q.tx,q.tz),e,2.5,e));for(const s of [-1,1])bag('paint',q.x,q.z).cyl('#d8dcd8',q.x-q.tz*e*s,q.h+2.4,q.z+q.tx*e*s,.11,5.8,7);}}
+ const mk=track.filter(q=>q.name==='시장 골목'),m0=mk[0].d+18,m1=mk.at(-1).d-14,inMarket=d=>d>m0-3&&d<m1+3,arcTex=K.texture(K.canvas(128,128,g=>{/* 살과 띠의 밝기 차이를 줄이고 사이를 넓혀, 빨리 지날 때 번쩍이지 않게 한다 */g.fillStyle='rgba(232,240,236,.36)';g.fillRect(0,0,128,128);g.fillStyle='rgba(244,240,230,.55)';g.fillRect(0,0,4,128);}));
+ {const part={track:track.filter(q=>q.d>=m0&&q.d<=m1)},N=8,arc=Array.from({length:N+1},(_,i)=>{const a=Math.PI*(1-i/N);return q=>[Math.cos(a)*(E(q)+.55),5.1+Math.sin(a)*2.5];}),g=W.ribbon(part,arc,.1,(o,d)=>[o/2.4,d/8]);const m=new T.Mesh(g,new T.MeshStandardMaterial({map:arcTex,transparent:true,side:T.DoubleSide,roughness:.4,depthWrite:false,emissive:'#ffdcae',emissiveIntensity:.1}));m.renderOrder=2;scene.add(m);
+  for(let d=m0;d<=m1;d+=16){const q=course.at(d),e=E(q)+.55,g=new T.TorusGeometry(1,.016,5,18,Math.PI);bag('big',q.x,q.z).add(g,'#a08672',K.M(q.x,q.h+5.2,q.z,Math.atan2(q.tx,q.tz),e,2.5,e));for(const s of [-1,1])bag('paint',q.x,q.z).cyl('#8d7464',q.x-q.tz*e*s,q.h+2.4,q.z+q.tx*e*s,.11,5.8,7);}}
  // 전구 줄
  const bulb=new T.OctahedronGeometry(.11,0),string=(x0,y0,z0,x1,y1,z1,n,sag)=>{for(let i=0;i<=n;i++){const t=i/n;bag('lit',x0,z0).add(bulb,['#ffd489','#ffb65a','#fff0cc'][i%3],K.M(mix(x0,x1,t),mix(y0,y1,t)-Math.sin(t*Math.PI)*sag-.12,mix(z0,z1,t)));}};
  const wires=[],wire=(a,b,sag,n=7)=>{let p=a;for(let i=1;i<=n;i++){const t=i/n,q=V(mix(a.x,b.x,t),mix(a.y,b.y,t)-Math.sin(t*Math.PI)*sag,mix(a.z,b.z,t));wires.push(p.x,p.y,p.z,q.x,q.y,q.z);p=q;}},side=(q,o,y)=>V(q.x-q.tz*o,q.h+y,q.z+q.tx*o);
- for(let d=m0+4;d<m1;d+=8){const q=course.at(d),e=E(q),a=side(q,-e,5),b=side(q,e,5);wire(a,b,.7);string(a.x,a.y,a.z,b.x,b.y,b.z,14,.7);}
+ for(let d=m0+.3;d<m1;d+=16){const q=course.at(d),e=E(q),a=side(q,-e,5),b=side(q,e,5);wire(a,b,.7);string(a.x,a.y,a.z,b.x,b.y,b.z,9,.7);}
  for(let d=lap*.39;d<lap;d+=34){const q=course.at(d);if(q.name==='은천로')continue;const e=E(q)+.6,a=side(q,-e,5.6),b=side(q,e,5.6);wire(a,b,.8);string(a.x,a.y,a.z,b.x,b.y,b.z,12,.8);}
  // 시장 가판
  const fruit=new T.IcosahedronGeometry(.13,0);for(let d=m0;d<m1;d+=5.2)for(const s of [-1,1]){const q=course.at(d+rnd()*2),o=s*(E(q)+1.35),p=side(q,o,0),B=bag('paint',p.x,p.z),ry=Math.atan2(q.tx,q.tz);B.box('#a9794c',p.x,p.y+.62,p.z,.9,.14,1.9,ry,0,s*.14);B.box('#8a6340',p.x,p.y+.3,p.z,.8,.6,1.8,ry);if(Q.detail>.5)for(const k of [-.6,0,.6]){const c=pick(['#e2452f','#f2a32b','#ffd23d','#7fae3c','#c7476f']);for(let i=0;i<7;i++){const a=(i%3-1)*.24,b=k+((i/3|0)-1)*.16;B.add(fruit,c,K.M(p.x-q.tz*a+q.tx*b,p.y+.82+(i%2)*.08,p.z+q.tx*a+q.tz*b));}}}
