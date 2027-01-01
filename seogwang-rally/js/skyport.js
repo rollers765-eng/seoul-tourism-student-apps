@@ -16,7 +16,7 @@ function plan(course){
 }
 function build(scene,course,Q){
  const T=root.THREE,K=root.RallyKit,W=root.RallyWorld,S=root.RallySchool,A=root.RallyAlley,M=course.margin,TAU=K.TAU,rnd=rng(1717),pick=a=>a[Math.floor(rnd()*a.length)],V=(x,y,z)=>new T.Vector3(x,y,z);
- const look={sun:V(-.46,.46,.50).normalize(),...(Q.post?{zenith:V(.06,.27,.98),horizon:V(.72,.90,1.35),haze:V(1.5,1.12,.86)}:{zenith:V(.09,.31,.74),horizon:V(.62,.78,.96),haze:V(1,.84,.70)}),hazeMin:.35,cloud:V(1.5,1.45,1.42),shade:V(.92,.96,1.2),fog:'#d5e6f7',fogRange:[260,1500],hemi:['#cfe4ff','#c4cfe2',1.3],light:['#ffe2b0',7.4],hills:['#e3edf8','#eef4fb'],tower:['#e3edf8','#e3edf8']};
+ const look={sun:V(-.46,.46,.50).normalize(),...(Q.post?{zenith:V(.06,.27,.98),horizon:V(.72,.90,1.35),haze:V(1.5,1.12,.86)}:{zenith:V(.09,.31,.74),horizon:V(.62,.78,.96),haze:V(1,.84,.70)}),hazeMin:.35,glow:.4,cloud:V(1.5,1.45,1.42),shade:V(.92,.96,1.2),fog:'#d5e6f7',fogRange:[260,1500],hemi:['#cfe4ff','#c4cfe2',1.3],light:['#ffe2b0',7.4],hills:['#e3edf8','#eef4fb'],tower:['#e3edf8','#e3edf8']};
  const tex=W.textures(Q.tex),sky=W.sky(scene,look),{sun,hemi,follow}=W.lights(scene,Q,look),track=course.track,lap=course.lap,E=q=>q.half+M,time={value:0},lite=Q.detail<.5;
  const add=(g,m,{cast=false,receive=true,to=scene}={})=>{const x=new T.Mesh(g,m);x.castShadow=cast;x.receiveShadow=receive;to.add(x);return x;},side=(q,o,y=0)=>V(q.x-q.tz*o,q.h+y,q.z+q.tx*o),yaw=q=>Math.atan2(q.tx,q.tz),{bag,flush,cull}=A.pieces(scene,Q),{bags,planes,free}=plan(course),pads=course.buildings,on=n=>q=>q.name===n,span=n=>{const l=track.filter(on(n));return [l[0].d,l.at(-1).d];};
  // 활주로는 출발선을 품고 있어 끝이 두 토막이다. 앞 토막만 쓴다

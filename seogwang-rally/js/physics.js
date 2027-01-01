@@ -2,18 +2,22 @@
 (function(root,make){const M=make(typeof module==='object'?require('./course.js'):root.RallyCourse);if(typeof module==='object')module.exports=M;else root.RallyPhysics=M;})(typeof globalThis==='object'?globalThis:this,function(C){
 'use strict';
 const {clamp,mix}=C,G=15;
-// 모두 지어낸 차. body는 carmodel.js의 TYPES 이름. 앞의 일곱 대는 서광 랠리, 뒤의 세 대는 3번 게임 STR에서 왔다. wheel 휠 모양, flare 바퀴 둘레 색, engine 엔진 소리(audio.js)
+// 모두 지어낸 차. body는 carmodel.js의 TYPES 이름. 리지 오프로더, 프리즘 픽업, 관악03 마을버스는 3번 게임 STR에서 왔다. wheel 휠 모양, flare 바퀴 둘레 색, engine 엔진 소리(audio.js)
+// 차고에서 나간 차: 이름은 순위판의 옛 기록에 쓰고, 둘째 값은 그 차를 골라 두었던 학생에게 대신 보여 줄 차다
+const PAST={kongdu:['콩두 라떼','sanmaru'],byeot:['벚꽃 스프린트','taxi'],sikpan:['은빛 식판','village01']},heir=id=>PAST[id]?PAST[id][1]:id;
 const CARS=[
  {id:'baram',name:'서광 바람',dept:'관광서비스과',kind:'랠리 해치백',body:'hatch',color:'#1f5fd0',second:'#f4f1e6',accent:'#ffb52e',no:7,top:49.4,accel:10.6,grip:1.03,rough:.96,note:'어디서든 고르게 잘 달린다.'},
- {id:'kongdu',engine:'four',wheel:'steel',flare:'#5c3620',name:'콩두 라떼',dept:'카페경영과',kind:'커피 밴',body:'van',color:'#7a4a2c',second:'#f7e6c8',accent:'#ff8a4c',no:12,top:47.5,accel:10.8,grip:1.02,rough:1.06,round:1,note:'지붕에 커피잔을 이고도 흙길에서 힘을 잃지 않는다.'},
- {id:'bulmat',engine:'v8',wheel:'sport',flare:'#a81b14',name:'불맛 GT',dept:'외식조리과',kind:'머슬카',body:'muscle',color:'#c4241c',second:'#fff4df',accent:'#ffd23d',no:21,top:51.3,accel:10.4,grip:1.0,rough:.93,round:1,rim:'#ffd23d',note:'긴 코에 불꽃을 두르고 곧은 길에서 가장 빠르다.'},
- {id:'byeot',engine:'mini',wheel:'steel',flare:'#fff7f4',name:'벚꽃 스프린트',dept:'관광서비스과',kind:'클래식 소형차',body:'mini',color:'#f08bb0',second:'#fff7f4',accent:'#ffd1e0',no:3,top:48,accel:11.3,grip:1.05,rough:.95,round:1,top2:'#fff7f4',note:'작고 가벼워 출발과 급커브가 날쌔다.'},
+ {id:'noeul',engine:'v8',wheel:'gt',name:'노을 특급',dept:'외식조리과',kind:'긴 코 그란투리스모',body:'longnose',color:'#f2653a',second:'#fff0d8',accent:'#ffd257',no:77,flare:'skin',rim:'#ffd9a0',top:51.2,accel:10.5,grip:1.015,rough:0.96,note:'긴 보닛 위로 터보 엔진이 솟았다. 곧은 길에서 힘이 넘친다.'},
+ {id:'bulmat',engine:'v8',wheel:'sport',flare:'#a81b14',name:'불맛 GT',dept:'외식조리과',kind:'머슬카',body:'muscle',color:'#c4241c',second:'#fff4df',accent:'#ffd23d',no:21,top:51.3,accel:10.4,grip:1.012,rough:.95,round:1,rim:'#ffd23d',note:'긴 코에 불꽃을 두르고 곧은 길에서 가장 빠르다.'},
+ {id:'hangang',engine:'six',wheel:'gt',name:'한강 물결',dept:'호텔경영과',kind:'대형 세단',body:'saloon',color:'#1c424c',second:'#d8eef0',accent:'#c9b27a',no:10,rim:'#d9cfa8',flare:'skin',top:50.0,accel:10.5,grip:1.02,rough:0.97,note:'크고 묵직해 빠른 길에서도 흔들림이 적다.'},
  {id:'bam',engine:'six',wheel:'sport',flare:'#1b1f3b',name:'한밤의 자습',dept:'도서부',kind:'스포츠 세단',body:'sedan',color:'#2a2f52',second:'#c9d3f5',accent:'#62e0d2',no:88,top:50.8,accel:10.5,grip:1.02,rough:.94,rim:'#8fa2d8',note:'낮게 깔려 속도가 붙으면 묵직하다.'},
- {id:'ttang',engine:'mini',wheel:'lock',name:'땡종 터보',dept:'방송부',kind:'파이프 버기',body:'buggy',color:'#f2b51d',second:'#26262b',accent:'#e5402f',no:16,top:49.9,accel:10.9,grip:.98,rough:1.0,rim:'#ff7a66',note:'종과 확성기를 달았다. 잘 미끄러져 부스트가 빨리 찬다.'},
- {id:'sikpan',engine:'diesel',wheel:'steel',name:'은빛 식판',dept:'급식부',kind:'급식 트럭',body:'truck',color:'#c3ccd2',second:'#2c4a63',accent:'#ff6b35',no:1,top:48.9,accel:10.8,grip:1.01,rough:1.02,note:'배식 창을 단 트럭. 급식실 가는 길을 가장 잘 안다.'},
- {id:'cream',engine:'diesel',wheel:'lock',flare:'#5b6f4a',name:'리지 오프로더',dept:'STR 레이싱팀',kind:'정통 오프로더',body:'offroad',color:'#e9d9b2',second:'#5b6f4a',accent:'#c43b2e',no:62,top:47.2,accel:11.2,grip:1.0,rough:1.07,top2:'#fffaf0',rim:'#d9d3c2',note:'각진 몸에 짐을 싣고 비·흙길을 가리지 않는다.'},
- {id:'berry',engine:'ev',wheel:'aero',name:'프리즘 픽업',dept:'STR 레이싱팀',kind:'각진 전기 트럭',body:'wedge',color:'#c9d0d5',second:'#aeb8bf',accent:'#3a4046',no:99,top:50.9,accel:10.8,grip:.99,rough:.96,metal:1,rim:'#6d757c',note:'종이를 접은 듯한 쇠붙이 트럭. 힘이 세고 무겁다.'},
- {id:'village01',engine:'diesel',wheel:'steel',flare:'#2d6a41',name:'관악03 마을버스',dept:'STR 레이싱팀',kind:'마을버스',body:'bus',color:'#3f8f58',second:'#f4f7ee',accent:'#9ed989',no:30,top:47.6,accel:11.0,grip:1.01,rough:1.0,sign:'관악03',note:'언덕길을 매일 오르내린 실력. 크고 묵직하다.'}];
+ {id:'maru',engine:'evgt',wheel:'gta',name:'처마 GT',dept:'방송부',kind:'전기 스포츠 GT',body:'wide',color:'#f1f2ef',second:'#1f7a6d',accent:'#7fe9d8',no:24,top2:'#0f0f10',flare:'skin',rim:'#cfd8da',top:48.6,accel:10.8,grip:1.035,rough:0.95,note:'소리 없이 낮게 깔려 코너를 매끈하게 돈다. 전기로 달린다.'},
+ {id:'ttang',engine:'mini',wheel:'lock',name:'땡종 터보',dept:'방송부',kind:'파이프 버기',body:'buggy',color:'#f2b51d',second:'#26262b',accent:'#e5402f',no:16,top:49.9,accel:10.9,grip:1.0,rough:1.0,rim:'#ff7a66',note:'종과 확성기를 달았다. 잘 미끄러져 부스트가 빨리 찬다.'},
+ {id:'taxi',engine:'four',wheel:'steel',name:'별빛 택시',dept:'도서부',kind:'네 문 택시',body:'taxi',color:'#ee8f25',second:'#fff6e2',accent:'#22262e',no:5,sign:'별빛 택시',signBg:'#ffe28a',signInk:'#14181f',signSize:134,flare:'skin',rim:'#fff6e2',top:48.4,accel:11.3,grip:1.02,rough:0.96,note:'지붕 등을 켜고 밤길을 달린다. 출발이 빠르고 골목에 밝다.'},
+ {id:'cream',engine:'diesel',wheel:'lock',flare:'#5b6f4a',name:'리지 오프로더',dept:'STR 레이싱팀',kind:'정통 오프로더',body:'offroad',color:'#e9d9b2',second:'#5b6f4a',accent:'#c43b2e',no:62,top:47.8,accel:11.2,grip:1.0,rough:1.07,top2:'#fffaf0',rim:'#d9d3c2',note:'각진 몸에 짐을 싣고 비·흙길을 가리지 않는다.'},
+ {id:'sanmaru',engine:'diesel',wheel:'lock',name:'산마루 탐험대',dept:'관광서비스과',kind:'산길 SUV',body:'trail',color:'#e07b39',second:'#f5efe2',accent:'#2f5d50',no:45,rim:'#e9e2d2',top:47.8,accel:11.0,grip:1.0,rough:1.05,note:'높은 지붕에 짐을 싣고 눈길과 흙길을 거침없이 오른다.'},
+ {id:'berry',engine:'ev',wheel:'aero',name:'프리즘 픽업',dept:'STR 레이싱팀',kind:'각진 전기 트럭',body:'wedge',color:'#c9d0d5',second:'#aeb8bf',accent:'#3a4046',no:99,top:50.9,accel:10.8,grip:1.005,rough:.96,metal:1,rim:'#6d757c',note:'종이를 접은 듯한 쇠붙이 트럭. 힘이 세고 무겁다.'},
+ {id:'village01',engine:'diesel',wheel:'steel',flare:'#2d6a41',name:'관악03 마을버스',dept:'STR 레이싱팀',kind:'마을버스',body:'bus',color:'#3f8f58',second:'#f4f7ee',accent:'#9ed989',no:30,top:48.2,accel:11.0,grip:1.015,rough:1.0,sign:'관악03',note:'언덕길을 매일 오르내린 실력. 크고 묵직하다.'}];
 const GRIP={road:21.4,brick:20,cement:20.7,dirt:16.4,grass:12.4};
 // 차의 힘. 사람 차와 상대 차가 똑같이 쓴다. REACH: 상대가 hold로 세져도 최고 속도는 이만큼만 따라 늘어난다. KICK: 드리프트를 놓을 때 뒤에서 밀어 주는 힘, 받으려면 미끄러져야 하는 시간, 가장 긴 시간, 다시 받을 때까지 쉬는 시간(초)
 const POWER=1.24,TOP=1.06,REACH=.35,BOOST=11,KICK={push:15,min:.5,len:.8,rest:2.2};
@@ -126,5 +130,5 @@ function aiInput(car,course,skill,cars){
  const slow=v>limit+.6;
  return {steer:clamp(-err*3.4,-1,1),throttle:v<limit&&!loose?1:0,brake:slow?clamp((v-limit)/3,.3,1):0,hand:false,boost:car.boost>(car.boosting?.02:.3)&&limit>v+6&&Math.abs(err)<.15&&skill>.6};
 }
-return {CARS,GRIP,makeCar,reset,step,collide,aiInput,lane};
+return {CARS,PAST,heir,GRIP,makeCar,reset,step,collide,aiInput,lane};
 });

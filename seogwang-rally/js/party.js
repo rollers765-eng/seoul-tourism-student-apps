@@ -1,6 +1,27 @@
 /* 도착 연출: 결승선 뒤로 터지는 꽃가루, 길가와 화면에 휘날리는 체크기 */
 (function(root){
 'use strict';
+/* 폭죽: 한 발은 꼬리를 끌고 올라가 공처럼 퍼진다. 불티 한 줄기는 시간을 조금씩 늦춘 점 네 개로 그려 꼬리가 남는다.
+   화면 전체를 밝히지 않고, 1초에 세 번 넘게 터지지 않는다. from: 쏘는 자리, side·ahead: 옆과 앞 방향 */
+const SHOTS=[[13,35,6,0,.01],[-13,41,20,.42,.13],[34,45,34,.95,.56],[-22,32,0,1.5,.9],[6,47,40,2.1,.36],[-40,43,20,2.7,.06],[44,36,10,3.3,.74],[-8,38,46,3.9,.15]],SPAN=6;
+function makeSky(scene,Q,night){
+ const T=root.THREE,K=root.RallyKit,r=K.seeded(77),rays=Q.particles<300?72:Q.particles<600?96:130,P=[],S=[],L=[],W=[],c=new T.Color();
+ SHOTS.forEach(([x,y,z,t,h],n)=>{for(let i=0;i<rays;i++){const u=1-2*(i+.5)/rays,a=i*2.39996,q=Math.sqrt(1-u*u),k=(25+r()*5)*(n%3===2&&i%2?.55:1);c.setHSL((h+(i%4?0:.09)+r()*.03)%1,1,night?.58:.48);for(let j=0;j<4;j++){P.push(Math.cos(a)*q*k,u*k,Math.sin(a)*q*k);S.push(x,y,z);L.push(c.r,c.g,c.b);W.push(t+j*.055,j,i/rays);}}});
+ const g=new T.BufferGeometry();for(const [k,a,s] of [['position',P,3],['shell',S,3],['tint',L,3],['when',W,3]])g.setAttribute(k,new T.Float32BufferAttribute(a,s));
+ const U={age:{value:0},from:{value:new T.Vector3()},side:{value:new T.Vector3()},ahead:{value:new T.Vector3()},px:{value:1},lift:{value:1}},RISE='.5';
+ const m=new T.Points(g,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:U,vertexShader:`uniform float age,px,lift;uniform vec3 from,side,ahead;attribute vec3 shell,tint,when;varying vec4 c;
+  void main(){float t=age-when.x-${RISE},k=1.-when.y*.22;vec3 base=from+side*shell.x+ahead*shell.z+vec3(0.,shell.y*lift,0.),p=base;float a=0.,s=1.;
+  if(t<0.){float u=1.+t/${RISE};if(u>0.&&when.z<.13){p.y=from.y+shell.y*lift*(1.-(1.-u)*(1.-u))-when.z*26.*(1.-u);p.x+=sin(u*9.+shell.x)*.25;a=.85*k*(1.-when.z*5.);s=.75;}}
+  else{p=base+position*(1.-exp(-3.1*t))/1.-vec3(0.,1.6*t*t+.4*t,0.);a=(1.-smoothstep(1.05,2.1,t+when.z*.35))*k*smoothstep(0.,.05,t);a*=t>.95?.7+.3*sin(t*24.+when.z*90.):1.;}
+  vec4 v=viewMatrix*vec4(p,1.);gl_Position=a>.01?projectionMatrix*v:vec4(2.,2.,2.,1.);gl_PointSize=clamp(px*1.25*s*k/-v.z,2.2,13.);c=vec4(mix(tint,vec3(1.,.97,.86),t<0.?.7:.8*exp(-9.*t)),a);}`,
+  fragmentShader:`varying vec4 c;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c.rgb*${night?'1.9':'1.'},c.a*(1.-smoothstep(.45,1.,d)));
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`}));m.frustumCulled=false;m.visible=false;m.renderOrder=15;scene.add(m);const f=new T.Vector3(),n=SHOTS.length*rays*4;let left=0;
+ return {launch(camera,y,reach,lift,times,calm){U.lift.value=lift;camera.updateMatrixWorld();camera.getWorldDirection(f);f.y=0;f.normalize();U.ahead.value.copy(f);U.side.value.set(-f.z,0,f.x);U.from.value.copy(camera.position).addScaledVector(f,reach);U.from.value.y=y;U.age.value=0;left=times;g.setDrawRange(0,calm?n/2:n);m.visible=true;},
+  more(){left=Math.max(left,2);},stop(){m.visible=false;left=0;},
+  update(dt,h){if(!m.visible)return;U.px.value=h;U.age.value+=dt;if(U.age.value>SPAN+1.2){if(--left>0)U.age.value=0;else m.visible=false;}}};
+}
 const T=root.THREE,K=root.RallyKit,TONE='\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 function make(scene,camera,course,Q,calm){
  const time={value:0},wave={value:1};
@@ -27,8 +48,14 @@ function make(scene,camera,course,Q,calm){
   else{float k=(1.-exp(-1.5*t))/1.5;p=at.xyz+go.xyz*k*1.5+vec3(sin(t*2.+e*40.)*.4,-1.5*max(0.,t-.4)-.35*t*t,cos(t*2.3+e*30.)*.4);if(t<0.)size=0.;}
   size*=1.-smoothstep(9.,12.,age);float a=age*(5.+e*7.)+e*60.,b=age*(3.+e*5.)+e*20.;vec3 q=vec3(position.x,position.y*.62,0.)*size;q=vec3(q.x,q.y*cos(a),q.y*sin(a));q=vec3(q.x*cos(b)-q.z*sin(b),q.y,q.x*sin(b)+q.z*cos(b));c=tint*(.72+.42*abs(cos(a)));gl_Position=projectionMatrix*viewMatrix*vec4(p+q,1.);}`,fragmentShader:`varying vec3 c;void main(){gl_FragColor=vec4(c,1.);${TONE}}`}));
  paper.frustumCulled=false;paper.visible=false;scene.add(paper);let on=false,mini=1;
- return {start(small){fill(calm());on=true;mini=small?.6:1;age.value=0;flag.visible=true;paper.visible=!small;},stop(){on=false;paper.visible=flag.visible=false;},
-  update(dt){time.value+=dt;wave.value=calm()?.6:1;if(!on)return;age.value+=dt;const t=age.value;if(t>12)paper.visible=false;
+ // 폭죽은 「화면 효과」를 끄면 쏘지 않는다
+ const show=root.RallyDetail.ON.show,joy=root.RallySchool.joy,night=!!(course.id==='grand'),sky=show?makeSky(scene,Q,night):null,ground=course.at(course.finish+20).h;
+ return {start(small){fill(calm());on=true;mini=small?.6:1;age.value=0;flag.visible=true;paper.visible=!small;if(show)joy.value=1;if(sky&&!small&&root.RallyShine.FX.on)sky.launch(camera,ground,150,1,1,calm());},
+  // 시상식: 꽃가루를 다시 터뜨리고 단상 뒤로 불꽃을 올린다. 큰 깃발은 단상을 가리지 않게 내린다
+  award(){fill(calm());on=true;age.value=0;paper.visible=true;flag.visible=false;if(sky&&root.RallyShine.FX.on)sky.launch(camera,ground,84,camera.aspect<1?.8:.56,3,calm());},
+  // 신기록이면 한 번 더 쏜다
+  more(){if(sky)sky.more();},stop(){on=false;joy.value=0;if(sky)sky.stop();paper.visible=flag.visible=false;},
+  update(dt){time.value+=dt;wave.value=calm()?.6:1;if(!on)return;if(sky)sky.update(dt,root.innerHeight*(root.devicePixelRatio?Math.min(root.devicePixelRatio,Q.ratio):1));age.value+=dt;const t=age.value;if(t>12)paper.visible=false;
    // 화면 왼쪽 위에서 휘둘러 들어와 살랑인다
    const h=Math.tan(camera.fov*Math.PI/360)*3,w=h*camera.aspect,tall=camera.aspect<1,size=tall?w*.72:Math.min(h*.72,w*.36),k=Math.min(1,t/.7),e=1-(1-k)**3;flag.scale.setScalar(size*mini);flag.position.set(-w*(tall?.86:.95)-(1-e)*size*1.6,h*(tall?.62:.35),-3);flag.rotation.z=(1-e)*1.1+(calm()?0:Math.sin(t*2.1)*.09*Math.min(1,t)-.04);}};
 }

@@ -1,13 +1,13 @@
 /* 화면 전환, 입력, 카메라, 반복 */
 (function(root){
 'use strict';
-const T=root.THREE,C=root.RallyCourse,P=root.RallyPhysics,R=root.RallyRace,K=root.RallyKit,Rank=root.RallyRank,GP=root.RallyGp,Shine=root.RallyShine,Detail=root.RallyDetail,FX=Shine.FX,$=id=>document.getElementById(id),{clamp,mix}=C;
+const T=root.THREE,C=root.RallyCourse,P=root.RallyPhysics,R=root.RallyRace,K=root.RallyKit,Rank=root.RallyRank,GP=root.RallyGp,Shine=root.RallyShine,Detail=root.RallyDetail,Boost=root.RallyBoost,Crash=root.RallyCrash,FX=Shine.FX,$=id=>document.getElementById(id),{clamp,mix}=C;
 const KEY='seogwang-rally-v1',TOUCH=matchMedia('(pointer:coarse)').matches;
 // 저장값이 상해도 열리게 틀린 칸만 처음 값으로 돌린다. 맞는 값과 모르는 칸은 그대로 둔다
 const box=v=>v&&typeof v==='object'?{...v}:{},getBox=k=>{try{return box(JSON.parse(localStorage.getItem(k)));}catch{return {};}};
 const VERS=Object.fromEntries(C.DEFS.map((d,i)=>[d.id,Rank.COURSES[i]]).filter(v=>v[1]));
 function tidy(o){const s={course:0,car:0,mode:'race',level:1,gfx:'',snd:1,mus:1,auto:1,fxs:1,move:'',...box(o)},only=(k,list,v)=>{if(!list.includes(s[k]))s[k]=v;};only('course',[...C.DEFS.keys()],0);only('mode',['race','time'],'race');only('level',[0,1,2],1);for(const k of ['snd','mus','auto','fxs'])only(k,[0,1],1);
- for(const [k,own] of [['best',/^(c\d+:)?(time|race\d)$/],['lap',/^\d+$/]]){const b=s[k]=box(s[k]);for(const n in b)if(own.test(n)&&!(Number.isFinite(b[n])&&b[n]>0))delete b[n];}const now=s.recent=box(s.recent);for(const k in now)if(!Array.isArray(now[k])||!now[k].every(t=>Number.isFinite(t)&&t>0))delete now[k];s.gp=GP.tidy(s.gp,P.CARS.map(c=>c.id),VERS);return s;}
+ for(const [k,own] of [['best',/^(c\d+:)?(time|race\d)$/],['lap',/^\d+$/]]){const b=s[k]=box(s[k]);for(const n in b)if(own.test(n)&&!(Number.isFinite(b[n])&&b[n]>0))delete b[n];}const now=s.recent=box(s.recent);for(const k in now)if(!Array.isArray(now[k])||!now[k].every(t=>Number.isFinite(t)&&t>0))delete now[k];s.gp=GP.tidy(GP.swap(s.gp,P.PAST),P.CARS.map(c=>c.id),VERS);return s;}
 const save=tidy(getBox(KEY));
 // 구름 공항과 제주 바람길은 2026-12-31에 길을 새로 그렸다. 옛 길의 기록은 지우지 않고 skyOld, jejuOld로 옮기고 새로 쌓는다
 for(const [id,n] of [['sky',4],['jeju',6]])if(save[id]!==2){const old={};for(const k in save.best)if(k.startsWith('c'+(n+1)+':')){old[k]=save.best[k];delete save.best[k];}if(save.lap[n]){old.lap=save.lap[n];delete save.lap[n];}if(Object.keys(old).length)save[id+'Old']=old;save[id]=2;}
@@ -15,7 +15,7 @@ for(const [id,n] of [['sky',4],['jeju',6]])if(save[id]!==2){const old={};for(con
 const RKEY='seogwang-rally-rank-v1',rget=()=>getBox(RKEY),rset=(k,v)=>{try{localStorage.setItem(RKEY,JSON.stringify({...rget(),[k]:v}));return true;}catch{return false;}};
 const rank=Rank.create({load:k=>rget()[k]??null,save:rset,rpc:(f,data)=>(Rank.live(location)?Rank.online:Rank.offline)(f,data)});
 // 고른 차는 이름표로 기억한다. 14대일 때의 번호로 남은 기록은 이름표로 바꾸고, 빠진 차는 비슷한 차로 잇는다
-const OLD=['baram','kongdu','bulmat','byeot','cream','bam','ttang','sikpan','baram','bam','cream','berry','byeot','village01'];save.car=Math.max(0,P.CARS.findIndex(c=>c.id===(save.carId||OLD[save.car])));save.carId=P.CARS[save.car].id;
+const OLD=['baram','kongdu','bulmat','byeot','cream','bam','ttang','sikpan','baram','bam','cream','berry','byeot','village01'];save.car=Math.max(0,P.CARS.findIndex(c=>c.id===P.heir(save.carId||OLD[save.car])));save.carId=P.CARS[save.car].id;
 // 화면 움직임(흔들림, 속도 번짐, 시야 넓어짐). 처음에는 기기의 '움직임 줄이기'를 따르고 설정에서 바꿀 수 있다
 if(save.move!==0&&save.move!==1)save.move=matchMedia('(prefers-reduced-motion:reduce)').matches?0:1;let CALM=!save.move;
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save));return true;}catch{return false;/* 저장이 막혀도 이번 판은 계속한다 */}};
@@ -23,7 +23,7 @@ const QUALITY={low:{tex:256,shadow:1024,shadowRange:42,cell:9,detail:.42,leaves:
 if(!Object.keys(QUALITY).includes(save.gfx))save.gfx=TOUCH?'low':'mid';
 const Q=QUALITY[save.gfx],fmt=t=>{const c=Math.floor(t*100+1e-6);return `${Math.floor(c/6000)}:${String(Math.floor(c/100)%60).padStart(2,'0')}.${String(c%100).padStart(2,'0')}`;};
 document.body.classList.toggle('touch',TOUCH);
-FX.on=!!save.fxs;let trims=null,glass=null,weather=null,soft=null,judged=0;
+FX.on=!!save.fxs;let trims=null,glass=null,weather=null,soft=null,judged=0,flame=null,veil=null,bits=null,feel=Crash.watch(),ticks=0;
 let renderer,den,envRT,scene,camera,post,world,school,parts,skids,props,party,course,race=null,models=[],screen='load',paused=false,view=0,ratio=Q.ratio,shake=0,bump=0,zone='',callT=0,bigT=0,lastCount=9,lapSeen=1,clock=0,endT=0,slow=0,frames=0,tune=0;
 const audio=root.RallyAudio.make();audio.sound=!!save.snd;audio.music=!!save.mus;
 const go=s=>{screen=s;document.body.dataset.screen=s;};
@@ -50,18 +50,25 @@ async function mount(n=save.course){
  await load('랠리카 닦는 중',84);
  // 하늘을 비춘 반사
  const env=new T.Scene();env.add(world.sky.mesh.clone());const floor=new T.Mesh(new T.CircleGeometry(9,24),new T.MeshBasicMaterial({color:'#3a3828'}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.2;env.add(floor);world.sky.mat.uniforms.gain.value=.5;const pm=new T.PMREMGenerator(renderer);envRT=pm.fromScene(env,.02);scene.environment=envRT.texture;pm.dispose();world.sky.mat.uniforms.gain.value=1;
- scene.userData.grade=root.RallyFx.GRADE?.[course.id];parts=root.RallyFx.makeParticles(scene,Q,()=>CALM,course);skids=root.RallyFx.makeSkids(scene,course);trims=Shine.trims(scene,course,Q.post);glass=Shine.mirror(renderer,course,Q.post);weather=root.RallyWeather.make(scene,course,Q);soft=Detail.bounce(world,course);Shine.rest();props=root.RallyProps.build(scene,course,Q);party=root.RallyParty.make(scene,camera,course,Q,()=>CALM);
+ scene.userData.grade=root.RallyFx.GRADE?.[course.id];parts=root.RallyFx.makeParticles(scene,Q,()=>CALM,course);skids=root.RallyFx.makeSkids(scene,course);trims=Shine.trims(scene,course,Q.post);glass=Shine.mirror(renderer,course,Q.post);weather=root.RallyWeather.make(scene,course,Q);soft=Detail.bounce(world,course);bits=Crash.ON.debris?Crash.debris(scene,!Q.post):null;flame=Boost.ON.flame?Boost.flames(scene,()=>CALM):null;veil=veil||(Boost.ON.veil?Boost.veil(renderer):null);Shine.rest();props=root.RallyProps.build(scene,course,Q);party=root.RallyParty.make(scene,camera,course,Q,()=>CALM);
  resize();
  // 달리다 처음 보는 풍경에서 멈칫하지 않게, 안 보이는 것까지 한 번 그려 그래픽 메모리에 미리 올린다
- await load('풍경 미리 그리는 중',92);const warm=root.RallyCar.build(P.CARS[0]).group;scene.add(warm);warm.visible=false;const off=[];scene.traverse(o=>{if(o.frustumCulled||!o.visible){off.push([o,o.frustumCulled,o.visible]);o.frustumCulled=false;o.visible=true;}});camera.position.set(course.at(course.show).x,course.at(course.show).h+3,course.at(course.show).z);post.render(scene,camera,0);for(const [o,f,v] of off){o.frustumCulled=f;o.visible=v;}
+ await load('풍경 미리 그리는 중',92);const warm=root.RallyCar.build(P.CARS[0]).group;scene.add(warm);warm.visible=false;const off=[];scene.traverse(o=>{if(o.frustumCulled||!o.visible){off.push([o,o.frustumCulled,o.visible]);o.frustumCulled=false;o.visible=true;}});camera.position.set(course.at(course.show).x,course.at(course.show).h+3,course.at(course.show).z);post.render(scene,camera,0);veil?.warm();for(const [o,f,v] of off){o.frustumCulled=f;o.visible=v;}
 }
 function resize(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(Math.min(devicePixelRatio||1,ratio));renderer.setSize(w,h,false);const s=renderer.getDrawingBufferSize(new T.Vector2());post.setSize(s.x,s.y);den.resize(s.x,s.y);glass?.size(s.x,s.y);camera.aspect=w/h;camera.updateProjectionMatrix();}
 const drop=m=>{scene.remove(m.group);m.dispose();};
-function clearCars(){for(const m of models)drop(m);models=[];}
+function clearCars(){feel.reset();bits?.rest();flame?.rest();veil?.rest();for(const m of models)drop(m);models=[];}
 
 /* 차고 */
 const fin=(v,small)=>{document.body.classList.toggle('fin',v);v?party.start(small):party&&party.stop();};
-function garage(){race=null;audio.hush();fin(false);paused=false;if(scene){props.reset();clearCars();skids.clear();}audio.play(false);const spec=P.CARS[shown()];den.park(spec);
+// 시상식: 그랑프리 마지막 결과 앞에 단상을 보여 준다. 기록은 이미 저장된 뒤라 언제 건너뛰어도 된다
+const AWARD=5.6;let show=null,showT=0;
+function award(rows){if(!Detail.ON.show||!root.RallyPodium)return false;const order=rows.slice(0,3).map(r=>{const i=race.cars.findIndex(c=>c.spec.id===r.id);return {spec:race.cars[i].spec,model:models[i]};});for(const m of models)m.group.visible=false;flame?.rest();skids.clear();parts.clear?.();
+ show=root.RallyPodium.make({scene,camera,course,order,calm:CALM,night:course.id==='grand',wide:Math.min(.62,Math.max(.4,1-(460+innerWidth*.05)/innerWidth))});show.update(0);party.award();audio.fanfare(true);showT=AWARD;
+ const ol=$('awardList');ol.textContent='';rows.slice(0,3).forEach((r,i)=>{const li=put(ol,'li',null,r.id===cup.carId?'me':'');put(li,'b',i+1+'위');put(li,'span',P.CARS[carNo(r.id)].name);});document.body.classList.add('award');$('awardSkip').focus({preventScroll:true});return true;}
+const unveil=()=>{if(!(showT>0))return;showT=0;document.body.classList.remove('award');show?.reveal();const s=$('cupDone');s.querySelector('.sheet').scrollTop=0;$('cupNext').focus({preventScroll:true});};
+const closeShow=()=>{showT=0;document.body.classList.remove('award');if(show){show.dispose();show=null;}};
+function garage(){closeShow();race=null;audio.hush();fin(false);paused=false;if(scene){props.reset();clearCars();skids.clear();}audio.play(false);const spec=P.CARS[shown()];den.park(spec);
  $('dept').textContent=`${spec.kind} · ${spec.dept} · ${shown()+1}/${P.CARS.length}`;$('carName').textContent=spec.name;$('carNote').textContent=spec.note;const bar=(v,a,b)=>Math.round(clamp((v-a)/(b-a),0,1)*82+18);
  $('stats').innerHTML=[['최고 속도',bar(spec.top,46.5,51.3)],['가속',bar(spec.accel,10.3,11.5)],['코너링',bar(spec.grip,.97,1.05)],['흙길',bar(spec.rough,.92,1.08)]].map(([a,b])=>`<dt>${a}</dt><dd><i style="width:${b}%"></i></dd>`).join('');bestText();if(!tops)getTops().then(()=>{if(screen==='menu')bestText();});go('menu');invalidate();}
 const soloKey=(n,level)=>(n?'c'+(n+1)+':':'')+'race'+level; // 그랑프리 라운드가 남길 칸. 아래 bestKey의 레이스 칸과 같다
@@ -79,13 +86,14 @@ const recent=n=>{const l=save.recent[C.DEFS[n].id]||[];return l.length?l.reduce(
 const fastest=()=>{const k=save.course?'c'+(save.course+1)+':':'',l=['time','race0','race1','race2'].map(m=>save.best[k+m]).filter(Boolean);return l.length?Math.min(...l):0;};
 // 순위가 없는 코스는 서버를 부르지 않고 기기에만 남긴다
 const ranked=()=>!C.DEFS[save.course].local;
-function begin(){fin(false);props.reset();counting=false;if(cup||!ranked())run=null;else{run=rank.begin(Rank.COURSES[save.course],P.CARS[save.car].id);run.time=save.mode==='time';getTops();run.ticket.then(t=>t&&flush());}audio.start();clearCars();skids.clear();race=R.makeRace(cup?{course,carIndex:carNo(cup.carId),roster:cup.roster.map(carNo),level:cup.level,best:recent(stage),old:save.gp[cup.series].roundBest[cup.level]?.[course.id]||0}:{course,carIndex:save.car,mode:save.mode,level:save.level,best:recent(save.course),old:fastest(),pick:Math.random});for(const c of race.cars){const m=root.RallyCar.build(c.spec);scene.add(m.group);models.push(m);c.box=m.type;if(LITE()&&!c.isPlayer)m.group.traverse(o=>{if(o!==m.body.children[0])o.castShadow=false;});}paused=false;zone='';callT=0;$('call').textContent='';if(world.begin)world.begin();lapN=-1;lastCount=9;lapSeen=1;endT=0;big('');camera.userData.ready=false;$('pos').hidden=race.mode==='time';release();go('race');audio.play(true);}
+function begin(){closeShow();fin(false);props.reset();counting=false;if(cup||!ranked())run=null;else{run=rank.begin(Rank.COURSES[save.course],P.CARS[save.car].id);run.time=save.mode==='time';getTops();run.ticket.then(t=>t&&flush());}audio.start();clearCars();skids.clear();race=R.makeRace(cup?{course,carIndex:carNo(cup.carId),roster:cup.roster.map(carNo),level:cup.level,best:recent(stage),old:save.gp[cup.series].roundBest[cup.level]?.[course.id]||0}:{course,carIndex:save.car,mode:save.mode,level:save.level,best:recent(save.course),old:fastest(),pick:Math.random});for(const c of race.cars){const m=root.RallyCar.build(c.spec,{lite:!c.isPlayer});scene.add(m.group);models.push(m);c.box=m.type;if(LITE()&&!c.isPlayer)m.group.traverse(o=>{if(o!==m.body.children[0])o.castShadow=false;});}flame?.set(models);paused=false;zone='';callT=0;$('call').textContent='';if(world.begin)world.begin();lapN=-1;lastCount=9;lapSeen=1;endT=0;big('');camera.userData.ready=false;$('pos').hidden=race.mode==='time';release();go('race');audio.play(true);}
 // 완주 기록과 랩타임을 코스 n의 개인 기록에 남긴다. 단일 코스와 그랑프리가 함께 쓴다
 function keep(n,k,mine,lap){const was=myLap(n),old=save.best[k],best=!old||mine<old,fast=!was||lap<was;if(best)save.best[k]=mine;if(fast)save.lap[n]=lap;return {was,old,best,fast};}
 function finish(){const lap=Math.min(...race.laps),list=race.results(),me=list.find(r=>r.isPlayer),mine=me.time,{was,old,best,fast}=keep(save.course,bestKey(),mine,lap);if(race.mode==='race')remember(save.course,mine);store();
  $('doneTitle').textContent=race.mode==='time'?(best||fast?'새 기록이에요!':`${course.goal} 도착!`):me.rank===1?`1등으로 ${course.goal} 도착!`:`${me.rank}등으로 ${course.goal} 도착`;$('doneTime').textContent=course.laps>1?`완주 ${fmt(mine)}${best?' · 내 최고 기록':' · 내 최고 '+fmt(old)}`:'';
  $('doneLap').textContent=fmt(lap);$('lapWord').textContent=course.laps>1?'가장 빠른 바퀴':'랩타임';record={lap,was,fast};versus();
  const ol=$('list');ol.textContent='';if(race.mode==='race')for(const r of list){const li=document.createElement('li');if(r.isPlayer)li.className='me';for(const t of [r.rank,r.spec.name,(r.done?'':'약 ')+fmt(r.time)]){const s=document.createElement('span');s.textContent=t;li.append(s);}ol.append(li);}
+ if(best&&old||fast&&was)party.more(); // 신기록 축포
  offer(mine,lap);go('done');document.querySelector('.sheet').scrollTop=0;if(!keys.hand)$('again').focus({preventScroll:true});toName();}
 // 랩타임을 내 최고, 역대 1위와 견준다. 앞서면 빨라요, 뒤지면 늦어요로 글로도 알린다
 let record=null;const cs=t=>Math.floor(t*100+1e-6),gapText=(a,b)=>{const d=cs(a)-cs(b);return [d?`${(Math.abs(d)/100).toFixed(2)}초 ${d<0?'빨라요':'늦어요'}`:'똑같아요',d<0?'up':d?'down':''];};
@@ -119,16 +127,16 @@ function gpRound(){const a=cup,solo=courseNo(course.id),t=race.player.finish,lap
  $('cupSum').textContent=`종합 ${me.rank}위 · ${me.points}점`;$('cupArt').toggleAttribute('hidden',!end||me.rank>3);$('cupArt').setAttribute('class',['','gold','silver','bronze'][me.rank]||'');
  $('cupNote').textContent=[end&&P.CARS[carNo(a.carId)].name,last&&last.fresh&&'그랑프리 최고 기록!',kept.fast?`${course.name} 랩타임 신기록! ${fmt(lap)}`:kept.best&&`${course.name} 완주 신기록! ${fmt(t)}`,last&&!last.clean&&'포기한 라운드가 있어 최고 기록에는 넣지 않아요.',!safe&&UNSAVED].filter(Boolean).join(' · ');
  steps($('cupSteps'),a);const ol=$('cupList');ol.textContent='';for(const r of rows){const li=put(ol,'li',null,r.id===a.carId?'me':'');put(li,'span',r.rank);put(li,'span',P.CARS[carNo(r.id)].name);put(li,'span',r.each.map(x=>x.rank?x.points:'포기').join(' + '));put(li,'b',r.points+'점');}
- $('cupNext').textContent=end?'한 번 더':'다음 라운드';$('cupLater').textContent=end?'차고로':'나중에 계속';$('cupDone').className=CALM?'':'move';release();go('cup');document.querySelector('#cupDone .sheet').scrollTop=0;$('cupNext').focus({preventScroll:true});}
+ $('cupNext').textContent=end?'한 번 더':'다음 라운드';$('cupLater').textContent=end?'차고로':'나중에 계속';$('cupDone').className=CALM?'':'move';release();go('cup');document.querySelector('#cupDone .sheet').scrollTop=0;if(!(end&&award(rows)))$('cupNext').focus({preventScroll:true});}
 function gpKeys(){$('season').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||b.dataset.v===save.gp.season)return;save.gp.season=b.dataset.v;safe=store();audio.start();audio.click();cupUi();};$('kind').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===tab)return;tab=b.dataset.v;audio.start();audio.click();garage();};
- $('cupNext').onclick=gpGo;$('cupLater').onclick=goHome;twice('gpDrop','대회 포기',()=>{save.gp.active=null;safe=store();garage();});twice('giveUp','이 라운드 포기 (0점)',()=>{$('set').close();audio.resume();paused=false;race.retire();endT=-1;count();});}
+ $('award').onclick=()=>{audio.click();unveil();};$('cupNext').onclick=gpGo;$('cupLater').onclick=goHome;twice('gpDrop','대회 포기',()=>{save.gp.active=null;safe=store();garage();});twice('giveUp','이 라운드 포기 (0점)',()=>{$('set').close();audio.resume();paused=false;race.retire();endT=-1;count();});}
 const count=()=>{counting=true;big('순위 계산 중',true);};
 
 /* 순위 */
 let run=null,mineTime=0,mineLap=0,lapRun=null,asked=0,tops=null,places=null;
 // 베스트랩 5는 출발할 때 미리 받아 두고, 완주하면 다시 확인한다
 // 늦게 온 옛 답이 새 답을 덮지 않게 물은 차례를 센다
-let topAsk=0,topGot=0,topBusy=0,picker=null;const getTops=()=>{const my=++topAsk;topBusy++;return Promise.all([rank.laps(),rank.places().catch(()=>null)]).then(([r,p])=>{if(my>topGot){topGot=my;if(r&&typeof r==='object')tops=r;if(p&&typeof p==='object')places=p;}return tops;}).catch(()=>tops).finally(()=>{topBusy--;picker?.rows();});},row=(list,r,car)=>{const li=document.createElement('li');if(r.nickname===rget().nickname)li.className='me';for(const t of [r.place,r.nickname,car(r.car),Rank.fmt(r.ms)]){const s=document.createElement('span');s.textContent=t;li.append(s);}list.append(li);},carName=id=>(P.CARS.find(c=>c.id===id)||{name:''}).name;
+let topAsk=0,topGot=0,topBusy=0,picker=null;const getTops=()=>{const my=++topAsk;topBusy++;return Promise.all([rank.laps(),rank.places().catch(()=>null)]).then(([r,p])=>{if(my>topGot){topGot=my;if(r&&typeof r==='object')tops=r;if(p&&typeof p==='object')places=p;}return tops;}).catch(()=>tops).finally(()=>{topBusy--;picker?.rows();});},row=(list,r,car)=>{const li=document.createElement('li');if(r.nickname===rget().nickname)li.className='me';for(const t of [r.place,r.nickname,car(r.car),Rank.fmt(r.ms)]){const s=document.createElement('span');s.textContent=t;li.append(s);}list.append(li);},carName=id=>(P.CARS.find(c=>c.id===id)||{name:P.PAST[id]?.[0]||''}).name;
 const typed=id=>$(id).value.normalize('NFC').trim();
 // 누적 순위(타임어택)와 베스트랩 5(두 방식 모두)를 별명 한 번으로 함께 올린다
 // 타임어택은 순위 답이 늦거나 끊겨도 랩타임까지 올리도록 먼저 후보로 잡고, 답이 오면 줄인 기록이 아닐 때만 뺀다
@@ -196,7 +204,7 @@ function chase(c,dt){
  if(view===2){const s=Math.sin(c.yaw),k=Math.cos(c.yaw);camP.set(c.x+s*.42,c.y+1.36,c.z+k*.42);camL.set(c.x+s*20,c.y+1.0+Math.sin(c.pitch)*20,c.z+k*20);models[race.cars.indexOf(c)].body.visible=false;}
  else{models[race.cars.indexOf(c)].body.visible=true;const back=dist*(camera.aspect<1?1.3:1)+tall+v*.012+(c.boosting?.5:0);want.set(c.x-f[0]*back,c.y+up+tall,c.z-f[1]*back);want.y=Math.max(want.y,course.floor(want.x,want.z)+1);look.set(c.x+f[0]*ahead,c.y+.95+tall*.5+c.pitch*4,c.z+f[1]*ahead);const k=first?1:Math.min(1,dt*13);camP.x=want.x;camP.z=want.z;camP.y=first?want.y:mix(camP.y,want.y,Math.min(1,dt*9));camL.x=look.x;camL.z=look.z;camL.y=first?look.y:mix(camL.y,look.y,k);}
  camera.userData.ready=true;camera.position.copy(camP);shake=Math.max(0,shake-dt*2.6);if(!CALM){const s=shake*.16+(c.boosting?.012:0)+(c.surface==='dirt'?v*.0004:0),hum=c.air<.09&&c.surface!=='dirt'?clamp((v-14)/32,0,1)*(c.surface==='road'?.007:.012):0;camera.position.y+=(Math.sin(c.d*1.9)+Math.sin(c.d*.83+1)*.8)*hum;camera.position.x+=(Math.random()-.5)*s;camera.position.y+=(Math.random()-.5)*s;}
- camera.lookAt(camL);if(!CALM)camera.rotateZ(clamp(c.yawRate*.022,-.035,.035));const tf=(camera.aspect<1?74:58)+Math.min(1,v/55)*13+(c.boosting&&!CALM?7:0);fov=first?tf:mix(fov,tf,Math.min(1,dt*4));if(Math.abs(camera.fov-fov)>.02){camera.fov=fov;camera.updateProjectionMatrix();}
+ camera.lookAt(camL);if(!CALM)camera.rotateZ(clamp(c.yawRate*.022,-.035,.035));const tf=(camera.aspect<1?74:58)+Math.min(1,v/55)*13+(c.boosting&&!CALM?FX.n>1&&Boost.ON.veil?7+2*Boost.POWER.veil:7:0);fov=first?tf:mix(fov,tf,Math.min(1,dt*4));if(Math.abs(camera.fov-fov)>.02){camera.fov=fov;camera.updateProjectionMatrix();}
 }
 // 차고: 카메라가 42초에 한 바퀴 차 둘레를 돈다. 단추를 뺀 빈자리(baySafe)를 재어 차가 그 가운데에 오게 화면을 옮긴다
 // BAY: 빈자리에 맞춘 크기의 배수. 1이면 빈자리 안에 꼭 들고, 크면 차가 크게 보인다
@@ -262,6 +270,9 @@ if(exhibit!==car){
 const GROUND={snow:{dust:58,slip:44,hold:.8,puff:[.84,.91,1.04],size:3.2,a:.62,bit:12,bits:[[.95,1,1.1],[.8,.88,1]]},sand:{dust:26,slip:30,puff:[1,.88,.64],size:3.4,a:.5,bit:14,bits:[[.78,.66,.45],[.9,.8,.58]]},scoria:{dust:26,slip:28,puff:[.66,.36,.25],size:3.6,a:.55,bit:16,bits:[[.34,.14,.1],[.46,.22,.15],[.2,.1,.09]]},cloud:{dust:30,slip:30,puff:[1.25,1.27,1.34],size:3.8,a:.5,bit:5,bits:[[1.2,1.22,1.3]]},dirt:{dust:26,slip:26,puff:[.76,.6,.42],size:3.6,a:.55,bit:12,bits:[[.36,.27,.19],[.5,.42,.34],[.27,.21,.16]]},grass:{dust:9,slip:20,puff:[.5,.47,.3],size:2.8,a:.38,bit:15,bits:[[.2,.36,.1],[.3,.44,.14],[.26,.18,.1]]},brick:{dust:0,air:13,slip:26,puff:[.72,.66,.6],size:2.5,a:.26,bit:3,bits:[[.45,.3,.24],[.5,.45,.4]]},cement:{dust:0,air:13,slip:28,puff:[.78,.76,.73],size:2.6,a:.28,bit:3,bits:[[.5,.49,.47]]},road:{dust:0,air:15,slip:32,puff:[.8,.8,.83],size:2.9,a:.3,bit:1.2,bits:[[.3,.3,.31],[.42,.41,.4]]}};
 const MIST=[.50,.56,.74],DEW=[.8,.9,1.1];
 const rnd=k=>(Math.random()-.5)*k,some=n=>Math.floor(n+Math.random());
+// 부딪힌 자리에서 재질에 맞는 조각과 소리를 낸다. 멀리 있는 차는 소리와 수를 줄인다
+function struck(e){const far=Math.hypot(e.x-camera.position.x,e.z-camera.position.z);if(far>55)return;const me=e.car.isPlayer||!!(e.other&&e.other.isPlayer),name=e.kind==='car'?'metal':Crash.bitsOf(course.barrier?course.barrier(e.car.d):'road');
+ if(bits&&FX.n>0)bits.throwBits(e,name,(me?1:.55)*(CALM?.5:1)*(far>30?.5:1),(...a)=>parts.spawn(...a));if(me||e.kind!=='rub')audio.crash(name,e.v*(me?1:.45*(1-far/60)),e.kind==='rub');}
 function effects(c,m,i,dt){
  if(Math.hypot(c.x-camera.position.x,c.z-camera.position.z)>130)return;
  const v=Math.hypot(c.vx,c.vz),me=c.isPlayer,fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),W=m.type,sf=(course.cloud||course.scoria)&&(c.surface==='dirt'||c.surface==='grass'&&course.surfaceAt(c.d)==='dirt')?course.cloud?'cloud':course.skins&&course.skins[course.at(c.d).name]||'scoria':c.surface,G=GROUND[sf]||GROUND.road,pool=c.y<course.ford&&v>3,on=c.air<.09,slide=v>7?clamp((Math.abs(c.slip)-.1)/.3,0,1):0,share=me?1:.4,big=W.r>.4?1.25:1,run=clamp(v/22,0,1);
@@ -277,7 +288,7 @@ function effects(c,m,i,dt){
   // 포장길도 빠르면 바퀴 뒤로 옅은 바람먼지가 낮게 깔리고 잔모래가 튄다
   if(G.air&&me&&v>15&&!(m.wet>0)){const fast=clamp((v-15)/25,0,1);put(G.air*(.3+fast),(X,Z)=>parts.spawn(X,y+.1,Z,c.vx*.5+rnd(1.4),.25+Math.random()*.5,c.vz*.5+rnd(1.4),.45,1.5+fast,.75,G.puff,.09+fast*.11,0,y-.08));put(1.5*fast,(X,Z)=>{const l=.035+Math.random()*.03;parts.spawn(X,y+.03,Z,c.vx*.7+rnd(2),.8+Math.random()*1.4,c.vz*.7+rnd(2),l,l,.7,G.bits[0],1,2,y);});}
   if(G.bit)put(G.bit*(loose?run*.8:0)+G.bit*2.2*slide,(X,Z)=>{const l=.055+Math.random()*.085;parts.spawn(X,y+.05,Z,c.vx*.72+rnd(3.2),1.6+Math.random()*2.8,c.vz*.72+rnd(3.2),l,l,1.1,G.bits[Math.floor(Math.random()*G.bits.length)],1,2,y);});}
- if(c.boosting)for(let k=some(dt*60*share);k>0;k--)parts.spawn(c.x+fx*(W.tail-.1)+fz*.48,c.y+W.y0+.08,c.z+fz*(W.tail-.1)-fx*.48,c.vx*.75,.1,c.vz*.75,.36,.12,.13,[3.2,1.5,.5],.95);
+ if(c.boosting)for(let k=some(dt*60*share);k>0;k--)parts.spawn(c.x+fx*(W.tail-.1)+fz*.48,c.y+W.y0+.08,c.z+fz*(W.tail-.1)-fx*.48,c.vx*.75,.1,c.vz*.75,.36,.12,.13,flame&&FX.n>0?Math.random()<.5?[.5,1.1,3]:[3,1,.4]:[3.2,1.5,.5],.95);
  if(c.landed>.2){for(let k=0;k<16;k++){const a=k*.393,o=2+Math.random()*3;parts.spawn(c.x+Math.cos(a),y+.1,c.z+Math.sin(a),c.vx*.3+Math.cos(a)*o,.5+Math.random(),c.vz*.3+Math.sin(a)*o,.6,2.8,1,G.puff,.3,0,y-.1);}if(me){shake=Math.min(1,c.landed*1.3);audio.thud(4+c.landed*5);}}
 }
 const big=(t,word)=>{$('big').textContent=t;$('big').className=word?'word':'';bigT=t?1.3:0;};
@@ -304,18 +315,20 @@ function loop(now){requestAnimationFrame(loop);const raw=(now-loop.last)/1000;lo
 function frame(raw,auto){const dt=clamp(raw,0,.1);
  if(screen==='load')return;
  if(race&&!paused&&counting){const t=performance.now();let ok;do ok=race.settle(40);while(!ok&&performance.now()-t<12);if(ok){counting=false;big('');gpRound();}}
+ else if(show){if(showT>0&&(showT-=dt)<=0){showT=1;unveil();}show.update(dt);world.update(dt,show.spot,camera.position);soft.update(dt,show.spot.d);Detail.tick(dt);props.see(camera.position);}
  else if(race&&!paused){const c=race.player,h0=Math.hypot(c.vx,c.vz);race.update(auto&&race.phase==='race'?P.aiInput(race.player,course,auto,race.cars):screen==='race'?input():{},dt);
-  race.cars.forEach((k,i)=>{models[i].update(k,dt);effects(k,models[i],i,dt);});
+  race.cars.forEach((k,i)=>{models[i].update(k,dt,CALM);effects(k,models[i],i,dt);});
   if(race.phase!=='count')props.update(race.cars,dt,(b,v,k)=>{const d=k===c?1:1-Math.hypot(k.x-c.x,k.z-c.z)/45;if(d>.1)audio.knock(b.kind,v*d*d);});
-  bump=Math.max(0,bump-dt);const lost=h0-Math.hypot(c.vx,c.vz);if(lost>2.2&&bump===0&&!c.braking){shake=Math.min(1,lost*.09);audio.thud(lost);bump=.25;}
+  bump=Math.max(0,bump-dt);const lost=h0-Math.hypot(c.vx,c.vz);feel.read(race.cars,course,ticks+=dt,struck);if(lost>2.2&&bump===0&&!c.braking){shake=Math.min(1,lost*.09);audio.thud(lost);bump=.25;}
   const cheer=course.at(c.d),crowd=course.cheer.test(cheer.name)?1:.35;let near=null,nd=26;for(const o of race.cars)if(o!==c){const d=Math.hypot(o.x-c.x,o.z-c.z);if(d<nd){nd=d;near=o;}}audio.drive(c,screen==='race'&&race.phase!=='count'?input().throttle:0,crowd,false,{wet:c.y<course.ford,near,nd,cam:camera});audio.jet(world.jet&&world.jet.v,world.jet&&world.jet.p);audio.air(world.air&&world.air.sea,world.air&&world.air.wood);
   if(race.phase==='done'){if(!endT){endT=1.9;big('도착! '+fmt(race.laps[race.laps.length-1]),true);const small=!!cup&&cup.round<2;fin(true,small);audio.fanfare(small);}else if(endT>0){endT-=dt;if(endT<=0){endT=-1;if(cup)count();else finish();}}}
-  chase(c,dt);race.cars.forEach((k,i)=>{models[i].group.visible=k===c||Math.hypot(k.x-camera.position.x,k.z-camera.position.z)>3.3;});props.see(camera.position);trims.update(race.cars,models,camera,dt,CALM);Shine.tick(dt,Math.hypot(c.vx,c.vz),c.boosting,CALM);if(screen==='race')hud(dt);$('touch').classList.toggle('drift',!!c.skid);world.update(dt,c,camera.position);soft.update(dt,c.d);Detail.tick(dt);
+  chase(c,dt);race.cars.forEach((k,i)=>{models[i].group.visible=k===c||Math.hypot(k.x-camera.position.x,k.z-camera.position.z)>3.3;});props.see(camera.position);trims.update(race.cars,models,camera,dt,CALM);flame?.update(race.cars,models.length?dt:0,camera,FX.n>0,course);Shine.tick(dt,Math.hypot(c.vx,c.vz),c.boosting,CALM);if(screen==='race')hud(dt);$('touch').classList.toggle('drift',!!c.skid);world.update(dt,c,camera.position);soft.update(dt,c.d);Detail.tick(dt);
   // 느린 기기에서는 해상도를 낮춰 보고, 그래도 빨라지지 않으면 되돌린 뒤 더 손대지 않는다
   if(raw<.3){frames++;slow=mix(slow||raw,raw,.05);}else frames=0;if(frames>150&&eased()){frames=0;}else if(frames>150&&(tune>=0||world.lean)){const cap=Math.min(ratio,devicePixelRatio||1);if(tune>0&&slow>tune*.92){ratio=cap+.2;tune=-1;resize();}else if(tune>=0&&slow>1/48&&cap>.7){tune=slow;ratio=Math.max(.7,cap-.2);resize();}else if((tune<0||cap<=.7)&&slow>1/42&&world.lean){world.lean();world.lean=null;}frames=0;}
  }else if(!race){audio.drive({spec:P.CARS[shown()],rpm:.2,gear:1,speed:0,slip:0,surface:'road',air:0},0,0,true);audio.jet();audio.air();Shine.rest();if(document.querySelector('#pick[open]'))return;pose(dt);den.draw(camera,dt);}
- if(race&&!paused){party.update(dt);school.update(dt);for(const s of school.steam)if(Math.random()<dt*5&&s.distanceTo(camera.position)<320)parts.spawn(s.x,s.y,s.z,1+Math.random(),2.6,.4,1.4,7,4.2,[1,.99,.96],.3);parts.update(dt,camera.position);if(weather)weather.update(dt,race.player,camera,world,CALM);}
- const c=race&&race.player;if(c&&!paused&&glass)glass.draw(scene,camera,c.d,dt,[...trims.hide,...(weather?weather.hide:[]),skids.mesh,parts.mesh,parts.air]);post.render(race?scene:den.scene,camera,!CALM&&c&&!paused?clamp((Math.hypot(c.vx,c.vz)-24)/34,0,1)*(c.boosting?1.5:.7):0,race&&!paused&&FX.n>1?race.cars:null,dt);
+ if(race&&!paused){party.update(dt);school.update(dt);for(const s of school.steam)if(Math.random()<dt*5&&s.distanceTo(camera.position)<320)parts.spawn(s.x,s.y,s.z,1+Math.random(),2.6,.4,1.4,7,4.2,[1,.99,.96],.3);parts.update(dt,camera.position);bits?.update(dt);if(weather)weather.update(dt,show?{...race.player,...show.spot,vx:0,vz:0}:race.player,camera,world,CALM);}
+ const c=race&&(show?{...race.player,...show.spot,vx:0,vz:0,boosting:false}:race.player);if(c&&!paused&&glass)glass.draw(scene,camera,c.d,dt,[...trims.hide,...(weather?weather.hide:[]),skids.mesh,parts.mesh,parts.air]);post.render(race?scene:den.scene,camera,!CALM&&c&&!paused?clamp((Math.hypot(c.vx,c.vz)-24)/34,0,1)*(c.boosting?1.5:.7):0,race&&!paused&&!show&&FX.n>1?race.cars:null,dt);
+ if(veil&&race&&!show)veil.render(race.player,view===2?-1:models[race.cars.indexOf(race.player)]?.tall||1.5,camera,paused?0:dt,FX.n>1&&!CALM&&screen==='race');
 }
 const fail=e=>{console.error(e);$('loadText').textContent='게임을 여는 데 실패했어요. 새로고침해 주세요.';};boot().catch(fail);
 root.RallyApp={frame,get race(){return race;},get course(){return course;},get info(){return renderer.info;},get scene(){return scene;},get camera(){return camera;},get den(){return den;},get world(){return world;},get save(){return save;}};

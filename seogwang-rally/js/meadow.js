@@ -15,7 +15,7 @@ function plan(course){
 }
 function build(scene,course,Q){
  const T=root.THREE,K=root.RallyKit,W=root.RallyWorld,S=root.RallySchool,A=root.RallyAlley,M=course.margin,TAU=K.TAU,rnd=rng(2027),pick=a=>a[Math.floor(rnd()*a.length)],V=(x,y,z)=>new T.Vector3(x,y,z);
- const look={sun:V(.56,.50,.42).normalize(),...(Q.post?{zenith:V(.05,.22,1.05),horizon:V(.52,.78,1.5),haze:V(1.75,.98,1.12)}:{zenith:V(.09,.26,.66),horizon:V(.42,.60,.86),haze:V(.98,.66,.78)}),hazeMin:.5,cloud:V(1.75,1.5,1.62),shade:V(1.05,.88,1.35),fog:'#e2c6f0',fogRange:[230,1500],hemi:['#d0c8ff','#a9c48f',1.36],light:['#ffe6c4',7.6],hills:['#b7a7df','#98a3dc'],tower:['#b7a7df','#b7a7df']};
+ const look={sun:V(.56,.50,.42).normalize(),...(Q.post?{zenith:V(.05,.22,1.05),horizon:V(.52,.78,1.5),haze:V(1.75,.98,1.12)}:{zenith:V(.09,.26,.66),horizon:V(.42,.60,.86),haze:V(.98,.66,.78)}),hazeMin:.5,glow:.15,warm:V(1.7,1.0,.62),cloud:V(1.75,1.5,1.62),shade:V(1.05,.88,1.35),fog:'#e2c6f0',fogRange:[230,1500],hemi:['#d0c8ff','#a9c48f',1.36],light:['#ffe6c4',7.6],hills:['#b7a7df','#98a3dc'],tower:['#b7a7df','#b7a7df']};
  const tex=W.textures(Q.tex),sky=W.sky(scene,look),{sun,hemi,follow}=W.lights(scene,Q,look),track=course.track,lap=course.lap,E=q=>q.half+M,time={value:0},px={value:1};
  const add=(g,m,{cast=false,receive=true,to=scene}={})=>{const x=new T.Mesh(g,m);x.castShadow=cast;x.receiveShadow=receive;to.add(x);return x;},side=(q,o,y=0)=>V(q.x-q.tz*o,q.h+y,q.z+q.tx*o),{bag,flush,cull}=A.pieces(scene,Q),{mills,caps,bends,houses,free}=plan(course);
  const hue=(h,s=.9,l=.62)=>'#'+new T.Color().setHSL(((h%1)+1)%1,s,l).getHexString(),onBridge=q=>q.name===BRIDGE,taken=[[...CASTLE],...mills.map(m=>[m.x,m.z,m.r+3]),...[...caps,...bends,...houses].map(c=>[c.x,c.z,c.stem+1.5])];

@@ -38,5 +38,8 @@ function tidy(o,ids,versions){
    if(l in s.roundBest){const r=s.roundBest[l]=box(s.roundBest[l]);for(const c of SERIES[k].courses)if(c in r&&!num(r[c]))delete r[c];}}}
  g.active=sound(g.active,ids,versions)?g.active:null;g.season=g.active?g.active.series:Object.hasOwn(SERIES,g.season)?g.season:'gp1';return g;
 }
-return {POINTS,SERIES,RULES,begin,record,over,scoreOf,standings,settle,tidy};
+// 이어 달리던 대회에 지금은 없는 차가 있으면 점수는 그대로 두고 이어받을 차로 이름만 바꾼다. 그 차가 이미 달리고 있으면 아직 없는 다른 새 차로 바꾼다
+function swap(gp,past){const a=box(gp).active;if(!a||!Array.isArray(a.roster)||!Array.isArray(a.rounds)||!a.roster.some(i=>past[i]))return gp;const to={};for(const i of a.roster)if(past[i])to[i]=[past[i][1],'hangang','noeul','maru'].find(n=>!a.roster.includes(n)&&!Object.values(to).includes(n));const as=i=>to[i]||i;
+ return {...gp,active:{...a,carId:as(a.carId),roster:a.roster.map(as),rounds:a.rounds.map(r=>r&&Array.isArray(r.order)?{...r,order:r.order.map(o=>Array.isArray(o)?[as(o[0]),...o.slice(1)]:o)}:r)}};}
+return {POINTS,SERIES,RULES,swap,begin,record,over,scoreOf,standings,settle,tidy};
 });
