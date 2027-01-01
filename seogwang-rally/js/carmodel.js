@@ -4,16 +4,16 @@
 'use strict';
 const T=root.THREE,K=root.RallyKit,M=K.M,V=(x,y,z)=>new T.Vector3(x,y,z),B='#131417',mix=(a,b,k)=>a+(b-a)*k;
 const TYPES={ // fw·rw 앞뒤 바퀴, r 바퀴 크기, y0 바닥 높이, half 폭의 절반, cab 유리 객실(앞에서 뒤로)
- hatch:{fw:1.26,rw:-1.22,nose:2.02,tail:-1.86,hood:.93,belt:1,deck:1.02,cab:[[.98,.98],[.34,1.45],[-1.05,1.47],[-1.68,1.02]],door:-.25},
- sedan:{fw:1.36,rw:-1.3,nose:2.2,tail:-2.2,hood:.86,belt:.93,deck:.98,cab:[[.98,.92],[.22,1.33],[-.8,1.35],[-1.6,.97]],door:-.2,low:1},
- muscle:{fw:1.45,rw:-1.3,r:.36,half:.93,nose:2.38,tail:-2.12,hood:.95,belt:.99,deck:1.05,cab:[[.5,.98],[-.14,1.37],[-.92,1.38],[-1.92,1.03]],door:-.62},
+ hatch:{twin:1,fw:1.26,rw:-1.22,nose:2.02,tail:-1.86,hood:.93,belt:1,deck:1.02,cab:[[.98,.98],[.34,1.45],[-1.05,1.47],[-1.68,1.02]],door:-.25},
+ sedan:{twin:1,fw:1.36,rw:-1.3,nose:2.2,tail:-2.2,hood:.86,belt:.93,deck:.98,cab:[[.98,.92],[.22,1.33],[-.8,1.35],[-1.6,.97]],door:-.2,low:1},
+ muscle:{twin:1,fw:1.45,rw:-1.3,r:.36,half:.93,nose:2.38,tail:-2.12,hood:.95,belt:.99,deck:1.05,cab:[[.5,.98],[-.14,1.37],[-.92,1.38],[-1.92,1.03]],door:-.62},
  mini:{fw:1.08,rw:-1.06,r:.32,half:.8,nose:1.7,tail:-1.6,hood:.98,belt:1.04,deck:1.05,cab:[[.86,1.02],[.5,1.5],[-1.02,1.52],[-1.42,1.06]],door:-.1,eye:.15},
  offroad:{fw:1.24,rw:-1.24,r:.43,y0:.47,half:.88,nose:1.96,tail:-1.94,hood:1.2,belt:1.25,deck:1.25,cab:[[.84,1.24],[.62,1.92],[-1.82,1.94],[-1.88,1.27]],door:-.28,wx:.79,eye:.13},
  buggy:{fw:1.3,rw:-1.12,r:.45,y0:.42,half:.56,nose:1.72,tail:-1.3,hood:.78,belt:.86,deck:.92,door:-.1,wx:.86,open:1},
  van:{fw:1.12,rw:-1.14,half:.86,nose:1.84,tail:-1.88,lean:.06,out:[[1.84,.82],[1.66,1.04],[1.2,1.76],[1.0,1.9],[-1.66,1.92],[-1.84,1.72]],shield:[[1.61,1.12],[1.24,1.7]],back:[[-1.86,1.62],[-1.89,1.16]],win:[[[1.36,1.14],[1.02,1.7],[.3,1.7],[.3,1.14]],[[.16,1.14],[.16,1.7],[-.5,1.7],[-.5,1.14]]],eye:.16},
  truck:{fw:1.36,rw:-1.3,r:.37,half:.92,nose:2.04,tail:-2.2,y0:.36,lean:.02,out:[[2.04,.92],[1.92,1.12],[1.62,1.78],[1.42,1.86],[.86,1.86],[.84,2.22],[-2.2,2.22]],shield:[[1.9,1.18],[1.65,1.72]],win:[[[1.78,1.18],[1.5,1.7],[.96,1.7],[.96,1.18]]]},
  wedge:{fw:1.42,rw:-1.42,r:.42,y0:.45,half:.94,nose:2.24,tail:-2.24,lean:.15,sharp:1,out:[[2.24,.84],[2.14,.98],[.2,1.76],[-2.24,1.2]],shield:[[1.36,1.3],[.3,1.72]],win:[[[1.2,1.24],[.2,1.62],[-.86,1.4],[-.98,1.2]]]},
- bus:{fw:1.5,rw:-1.42,r:.4,y0:.36,half:1,nose:2.38,tail:-2.36,lean:.035,out:[[2.38,1.0],[2.34,1.24],[2.24,2.2],[2.06,2.36],[-2.2,2.36],[-2.36,2.2]],shield:[[2.345,1.2],[2.27,1.92]],back:[[-2.365,1.95],[-2.365,1.4]],win:[1.9,1.0,.24,-.52,-1.28].map((z,i)=>[[z,1.22],[z,1.92],[z-(i?.66:.78),1.92],[z-(i?.66:.78),1.22]])}};
+ bus:{twin:1,fw:1.5,rw:-1.42,r:.4,y0:.36,half:1,nose:2.38,tail:-2.36,lean:.035,out:[[2.38,1.0],[2.34,1.24],[2.24,2.2],[2.06,2.36],[-2.2,2.36],[-2.36,2.2]],shield:[[2.345,1.2],[2.27,1.92]],back:[[-2.365,1.95],[-2.365,1.4]],win:[1.9,1.0,.24,-.52,-1.28].map((z,i)=>[[z,1.22],[z,1.92],[z-(i?.66:.78),1.92],[z-(i?.66:.78),1.22]])}};
 // 옆모습 윤곽. 바퀴 자리는 둥글게 파낸다
 function outline(t){const s=new T.Shape(),r=t.r+.09,y0=t.y0,arch=c=>{s.lineTo(c-r-.03,y0);s.absarc(c,t.r+.02,r,Math.PI*1.06,-Math.PI*.06,true);s.lineTo(c+r+.03,y0);};
  s.moveTo(t.tail+.12,y0+.06);if(!t.open){arch(t.rw);arch(t.fw);}s.lineTo(t.nose-.16,y0);
@@ -96,7 +96,7 @@ function build(spec){
  const tail=(x,y,w,h,o={})=>{patch(dark,'#1a0c0c','z',-1,x,y,w+.04,h+.04,{...o,off:.008});patch(lamp,'#ff2010','z',-1,x,y,w,h,{...o,off:.016,bulge:.01,red:1});
   // 등 안의 칸막이와 후진등
   const up=h>w*1.15,n=Math.max(1,Math.round((up?h/w:w/h)*1.3));if(Math.max(w,h)>.15)for(let i=1;i<=n;i++){const k=i/(n+1)-.5;patch(dark,'#5a0d0a','z',-1,x+(up?0:k*w),y+(up?k*h:0)+(up?0:(o.skew||0)*-k*w),up?w*.86:.011,up?.011:h*.8,{round:0,off:.029,nu:up?4:1,nv:up?1:4});}
-  if(up)patch(lamp,'#dfe8ec','z',-1,x,y-h*.37,w*.6,h*.13,{round:.3,off:.028,nu:4,nv:2});};
+  if(up)patch(lamp,'#6b7378','z',-1,x,y-h*.37,w*.6,h*.13,{round:.3,off:.028,nu:4,nv:2});};
  // 바퀴 둘레 덧댐: 차체 옆면에서 살짝 부풀어 오른 테
  const flare=(col,z,k=1)=>{const R=t.r+.09,cy=t.r+.02,a0=Math.asin(Math.max(-.9,(t.y0-cy)/(R+.04)))+.1,N=18,F=[[R+.075*k,.004],[R+.055*k,.04*k],[R+.01,.052*k],[R-.012,.044*k],[R-.012,-.12]];for(const s of [-1,1]){const P=[],I=[];let last=null;for(let i=0;i<=N;i++){const a=a0+(Math.PI-2*a0)*i/N,ca=Math.cos(a),sa=Math.sin(a);last=cast('x',s,z+ca*F[0][0],cy+sa*F[0][0])??last??s*H;for(const [q,o] of F)P.push(last+s*o,cy+sa*q,z+ca*q);}for(let i=0;i<N;i++)for(let j=0;j<F.length-1;j++){const n=i*F.length+j,m=n+F.length;s>0?I.push(n,n+1,m,n+1,m+1,m):I.push(n,m,n+1,n+1,m,m+1);}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();(col===B?dark:plain).add(g,col);}};
  const mirror=(x,y,z,col,s)=>{plain.add(new T.SphereGeometry(1,12,8),col,M(x+s*.09,y+.03,z,0,.1,.075,.055));dark.box(B,x+s*.02,y-.01,z+.01,.12,.03,.04);dark.box('#7e93a0',x+s*.09,y+.03,z-.05,.13,.085,.012);};
@@ -129,7 +129,7 @@ function build(spec){
   for(const z of [t.fw,t.rw])dark.box('#08090a',0,t.y0+(t.r+.3-t.y0)/2,z,(H-.29)*2,t.r+.3-t.y0,(t.r+.08)*2);
   if(!wedge)for(const z of [t.fw,t.rw])flare(spec.flare||B,z,t.swell||1);
   // 범퍼와 그릴
-  const yb=t.y0+.09;patch(dark,'#1b1c1f','z',1,0,yb,H*1.84,.19,{round:.1,off:.05,nu:18,nv:3});patch(dark,'#191a1d','z',-1,0,yb+.01,H*1.76,.19,{round:.1,off:.05,nu:18,nv:3});dark.box('#8f9499',0,t.y0+.02,t.nose-.46,.9,.03,.5);if(!wedge)dark.cyl('#b9bcc0',-.48,t.y0+.06,t.tail+.02,.045,.22,12,.045,Math.PI/2);if(!wedge)dark.cyl('#0c0c0d',-.48,t.y0+.06,t.tail-.092,.034,.01,10,.034,Math.PI/2);dark.add(new T.TorusGeometry(.045,.014,6,14),'#e5402f',M(.52,yb,t.nose+.05,Math.PI/2));
+  const yb=t.y0+.09;patch(dark,'#1b1c1f','z',1,0,yb,H*1.84,.19,{round:.1,off:.05,nu:18,nv:3});patch(dark,'#191a1d','z',-1,0,yb+.01,H*1.76,.19,{round:.1,off:.05,nu:18,nv:3});dark.box('#8f9499',0,t.y0+.02,t.nose-.46,.9,.03,.5);if(!wedge)for(const q of t.twin?[-.48,.48]:[-.48]){dark.cyl('#b9bcc0',q,t.y0+.06,t.tail+.02,.045,.22,12,.045,Math.PI/2);dark.cyl('#0c0c0d',q,t.y0+.06,t.tail-.092,.034,.01,10,.034,Math.PI/2);}dark.add(new T.TorusGeometry(.045,.014,6,14),'#e5402f',M(.52,yb,t.nose+.05,Math.PI/2));
   if(!wedge){const gw=t.grille?.[0]??H*1.05,gh=t.grille?.[1]??.15;patch(dark,'#0a0b0c','z',1,0,gy,gw,gh,{round:.12,off:.007,nu:12});for(let i=0;i<4;i++)patch(dark,'#5a6066','z',1,0,gy-gh*.36+i*gh*.24,gw*.94,.014,{round:0,off:.016,nu:12,nv:1});for(const q of [-1,1])seam('y',1,q*H*.62,(t.cab?(t.cab[0][0]+t.nose)/2:0)-.05,.01,t.cab?t.nose-t.cab[0][0]-.42:0);}
   // 앞 번호판, 안개등, 옆 깜빡이, 주유구, 문손잡이
   patch(paint,'#fff','z',1,0,yb+.015,.4,.11,{round:0,off:.056,nu:4,nv:1,box:'plate'});
@@ -176,8 +176,10 @@ function build(spec){
   const goN=on*lim(-acc*.0042*heavy,.05)+(car.boosting?-.014:0),goT=on*lim(lat*.00275*heavy,.05),n=Math.max(1,Math.ceil(dt/.02)),h=Math.min(dt,.1)/n;
   for(let i=0;i<n;i++){nv+=((goN-nod)*105-nv*8.6)*h;nod+=nv*h;tv+=((goT-tilt)*92-tv*8)*h;tilt+=tv*h;}nod=lim(nod,.06);tilt=lim(tilt,.06);
   if(calm){nod*=.5;tilt*=.5;}wave=Math.sin(D*.62)*.6+Math.sin(D*1.37+2)*.4;body.rotation.x=nod+wave*.005*soft*v*on;body.position.y+=Math.sin(D*.9+1)*.007*soft*v*on;body.rotation.z+=tilt;};
- return {group,body,wheels,spec,type:t,tall:roofY,dispose(){for(const o of body.children){o.geometry.dispose();}map.dispose();paintM.dispose();lampM.dispose();wheels.dispose();},update(car,dt,calm){group.position.set(car.x,car.y+.07,car.z);group.rotation.set(-car.pitch,car.yaw,0,'YXZ');sv+=(-sag*160-sv*13)*dt-(car.landed?Math.min(1.6,car.landed*2):0);sag=Math.max(-.12,Math.min(.08,sag+sv*dt));const v=Math.abs(car.speed),rough=car.surface==='dirt'||car.surface==='grass'?Math.min(1,v/25)*.012:Math.max(0,Math.min(1,(v-14)/30))*(car.surface==='road'?.0035:.006);body.position.y=sag+(car.air>.09?.06:0)+(Math.random()-.5)*rough;body.rotation.z=car.roll*(t.half>.95?1.5:1)+(Math.random()-.5)*rough*.7;if(SWAY)sway(car,dt,calm);roll(car.steer,car.spin*.34/t.r,car.air>.09);lampM.userData.brake.value=car.braking?4.5:.6;}};
+ return {group,body,wheels,spec,type:t,tall:roofY,dispose(){for(const o of body.children){o.geometry.dispose();}map.dispose();paintM.dispose();lampM.dispose();wheels.dispose();},update(car,dt,calm){group.position.set(car.x,car.y+.07,car.z);group.rotation.set(-car.pitch,car.yaw,0,'YXZ');sv+=(-sag*160-sv*13)*dt-(car.landed?Math.min(1.6,car.landed*2):0);sag=Math.max(-.12,Math.min(.08,sag+sv*dt));const v=Math.abs(car.speed),rough=car.surface==='dirt'||car.surface==='grass'?Math.min(1,v/25)*.012:Math.max(0,Math.min(1,(v-14)/30))*(car.surface==='road'?.0035:.006);body.position.y=sag+(car.air>.09?.06:0)+(Math.random()-.5)*rough;body.rotation.z=car.roll*(t.half>.95?1.5:1)+(Math.random()-.5)*rough*.7;if(SWAY)sway(car,dt,calm);roll(car.steer,car.spin*.34/t.r,car.air>.09);lampM.userData.brake.value=car.braking?BRAKE[1]:BRAKE[0];}};
 }
+// 뒷등 밝기 [평소, 밟을 때]. 1.2를 넘기면 빛을 눌러 담는 셈에서 빨강이 살구색으로 뜬다
+const BRAKE=[.2,1.08];
 const isRed=(c,i)=>c[i*3]>.9&&c[i*3+1]<.1;
 const whiten=g=>{const U=g.attributes.uv,[u,v]=uvOf('white',.5,.5);for(let i=0;i<U.count;i++)U.setXY(i,u,v);return g;};
 /* 차마다 다른 장식 */

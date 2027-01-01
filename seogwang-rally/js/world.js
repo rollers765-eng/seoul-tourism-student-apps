@@ -143,6 +143,7 @@ const fenceKinds=()=>{
  return {road:{map:wallTex.road,h:1.05,th:.3,len:17},dirt:{map:wallTex.dirt,h:.95,th:.65,len:5.2},brick:{map:wallTex.brick,h:1.05,th:.3,len:4.4}};
 };
 function fence(scene,course,kinds,kindOf){
+ if(course.at)course.barrier=d=>kindOf(course.at(d)); // 부딪힘(crash.js)이 재질을 물어본다
  const wp={};for(const k in kinds)wp[k]=[[],[],[],[]];const rows=course.track.length;
  for(const side of [-1,1])for(let i=1;i<rows;i++){const A=course.track[i-1],B=course.track[i],k=kindOf(B),D=kinds[k],[P,N,U,I]=wp[k],o=(q,x)=>{const r=side*(q.half+course.margin+x);return [q.x-q.tz*r,q.z+q.tx*r];},H=D.h,th=D.th;
   const prof=[[0,-.25,0,1],[0,H,0,0],[th,H,1,.02],[th,-1.4,1,1]],nn=[-1,0,1],base=P.length/3;let v=0;

@@ -5,7 +5,7 @@
 // 엔진 성격: 실린더 수, 회전 범위(초당 폭발 수), 울림 높이, 거칠기, 고르지 않은 정도, 음량, 고음 휘파람. deep이 있으면 저음을 더하고 고음을 덜며, 타이어 소리도 낮고 부드럽다 (선생님, 2026-12-30)
 const ENGINES={four:{deep:1,cyl:4,lo:27,hi:158,body:112,rough:.35,uneven:.12,vol:1.25,whine:.05},mini:{deep:1,cyl:4,lo:33,hi:192,body:150,rough:.3,uneven:.1,vol:1.08,whine:.03},six:{deep:1,cyl:6,lo:33,hi:205,body:102,rough:.22,uneven:.06,vol:1,whine:.1},v8:{deep:1,cyl:8,lo:26,hi:165,body:74,rough:.5,uneven:.42,vol:1.15,whine:.02},diesel:{cyl:4,lo:26,hi:128,body:108,rough:.85,uneven:.16,vol:1.05,whine:.13},ev:{cyl:0,lo:60,hi:560,body:240,rough:.05,uneven:0,vol:.5,whine:.5}};
 function make(){
- let ac,master,fx,mus,N={},on=true,music=true,timer=0,next=0,step=0,playing=false,kind='',gear=1,cut=0,revT=0,was=0,pop=0,slid=0;
+ let ac,master,fx,mus,N={},on=true,music=true,timer=0,next=0,step=0,playing=false,kind='',gear=1,cut=0,revT=0,was=0,pop=0,slid=0,lit=false,litAt=-9,gasAt=0,gasOn=false;const SOUND=root.RallyBoost?root.RallyBoost.ON.sound:0;
  const buf=(sec,f)=>{const n=Math.floor(ac.sampleRate*sec),b=ac.createBuffer(1,n,ac.sampleRate);f(b.getChannelData(0),n,ac.sampleRate);let m=0;const d=b.getChannelData(0);for(let i=0;i<n;i++)m=Math.max(m,Math.abs(d[i]));for(let i=0;i<n;i++)d[i]/=m||1;return b;};
  // 고리의 끝과 처음이 이어지도록 터지는 소리를 돌려 담는다
  const engineBuf=(E,rate)=>{const cyl=E.cyl||2,turns=6,every=ac.sampleRate/rate;return buf(cyl*turns/rate,(d,n,sr)=>{const w=[...Array(cyl)].map((_,i)=>({a:1+(((i*7+3)%cyl)/cyl-.5)*E.uneven*2,t:(((i*5+1)%cyl)/cyl-.5)*E.uneven*.5}));
@@ -31,11 +31,18 @@ function make(){
   N.scrape=loop(nb,'bandpass',620,.8);
   // 가까운 상대 차
   N.pan=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();N.pan.connect(fx);const rs=ac.createBufferSource(),rl=f('lowpass',900,.6);N.rg=ac.createGain();N.rg.gain.value=0;rs.buffer=engineBuf(ENGINES.four,95);rs.loop=true;rs.connect(rl).connect(N.rg).connect(N.pan);rs.start();N.rs=rs;
+  // 부스트: 가스가 새어 들어가는 높은 바람과, 불이 붙어 으르렁거리며 타는 소리. 타는 소리는 낮은 잡음을 불규칙하게 떨리게 하고 작은 튐을 섞어 계산한다(녹음 없음)
+  N.gas=loop(nb,'highpass',3200,.9);N.burn=loop(buf(2.7,(d,n,sr)=>{let a=0,b=0,w=0,go=0;for(let i=0;i<n;i++){const r=Math.random()*2-1;a+=(r-a)*.19;b+=(a-b)*.07;if(i%Math.floor(sr/46)===0)go=.45+Math.random()*.75;w+=(go-w)*.004;d[i]=(a*.75+b*2.6)*w;}for(let k=0;k<210;k++){const at=Math.floor(Math.random()*n),v=.1+Math.random()**3*.38,l=Math.floor(sr*(.002+Math.random()*.006));for(let i=0;i<l;i++)d[(at+i)%n]+=v*Math.exp(-i/l*5)*(Math.random()*2-1);}const m=Math.floor(sr*.08);for(let i=0;i<m;i++)d[i]=d[i]*(i/m)+d[n-m+i]*(1-i/m);}),'lowpass',1900,.5);N.burn.s.loopEnd=2.62;
   // 제트 엔진: 낮게 우르릉거리는 바람과 가늘게 떨리는 높은 바람
   N.jet=loop(nb,'lowpass',420,.5);N.jetHi=loop(nb,'bandpass',2300,3.2);N.sea=loop(nb,'lowpass',520,.4);}
  const set=(p,v,t=.06)=>{if(Number.isFinite(v))p.setTargetAtTime(v,ac.currentTime,t);};
  // 짧은 잡음 한 번: 변속, 배기 펑, 바퀴가 미끄러지기 시작하는 순간
  function puff(type,hz,vol,len,q=1){const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=N.nb;b.type=type;b.frequency.value=hz;b.Q.value=q;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);s.connect(b).connect(g).connect(fx);s.start(t,Math.random());s.stop(t+len+.02);}
+ // 가스에 불이 붙는 순간의 '퍽'. 짧게 여러 번 누르면 점점 작아져 겹쳐 커지지 않는다
+ function ignite(v){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.setValueAtTime(128,t);o.frequency.exponentialRampToValueAtTime(44,t+.24);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.38*v,t+.012);g.gain.exponentialRampToValueAtTime(.001,t+.32);o.connect(g).connect(fx);o.start(t);o.stop(t+.34);puff('lowpass',760,.34*v,.26,.6);puff('bandpass',1700,.13*v,.1,.7);}
+ function burn(c,quiet,v){const now=ac.currentTime,on=!quiet&&c.boosting,small=c.kick>0?.62:1;if(on&&!gasOn)gasAt=now;gasOn=on;const age=now-gasAt;
+  if(on&&!lit&&age>=.1){lit=true;ignite(small*(.3+.7*Math.min(1,(now-litAt)/1.6)));litAt=now;}if(!on&&lit){lit=false;if(!quiet)puff('highpass',3600,.06,.2);}
+  set(N.gas.g.gain,on?(lit?.05:.2)*small:0,on?(lit?.06:.014):.05);set(N.gas.b.frequency,on&&!lit?3000+age*32000:4600,.03);set(N.burn.g.gain,lit?(now-litAt<.28?.62:.44)*small:0,lit?.03:.08);set(N.burn.s.playbackRate,.86+v*.24,.1);set(N.burn.b.frequency,1500+v*900,.1);}
  function drive(c,throttle,crowd,quiet,{wet=false,near=null,nd=99,cam=null}={}){if(!ac)return;const now=ac.currentTime;engine(c.spec?.engine||'four');const E=N.E;
   let rpm=c.rpm,gas=throttle,k=quiet?0:1;const show=quiet&&revT>now;if(show){const u=Math.max(0,1-(revT-now)/1.5);rpm=.12+.75*Math.max(0,Math.sin(Math.min(1,u*1.15)*Math.PI))**1.4;gas=u<.45?1:0;k=.8*Math.min(1,(1-u)*5);}
   // 변속: 기어가 오르는 순간 힘이 잠깐 끊기고 회전이 떨어진다
@@ -54,7 +61,7 @@ function make(){
   // 드리프트: 포장길은 고무 비명, 흙길은 긁히는 소리. 깊고 빠를수록 크고 높다
   const hard=slide*(wetK?0:1),low=E.deep?.7:1;if(!quiet&&hard>.25&&slid<=.25)loose?puff('bandpass',700*low,.2*low,.22):puff('bandpass',1500*low,.15*low,.14,E.deep?1.5:3);slid=quiet?0:hard;
   set(N.squeal.g.gain,k*(loose?0:hard**1.3*(.14+v*.12))+(quiet||loose||!c.braking||v<.3?0:.035),.05);set(N.squeal.s.playbackRate,(.82+v*.2+hard*.14-(c.surface==='brick'||c.surface==='cement'?.12:0))*low,E.deep?.14:.08);set(N.squeal.b.frequency,(900+hard*420+v*200)*(E.deep?.55:1));set(N.scrape.g.gain,k*hard*(loose?.3:.07));set(N.scrape.b.frequency,(loose?480+v*420:1500)*low);
-  set(N.crowd.g.gain,(quiet?0:crowd)*.14,.3);set(N.boost.g.gain,quiet?0:c.boosting?.2:0,c.boosting?.05:.16);set(N.boost.b.frequency,c.boosting?2500:700,.35);
+  set(N.crowd.g.gain,(quiet?0:crowd)*.14,.3);if(SOUND)burn(c,quiet,v);set(N.boost.g.gain,quiet?0:c.boosting?SOUND?.07:.2:0,c.boosting?.05:.16);set(N.boost.b.frequency,c.boosting?2500:700,.35);
   if(near&&!quiet){const e=cam?cam.matrixWorld.elements:null,x=near.x-c.x,z=near.z-c.z;set(N.rs.playbackRate,.5+near.rpm*1.25);set(N.rg.gain,.13*Math.max(0,1-nd/26)**1.5);if(N.pan.pan&&e)set(N.pan.pan,Math.max(-.8,Math.min(.8,(x*e[0]+z*e[2])/Math.max(4,nd))));}else set(N.rg.gain,0);}
  // 가까이 지나가는 비행기. v 크기 0~1, p 높이(다가오면 1보다 크고 멀어지면 작다)
  function jet(v=0,p=1){if(!ac)return;set(N.jet.g.gain,v*.95,.12);set(N.jet.b.frequency,(240+v*620)*p,.12);set(N.jetHi.g.gain,v*v*.2,.12);set(N.jetHi.b.frequency,2300*p,.12);}
@@ -71,6 +78,13 @@ function make(){
  function rev(spec){if(!ac)return;engine(spec.engine||'four');revT=ac.currentTime+1.5;}
  function tone(f,len,vol=.2,type='triangle',at=0,dst){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(g).connect(dst||fx);o.start(t);o.stop(t+len+.02);}
  function thud(v){if(!ac)return;const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=N.nb;b.type='lowpass';b.frequency.value=420;g.gain.setValueAtTime(Math.min(.9,v*.07),t);g.gain.exponentialRampToValueAtTime(.001,t+.24);s.connect(b).connect(g).connect(fx);s.start(t,Math.random());s.stop(t+.26);}
+ // 재질대로 부딪히는 소리. 쇠는 여러 높이가 섞인 '챙', 나무는 마른 '딱'과 잔조각, 돌은 둔한 '턱'과 자갈, 눈과 꽃 담장은 '푹'. 한 번에 몰려도 커지지 않게 사이를 둔다
+ let crashAt=-9;function crash(name,v,rub){if(!ac)return;const t=ac.currentTime;if(t-crashAt<(rub?.2:.07))return;crashAt=t;const k=rub?.13:Math.min(1,.22+v*.055);
+  if(name==='metal'){for(const [f,a,l] of [[523,.10,.2],[1187,.085,.26],[1913,.06,.2],[2870,.04,.14]])tone(f*(.94+Math.random()*.12),l*(.6+k*.7),a*k,'triangle',Math.random()*.012);puff('bandpass',2600,.26*k,.09,.7);if(k>.5)puff('highpass',5200,.05*k,.24);}
+  else if(name==='wood'||name==='plastic'){const h=name==='wood'?1:1.9;tone(196*h,.09,.26*k,'sine');tone(431*h,.06,.14*k,'triangle');puff('bandpass',1150*h,.34*k,.06,1.6);[.06,.11,.17].forEach((a,i)=>tone((620+Math.random()*420)*h,.035,.05*k/(i+1),'triangle',a));}
+  else if(name==='stone'||name==='brick'||name==='ice'){const h=name==='ice'?2.4:1;puff('lowpass',520*h,.42*k,.13);puff('bandpass',1700*h,.2*k,.07,.8);[.05,.09,.14,.21].forEach((a,i)=>tone((900+Math.random()*900)*h,.022,.045*k/(1+i*.5),'triangle',a));}
+  else if(name==='rubber'||name==='jelly'){tone(92,.16,.34*k,'sine');puff('lowpass',380,.3*k,.14);}
+  else{puff('lowpass',name==='leaf'?1500:760,.3*k,.2,.5);if(name==='leaf')puff('highpass',3400,.07*k,.16);}}
  // 라바콘·안전판·드럼을 치는 소리: 낮고 무른 '통'
  function knock(kind,v){if(!ac)return;const k=Math.min(1,.3+v*.022);puff('lowpass',kind==='board'?620:kind==='drum'?300:420,.34*k,.12);tone(kind==='board'?165:kind==='drum'?92:128,.16,.3*k,'sine');}
  // 음악: 네 마디 되풀이. 밝은 학교 응원가 느낌의 자작 진행
@@ -81,7 +95,7 @@ function make(){
    if(q%4===2)for(const n of ch.slice(1))tone(hz(n),.13,.12,'square',at,N.pad||(N.pad=(()=>{const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=1700;f.connect(mus);return f;})()));
    const l=LEAD[(step>>1)%32];if(step%2===0&&l&&(step>>6)%2)tone(hz(l),.24,.2,'triangle',at,mus);next+=S;step++;}}
  function play(v){playing=v;clearInterval(timer);if(v&&ac&&music){next=ac.currentTime+.05;timer=setInterval(beat,70);}}
- return {start,drive,jet,air,announce,ring,hush,rev,thud,knock,beep:last=>tone(last?1047:523,last?.6:.16,.3,'square'),fanfare(short){(short?[67,72,76]:[60,64,67,72,76,79]).forEach((n,i)=>tone(hz(n+12),.5,.22,'triangle',i*.11));},click(){tone(660,.06,.1,'triangle');},play,suspend(){hush();if(ac)ac.suspend();},resume(){if(ac)ac.resume();},
+ return {start,drive,jet,air,announce,ring,hush,rev,thud,knock,crash,beep:last=>tone(last?1047:523,last?.6:.16,.3,'square'),fanfare(short){(short?[67,72,76]:[60,64,67,72,76,79]).forEach((n,i)=>tone(hz(n+12),.5,.22,'triangle',i*.11));},click(){tone(660,.06,.1,'triangle');},play,suspend(){hush();if(ac)ac.suspend();},resume(){if(ac)ac.resume();},
   set sound(v){on=v;if(!v)hush();if(ac)set(fx.gain,v?.8:0);},set music(v){music=v;if(ac){set(mus.gain,v?.22:0);play(playing);}}};
 }
 root.RallyAudio={make,ENGINES};
