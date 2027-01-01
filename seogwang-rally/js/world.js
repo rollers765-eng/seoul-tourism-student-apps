@@ -3,7 +3,8 @@
 'use strict';
 const T=root.THREE,K=root.RallyKit,C=root.RallyCourse,{smooth,clamp,mix,MARGIN}=C;
 const v3=(...a)=>new T.Vector3(...a),SUN=v3(.62,.52,.44).normalize();
-const MORNING={sun:SUN,zenith:v3(.10,.34,.78),horizon:v3(.70,.83,.93),haze:v3(1,.80,.58),hazeMin:.25,cloud:v3(1.05,1,.95),shade:v3(.62,.68,.78),fog:'#bfd2dd',fogRange:[260,1900],hemi:['#b8d4fb','#8a7a58',.78],light:['#ffd598',7.2],glow:.5,hills:['#a9bccb','#90a9b3'],tower:['#8298a8','#93a8b6']};
+// flock: 작은 뭉치가 떼를 이룬 양떼구름의 정도. 코스마다 하늘이 달라 보인다
+const MORNING={sun:SUN,flock:.75,zenith:v3(.10,.34,.78),horizon:v3(.70,.83,.93),haze:v3(1,.80,.58),hazeMin:.25,cloud:v3(1.05,1,.95),shade:v3(.62,.68,.78),fog:'#bfd2dd',fogRange:[260,1900],hemi:['#b8d4fb','#8a7a58',.78],light:['#ffd598',7.2],glow:.5,hills:['#a9bccb','#90a9b3'],tower:['#8298a8','#93a8b6']};
 const DUSK={sun:v3(-.50,.40,.72).normalize(),zenith:v3(.13,.20,.52),horizon:v3(.98,.62,.44),haze:v3(1.25,.56,.26),hazeMin:.45,cloud:v3(1.25,.74,.56),shade:v3(.46,.38,.56),fog:'#c79a8c',fogRange:[190,1500],hemi:['#a7a5ee','#8c6a58',1.25],light:['#ffa65e',6.5],glow:1,warm:v3(1.75,.74,.24),hills:['#9a86a4','#7f7396'],tower:['#6f6788','#7d7396']};
 const NIGHT={sun:v3(-.42,.62,-.55).normalize(),night:1,zenith:v3(.012,.022,.085),horizon:v3(.13,.15,.36),haze:v3(.46,.27,.36),hazeMin:.55,cloud:v3(.17,.17,.32),shade:v3(.05,.06,.15),fog:'#2a2c52',fogRange:[180,1500],hemi:['#7189ea','#4a3f5c',1.38],light:['#a9bfff',1.9],hills:['#1b2142','#141936'],tower:['#4a4f86','#ffb9a0']};
 // 해 쪽으로만 번지는 금빛. 공기 속 알갱이는 빛을 거의 앞으로만 흩뜨려, 해에 가깝고 낮을수록 노랗고 붉다. 밤에는 쓰지 않는다
@@ -15,10 +16,11 @@ function sky(scene,look=MORNING){
   float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<${look.fine||5};i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
+  ${look.flock?'float puff(vec2 p){vec2 i=floor(p-.5),f=p-i;float m=1.;for(int a=0;a<2;a++)for(int b=0;b<2;b++){vec2 g=vec2(a,b),r=g+.2+.6*vec2(h(i+g),h(i+g+19.3))-f;m=min(m,dot(r,r));}return 1.-sqrt(m);}':''}
   void main(){vec3 v=normalize(d);float y=max(v.y,0.),s=max(dot(v,sun),0.);
    vec3 c=mix(horizon,zenith,pow(y,.55));c=mix(c,haze,pow(1.-y,7.)*(hazeMin+.55*pow(s,2.)));
    float low=pow(1.-y,2.2),mie=.42*pow(s,3.)*low+.0125*.4224/pow(1.5776-1.52*s,1.5)*(.45+.55*low);c=mix(c,warm*(1.-.25*(1.-y)*(1.-s)),min(.85,mie*glow));
-   vec2 q=v.xz/(y+.16)*1.25+time*.004;float f=fb(q),g=fb(q+sun.xz*.16);float k=smoothstep(.50,.78,f)*smoothstep(.02,.20,y);
+   vec2 q=v.xz/(y+.16)*1.25+time*.004;float f=fb(q),g=fb(q+sun.xz*.16);${look.flock?`{float w=puff(q*3.1);f=mix(f,f*.72+w*.30,${look.flock.toFixed(2)}*smoothstep(.1,.3,y));}`:''}float k=smoothstep(.50,.78,f)*smoothstep(.02,.20,y);
    vec3 cl=mix(cloud,shade,clamp((g-.42)*1.9,0.,1.));cl=mix(cl,warm*1.12,min(.75,glow*pow(s,4.)*(1.15-k)));c=mix(c,cl,k*.9);
    if(night>.5){vec2 w=v.xz/(y+.35)*90.;float t=h(floor(w));c+=vec3(.9,.95,1.)*step(.988,t)*smoothstep(.45,.0,length(fract(w)-.5))*smoothstep(.06,.3,y)*(1.-k)*(.5+.5*sin(time*2.+t*900.));c+=vec3(.5,.6,.95)*(pow(s,60.)*.22)+vec3(1.9,1.85,1.6)*smoothstep(.9988,.9991,s);}
    else c+=vec3(1.,.82,.55)*(pow(s,9.)*.16+pow(s,220.)*1.1)+vec3(8.,6.6,4.6)*smoothstep(.9994,.9998,s);
@@ -182,7 +184,7 @@ function town(scene,towns,apts,{lit=0,cast=true}={}){
  towns.forEach((t,i)=>K.scatter(scene,bgeo,kinds[i],t,{cell:240,cast}));K.scatter(scene,bgeo,apt,apts,{cell:320,cast});
 }
 function skyline(scene,look=MORNING){
- const far=(r0,h0,amp,color,seed)=>{const p=[],id=[],n=160;for(let i=0;i<=n;i++){const t=i/n*K.TAU,h=h0+amp*(K.fbm(i/n,.3,9,4,seed)-.35);p.push(Math.sin(t)*r0,-60,Math.cos(t)*r0,Math.sin(t)*r0,Math.max(6,h),Math.cos(t)*r0);if(i)id.push(i*2-2,i*2-1,i*2,i*2,i*2-1,i*2+1);}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(id);const m=new T.Mesh(g,new T.MeshBasicMaterial({color,fog:false,side:T.DoubleSide}));m.renderOrder=-5;return m;};
+ const sharp=look.ridge||0,far=(r0,h0,amp,color,seed)=>{const p=[],id=[],n=sharp?260:160;for(let i=0;i<=n;i++){const t=i/n*K.TAU,b=K.fbm(i/n,.3,9,4,seed),h=h0+amp*(mix(b,.18+(1-Math.abs(2*K.fbm(i/n,.7,13,4,seed+5)-1))**2.2*.62,sharp)-.35);p.push(Math.sin(t)*r0,-60,Math.cos(t)*r0,Math.sin(t)*r0,Math.max(6,h),Math.cos(t)*r0);if(i)id.push(i*2-2,i*2-1,i*2,i*2,i*2-1,i*2+1);}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(id);const m=new T.Mesh(g,new T.MeshBasicMaterial({color,fog:false,side:T.DoubleSide}));m.renderOrder=-5;return m;};
  const horizon=new T.Group();horizon.add(far(2500,130,520,look.hills[0],3),far(2100,60,360,look.hills[1],8));const tw=new K.Bag();tw.cyl(look.tower[0],0,60,0,7,120,8,5);tw.cyl(look.tower[1],0,128,0,17,20,12,14);tw.cyl(look.tower[0],0,180,0,3,90,6,1);const tower=tw.mesh(new T.MeshBasicMaterial({vertexColors:true,fog:false}),{cast:false,receive:false});tower.position.set(-900,190,-1850);horizon.add(tower);scene.add(horizon);
  return horizon;
 }
