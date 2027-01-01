@@ -16,7 +16,7 @@ const BITS={
  stone:{shape:2,n:1.2,size:[.10,.27],up:4.2,life:[.7,1.25],tint:[[.40,.38,.36],[.62,.59,.55],[.27,.26,.25]],dust:[[.62,.60,.57],.4]},
  brick:{shape:2,n:1.2,size:[.10,.25],up:4.2,life:[.7,1.2],tint:[[.46,.20,.13],[.56,.28,.19],[.34,.14,.10],[.62,.52,.42]],dust:[[.66,.47,.38],.38]},
  rubber:{shape:2,n:.8,size:[.08,.18],up:2.6,life:[.6,1],tint:[[.05,.05,.055],[.09,.09,.10]],dust:[[.42,.37,.31],.34]},
- snow:{shape:3,n:1.15,size:[.12,.27],up:4,life:[.6,1.05],tint:[[.86,.92,1],[.96,.98,1]],dust:[[.90,.95,1.04],.55]},
+ snow:{shape:3,n:1.3,size:[.14,.34],up:4.2,life:[.6,1.05],tint:[[.50,.66,.95],[.66,.80,1],[.86,.94,1.05]],dust:[[.72,.83,1.02],.6]},
  puff:{shape:3,n:.7,size:[.10,.22],up:2.6,life:[.6,1.1],tint:[[.95,.96,1],[1,.80,.88]],dust:[[.96,.97,1.04],.5]},
  leaf:{shape:4,n:1,size:[.09,.17],up:3.6,life:[.8,1.5],tint:[[.20,.42,.13],[.33,.56,.19],[.95,.45,.60],[1,.82,.35]],soft:1},
  ice:{shape:2,n:1.1,size:[.10,.24],up:3.8,life:[.6,1.05],tint:[[.62,.86,1],[.85,.96,1]],dust:[[.85,.94,1.02],.34]},
@@ -52,7 +52,7 @@ function debris(scene,low){
    if(q.z<.5){float w=mix(.12,1.,smoothstep(-1.,.7,p.x));a=max(0.,1.-p.y*p.y/(w*w))*smoothstep(-1.,.3,p.x)*(1.-smoothstep(.8,1.,p.x));l=.85+.55*smoothstep(.3,.9,p.x);hide=.9*c.a;}
    else if(q.z<1.5){if(abs(p.y)>1.-.35*abs(p.x))discard;l=.82+.3*p.y;}
    else if(q.z<2.5){float r=max(abs(p.x)*.9+p.y*.28,max(abs(p.y)*.95-p.x*.2,-p.x*.55-p.y*.6+.1));if(r>.86)discard;l=.72+.34*(p.y*.6-p.x*.4)+.16*step(.1,p.x+p.y*.6);}
-   else if(q.z<3.5){float d=dot(p,p);a=1.-smoothstep(.7,1.,d);l=.84+.26*p.y;}
+   else if(q.z<3.5){float d=length(p);if(d>.82+.09*sin(p.x*7.+p.y*3.+1.)+.07*sin(p.y*8.-p.x*4.))discard;l=.80+.30*p.y-.12*p.x+.07*sin(p.x*11.)*sin(p.y*9.);}
    else{float d=p.x*p.x+p.y*p.y*3.2;if(d>1.)discard;l=.85+.25*p.x;}
    gl_FragColor=vec4(c.rgb*l*a*c.a,a*hide);
    #include <tonemapping_fragment>
