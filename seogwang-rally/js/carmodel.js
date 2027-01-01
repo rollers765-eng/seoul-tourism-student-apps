@@ -175,7 +175,7 @@ function build(spec){
   const on=car.air>.09?0:1,lat=(car.yawRate||0)*Math.abs(car.speed),soft=car.surface==='dirt'||car.surface==='grass'?1:.3,v=Math.min(1,Math.abs(car.speed)/24),D=car.d||0;
   const goN=on*lim(-acc*.0042*heavy,.05)+(car.boosting?-.014:0),goT=on*lim(lat*.00275*heavy,.05),n=Math.max(1,Math.ceil(dt/.02)),h=Math.min(dt,.1)/n;
   for(let i=0;i<n;i++){nv+=((goN-nod)*105-nv*8.6)*h;nod+=nv*h;tv+=((goT-tilt)*92-tv*8)*h;tilt+=tv*h;}nod=lim(nod,.06);tilt=lim(tilt,.06);
-  if(calm){nod*=.5;tilt*=.5;}wave=Math.sin(D*.62)*.6+Math.sin(D*1.37+2)*.4;body.rotation.x=nod+wave*.0075*soft*v*on;body.position.y+=Math.sin(D*.9+1)*.011*soft*v*on;body.rotation.z+=tilt;};
+  if(calm){nod*=.5;tilt*=.5;}wave=Math.sin(D*.62)*.6+Math.sin(D*1.37+2)*.4;body.rotation.x=nod+wave*.005*soft*v*on;body.position.y+=Math.sin(D*.9+1)*.007*soft*v*on;body.rotation.z+=tilt;};
  return {group,body,wheels,spec,type:t,tall:roofY,dispose(){for(const o of body.children){o.geometry.dispose();}map.dispose();paintM.dispose();lampM.dispose();wheels.dispose();},update(car,dt,calm){group.position.set(car.x,car.y+.07,car.z);group.rotation.set(-car.pitch,car.yaw,0,'YXZ');sv+=(-sag*160-sv*13)*dt-(car.landed?Math.min(1.6,car.landed*2):0);sag=Math.max(-.12,Math.min(.08,sag+sv*dt));const v=Math.abs(car.speed),rough=car.surface==='dirt'||car.surface==='grass'?Math.min(1,v/25)*.012:Math.max(0,Math.min(1,(v-14)/30))*(car.surface==='road'?.0035:.006);body.position.y=sag+(car.air>.09?.06:0)+(Math.random()-.5)*rough;body.rotation.z=car.roll*(t.half>.95?1.5:1)+(Math.random()-.5)*rough*.7;if(SWAY)sway(car,dt,calm);roll(car.steer,car.spin*.34/t.r,car.air>.09);lampM.userData.brake.value=car.braking?4.5:.6;}};
 }
 const isRed=(c,i)=>c[i*3]>.9&&c[i*3+1]<.1;
