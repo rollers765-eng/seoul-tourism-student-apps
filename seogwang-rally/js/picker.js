@@ -11,7 +11,7 @@ const SPOTS={
  store:[['과자 진열대',400,'과자 봉지가 산처럼'],['젤리 고개',930,'말랑한 젤리 언덕'],['빨대 다리',1230,'음료수 위 빨대 다리'],['컵라면 온천',1430,'김이 모락모락']],
  jeju:[['모래 해변길',450,'에메랄드빛 바다 옆'],['귤나무밭 길',1380,'돌담과 귤밭 사이'],['한라산 눈길',3100,'구불구불 눈 덮인 산길'],['일출봉 앞길',6300,'일출봉을 보며 결승선']],
  meadow:[['꽃바다',180,'끝없이 펼쳐진 꽃밭'],['풍차 언덕',520,'풍차가 도는 언덕'],['버섯 숲',880,'커다란 버섯 사이로'],['무지개 다리',1240,'하늘을 가르는 무지개']]};
-const V='?v=1',src=(id,i)=>`shots/${id}-${i+1}.webp${V}`,put=(to,tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;to.append(e);return e;};
+const V='?v=2',src=(id,i)=>`shots/${id}-${i+1}.webp${V}`,put=(to,tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;to.append(e);return e;};
 // 코스 모양과 지금 보이는 장면의 자리
 function map(cv,way,id,k){const g=cv.getContext('2d'),W=cv.width,p=way.track,xs=p.map(a=>a.x),zs=p.map(a=>a.z),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs),s=W*.76/Math.max(x1-x0,z1-z0),ox=(W-(x1-x0)*s)/2,oz=(W-(z1-z0)*s)/2;
  g.clearRect(0,0,W,W);g.strokeStyle='#14284b';g.lineWidth=W*.06;g.lineJoin=g.lineCap='round';g.beginPath();p.forEach((a,i)=>i%4||g.lineTo(ox+(a.x-x0)*s,oz+(a.z-z0)*s));g.stroke();
