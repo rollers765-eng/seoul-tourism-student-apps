@@ -80,7 +80,7 @@ function houses({homes,bag,Q,person,pick,lit=.36}){
   // 벽 네 면. 비탈에 묻히도록 아래로 더 내린다
   for(const [len,x,z,ry] of [[w,0,F,0],[w,0,-F,Math.PI],[D,w/2,0,Math.PI/2],[D,-w/2,0,-Math.PI/2]]){const g=plane.clone(),U=g.attributes.uv,k=wm==='brick'?2.2:5;for(let i=0;i<4;i++)U.setXY(i,U.getX(i)*len/k,U.getY(i)*(top+4)/k);put(wm,g,tone,K.M(x,top/2-2,z,ry,len,top+4,1));}
   const win=(x,y,z,ry,ww,hh)=>{const s=Math.sin(ry),c=Math.cos(ry),at=(a,b,o)=>[x+a*c+o*s,y+b,z-a*s+o*c],on=r()<lit,f=(m,color,a,b,o,pw,ph)=>{const p=at(a,b,o);put(m,plane,color,K.M(p[0],p[1],p[2],ry,pw,ph,1));};
-   const p=at(0,0,.02);box('#efece3',p[0],p[1],p[2],ww+.16,hh+.16,.1,ry);if(on)f('lit',pick(WARM),0,0,.08,ww,hh);else f('glass','#fff',0,0,.08,ww,hh);f('paint','#efece3',0,0,.09,.07,hh);if(Q.detail>.5){const q=at(0,-hh/2-.1,.1);box('#cfc8ba',q[0],q[1],q[2],ww+.3,.08,.26,ry);}};
+   const p=at(0,0,.02);box(SOFT[h.zone]?'#c4ad93':'#efece3',p[0],p[1],p[2],ww+.16,hh+.16,.1,ry);if(on)f('lit',pick(WARM),0,0,.08,ww,hh);else f('glass','#fff',0,0,.08,ww,hh);f('paint',SOFT[h.zone]?'#c4ad93':'#efece3',0,0,.09,.07,hh);if(Q.detail>.5){const q=at(0,-hh/2-.1,.1);box('#cfc8ba',q[0],q[1],q[2],ww+.3,.08,.26,ry);}};
   const n=Math.max(2,Math.round(w/3.3)),step=w/n;
   for(let f=0;f<h.floors;f++){const y=base+f*fh+1.55;
    if(f===0){if(h.shop>=0){ // 가게: 환한 유리문, 간판, 줄무늬 차양
@@ -92,7 +92,7 @@ function houses({homes,bag,Q,person,pick,lit=.36}){
    else for(let i=0;i<n;i++){const x=-w/2+(i+.5)*step;win(x,y,F,0,Math.min(1.9,step*.62),1.35);if(r()<.2)box('#e6e7e4',x+step*.36,y-.75,F+.26,.8,.62,.4);}
    if(f&&r()<.42&&!h.gable){const bw=w*.44,bx=(r()<.5?-1:1)*w*.24;box('#c9c1b3',bx,y-1.18,F+.5,bw,.14,1,0,0,0,'big');for(let i=0;i<=5;i++)box('#7d8488',bx-bw/2+i*bw/5,y-.72,F+.97,.05,.85,.05);box('#7d8488',bx,y-.3,F+.97,bw,.07,.07);if(r()<.6)for(let i=0;i<3;i++)box(pick(['#4f8a4a','#6fa053','#c95f6f']),bx-bw*.3+i*bw*.3,y-.9,F+.7,.34,.42,.3);}
    if(f||h.shop<0)for(const s of [-1,1])win(s*w/2,y,-F*.05,s*Math.PI/2,1.4,1.1);
-   if(f&&Q.detail>.5)box(wm==='brick'?'#d9cdb9':'#b9aa98',0,base+f*fh+.05,F+.03,w+.06,.16,.12);
+   if(f&&Q.detail>.5)box(wm==='brick'?(SOFT[h.zone]?'#b08a72':'#d9cdb9'):'#b9aa98',0,base+f*fh+.05,F+.03,w+.06,.16,.12);
   }
   // 가스관
   if(r()<.55){const x=(r()<.5?-1:1)*(w/2-.3);put('paint',new T.CylinderGeometry(.05,.05,top-.6,5,1,true),'#e2b84a',K.M(x,top/2,F+.1));}

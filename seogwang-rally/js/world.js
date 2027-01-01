@@ -33,8 +33,7 @@ function textures(size){
  const cement=K.surface(size,(u,v)=>{const a=fbm(u,v,5,5,61),b=fbm(u,v,90,2,67),[d1,d2]=cells(u,v,3,63),crack=Math.max(0,1-(d2-d1)*26)*(fbm(u,v,7,2,66)>.52?1:0),seam=Math.min(v,1-v)<.006?1:0,g=.47+a*.16+(b-.5)*.07;return [g*1.03*(1-crack*.45-seam*.4),g*(1-crack*.45-seam*.4),g*.95*(1-crack*.45-seam*.4),b*.35-crack*.3-seam*.4];},.22);
  return {grass,dirt,road,brick,cement};
 }
-function sheen(g,m,c,Q){
- if(!Q.post)return m;
+function sheen(g,m,c){
  const n=g.attributes.position.count/c.track.length;
  if(!Number.isInteger(n)||n<2)return m;
  const v=new Float32Array(g.attributes.position.count);
@@ -48,15 +47,13 @@ function sheen(g,m,c,Q){
   }
  });
  g.setAttribute('shineK',new T.BufferAttribute(v,1));
- m.onBeforeCompile=s=>{
+ return root.RallyShine.hook(m,'sheen',s=>{
   s.vertexShader='attribute float shineK;varying float vShine;\n'+
    s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvShine=shineK;');
   s.fragmentShader='varying float vShine;\n'+s.fragmentShader.replace(
    '#include <roughnessmap_fragment>',
    '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.44,vShine);');
- };
- m.customProgramCacheKey=()=> 'rallySheen1';
- return m;
+ });
 }
 function softEdge(g,m,c){
  const p=g.attributes.position,n=p.count/c.track.length;
@@ -86,7 +83,9 @@ function wear(g,m,c,kindOf){
    a.setXYZ(v,a.getX(v)*k*mix(1,R.edge[0],edge),a.getY(v)*k*mix(1,R.edge[1],edge),a.getZ(v)*k*mix(1,R.edge[2],edge));
   }
  });
- g.setAttribute('color',a);m.vertexColors=true;return m;
+ g.setAttribute('color',a);m.vertexColors=true;
+ {const V=g.attributes.uv,i=n*40;root.RallyShine.smear(m,'y',Math.abs(V.getY(i)-V.getY(0))/Math.max(.1,c.track[40].d-c.track[0].d));}
+ return m;
 }
 /* 길가를 채우는 작은 것들. 울타리 밖에만 놓고, 구역마다 한 덩어리로 합쳐 한 번에 그린다. 멀면 통째로 쉰다 */
 const ITEM={
@@ -104,7 +103,7 @@ const ITEM={
 const REACH={bush:1.6,bloom:1,rock:1.65,cairn:.7,flag:.9,sign:.95,lamp:.2,planter:1.2,buoy:1.3,post:.1};
 function roadside(scene,course,Q,clear,rules,{gain=1,ground=(x,z)=>course.height(x,z)}={}){
  const r=K.seeded(2027),cells=new Map(),size=110,lite=Q.detail<.5,M=course.margin;
- for(const [zones,every,out,spread,item,colors,o={}] of rules)for(let d=3;d<course.lap-2;d+=every*(lite?o.thin||1.35:1)){
+ for(const [zones,every,out,spread,item,colors,o={}] of rules)for(let d=3;d<course.lap-2;d+=every*(lite?Math.min(1.15,o.thin||1):1)){
   for(const s of o.side||[-1,1]){const q=course.at(d+r()*every*(o.even?0:.6)),k=(o.size||1)*(o.even?1:.75+r()*.5),R=REACH[item]*k,w=q.half+M+Math.max(out,R+.3)+r()*spread,x=q.x-q.tz*w*s,z=q.z+q.tx*w*s,ry=Math.atan2(q.tx,q.tz)+(o.face?0:r()*6);
    if(!zones.includes(q.name)||r()>(o.p??1)||Math.abs(q.d-course.start)<6||!clear(x,z,Math.max(o.r??.5,o.even?0:R)))continue;
    const key=Math.floor(x/size)+','+Math.floor(z/size);if(!cells.has(key))cells.set(key,new K.Bag());ITEM[item](cells.get(key),x,ground(x,z)-.06,z,ry,k,r,colors);}}
@@ -144,7 +143,7 @@ function fence(scene,course,kinds,kindOf){
  for(const side of [-1,1])for(let i=1;i<rows;i++){const A=course.track[i-1],B=course.track[i],k=kindOf(B),D=kinds[k],[P,N,U,I]=wp[k],o=(q,x)=>{const r=side*(q.half+course.margin+x);return [q.x-q.tz*r,q.z+q.tx*r];},H=D.h,th=D.th;
   const prof=[[0,-.25,0,1],[0,H,0,0],[th,H,1,.02],[th,-1.4,1,1]],nn=[-1,0,1],base=P.length/3;let v=0;
   for(let s=0;s<3;s++){for(const q of [A,B])for(const t of [s,s+1]){const [ox,y,,tv]=prof[t],[x,z]=o(q,ox);P.push(x,q.h+y,z);const m=nn[s];N.push(-q.tz*side*m,m?0:1,q.tx*side*m);U.push(q.d/D.len*-side,1-tv);}const f=base+v;I.push(...(side>0?[f,f+2,f+1,f+1,f+2,f+3]:[f,f+1,f+2,f+1,f+3,f+2]));v+=4;}}
- for(const k in wp){const [P,N,U,I]=wp[k],g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(I);const m=new T.Mesh(g,K.std({map:kinds[k].map,roughness:.7,side:T.DoubleSide,...(kinds[k].glow?{emissive:'#ffffff',emissiveMap:kinds[k].map,emissiveIntensity:kinds[k].glow}:{})}));m.castShadow=m.receiveShadow=true;scene.add(m);}
+ for(const k in wp){const [P,N,U,I]=wp[k],g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(I);const m=new T.Mesh(g,K.std({map:kinds[k].map,roughness:.7,side:T.DoubleSide,...(kinds[k].glow?{emissive:'#ffffff',emissiveMap:kinds[k].map,emissiveIntensity:kinds[k].glow}:{})}));root.RallyShine.smear(m.material,'x',1/kinds[k].len);m.castShadow=m.receiveShadow=true;scene.add(m);}
 }
 function flora(Q){
  const leaf=(colors,n,sz)=>K.texture(K.canvas(128,128,g=>{const r=K.seeded(n*77);for(let i=0;i<n;i++){const an=r()*K.TAU,l=Math.sqrt(r())*50;g.fillStyle=colors[Math.floor(r()*colors.length)];g.save();g.translate(64+Math.cos(an)*l,64+Math.sin(an)*l);g.rotate(r()*7);g.beginPath();g.ellipse(0,0,sz*(.7+r()*.6),sz*.55,0,0,7);g.fill();g.restore();}}),{repeat:false});
