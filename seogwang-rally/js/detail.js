@@ -48,6 +48,11 @@ function sow(list,{course,sun,blocks=[],trees=[],wet,bare,high=(x,z)=>course.hei
    out.push({x,z,y:i?high(x,z)-.03:t.y,ry:i?r()*6:t.ry,sx:s,sy:s*(1+w*(.5+r()*.7)),sz:s,color:'#'+col.getHexString()});}}
  return out;
 }
+/* 나무 색: 한 그루 안에서는 아래와 위의 빛깔이 다르고, 서 있는 자리마다 조금씩 노랗거나 푸르다. tone: [아래 높이, 위 높이, 아래 빛, 위 빛]. 색만 곱하므로 그리는 횟수와 그림은 늘지 않는다 */
+const leaf={on:ON.tree,key:t=>t.join(),paint(s,[lo,hi,a,b]){if(!ON.tree)return;const v=c=>`vec3(${c.map(x=>x.toFixed(3)).join()})`;
+  s.vertexShader='varying vec2 vLeaf;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nvLeaf=vec2(smoothstep(${lo.toFixed(2)},${hi.toFixed(2)},position.y),.5);\n#ifdef USE_INSTANCING\nvLeaf.y=.5+.25*sin(instanceMatrix[3].x*.071+instanceMatrix[3].z*.043)+.25*sin(instanceMatrix[3].x*.9+instanceMatrix[3].z*1.3);\n#endif`);
+  s.fragmentShader='varying vec2 vLeaf;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>\ndiffuseColor.rgb*=mix(${v(a)},${v(b)},vLeaf.x)*mix(vec3(.88,1.02,1.06),vec3(1.14,1.02,.84),vLeaf.y);`);},
+ dress(m,t){if(ON.tree){m.onBeforeCompile=s=>leaf.paint(s,t);m.customProgramCacheKey=()=>'dress'+leaf.key(t);}return m;}};
 /* ④ 낡은 흔적. 얼룩은 창문 아래와 처마 밑에, 녹물은 쇠붙이 아래에만 흘러내린다. 아무 데나 묻히지 않는다.
    한 장의 그림에 윗줄은 빗물 얼룩 네 가지, 아랫줄은 녹물 네 가지를 담아 벽 위에 얇게 덧붙인다 */
 // 녹물은 붉지 않은 흙갈색으로 옅게 둔다. 붉고 또렷하면 다른 것으로 보인다
@@ -66,5 +71,5 @@ function stains(scene,fade=1,size=90){const cells=new Map();return {
 // 벽 그림을 그릴 때 창문 아래에 바로 흘려 둔다
 const drip=(g,r,x,y,w,h,a=.3,rgb='52,46,40')=>ON.stain&&streaks(g,r,x,y,w,h,rgb,a,Math.max(4,Math.round(w/14)));
 const tick=dt=>{W.time.value+=dt;W.on.value=root.RallyShine.FX.on?1:0;};
-root.RallyDetail={ON,bounce,BOUNCE,SOIL,water,sow,stains,stainMat,patch,drip,tick};
+root.RallyDetail={ON,leaf,bounce,BOUNCE,SOIL,water,sow,stains,stainMat,patch,drip,tick};
 })(globalThis);
