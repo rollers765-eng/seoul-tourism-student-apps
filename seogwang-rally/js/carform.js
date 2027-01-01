@@ -16,7 +16,7 @@ function weave(G,key,out,core,{wrap=false,ends=false}={}){const R=G.length,C=G[0
 function body(t,f,lite,out){
  const top=curve(f.top),side=curve(f.side),wide=curve(f.wide),y0=t.y0,step=lite?.105:.062,n=f.sq||3.2,m=f.sv||4.2,rn=f.rn||.42,rt=f.rt||.3,a=t.tail+rt,b=t.nose-rn,E=lite?7:11,St=[];
  for(let i=E;i>0;i--){const p=i/E*Math.PI/2;St.push([a,-Math.pow(Math.sin(p),2/n)]);}const K=Math.round((b-a)/step);for(let i=0;i<=K;i++)St.push([mix(a,b,i/K),0]);for(let i=1;i<=E;i++){const p=i/E*Math.PI/2;St.push([b,Math.pow(Math.sin(p),2/n)]);}
- const bell=(z,c,w)=>Math.exp(-(((z-c)/w)**2)),wheels=[t.fw,t.rw],cr=f.crown??.03,R=t.r+(t.gap||.05),cy=t.r+.02;
+ const bell=(z,c,w)=>Math.exp(-(((z-c)/w)**2)),wheels=t.open?[]:[t.fw,t.rw],cr=f.crown??.03,R=t.r+(t.gap||.05),cy=t.r+.02;
  const G=St.map(([z0,u])=>{const e=Math.abs(u),zr=z0+u*(u>0?rn:rt),sx=e?Math.pow(Math.max(0,1-Math.pow(e,n)),1/n):1,sy=e?Math.pow(Math.max(0,1-Math.pow(e,m)),1/m):1,W=wide(zr),tp=top(zr),S=Math.min(side(zr),tp-.02),ym=mix(y0,S,.55),fe=(f.fend?.[0]||0)*bell(zr,t.fw,.42)+(f.fend?.[1]||0)*bell(zr,t.rw,.46),hp=1+(f.hip?.[0]||0)*bell(zr,t.fw,.44)+(f.hip?.[1]||0)*bell(zr,t.rw,.5),tuck=f.tuck??.05;
   const P=[[0,tp],[.34*W,tp-cr*.10],[.60*W,tp-cr*.45+fe*.35],[.80*W*mix(1,hp,.5),mix(tp-cr,S+.05,.25)+fe],[.93*W*hp,S+.030+fe*.5],[.982*W*hp,S,f.crease?1:0],[1.0*W*hp,mix(S,y0,.30)],[(1-tuck*.35)*W*mix(1,hp,.8),mix(S,y0,.62)],[(1-tuck*.75)*W*mix(1,hp,.5),y0+.085],[(1-tuck*1.2)*W,y0+.005],[.78*W,y0-.012],[0,y0-.012]];
   const pts=round(P,lite?2:3).map(([x,y])=>{const yy=ym+(y-ym)*sy,rake=(u>0?f.rake?.[0]:f.rake?.[1])||0;return [x*sx,yy,zr+rake*(yy-ym)*Math.min(1,e*1.1)];});return pts;});
@@ -34,13 +34,13 @@ function cabin(t,g,lite,out){
  // 옆면의 칸: [아래 자리, 위 자리, 이름]. 창과 창 사이의 기둥까지 한 면으로 이어진다
  const cells=[];g.side.forEach(([b0,t0,k],i)=>{const [b1,t1]=g.side[i+1]||[1,1],n=k==='glass'?(lite?3:5):2;for(let j=0;j<n;j++)cells.push([mix(b0,b1,j/n),mix(t0,t1,j/n),k]);});cells.push([1,1,'post']);
  const flank=(v,s)=>cells.map(([b,tp])=>{const u=mix(b,tp,clamp(v)),z=mix(zf(v)-bf,zr(v)+br,u);return [s*wx(u,v),Y(z,v),z];});
- const core=p=>[0,g.yb[0]+.1,clamp(p[2],g.R1,g.F1)],trim=i=>i===0?'skin':i===1||i===V-2?'trim':null;
+ const core=p=>[0,g.yb[0]+.1,clamp(p[2],g.R1,g.F1)],cap=g.cap?V-2-g.cap:V,trim=i=>i===0?'skin':i===1||i===V-2&&!g.cap||i===cap-1&&0?'trim':i>=cap?'post':null; // cap: 창 위로 차체가 이어지는 단 수(버스의 노선판 자리)
  weave(rows.map(front),(i,j)=>i===0?'skin':trim(i)||(j===0||j===nu-1?'post':'glass'),out,core);weave(rows.map(back),(i,j)=>i===0?'skin':trim(i)||(j===0||j===nu-1?'tailpost':'glass'),out,core);
  for(const s of [-1,1])weave(rows.map(v=>flank(v,s)),(i,j)=>{const k=cells[j][2];return i===0?'skin':k==='post'||k==='tailpost'?k:trim(i)||k;},out,core);
  // 지붕: 유리 위쪽 고리에서 가운데로 모이는 낮은 둥근 면
  const F=front(1),B=back(1),L=flank(1,1),l=flank(1,-1),ring=[...F,...L.slice(1,-1),...[...B].reverse(),...[...l].reverse().slice(1,-1)],zc=(g.F1+g.R1)/2-.02,dome=g.dome??.055;
  const caps=[1,.985,.93,.8,.58,.3,.001].map((k,i)=>ring.map(([x,y,z])=>[x*k,mix(y,(g.yr[0]+g.yr[1])/2,1-k)+dome*(1-k**2.2)+(i===1?.008:0),zc+(z-zc)*k]));weave(caps,()=>'roof',out,p=>[0,g.yr[0]-.9,clamp(p[2],g.R1+.3,g.F1-.3)],{wrap:true});
  return {roofY:(g.yr[0]+g.yr[1])/2+dome};}
-function make(t,lite){const out={},f=t.form,b=body(t,f,lite,out),c=cabin(t,f.cab,lite,out),geo={};for(const k in out){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(out[k][0],3));g.setAttribute('normal',new T.Float32BufferAttribute(out[k][1],3));g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(out[k][0].length/3*2),2));geo[k]=g;}return {...b,...c,geo};}
+function make(t,lite){const out={},f=t.form,b=body(t,f,lite,out),c=f.cab?cabin(t,f.cab,lite,out):{roofY:t.belt+.84},geo={};for(const k in out){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(out[k][0],3));g.setAttribute('normal',new T.Float32BufferAttribute(out[k][1],3));g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(out[k][0].length/3*2),2));geo[k]=g;}return {...b,...c,geo};}
 root.RallyForm={make,curve};
 })(globalThis);

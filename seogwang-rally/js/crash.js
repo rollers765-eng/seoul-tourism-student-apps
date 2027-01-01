@@ -44,7 +44,7 @@ function debris(scene,low){
  const N=low?170:260,g=new T.InstancedBufferGeometry(),q=new T.PlaneGeometry(1,1);g.index=q.index;g.setAttribute('position',q.attributes.position);
  const at=(k,n)=>{const a=new T.InstancedBufferAttribute(new Float32Array(N*n),n).setUsage(T.DynamicDrawUsage);g.setAttribute(k,a);return a;},P=at('spot',4),V=at('going',4),C=at('tint',4);
  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,premultipliedAlpha:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,side:T.DoubleSide,
-  vertexShader:`attribute vec4 spot,going,tint;varying vec4 c;varying vec3 q;void main(){c=tint;q=vec3(position.xy,going.w);vec4 e=viewMatrix*vec4(spot.xyz,1.);vec2 p=position.xy;
+  vertexShader:`attribute vec4 spot,going,tint;varying vec4 c;varying vec3 q;void main(){c=tint;q=vec3(position.xy,going.w);vec4 e=viewMatrix*vec4(spot.xyz,1.);vec2 p=position.xy*(going.w<.5?1.:smoothstep(.4,3.4,-e.z));
    if(going.w<.5){vec3 v=mat3(viewMatrix)*going.xyz;vec2 d=v.xy+vec2(1e-4,0.);float l=length(d);d/=l;p=d*p.x*(spot.w*3.+min(.6,l*.060))+vec2(-d.y,d.x)*p.y*spot.w*1.5;} // 나는 쪽으로 길게
    else{float a=going.x,s=sin(a),k=cos(a);p*=spot.w*vec2(going.w<1.5?2.3:1.,going.w<1.5?.46:.4+.6*abs(cos(going.y)));p=vec2(p.x*k-p.y*s,p.x*s+p.y*k);}
    e.xy+=p;gl_Position=projectionMatrix*e;}`,
