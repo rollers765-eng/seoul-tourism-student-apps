@@ -7,12 +7,14 @@ const T=root.THREE,K=root.RallyKit,clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),
 const FX={level:3,on:true,calm:false,mirroring:false,get n(){return this.on?this.level:0;}};
 /* 세기. SMEAR: 가장 빠를 때 길 무늬가 번지는 길이(m). NEAR: 가까이 스치는 울타리는 그 몇 배인지. WET: 웅덩이와 나머지 젖은 길이 비치는 정도. BEAM: 빛줄기 밝기와 길이(m). TRAIL: 뒷등 꼬리의 길이(m)와 밝기 */
 const SMEAR=.42,NEAR=1.7,WET=[.95,.34],BEAM=[.46,24],TRAIL=[3.4,.34];
+// 빠를 때 가까이 스치는 울타리가 더 번지는 길이(m)와 간판, 벽, 풀밭 무늬가 흐려지는 거리(m)와 정도(그림 단계). 재질의 userData.ease로 따로 정할 수 있다
+const EASE=[3.2,[3,16,6]],EASED=['alley','skyport','store'];let easy=0; // 무늬가 세게 깜빡이던 세 코스에만 쓴다. 다른 코스는 그리는 시간을 아낀다
 // 코스와 구역마다 전조등을 켜는 정도. 없으면 낮이라 켜지 않는다
 const LAMPS={grand:{all:1},alley:{all:.5},skyport:{'지하차도':1,'수하물 처리장':.8},jeju:{'삼나무 터널':.55}};
 // 돌길과 벽돌길처럼 무늬가 세서 번쩍이는 코스는 조금 더 번지게 한다
 const MORE={jeju:1.9,store:1.45};let more=1;
 const WETS={grand:['도심']};
-const U={smear:{value:0},mir:{value:null},mirM:{value:new T.Matrix4()},mirK:{value:0},time:{value:0},wetOn:{value:1}};
+const U={smear:{value:0},rush:{value:0},mir:{value:null},mirM:{value:new T.Matrix4()},mirK:{value:0},time:{value:0},wetOn:{value:1}};
 // 재질에 그림 계산을 덧붙인다. 여러 번 덧붙여도 앞의 것이 남는다
 function hook(m,key,fn){
  const old=Object.prototype.hasOwnProperty.call(m,'onBeforeCompile')?m.onBeforeCompile:null,was=m.userData.hooks||(old?old.toString():'');
@@ -21,12 +23,18 @@ function hook(m,key,fn){
 /* 길과 울타리의 무늬를 달리는 방향으로 길게 읽는다. 가까이 스쳐 가는 것만 번지고 나란히 달리는 차는 또렷하다. per: 1m가 무늬 그림의 얼마인지 */
 function smear(m,axis,per){
  if(!m.map||m.userData.smeared)return m;m.userData.smeared=1;const dir={value:axis==='x'?new T.Vector2(per*NEAR,0):new T.Vector2(0,per)};
- return hook(m,'smear',s=>{s.uniforms.smear=U.smear;s.uniforms.smearD=dir;
-  s.fragmentShader='uniform float smear;uniform vec2 smearD;\n'+s.fragmentShader.replace('#include <map_fragment>',`
-  vec4 smT=texture2D(map,vMapUv);  vec2 smG=smearD*smear,smX=dFdx(vMapUv),smY=dFdy(vMapUv);
+ const side=axis==='x';m.userData.eased=1;return hook(m,'smear'+axis,s=>{s.uniforms.smear=U.smear;s.uniforms.smearD=dir;if(side)s.uniforms.rush=U.rush;
+  s.fragmentShader='uniform float smear,rush;uniform vec2 smearD;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+  vec4 smT=texture2D(map,vMapUv);  vec2 smG=smearD*${side?'(smear+rush*'+Math.min(6,Math.max(EASE[0],.3/per)).toFixed(2)+'*(1.-smoothstep(5.,20.,length(vViewPosition))))':'smear'},smX=dFdx(vMapUv),smY=dFdy(vMapUv);
   if(dot(smG,smG)>max(dot(smX,smX),dot(smY,smY))*.25){if(abs(dot(smX,smG))>abs(dot(smY,smG)))smX+=dot(smX,smG)<0.?-smG:smG;else smY+=dot(smY,smG)<0.?-smG:smG;diffuseColor*=textureGrad(map,vMapUv,smX,smY);}
   else diffuseColor*=smT;`);
   if(m.normalMap)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(mix(normal,normalize(vNormal),min(.55,smear*.6)));');});
+}
+/* 가까이 스치는 간판, 벽, 풀밭의 무늬를 빠를 때만 부드럽게 읽는다. 밝고 어두운 무늬가 눈앞에서 번갈아 깜빡이는 것을 막는 것이라 「화면 효과」를 꺼도 남는다. 멀리 있는 것과 느릴 때는 그대로 또렷하다 */
+function ease(scene,c){
+ easy=EASED.includes(c.id)?1:0;if(!easy)return;
+ scene.traverse(o=>{for(const m of [o.material].flat()){if(!m||m.type!=='MeshStandardMaterial'||!m.map||m.alphaTest||m.userData.eased||Object.prototype.hasOwnProperty.call(m,'onBeforeCompile')&&!m.userData.hooks)continue;m.userData.eased=1;const [a,b,k]=m.userData.ease||EASE[1];
+  hook(m,'ease'+[a,b,k],s=>{s.uniforms.rush=U.rush;s.fragmentShader='uniform float rush;\n'+s.fragmentShader.replace('#include <map_fragment>',`diffuseColor*=texture2D(map,vMapUv,rush*${k.toFixed(1)}*(1.-smoothstep(${a.toFixed(1)},${b.toFixed(1)},length(vViewPosition))));`);});}});
 }
 /* 젖은 길. 꼭짓점마다 젖은 정도를 적어 두고, 웅덩이는 매끈하고 어둡게, 나머지는 얇은 물막처럼 윤이 나게 한다 */
 let pools=null;
@@ -96,7 +104,7 @@ function trims(scene,course,fine){
   }};
 }
 // 한 화면마다 번짐의 길이를 정한다
-function tick(dt,v,boost,calm){FX.calm=calm;U.time.value+=dt;U.wetOn.value=FX.on?1:0;const want=FX.n>1&&!calm?clamp((v-14)/32)*SMEAR*more*(boost?1.3:1):0;U.smear.value+=(want-U.smear.value)*Math.min(1,dt*6);}
-const rest=()=>{U.smear.value=0;};
-root.RallyShine={FX,U,hook,smear,wet,mirror,trims,tick,rest,LAMPS,WETS};
+function tick(dt,v,boost,calm){U.rush.value+=(easy*clamp((v-15)/20)-U.rush.value)*Math.min(1,dt*6);FX.calm=calm;U.time.value+=dt;U.wetOn.value=FX.on?1:0;const want=FX.n>1&&!calm?clamp((v-14)/32)*SMEAR*more*(boost?1.3:1):0;U.smear.value+=(want-U.smear.value)*Math.min(1,dt*6);}
+const rest=()=>{U.smear.value=U.rush.value=0;};
+root.RallyShine={FX,U,hook,smear,ease,wet,mirror,trims,tick,rest,LAMPS,WETS};
 })(globalThis);

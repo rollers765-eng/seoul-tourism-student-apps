@@ -57,7 +57,42 @@ function wheel(kind,lite){if(kind==='gt'||kind==='gta')return wheelGt(kind==='gt
  if(kind!=='steel'){cyl(.044,.05,10,'#d9dadb',.085);for(let i=0;i<5;i++){const a=i/5*K.TAU+.3;w.box('#6a6e73',.1,Math.cos(a)*.026,Math.sin(a)*.026,.02,.01,.01,0,a);}}
  return w.geometry();}
 function parts(){if(shared)return shared;
- const lampM=()=>{const u={value:.5},m=new T.MeshBasicMaterial({vertexColors:true});m.userData.brake=u;m.onBeforeCompile=s=>{s.uniforms.brake=u;s.vertexShader='varying float vRear;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRear=uv.x;');s.fragmentShader='uniform float brake;varying float vRear;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=vRear>.5?brake:1.7;');};return m;};
+ /* 등: 조각 하나에 자리(lq: 가운데에서 잰 x, y와 반너비, 반높이)와 생김새(lk: 모서리 둥글기, 갈래, 칸 수, 테 굵기)를 실어 보내고
+    점마다 고무 테, 은빛 테, 움푹한 안쪽, 알, 유리 덮개를 그린다. 그래서 가까이 봐도 모서리가 각지지 않고, 보는 쪽에 따라 속이 깊어 보인다
+    1 알이 든 앞등 · 2 빛줄기 · 3 뒷등 · 4 깜빡이 · 5 후진등 · 6 검은 집 · 7 빨간 빛줄기 · 8 세모 앞등 · 9 세모 뒷등 */
+ const lampM=()=>{const u={value:.5},m=new T.MeshBasicMaterial({vertexColors:true,transparent:true});m.userData.brake=u;m.customProgramCacheKey=()=>'lens';m.onBeforeCompile=s=>{s.uniforms.brake=u;
+  s.vertexShader='attribute vec4 lq,lk;varying vec4 vQ,vK;varying vec3 vN,vT,vU,vE;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvQ=lq;vK=lk;vN=normalMatrix*normal;vT=normalMatrix*(abs(normal.x)>.75?vec3(0.,0.,1.):vec3(1.,0.,0.));vU=normalMatrix*vec3(0.,1.,0.);vE=-(modelViewMatrix*vec4(position,1.)).xyz;');
+  s.fragmentShader=`uniform float brake;varying vec4 vQ,vK;varying vec3 vN,vT,vU,vE;
+float sdR(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return min(max(q.x,q.y),0.)+length(max(q,0.))-r;}
+vec4 lens(vec3 col){vec2 p=vQ.xy,b=vQ.zw;float r=vK.x,kd=floor(vK.y+.5),n=max(1.,vK.z),rim=vK.w,m=min(b.x,b.y),aa=max(length(vec2(dFdx(p.x),dFdy(p.x))),length(vec2(dFdx(p.y),dFdy(p.y)))),sd=sdR(p,b,r),A=clamp(.5-(sd+aa*.5)/aa,0.,1.);
+ if(A<.02)discard;
+ vec3 V=normalize(vE),N=normalize(vN),T=normalize(vT-N*dot(N,vT)),U=normalize(vU-N*dot(N,vU)-T*dot(T,vU));
+ vec2 pv=vec2(dot(V,T),dot(V,U))/max(.34,dot(V,N)),q=abs(p)-b+r,g=(q.x>0.&&q.y>0.?normalize(q):q.x>q.y?vec2(1.,0.):vec2(0.,1.))*sign(p);
+ float far=smoothstep(.0022,.008,aa),gk=min(.007,m*.13)*(1.-.75*far),bz=min(.0075,m*.15)*rim*(1.-.6*far),k=clamp((brake-.2)/.88,0.,1.),fine=smoothstep(.0035,.0012,aa),e=1.-dot(V,N),shine=1.;vec3 c;vec2 a=b.x>=b.y?p:p.yx,ba=b.x>=b.y?b:b.yx;
+ if(kd==6.){c=vec3(.0075,.008,.0095)*(1.+1.6*smoothstep(-.012,-.003,sd)*max(0.,g.y));shine=.7;}
+ else if(kd==2.||kd==7.){float f=1.-smoothstep(.35,1.,abs(a.y)/ba.y),cut=n>1.?mix(1.,smoothstep(.0,.0016+aa,abs(fract((a.x/ba.x*.5+.5)*n)-.5<0.?fract((a.x/ba.x*.5+.5)*n):1.-fract((a.x/ba.x*.5+.5)*n))*2.*ba.x/n),.8):1.;
+  c=kd==7.?col*mix(.16+.30*f,.62+.5*f,k)*cut:col*(.62+1.1*f)*cut;shine=.35;}
+ else if(kd>=8.){float w=2.*b.x/n,x=p.x/w+.5*n,h=p.y/b.y*.5+.5,i=floor(x),f=fract(x),up=min(f,1.-f)*2.-h,t1=up*w*.42,x2=x+.5,f2=fract(x2),dn=min(f2,1.-f2)*2.-(1.-h),t2=dn*w*.42,t=max(t1,t2);bool o=t1>t2;float ff=o?f:f2;
+  float in1=smoothstep(.0022,.0022+aa,t),face=.62+.38*(ff<.5?1.:.35),core=smoothstep(.004,.016,t);vec3 glow=kd==9.?col*mix(.10+.20*core,.55+.55*core,k)*face:mix(col,vec3(.72,.84,1.),o?.0:.45)*(.45+1.25*core)*mix(face,1.,.4);c=mix(vec3(.011),glow,in1);}
+ else{float s1=-gk,s2=-gk-bz;vec2 ib=b-gk-bz,p2=p-pv*min(.03,m*.55);float ir=max(r-gk-bz,0.),sd2=sdR(p2,ib,ir),wall=smoothstep(-.001,.003,sd2);vec2 a2=b.x>=b.y?p2:p2.yx,ia=b.x>=b.y?ib:ib.yx;
+  float cw=2.*ia.x/n,cx=(clamp(floor((a2.x+ia.x)/cw),0.,n-1.)+.5)*cw-ia.x;vec2 d2=vec2(a2.x-cx,a2.y);vec2 dd=b.x>=b.y?d2:d2.yx;float d=length(d2),flute=mix(.9,.78+.22*cos(p2.x*6.2832/.011),fine);
+  if(kd==1.){float rc=min(ia.y*.60,cw*.40),t=d/rc,fa=atan(dd.y,dd.x),bowl=mix(.05,.34,smoothstep(.2,1.,clamp(.5-dd.y/ia.y*.55,0.,1.)))*(1.+fine*.22*sin(fa*22.));
+   c=mix(vec3(.86,.94,1.),col,.35)*bowl;c+=col*.55*exp(-max(0.,d-rc)*mix(90.,45.,clamp(rc*12.,0.,1.)));
+   float ring=smoothstep(1.24+aa/rc,1.24,t);c=mix(c,vec3(.80,.87,.93)*(.16+.62*clamp(.5+dd.y/max(d,1e-4)*.6,0.,1.)),ring);
+   vec3 eye=mix(mix(vec3(1.9),col*1.9,.5),col*1.4,smoothstep(.1,.7,t));eye=mix(eye,vec3(.35,.46,.62),smoothstep(.80,1.,t)*.75);c=mix(c,eye,smoothstep(1.+aa/rc,1.-aa/rc,t));}
+  else if(kd==3.){float tube=1.-smoothstep(ia.y*.10,ia.y*.10+.003+aa,abs(sd2+ia.y*.30)),inn=smoothstep(-ia.y*.40,-ia.y*.46,sd2);vec2 cell=abs(fract(p2/.017)-.5)*.017;float dot1=(1.-smoothstep(.0028,.0045,length(cell)))*inn*fine;
+   float lv=mix(.10,.80,k)*flute;lv=mix(lv,mix(.10,.88,k)+dot1*mix(.05,.34,k),inn);lv=mix(lv,mix(.36,1.14,k),tube);c=col*lv;
+   if(n>1.){float q1=abs(a2.x-cx)-cw*.5;c*=mix(.30,1.,smoothstep(0.,.0022+aa,-q1));}c=mix(c,col*mix(.21,1.08,k),far);}
+  else if(kd==4.)c=col*(.34+.34*flute+.22*(1.-smoothstep(.0,ia.y*.7,d)));
+  else c=vec3(.34,.38,.41)*(.55+.55*flute)*(.8+.35*clamp(-p2.y/ia.y,-1.,1.));
+  c=mix(c,(kd==3.?col*mix(mix(.06,.45,k),mix(.16,1.,k),far):vec3(.07,.078,.085))*(1.-.5*g.y),wall);
+  float lit=clamp(.46+.54*(g.y*.9-dot(V,U)*.25),0.,1.);vec3 bezel=(kd==3.?vec3(.10,.012,.012)+vec3(.20)*lit*lit+col*.45*k:vec3(.74,.80,.86)*(.07+.80*lit*lit));
+  c=mix(c,bezel,smoothstep(s2-aa*.5,s2+aa*.5,sd));c=mix(c,vec3(.006),smoothstep(s1-aa*.5,s1+aa*.5,sd));}
+ // 유리 덮개: 가장자리가 둥글게 말려 하늘빛이 맺힌다
+ float ed=smoothstep(-min(.03,m*.8),-.002,sd);vec3 Nc=normalize(N+(T*g.x+U*g.y)*ed*.55),Rf=reflect(-V,Nc);float up=dot(Rf,(viewMatrix*vec4(0.,1.,0.,0.)).xyz),fr=.045+.955*pow(1.-max(0.,dot(V,Nc)),5.);
+ c+=vec3(.78,.88,1.)*shine*(smoothstep(-.05,.7,up)*fr*.8+exp(-pow((up-.58)*9.,2.))*.075*smoothstep(.0,.3,m*12.));
+ return vec4(c,A);}
+`+s.fragmentShader.replace('#include <color_fragment>','vec4 ln=vK.y>.5?lens(vColor.rgb):vec4(vColor.rgb*1.7,1.);diffuseColor=ln;');};return m;};
  const made={},hook=root.RallyShine.hook;
  // 색으로 재질을 가른다: 밝은 무채색은 금속, 어두운 것은 고무와 플라스틱
  const metal=(m,lo,hi,k,rub,bright)=>hook(m,'metal'+lo,s=>{s.fragmentShader=s.fragmentShader.replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
@@ -70,7 +105,8 @@ function parts(){if(shared)return shared;
 function build(spec,{lite=false}={}){
  const t={r:.34,y0:.27,half:.87,wx:.75,door:-.2,...TYPES[spec.body]},S=parts(),group=new T.Group(),body=new T.Group();group.add(body);
  const form=t.form?root.RallyForm.make(t,lite):null,H=t.half,solid=!!t.out,roofY=solid?Math.max(...t.out.map(p=>p[1])):form?form.roofY:t.cab?t.cab[2][1]:t.belt+.7,VH=Math.max(1.8,roofY),wedge=spec.body==='wedge',rimKind=spec.wheel||'rally';
- const paint=new K.Bag(),plain=new K.Bag(),dark=new K.Bag(),lamp=new K.Bag();
+ const paint=new K.Bag(),plain=new K.Bag(),dark=new K.Bag(),lamp=new K.Bag(),LQ=[],LK=[],add0=lamp.add;
+ lamp.add=(g,c,m)=>{const f=g.index?g.toNonIndexed():g,n=f.attributes.position.count*4,a=f.attributes;for(const [to,k] of [[LQ,'lq'],[LK,'lk']])if(a[k])for(const v of a[k].array)to.push(v);else for(let i=0;i<n;i++)to.push(0);return add0.call(lamp,f,c,m);};
  const side=(y,z)=>H*(solid?1-Math.max(0,y-t.y0)*t.lean:1);
  const warp=solid?(x,y,z)=>[x*(1-Math.max(0,y-t.y0)*t.lean),y,z]:(x,y,z)=>{const e=Math.max(0,(Math.abs(z)-1.15)/.95),up=Math.max(0,(y-.62-t.y0+.27)/.5);let k=1-e*e*(t.square??.13)-up*up*.075;if(!t.open)for(const c of [t.fw,t.rw]){const d=Math.abs(z-c),q=t.r+.28;if(d<q&&y<t.r+.52)k+=(.05+(c<0?t.hip||0:0))*Math.cos(d/q*1.57)*Math.max(0,1-Math.abs(y-t.r-.24)/.3);}return [x*k,y,z];};
  // 칠한 면: 옆은 칠 그림을 그대로, 윗면은 가운데 줄 색을 쓴다
@@ -84,15 +120,15 @@ function build(spec,{lite=false}={}){
   for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const u=i/nu*2-1,v=j/nv*2-1,U=mix(u,u*Math.sqrt(1-v*v/2),round),Y=mix(v,v*Math.sqrt(1-u*u/2),round),da=dir*U*w/2*(1+taper*Y),db=Y*h/2+skew*da+bend*Math.pow(Math.abs(U),2.6);let d=null,k=1;for(;k>.05;k-=.04){d=cast(ax,s,a0+da*k,b0+db*k);if(d!==null)break;}if(d===null){d=mid;k=0;}pos.push(...put(a0+da*k,b0+db*k,d+s*(off+bulge*(1-Math.max(u*u,v*v)))));uv.push(...(box?uvOf(box,(u+1)/2,(v+1)/2):[red,red]));if(i<nu&&j<nv){const n=j*W+i;idx.push(n,n+1,n+W+1,n,n+W+1,n+W);}}
   const mk=(P,U,I)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));if(I)g.setIndex(I);g.computeVertexNormals();return g;};bag.add(mk(pos,uv,idx),col);
   if(off>.02){const rim=[];for(let i=0;i<nu;i++)rim.push(i);for(let j=0;j<nv;j++)rim.push(j*W+nu);for(let i=nu;i>0;i--)rim.push(nv*W+i);for(let j=nv;j>0;j--)rim.push(j*W);const P=[],at=(n,back)=>{const q=pos.slice(n*3,n*3+3);if(back)q[ax==='x'?0:ax==='y'?1:2]-=s*(off+.03);return q;};rim.forEach((n,i)=>{const m=rim[(i+1)%rim.length];P.push(...at(n,1),...at(m,1),...at(m),...at(n,1),...at(m),...at(n));});bag.add(mk(P,P.slice(0,P.length/3*2).fill(red)),col);}};
+ // 등 하나: 차체를 따라 휜 조각. 가장자리는 차체에 붙고 가운데만 살짝 부푼다. z를 주면 그 자리에 선 둥근 판이 된다
+ const lens=(kind,s,a0,b0,w,h,{round=.35,n=1,col='#fff4d8',skew=0,bend=0,off=.008,bulge=.01,rim=1,ax='z',z=null}={})=>{const st=lite?.085:.034,cl=(v,a,b)=>Math.max(a,Math.min(b,Math.ceil(v))),nu=cl(w/st,lite?1:2,lite?12:44),nv=cl(h/st,lite?1:2,lite?3:9),dir=ax==='z'?s:-s,mid=z??cast(ax,s,a0,b0),P=[],Q=[],D=[],I=[],W=nu+1;if(mid===null)return;
+  for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const u=i/nu*2-1,v=j/nv*2-1,da=dir*u*w/2,db=v*h/2,at=k=>cast(ax,s,a0+da*k,b0+db*k+skew*da*k+bend*Math.pow(Math.abs(u*k),2.6));let k=1,d=z;if(d===null){for(;k>.05;k-=.02){d=at(k);if(d!==null)break;}if(d===null){d=mid;k=0;}}
+   const A=a0+da*k,B1=b0+db*k+skew*da*k+bend*Math.pow(Math.abs(u*k),2.6),C=d+s*(off+bulge*(1-Math.max(u*u,v*v)));P.push(...(ax==='x'?[C,B1,A]:[A,B1,C]));Q.push(da*k,db*k,w/2,h/2);D.push(round*Math.min(w,h)/2,kind,n,rim);if(i<nu&&j<nv){const q=j*W+i;I.push(q,q+1,q+W+1,q,q+W+1,q+W);}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('lq',new T.Float32BufferAttribute(Q,4));g.setAttribute('lk',new T.Float32BufferAttribute(D,4));g.setIndex(I);g.computeVertexNormals();lamp.add(g,col);};
  const seam=(ax,s,a,b,w,h)=>patch(dark,'#0b0c0e',ax,s,a,b,w,h,{round:0,off:.004,nu:w>h?10:1,nv:w>h?1:10});
- // 앞등: 검은 테두리, 반사판, 밝은 알. 뒷등: 짙은 테두리와 빨간 알
- const head=(x,y,w,h,o={})=>{const e=o.edge??.045;patch(dark,o.ring||B,'z',1,x,y,w+e,h+e,{...o,off:.008});patch(dark,'#d3d9dd','z',1,x,y,w+e*.34,h+e*.34,{...o,off:.011});patch(lamp,'#55626b','z',1,x,y,w,h,{...o,off:.014,bulge:.012});
-  for(const q of o.cores||[0]){const cx=x+q*w,cy=y+(o.skew||0)*q*w,cw=Math.min(w*.62,h*.74),ch=h*.74;patch(lamp,'#a9b6be','z',1,cx,cy,cw*1.14,ch*1.14,{round:1,off:.019,bulge:.012,nu:8,nv:6});patch(lamp,'#fff4d8','z',1,cx,cy,cw*.8,ch*.8,{round:1,off:.026,bulge:.016,nu:6,nv:6});}
-  if(w>h*1.3)patch(lamp,'#eef6ff','z',1,x,y-h*.4,w*.84,h*.11,{...o,round:.1,off:.027,nu:8,nv:1});};
- const tail=(x,y,w,h,o={})=>{patch(dark,'#1a0c0c','z',-1,x,y,w+.04,h+.04,{...o,off:.008});patch(lamp,'#ff2010','z',-1,x,y,w,h,{...o,off:.016,bulge:.01,red:1});
-  // 등 안의 칸막이와 후진등
-  const up=h>w*1.15,n=Math.max(1,Math.round((up?h/w:w/h)*1.3));if(Math.max(w,h)>.15)for(let i=1;i<=n;i++){const k=i/(n+1)-.5;patch(dark,'#5a0d0a','z',-1,x+(up?0:k*w),y+(up?k*h:0)+(up?0:(o.skew||0)*-k*w),up?w*.86:.011,up?.011:h*.8,{round:0,off:.029,nu:up?4:1,nv:up?1:4});}
-  if(up)patch(lamp,'#6b7378','z',-1,x,y-h*.37,w*.6,h*.13,{round:.3,off:.028,nu:4,nv:2});};
+ // 앞등과 뒷등
+ const RED='#ff2010',AMB='#ff9a2a',head=(x,y,w,h,o={})=>lens(1,1,x,y,w+.03,h+.03,{n:(o.cores||[0]).length,round:o.round,skew:o.skew,rim:o.ring?1.8:1});
+ const tail=(x,y,w,h,o={})=>{lens(3,-1,x,y,w+.03,h+.03,{col:RED,round:o.round,skew:o.skew,off:o.off,n:w>h*2?Math.round(w/h/2):1});if(h>w*1.15)lens(5,-1,x,y-h*.37,w*.66,h*.15,{round:.4,off:.022});};
  // 바퀴 둘레 덧댐: 차체 옆면에서 살짝 부풀어 오른 테
  const flare=(col,z,k=1)=>{const R=t.r+(t.gap||.09),cy=t.r+.02,a0=Math.asin(Math.max(-.9,(t.y0-cy)/(R+.04)))+.1,N=18,F=[[R+.075*k,.004],[R+.055*k,.04*k],[R+.01,.052*k],[R-.012,.044*k],[R-.012,-.12]];for(const s of [-1,1]){const P=[],I=[];let last=null;for(let i=0;i<=N;i++){const a=a0+(Math.PI-2*a0)*i/N,ca=Math.cos(a),sa=Math.sin(a);last=cast('x',s,z+ca*F[0][0],cy+sa*F[0][0])??last??s*H;for(const [q,o] of F)P.push(last+s*o,cy+sa*q,z+ca*q);}for(let i=0;i<N;i++)for(let j=0;j<F.length-1;j++){const n=i*F.length+j,m=n+F.length;s>0?I.push(n,n+1,m,n+1,m+1,m):I.push(n,m,n+1,n+1,m,m+1);}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();if(col==='skin'){g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(P.length/3*2),2));skin(g.toNonIndexed());}else (col===B?dark:plain).add(g,col);}};
  const mirror=(x,y,z,col,s)=>{plain.add(new T.SphereGeometry(1,12,8),col,M(x+s*.09,y+.03,z,0,.1,.075,.055));dark.box(B,x+s*.02,y-.01,z+.01,.12,.03,.04);dark.box('#7e93a0',x+s*.09,y+.03,z-.05,.13,.085,.012);};
@@ -103,7 +139,7 @@ function build(spec,{lite=false}={}){
  const driver=(x,y,z,hel,suit='#2d4a86')=>{dark.box('#a22a24',x,y,z-.18,.42,.62,.14,0,-.16);dark.add(new T.SphereGeometry(.15,12,8),hel,M(x,y+.31,z,0,1,1.05,1.1));dark.box('#17191c',x,y+.31,z+.14,.2,.09,.05);dark.box(suit,x,y,z,.36,.38,.22);};
  const spare=(x,y,z,k,ry=0,rx=0)=>{const n=dark.c.length;dark.add(S.wheel(rimKind),'#fff',M(x,y,z,ry,k,k,k,rx));S.wheel(rimKind).attributes.color.array.forEach((v,i)=>{dark.c[n+i]=v;});};
  const rack=(z0,z1,y,w,col='#1c1d20')=>{for(const s of [-1,1]){pipe(col,V(s*w,y,z0),V(s*w,y,z1),.022);for(const z of [z0,z1])pipe(col,V(s*w,y-.12,z),V(s*w,y,z),.018);}for(let i=0;i<5;i++){const z=z0+(z1-z0)*i/4;pipe(col,V(-w,y,z),V(w,y,z),.016);}};
- const lightbar=(y,z,w,n)=>{dark.box(B,0,y,z,w*2+.12,.05,.06);for(let i=0;i<n;i++){const x=-w+i*2*w/(n-1);dark.cyl('#1a1b1e',x,y+.09,z,.085,.09,10,.085,Math.PI/2);lamp.add(new T.CylinderGeometry(.07,.07,.02,10),'#ffedc0',M(x,y+.09,z+.05,0,1,1,1,Math.PI/2));}};
+ const lightbar=(y,z,w,n)=>{dark.box(B,0,y,z,w*2+.12,.05,.06);for(let i=0;i<n;i++){const x=-w+i*2*w/(n-1);dark.cyl('#1a1b1e',x,y+.09,z,.085,.09,lite?10:20,.085,Math.PI/2);lens(1,1,x,y+.09,.166,.166,{round:1,z:z+.046,bulge:.012,rim:1.3});}};
  const wing=(y,z,w,h=.24,col=spec.color)=>{plain.box(col,0,y,z,w,.035,.32,0,.1);plain.box(spec.accent,0,y+.03,z-.15,w,.06,.03);for(const s of [-1,1]){plain.box(spec.second,s*w/2,y,z,.03,.2,.36);plain.box(B,s*w*.32,y-h/2,z+.04,.035,h,.14);}};
  const lean=(x,y,z)=>{const top=t.cab?t.cab[1][1]:roofY;return [x*(1-Math.max(0,(y-t.belt)/(top-t.belt))*(spec.body==='offroad'?.07:.17)),y,z];};
  let glassG=null;
@@ -136,8 +172,8 @@ function build(spec,{lite=false}={}){
   if(!wedge&&!t.plain){const gw=t.grille?.[0]??H*1.05,gh=t.grille?.[1]??.15;patch(dark,'#0a0b0c','z',1,0,gy,gw,gh,{round:.12,off:.007,nu:12});for(let i=0;i<4;i++)patch(dark,'#5a6066','z',1,0,gy-gh*.36+i*gh*.24,gw*.94,.014,{round:0,off:.016,nu:12,nv:1});for(const q of [-1,1])seam('y',1,q*H*.62,(t.cab?(t.cab[0][0]+t.nose)/2:0)-.05,.01,t.cab?t.nose-t.cab[0][0]-.42:0);}
   // 앞 번호판, 안개등, 옆 깜빡이, 주유구, 문손잡이
   patch(paint,'#fff','z',1,0,yb+.015,.4,.11,{round:0,off:t.face?.085:.056,nu:4,nv:1,box:'plate'});
-  if(!t.plain)for(const q of [-1,1]){patch(dark,'#08090a','z',1,q*H*.43,yb+.03,.17,.1,{round:.4,off:.054,nu:5,nv:3});patch(lamp,'#d9c79a','z',1,q*H*.43,yb+.03,.1,.06,{round:1,off:.062,bulge:.008,nu:5,nv:4});}
-  for(const s of [-1,1])patch(lamp,'#ff9a2a','x',s,t.fw-t.r-.17,solid?t.y0+.5:t.belt-.19,.075,.03,{round:.4,off:.012,nu:3,nv:2});
+  if(!t.plain)for(const q of [-1,1]){patch(dark,'#08090a','z',1,q*H*.43,yb+.03,.17,.1,{round:.4,off:.054,nu:5,nv:3});lens(1,1,q*H*.43,yb+.03,.12,.075,{round:1,off:.06});}
+  for(const s of [-1,1])lens(4,s,t.fw-t.r-.17,solid?t.y0+.5:t.belt-.19,.09,.04,{ax:'x',col:AMB,round:.6});
   if(!wedge){const z=solid?t.rw-t.r-.24:t.rw-.1,y=solid?t.y0+.5:t.belt-.13,w=.075,h=.065;for(const q of [-1,1]){seam('x',1,z+q*w,y,.009,h*2);seam('x',1,z,y+q*h,w*2,.009);}}
   if(solid&&!wedge&&spec.body!=='bus')for(const s of [-1,1]){const z=t.win[0][3][0]+.1,y=t.win[0][0][1]-.14;patch(dark,'#0d0e10','x',s,z,y,.17,.045,{round:.3,off:.012,nu:4,nv:2});patch(dark,'#c3c9ce','x',s,z,y,.13,.018,{round:.3,off:.026,nu:4,nv:1});}
   // 브레이크 집게: 휠 살 사이로 보인다. 바퀴 안쪽에만 둔다
@@ -146,20 +182,18 @@ function build(spec,{lite=false}={}){
   const ry=solid?t.y0+.42:t.deck-.25,body=spec.body;
   if(t.face){}
   else if(wedge){ // 프리즘을 늘어놓은 듯 세모로 나뉜 등
-   patch(dark,'#15181b','z',1,0,.925,1.74,.075,{round:0,off:.008,nu:16,nv:1});patch(dark,'#1a0d0d','z',-1,0,1.1,1.74,.085,{round:0,off:.008,nu:16,nv:1});const n=lite?8:16,tri=(bag,col,s,x,y,w,h,up,red)=>{const z=(cast('z',s,x,y)??s*t.nose)+s*.016,g=new T.BufferGeometry(),p=up?[[x-w,y-h],[x+w,y-h],[x,y+h]]:[[x+w,y+h],[x-w,y+h],[x,y-h]];if(s<0)p.reverse();g.setAttribute('position',new T.Float32BufferAttribute(p.flatMap(([a,b])=>[a,b,(cast('z',s,Math.max(-H*.9,Math.min(H*.9,a)),b)??z-s*.016)+s*.016]),3));g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(6).fill(red),2));g.computeVertexNormals();bag.add(g,col);},W=1.66/n;
-   for(let i=0;i<n;i++)for(const k of [0,1]){const x=-.83+W*(i+.5+k*.5-.25);tri(lamp,k?'#dfeaff':'#fff6e0',1,x,.925,W*.42,.026,k,0);tri(lamp,'#ff2010',-1,x,1.1,W*.42,.031,k,1);}}
+   for(const [s,y,h] of [[1,.925,.085],[-1,1.1,.095]]){lens(6,s,0,y,1.70,h,{round:.25});lens(s>0?8:9,s,0,y,1.64,h-.024,{n:16,col:s>0?'#fff4d8':RED,round:.1,off:.013});}}
   else for(const q of [-1,1]){
    if(t.eye)head(q*(H-.25),ly+.02,t.eye*2,t.eye*2,{round:1,ring:'#dfe4e6',nu:10,nv:10,edge:.06});else if(body==='muscle')for(const o of [0,.2])head(q*(H-.27-o),ly,.16,.16,{round:1,nu:8,nv:8});else if(t.low)head(q*(H-.33),ly,.42,.09,{skew:q*.16,cores:[-.28,.05,.36].map(k=>k*q)});else if(body==='bus')head(q*(H-.27),ly,.3,.16,{cores:[-.24,.24]});else head(q*(H-.32),ly,.36,.16,{skew:q*.14,cores:[-.2,.24].map(k=>k*q)});
-   if(!t.low)patch(lamp,'#ff9a2a','z',1,q*(H-.24),gy+.02,.12,.05,{round:.2,off:.012,nu:4,nv:2});
+   if(!t.low)lens(4,1,q*(H-.24),gy+.02,.13,.055,{col:AMB});
    if(t.low)tail(q*(H-.3),ry,.44,.075,{skew:q*.06});else if(body==='muscle')for(const o of [0,.17,.34])tail(q*(H-.2-o),ry,.13,.15,{round:.2});else if(body==='mini')tail(q*(H-.2),ry-.04,.17,.17,{round:1,nu:8,nv:8});else if(solid)tail(q*(H-.15),ry+.1,.12,.36,{round:.2});else tail(q*(H-.2),ry,.2,.26,{round:.3});}
   if(t.low&&!t.face)patch(dark,'#3a0c0c','z',-1,0,ry,.72,.05,{off:.01});if(!solid)seam('z',-1,0,ry-.18,H*1.5,.01);
   patch(paint,'#fff','z',-1,0,t.y0+.27,.46,.126,{round:0,off:.02,nu:4,nv:1,box:'plate'});if(!solid)patch(paint,'#fff','z',-1,0,t.deck-(t.nameY||(t.low?.18:.2)),t.low?.44:.7,t.low?.082:.13,{round:0,off:.012,nu:6,nv:2,box:'name'});
   const ny=t.y0+(solid?.44:t.numY||.37),nz=solid?(body==='bus'?.08:-.1):t.numZ??t.door+.24,ns=solid?.44:.44;for(const s of [-1,1]){patch(paint,'#fff','x',s,nz,ny,ns,ns,{round:0,off:.012,nu:4,nv:6,box:'num'});patch(paint,'#fff','x',s,nz-(solid?.62:.55),ny+.02,.6,.14,{round:0,off:.012,nu:4,nv:2,box:'rally'});}
  }
- (EXTRA[spec.id]||(()=>{}))({t,H,spec,paint,plain,dark,lamp,pipe,stick,spare,rack,lightbar,wing,quad,driver,roofY,V,beam,side,patch,seam,flare,head,tail,mirror,box:dark,cast,beam,form,lite});
+ (EXTRA[spec.id]||(()=>{}))({t,H,spec,paint,plain,dark,lamp,pipe,stick,spare,rack,lightbar,wing,quad,driver,roofY,V,beam,side,patch,lens,RED,AMB,seam,flare,head,tail,mirror,box:dark,cast,beam,form,lite});
  /* 합치기 */
  for(let i=0;i<plain.u.length;i+=2)[plain.u[i],plain.u[i+1]]=uvOf('white',.5,.5);const n=paint.p.length;for(const k of 'pnuc')paint[k]=paint[k].concat(plain[k]);
- for(let i=0;i<lamp.u.length;i+=2)if(lamp.u[i]!==1||lamp.u[i+1]!==1||!isRed(lamp.c,i/2))lamp.u[i]=0;
  const map=atlas(spec),paintM=new T.MeshPhysicalMaterial({map,vertexColors:true,alphaTest:.5,roughness:spec.metal?.27:.3,metalness:spec.metal?.68:form?.34:.14,clearcoat:spec.metal?.5:1,clearcoatRoughness:.035,envMapIntensity:2.05});
  // 칠: 아래쪽과 바퀴 집 둘레는 그늘지고, 모서리를 따라 윤기가 돈다. 통짜 차의 유리 칸은 따로 매끈하게
  root.RallyShine.hook(paintM,form?'coatF':spec.metal?'coatM':'coat',s=>{const [gx,gy,gw,gh]=BOXES.glass;s.uniforms.axle={value:new T.Vector4(t.fw,t.rw,t.r+.02,t.open?-9:t.y0)};s.uniforms.gbox={value:new T.Vector4(gx/A,1-(gy+gh)/A,(gx+gw)/A,1-gy/A)};
@@ -174,7 +208,7 @@ function build(spec,{lite=false}={}){
     #include <opaque_fragment>`:spec.metal?`if(!pane){vec3 v=normalize(vViewPosition);float f=1.-abs(dot(v,normal)),k=f*2.4+vB.y*.9+vB.z*.16;outgoingLight*=.94+.12*fract(sin(floor(vB.y*520.)*12.9898)*43758.5453)*smoothstep(7.,2.5,length(vViewPosition));outgoingLight*=mix(vec3(1.),.80+.46*cos(6.283*(k+vec3(0.,.33,.67))),.16+.34*f);} // 결을 낸 쇠붙이 위로 보는 쪽에 따라 도는 무지갯빛
     #include <opaque_fragment>`:'#include <opaque_fragment>')
    .replace('#include <opaque_fragment>','if(!pane){float e=1.-max(dot(normalize(vViewPosition),normal),0.);outgoingLight+=diffuseColor.rgb*e*e*e*.22;}\n#include <opaque_fragment>');});
- const main=paint.mesh(paintM),parts2=dark.mesh(S.black),lampM=S.lampM(),lights=lamp.mesh(lampM,{cast:false,receive:false});body.add(main,parts2,lights);if(glassG){const g=new T.Mesh(glassG,S.glass);g.renderOrder=2;body.add(g);}
+ const main=paint.mesh(paintM),parts2=dark.mesh(S.black),lampM=S.lampM(),lights=lamp.mesh(lampM,{cast:false,receive:false});lights.geometry.setAttribute('lq',new T.Float32BufferAttribute(LQ,4));lights.geometry.setAttribute('lk',new T.Float32BufferAttribute(LK,4));lights.renderOrder=1;body.add(main,parts2,lights);if(glassG){const g=new T.Mesh(glassG,S.glass);g.renderOrder=2;body.add(g);}
  // 바퀴 네 개는 한 번에 그린다
  const wheels=new T.InstancedMesh(S.wheel(rimKind,lite),S.wheelM,4),k=t.r/.34,at=[[1,t.fw,1],[-1,t.fw,1],[1,t.rw,0],[-1,t.rw,0]],E=new T.Euler(0,0,0,'YXZ'),Q=new T.Quaternion(),turn=new T.Quaternion().setFromAxisAngle(V(0,1,0),Math.PI),mt=new T.Matrix4(),pos=V(),sc=V(k*(t.r>.4?1.15:1),k,k),rim=new T.Color(spec.rim||'#ffffff');for(let i=0;i<4;i++)wheels.setColorAt(i,rim);wheels.castShadow=true;group.add(wheels);
  const roll=(steer,spin,air)=>{at.forEach(([s,z,f],i)=>{E.set(spin%K.TAU,f?-steer*(t.lock||.48):0,0);Q.setFromEuler(E);if(s<0)Q.multiply(turn);mt.compose(pos.set(s*t.wx,t.r-(air?.07:0),z),Q,sc);wheels.setMatrixAt(i,mt);});wheels.instanceMatrix.needsUpdate=true;};roll(0,0,false);wheels.computeBoundingSphere();
@@ -191,7 +225,6 @@ function build(spec,{lite=false}={}){
 }
 // 뒷등 밝기 [평소, 밟을 때]. 1.2를 넘기면 빛을 눌러 담는 셈에서 빨강이 살구색으로 뜬다
 const BRAKE=[.2,1.08];
-const isRed=(c,i)=>c[i*3]>.9&&c[i*3+1]<.1;
 const whiten=g=>{const U=g.attributes.uv,[u,v]=uvOf('white',.5,.5);for(let i=0;i<U.count;i++)U.setXY(i,u,v);return g;};
 /* 차마다 다른 장식 */
 const EXTRA={

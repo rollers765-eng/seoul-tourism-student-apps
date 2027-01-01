@@ -4,7 +4,7 @@
 const C=root.RallyCourse,{clamp,mix,smooth}=C;
 const rng=s=>()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
 // 구간마다 담장에서 집까지의 거리, 층수, 가게가 있을 확률, 지붕
-const SOFT={'은천로':1,'시장 골목':1};/* 가게가 줄지은 두 길은 차양과 유리의 밝기 차이를 줄여 번쩍임을 낮춘다 */
+const SOFT={'은천로':1,'시장 골목':1,'고갯길':1,'내리막 골목':1};/* 가게가 줄지은 길은 차양과 유리의 밝기 차이를 줄여 번쩍임을 낮춘다 */
 const ZONES={
  '은천로':{back:4.4,floors:[3,4],shop:.9,gable:0,fence:'road',gap:.5},
  '시장 골목':{back:2.5,floors:[2,3],shop:1,gable:0,fence:'market',gap:.3},
@@ -76,7 +76,7 @@ function houses({homes,bag,Q,person,pick,lit=.36}){
  const TONES=[['brick','#b8563f'],['brick','#9a4a3a'],['plaster','#ead9b8'],['brick','#d8b184'],['plaster','#d7dcd8'],['plaster','#e6bfa6']],WARM=['#ffc873','#ffdca0','#ffb35c','#fff0cf'];
  for(const h of homes){
   const r=rng(h.seed+7),H=K.M(h.x,h.y,h.z,h.ry),put=(m,geo,color,mat)=>bag(m,h.x,h.z).add(geo,color,L.multiplyMatrices(H,mat).clone()),box=(color,x,y,z,w,hh,d,ry=0,rx=0,rz=0,m='paint')=>put(m,K.BOX,color,K.M(x,y,z,ry,w,hh,d,rx,rz));
-  const [wm,tone]=TONES[h.zone==='고갯길'&&h.gable?[2,4,5][h.tone%3]:h.tone],w=h.w,D=h.dp,F=D/2,top=h.h,fh=2.9,base=h.shop>=0?.5:0;
+  const [wm,wall]=TONES[h.zone==='고갯길'&&h.gable?[2,4,5][h.tone%3]:h.tone],tone=SOFT[h.zone]?'#'+new T.Color(wall).lerp(new T.Color('#c4936f'),h.zone==='시장 골목'?.5:.28).getHexString():wall,w=h.w,D=h.dp,F=D/2,top=h.h,fh=2.9,base=h.shop>=0?.5:0;
   // 벽 네 면. 비탈에 묻히도록 아래로 더 내린다
   for(const [len,x,z,ry] of [[w,0,F,0],[w,0,-F,Math.PI],[D,w/2,0,Math.PI/2],[D,-w/2,0,-Math.PI/2]]){const g=plane.clone(),U=g.attributes.uv,k=wm==='brick'?2.2:5;for(let i=0;i<4;i++)U.setXY(i,U.getX(i)*len/k,U.getY(i)*(top+4)/k);put(wm,g,tone,K.M(x,top/2-2,z,ry,len,top+4,1));}
   const age=K.seeded(h.seed+41),stain=(k,x,y,z,ry,w,hh)=>put('stain',root.RallyDetail.patch(k,Math.floor(age()*4),age()<.5),'#fff',K.M(x+Math.sin(ry)*.03,y-hh/2,z+Math.cos(ry)*.03,ry,w,hh,1));
