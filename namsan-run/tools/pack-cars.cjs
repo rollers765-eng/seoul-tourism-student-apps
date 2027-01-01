@@ -1,0 +1,32 @@
+/* 차 파일 묶기. 원본 GLB(서라벌 GP의 cars, 스케치팹 CC BY 4.0을 줄인 것)에서 가까이 볼 모양과 멀리 볼 모양을 갈라 따로 담는다
+   node tools/pack-cars.cjs <원본 폴더> <나올 폴더> [차 이름들]   필요: meshoptimizer(npm) */
+const fs=require('fs'),path=require('path'),rig=process.env.RIG||'/home/user/rig';
+const {read}=require(rig+'/glb.cjs'),mo=p=>{const m=require(rig+'/node_modules/meshoptimizer/meshopt_'+p+'.js');return m;};
+// 떨어져 있는 조각(로고, 글자)을 자리로 찾아 뺀다
+function clean(o,boxes){if(!boxes.length)return;const P=o.POSITION.a,n=P.length/3,id=new Map(),w=new Int32Array(n);for(let i=0;i<n;i++){const k=[0,1,2].map(j=>Math.round(P[i*3+j]*5e3)).join();let q=id.get(k);if(q===undefined)id.set(k,q=id.size);w[i]=q;}
+ const p=Int32Array.from({length:id.size},(_,i)=>i),f=i=>{while(p[i]!==i)i=p[i]=p[p[i]];return i;},ix=o.index,m=new Map();for(let t=0;t<ix.length;t+=3)for(const j of [1,2])p[f(w[ix[t]])]=f(w[ix[t+j]]);
+ for(const i of ix){const r=f(w[i]);let g=m.get(r);if(!g)m.set(r,g=[9,-9,9,-9,9,-9]);for(let j=0;j<3;j++){const v=P[i*3+j];g[j*2]=Math.min(g[j*2],v);g[j*2+1]=Math.max(g[j*2+1],v);}}
+ const bad=new Set();for(const [r,g] of m)if(boxes.some(b=>g[0]>=b[0]&&g[1]<=b[1]&&g[2]>=b[2]&&g[3]<=b[3]&&g[4]>=b[4]&&g[5]<=b[5]))bad.add(r);
+ const out=[];for(let t=0;t<ix.length;t+=3)if(!bad.has(f(w[ix[t]])))out.push(ix[t],ix[t+1],ix[t+2]);o.index=Float32Array.from(out);}
+// 바퀴 가운데 로고는 민무늬 덮개로 가린다
+function cap(o,RIM){const P=o.POSITION.a,n=P.length/3;if(RIM)for(let i=0;i<n;i++)if(Math.round(o._PRT.a[i*o._PRT.n]*15.9375)===2){P[i*3+1]-=RIM[0];P[i*3+2]-=RIM[1];}let x=-9;for(let i=0;i<n;i++)if(Math.hypot(P[i*3+1],P[i*3+2])<.05)x=Math.max(x,P[i*3]);const R=.07,N=18,add=[[x+.012,0,0,1,0,0]];for(let i=0;i<N;i++){const a=i/N*6.28319,c=Math.cos(a),s=Math.sin(a);add.push([x+.008,c*R*.86,s*R*.86,.8,c*.6,s*.6]);}for(let i=0;i<N;i++){const a=i/N*6.28319,c=Math.cos(a),s=Math.sin(a);add.push([x-.02,c*R,s*R,.1,c,s]);}
+ const ix=[...o.index],q=i=>n+1+i%N,r=i=>n+1+N+i%N;for(let i=0;i<N;i++)ix.push(n,q(i),q(i+1),q(i),r(i),r(i+1),q(i),r(i+1),q(i+1));o.index=Float32Array.from(ix);
+ const put=(k,f)=>{const e=o[k],A=new Float32Array((n+add.length)*e.n);A.set(e.a);add.forEach((v,i)=>{const w=f(v);for(let j=0;j<e.n;j++)A[(n+i)*e.n+j]=w[j]??1;});o[k]={...e,a:A};};put('POSITION',v=>v.slice(0,3));put('NORMAL',v=>v.slice(3,6));put('_COL',()=>[.74,.75,.77,1]);put('_PRT',()=>[CAP/15.9375,.35,.8,1]);}
+const CAP=6,SWAP={e30:'camaro19',c10:'pony'}; // 원본 휠이 비뚤게 들어 있는 두 대는 다른 차의 휠을 크기만 맞춰 끼운다
+(async()=>{const E=mo('encoder').MeshoptEncoder,S=mo('simplifier').MeshoptSimplifier;await E.ready;await S.ready;const [src,out,...names]=process.argv.slice(2);fs.mkdirSync(out,{recursive:true});
+ const LOGO=JSON.parse(fs.readFileSync(path.join(__dirname,'logos.json')));
+ const KEEP=+process.env.KEEP||.5,MORE={nvision:.85,ray:.7,isetta:1};
+ for(const f of names){const {J,nodes}=await read(path.join(src,f+'.glb'));for(const k of ['body0','body1'])clean(nodes[k],LOGO[f]||[]);if(SWAP[f]){const w=await read(path.join(src,SWAP[f]+'.glb')),q=(J.scenes?.[0]?.extras||{}).r/w.J.scenes[0].extras.r;for(const k of ['wheel0','wheel1']){const o=w.nodes[k];for(let i=0;i<o.POSITION.a.length;i++)o.POSITION.a[i]*=q;nodes[k]=o;}}for(const k of ['wheel0','wheel1'])if(nodes[k]&&f!=='ioniq5')cap(nodes[k],(SWAP[f]||f)==='pony'&&[.038,.027]);const ex=J.scenes?.[0]?.extras||{};
+  const shrink=(o,k)=>{const n=o.POSITION.a.length/3,col=o._COL,prt=o._PRT,at=new Float32Array(n*9);for(let i=0;i<n;i++){for(let j=0;j<3;j++)at[i*9+j]=o.NORMAL.a[i*o.NORMAL.n+j];for(let j=0;j<3;j++)at[i*9+3+j]=col.a[i*col.n+j];for(let j=0;j<3;j++)at[i*9+6+j]=prt.a[i*prt.n+j]*(j?1:4);}
+   const ix=new Uint32Array(o.index);if(k>=1)return ix;return S.simplifyWithAttributes(ix,o.POSITION.a,3,at,9,[.6,.6,.6,.5,.5,.5,1,.3,.3],null,Math.floor(ix.length*k/3)*3,.02)[0];};
+  // 한 삼각형의 세 점이 서로 다른 부위(등, 타이어…)면 경계에 엉뚱한 색 줄이 생기므로 많은 쪽 부위로 맞추고 점을 나눈다
+  const unmix=(src0,ix0)=>{const o=src0,part=i=>Math.round(o._PRT.a[i*o._PRT.n]*15.9375),ix=new Uint32Array(ix0),add=[],made=new Map(),n=o.POSITION.a.length/3;for(let t=0;t<ix.length;t+=3){const a=part(ix[t]),b=part(ix[t+1]),c=part(ix[t+2]);if(a===b&&b===c)continue;const w=b===c?b:a;for(let j=0;j<3;j++){const i=ix[t+j];if(part(i)===w)continue;const key=i*32+w;let q=made.get(key);if(q===undefined){q=n+add.length;add.push([i,w,ix[t+[a,b,c].indexOf(w)]]);made.set(key,q);}ix[t+j]=q;}}
+   if(add.length)for(const k of ['POSITION','NORMAL','_COL','_PRT']){const e=o[k],A=new Float32Array((n+add.length)*e.n);A.set(e.a);add.forEach(([i,w,d],q)=>{const f=k[0]==='_'?d:i;for(let j=0;j<e.n;j++)A[(n+q)*e.n+j]=e.a[f*e.n+j];});o[k]={...e,a:A};}return ix;};
+  const pack=(list)=>{const head={wb:ex.wb,r:ex.r,track:ex.track,by:(J.asset.copyright||''),m:{}},bufs=[];let at=0;const push=b=>{const o=[at,b.length];bufs.push(b);at+=b.length;const pad=(4-at%4)%4;if(pad){bufs.push(new Uint8Array(pad));at+=pad;}return o;};
+   for(const [name,key,k] of list){const o=nodes[key];if(!o)continue;const ix=unmix(o,shrink(o,k)),n0=o.POSITION.a.length/3;const [remap,count]=E.reorderMesh(ix,true,true);const P=o.POSITION.a,lo=[9,9,9],hi=[-9,-9,-9];for(let i=0;i<n0;i++)if(remap[i]!==0xffffffff)for(let j=0;j<3;j++){lo[j]=Math.min(lo[j],P[i*3+j]);hi[j]=Math.max(hi[j],P[i*3+j]);}
+    const sc=Math.max(...hi.map((h,j)=>(h-lo[j])/2)),c=hi.map((h,j)=>(h+lo[j])/2),v=new ArrayBuffer(count*20),I=new Int16Array(v),B=new Int8Array(v),U=new Uint8Array(v);
+    for(let i=0;i<n0;i++){const r=remap[i];if(r===0xffffffff)continue;for(let j=0;j<3;j++){I[r*10+j]=Math.round((P[i*3+j]-c[j])/sc*32767);B[r*20+8+j]=Math.round(o.NORMAL.a[i*o.NORMAL.n+j]*127);U[r*20+12+j]=Math.round(o._COL.a[i*o._COL.n+j]*255);U[r*20+16+j]=Math.round(o._PRT.a[i*o._PRT.n+j]*255);}}
+    head.m[name]={v:push(E.encodeVertexBuffer(new Uint8Array(v),count,20)),n:count,i:push(E.encodeIndexBuffer(new Uint8Array(new Uint32Array(ix).buffer),ix.length,4)),k:ix.length,s:+sc.toFixed(6),c:c.map(x=>+x.toFixed(5))};}
+   const h=Buffer.from(JSON.stringify(head)),p=Buffer.alloc((4-h.length%4)%4,32),l=Buffer.alloc(4);l.writeUInt32LE(h.length+p.length);return Buffer.concat([l,h,p,...bufs.map(b=>Buffer.from(b))]);};
+  const a=pack([['body','body1',1],['glass','glass0',.35],['wheel','wheel1',1]]),b=pack([['body','body0',process.env.KEEP?KEEP:MORE[f]||KEEP],['glass','glass0',1],['wheel','wheel0',.6]]);fs.writeFileSync(path.join(out,f+'-s.bin'),a);fs.writeFileSync(path.join(out,f+'-l.bin'),b);const z=require('zlib');console.log(f,'가벼운',a.length/1024|0,'자세한',b.length/1024|0,'KB gz',z.gzipSync(a).length/1024|0,z.gzipSync(b).length/1024|0);}
+})();

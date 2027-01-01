@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#101829">
+<title>서울투어레이싱; 남산까지 달려</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="load">
+<canvas id="view" aria-label="서울투어레이싱 화면"></canvas>
+
+<section id="load" role="status"><b>서울투어레이싱</b><em>남산까지 달려</em><i><span id="loadBar"></span></i><p id="loadText">차고 문 여는 중</p></section>
+
+<main id="menu">
+  <header>
+    <div><h1>서울투어레이싱</h1><p id="sub">남산까지 달려</p></div>
+    <div class="top"><button type="button" id="openBook">도장첩 0/8</button><button type="button" id="openSet">설정</button><button type="button" class="full">전체화면</button></div>
+  </header>
+  <div class="car">
+    <p id="kind"></p>
+    <div class="pick"><button type="button" id="prev" aria-label="이전 차">‹</button><h2 id="carName"></h2><button type="button" id="next" aria-label="다음 차">›</button></div>
+    <p id="carNote"></p>
+    <dl id="stats"></dl>
+    <p id="carWait" role="status" hidden>차 꺼내는 중…</p>
+  </div>
+  <div class="deck">
+    <div class="seg" id="mode" role="group" aria-label="경기 방식"><button type="button" data-v="duel">유령 대결</button><button type="button" data-v="race">8대 시합</button></div>
+    <div class="seg" id="level" role="group" aria-label="난이도"><button type="button" data-v="0">쉬움</button><button type="button" data-v="1">보통</button><button type="button" data-v="2">어려움</button></div>
+    <p id="ghostNote"></p>
+    <button type="button" id="start">출발</button>
+    <p id="best"></p>
+  </div>
+</main>
+
+<section id="hud" aria-label="주행 정보">
+  <div class="tl"><p id="pos"><b>1</b><span>/8</span></p><p id="ghostGap"><span>유령차와</span><b id="gap"></b></p></div>
+  <div id="route" aria-hidden="true"><span>학교</span><div><i id="routeFill"></i><div id="dots"></div><b id="ghostDot" hidden></b><b id="meDot"></b></div><span>남산</span></div>
+  <p id="zone"></p>
+  <div class="tr"><p id="time">0:00.00</p><p id="left"></p><button type="button" id="pause">일시정지</button></div>
+  <div class="br"><p id="speed"><b>0</b><span>km/h</span></p><div id="boost"><i></i><span>부스트</span></div></div>
+  <button type="button" id="rewind"><span>되감기</span><b>3</b></button>
+  <div id="card" role="status"></div>
+  <p id="call" role="status"></p><p id="big" role="status"></p><p id="warn">반대 방향이에요</p>
+  <div id="touch"><button type="button" data-k="left" aria-label="왼쪽">◀</button><button type="button" data-k="right" aria-label="오른쪽">▶</button><button type="button" data-k="brake">제동</button><button type="button" data-k="hand">드리프트</button><button type="button" data-k="boost">부스트</button></div>
+</section>
+
+<section id="done" aria-label="결과">
+  <div class="sheet">
+    <h2 id="doneTitle"></h2>
+    <p class="lap"><b id="doneLap"></b><i id="medal"></i></p>
+    <p id="doneNote"></p>
+    <ol id="list"></ol>
+    <p id="gotWord"></p><div id="got"></div>
+    <div class="acts"><button type="button" id="again">다시 달리기</button><button type="button" id="doneBook">도장첩</button><button type="button" id="home">차고로</button></div>
+  </div>
+</section>
+
+<dialog id="set">
+  <h2 id="setTitle">설정 · 조작법</h2>
+  <div class="row"><span>그래픽</span><div class="seg" id="gfx"><button type="button" data-v="low">낮음</button><button type="button" data-v="mid">중간</button><button type="button" data-v="high">높음</button></div></div>
+  <div class="row"><span>추천 주행선</span><div class="seg" id="line"><button type="button" data-v="1">켬</button><button type="button" data-v="0">끔</button></div></div>
+  <div class="row pc"><span>자동 가속</span><div class="seg" id="auto"><button type="button" data-v="1">켬</button><button type="button" data-v="0">끔</button></div></div>
+  <div class="row"><span>화면 움직임</span><div class="seg" id="move"><button type="button" data-v="1">켬</button><button type="button" data-v="0">줄임</button></div></div>
+  <div class="row"><span>화면 효과</span><div class="seg" id="fxs"><button type="button" data-v="1">켬</button><button type="button" data-v="0">끔</button></div></div>
+  <div class="row"><span>효과음</span><div class="seg" id="snd"><button type="button" data-v="1">켬</button><button type="button" data-v="0">끔</button></div></div>
+  <div class="row"><span>음악</span><div class="seg" id="mus"><button type="button" data-v="1">켬</button><button type="button" data-v="0">끔</button></div></div>
+  <dl class="keys"><dt>A D · ← →</dt><dd>방향</dd><dt>S · ↓</dt><dd>제동, 멈춘 뒤에는 후진</dd><dt>Space</dt><dd>드리프트. 방향을 꺾은 채 누르면 미끄러지며 부스트가 차요</dd><dt>Shift</dt><dd>부스트</dd><dt>R</dt><dd>되감기. 한 판에 세 번, 유령 대결에서는 2초가 더해져요</dd><dt>C</dt><dd>시점 바꾸기</dd><dt>T</dt><dd>길 가운데로 돌아오기</dd></dl>
+  <p class="hint">추천 주행선은 하늘색이면 그대로, 노란색이면 천천히, 빨간색이면 제동하라는 뜻이에요.</p>
+  <div class="acts"><button type="button" id="resume">계속 달리기</button><button type="button" id="retry">처음부터 다시</button><button type="button" id="garage">차고로</button><button type="button" id="closeSet">닫기</button></div>
+  <button type="button" id="openCredits">만든 자료와 출처</button>
+</dialog>
+<dialog id="book"><h2>서울 도장첩</h2><p class="hint">학교에서 남산까지, 길 위에 떠 있는 도장 여덟 개를 모아요.</p><ol id="pages"></ol><div class="acts"><button type="button" id="closeBook">닫기</button></div></dialog>
+<dialog id="credits"><h2>만든 자료와 출처</h2><div id="creditList"></div><div class="acts"><button type="button" id="closeCredits">닫기</button></div></dialog>
+<dialog id="fullTip"><h2>전체화면으로 보려면</h2><p>이 브라우저에서는 단추로 전체화면을 켤 수 없어요. 공유 단추를 누르고 「홈 화면에 추가」를 고른 뒤 홈 화면에서 열어 주세요.</p><div class="acts"><button type="button" id="closeTip">닫기</button></div></dialog>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/meshopt_decoder.js"></script>
+<script src="js/lib/kit.js"></script>
+<script src="js/map.js"></script>
+<script src="js/course.js"></script>
+<script src="js/garage.js"></script>
+<script src="js/lib/physics.js"></script>
+<script src="js/lib/race.js"></script>
+<script src="js/lib/detail.js"></script>
+<script src="js/lib/shine.js"></script>
+<script src="js/lib/fx.js"></script>
+<script src="js/lib/crash.js"></script>
+<script src="js/cars.js"></script>
+<script src="js/lib/boost.js"></script>
+<script src="js/lib/audio.js"></script>
+<script src="js/lib/party.js"></script>
+<script src="js/mesher.js"></script>
+<script src="js/skins.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/trees.js"></script>
+<script src="js/build.js"></script>
+<script src="js/city.js"></script>
+<script src="js/ghost.js"></script>
+<script src="js/guide.js"></script>
+<script src="js/rewind.js"></script>
+<script src="js/spots.js"></script>
+<script src="js/bay.js"></script>
+<script src="js/credits.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
