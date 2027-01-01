@@ -106,7 +106,7 @@ function build(renderer,Q){
  /* 가벼운 화질의 바닥 반사: 한 번 더 그리는 대신 차와 벽, 등을 바닥 아래에 거꾸로 세워 두고 바닥을 조금 비치게 한다.
     SHINE: 내려다볼 때와 비스듬히 볼 때 비치는 정도(0 안 비침, 1 거울) */
  const SHINE=[.16,.62],flip=o=>{const g=new T.Group();g.scale.y=-1;g.add(o.clone());g.traverse(q=>{q.castShadow=q.receiveShadow=false;});return g;};
- if(!glass){for(const o of [wm,lampMesh])scene.add(flip(o));for(const [m,o,n] of [[fm,floor,-2],[paintM,lm,-1]]){m.transparent=true;o.renderOrder=n;m.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <opaque_fragment>',`float see=mix(${SHINE[0].toFixed(3)},${SHINE[1].toFixed(3)},pow(1.-max(dot(normalize(vViewPosition),normal),0.),3.));diffuseColor.a*=1.-see;\n#include <opaque_fragment>`);};}}
+ if(!glass){for(const o of [wm,lampMesh])scene.add(flip(o));{const o=new T.Mesh(new T.PlaneGeometry(DOOR*2,UP),new T.MeshBasicMaterial({color:'#b9c2bd'}));o.position.set(0,-UP/2,-D-.2);scene.add(o);}for(const [m,o,n] of [[fm,floor,-2],[paintM,lm,-1]]){m.transparent=true;o.renderOrder=n;m.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <opaque_fragment>',`float see=mix(${SHINE[0].toFixed(3)},${SHINE[1].toFixed(3)},pow(1.-max(dot(normalize(vViewPosition),normal),0.),3.));diffuseColor.a*=1.-see;\n#include <opaque_fragment>`);};}}
  const u=pane.material.uniforms,sight=new T.Frustum(),gate=new T.Box3(new T.Vector3(-DOOR,0,-D-.3),new T.Vector3(DOOR,UP,-D-.1));let show=null;
  // 정비소를 한 바퀴 찍어 차체에 비칠 그림으로 쓴다
  function shine(){u.far.value=1;scene.position.y=-1.3;scene.updateMatrixWorld(true);const pm=new T.PMREMGenerator(renderer),was=scene.environment,rt=pm.fromScene(scene,.015,.1,80);scene.environment=rt.texture;scene.environmentIntensity=1;pm.dispose();scene.position.y=0;scene.updateMatrixWorld(true);u.far.value=0;}

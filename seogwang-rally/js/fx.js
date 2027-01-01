@@ -4,7 +4,7 @@
 const T=root.THREE,K=root.RallyKit;
 /* 코스별 색감. low: 어두운 곳, high: 밝은 곳에 곱하는 색, sat: 진하기, gain: 전체 밝기(가벼운 화질에도 먹는다) */
 const GRADE={base:{low:[.96,.99,1.06],high:[1.05,1,.94],sat:1.13},
- school:{low:[.95,1,1.06],high:[1.06,1.01,.93],sat:1.17,gain:1.03},alley:{low:[1,.95,1.07],high:[1.1,.99,.87],sat:1.16,gain:1.04},grand:{low:[.9,.97,1.16],high:[1.06,1,.95],sat:1.2,gain:1.05},
+ school:{low:[.95,1,1.06],high:[1.06,1.01,.93],sat:1.17,gain:1.03},alley:{low:[1,.95,1.07],high:[1.1,.99,.87],sat:1.16,gain:1},grand:{low:[.9,.97,1.16],high:[1.06,1,.95],sat:1.2,gain:1.05},
  meadow:{low:[1.01,.95,1.1],high:[1.05,.99,1],sat:1.16,gain:1.02},skyport:{low:[.92,1,1.1],high:[1.03,1.01,.98],sat:1.17,gain:1.02},store:{low:[1.05,.97,.98],high:[1.07,1,.9],sat:1.15,gain:1.01},jeju:{low:[.92,1.02,1.06],high:[1.07,1.02,.91],sat:1.18,gain:1.03}};
 function makePost(renderer,on,samples=4){
  const base=renderer.toneMappingExposure,light=s=>{renderer.toneMappingExposure=base*(s.userData.grade?.gain||1);};
@@ -73,7 +73,7 @@ const DOT={petal:c=>{c.fillStyle='#ffd0de';c.rotate(.6);c.beginPath();c.ellipse(
  dot=k=>{const t=K.texture(K.canvas(32,32,c=>{c.translate(16,16);DOT[k](c);}),{repeat:false});t.generateMipmaps=false;t.minFilter=T.LinearFilter;return t;},
  kind=(map,o={})=>({map,n:1,move:[.85,1.7,.8,1.2],size:.13,cap:.06,...o}),off={n:0,move:[0,0,0,0]},
  AIR=(()=>{const petal=kind('petal'),seeds=kind('seed',{n:.9,size:.17,move:[.25,1.5,.5,1.6]}),none=off;return {petal,
-  alley:{all:kind('leaf',{n:.8,size:.15,move:[1.1,1.3,.7,1.5]})},
+  alley:{all:kind('leaf',{n:.45,size:.15,move:[1.1,1.3,.7,1.5]})},
   grand:{'서광대교':none,'도심':kind('rain',{n:1.9,size:1.05,cap:.14,dim:.78,move:[15,1.2,.6,0],tall:13,wide:36,fog:['#343a62',150,1250]}),'서광터널':none},
   meadow:{all:seeds,'버섯 숲':kind('spore',{n:1.1,size:.1,cap:.04,move:[-.35,.5,.3,1.4],fog:['#c9b2f2',150,1150]}),'무지개 다리':none,'별빛 여울':kind('spore',{n:.9,size:.09,cap:.04,move:[-.3,.4,.2,1.2]})},
   skyport:{'수하물 처리장':none,'출발층':none,'지하차도':none,'구름 언덕':kind('mote',{n:1.2,size:.12,cap:.04,move:[-.2,2.2,.6,1]}),'하늘 대교':none},
