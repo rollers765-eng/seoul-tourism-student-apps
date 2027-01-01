@@ -61,12 +61,7 @@ function pieces(scene,Q,night=0){
  const shown=[];
  // 멀리 있는 작은 물건은 거의 안 보이므로 그리지 않는다
  return {bag,cull(cam,reach=1){for(const [x,c,R,far] of shown)x.visible=Math.hypot(c.x-cam.x,c.z-cam.z)<R+far*reach;},flush(){
- for(const [k,g] of cells){const m=k.split('|')[0],x=g.mesh(M3[m],{cast:near===1&&(m==='brick'||m==='plaster'||m==='big')});scene.add(x);x.geometry.computeBoundingSphere();const s=x.geometry.boundingSphere;
- if((m==='brick'||m==='plaster')&&((Math.floor(s.center.x/18)+Math.floor(s.center.z/18))&1)){
-  const u=x.geometry.attributes.uv;
-  for(let i=0;i<u.count;i++)u.setX(i,u.getX(i)+.25);
- }
- shown.push([x,s.center,s.radius,({paint:190,glass:190,sign:320,lit:520}[m]||650)*near]);if(near<1)x.matrixAutoUpdate=false;}
+ for(const [k,g] of cells){const m=k.split('|')[0],x=g.mesh(M3[m],{cast:near===1&&(m==='brick'||m==='plaster'||m==='big')});scene.add(x);x.geometry.computeBoundingSphere();const s=x.geometry.boundingSphere;shown.push([x,s.center,s.radius,({paint:190,glass:190,sign:320,lit:520}[m]||650)*near]);if(near<1)x.matrixAutoUpdate=false;}
  }};
 }
 function houses({homes,bag,Q,person,pick,lit=.36}){
@@ -144,13 +139,7 @@ function build(scene,course,Q){
  for(let i=1;i<track.length;i++)strip[track[i].surface].push(...ix.slice((i-1)*per,i*per));
  for(const s in strip){const g=full.clone();g.setIndex(strip[s]);if(s==='brick'){const U=g.attributes.uv.clone();for(let i=0;i<U.array.length;i++)U.array[i]*=2.8;g.setAttribute('uv',U);}add(g,mats[s]);}
  // 경계석과 배수로
- for(const s of [-1,1]){
-  const g=W.ribbon(course,(s<0?[1,0]:[0,1]).map(k=>q=>[s*(q.half-.12+k*.24),.07]),.09,(o,d)=>[o,d/2]);
-  const color=new Float32Array(g.attributes.position.count*3).fill(1);
-  for(let j=s<0?0:3;j<color.length;j+=6)color.fill(.90,j,j+3);
-  g.setAttribute('color',new T.BufferAttribute(color,3));
-  add(g,K.std({color:'#d4cfc5',vertexColors:true,roughness:.9,polygonOffset:true,polygonOffsetFactor:-2}));
- }
+ for(const s of [-1,1])add(W.ribbon(course,(s<0?[1,0]:[0,1]).map(k=>q=>[s*(q.half-.12+k*.24),.07]),.09,(o,d)=>[o,d/2]),K.std({color:'#c9c4ba',roughness:.9,polygonOffset:true,polygonOffsetFactor:-2}));
  const mark=new K.Bag(),quad=(d,o,wd,ln,color)=>{const q=course.at(d);mark.box(color,q.x-q.tz*o,q.h+.14,q.z+q.tx*o,wd,.02,ln,Math.atan2(q.tx,q.tz),-Math.atan(q.slope));};
  for(let d=0;d<lap;d+=2){const q=course.at(d);if(q.name==='은천로'&&d%10<4&&Math.abs(d-course.start)>5)quad(d,0,.16,2.02,'#e8c46a');}
  for(let i=0;i<16;i++)for(const k of [0,1])quad(course.start+k,-7.5+i,1,1,(i+k)%2?'#1b1b1f':'#f6f6f2');

@@ -101,7 +101,6 @@ function build(scene,course,quality,world,{night=0,title='서광 랠리',shift=0
  const people=[[],[]],tops=['#f7f7f2','#f7f7f2','#2f5fa8','#e2553d','#ffcf3f','#38a169','#f08bb0','#8a6fc0','#36c0c4'],rnd=K.seeded(77);
  const zones=[[course.start-60,course.start+46,1.15],[gd-14,gd+60,.7],...[[250,330,.5],[620,660,.4],[860,1230,.55],[1330,1390,.35],[1570,1700,.4]].map(([a,b,n])=>[a+shift,b+shift,n]),[course.finish-110,course.finish+60,1.35]];
  for(const [a,b,n] of zones)for(let d=a;d<b;d+=1/(n*quality.crowd+.001)){for(const s of [-1,1]){const dd=d+rnd()*.8,q=course.at(dd),row=rnd()<.35?1:0,o=s*(q.half+MARGIN+1+row*1.05+rnd()*.35),x=q.x-q.tz*o,z=q.z+q.tx*o;if(course.nearest(x,z).dist<q.half+MARGIN+.7||rnd()<.12||(Math.abs(dd-gd)<4)||Math.abs(dd-course.start)<2||Math.abs(dd-course.finish)<2)continue;people[rnd()<.6?0:1].push({x,z,y:course.height(x,z)-.02,s:.94+rnd()*.14,ry:Math.atan2(q.tz*s,-q.tx*s)+(rnd()-.5)*.5,color:tops[Math.floor(rnd()*tops.length)]});}}
- if(course.id==='school')for(const group of people)for(const p of group)if(Math.hypot(p.x-40,p.z-171)<55)p.sy=p.s*(1+.05*Math.sin(p.x*.71));
  cheer(front,people,time);
  /* 천막 */
  const tent=new K.Bag();for(const [x,z] of [[-1.9,-1.4],[1.9,-1.4],[-1.9,1.4],[1.9,1.4]])tent.cyl('#e8ebeb',x,1.2,z,.06,2.4,6);const roof=new T.ConeGeometry(2.9,1.2,4,1);roof.rotateY(Math.PI/4);roof.scale(1.08,1,.82);tent.add(roof,'#ffffff',K.M(0,2.95,0));tent.box('#f6f2ea',0,.75,.7,3,.08,.9);for(const x of [-1.3,1.3])tent.box('#b9bfc1',x,.37,.7,.08,.74,.7);

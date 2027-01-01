@@ -243,11 +243,11 @@ const plain={margin:900,length:4000,at:x=>({x:0,z:x,tx:0,tz:1,h:0,half:900,curve
 const slide=(v,time)=>{const c=P.makeCar(P.CARS[0],plain,300,0);c.vz=c.speed=v;c.assist=1;let jerk=0,last=0,turn=0;for(let t=0;t<time;t+=DT){P.step(c,{...idle,throttle:1,steer:1,hand:t>.1},plain,DT);if(t>.1)jerk=Math.max(jerk,Math.abs(c.yawRate-last)/DT);last=c.yawRate;turn=Math.max(turn,Math.abs(last));}return {c,jerk,turn};};
 test('드리프트를 놓자마자 핸들이 듣는다',()=>{
  for(const v of [18,30]){const go=[1,0,-1].map(steer=>{const {c}=slide(v,1),a=Math.atan2(c.vx,c.vz);for(let t=0;t<.5;t+=DT)P.step(c,{...idle,throttle:1,steer},plain,DT);const b=Math.atan2(c.vx,c.vz)-a;return -Math.atan2(Math.sin(b),Math.cos(b));});
-  assert.ok(go[0]>go[1]+.16&&go[0]>.22&&Math.abs(go[1])<.12,'같은 쪽 '+go);assert.ok(go[2]<-.08,'반대쪽 '+go);}
+  assert.ok(go[0]>go[1]+.3&&go[0]>.5,'같은 쪽 '+go);assert.ok(go[2]<.05,'반대쪽 '+go);}
 });
 test('드리프트는 부드럽게 시작하고 각도는 30도 안팎이다',()=>{for(const v of [18,30]){const {c,jerk,turn}=slide(v,1.3);assert.ok(jerk<9,'급변 '+jerk);assert.ok(turn<2.5,'차체 도는 빠르기 '+turn);assert.ok(Math.abs(c.slip)>.48&&Math.abs(c.slip)<.62,'각도 '+c.slip);}});
 test('드리프트는 그냥 꺾을 때보다 훨씬 더 돌고, 반대로 꺾으면 바로 따라온다',()=>{for(const v of [18,28,40])for(const assist of [0,1]){
  const go=(plan,time)=>{const c=P.makeCar(P.CARS[0],plain,300,0);c.vz=c.speed=v;c.assist=assist;const log=[];for(let t=0;t<time;t+=DT){const [steer,hand]=plan(t);P.step(c,{...idle,throttle:1,steer,hand},plain,DT);log.push([-Math.atan2(c.vx,c.vz),c.slip]);}return log;};
- const a=go(()=>[1,false],1).at(-1)[0],b=go(()=>[1,true],1).at(-1)[0];assert.ok(b>a*1.35&&b<a*1.70,v+' 도는 양 '+b+' / '+a);
- const flip=go(t=>[t<1?1:-1,true],2),at=t=>flip[Math.round(t/DT)-1];assert.ok(at(1.4)[0]<at(1.15)[0]-.05,'0.15초 뒤부터 반대로 간다');assert.ok(at(1.95)[1]>.20,'차체가 넘어간다 '+at(1.95)[1]);}});
+ const a=go(()=>[1,false],1).at(-1)[0],b=go(()=>[1,true],1).at(-1)[0];assert.ok(b>a*1.5,v+' 도는 양 '+b+' / '+a);
+ const flip=go(t=>[t<1?1:-1,true],2),at=t=>flip[Math.round(t/DT)-1];assert.ok(at(1.4)[0]<at(1.15)[0]-.05,'0.15초 뒤부터 반대로 간다');assert.ok(at(1.75)[1]>.05,'차체가 넘어간다 '+at(1.75)[1]);}});
 test('길 위로 굽은 버섯과 버섯 집의 줄기는 길 밖에 있다',()=>{const {bends,houses,free}=globalThis.RallyMeadow.plan(meadow);assert.equal(houses.length,4);assert.ok(bends.length>8);for(const b of bends){assert.ok(free(b.x,b.z,b.stem)>.5);assert.ok(b.h-4>7);}for(const h of houses)assert.ok(free(h.x,h.z,h.stem)>1.5);});

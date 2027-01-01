@@ -33,51 +33,6 @@ function textures(size){
  const cement=K.surface(size,(u,v)=>{const a=fbm(u,v,5,5,61),b=fbm(u,v,90,2,67),[d1,d2]=cells(u,v,3,63),crack=Math.max(0,1-(d2-d1)*26)*(fbm(u,v,7,2,66)>.52?1:0),seam=Math.min(v,1-v)<.006?1:0,g=.47+a*.16+(b-.5)*.07;return [g*1.03*(1-crack*.45-seam*.4),g*(1-crack*.45-seam*.4),g*.95*(1-crack*.45-seam*.4),b*.35-crack*.3-seam*.4];},.22);
  return {grass,dirt,road,brick,cement};
 }
-function sheen(g,m,c,Q){
- if(!Q.post)return m;
- const n=g.attributes.position.count/c.track.length;
- if(!Number.isInteger(n)||n<2)return m;
- const v=new Float32Array(g.attributes.position.count);
- c.track.forEach((q,i)=>{
-  const coast=/해안/.test(q.name);
-  const lamp=q.name==='활주로'?Math.pow(Math.cos((q.d-4)*Math.PI/11),4):
-   q.name==='서광터널'?.65:0;
-  for(let j=0;j<n;j++){
-   const edge=Math.abs(2*j/(n-1)-1);
-   v[i*n+j]=coast?edge*edge:lamp*(.3+.7*edge);
-  }
- });
- g.setAttribute('shineK',new T.BufferAttribute(v,1));
- m.onBeforeCompile=s=>{
-  s.vertexShader='attribute float shineK;varying float vShine;\n'+
-   s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvShine=shineK;');
-  s.fragmentShader='varying float vShine;\n'+s.fragmentShader.replace(
-   '#include <roughnessmap_fragment>',
-   '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.44,vShine);');
- };
- m.customProgramCacheKey=()=> 'rallySheen1';
- return m;
-}
-function softEdge(g,m,c){
- const p=g.attributes.position,n=p.count/c.track.length;
- if(!Number.isInteger(n))return;
- const a=g.attributes.color||new T.BufferAttribute(new Float32Array(p.count*3).fill(1),3);
- c.track.forEach((q,i)=>{
-  const k=[i-1,i+1].some(j=>c.track[j]&&(c.track[j].surface!==q.surface||c.skins?.[c.track[j].name]!==c.skins?.[q.name]));
-  if(k)for(let j=i*n;j<(i+1)*n;j++)
-   a.setXYZ(j,a.getX(j)*.97,a.getY(j)*.92,a.getZ(j)*.87);
- });
- g.setAttribute('color',a);m.vertexColors=true;
-}
-function thin(o,left,width,on){
- if(!on||!o.isInstancedMesh)return;
- const total=o.userData.fullCount??(o.userData.fullCount=o.count);
- o.count=Math.ceil(total*Math.max(0,Math.min(1,left/width)));
-}
-function dispersed(items){
- const keys=items.map((item,i)=>({item,i,k:Math.imul(i+1,0x9e3779b1)>>>0}));
- return keys.sort((a,b)=>a.k-b.k||a.i-b.i).map(x=>x.item);
-}
 function ribbon(course,cols,lift,uv){ // 길을 따라 가로로 cols 칸의 띠를 만든다
  const p=[],n=[],u=[],idx=[],W=cols.length;
  course.track.forEach((q,i)=>{const c=typeof cols==='function'?cols(q):cols;c.forEach((f,j)=>{const [o,y]=f(q);p.push(q.x-q.tz*o,q.h+lift+y,q.z+q.tx*o);const l=Math.hypot(q.slope,1);n.push(-q.slope*q.tx/l,1/l,-q.slope*q.tz/l);u.push(...uv(o,q.d));if(i&&j){const a=(i-1)*W+j-1,b=i*W+j-1;idx.push(a,a+1,b,a+1,b+1,b);}});});
@@ -159,7 +114,7 @@ function build(scene,course,quality){
  const cols=[-1,-.72,-.4,0,.4,.72,1].map(f=>q=>[f*q.half+(Math.abs(f)===1?Math.sin(q.d*.37)*.22*f+Math.sin(q.d*1.13)*.12*f:0),(1-Math.abs(f))*.05]);
  const full=ribbon(course,cols,.07,(o,d)=>[o/7,d/7]),rows=course.path.length,W=cols.length,ix=full.index.array;
  const strip={road:[],brick:[],dirt:[]};for(let i=1;i<rows;i++){const s=course.path[i].surface;strip[s].push(...ix.slice((i-1)*(W-1)*6,i*(W-1)*6));}
- for(const s in strip){const g=full.clone();g.setIndex(strip[s]);softEdge(g,mats[s],course);if(s==='brick'){const U=g.attributes.uv.clone();for(let i=0;i<U.array.length;i++)U.array[i]*=2.8;g.setAttribute('uv',U);}const m=new T.Mesh(g,mats[s]);m.receiveShadow=true;scene.add(m);}
+ for(const s in strip){const g=full.clone();g.setIndex(strip[s]);if(s==='brick'){const U=g.attributes.uv.clone();for(let i=0;i<U.array.length;i++)U.array[i]*=2.8;g.setAttribute('uv',U);}const m=new T.Mesh(g,mats[s]);m.receiveShadow=true;scene.add(m);}
  // 차선, 노면 글씨, 연석
  const mark=new K.Bag(),quad=(d,o,wd,ln,color)=>{const q=course.at(d);if(q.surface==='dirt')return;mark.box(color,q.x-q.tz*o,q.h+.105,q.z+q.tx*o,wd,.02,ln,Math.atan2(q.tx,q.tz),-Math.atan(q.slope));};
  for(let d=14;d<course.length-10;d+=2){const q=course.at(d);if(q.surface==='road'){if(d%10<4)quad(d,0,.16,2.02,'#e8d28a');}}
@@ -191,5 +146,5 @@ function build(scene,course,quality){
  return {tex,mats,sun,hemi,sky:S,clear,rnd,horizon,update(dt,focus,cam){F.wind.value+=dt;S.mat.uniforms.time.value+=dt;horizon.position.set(cam.x*.92,0,cam.z*.92);
   follow(focus);}};
 }
-root.RallyWorld={sheen,softEdge,thin,dispersed,build,MORNING,DUSK,NIGHT,sky,lights,textures,ribbon,fence,fenceKinds,flora,town,skyline};
+root.RallyWorld={build,MORNING,DUSK,NIGHT,sky,lights,textures,ribbon,fence,fenceKinds,flora,town,skyline};
 })(globalThis);

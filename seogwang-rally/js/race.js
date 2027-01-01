@@ -14,39 +14,21 @@ function makeRace({course,carIndex=0,mode='race',level=1,best=0,pick=()=>0,roste
   c.index=n;c.isPlayer=n===carIndex;c.lane=((k*37)%5-2)*.5;c.finish=0;return c;});
  const team=mates(course,level,best);cars.filter(c=>!c.isPlayer).forEach((c,k)=>Object.assign(c,{goal:team[k].goal,pace:team[k].hold}));
  const player=cars.find(c=>c.isPlayer);player.assist=mode==='time'?.6:ASSIST[level];const near=course.rival||NEAR;let bank=0,back=0,from=0,live=cars; // live: 포기하지 않은 차
- // Strongest contact per car and kind until the next rendered frame.
- const slots=Array.from({length:8*3},()=>({value:0,last:-10}));
-function emit(c,kind,value,x,y,z,nx,nz,vt,id,other){
- if(race.phase==='count'||!(value>0))return;
- const owner=other?.isPlayer?other:c;
- const h=slots[cars.indexOf(owner)*3+({wall:0,pair:1,land:2})[kind]];
- if(value<=h.value||race.time-h.last<(kind==='land'?.04:.09))return;
- Object.assign(h,{c,other,kind,value,x,y,z,nx,nz,vt,id,time:race.time,
-  me:!!owner.isPlayer,vx:c.vx,vz:c.vz,airTime:c.landed,lean:c.roll,pitch:c.pitch});
-}
-const events={
- clear(){for(const h of slots){h.value=0;h.last=-10}},
- drain(fn){
-  for(const me of [false,true])for(const h of slots)if(h.value&&h.me===me){
-   fn(h);h.last=h.time;h.value=0;
-  }
- }
-};
-const race={events,course,cars,player,mode,level,phase:'count',count:3.4,time:0,wrongWay:false,laps:[],update,rank,results,retire,settle,get lap(){return Math.max(1,Math.min(course.laps,Math.floor((player.d-course.start)/course.lap)+1));}};
+ const race={course,cars,player,mode,level,phase:'count',count:3.4,time:0,wrongWay:false,laps:[],update,rank,results,retire,settle,get lap(){return Math.max(1,Math.min(course.laps,Math.floor((player.d-course.start)/course.lap)+1));}};
  function tick(input){
   if(race.phase==='count'){race.count-=DT;if(race.count<=0)race.phase='race';return;}
   race.time+=DT;
   for(const c of live){
-   if(c.finish){P.step(c,STILL,course,DT,emit);if(c.speed<0){c.vx=c.vz=0;}continue;}
+   if(c.finish){P.step(c,STILL,course,DT);if(c.speed<0){c.vx=c.vz=0;}continue;}
    if(!c.isPlayer){const gap=player.finish?0:c.d-player.d;c.hold=c.push=c.pace*Math.max(near.down,Math.min(near.up,1-gap*near.k));c.boost=Math.min(1,c.boost+DT*.08); // 드리프트 대신 부스트가 조금씩 찬다
-    P.step(c,P.aiInput(c,course,.9,live),course,DT,emit);
+    P.step(c,P.aiInput(c,course,.9,live),course,DT);
     c.stuck=c.speed<2?c.stuck+DT:0;if(c.stuck>2.5)P.reset(c,course);
-   }else P.step(c,input,course,DT,emit);
+   }else P.step(c,input,course,DT);
    if(c.d>=course.finish){c.finish=race.time;if(c.isPlayer)race.phase='done';}
    // 바퀴 기록: 출발 신호나 앞 바퀴 끝부터 결승선까지
    if(c.isPlayer&&race.laps.length<course.laps&&(c.finish||c.d>=course.start+(race.laps.length+1)*course.lap)){race.laps.push(race.time-from);from=race.time;}
   }
-  P.collide(live,course,emit);
+  P.collide(live);
   if(player.along<-3)back+=DT;else back=0;race.wrongWay=back>.7&&!player.finish;
  }
  function update(given,dt){const input={...STILL,brake:0,...given};bank+=Math.min(.1,Math.max(0,dt));while(bank>=DT-1e-9){bank-=DT;tick(input);}}

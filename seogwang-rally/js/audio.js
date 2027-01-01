@@ -49,15 +49,10 @@ function make(){
   const w=E.cyl?hz*(E===ENGINES.diesel?9:7.3):hz*2.1;set(N.whine.o.frequency,w,.05);set(N.whine.g.gain,k*E.whine*(E.cyl?.03+load*rpm*.3:.07+load*.13+v*.06),.08);set(N.whine2.o.frequency,w*1.502,.05);set(N.whine2.g.gain,E.cyl?0:k*(.012+load*.04)*Math.min(1,v*3+.2),.08);
   set(N.intake.b.frequency,420+hz*4.5);set(N.intake.g.gain,k*load*(E.cyl?.02+rpm*.055:0));
   // 노면: 구르는 소리, 포장길의 쉬익, 바람, 자갈, 벽돌
-const [tone,grit,liquid,joint]=({
- cloud:[.66,0,1,1],ice:[1.24,0,1,1],runway:[1.16,1,1,3.2],
- snow:[.63,.18,1,1],sand:[.8,.52,1,1],scoria:[.93,1.13,1,1],
- cola:[.72,0,1.14,1],jelly:[.68,0,1,.5],snack:[1.08,1,1,1.4]
-})[c.material]||[1,1,1,1];
-  const loose=c.surface==='dirt'||c.surface==='grass',roll=quiet?0:fly*v,wetK=wet&&fly&&v>.05?1:0;set(N.road.g.gain,roll*(loose?.3:.24));set(N.road.b.frequency,tone*(220+v*(loose?520:380)));set(N.hiss.g.gain,roll*v*(loose?.012:.05));set(N.wind.g.gain,(quiet?0:v*v)*.11,.15);set(N.wind.b.frequency,320+v*620);
-  set(N.gravel.g.gain,wetK?0:grit*(c.surface==='dirt'?roll*(.23+slide*.18):c.surface==='grass'?roll*.07:0));set(N.gravel.s.playbackRate,.9+v*.22);set(N.brick.g.gain,joint*roll*(c.surface==='brick'?.34:c.surface==='cement'?.12:c.surface==='road'?.045:0));set(N.brick.s.playbackRate,Math.max(.1,Math.abs(c.speed)/(c.surface==='brick'?16:34)));set(N.water.g.gain,quiet?0:liquid*wetK*(.12+v*.25),.05);
+  const loose=c.surface==='dirt'||c.surface==='grass',roll=quiet?0:fly*v,wetK=wet&&fly&&v>.05?1:0;set(N.road.g.gain,roll*(loose?.3:.24));set(N.road.b.frequency,220+v*(loose?520:380));set(N.hiss.g.gain,roll*v*(loose?.012:.05));set(N.wind.g.gain,(quiet?0:v*v)*.11,.15);set(N.wind.b.frequency,320+v*620);
+  set(N.gravel.g.gain,wetK?0:(c.surface==='dirt'?roll*(.23+slide*.18):c.surface==='grass'?roll*.07:0));set(N.gravel.s.playbackRate,.9+v*.22);set(N.brick.g.gain,roll*(c.surface==='brick'?.34:c.surface==='cement'?.12:c.surface==='road'?.045:0));set(N.brick.s.playbackRate,Math.max(.1,Math.abs(c.speed)/(c.surface==='brick'?16:34)));set(N.water.g.gain,quiet?0:wetK*(.12+v*.25),.05);
   // 드리프트: 포장길은 고무 비명, 흙길은 긁히는 소리. 깊고 빠를수록 크고 높다
-  const hard=Math.max(slide,Math.max(0,(c.load||0)-.9)*2*Math.abs(c.steer||0))*(wetK?0:1),low=E.deep?.7:1;if(!quiet&&hard>.25&&slid<=.25)loose?puff('bandpass',700*low,.2*low,.22):puff('bandpass',1500*low,.15*low,.14,E.deep?1.5:3);slid=quiet?0:hard;
+  const hard=slide*(wetK?0:1),low=E.deep?.7:1;if(!quiet&&hard>.25&&slid<=.25)loose?puff('bandpass',700*low,.2*low,.22):puff('bandpass',1500*low,.15*low,.14,E.deep?1.5:3);slid=quiet?0:hard;
   set(N.squeal.g.gain,k*(loose?0:hard**1.3*(.14+v*.12))+(quiet||loose||!c.braking||v<.3?0:.035),.05);set(N.squeal.s.playbackRate,(.82+v*.2+hard*.14-(c.surface==='brick'||c.surface==='cement'?.12:0))*low,E.deep?.14:.08);set(N.squeal.b.frequency,(900+hard*420+v*200)*(E.deep?.55:1));set(N.scrape.g.gain,k*hard*(loose?.3:.07));set(N.scrape.b.frequency,(loose?480+v*420:1500)*low);
   set(N.crowd.g.gain,(quiet?0:crowd)*.14,.3);set(N.boost.g.gain,quiet?0:c.boosting?.2:0,c.boosting?.05:.16);set(N.boost.b.frequency,c.boosting?2500:700,.35);
   if(near&&!quiet){const e=cam?cam.matrixWorld.elements:null,x=near.x-c.x,z=near.z-c.z;set(N.rs.playbackRate,.5+near.rpm*1.25);set(N.rg.gain,.13*Math.max(0,1-nd/26)**1.5);if(N.pan.pan&&e)set(N.pan.pan,Math.max(-.8,Math.min(.8,(x*e[0]+z*e[2])/Math.max(4,nd))));}else set(N.rg.gain,0);}
@@ -75,7 +70,7 @@ const [tone,grit,liquid,joint]=({
  // 차고에서 차를 고르면 그 차의 엔진을 한 번 울린다
  function rev(spec){if(!ac)return;engine(spec.engine||'four');revT=ac.currentTime+1.5;}
  function tone(f,len,vol=.2,type='triangle',at=0,dst){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(g).connect(dst||fx);o.start(t);o.stop(t+len+.02);}
- function thud(v,id){if(!ac)return;const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=N.nb;b.type='lowpass';b.frequency.value=({concrete:520,rail:1650,stone:680,wood:320,fence:820,frame:1220,curb:380,paint:590})[id]||420;g.gain.setValueAtTime(Math.min(.9,v*.07),t);g.gain.exponentialRampToValueAtTime(.001,t+.24);s.connect(b).connect(g).connect(fx);s.start(t,Math.random());s.stop(t+.26);}
+ function thud(v){if(!ac)return;const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=N.nb;b.type='lowpass';b.frequency.value=420;g.gain.setValueAtTime(Math.min(.9,v*.07),t);g.gain.exponentialRampToValueAtTime(.001,t+.24);s.connect(b).connect(g).connect(fx);s.start(t,Math.random());s.stop(t+.26);}
  // 라바콘·안전판·드럼을 치는 소리: 낮고 무른 '통'
  function knock(kind,v){if(!ac)return;const k=Math.min(1,.3+v*.022);puff('lowpass',kind==='board'?620:kind==='drum'?300:420,.34*k,.12);tone(kind==='board'?165:kind==='drum'?92:128,.16,.3*k,'sine');}
  // 음악: 네 마디 되풀이. 밝은 학교 응원가 느낌의 자작 진행
