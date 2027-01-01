@@ -24,7 +24,7 @@ function paint(spec,rich){const u={uPaint:{value:new T.Color(spec.color)},uBrake
  m.customProgramCacheKey=()=>'car'+(rich?1:0);return {m,u};}
 // 바퀴 안쪽을 막는 어두운 통. 줄인 모델의 틈으로 바깥이 비쳐 보이지 않게 한다
 const SHADE=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2);
-const well=new T.CylinderGeometry(1,1,1,14),dark=new T.MeshBasicMaterial({color:'#07080a'});
+const well=new T.CylinderGeometry(1,1,1,14),dark=new T.MeshBasicMaterial({color:'#07080a'}),hollow=new T.MeshBasicMaterial({color:'#07080a',side:T.BackSide,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:8});
 let glass,shade;
 /* 차 한 대. 돌려주는 모양은 17번의 RallyCar와 같아서 먼지, 불꽃, 불빛을 그대로 쓴다 */
 function build(spec,{lite=false}={}){
@@ -33,6 +33,9 @@ function build(spec,{lite=false}={}){
  glass=glass||new T.MeshStandardMaterial({color:'#05070a',roughness:.06,metalness:.1,transparent:true,opacity:.72,envMapIntensity:2.2,polygonOffset:true,polygonOffsetFactor:-2});
  const g=F.glass;if(g){const x=new T.Mesh(g,lite?glass:glass);x.renderOrder=2;body.add(x);}
  if(tall<1.72&&H.wb>2)for(const z of [H.wb/2,-H.wb/2]){const w=new T.Mesh(well,dark);w.scale.set(H.r*1.12,(H.track-.2)*2,H.r*1.12);w.rotation.z=Math.PI/2;w.position.set(0,H.r+.03,z);body.add(w);}
+ // 바퀴 집 안이 뚫려 있는 모델(seal)은 살짝 줄인 안쪽 면을 창 아래에만 어둡게 깔아 바깥 풍경이 비치지 않게 한다
+ if(spec.seal&&!lite){const src=far.body;if(!src.low){const P=src.attributes.position,ix=src.index.array,k=[];for(let t=0;t<ix.length;t+=3)if(Math.max(P.getY(ix[t]),P.getY(ix[t+1]),P.getY(ix[t+2]))<tall*.66)k.push(ix[t],ix[t+1],ix[t+2]);const q=src.low=new T.BufferGeometry();q.setAttribute('position',P);q.setIndex(k);}
+  const i=new T.Mesh(src.low,hollow);i.scale.set(.97,.98,.985);i.position.y=tall*.01;body.add(i);}
  shade=shade||new T.MeshBasicMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,map:K.texture(K.canvas(64,64,q=>{const r=q.createRadialGradient(32,32,6,32,32,32);r.addColorStop(0,'rgba(4,6,12,.78)');r.addColorStop(.55,'rgba(4,6,12,.55)');r.addColorStop(1,'rgba(4,6,12,0)');q.fillStyle=r;q.fillRect(0,0,64,64);}),{repeat:false})});
  const under=new T.Mesh(SHADE,shade);under.scale.set(b.max.x*2.55,1,(b.max.z-b.min.z)*1.16);under.position.set(0,.035,(b.max.z+b.min.z)/2);under.renderOrder=1;group.add(under);
  const wheels=new T.InstancedMesh(F.wheel,m,4),at=[[1,H.wb/2,1],[-1,H.wb/2,1],[1,-H.wb/2,0],[-1,-H.wb/2,0]],X=H.track-HUB,E=new T.Euler(0,0,0,'YXZ'),Q=new T.Quaternion(),turn=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.PI),M=new T.Matrix4(),p=new T.Vector3(),one=new T.Vector3(1,1,1);wheels.castShadow=true;group.add(wheels);
