@@ -44,18 +44,18 @@ for(const [id,row] of Object.entries(TUNE)){
 const specOf=c=>PROFILE[c.spec.id]||PROFILE.baram;
 function fresh(c){
  Object.assign(c,{ax:0,ay:0,dip:0,bank:0,dipV:0,bankV:0,stroke:0,
-  strokeV:0,recover:0,impact:0,landed:0,alphaF:0,alphaR:0,load:0,
+  strokeV:0,rest:0,recover:0,impact:0,landed:0,alphaF:0,alphaR:0,load:0,
   pitch:0,roll:0,wallMat:'',wetDepth:0,material:'road',rub:0,wall:0,
   skid:0,swing:0,drift:0,steer:0,delta:0,spin:0,boosting:false,braking:false});
  return c;
 }
 // Effective friction, drag per second, amplitude (mm), Hz at 20 m/s.
 const ROAD={
- road:[1.26,.008,1.5,2],brick:[1.18,.013,4,6],cement:[1.23,.010,2.5,3],
- dirt:[.95,.026,9,4],grass:[.73,.12,7,3],cloud:[.98,.019,3,1.4],
- scoria:[.96,.033,11,5],sand:[.84,.061,5,2.3],snow:[.76,.037,4,1.8],
- runway:[1.30,.009,2,2.5],snack:[1.14,.016,3,3],jelly:[1.01,.035,8,2.7],
- ice:[.65,.010,1,1.6],water:[.86,.11,3,3],cola:[.80,.16,4,2.2]
+ road:[1.26,.008,1.5,2],brick:[1.18,.0105,4,6],cement:[1.23,.009,2.5,3],
+ dirt:[.95,.017,9,4],grass:[.73,.12,7,3],cloud:[.98,.0135,3,1.4],
+ scoria:[.96,.0205,11,5],sand:[.84,.0345,5,2.3],snow:[.76,.0225,4,1.8],
+ runway:[1.30,.0085,2,2.5],snack:[1.14,.012,3,3],jelly:[1.01,.0215,8,2.7],
+ ice:[.65,.009,1,1.6],water:[.86,.11,3,3],cola:[.80,.16,4,2.2]
 };
 function mat(way,p){
  const n=p.name;
@@ -120,9 +120,10 @@ function vertical(c,p,dt){
  }
  spring(c,specOf(c),dt);
 }
-// Restitution and tangential impulse limit.
-const WALL={concrete:[.18,.27],rail:[.26,.16],stone:[.13,.32],
- wood:[.12,.28],fence:[.10,.21],frame:[.16,.23],curb:[.04,.12]};
+// Restitution, tangential impulse limit, speed kept away per m/s of impact.
+// 벽을 타고 도는 것이 길로 도는 것보다 빠르지 않게 한다
+const WALL={concrete:[.18,.27,.006],rail:[.26,.16,.002],stone:[.13,.32,.004],
+ wood:[.12,.28,.0025],fence:[.10,.21,.0025],frame:[.16,.23,.0025],curb:[.04,.12,0]};
 function barrier(w,p){
  switch(w.id){
  case 'school':return /운동장|체육관/.test(p.name)?'fence':'concrete';
@@ -152,14 +153,14 @@ function bounds(c,w,dt,emit){
   c.x-=nx*over;c.z-=nz*over;c.offset=s*lim;
   const vn=c.vx*nx+c.vz*nz,vt=c.vx*p.tx+c.vz*p.tz;
   if(vn>0){
-   const id=barrier(w,p),[e,u]=WALL[id],t=specOf(c);
+   const id=barrier(w,p),[e,u,lose]=WALL[id],t=specOf(c);
    const J=(1+(vn<1?0:e))*vn;
-   const loss=clamp(vt,-u*J,u*J);
+   const loss=clamp(vt,-u*J,u*J)+vt*Math.min(.35,vn*lose);
    c.vx-=J*nx+loss*p.tx;c.vz-=J*nz+loss*p.tz;
    c.wallMat=id;c.hit=Math.max(c.hit,vn);c.rub=Math.abs(loss);
    const arm=clamp((Math.cos(c.yaw)*nx-Math.sin(c.yaw)*nz)*t.L*.25,-.6,.6);
    c.yawRate=clamp(c.yawRate-J*arm*t.m/t.I,-2.5,2.5);
-   if(vn>2&&(c.skid||c.out>0||Math.abs(vt)>vn*.35)){c.skid=c.out=c.deep=0;c.wall=.8}
+   if(vn>2&&(c.skid||c.out>0||vn>10&&Math.abs(vt)>vn*.35)){c.skid=c.out=c.deep=0;c.wall=.8}
    if(emit)emit(c,'wall',vn,c.x+nx*1.05,c.y+.28,c.z+nz*1.05,nx,nz,vt,id);
   }
  }
@@ -245,7 +246,7 @@ function step(c,input,w,dt,emit){
  }
  const S=c.spec,t=specOf(c),p=w.at(c.d),s=Math.sin(c.yaw),k=Math.cos(c.yaw);
  const vf=c.vx*s+c.vz*k,v=Math.hypot(c.vx,c.vz),side=-c.vx*k+c.vz*s;
- const ground=c.air===0,u=input.steer||0,gas=input.throttle||0,br=input.brake||0;
+ const ground=c.air<=.09,u=input.steer||0,gas=input.throttle||0,br=input.brake||0;
  c.hit=c.rub=0;weather(c,w,p);
  const rate=t.rate/t.deg*(u*c.steer<=0?1.85:1);
  c.steer+=clamp(u-c.steer,-rate*dt,rate*dt);
@@ -255,12 +256,12 @@ function step(c,input,w,dt,emit){
  if(c.boosting)c.boost=Math.max(0,c.boost-t.burn*dt);
  if(ground){
   if(c.skid&&(!input.hand||vf<6)){c.skid=0;c.out=OUT}
-  if(c.skid&&c.steer*c.skid<-.55){c.skid*=-1;c.deep=-c.deep}
+  if(c.skid&&c.steer*c.skid<-.55){c.skid*=-1;c.deep=-c.deep;c.swing=.6}
   if(!c.skid&&input.hand&&vf>8&&Math.abs(c.steer)>.3&&!c.wall){
-   c.skid=Math.sign(c.steer);c.deep=0;c.out=0;
+   c.skid=Math.sign(c.steer);c.deep=clamp(-c.slip*c.skid*1.6,-1,1);c.out=0;
   }
   c.deep=c.skid?Math.min(1,c.deep+dt/(c.deep<0?.105:.43)):0;
-  c.out=Math.max(0,c.out-dt);
+  c.out=Math.max(0,c.out-dt);c.swing=Math.max(0,c.swing-dt);
   const drift=Math.abs(c.deep),blend=drift*drift*(3-2*drift);
   const loose=c.surface==='grass'||c.surface==='dirt';
   const off=c.surface==='grass',top=S.top*c.hold*(off?.72:1)*(c.boosting?1.2:1);
@@ -288,7 +289,9 @@ function step(c,input,w,dt,emit){
   c.alphaF=Math.atan2(side-c.yawRate*t.L*(1-t.f),den)+c.delta;
   c.alphaR=Math.atan2(side+c.yawRate*t.L*t.f,den);
   const gain=clamp(1+.8*(t.F-t.R)-.07*(nf-t.f),.9,1.1);
-  const budget=yf+yr;
+  // 길 밖으로 밀려날 때만 바퀴가 조금 더 붙는다(플레이어 도움). 드리프트 중에는 없다
+  const wide=c.assist&&!input.hand?c.assist*clamp((Math.abs(c.offset)/p.half-.55)/.35,0,1)*clamp((c.vz*p.tx-c.vx*p.tz)*Math.sign(c.offset)*.3,0,1):0;
+  const budget=(yf+yr)*(1+.5*wide);
   const steerCap=Math.min(Math.abs(vf)*t.deg*Math.PI/(180*t.L),budget/Math.max(5,v));
   let turn=-c.steer*Math.sign(vf||1)*steerCap*gain*(1+.04*blend);
   const edge=Math.abs(c.offset)/p.half;
@@ -297,28 +300,51 @@ function step(c,input,w,dt,emit){
    turn+=Math.sign(c.offset)*c.assist*clamp((edge-.67)*2,0,.6)*clamp(toward*.32,0,1);
   }
   const road=wrap(Math.atan2(p.tx,p.tz)-c.yaw);
+  // 핸들을 몇 초 넘게 아예 안 잡으면 길 안내가 옅어진다. 다시 누르면 바로 돌아온다
+  c.rest=Math.abs(u)>.05?0:c.rest+dt;
+  const guide=c.assist?c.assist*(1-.6*clamp((c.rest-2.5)/1.5,0,1)):0;
   if(c.assist&&!input.hand&&!off&&vf>8&&Math.abs(road)<.6)
-   turn+=(road*2.1-p.curve*vf*.8)*c.assist*(1-Math.min(1,Math.abs(c.steer)*2));
+   turn+=(road*2.1-p.curve*vf*.8)*guide*(1-Math.min(1,Math.abs(c.steer)*2));
   if(c.assist&&!input.hand&&vf>9&&!c.out){
    const aim=w.at(c.d+6+.50*v);
    const goal=wrap(Math.atan2(aim.x-c.x,aim.z-c.z)-c.yaw);
    const help=clamp(goal*3.7,-steerCap,steerCap);
-   const weight=Math.min(.65,c.assist*(.54+.32*clamp(edge,0,1)))*clamp(12/p.half,0,1);
+   // 핸들을 누르고 있으면 도움은 물러나고 차가 학생 손을 따른다
+   const mine=1-.6*Math.min(1,Math.abs(u)*1.6);
+   const weight=Math.min(.65,guide*.4*(1+.6*clamp(edge,0,1)))*clamp(12/p.half,0,1)*mine;
    turn=mix(turn,help,weight);
   }
   const dir=v>1?Math.atan2(c.vx,c.vz):c.yaw;
+  // 놓은 뒤: 꺾던 쪽을 계속 누르면 차가 보는 쪽으로 더 붙고(part), 나머지 틈은 차체가 돌아와 메운다
+  const nose=wrap(c.yaw-dir),close=5.5*Math.min(1,.25+(OUT-c.out)/.2),part=clamp(.45-.43*c.steer*Math.sign(nose),.02,.88);
   const beta=c.skid?-c.skid*Math.sign(c.deep)*blend*.54/S.grip:0;
-  const follow=c.skid?wrap(dir+beta-c.yaw)*7:c.out>0?wrap(dir-c.yaw)*6:0;
-  const want=clamp(turn+follow,-2.4,2.4);
+  const follow=c.skid?wrap(dir+beta-c.yaw)*7:c.out>0?wrap(dir-c.yaw)*close*(1-part):0;
+  const flip=c.skid&&c.swing>0,most=flip?3.4:2.4,jerk=flip?16:8.6;
+  const want=clamp(turn+follow,-most,most);
   const change=(want-c.yawRate)*(c.skid?9:Math.abs(u)<.05?20:13);
-  c.yawRate+=clamp(change,-8.6,8.6)*dt;
+  c.yawRate+=clamp(change,-jerk,jerk)*dt;
   c.yaw+=c.yawRate*dt;
   const gripForce=yf*Math.tanh(c.alphaF*6)+yr*Math.tanh(c.alphaR*6);
   const slip=wrap(c.yaw-dir);
   const normal=clamp(gripForce*.22+v*(turn+slip*6)*.78,-budget,budget);
   const recovery=clamp((wrap(c.yaw-dir))*v*4,-budget,budget);
-  const lateral=vf<1?clamp(side*10,-budget,budget):
+  let lateral=vf<1?clamp(side*10,-budget,budget):
    c.skid?clamp(v*turn,-budget,budget):c.out>.25?clamp(turn*v+recovery*.10,-budget,budget):mix(normal,recovery,.3*c.out/OUT);
+  // 드리프트: 미끄러지는 동안 그냥 꺾을 때의 약 1.7배를 돌고, 놓으면 차가 보는 쪽으로 진행 방향이 붙는다.
+  // 접지력(노면·차 무게·하중)에서 나온 힘을 쓰므로 눈·얼음에서는 덜 돈다
+  if(vf>=1&&(c.skid||c.out>0)){
+   const g=(cf+cr)/(1+.35*blend),free=-c.steer*g*1.18;
+   if(c.skid){
+    const push=Math.max(0,c.steer*c.skid);
+    lateral=mix(free,-c.skid*g*(.62+1.1*push),Math.max(0,Math.sign(c.deep)*blend));
+   }else{
+    lateral=free+v*slip*close*part;
+    if(Math.abs(slip)<.05)c.out=0;
+   }
+   // 길 쪽으로 당기는 도움은 꺾는 핸들과 맞서지 않는다
+   const along=wrap(Math.atan2(p.tx,p.tz)-dir),hold=Math.min(1,Math.abs(c.steer));
+   if(c.assist&&!off&&Math.abs(along)<.9)lateral+=v*c.assist*(c.skid?along*.7*(along*c.skid<0?1:1-hold):Math.abs(along)<.6?(along*1.6-p.curve*vf*.6)*Math.max(0,1-hold*2):0);
+  }
   const a=xf+xr;
   const moving=vf>1;
   const dx=moving?Math.sin(dir):s,dz=moving?Math.cos(dir):k;
