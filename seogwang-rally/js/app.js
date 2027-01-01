@@ -23,7 +23,7 @@ const QUALITY={low:{tex:256,shadow:1024,shadowRange:42,cell:9,detail:.42,leaves:
 if(!Object.keys(QUALITY).includes(save.gfx))save.gfx=TOUCH?'low':'mid';
 const Q=QUALITY[save.gfx],fmt=t=>{const c=Math.floor(t*100+1e-6);return `${Math.floor(c/6000)}:${String(Math.floor(c/100)%60).padStart(2,'0')}.${String(c%100).padStart(2,'0')}`;};
 document.body.classList.toggle('touch',TOUCH);
-FX.on=!!save.fxs;let trims=null,glass=null,judged=0;
+FX.on=!!save.fxs;let trims=null,glass=null,weather=null,judged=0;
 let renderer,den,envRT,scene,camera,post,world,school,parts,skids,props,party,course,race=null,models=[],screen='load',paused=false,view=0,ratio=Q.ratio,shake=0,bump=0,zone='',callT=0,bigT=0,lastCount=9,lapSeen=1,clock=0,endT=0,slow=0,frames=0,tune=0;
 const audio=root.RallyAudio.make();audio.sound=!!save.snd;audio.music=!!save.mus;
 const go=s=>{screen=s;document.body.dataset.screen=s;};
@@ -43,14 +43,14 @@ let stage=-1;const LITE=()=>save.gfx==='low'&&STAGES[C.DEFS[stage].id].lite;
 // 고른 코스의 세상을 새로 만든다. 앞 코스의 그래픽 메모리는 비운다
 async function mount(n=save.course){
  const kind=C.DEFS[n].id,S=STAGES[kind];if(!S)throw Error('짓는 법이 없는 코스: '+kind);stage=n;
- if(scene){clearCars();const seen=new Set();scene.traverse(o=>{o.geometry?.dispose();o.dispose?.();for(const m of [o.material].flat())if(m&&!seen.has(m)){seen.add(m);for(const k in m)if(m[k]?.isTexture)m[k].dispose();m.dispose();}});envRT?.dispose();glass?.dispose();}
+ if(scene){clearCars();const seen=new Set();scene.traverse(o=>{o.geometry?.dispose();o.dispose?.();for(const m of [o.material].flat())if(m&&!seen.has(m)){seen.add(m);for(const k in m)if(m[k]?.isTexture)m[k].dispose();m.dispose();}});envRT?.dispose();glass?.dispose();weather?.dispose();}
  camera.clear();renderer.shadowMap.type=LITE()?T.PCFShadowMap:T.PCFSoftShadowMap;slow=frames=0;tune=0;scene=new T.Scene();scene.add(camera);miniBase=null;
  await load(S.word,12);course=C.makeCourse(stage);P.lane(course); // 상대가 달리는 길은 미리 셈해 출발할 때 멈칫하지 않게 한다
  await load(S.step,S.at||30);const q=LITE()?{...Q,...S.lite}:Q;if(S.build)school=await S.build(q);else{world=root[S.maker].build(scene,course,q);school={update:world.tick,steam:world.steam};}
  await load('랠리카 닦는 중',84);
  // 하늘을 비춘 반사
  const env=new T.Scene();env.add(world.sky.mesh.clone());const floor=new T.Mesh(new T.CircleGeometry(9,24),new T.MeshBasicMaterial({color:'#3a3828'}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.2;env.add(floor);world.sky.mat.uniforms.gain.value=.5;const pm=new T.PMREMGenerator(renderer);envRT=pm.fromScene(env,.02);scene.environment=envRT.texture;pm.dispose();world.sky.mat.uniforms.gain.value=1;
- scene.userData.grade=root.RallyFx.GRADE?.[course.id];parts=root.RallyFx.makeParticles(scene,Q,()=>CALM,course);skids=root.RallyFx.makeSkids(scene,course);trims=Shine.trims(scene,course,Q.post);glass=Shine.mirror(renderer,course,Q.post);Shine.rest();props=root.RallyProps.build(scene,course,Q);party=root.RallyParty.make(scene,camera,course,Q,()=>CALM);
+ scene.userData.grade=root.RallyFx.GRADE?.[course.id];parts=root.RallyFx.makeParticles(scene,Q,()=>CALM,course);skids=root.RallyFx.makeSkids(scene,course);trims=Shine.trims(scene,course,Q.post);glass=Shine.mirror(renderer,course,Q.post);weather=root.RallyWeather.make(scene,course,Q);Shine.rest();props=root.RallyProps.build(scene,course,Q);party=root.RallyParty.make(scene,camera,course,Q,()=>CALM);
  resize();
  // 달리다 처음 보는 풍경에서 멈칫하지 않게, 안 보이는 것까지 한 번 그려 그래픽 메모리에 미리 올린다
  await load('풍경 미리 그리는 중',92);const warm=root.RallyCar.build(P.CARS[0]).group;scene.add(warm);warm.visible=false;const off=[];scene.traverse(o=>{if(o.frustumCulled||!o.visible){off.push([o,o.frustumCulled,o.visible]);o.frustumCulled=false;o.visible=true;}});camera.position.set(course.at(course.show).x,course.at(course.show).h+3,course.at(course.show).z);post.render(scene,camera,0);for(const [o,f,v] of off){o.frustumCulled=f;o.visible=v;}
@@ -259,18 +259,21 @@ if(exhibit!==car){
 
 /* 먼지와 자국: 노면마다 날리는 것이 다르다. dust 달릴 때, slip 미끄러질 때, bit 튀는 조각 */
 /* 먼지와 자국: 노면마다 날리는 것이 다르다. dust 달릴 때, slip 미끄러질 때, bit 튀는 조각 */
-const GROUND={snow:{dust:30,slip:34,puff:[1.02,1.08,1.18],size:3.4,a:.5,bit:12,bits:[[.95,1,1.1],[.8,.88,1]]},sand:{dust:26,slip:30,puff:[1,.88,.64],size:3.4,a:.5,bit:14,bits:[[.78,.66,.45],[.9,.8,.58]]},scoria:{dust:26,slip:28,puff:[.66,.36,.25],size:3.6,a:.55,bit:16,bits:[[.34,.14,.1],[.46,.22,.15],[.2,.1,.09]]},cloud:{dust:30,slip:30,puff:[1.25,1.27,1.34],size:3.8,a:.5,bit:5,bits:[[1.2,1.22,1.3]]},dirt:{dust:26,slip:26,puff:[.76,.6,.42],size:3.6,a:.55,bit:12,bits:[[.36,.27,.19],[.5,.42,.34],[.27,.21,.16]]},grass:{dust:9,slip:20,puff:[.5,.47,.3],size:2.8,a:.38,bit:15,bits:[[.2,.36,.1],[.3,.44,.14],[.26,.18,.1]]},brick:{dust:0,air:13,slip:26,puff:[.72,.66,.6],size:2.5,a:.26,bit:3,bits:[[.45,.3,.24],[.5,.45,.4]]},cement:{dust:0,air:13,slip:28,puff:[.78,.76,.73],size:2.6,a:.28,bit:3,bits:[[.5,.49,.47]]},road:{dust:0,air:15,slip:32,puff:[.8,.8,.83],size:2.9,a:.3,bit:1.2,bits:[[.3,.3,.31],[.42,.41,.4]]}};
+const GROUND={snow:{dust:58,slip:44,hold:.8,puff:[.84,.91,1.04],size:3.2,a:.62,bit:12,bits:[[.95,1,1.1],[.8,.88,1]]},sand:{dust:26,slip:30,puff:[1,.88,.64],size:3.4,a:.5,bit:14,bits:[[.78,.66,.45],[.9,.8,.58]]},scoria:{dust:26,slip:28,puff:[.66,.36,.25],size:3.6,a:.55,bit:16,bits:[[.34,.14,.1],[.46,.22,.15],[.2,.1,.09]]},cloud:{dust:30,slip:30,puff:[1.25,1.27,1.34],size:3.8,a:.5,bit:5,bits:[[1.2,1.22,1.3]]},dirt:{dust:26,slip:26,puff:[.76,.6,.42],size:3.6,a:.55,bit:12,bits:[[.36,.27,.19],[.5,.42,.34],[.27,.21,.16]]},grass:{dust:9,slip:20,puff:[.5,.47,.3],size:2.8,a:.38,bit:15,bits:[[.2,.36,.1],[.3,.44,.14],[.26,.18,.1]]},brick:{dust:0,air:13,slip:26,puff:[.72,.66,.6],size:2.5,a:.26,bit:3,bits:[[.45,.3,.24],[.5,.45,.4]]},cement:{dust:0,air:13,slip:28,puff:[.78,.76,.73],size:2.6,a:.28,bit:3,bits:[[.5,.49,.47]]},road:{dust:0,air:15,slip:32,puff:[.8,.8,.83],size:2.9,a:.3,bit:1.2,bits:[[.3,.3,.31],[.42,.41,.4]]}};
+const MIST=[.50,.56,.74],DEW=[.8,.9,1.1];
 const rnd=k=>(Math.random()-.5)*k,some=n=>Math.floor(n+Math.random());
 function effects(c,m,i,dt){
  if(Math.hypot(c.x-camera.position.x,c.z-camera.position.z)>130)return;
  const v=Math.hypot(c.vx,c.vz),me=c.isPlayer,fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),W=m.type,sf=(course.cloud||course.scoria)&&(c.surface==='dirt'||c.surface==='grass'&&course.surfaceAt(c.d)==='dirt')?course.cloud?'cloud':course.skins&&course.skins[course.at(c.d).name]||'scoria':c.surface,G=GROUND[sf]||GROUND.road,pool=c.y<course.ford&&v>3,on=c.air<.09,slide=v>7?clamp((Math.abs(c.slip)-.1)/.3,0,1):0,share=me?1:.4,big=W.r>.4?1.25:1,run=clamp(v/22,0,1);
- m.wet=pool?1.6:Math.max(0,(m.wet||0)-dt);const dx=v>2?c.vx/v:fx,dz=v>2?c.vz/v:fz,loose=c.surface==='dirt'||c.surface==='grass',y=c.y+.1;
+ m.wet=pool?1.6:Math.max(0,(m.wet||0)-dt);const dx=v>2?c.vx/v:fx,dz=v>2?c.vz/v:fz,loose=c.surface==='dirt'||c.surface==='grass',y=c.y+.1,rain=weather?weather.rain:0;
  for(const s of [-1,1]){const x=c.x+fx*W.rw-fz*W.wx*s,z=c.z+fz*W.rw+fx*W.wx*s;
   if(me||slide)skids.mark(i*2+(s>0?1:0),x,z,dx,dz,y,!on||pool?0:Math.max(slide,c.braking&&v>12?.7:0,m.wet*.4,loose&&v>4?.34:0),m.wet>0&&!slide?'wet':sf,(.11+slide*.05)*big);
   if(!on)continue;const put=(n,f)=>{for(let k=some(n*dt*share);k>0;k--){const back=Math.random()*dt;f(x-c.vx*back+rnd(.3),z-c.vz*back+rnd(.3));}};
   if(pool){const w=Math.max(y,course.ford+.06);put(run*130,(X,Z)=>{const o=s*(1+Math.random()*4.5),l=.07+Math.random()*.13;parts.spawn(X,w,Z,c.vx*.78-fz*o,2.2+Math.random()*3.8,c.vz*.78+fx*o,l,l*.6,1,[1.5,1.7,1.85],.95,3,w-.1);});put(run*46,(X,Z)=>parts.spawn(X-fz*s*.3,w+.2,Z+fx*s*.3,c.vx*.7-fz*s*3,1.6+Math.random()*1.6,c.vz*.7+fx*s*3,.6,3,.8,[1.45,1.6,1.7],.8,0,w-.1));continue;}
+  // 빗길에서는 바퀴가 물안개와 물방울을 끌고 간다
+  if(rain>.1&&v>6){const fast=clamp((v-6)/26,0,1)*rain;put((58+slide*30)*fast,(X,Z)=>{const k=.8+Math.random()*.4;parts.spawn(X,y+.12,Z,c.vx*.8+rnd(1.6),.7+Math.random()*1.3,c.vz*.8+rnd(1.6),.55,2.6*k*big,.6*k,MIST,((.3+slide*.14)*fast+.04)*(Q.post?.5:1),0,y-.08);});put(34*fast,(X,Z)=>{const l=.035+Math.random()*.05;parts.spawn(X,y+.04,Z,c.vx*.7+rnd(2.4),1.2+Math.random()*2.4,c.vz*.7+rnd(2.4),l,l*.7,.5,DEW,.9,3,y-.05);});continue;}
   // 젖은 바퀴는 먼지를 내지 않는다
-  if(!(m.wet>0))put((G.dust*run+G.slip*slide)*1.5,(X,Z)=>{const k=.8+Math.random()*.4;parts.spawn(X,y+.16,Z,c.vx*.6+rnd(2.2),.5+Math.random()*1.2,c.vz*.6+rnd(2.2),.6,G.size*k*big,(loose?1.5:1.1)*k,G.puff.map(q=>q*(.9+Math.random()*.2)),G.a*(loose?1:.35+slide*.65),0,y-.1);});
+  if(!(m.wet>0))put((G.dust*run+G.slip*slide)*1.5,(X,Z)=>{const k=.8+Math.random()*.4;parts.spawn(X,y+.16,Z,c.vx*(G.hold||.6)+rnd(2.2),.5+Math.random()*1.2,c.vz*(G.hold||.6)+rnd(2.2),.6,G.size*k*big,(loose?1.5:1.1)*k,G.puff.map(q=>q*(.9+Math.random()*.2)),G.a*(loose?1:.35+slide*.65),0,y-.1);});
   // 포장길도 빠르면 바퀴 뒤로 옅은 바람먼지가 낮게 깔리고 잔모래가 튄다
   if(G.air&&me&&v>15&&!(m.wet>0)){const fast=clamp((v-15)/25,0,1);put(G.air*(.3+fast),(X,Z)=>parts.spawn(X,y+.1,Z,c.vx*.5+rnd(1.4),.25+Math.random()*.5,c.vz*.5+rnd(1.4),.45,1.5+fast,.75,G.puff,.09+fast*.11,0,y-.08));put(1.5*fast,(X,Z)=>{const l=.035+Math.random()*.03;parts.spawn(X,y+.03,Z,c.vx*.7+rnd(2),.8+Math.random()*1.4,c.vz*.7+rnd(2),l,l,.7,G.bits[0],1,2,y);});}
   if(G.bit)put(G.bit*(loose?run*.8:0)+G.bit*2.2*slide,(X,Z)=>{const l=.055+Math.random()*.085;parts.spawn(X,y+.05,Z,c.vx*.72+rnd(3.2),1.6+Math.random()*2.8,c.vz*.72+rnd(3.2),l,l,1.1,G.bits[Math.floor(Math.random()*G.bits.length)],1,2,y);});}
@@ -311,8 +314,8 @@ function frame(raw,auto){const dt=clamp(raw,0,.1);
   // 느린 기기에서는 해상도를 낮춰 보고, 그래도 빨라지지 않으면 되돌린 뒤 더 손대지 않는다
   if(raw<.3){frames++;slow=mix(slow||raw,raw,.05);}else frames=0;if(frames>150&&eased()){frames=0;}else if(frames>150&&(tune>=0||world.lean)){const cap=Math.min(ratio,devicePixelRatio||1);if(tune>0&&slow>tune*.92){ratio=cap+.2;tune=-1;resize();}else if(tune>=0&&slow>1/48&&cap>.7){tune=slow;ratio=Math.max(.7,cap-.2);resize();}else if((tune<0||cap<=.7)&&slow>1/42&&world.lean){world.lean();world.lean=null;}frames=0;}
  }else if(!race){audio.drive({spec:P.CARS[shown()],rpm:.2,gear:1,speed:0,slip:0,surface:'road',air:0},0,0,true);audio.jet();audio.air();Shine.rest();if(document.querySelector('#pick[open]'))return;pose(dt);den.draw(camera,dt);}
- if(race&&!paused){party.update(dt);school.update(dt);for(const s of school.steam)if(Math.random()<dt*5&&s.distanceTo(camera.position)<320)parts.spawn(s.x,s.y,s.z,1+Math.random(),2.6,.4,1.4,7,4.2,[1,.99,.96],.3);parts.update(dt,camera.position);}
- const c=race&&race.player;if(c&&!paused&&glass)glass.draw(scene,camera,c.d,dt,[...trims.hide,skids.mesh,parts.mesh,parts.air]);post.render(race?scene:den.scene,camera,!CALM&&c&&!paused?clamp((Math.hypot(c.vx,c.vz)-24)/34,0,1)*(c.boosting?1.5:.7):0,race&&!paused&&FX.n>1?race.cars:null,dt);
+ if(race&&!paused){party.update(dt);school.update(dt);for(const s of school.steam)if(Math.random()<dt*5&&s.distanceTo(camera.position)<320)parts.spawn(s.x,s.y,s.z,1+Math.random(),2.6,.4,1.4,7,4.2,[1,.99,.96],.3);parts.update(dt,camera.position);if(weather)weather.update(dt,race.player,camera,world,CALM);}
+ const c=race&&race.player;if(c&&!paused&&glass)glass.draw(scene,camera,c.d,dt,[...trims.hide,...(weather?weather.hide:[]),skids.mesh,parts.mesh,parts.air]);post.render(race?scene:den.scene,camera,!CALM&&c&&!paused?clamp((Math.hypot(c.vx,c.vz)-24)/34,0,1)*(c.boosting?1.5:.7):0,race&&!paused&&FX.n>1?race.cars:null,dt);
 }
 const fail=e=>{console.error(e);$('loadText').textContent='게임을 여는 데 실패했어요. 새로고침해 주세요.';};boot().catch(fail);
 root.RallyApp={frame,get race(){return race;},get course(){return course;},get info(){return renderer.info;},get scene(){return scene;},get camera(){return camera;},get den(){return den;},get world(){return world;},get save(){return save;}};

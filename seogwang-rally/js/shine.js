@@ -41,7 +41,10 @@ function wet(g,m,c){
    .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
    float wK=vWet*wetOn,pd=0.;if(wK>.01){pd=smoothstep(.49,.60,texture2D(pool,vWp.xz*.041).r*.66+texture2D(pool,vWp.xz*.13).g*.34)*wK;roughnessFactor=mix(mix(roughnessFactor,.34,wK*.85),.09,pd);diffuseColor.rgb*=1.-.3*pd;}`)
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(mix(normal,normalize(vNormal),max(pd*.94,wK*.45)));')
-   .replace('#include <opaque_fragment>',`if(wK*mirK>.01){vec4 mv=mirM*vec4(vWp,1.);vec2 mu=mv.xy/mv.w+(texture2D(pool,vWp.xz*.47+vec2(wetT*.11,-wetT*.07)).gb-.5)*mix(.030,.011,pd);
+   .replace('#include <opaque_fragment>',`if(wK*mirK>.01){vec4 mv=mirM*vec4(vWp,1.);
+   // 빗방울이 떨어진 자리에 동그란 물결이 퍼진다. 가까운 길에서만 셈한다
+   vec2 rp=vec2(0.);float rf=1.-smoothstep(9.,20.,length(vViewPosition));if(rf>.01)for(int i=0;i<2;i++){vec2 rc=vWp.xz*(i==0?1.5:2.3)+float(i)*3.7,ri=floor(rc);float rh=fract(sin(dot(ri,vec2(127.1,311.7)))*43758.5),rt=wetT*(1.5+rh)+rh*7.,rl=fract(rt);vec2 ro=rc-ri-.5-(fract(vec2(rh*17.3,rh*91.7)+floor(rt)*vec2(.37,.71))-.5)*.4;float rd=length(ro);rp+=ro/max(rd,.02)*sin((rd-rl*.42)*52.)*smoothstep(.09,.0,abs(rd-rl*.42))*(1.-rl);}
+   vec2 mu=mv.xy/mv.w+rp*rf*.014*(.35+.65*pd)+(texture2D(pool,vWp.xz*.47+vec2(wetT*.11,-wetT*.07)).gb-.5)*mix(.030,.011,pd);
    vec3 mc=texture2D(mir,mu).rgb*.4+texture2D(mir,mu+vec2(0.,.011)).rgb*.25+texture2D(mir,mu-vec2(0.,.011)).rgb*.25+texture2D(mir,mu+vec2(0.,.026)).rgb*.1;
    float ff=pow(1.-max(dot(normalize(vViewPosition),normal),0.),3.);outgoingLight+=min(mc,vec3(1.6))*(.06+.94*ff)*mix(${WET[1].toFixed(3)},${WET[0].toFixed(3)},pd)*wK*mirK;}
    #include <opaque_fragment>`);});

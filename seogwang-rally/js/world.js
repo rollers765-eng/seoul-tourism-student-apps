@@ -7,9 +7,9 @@ const MORNING={sun:SUN,zenith:v3(.10,.34,.78),horizon:v3(.70,.83,.93),haze:v3(1,
 const DUSK={sun:v3(-.50,.40,.72).normalize(),zenith:v3(.13,.20,.52),horizon:v3(.98,.62,.44),haze:v3(1.25,.56,.26),hazeMin:.45,cloud:v3(1.25,.74,.56),shade:v3(.46,.38,.56),fog:'#c79a8c',fogRange:[190,1500],hemi:['#a7a5ee','#8c6a58',1.25],light:['#ffa65e',6.5],hills:['#9a86a4','#7f7396'],tower:['#6f6788','#7d7396']};
 const NIGHT={sun:v3(-.42,.62,-.55).normalize(),night:1,zenith:v3(.012,.022,.085),horizon:v3(.13,.15,.36),haze:v3(.46,.27,.36),hazeMin:.55,cloud:v3(.17,.17,.32),shade:v3(.05,.06,.15),fog:'#2a2c52',fogRange:[180,1500],hemi:['#7189ea','#4a3f5c',1.38],light:['#a9bfff',1.9],hills:['#1b2142','#141936'],tower:['#4a4f86','#ffb9a0']};
 function sky(scene,look=MORNING){
- const mat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{zenith:{value:look.zenith},horizon:{value:look.horizon},haze:{value:look.haze},hazeMin:{value:look.hazeMin},cloud:{value:look.cloud},shade:{value:look.shade},sun:{value:look.sun},night:{value:look.night||0},time:{value:0},gain:{value:1}},
+ const mat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{zenith:{value:look.zenith},horizon:{value:look.horizon},haze:{value:look.haze},hazeMin:{value:look.hazeMin},cloud:{value:look.cloud},shade:{value:look.shade},sun:{value:look.sun},night:{value:look.night||0},time:{value:0},gain:{value:1},gloom:{value:0},murk:{value:new T.Color()}},
   vertexShader:'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
-  fragmentShader:`varying vec3 d;uniform vec3 sun,zenith,horizon,haze,cloud,shade;uniform float time,gain,hazeMin,night;
+  fragmentShader:`varying vec3 d;uniform vec3 sun,zenith,horizon,haze,cloud,shade;uniform float time,gain,hazeMin,night,gloom;uniform vec3 murk;
   float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<${look.fine||5};i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
@@ -19,6 +19,7 @@ function sky(scene,look=MORNING){
    vec3 cl=mix(cloud,shade,clamp((g-.42)*1.9,0.,1.));c=mix(c,cl,k*.9);
    if(night>.5){vec2 w=v.xz/(y+.35)*90.;float t=h(floor(w));c+=vec3(.9,.95,1.)*step(.988,t)*smoothstep(.45,.0,length(fract(w)-.5))*smoothstep(.06,.3,y)*(1.-k)*(.5+.5*sin(time*2.+t*900.));c+=vec3(.5,.6,.95)*(pow(s,60.)*.22)+vec3(1.9,1.85,1.6)*smoothstep(.9988,.9991,s);}
    else c+=vec3(1.,.82,.55)*(pow(s,9.)*.16+pow(s,220.)*1.1)+vec3(8.,6.6,4.6)*smoothstep(.9994,.9998,s);
+   c=mix(c,murk*(.72+.62*f)+c*.12,gloom); // 비나 눈이 올 때는 구름이 덮는다
    gl_FragColor=vec4(c*gain,1.);}`});
  const m=new T.Mesh(new T.SphereGeometry(10,40,24),mat);m.frustumCulled=false;m.renderOrder=10;scene.add(m);return {mesh:m,mat}; // 하늘은 계산이 무거워, 다른 것을 그린 뒤 빈 곳만 칠한다
 }

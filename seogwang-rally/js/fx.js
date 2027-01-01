@@ -82,18 +82,16 @@ const DOT={petal:c=>{c.fillStyle='#ffd0de';c.rotate(.6);c.beginPath();c.ellipse(
  seed:c=>{c.strokeStyle='#fffaf0';c.lineWidth=2.4;for(let i=0;i<7;i++){c.beginPath();c.moveTo(0,4);c.lineTo(Math.cos(-.35-i*.41)*13,4+Math.sin(-.35-i*.41)*13);c.stroke();}c.fillStyle='#d9c9a0';c.fillRect(-1.5,3,3,10);},
  canola:c=>{c.fillStyle='#ffd83a';for(let i=0;i<4;i++){c.rotate(1.571);c.beginPath();c.ellipse(0,-6,5,6,0,0,7);c.fill();}},
  mote:c=>{c.fillStyle='#fff2d2';c.beginPath();c.arc(0,0,6,0,7);c.fill();},
- spore:c=>{c.fillStyle='#ffe98a';c.beginPath();c.arc(0,0,8,0,7);c.fill();c.fillStyle='#fffbe0';c.beginPath();c.arc(0,0,4,0,7);c.fill();},
- snow:c=>{c.fillStyle='#f2f8ff';c.beginPath();c.arc(0,0,9,0,7);c.fill();},
- rain:c=>{c.fillStyle='#c3d4f2';c.fillRect(-1.5,-15,3,30);}},
+ spore:c=>{c.fillStyle='#ffe98a';c.beginPath();c.arc(0,0,8,0,7);c.fill();c.fillStyle='#fffbe0';c.beginPath();c.arc(0,0,4,0,7);c.fill();}},
  dot=k=>{const t=K.texture(K.canvas(32,32,c=>{c.translate(16,16);DOT[k](c);}),{repeat:false});t.generateMipmaps=false;t.minFilter=T.LinearFilter;return t;},
  kind=(map,o={})=>({map,n:1,move:[.85,1.7,.8,1.2],size:.13,cap:.06,...o}),off={n:0,move:[0,0,0,0]},
  AIR=(()=>{const petal=kind('petal'),seeds=kind('seed',{n:.9,size:.17,move:[.25,1.5,.5,1.6]}),none=off;return {petal,
   alley:{all:kind('leaf',{n:.45,size:.15,move:[1.1,1.3,.7,1.5]})},
-  grand:{'서광대교':none,'도심':kind('rain',{n:1.9,size:1.05,cap:.14,dim:.78,move:[15,1.2,.6,0],tall:13,wide:36,fog:['#343a62',150,1250]}),'서광터널':none},
+  grand:{'서광대교':none,'도심':{...off,fog:['#2c3457',110,1000]},'서광터널':none},
   meadow:{all:seeds,'버섯 숲':kind('spore',{n:1.1,size:.1,cap:.04,move:[-.35,.5,.3,1.4],fog:['#c9b2f2',150,1150]}),'무지개 다리':none,'별빛 여울':kind('spore',{n:.9,size:.09,cap:.04,move:[-.3,.4,.2,1.2]})},
   skyport:{'수하물 처리장':none,'출발층':none,'지하차도':none,'구름 언덕':kind('mote',{n:1.2,size:.12,cap:.04,move:[-.2,2.2,.6,1]}),'하늘 대교':none},
-  store:{all:none,'매점 앞 줄':petal,'아이스크림 냉동고':kind('snow',{n:1,size:.075,cap:.022,move:[1.3,.7,.3,.8],fog:['#dcefff',170,1300]})},
-  jeju:{all:kind('canola',{n:.7,size:.12,move:[.7,2.4,1,1.2]}),'모래 해변길':none,'삼나무 터널':kind('mote',{n:.7,size:.07,cap:.03,move:[.15,.3,.2,.9],fog:['#b7cdb8',150,1500]}),'한라산 눈길':{...off,fog:['#dbe6f0',140,1300]}/* 눈발은 jeju.js의 flurry */,'바람의 오름':{...seeds,n:1.3,move:[.3,4.4,1.6,1.8],fog:['#ecd9b4',240,1900]},'검은 바위 해안':none,'현무암 해안도로':none}};})();
+  store:{all:none,'매점 앞 줄':petal,'아이스크림 냉동고':{...off,fog:['#dcefff',170,1300]}},
+  jeju:{all:kind('canola',{n:.7,size:.12,move:[.7,2.4,1,1.2]}),'모래 해변길':none,'삼나무 터널':kind('mote',{n:.7,size:.07,cap:.03,move:[.15,.3,.2,.9],fog:['#b7cdb8',150,1500]}),'한라산 눈길':{...off,fog:['#d5e0ea',80,850]}/* 비와 눈은 weather.js */,'바람의 오름':{...seeds,n:1.3,move:[.3,4.4,1.6,1.8],fog:['#ecd9b4',240,1900]},'검은 바위 해안':none,'현무암 해안도로':none}};})();
 function makeParticles(scene,quality,reduced,course){
  const N=quality.particles,A=new T.InstancedBufferAttribute(new Float32Array(N*4),4),B=new T.InstancedBufferAttribute(new Float32Array(N*4),4),C=new T.InstancedBufferAttribute(new Float32Array(N*4),4),g=new T.InstancedBufferGeometry(),q=new T.PlaneGeometry(1,1);
  g.index=q.index;g.setAttribute('position',q.attributes.position);g.setAttribute('at',A);g.setAttribute('tint',B);g.setAttribute('more',C);for(const a of [A,B,C])a.setUsage(T.DynamicDrawUsage);
