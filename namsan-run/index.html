@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#101829">
 <title>서울투어레이싱; 남산까지 달려</title>
-<meta name="claude:search" content="서울의 학교 앞 은천로에서 한강대교를 건너 남산까지 6.5km를 달리는 3D 자동차 경주 게임. 차 열다섯 대 가운데 하나를 골라 유령차와 겨루거나 8대 시합을 하고, 되감기와 추천 주행선, 명소 도장 여덟 개가 있다. 오후에 출발해 노을을 지나 밤에 도착한다. 3D Seoul racing game, time attack.">
+<meta name="claude:search" content="서울의 학교 앞 은천로에서 한강대교를 건너 남산까지 6.5km를 달리는 3D 자동차 경주 게임. 차 스무 대 가운데 하나를 골라 유령차와 겨루거나 8대 시합을 하고, 되감기와 명소 도장 여덟 개가 있다. 오후에 출발해 노을을 지나 밤에 도착한다. 3D Seoul racing game, time attack.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -45,7 +45,7 @@
   <div class="br"><p id="speed"><b>0</b><span>km/h</span></p><div id="boost"><i></i><span>부스트</span></div></div>
   <button type="button" id="rewind"><span>되감기</span><b>3</b></button>
   <div id="card" role="status"></div>
-  <p id="call" role="status"></p><p id="big" role="status"></p><p id="warn">반대 방향이에요</p>
+  <p id="call" role="status"></p><p id="word" role="status"></p><p id="big" role="status"></p><p id="warn">반대 방향이에요</p>
   <div id="touch"><button type="button" data-k="left" aria-label="왼쪽">◀</button><button type="button" data-k="right" aria-label="오른쪽">▶</button><button type="button" data-k="brake">제동</button><button type="button" data-k="hand">드리프트</button><button type="button" data-k="boost">부스트</button></div>
 </section>
 
@@ -63,14 +63,12 @@
 <dialog id="set">
   <h2 id="setTitle">설정 · 조작법</h2>
   <div class="row"><span>그래픽</span><div class="seg" id="gfx"><button type="button" data-v="low">낮음</button><button type="button" data-v="mid">중간</button><button type="button" data-v="high">높음</button></div></div>
-  <div class="row"><span>추천 주행선</span><div class="seg" id="line"><button type="button" data-v="1">켬</button><button type="button" data-v="0">끔</button></div></div>
   <div class="row pc"><span>자동 가속</span><div class="seg" id="auto"><button type="button" data-v="1">켬</button><button type="button" data-v="0">끔</button></div></div>
   <div class="row"><span>화면 움직임</span><div class="seg" id="move"><button type="button" data-v="1">켬</button><button type="button" data-v="0">줄임</button></div></div>
   <div class="row"><span>화면 효과</span><div class="seg" id="fxs"><button type="button" data-v="1">켬</button><button type="button" data-v="0">끔</button></div></div>
   <div class="row"><span>효과음</span><div class="seg" id="snd"><button type="button" data-v="1">켬</button><button type="button" data-v="0">끔</button></div></div>
   <div class="row"><span>음악</span><div class="seg" id="mus"><button type="button" data-v="1">켬</button><button type="button" data-v="0">끔</button></div></div>
   <dl class="keys"><dt>A D · ← →</dt><dd>방향</dd><dt>S · ↓</dt><dd>제동, 멈춘 뒤에는 후진</dd><dt>Space</dt><dd>드리프트. 방향을 꺾은 채 누르면 미끄러지며 부스트가 차요</dd><dt>Shift</dt><dd>부스트</dd><dt>R</dt><dd>되감기. 한 판에 세 번, 유령 대결에서는 2초가 더해져요</dd><dt>C</dt><dd>시점 바꾸기</dd><dt>T</dt><dd>길 가운데로 돌아오기</dd></dl>
-  <p class="hint">추천 주행선은 하늘색이면 그대로, 노란색이면 천천히, 빨간색이면 제동하라는 뜻이에요.</p>
   <div class="acts"><button type="button" id="resume">계속 달리기</button><button type="button" id="retry">처음부터 다시</button><button type="button" id="garage">차고로</button><button type="button" id="closeSet">닫기</button></div>
   <button type="button" id="openCredits">만든 자료와 출처</button>
 </dialog>
@@ -99,6 +97,7 @@
 <script src="js/sky.js"></script>
 <script src="js/trees.js"></script>
 <script src="js/build.js"></script>
+<script src="js/life.js"></script>
 <script src="js/city.js"></script>
 <script src="js/ghost.js"></script>
 <script src="js/guide.js"></script>

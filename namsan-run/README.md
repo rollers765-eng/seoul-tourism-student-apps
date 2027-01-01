@@ -3,7 +3,7 @@
 학교 앞 은천로에서 남산까지 6.5km를 달리는 3D 경주. 순환님만 보는 시험판이며 로비와 학생용에는 아직 올리지 않았다.
 
 - `js/map.js` 길·건물·땅 자료(tools/build_map.py), `js/course.js` 길 셈과 명소, `js/city.js` `js/build.js` 도시, `js/sky.js` 오후→노을→밤
-- `js/garage.js` 차 열다섯 대의 이름과 성능, `js/cars.js` 차 그리기, `cars/*-s.bin` 가벼운 것, `cars/*-l.bin` 자세한 것(고른 차만)
+- `js/garage.js` 차 스무 대의 이름과 성능, `js/cars.js` 차 그리기, `cars/*-s.bin` 가벼운 것, `cars/*-l.bin` 자세한 것(고른 차만)
 - `js/ghost.js` 유령차, `js/rewind.js` 되감기, `js/spots.js` 명소 도장과 추천 주행선, `js/app.js` 화면
 - `js/lib/` 17번 서광 랠리에서 가져와 다듬은 것(주행, 소리, 먼지, 불꽃)
 - 시험: `node tools/test.cjs`, 완주 시간: `node tools/pace.cjs`, 길잡이 유령차: `node tools/guide.cjs`

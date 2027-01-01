@@ -78,6 +78,17 @@ const TALL=['학원','약국','치과','미용실','분식','안경','꽃집','�
 function signs(px){const bgs=['#d8442f','#1f6fd0','#1f8a5a','#f2b51d','#7a3ab0','#e0667a','#20242b','#f6f4ee'];return pair(px,px,(g,e)=>{for(const [c,a] of [[g,1],[e,.72]]){const w=px/8,h=px/4,W=px/4,H=px/8;c.textAlign='center';c.textBaseline='middle';
   TALL.forEach((t,i)=>{const x=(i%8)*w,y=(i>>3)*h,b=bgs[(i*3+(i>>3))%8],f=b==='#f2b51d'||b==='#f6f4ee'?'#20242b':'#fff';c.globalAlpha=1;c.fillStyle='#2a2d33';c.fillRect(x,y,w,h);c.globalAlpha=a;c.fillStyle=b;c.fillRect(x+w*.05,y+w*.05,w*.9,h-w*.1);c.globalAlpha=1;c.fillStyle=f;const l=[...t],s=Math.min(w*.62,h*.8/l.length);c.font=K.font(s);l.forEach((k,n)=>c.fillText(k,x+w/2,y+h/2+(n-(l.length-1)/2)*s*1.08));});
   WIDE.forEach((t,i)=>{const x=(i%4)*W,y=px/2+(i>>2)*H,b=bgs[(i*5+(i>>2)*3)%8],f=b==='#f2b51d'||b==='#f6f4ee'?'#20242b':'#fff';c.globalAlpha=a;c.fillStyle=b;c.fillRect(x+2,y+2,W-4,H-4);c.globalAlpha=1;c.fillStyle=f;c.font=K.font(H*.46);c.fillText(t,x+W/2,y+H*.53,W*.88);});}});}
+/* 굴 안쪽. 가로 8m(길 방향), 세로는 오른쪽 벽 밑에서 천장을 지나 왼쪽 벽 밑까지. 벽은 타일 판, 천장은 이음매 있는 콘크리트와 전선 받침 */
+function tube(px){return K.texture(K.canvas(px,px,g=>{const r=K.seeded(19),w=px,h=px,u=w/8;g.fillStyle='#e9e6de';g.fillRect(0,0,w,h);
+ for(let i=0;i<260;i++){g.fillStyle=`rgba(${r()<.6?'70,58,44':'255,250,238'},${.03+r()*.05})`;g.beginPath();g.ellipse(r()*w,h*(.2+r()*.6),10+r()*w*.09,6+r()*h*.03,0,0,7);g.fill();}
+ // 천장의 가로 이음매와 세로 물길
+ for(const x of [0,4]){g.fillStyle='rgba(40,34,28,.5)';g.fillRect(x*u,h*.17,w*.008,h*.66);g.fillStyle='rgba(255,250,240,.28)';g.fillRect(x*u+w*.008,h*.17,w*.004,h*.66);}
+ for(const y of [.34,.66]){g.fillStyle='#8d8a84';g.fillRect(0,h*y-h*.012,w,h*.024);g.fillStyle='#4a4742';g.fillRect(0,h*y+h*.006,w,h*.006);for(let i=0;i<8;i++){g.fillStyle='#5d5a54';g.fillRect(i*u+u*.45,h*y-h*.016,u*.08,h*.032);}}
+ // 벽 타일
+ for(const [a,b] of [[0,.17],[.83,1]]){g.fillStyle='#f6f4ee';g.fillRect(0,a*h,w,(b-a)*h);for(let i=0;i<8;i++)for(let j=0;j<4;j++){const v=r();g.fillStyle=`rgba(${v<.5?'110,104,92':'255,255,255'},${.05+r()*.13})`;g.fillRect(i*u+2,(a+(b-a)*j/4)*h+2,u-4,(b-a)/4*h-4);}
+  g.fillStyle='rgba(60,54,46,.42)';for(let i=0;i<8;i++)g.fillRect(i*u,a*h,Math.max(1.5,w*.003),(b-a)*h);for(let j=0;j<=4;j++)g.fillRect(0,(a+(b-a)*j/4)*h,w,Math.max(1.5,h*.002));
+  for(let i=0;i<26;i++){g.fillStyle='rgba(86,72,54,.10)';const y=a?b*h:a*h,l=h*(.02+r()*.07);g.fillRect(r()*w,a?y-l:y,2+r()*7,l);}}
+ }),{});}
 /* 길 안내판 */
 const BOARDS=[['한강대교','상도터널'],['용산역','서울역'],['서울역','숭례문'],['남산','소월로'],['남산타워','남산도서관'],['은천로','상도동']];
 function boards(){return K.texture(K.canvas(1024,1024,g=>{BOARDS.forEach(([a,b],i)=>{const y=i*170;g.fillStyle='#0f6b45';g.fillRect(0,y,1024,168);g.strokeStyle='#fff';g.lineWidth=7;g.strokeRect(10,y+10,1004,148);g.fillStyle='#fff';g.textBaseline='middle';g.textAlign='left';g.font=K.font(82);g.fillText(a,190,y+64,560);g.font=K.font(48,700);g.fillText(b,190,y+126,560);g.beginPath();const x=100;g.moveTo(x,y+30);g.lineTo(x+42,y+78);g.lineTo(x+16,y+78);g.lineTo(x+16,y+140);g.lineTo(x-16,y+140);g.lineTo(x-16,y+78);g.lineTo(x-42,y+78);g.fill();g.fillStyle='#8a5a2c';g.beginPath();g.roundRect(700,y+38,290,92,16);g.fill();g.strokeStyle='#fff';g.lineWidth=4;g.stroke();g.fillStyle='#fff';g.textAlign='center';g.font=K.font(44);g.fillText('관광 길',845,y+86);});}),{repeat:false});}
@@ -89,5 +100,5 @@ function grounds(px){const {fbm,cells,surface}=K;
  const leafy=surface(px,(u,v)=>{const a=fbm(u,v,6,5,3),b=fbm(u,v,60,2,9),[d,,id]=cells(u,v,40,12),l=d<.36?1:0,c=[.25+a*.12,.27+a*.14,.12+a*.05],L=id<.34?[.72,.36,.10]:id<.62?[.80,.58,.16]:id<.8?[.56,.20,.10]:[.34,.36,.16];return l?[...L.map(k=>k*(.7+b*.5)),.6]:[...c,a*.3+b*.4];},.7);
  const grass=surface(px,(u,v)=>{const a=fbm(u,v,8,5,3),b=fbm(u,v,64,2,9),t=a*.55+b*.55;return [.26+t*.24,.30+t*.2,.12+t*.1,a*.3+b*.7];},.7);
  return {road,walk,city,leafy,grass};}
-root.NamsanSkins={facades,shops,signs,boards,grounds,SHOPS,TALL,WIDE,BOARDS,CELLS:N};
+root.NamsanSkins={facades,shops,signs,tube,boards,grounds,SHOPS,TALL,WIDE,BOARDS,CELLS:N};
 })(globalThis);

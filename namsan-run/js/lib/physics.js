@@ -5,6 +5,8 @@ const {clamp,mix}=C,G=15;
 const GRIP={road:21.4,brick:20,cement:20.7,dirt:16.4,grass:12.4};
 // 차의 힘. 사람 차와 상대 차가 똑같이 쓴다. REACH: 상대가 hold로 세져도 최고 속도는 이만큼만 따라 늘어난다. KICK: 드리프트를 놓을 때 뒤에서 밀어 주는 힘, 받으려면 미끄러져야 하는 시간, 가장 긴 시간, 다시 받을 때까지 쉬는 시간(초)
 const POWER=1.24,TOP=1.06,REACH=.35,BOOST=11,KICK={push:15,min:.5,len:.8,rest:2.2};
+// 담장: 부딪힌 세기마다 잃는 빠르기와 그 한계, 긁고 가는 1초마다 잃는 비율. 벽에 기대어 도는 것이 브레이크보다 이로우면 안 된다
+const WALL={hit:.024,most:.42,rub:.3};
 const OUT=.7,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function place(car,course,d,offset){
  const p=course.at(d);Object.assign(car,{x:p.x-p.tz*offset,z:p.z+p.tx*offset,y:p.h,yaw:Math.atan2(p.tx,p.tz),vx:0,vy:0,vz:0,yawRate:0,steer:0,slip:0,d,offset,air:0,hit:0,stuck:0,speed:0,along:0,skid:0,deep:0,out:0,wall:0,surface:p.surface});
@@ -65,8 +67,8 @@ function step(car,input,course,dt){
  const q=course.nearest(car.x,car.z,car.i);car.i=q.i;car.d=q.d;car.offset=q.offset;
  const n=course.at(q.d),limit=n.half+course.margin-1.1;car.hit=0;
  if(Math.abs(q.offset)>limit){const s=Math.sign(q.offset),nx=-n.tz*s,nz=n.tx*s,over=Math.abs(q.offset)-limit;car.x-=nx*over;car.z-=nz*over;car.offset=limit*s;
-  const vn=car.vx*nx+car.vz*nz;if(vn>0){car.vx-=nx*vn*1.3;car.vz-=nz*vn*1.3;const k=1-Math.min(.22,vn*.009);car.vx*=k;car.vz*=k;car.hit=vn;if((car.skid||car.out>0)&&vn>2){car.skid=car.out=car.held=0;car.wall=.8;}}
-  const turn=Math.sin(Math.atan2(n.tx,n.tz)-car.yaw);if(vf>3)car.yaw+=turn*dt*1.6;}
+  const vn=car.vx*nx+car.vz*nz;if(vn>0){car.vx-=nx*vn*1.3;car.vz-=nz*vn*1.3;const k=1-Math.min(WALL.most,vn*WALL.hit);car.vx*=k;car.vz*=k;car.hit=vn;if((car.skid||car.out>0)&&vn>2){car.skid=car.out=car.held=0;car.wall=.8;}}
+  {const k=1-dt*WALL.rub;car.vx*=k;car.vz*=k;}const turn=Math.sin(Math.atan2(n.tx,n.tz)-car.yaw);if(vf>3)car.yaw+=turn*dt*1.6;}
  // 드리프트하다 담장에 닿으면 차를 길 방향으로 빨리 세워 준다. 담장에서 떨어지는 쪽으로 꺾으면 핸들이 이긴다
  if(car.wall>0){car.wall-=dt;const gap=wrap(Math.atan2(n.tx,n.tz)-car.yaw),s=Math.sign(car.offset);car.yaw+=clamp(gap*5,-3.2,3.2)*(gap*s>0?1:1-clamp(-car.steer*s,0,1))*dt;}
  for(const [end,s] of [[4,-1],[course.length-6,1]])if((q.d-end)*s>0){const vn=(car.vx*n.tx+car.vz*n.tz)*s;if(vn>0){car.vx-=n.tx*vn*s*1.2;car.vz-=n.tz*vn*s*1.2;}car.x-=n.tx*(q.d-end);car.z-=n.tz*(q.d-end);car.d=end;}
@@ -85,7 +87,7 @@ function step(car,input,course,dt){
 function collide(cars){
  for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){const a=cars[i],b=cars[j];
   if(Math.abs(a.x-b.x)+Math.abs(a.z-b.z)>9||Math.abs(a.y-b.y)>2)continue;
-  for(const s of [-1.05,1.05])for(const t of [-1.05,1.05]){
+  const p=1.05+(a.spec.long||0),q=1.05+(b.spec.long||0);for(const s of [-p,p])for(const t of [-q,q]){
    let dx=b.x+Math.sin(b.yaw)*t-a.x-Math.sin(a.yaw)*s,dz=b.z+Math.cos(b.yaw)*t-a.z-Math.cos(a.yaw)*s;const l=Math.hypot(dx,dz)||.01,over=2-l;if(over<=0)continue;dx/=l;dz/=l;
    a.x-=dx*over*.5;a.z-=dz*over*.5;b.x+=dx*over*.5;b.z+=dz*over*.5;
    const vn=(a.vx-b.vx)*dx+(a.vz-b.vz)*dz;if(vn>0){const k=vn*.6;a.vx-=dx*k;a.vz-=dz*k;b.vx+=dx*k;b.vz+=dz*k;a.hit=Math.max(a.hit,vn*.7);b.hit=Math.max(b.hit,vn*.7);}}}
@@ -114,5 +116,5 @@ function aiInput(car,course,skill,cars){
  const slow=v>limit+.6;
  return {steer:clamp(-err*3.4,-1,1),throttle:v<limit&&!loose?1:0,brake:slow?clamp((v-limit)/3,.3,1):0,hand:false,boost:car.boost>(car.boosting?.02:.3)&&limit>v+6&&Math.abs(err)<.15&&skill>.6};
 }
-return {CARS,GRIP,makeCar,reset,step,collide,aiInput,lane};
+return {CARS,GRIP,WALL,makeCar,reset,step,collide,aiInput,lane};
 });

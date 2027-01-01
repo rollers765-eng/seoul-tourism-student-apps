@@ -1,4 +1,4 @@
-/* 명소 도장과 추천 주행선 */
+/* 명소 도장 */
 (function(root){
 'use strict';
 const T=root.THREE,K=root.RallyKit,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -26,18 +26,5 @@ function stamps(scene,C){
   get count(){return list.filter(q=>q.got).length;},
   update(dt,cam){t+=dt;for(const q of list){const far=Math.hypot(q.g.position.x-cam.x,q.g.position.z-cam.z);if(q.got){q.got+=dt;const k=q.got/.55;q.col.visible=false;if(k>=1){q.g.visible=false;continue;}q.coin.position.y=1.75+k*3;q.coin.scale.setScalar(1+k*.5);q.coin.rotation.y=q.ry+k*9;continue;}q.g.visible=far<520;if(!q.g.visible)continue;q.coin.rotation.y=q.ry+Math.sin(t*1.7+q.s.d)*.75;q.coin.position.y=1.75+Math.sin(t*2.1)*.12;}}};
 }
-/* 추천 주행선: 지금 빠르기로 앞 굽이를 돌 수 있으면 하늘빛, 줄여야 하면 노랑, 브레이크를 밟아야 하면 빨강 */
-function line(scene,C,P){
- const N=34,STEP=4,L=P.lane(C),pos=new Float32Array(N*6),col=new Float32Array(N*8),g=new T.BufferGeometry(),ix=[];for(let i=0;i<N-1;i++){const a=i*2;ix.push(a,a+2,a+1,a+1,a+2,a+3);}
- const A=new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage),B=new T.BufferAttribute(col,4).setUsage(T.DynamicDrawUsage);g.setAttribute('position',A);g.setAttribute('color',B);g.setIndex(ix);
- const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,fog:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}));m.frustumCulled=false;m.renderOrder=3;scene.add(m);
- const GO=[.03,.42,1],SLOW=[1,.55,.02],STOP=[1,.06,.03],need=new Float32Array(N),heat=new Float32Array(N);
- return {mesh:m,update(c,on,dt){m.visible=on;if(!on)return;const v=Math.max(0,c.speed),grip=P.GRIP.road*c.spec.grip*.9*.9,d0=Math.ceil((c.d+5)/STEP)*STEP;
-  for(let i=0;i<N;i++){const s=i*STEP+d0-c.d,lim=Math.sqrt(grip/Math.max(.002,Math.abs(L.get(L.k,d0+i*STEP))));need[i]=v>lim?(v*v-lim*lim)/(2*Math.max(4,s-3)):0;}
-  let w=0;for(let i=N-1;i>=0;i--){w=Math.max(need[i],w*.985);heat[i]+=(clamp(w/13,0,1)-heat[i])*Math.min(1,dt*9);
-   const d=Math.min(C.length-3,d0+i*STEP),p=C.at(d),o=L.get(L.o,d),h=heat[i],k=h<.5?h*2:h*2-1,[a,b]=h<.5?[GO,SLOW]:[SLOW,STOP],al=Math.min(1,i/3)*Math.min(1,(N-1-i)/9)*(d0+i*STEP>C.finish?0:.72);
-   for(let j=0;j<2;j++){const q=o+(j?.34:-.34),n=(i*2+j);pos[n*3]=p.x-p.tz*q;pos[n*3+1]=p.h+.085;pos[n*3+2]=p.z+p.tx*q;for(let e=0;e<3;e++)col[n*4+e]=a[e]+(b[e]-a[e])*k;col[n*4+3]=al;}}
-  A.needsUpdate=B.needsUpdate=true;}};
-}
-root.NamsanSpots={stamps,line,stamp};
+root.NamsanSpots={stamps,stamp};
 })(globalThis);

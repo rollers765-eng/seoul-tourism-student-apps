@@ -18,7 +18,7 @@ function makeSky(scene,Q,night){
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`}));m.frustumCulled=false;m.visible=false;m.renderOrder=15;scene.add(m);const f=new T.Vector3(),n=SHOTS.length*rays*4;let left=0;
- return {launch(camera,y,reach,lift,times,calm){U.lift.value=lift;camera.updateMatrixWorld();camera.getWorldDirection(f);f.y=0;f.normalize();U.ahead.value.copy(f);U.side.value.set(-f.z,0,f.x);U.from.value.copy(camera.position).addScaledVector(f,reach);U.from.value.y=y;U.age.value=0;left=times;g.setDrawRange(0,calm?n/2:n);m.visible=true;},
+ return {launch(camera,y,reach,lift,times,calm,aim){U.lift.value=lift;camera.updateMatrixWorld();camera.getWorldDirection(f);if(aim)f.set(aim.x-aim.fx,0,aim.z-aim.fz);f.y=0;f.normalize();U.ahead.value.copy(f);U.side.value.set(-f.z,0,f.x);U.from.value.copy(camera.position);if(aim)U.from.value.set(aim.fx,0,aim.fz);U.from.value.addScaledVector(f,reach);U.from.value.y=y;U.age.value=0;left=times;g.setDrawRange(0,calm?n/2:n);m.visible=true;},
   more(){left=Math.max(left,2);},stop(){m.visible=false;left=0;},
   update(dt,h){if(!m.visible)return;U.px.value=h;U.age.value+=dt;if(U.age.value>SPAN+1.2){if(--left>0)U.age.value=0;else m.visible=false;}}};
 }
@@ -50,7 +50,7 @@ function make(scene,camera,course,Q,calm){
  paper.frustumCulled=false;paper.visible=false;scene.add(paper);let on=false,mini=1;
  // 폭죽은 「화면 효과」를 끄면 쏘지 않는다
  const show=root.RallyDetail.ON.show,joy={value:0},night=true,sky=show?makeSky(scene,Q,night):null,ground=course.at(course.finish+20).h;
- return {start(small){fill(calm());on=true;mini=small?.6:1;age.value=0;flag.visible=true;paper.visible=!small;if(show)joy.value=1;if(sky&&!small&&root.RallyShine.FX.on)sky.launch(camera,ground,150,1,1,calm());},
+ return {aim:null,start(small){fill(calm());on=true;mini=small?.6:1;age.value=0;flag.visible=true;paper.visible=!small;if(show)joy.value=1;if(sky&&!small&&root.RallyShine.FX.on)sky.launch(camera,ground,this.aim?165:150,this.aim?1.7:1,this.aim?2:1,calm(),this.aim);},
   // 시상식: 꽃가루를 다시 터뜨리고 단상 뒤로 불꽃을 올린다. 큰 깃발은 단상을 가리지 않게 내린다
   award(){fill(calm());on=true;age.value=0;paper.visible=true;flag.visible=false;if(sky&&root.RallyShine.FX.on)sky.launch(camera,ground,84,camera.aspect<1?.8:.56,3,calm());},
   // 신기록이면 한 번 더 쏜다

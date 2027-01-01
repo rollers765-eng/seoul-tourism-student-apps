@@ -36,7 +36,7 @@ function watch(){
     else if(along>9&&now-w.rub>.24){w.rub=now;emit({kind:'rub',car:c,v:1.2,x:c.x+nx*1.02,y:c.y+.45,z:c.z+nz*1.02,nx:-nx,nz:-nz,tx:c.vx,tz:c.vz});}}
    else if(now-w.rest>.45)w.peak=0;}
   for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){const a=cars[i],b=cars[j];if(Math.abs(a.x-b.x)+Math.abs(a.z-b.z)>6||Math.abs(a.y-b.y)>2)continue;const A=was.get(a),B=was.get(b);if(!A||!B)continue;let best=null;
-   for(const s of [-1.05,1.05])for(const t of [-1.05,1.05]){const ax=a.x+Math.sin(a.yaw)*s,az=a.z+Math.cos(a.yaw)*s,dx=b.x+Math.sin(b.yaw)*t-ax,dz=b.z+Math.cos(b.yaw)*t-az,l=Math.hypot(dx,dz)||.01;if(l<2.3&&(!best||l<best.l))best={l,dx:dx/l,dz:dz/l,x:ax+dx/2,z:az+dz/2};}
+   const p=1.05+(A.spec?.long||0),q=1.05+(B.spec?.long||0);for(const s of [-p,p])for(const t of [-q,q]){const ax=a.x+Math.sin(a.yaw)*s,az=a.z+Math.cos(a.yaw)*s,dx=b.x+Math.sin(b.yaw)*t-ax,dz=b.z+Math.cos(b.yaw)*t-az,l=Math.hypot(dx,dz)||.01;if(l<2.3&&(!best||l<best.l))best={l,dx:dx/l,dz:dz/l,x:ax+dx/2,z:az+dz/2};}
    if(!best)continue;const vn=(A.vx-B.vx)*best.dx+(A.vz-B.vz)*best.dz,key=i*16+j,last=pair.get(key)??-9;if(vn<.9||now-last<.28)continue;pair.set(key,now);emit({kind:'car',car:a.isPlayer?a:b,other:a.isPlayer?b:a,v:vn,x:best.x,y:(a.y+b.y)/2+.55,z:best.z,nx:0,nz:0,tx:(a.vx+b.vx)/2,tz:(a.vz+b.vz)/2});}
   for(const c of cars){const w=was.get(c);w.vx=c.vx;w.vz=c.vz;}}};
 }
