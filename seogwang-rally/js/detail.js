@@ -3,8 +3,9 @@
 (function(root){
 'use strict';
 const T=root.THREE,K=root.RallyKit,clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v);};
-// 묶음마다 켜고 끈다. 1을 0으로 바꾸면 그것만 예전 모습으로 돌아간다: light 바닥에서 튄 빛, water 물, grass 풀, stain 낡은 흔적
-const ON={light:1,water:1,grass:1,stain:1};
+// 묶음마다 켜고 끈다. 1을 0으로 바꾸면 그것만 예전 모습으로 돌아간다: light 바닥에서 튄 빛, water 물, grass 풀, stain 낡은 흔적,
+// show 결승 폭죽과 관중 환호와 그랑프리 시상식, sway 차체의 기울고 출렁이는 모습, sky 해 쪽으로 번지는 금빛, tree 나무 위아래 빛깔
+const ON={light:1,water:1,grass:1,stain:1,show:1,sway:1,sky:1,tree:1};
 /* ① 바닥에서 튄 빛. 해가 비춘 땅의 빛깔이 그늘진 벽과 차 밑으로 되돌아온다. 코스마다 해의 세기와 구역의 바닥 빛깔로 정하고, 반구광의 아래쪽 빛깔로 넣어 그리는 시간이 늘지 않는다 */
 const SOIL={road:'#85807a',brick:'#b06c52',cement:'#b9b3a8',dirt:'#c09a68',grass:'#8ea35a',snow:'#eef5ff'};
 const BOUNCE={

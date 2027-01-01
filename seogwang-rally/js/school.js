@@ -34,10 +34,12 @@ function arrows(scene,course,solid,{min=.0135,out=1.1,every=9,glow=0}={}){
  const am=K.std(shine({map:arrow,roughness:.5,side:T.DoubleSide},glow,glow)),marks=[[],[]];let last=-99;for(const q of course.track){if(Math.abs(q.curve)<min||q.d-last<every)continue;last=q.d;const right=q.curve>0,o=(right?-1:1)*(q.half+MARGIN+out);marks[right?0:1].push({x:q.x-q.tz*o,z:q.z+q.tx*o,y:q.h+2,ry:Math.atan2(q.tx,q.tz)+Math.PI+(right?turn:-turn)});}
  marks.forEach((m,i)=>{if(m.length)K.scatter(scene,ag[i],am,m);for(const p of m)solid.cyl('#d5d8d8',p.x,p.y-.9,p.z,.07,2.2,6);});
 }
+// joy: 1이면 도착을 반기는 중. 모든 코스의 관중이 함께 쓴다
+const joy={value:0};
 function cheer(scene,people,time){
  const crowd=(up)=>{const skin=new K.Bag(),shirt=new K.Bag(),S='#e9b48c',H='#2a211e',P='#33405e';for(const s of [-1,1]){skin.add(new T.CylinderGeometry(.075,.085,.84,5,1,true),P,K.M(s*.1,.42,0));skin.box('#f2f2f0',s*.1,.04,.05,.13,.09,.27);const a=up?(s>0?2.65:2.9):(s>0?2.5:.35);shirt.add(new T.CylinderGeometry(.055,.06,.3,5,1,true),'#fff',K.M(s*(.23+Math.sin(a)*.12),1.32-Math.cos(a)*.13,0,0,1,1,1,0,s*a));skin.add(new T.CylinderGeometry(.04,.045,.32,4,1),S,K.M(s*(.23+Math.sin(a)*.4),1.32-Math.cos(a)*.42,0,0,1,1,1,0,s*a));}
   shirt.add(new T.CylinderGeometry(.19,.16,.56,7),'#fff',K.M(0,1.12,0,0,1,1,.68));skin.add(new T.SphereGeometry(.135,8,6),S,K.M(0,1.58,0,0,1,1.12,1));skin.add(new T.SphereGeometry(.152,8,5,0,K.TAU,0,1.75),H,K.M(0,1.61,-.018,0,1,1.08,1,-.25));if(!up)skin.cyl(H,0,1.45,-.12,.07,.32,7,.1);return [skin.geometry(),shirt.geometry()];};
- const bob=()=>{const m=K.paint({roughness:.9});m.onBeforeCompile=s=>{s.uniforms.time=time;s.vertexShader='uniform float time;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3].x*2.3+instanceMatrix[3].z*1.7;transformed.y+=max(0.,sin(time*7.+ph))*.13;transformed.x+=sin(time*7.+ph)*.07*max(0.,position.y-1.2);\n#endif');};return m;};
+ const bob=()=>{const m=K.paint({roughness:.9});m.onBeforeCompile=s=>{s.uniforms.time=time;s.uniforms.joy=joy;s.vertexShader='uniform float time,joy;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3].x*2.3+instanceMatrix[3].z*1.7;'+(root.RallyDetail.ON.show?'if(abs(position.x)>.19&&position.y>.84){float sd=sign(position.x),aw=sin(time*(4.6+joy*2.6)+ph*1.9+sd*.7)*(.24+joy*.26)*sd,ac=cos(aw),as=sin(aw);vec2 q=transformed.xy-vec2(sd*.23,1.32);transformed.xy=vec2(sd*.23,1.32)+vec2(q.x*ac-q.y*as,q.x*as+q.y*ac);}':'')+'transformed.y+=max(0.,sin(time*7.+ph))*(.13+joy*.2);transformed.x+=sin(time*7.+ph)*.07*max(0.,position.y-1.2);\n#endif');};return m;};
  const M1=bob();people.forEach((l,i)=>{const [a,b]=crowd(!i);K.scatter(scene,a,M1,l.map(p=>({...p,color:'#ffffff'})),{cell:90,cast:false});K.scatter(scene,b,M1,l,{cell:90});});
 }
 function build(scene,course,quality,world,{night=0,title='서광 랠리',shift=0,front=scene,arrow}={}){
@@ -116,5 +118,5 @@ function build(scene,course,quality,world,{night=0,title='서광 랠리',shift=0
  old.flush();
  return {update(dt){time.value+=dt;},steam:[-24,16].map(x=>new T.Vector3(by.dining.x+(x<0?-20:20),by.dining.y+by.dining.h+5.4,by.dining.z-4))};
 }
-root.RallySchool={build,stage,arrows,cheer,wallTile};
+root.RallySchool={build,stage,arrows,cheer,joy,wallTile};
 })(globalThis);
