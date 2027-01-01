@@ -26,29 +26,109 @@ document.body.classList.toggle('touch',TOUCH);
 let renderer,den,envRT,scene,camera,post,world,school,parts,skids,props,party,course,race=null,models=[],screen='load',paused=false,view=0,ratio=Q.ratio,shake=0,bump=0,zone='',callT=0,bigT=0,lastCount=9,lapSeen=1,clock=0,endT=0,slow=0,frames=0,tune=0;
 let axle,lights;
 const audio=root.RallyAudio.make();audio.sound=!!save.snd;audio.music=!!save.mus;
-const go=s=>{screen=s;document.body.dataset.screen=s;};
-const wait=()=>new Promise(r=>setTimeout(r,20)),load=async(t,v)=>{$('loadText').textContent=t;$('loadBar').style.width=v+'%';await wait();};
+const panels47={menu:'menu',race:'hud',done:'done',cup:'cupDone',load:'load'};
+const wait=()=>new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+const go=s=>{
+ if(!panels47[s])throw Error('화면 키 '+s);
+ screen=s;document.body.classList.toggle('calm47',CALM);
+ for(const [key,id] of Object.entries(panels47)){
+  const node=$(id);node.inert=key!==s;
+  node.setAttribute('aria-hidden',String(key!==s));
+ }
+ document.body.dataset.screen=s;
+ if(s==='menu')schedule47();
+};
+function progress47(text,percent){
+ const bar=$('loadBar');
+ $('loadText').textContent=text;bar.style.width=percent+'%';
+ bar.setAttribute('role','progressbar');bar.setAttribute('aria-label',text);
+ bar.setAttribute('aria-valuenow',String(percent));
+}
+async function load(text,percent){
+ if(lost47)throw cancelled47;
+ if(job47){job47.text=text;job47.pct=percent}
+ if(screen==='load')progress47(text,percent);
+ await wait();await wait();
+ while(document.hidden&&!lost47)await wait();
+ if(lost47)throw cancelled47;
+}
 
 async function boot(){
+ go('load');
  try{renderer=new T.WebGLRenderer({canvas:$('view'),antialias:!Q.post,powerPreference:'high-performance'});}catch{$('loadText').textContent='이 기기에서는 3D 화면을 열 수 없어요. 다른 브라우저로 열어 주세요.';return;}
+ $('view').addEventListener('webglcontextlost',e=>{e.preventDefault();lost47=true;serial47++;clearTimeout(idle47);if(job47)job47.cancel=true;den?.clearPark();$('loadText').textContent='화면이 멈췄어요. 새로고침해 주세요.';go('load');});
+ addEventListener('pagehide',e=>{
+  if(e.persisted)return;
+  lost47=true;serial47++;clearTimeout(idle47);
+  if(job47)job47.cancel=true;
+  den?.clearPark();disposeWorld47();root.RallyCar.disposeShared();renderer.dispose();
+ });
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.92;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;K.setAniso(Math.min(Q.tex>256?12:6,renderer.capabilities.getMaxAnisotropy()));
  camera=new T.PerspectiveCamera(60,1,.12,4200);
- post=root.RallyFx.makePost(renderer,Q.post,Q.samples);await load('정비소 문 여는 중',30);den=root.RallyGarage.build(renderer,Q);resize();await load('랠리카 닦는 중',80);ui();rankUi();garage();await load('출발 준비 끝',100);loop.last=performance.now();requestAnimationFrame(loop);
+ post=root.RallyFx.makePost(renderer,Q.post,Q.samples);await load('정비소 문 여는 중',30);den=root.RallyGarage.build(renderer,Q);resize();await load('랠리카 닦는 중',80);ui();rankUi();await load('출발 준비 끝',100);garage();loop.last=performance.now();requestAnimationFrame(loop);
 }
 // 코스마다 짓는 법. 새 코스는 여기에 올린다. lite: 물건이 많아 휴대폰 화질에서는 멀리 있는 것과 그림자를 덜 그린다
-const STAGES={school:{word:'등굣길 닦는 중',step:'벚꽃 심는 중',at:28,async build(q){world=root.RallyWorld.build(scene,course,q);await load('학교 세우는 중',66);return root.RallySchool.build(scene,course,q,world);}},
+const STAGES={school:{word:'등굣길 닦는 중',step:'벚꽃 심는 중',at:28,async build(q){world=root.RallyWorld.build(scene,course,q);await load('학교 세우는 중',66);if(job47?.cancel||lost47)throw cancelled47;return root.RallySchool.build(scene,course,q,world);}},
  alley:{word:'골목길 닦는 중',step:'집집마다 불 켜는 중',maker:'RallyAlley'},grand:{word:'한강 다리 놓는 중',step:'서울에 불 켜는 중',maker:'RallyGrand',lite:{near:.55}},meadow:{word:'점심시간에 스르르 잠드는 중',step:'꿈속에 꽃씨 뿌리는 중',maker:'RallyMeadow'},skyport:{word:'구름 위에 활주로 까는 중',step:'비행기 띄우는 중',maker:'RallySkyport'},store:{word:'매점 문 여는 중',step:'과자 진열하는 중',maker:'RallyStore'},jeju:{word:'제주 바람 부르는 중',step:'돌담 쌓고 유채꽃 심는 중',maker:'RallyJeju',lite:{near:.55}}};
-// stage: 지금 지어진 코스. 코스는 출발할 때 짓고, 그랑프리는 고른 코스(save.course)를 건드리지 않고 이것만 바꾼다
+// stage: 준비 완료된 월드만 가리킨다. GP는 save.course를 바꾸지 않는다.
 let stage=-1;const LITE=()=>save.gfx==='low'&&STAGES[C.DEFS[stage].id].lite;
 // 고른 코스의 세상을 새로 만든다. 앞 코스의 그래픽 메모리는 비운다
-async function mount(n=save.course){
- const kind=C.DEFS[n].id,S=STAGES[kind];if(!S)throw Error('짓는 법이 없는 코스: '+kind);stage=n;
- if(scene){clearCars();lights?.dispose();axle?.dispose();axle?.map.dispose();const seen=new Set();scene.traverse(o=>{o.geometry?.dispose();o.dispose?.();for(const m of [o.material].flat())if(m&&!seen.has(m)){seen.add(m);for(const k in m)if(m[k]?.isTexture)m[k].dispose();m.dispose();}});envRT?.dispose();}
- camera.clear();camera.updateProjectionMatrix();renderer.shadowMap.type=LITE()?T.PCFShadowMap:T.PCFSoftShadowMap;slow=frames=0;tune=0;scene=new T.Scene();scene.add(camera);miniBase=null;
- await load(S.word,12);course=C.makeCourse(stage);P.lane(course); // 상대가 달리는 길은 미리 셈해 출발할 때 멈칫하지 않게 한다
- await load(S.step,S.at||30);const q=LITE()?{...Q,...S.lite}:Q;if(S.build)school=await S.build(q);else{world=root[S.maker].build(scene,course,q);school={update:world.tick,steam:world.steam};}
- await load('랠리카 닦는 중',84);
- // 하늘을 비춘 반사
+let job47=null,launch47=false,lost47=false,serial47=0,idle47=0;
+const cancelled47=Symbol('cancelled');
+function target47(){
+ if(tab!=='gp')return save.course;
+ const a=going();
+ return courseNo(sets(a).courses[a?.round??0]);
+}
+function schedule47(){
+ const token=++serial47;clearTimeout(idle47);
+ const ok=()=>token===serial47&&!lost47&&!launch47&&!race&&screen==='menu';
+ const later=(ms,f)=>{idle47=setTimeout(()=>{
+  if(!ok())return;
+  const run=()=>{if(ok())f()};
+  if(root.requestIdleCallback)root.requestIdleCallback(run,{timeout:950});
+  else requestAnimationFrame(run);
+ },ms)};
+ const pump=async()=>{
+  if(!ok())return;
+  if(document.hidden||document.querySelector('dialog[open]')){later(400,pump);return}
+  const n=target47(),id=shown(),N=P.CARS.length;
+  const order=[1,N-1,...Array.from({length:N},(_,j)=>j)];
+  const next=order.map(k=>P.CARS[(id+k)%N]).find(s=>!den.hasCar(s.id));
+  try{
+   const adjacent=[(id+1)%N,(id+N-1)%N].some(i=>!den.hasCar(P.CARS[i].id));
+   if(adjacent&&next)den.prepare(next);
+   else if(stage!==n)await mount(n,true);
+   else if(next)den.prepare(next);
+   else return;
+  }catch(e){if(e!==cancelled47)console.warn('미리 준비 실패',e);return}
+  if(ok())later(115,pump);
+ };
+ later(550,pump);
+}
+function disposeWorld47(){
+ stage=-1;
+ if(scene){
+  clearCars();lights?.dispose();axle?.dispose();axle?.map.dispose();
+  const seen=new Set();
+  const free=x=>{if(x&&!seen.has(x)){seen.add(x);x.dispose?.()}};
+  scene.traverse(o=>{
+   free(o.geometry);
+   if(o.isInstancedMesh||o.isLight)free(o);
+   for(const m of [o.material].flat())if(m&&!seen.has(m)){
+    for(const v of Object.values(m))if(v?.isTexture&&v!==envRT?.texture)free(v);
+    for(const u of Object.values(m.uniforms||{}))
+     if(u.value?.isTexture&&u.value!==envRT?.texture)free(u.value);
+    free(m);
+   }
+  });
+  scene.remove(camera);camera.clear();
+ }
+ envRT?.dispose();
+ scene=course=school=world=parts=skids=props=party=lights=axle=envRT=null;
+ miniBase=null;
+}
+function env47(stage){
  const env=new T.Scene();env.add(world.sky.mesh.clone());const floor=new T.Mesh(new T.CircleGeometry(9,24),new T.MeshBasicMaterial({color:'#3a3828'}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.2;env.add(floor);
 const tint=['#968472','#bf7858','#434c83','#ad8aba','#8db6d4','#ce9567','#609eac'][stage];
 floor.material.color.set(tint).multiplyScalar(.42);
@@ -63,25 +143,107 @@ if(tier){
  skyline=B.mesh(new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}),
   {cast:false,receive:false});env.add(skyline);
 }
-world.sky.mat.uniforms.gain.value=.5;const pm=new T.PMREMGenerator(renderer);try{envRT=pm.fromScene(env,.02);scene.environment=envRT.texture}
+const target=renderer.getRenderTarget(),pm=new T.PMREMGenerator(renderer);
+world.sky.mat.uniforms.gain.value=.5;try{envRT=pm.fromScene(env,.02);scene.environment=envRT.texture}
 finally{
+ if(renderer.getRenderTarget()!==target)renderer.setRenderTarget(target);
  pm.dispose();world.sky.mat.uniforms.gain.value=1;
  floor.geometry.dispose();floor.material.dispose();
  if(skyline){skyline.geometry.dispose();skyline.material.dispose()}
 }
- axle=root.RallyFx.sheet(scene,2+4*tier);lights=lamps(axle.map);
- parts=root.RallyFx.makeParticles(scene,Q,()=>CALM);skids=root.RallyFx.makeSkids(scene,course);props=root.RallyProps.build(scene,course,Q);party=root.RallyParty.make(scene,camera,course,Q,()=>CALM);
- resize();
- // 달리다 처음 보는 풍경에서 멈칫하지 않게, 안 보이는 것까지 한 번 그려 그래픽 메모리에 미리 올린다
- await load('풍경 미리 그리는 중',92);const warm=root.RallyCar.build(P.CARS[0]).group;scene.add(warm);warm.visible=false;const off=[];scene.traverse(o=>{if(o.frustumCulled||!o.visible){off.push([o,o.frustumCulled,o.visible]);o.frustumCulled=false;o.visible=true;}});camera.position.set(course.at(course.show).x,course.at(course.show).h+3,course.at(course.show).z);post.render(scene,camera,0);for(const [o,f,v] of off){o.frustumCulled=f;o.visible=v;}
+}
+async function mount(n=save.course,idle=false){
+ const kind=C.DEFS[n]?.id,S=STAGES[kind];
+ if(!S)throw Error('짓는 법이 없는 코스: '+kind);
+ if(scene){if(stage===n&&!job47)return;}
+ if(lost47||idle&&(race||screen!=='menu'||launch47))throw cancelled47;
+ if(job47){
+  const old=job47;
+  if(old.n===n&&!old.cancel){
+   if(!idle){old.idle=false;progress47(old.text,old.pct)}
+   return old.promise;
+  }
+  old.cancel=true;
+  try{await old.promise}catch(e){if(e!==cancelled47)console.warn(e)}
+  if(idle&&(screen!=='menu'||launch47||target47()!==n))throw cancelled47;
+  return mount(n,idle);
+ }
+ const j={n,idle,cancel:false,text:S.word,pct:4,promise:null};
+ job47=j;
+ const guard=()=>{
+  if(j.cancel||lost47||j.idle&&(screen!=='menu'||target47()!==n))throw cancelled47;
+ };
+ const step=async(text,pct)=>{guard();await load(text,pct);guard()};
+ j.promise=Promise.resolve().then(async()=>{
+  await step(S.word,6);
+  disposeWorld47();
+  const lite=save.gfx==='low'&&S.lite;
+  const q=lite?{...Q,...S.lite}:Q;
+  scene=new T.Scene();scene.add(camera);
+  course=C.makeCourse(n);P.lane(course);
+  await step(S.step,S.at||30);
+  if(S.build)school=await S.build(q);
+  else{
+   world=root[S.maker].build(scene,course,q);
+   school={update:world.tick,steam:world.steam};
+  }
+  await step('하늘과 도장 준비',74);
+  env47(n);
+  await step('노면과 결승선 준비',84);
+  axle=root.RallyFx.sheet(scene,2+4*tier);lights=lamps(axle.map);
+  parts=root.RallyFx.makeParticles(scene,Q,()=>CALM);
+  skids=root.RallyFx.makeSkids(scene,course);
+  props=root.RallyProps.build(scene,course,Q);
+  party=root.RallyParty.make(scene,camera,course,Q,()=>CALM);party.stop();
+  await step('화면 프로그램 준비',92);
+  const warm=root.RallyCar.build(P.CARS[shown()]);
+  const shadow=renderer.shadowMap.type,target=renderer.getRenderTarget();
+  try{
+   scene.add(warm.group);
+   renderer.shadowMap.type=lite?T.PCFShadowMap:T.PCFSoftShadowMap;
+   renderer.compile(scene,camera);
+  }finally{
+   renderer.shadowMap.type=shadow;
+   scene.remove(warm.group);warm.dispose();
+   if(renderer.getRenderTarget()!==target)renderer.setRenderTarget(target);
+  }
+  await step('출발 준비 끝',100);
+  stage=n;
+ }).catch(e=>{
+  if(stage===-1)disposeWorld47();
+  throw e;
+ }).finally(()=>{if(job47===j)job47=null});
+ return j.promise;
 }
 function resize(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(Math.min(devicePixelRatio||1,ratio));renderer.setSize(w,h,false);const s=renderer.getDrawingBufferSize(new T.Vector2());post.setSize(s.x,s.y);den.resize(s.x,s.y);camera.aspect=w/h;camera.updateProjectionMatrix();}
-const drop=m=>{scene.remove(m.group);m.dispose();};
+function bindUnder(m){
+ const g=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+ const mat=new T.MeshBasicMaterial({map:axle.map,color:0x15121a,transparent:true,
+  opacity:.36,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+ const o=new T.Mesh(g,mat);
+ o.visible=false;o.renderOrder=0;o.castShadow=o.receiveShadow=false;
+ m.under=o;scene.add(o);
+}
+function seatUnder(c,m,r){
+ const o=m.under,t=m.type;
+ o.visible=c.air<.065&&!(c.y<course.ford)&&!(c.isPlayer&&view===2);
+ if(!o.visible)return;
+ const z=(t.fw+t.rw)*.5,x=c.x+Math.sin(c.yaw)*z,Z=c.z+Math.cos(c.yaw)*z;
+ const y=r.fine?roadAt(c,x,Z):c.y+.11;
+ o.position.set(x,y+.014,Z);
+ o.rotation.set(-r.grade,c.yaw,0,'YXZ');
+ o.scale.set(2*t.wx+.47,1,(t.fw-t.rw)+1.25);
+ o.material.opacity=(t.open?.30:.36)*Math.max(0,1-c.air/.065);
+}
+const drop=m=>{
+ if(m.under){scene.remove(m.under);m.under.geometry.dispose();m.under.material.dispose();m.under=null}
+ scene.remove(m.group);m.dispose();
+};
 function clearCars(){for(const m of models)drop(m);models=[];}
 
 /* 차고 */
 const fin=(v,small)=>{document.body.classList.toggle('fin',v);v?party.start(small):party&&party.stop();};
-function garage(){race?.events.clear();shake=bump=0;axle?.reset();lights?.reset();parts?.reset();race=null;audio.hush();fin(false);paused=false;if(scene){props.reset();clearCars();skids.clear();}audio.play(false);const spec=P.CARS[shown()];den.park(spec);
+function garage(){race?.events.clear();shake=bump=0;axle?.reset();lights?.reset();parts?.reset();race=null;renderer.shadowMap.type=T.PCFSoftShadowMap;audio.hush();fin(false);paused=false;if(scene&&stage>=0){props.reset();clearCars();skids.clear();}audio.play(false);const spec=P.CARS[shown()];den.park(spec);
  $('dept').textContent=`${spec.kind} · ${spec.dept} · ${shown()+1}/${P.CARS.length}`;$('carName').textContent=spec.name;$('carNote').textContent=spec.note;const bar=(v,a,b)=>Math.round(clamp((v-a)/(b-a),0,1)*82+18);
  $('stats').innerHTML=[['최고 속도',bar(spec.top,46.5,51.3)],['가속',bar(spec.accel,10.3,11.5)],['코너링',bar(spec.grip,.97,1.05)],['흙길',bar(spec.rough,.92,1.08)]].map(([a,b])=>`<dt>${a}</dt><dd><i style="width:${b}%"></i></dd>`).join('');bestText();if(!tops)getTops().then(()=>{if(screen==='menu')bestText();});go('menu');invalidate();}
 const soloKey=(n,level)=>(n?'c'+(n+1)+':':'')+'race'+level; // 그랑프리 라운드가 남길 칸. 아래 bestKey의 레이스 칸과 같다
@@ -97,7 +259,12 @@ function bestText(){const b=save.best[bestKey()],l=myLap(),p=placeText(l);$('bes
 const fastest=()=>{const k=save.course?'c'+(save.course+1)+':':'',l=['time','race0','race1','race2'].map(m=>save.best[k+m]).filter(Boolean);return l.length?Math.min(...l):0;};
 // 순위가 없는 코스는 서버를 부르지 않고 기기에만 남긴다
 const ranked=()=>!C.DEFS[save.course].local;
-function begin(){race?.events.clear();shake=bump=0;axle?.reset();lights?.reset();parts?.reset();camera.updateProjectionMatrix();exhibit=null;points=[];fin(false);props.reset();counting=false;if(cup||!ranked())run=null;else{run=rank.begin(Rank.COURSES[save.course],P.CARS[save.car].id);run.time=save.mode==='time';getTops();run.ticket.then(t=>t&&flush());}audio.start();clearCars();skids.clear();race=R.makeRace(cup?{course,carIndex:carNo(cup.carId),roster:cup.roster.map(carNo),level:cup.level,best:save.gp[cup.series].roundBest[cup.level]?.[course.id]||0}:{course,carIndex:save.car,mode:save.mode,level:save.level,best:fastest(),pick:Math.random});for(const c of race.cars){const m=root.RallyCar.build(c.spec);scene.add(m.group);models.push(m);c.box=m.type;if(LITE()&&!c.isPlayer)m.group.traverse(o=>{if(o!==m.body.children[0])o.castShadow=false;});}paused=false;zone='';callT=0;$('call').textContent='';if(world.begin)world.begin();lapN=-1;lastCount=9;lapSeen=1;endT=0;big('');camera.userData.ready=false;$('pos').hidden=race.mode==='time';release();go('race');audio.play(true);}
+function begin(){
+if(lost47||stage<0||job47)return;
+renderer.shadowMap.type=LITE()?T.PCFShadowMap:T.PCFSoftShadowMap;
+camera.updateProjectionMatrix();slow=frames=0;tune=0;
+resize();loop.last=performance.now();
+ race?.events.clear();shake=bump=0;axle?.reset();lights?.reset();parts?.reset();exhibit=null;points=[];fin(false);props.reset();counting=false;if(cup||!ranked())run=null;else{run=rank.begin(Rank.COURSES[save.course],P.CARS[save.car].id);run.time=save.mode==='time';getTops();run.ticket.then(t=>t&&flush());}audio.start();clearCars();skids.clear();race=R.makeRace(cup?{course,carIndex:carNo(cup.carId),roster:cup.roster.map(carNo),level:cup.level,best:save.gp[cup.series].roundBest[cup.level]?.[course.id]||0}:{course,carIndex:save.car,mode:save.mode,level:save.level,best:fastest(),pick:Math.random});for(const c of race.cars){const m=root.RallyCar.build(c.spec);scene.add(m.group);models.push(m);bindUnder(m);c.box=m.type;if(LITE()&&!c.isPlayer)m.group.traverse(o=>{if(o!==m.body.children[0])o.castShadow=false;});}paused=false;zone='';callT=0;$('call').textContent='';if(world.begin)world.begin();lapN=-1;lastCount=9;lapSeen=1;endT=0;big('');camera.userData.ready=false;$('pos').hidden=race.mode==='time';release();go('race');audio.play(true);}
 // 완주 기록과 랩타임을 코스 n의 개인 기록에 남긴다. 단일 코스와 그랑프리가 함께 쓴다
 function keep(n,k,mine,lap){const was=myLap(n),old=save.best[k],best=!old||mine<old,fast=!was||lap<was;if(best)save.best[k]=mine;if(fast)save.lap[n]=lap;return {was,old,best,fast};}
 function finish(){const lap=Math.min(...race.laps),list=race.results(),me=list.find(r=>r.isPlayer),mine=me.time,{was,old,best,fast}=keep(save.course,bestKey(),mine,lap);if(best||fast)store();
@@ -126,11 +293,41 @@ function cupUi(){const on=tab==='gp';document.body.classList.toggle('gp',on);con
  $('gpNote').textContent=(a?`${LEVELS[a.level]} · ${me?`지금 종합 ${me.rank}위, ${me.points}점`:'1R부터 달려요'}`:b?`내 최고 ${b.points}점 · 종합 ${b.rank}위`:'차 한 대로 세 코스를 달려 점수를 모아요. 만점 36점!')+(safe?'':' '+UNSAVED);$('best').textContent='';}
 // 되돌릴 수 없는 단추는 두 번 눌러야 듣는다
 const calm=(id,text)=>{$(id).textContent=text;$(id).dataset.ask='';},twice=(id,text,go)=>{$(id).onclick=()=>{audio.click();if($(id).dataset.ask){calm(id,text);go();}else{$(id).textContent='한 번 더 누르면 포기해요';$(id).dataset.ask=1;}};};
-async function gpGo(){if(!save.gp.active){save.gp.active=GP.begin(save.gp.season,P.CARS[save.car].id,P.CARS.map(c=>c.id),save.level,VERS);safe=store();}cup=save.gp.active;const n=courseNo(sets(cup).courses[cup.round]);audio.start();go('load');try{if(stage!==n)await mount(n);begin();}catch(e){fail(e);}}
+function enter47(n){
+ if(launch47||lost47||!['menu','cup'].includes(screen))return false;
+ launch47=true;serial47++;clearTimeout(idle47);
+ try{audio.start()}catch(e){launch47=false;fallback47(e);return false}
+ if(job47||stage!==n){
+  if(job47?.n===n)job47.idle=false;
+  progress47(job47?.n===n?job47.text:'코스 준비',job47?.n===n?job47.pct:0);
+  go('load');
+ }
+ return true;
+}
+function fallback47(e){
+ if(lost47)return;
+ console.error(e);
+ race=null;cup=null;counting=false;release();
+ garage();
+ $('start').textContent='준비 실패 · 다시 시도';
+}
+async function depart(){if(!enter47(save.course))return;try{if(stage!==save.course||job47)await mount();if(!lost47)begin()}catch(e){fallback47(e)}finally{launch47=false}}
+async function gpGo(){
+ if(launch47||lost47||!['menu','cup'].includes(screen))return;
+ if(!save.gp.active){
+  save.gp.active=GP.begin(save.gp.season,P.CARS[save.car].id,P.CARS.map(c=>c.id),save.level,VERS);
+  safe=store();
+ }
+ cup=save.gp.active;
+ const n=courseNo(sets(cup).courses[cup.round]);
+ if(!enter47(n))return;
+ try{
+  if(stage!==n||job47)await mount(n);
+  if(!lost47)begin();
+ }catch(e){fallback47(e)}finally{launch47=false}
+}
 // 차고로
 function goHome(){cup=null;counting=false;garage();picker.sync();if(tops)getTops();}
-// 고른 코스로 출발. 아직 짓지 않은 코스면 먼저 짓는다
-async function depart(){audio.start();try{if(stage!==save.course){go('load');await mount();}begin();}catch(e){fail(e);}}
 // 남은 상대까지 모두 들어온 뒤에 점수를 매긴다
 function gpRound(){const a=cup,solo=courseNo(course.id),t=race.player.finish,lap=t?Math.min(...race.laps):0,kept=t?keep(solo,soloKey(solo,a.level),t,lap):{};GP.record(a,race.results().map(r=>[r.spec.id,r.done?r.time:0]));const end=GP.over(a),i=a.round-1,rows=GP.standings(a),me=rows.find(r=>r.id===a.carId),now=me.each[i],last=end&&GP.settle(save.gp,a);safe=store();
  $('cupTitle').textContent=!end?`${i+1}R ${now.rank?now.rank+'위':'포기'} · ${now.points}점${now.rank?' 획득!':''}`:!last.clean?'끝까지 달렸어요!':me.rank===1?`그랑프리 ${sets(a).season} 챔피언!`:me.rank<4?'시상대에 올랐어요!':'세 경기를 모두 완주했어요!';
@@ -138,7 +335,7 @@ function gpRound(){const a=cup,solo=courseNo(course.id),t=race.player.finish,lap
  $('cupNote').textContent=[end&&P.CARS[carNo(a.carId)].name,last&&last.fresh&&'그랑프리 최고 기록!',kept.fast?`${course.name} 랩타임 신기록! ${fmt(lap)}`:kept.best&&`${course.name} 완주 신기록! ${fmt(t)}`,last&&!last.clean&&'포기한 라운드가 있어 최고 기록에는 넣지 않아요.',!safe&&UNSAVED].filter(Boolean).join(' · ');
  steps($('cupSteps'),a);const ol=$('cupList');ol.textContent='';for(const r of rows){const li=put(ol,'li',null,r.id===a.carId?'me':'');put(li,'span',r.rank);put(li,'span',P.CARS[carNo(r.id)].name);put(li,'span',r.each.map(x=>x.rank?x.points:'포기').join(' + '));put(li,'b',r.points+'점');}
  $('cupNext').textContent=end?'한 번 더':'다음 라운드';$('cupLater').textContent=end?'차고로':'나중에 계속';$('cupDone').className=CALM?'':'move';release();go('cup');document.querySelector('#cupDone .sheet').scrollTop=0;$('cupNext').focus({preventScroll:true});}
-function gpKeys(){$('season').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||b.dataset.v===save.gp.season)return;save.gp.season=b.dataset.v;invalidate();safe=store();audio.start();audio.click();cupUi();};$('kind').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===tab)return;tab=b.dataset.v;invalidate();audio.start();audio.click();garage();};
+function gpKeys(){$('season').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||b.dataset.v===save.gp.season)return;save.gp.season=b.dataset.v;invalidate();safe=store();audio.start();audio.click();cupUi();schedule47();};$('kind').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===tab)return;tab=b.dataset.v;invalidate();audio.start();audio.click();garage();};
  $('cupNext').onclick=gpGo;$('cupLater').onclick=goHome;twice('gpDrop','대회 포기',()=>{save.gp.active=null;safe=store();garage();});twice('giveUp','이 라운드 포기 (0점)',()=>{$('set').close();audio.resume();paused=false;race.retire();endT=-1;count();});}
 const count=()=>{counting=true;big('순위 계산 중',true);};
 
@@ -190,12 +387,12 @@ function fullUi(){const all=document.querySelectorAll('.full'),paint=()=>{for(co
  for(const n of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(n,()=>{paint();resize();});$('closeTip').onclick=()=>$('fullTip').close();paint();return flip;}
 function ui(){const flip=fullUi();gpKeys();
  const seg=(id,key,cast,then)=>{const paintSeg=()=>{for(const b of $(id).children)b.setAttribute('aria-pressed',String(String(save[key])===b.dataset.v));};paintSeg();$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;save[key]=cast(b.dataset.v);store();paintSeg();audio.click();then&&then();});};
- seg('mode','mode',String,()=>{invalidate();bestText()});seg('level','level',Number,()=>{invalidate();bestText()});seg('snd','snd',Number,()=>{audio.sound=!!save.snd;});seg('mus','mus',Number,()=>{audio.music=!!save.mus;});seg('auto','auto',Number);seg('move','move',Number,()=>{CALM=!save.move;if(CALM){shake=0;lights?.reset();race?.events.clear();}});seg('gfx','gfx',String,()=>location.reload());
- picker=root.RallyPicker.make({now:()=>save.course,tops:n=>tops?.[Rank.COURSES[n]]||(tops?[]:!Rank.live(location)?'공개 주소에서 보여요':topBusy?'불러오는 중…':'불러오지 못했어요'),me:()=>rget().nickname,fmt:Rank.fmt,calm:()=>CALM,on:()=>screen==='menu'&&tab!=='gp',click:()=>{audio.start();audio.click();},choose(n){save.course=n;store();bestText();}});
+ seg('mode','mode',String,()=>{invalidate();bestText()});seg('level','level',Number,()=>{invalidate();bestText()});seg('snd','snd',Number,()=>{audio.sound=!!save.snd;});seg('mus','mus',Number,()=>{audio.music=!!save.mus;});seg('auto','auto',Number);seg('move','move',Number,()=>{CALM=!save.move;document.body.classList.toggle('calm47',CALM);if(CALM){shake=0;lights?.reset();race?.events.clear();}});seg('gfx','gfx',String,()=>location.reload());
+ picker=root.RallyPicker.make({now:()=>save.course,tops:n=>tops?.[Rank.COURSES[n]]||(tops?[]:!Rank.live(location)?'공개 주소에서 보여요':topBusy?'불러오는 중…':'불러오지 못했어요'),me:()=>rget().nickname,fmt:Rank.fmt,calm:()=>CALM,on:()=>screen==='menu'&&tab!=='gp',click:()=>{audio.start();audio.click();},choose(n){save.course=n;store();bestText();schedule47();}});
  const turn=n=>{if(going())return;save.car=(save.car+n+P.CARS.length)%P.CARS.length;save.carId=P.CARS[save.car].id;store();audio.start();garage();audio.rev(P.CARS[save.car]);};$('prev').onclick=()=>turn(-1);$('next').onclick=()=>turn(1);
  $('start').onclick=()=>tab==='gp'?gpGo():depart();$('again').onclick=begin;$('home').onclick=goHome;$('pause').onclick=()=>pause(true);$('openSet').onclick=()=>openSet(false);$('closeSet').onclick=()=>$('set').close();$('resume').onclick=()=>pause(false);$('retry').onclick=()=>{$('set').close();audio.resume();begin();};$('garage').onclick=()=>{$('set').close();audio.resume();goHome();};
  $('set').addEventListener('cancel',e=>{if(paused){e.preventDefault();pause(false);}});
- addEventListener('keydown',e=>{if(screen==='menu'&&!$('set').open){if(document.querySelector('dialog[open]'))return;if(e.code==='KeyF'&&!e.repeat)flip();else if(e.code==='ArrowLeft'||e.code==='ArrowRight'){turn(e.code==='ArrowLeft'?-1:1);e.preventDefault();}return;}if(screen!=='race'||paused)return;if(MAP[e.code]){keys[MAP[e.code]]=true;sync();e.preventDefault();}else if(e.repeat)return;else if(e.code==='Escape'){e.preventDefault();pause(true);}else if(e.code==='KeyF')flip();else if(e.code==='KeyC'){view=(view+1)%3;camera.userData.ready=false;}else if(e.code==='KeyR'&&race.phase==='race'){P.reset(race.player,course);camera.userData.ready=false;}});
+ addEventListener('keydown',e=>{if(screen==='menu'&&!$('set').open){if(document.querySelector('dialog[open]'))return;if(e.code==='KeyF'&&!e.repeat)flip();else if(e.code==='ArrowLeft'||e.code==='ArrowRight'){turn(e.code==='ArrowLeft'?-1:1);e.preventDefault();}return;}if(screen!=='race'||paused)return;if(MAP[e.code]){keys[MAP[e.code]]=true;sync();e.preventDefault();}else if(e.repeat)return;else if(e.code==='Escape'){e.preventDefault();pause(true);}else if(e.code==='KeyF')flip();else if(e.code==='KeyC'){view=(view+1)%3;camera.userData.ready=false;}else if(e.code==='KeyR'&&race.phase==='race'){P.reset(race.player,course);lights.reset();race.events.clear();axle.reset();camera.userData.ready=false;}});
  addEventListener('keyup',e=>{if(MAP[e.code]){keys[MAP[e.code]]=false;sync();}});
  const pad=$('touch'),sync=()=>{for(const b of pad.children)b.classList.toggle('down',[...held.values()].includes(b.dataset.k)||!!keys[b.dataset.k]);},hitKey=e=>{const b=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('#touch button');return b&&b.dataset.k;};
  pad.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();if(b.hasPointerCapture?.(e.pointerId))b.releasePointerCapture(e.pointerId);held.set(e.pointerId,b.dataset.k);sync();});
@@ -203,7 +400,6 @@ function ui(){const flip=fullUi();gpKeys();
  addEventListener('pointermove',e=>{if(!held.has(e.pointerId))return;const k=hitKey(e),old=held.get(e.pointerId);if(k&&k!==old&&(k==='left'||k==='right')&&(old==='left'||old==='right')){held.set(e.pointerId,k);sync();}});
  for(const n of ['pointerup','pointercancel'])addEventListener(n,e=>{if(held.delete(e.pointerId))sync();});
  addEventListener('contextmenu',e=>e.preventDefault());addEventListener('resize',resize);addEventListener('blur',()=>release());document.addEventListener('visibilitychange',()=>{if(document.hidden){if(screen==='race'&&!paused)pause(true);else audio.suspend();}else if(!paused)audio.resume();});
- $('view').addEventListener('webglcontextlost',e=>{e.preventDefault();$('loadText').textContent='화면이 멈췄어요. 새로고침해 주세요.';go('load');});
 }
 
 /* 카메라 */
@@ -229,13 +425,16 @@ for(const s of ['#menu header','#menu .car','#menu .deck'])watch?.observe(docume
 addEventListener('resize',()=>{document.body.classList.remove('tightBay');invalidate()});
 function pose(dt){
  const car=den.car,W=innerWidth,H=innerHeight;
- if(exhibit!==car){
-  exhibit=car;dirty=true;
+if(exhibit!==car){
+ exhibit=car;dirty=true;
+ if(!car.parkPoints){
   car.group.updateMatrixWorld(true);
-  const box=new T.Box3().setFromObject(car.group,true);
-  points=Array.from({length:8},(_,i)=>new T.Vector3(
-   (i&1?box.max:box.min).x,(i&2?box.max:box.min).y,(i&4?box.max:box.min).z));
+  const b=new T.Box3().setFromObject(car.group,true);
+  car.parkPoints=Array.from({length:8},(_,i)=>new T.Vector3(
+   (i&1?b.max:b.min).x,(i&2?b.max:b.min).y,(i&4?b.max:b.min).z));
  }
+ points=car.parkPoints;
+}
  if(dirty||!watch){
   const rect=s=>document.querySelector('#menu '+s).getBoundingClientRect();
   const top=rect('header').bottom+8,carBox=rect('.car'),deck=rect('.deck');
@@ -284,15 +483,20 @@ function roadAt(c,x,z){
  return p.h+(a>1?.03:lift+.05*(1-Math.max(flat?.25:0,a)));
 }
 function seatFx(c,m,fine){
- const r=m.ride||(m.ride={}),t=m.type;
- r.sf=skin(c);r.fine=fine;r.front=r.rear=0;r.grade=c.pitch;
- if(fine&&c.air<=.09){
-  const s=Math.sin(c.yaw),b=Math.cos(c.yaw);
-  const at=z=>roadAt(c,c.x+s*z,c.z+b*z);
-  const a=at(t.fw),d=at(t.rw);
-  r.grade=Math.atan2(a-d,t.fw-t.rw);
-  const dy=(y,z)=>clamp((y-c.y-.07-z*Math.sin(r.grade))/Math.cos(r.grade),-.05,.05);
-  r.front=dy(a,t.fw);r.rear=dy(d,t.rw);
+ const r=m.ride||(m.ride={wheel:new Float32Array(4)}),t=m.type;
+ r.sf=skin(c);r.grade=c.pitch??0;r.fine=fine;r.front=r.rear=0;
+ r.wheel.fill(0);
+ if(!fine||c.air>.045)return r;
+ const s=Math.sin(c.yaw),k=Math.cos(c.yaw);
+ for(let i=0;i<4;i++){
+  const u=(i%2?-1:1)*t.wx,z=i<2?t.fw:t.rw;
+  r.wheel[i]=roadAt(c,c.x+k*u+s*z,c.z-s*u+k*z);
+ }
+ const h=r.wheel;
+ r.grade=Math.atan2((h[0]+h[1]-h[2]-h[3])*.5,t.fw-t.rw);
+ for(let i=0;i<4;i++){
+  const z=i<2?t.fw:t.rw;
+  h[i]=clamp((h[i]-c.y-.07-z*Math.sin(r.grade))/Math.cos(r.grade),-.055,.065);
  }
  return r;
 }
@@ -312,9 +516,9 @@ function lamps(map){
   const night=stage===2,dim=tunnel||night;
   const env=m.paintM;
   env.envMapIntensity=mix(env.envMapIntensity,tunnel?1.2:1.9,1-Math.exp(-dt/.25));
-  after=c.braking?.10:CALM?0:Math.max(0,after-dt);
-  const hot=after*10,rev=c.speed<-.5,a=c.yaw,s=Math.sin(a),k=Math.cos(a);
-  const v=Math.hypot(c.vx,c.vz),r=Math.min(.82,t.wx*.86);
+  after=c.braking?.12:CALM?0:Math.max(0,after-dt);
+  const hot=after/.12,rev=c.speed<-.5,a=c.yaw,s=Math.sin(a),k=Math.cos(a);
+  const v=Math.hypot(c.vx,c.vz),r=Math.min(.82,(t.half??t.wx)-.205);
   const X=(u,z)=>c.x+k*u+s*z,Z=(u,z)=>c.z-s*u+k*z;
   const ground=c.air<=.09&&!(c.y<course.ford);
   function pool(batch,u,z,w,l,col,alpha){
@@ -328,7 +532,7 @@ function lamps(map){
   }
   if(ground){
    const n=[1,3,5][tier],L=8/n;
-   const strength=tunnel?.32:night?.12:stage===1?.15:.065;
+   const strength=tunnel?.29:night?.14:stage===1?.13:.065;
    for(const side of [-1,1])for(let j=0;j<n;j++){
     const z=2+(j+.5)*L;
     pool(front,side*(r+z*.075),z,1.2+z*.24,L*(tier?1.55:1),
@@ -447,13 +651,14 @@ function drawCars(dt){
   const m=models[i],fine=c.isPlayer||quota>0&&Math.hypot(c.x-race.player.x,c.z-race.player.z)<35;
   if(fine&&!c.isPlayer)quota--;
   const r=seatFx(c,m,fine);
-  if(CALM){const p=course.at(c.d);r.grade=Math.atan(p.slope)*Math.cos(c.yaw-Math.atan2(p.tx,p.tz))}
+  if(CALM&&!fine){const p=course.at(c.d);r.grade=Math.atan(p.slope)*Math.cos(c.yaw-Math.atan2(p.tx,p.tz))}
   m.update(c,dt,m.kick,CALM,r);
+  seatUnder(c,m,r);
   if(fine&&c.air<=.045&&!(view===2&&c.isPlayer)){
    const t=m.type,s=Math.sin(c.yaw),b=Math.cos(c.yaw);
    for(const z of [t.fw,t.rw]){
     const x=c.x+s*z,y=c.z+b*z;
-    axle.put(x,roadAt(c,x,y)+.012,y,c.yaw,2*t.wx+.45,.69,0,0,0,.38,r.grade);
+    axle.put(x,roadAt(c,x,y)+.012,y,c.yaw,2*t.wx+.45,.69,0,0,0,.21,r.grade);
    }
   }
   effects(c,m,i,dt,m.kick?.value||0,m.kick);
@@ -512,7 +717,7 @@ function frame(raw,auto){const dt=clamp(raw,0,.1);
 
   const cheer=course.at(c.d),crowd=course.cheer.test(cheer.name)?1:.35;let near=null,nd=26;for(const o of race.cars)if(o!==c){const d=Math.hypot(o.x-c.x,o.z-c.z);if(d<nd){nd=d;near=o;}}audio.drive(c,screen==='race'&&race.phase!=='count'?input().throttle:0,crowd,false,{wet:c.y<course.ford,near,nd,cam:camera});audio.jet(world.jet&&world.jet.v,world.jet&&world.jet.p);audio.air(world.air&&world.air.sea,world.air&&world.air.wood);
   if(race.phase==='done'){if(!endT){endT=1.9;big('도착! '+fmt(race.laps[race.laps.length-1]),true);const small=!!cup&&cup.round<2;fin(true,small);audio.fanfare(small);}else if(endT>0){endT-=dt;if(endT<=0){endT=-1;if(cup)count();else finish();}}}
-  chase(c,dt);race.cars.forEach((k,i)=>{models[i].group.visible=k===c||Math.hypot(k.x-camera.position.x,k.z-camera.position.z)>3.3;});props.see(camera.position);if(screen==='race')hud(dt);$('touch').classList.toggle('drift',!!c.skid);world.update(dt,c,camera.position);lights.update(c,models[race.cars.indexOf(c)],dt);
+  chase(c,dt);race.cars.forEach((k,i)=>{models[i].group.visible=k===c||Math.hypot(k.x-camera.position.x,k.z-camera.position.z)>3.3;if(!models[i].group.visible)models[i].under.visible=false;});props.see(camera.position);if(screen==='race')hud(dt);$('touch').classList.toggle('drift',!!c.skid);world.update(dt,c,camera.position);lights.update(c,models[race.cars.indexOf(c)],dt);
   // 느린 기기에서는 해상도를 낮춰 보고, 그래도 빨라지지 않으면 되돌린 뒤 더 손대지 않는다
   if(raw<.3){frames++;slow=mix(slow||raw,raw,.05);}else frames=0;if(frames>150&&(tune>=0||world.lean)){const cap=Math.min(ratio,devicePixelRatio||1);if(tune>0&&slow>tune*.92){ratio=cap+.2;tune=-1;resize();}else if(tune>=0&&slow>1/48&&cap>.7){tune=slow;ratio=Math.max(.7,cap-.2);resize();}else if((tune<0||cap<=.7)&&slow>1/42&&world.lean){world.lean();world.lean=null;}frames=0;}
  }else if(!race){audio.drive({spec:P.CARS[shown()],rpm:.2,gear:1,speed:0,slip:0,surface:'road',air:0},0,0,true);audio.jet();audio.air();if(document.querySelector('#pick[open]'))return;const active=going()?save.gp.active:null;
@@ -522,6 +727,6 @@ pose(dt);den.draw(camera,dt);}
  if(race&&!paused){party.update(dt);school.update(dt);for(const s of school.steam)if(Math.random()<dt*5&&s.distanceTo(camera.position)<320)parts.spawn(s.x,s.y,s.z,1+Math.random(),2.6,.4,1.4,7,4.2,[1,.99,.96],.3);parts.update(dt,camera.position);}
  const c=race&&race.player;post.render(race?scene:den.scene,camera,!CALM&&c&&!paused?clamp((Math.hypot(c.vx,c.vz)-24)/34,0,1)*(c.boosting?1.5:.7):0);
 }
-const fail=e=>{console.error(e);$('loadText').textContent='게임을 여는 데 실패했어요. 새로고침해 주세요.';};boot().catch(fail);
+const fail=e=>{if(lost47)return;console.error(e);$('loadText').textContent='게임을 여는 데 실패했어요. 새로고침해 주세요.';};boot().catch(fail);
 root.RallyApp={frame,get race(){return race;},get course(){return course;},get info(){return renderer.info;},get scene(){return scene;},get camera(){return camera;},get den(){return den;},get world(){return world;},get save(){return save;}};
 })(globalThis);

@@ -4,16 +4,16 @@
 const {clamp,mix}=C,G=15;
 // 모두 지어낸 차. body는 carmodel.js의 TYPES 이름. 앞의 일곱 대는 서광 랠리, 뒤의 세 대는 3번 게임 STR에서 왔다. wheel 휠 모양, flare 바퀴 둘레 색, engine 엔진 소리(audio.js)
 const CARS=[
- {id:'baram',name:'서광 바람',dept:'관광서비스과',kind:'랠리 해치백',body:'hatch',color:'#1f5fd0',second:'#f4f1e6',accent:'#ffb52e',no:7,top:49.4,accel:10.6,grip:1.03,rough:.96,note:'어디서든 고르게 잘 달린다.'},
- {id:'kongdu',engine:'four',wheel:'steel',flare:'#5c3620',name:'콩두 라떼',dept:'카페경영과',kind:'커피 밴',body:'van',color:'#7a4a2c',second:'#f7e6c8',accent:'#ff8a4c',no:12,top:47.5,accel:10.8,grip:1.02,rough:1.06,round:1,note:'지붕에 커피잔을 이고도 흙길에서 힘을 잃지 않는다.'},
+ {id:'baram',rim:'#f5f1df',name:'서광 바람',dept:'관광서비스과',kind:'랠리 해치백',body:'hatch',color:'#1f5fd0',second:'#f4f1e6',accent:'#ffb52e',no:7,top:49.4,accel:10.6,grip:1.03,rough:.96,note:'어디서든 고르게 잘 달린다.'},
+ {id:'kongdu',rim:'#d8b890',engine:'four',wheel:'steel',flare:'#5c3620',name:'콩두 라떼',dept:'카페경영과',kind:'커피 밴',body:'van',color:'#7a4a2c',second:'#f7e6c8',accent:'#ff8a4c',no:12,top:47.5,accel:10.8,grip:1.02,rough:1.06,round:1,note:'지붕에 커피잔을 이고도 흙길에서 힘을 잃지 않는다.'},
  {id:'bulmat',engine:'v8',wheel:'sport',flare:'#a81b14',name:'불맛 GT',dept:'외식조리과',kind:'머슬카',body:'muscle',color:'#c4241c',second:'#fff4df',accent:'#ffd23d',no:21,top:51.3,accel:10.4,grip:1.0,rough:.93,round:1,rim:'#ffd23d',note:'긴 코에 불꽃을 두르고 곧은 길에서 가장 빠르다.'},
- {id:'byeot',engine:'mini',wheel:'steel',flare:'#fff7f4',name:'벚꽃 스프린트',dept:'관광서비스과',kind:'클래식 소형차',body:'mini',color:'#f08bb0',second:'#fff7f4',accent:'#ffd1e0',no:3,top:48,accel:11.3,grip:1.05,rough:.95,round:1,top2:'#fff7f4',note:'작고 가벼워 출발과 급커브가 날쌔다.'},
+ {id:'byeot',rim:'#fff1dc',engine:'mini',wheel:'steel',flare:'#fff7f4',name:'벚꽃 스프린트',dept:'관광서비스과',kind:'클래식 소형차',body:'mini',color:'#f08bb0',second:'#fff7f4',accent:'#ffd1e0',no:3,top:48,accel:11.3,grip:1.05,rough:.95,round:1,top2:'#fff7f4',note:'작고 가벼워 출발과 급커브가 날쌔다.'},
  {id:'bam',engine:'six',wheel:'sport',flare:'#1b1f3b',name:'한밤의 자습',dept:'도서부',kind:'스포츠 세단',body:'sedan',color:'#2a2f52',second:'#c9d3f5',accent:'#62e0d2',no:88,top:50.8,accel:10.5,grip:1.02,rough:.94,rim:'#8fa2d8',note:'낮게 깔려 속도가 붙으면 묵직하다.'},
  {id:'ttang',engine:'mini',wheel:'lock',name:'땡종 터보',dept:'방송부',kind:'파이프 버기',body:'buggy',color:'#f2b51d',second:'#26262b',accent:'#e5402f',no:16,top:49.9,accel:10.9,grip:.98,rough:1.0,rim:'#ff7a66',note:'종과 확성기를 달았다. 잘 미끄러져 부스트가 빨리 찬다.'},
- {id:'sikpan',engine:'diesel',wheel:'steel',name:'은빛 식판',dept:'급식부',kind:'급식 트럭',body:'truck',color:'#c3ccd2',second:'#2c4a63',accent:'#ff6b35',no:1,top:48.9,accel:10.8,grip:1.01,rough:1.02,note:'배식 창을 단 트럭. 급식실 가는 길을 가장 잘 안다.'},
+ {id:'sikpan',rim:'#d6e0e7',engine:'diesel',wheel:'steel',name:'은빛 식판',dept:'급식부',kind:'급식 트럭',body:'truck',color:'#c3ccd2',second:'#2c4a63',accent:'#ff6b35',no:1,top:48.9,accel:10.8,grip:1.01,rough:1.02,note:'배식 창을 단 트럭. 급식실 가는 길을 가장 잘 안다.'},
  {id:'cream',engine:'diesel',wheel:'lock',flare:'#5b6f4a',name:'리지 오프로더',dept:'STR 레이싱팀',kind:'정통 오프로더',body:'offroad',color:'#e9d9b2',second:'#5b6f4a',accent:'#c43b2e',no:62,top:47.2,accel:11.2,grip:1.0,rough:1.07,top2:'#fffaf0',rim:'#d9d3c2',note:'각진 몸에 짐을 싣고 비·흙길을 가리지 않는다.'},
  {id:'berry',engine:'ev',wheel:'aero',name:'프리즘 픽업',dept:'STR 레이싱팀',kind:'각진 전기 트럭',body:'wedge',color:'#c9d0d5',second:'#aeb8bf',accent:'#3a4046',no:99,top:50.9,accel:10.8,grip:.99,rough:.96,metal:1,rim:'#6d757c',note:'종이를 접은 듯한 쇠붙이 트럭. 힘이 세고 무겁다.'},
- {id:'village01',engine:'diesel',wheel:'steel',flare:'#2d6a41',name:'관악03 마을버스',dept:'STR 레이싱팀',kind:'마을버스',body:'bus',color:'#3f8f58',second:'#f4f7ee',accent:'#9ed989',no:30,top:47.6,accel:11.0,grip:1.01,rough:1.0,sign:'관악03',note:'언덕길을 매일 오르내린 실력. 크고 묵직하다.'}];
+ {id:'village01',rim:'#a8d9bd',engine:'diesel',wheel:'steel',flare:'#2d6a41',name:'관악03 마을버스',dept:'STR 레이싱팀',kind:'마을버스',body:'bus',color:'#3f8f58',second:'#f4f7ee',accent:'#9ed989',no:30,top:47.6,accel:11.0,grip:1.01,rough:1.0,sign:'관악03',note:'언덕길을 매일 오르내린 실력. 크고 묵직하다.'}];
 const GRIP={road:19,brick:17.8,cement:18.4,dirt:14.2,grass:11};
 const OUT=.7,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function place(car,course,d,offset){

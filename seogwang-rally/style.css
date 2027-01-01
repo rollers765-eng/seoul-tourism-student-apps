@@ -5,8 +5,22 @@ html,body{height:100%;overflow:hidden;background:var(--navy);overscroll-behavior
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;min-height:44px}
 button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-#load,#menu,#hud,#done,#cupDone{position:fixed;inset:0;display:none}
-[data-screen=load] #load,[data-screen=done] #done,[data-screen=cup] #cupDone{display:grid}[data-screen=menu] #menu{display:flex}[data-screen=race] #hud{display:block}
+#load,#menu,#hud,#done,#cupDone{
+ position:fixed;inset:0;opacity:0;visibility:hidden;pointer-events:none;
+ transition:opacity 140ms ease-out,visibility 0s linear 140ms;
+}
+#load,#done,#cupDone{display:grid}
+#menu{display:flex}
+#hud{display:block}
+[data-screen=load] #load,[data-screen=menu] #menu,[data-screen=race] #hud,
+[data-screen=done] #done,[data-screen=cup] #cupDone{
+ opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s;
+}
+[data-screen=race] #hud{pointer-events:none}
+body.calm47 :is(#load,#menu,#hud,#done,#cupDone,#loadBar),body.calm47 #load #loadBar{transition:none}
+@media(prefers-reduced-motion:reduce){
+ #load #loadBar,:is(#load,#menu,#hud,#done,#cupDone,#loadBar){transition:none}
+}
 #load{place-content:center;gap:12px;background:var(--navy);z-index:5;text-align:center}
 #load b{font-size:44px;font-weight:900}#load i{display:block;width:240px;height:6px;background:var(--line)}#load span{display:block;height:100%;width:0;background:var(--sun);transition:width .2s}
 
