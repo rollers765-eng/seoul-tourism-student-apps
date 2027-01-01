@@ -120,7 +120,7 @@ function build(renderer,Q){
   park(spec){const next=ready(spec);if(next===show)return;if(show){scene.remove(show.group);if(show.twin)scene.remove(show.twin);}show=next;scene.add(show.group);if(show.twin)scene.add(show.twin);
    const t=show.type;shade.rotation.y=.62;shade.scale.set((t.wx||.8)*2/1.62,1,((t.nose||2)-(t.tail||-2))/4.1);stale();
    const L=root.RallyPhysics.CARS,i=L.indexOf(spec);if(i>=0){todo=[L[(i+1)%L.length],L[(i+L.length-1)%L.length]];still=0;}},
-  resize(w,h){const k=fine?1:.8;view.setSize(Math.ceil(w*k),Math.ceil(h*k));u.px.value.set(w,h);glass&&glass.setSize(w>>1,h>>1);},
+  resize(w,h){const k=fine?1:.62;view.setSize(Math.ceil(w*k),Math.ceil(h*k));u.px.value.set(w,h);glass&&glass.setSize(w>>1,h>>1);},
   // 카메라를 옮긴 뒤 부른다. 문이 보일 때만 바깥을 그린다
   draw(camera,dt){if(todo.length&&(still+=dt)>.45){still=0;const n=todo.shift();if(!kept.has(n.id))ready(n);}out.update(dt);camera.updateMatrixWorld();camera.getWorldDirection(dir);const old=renderer.getRenderTarget();
    if(sight.setFromProjectionMatrix(mat.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)).intersectsBox(gate)){renderer.setRenderTarget(view);renderer.render(out.scene,camera);}
