@@ -204,7 +204,7 @@ function chase(c,dt){
  if(view===2){const s=Math.sin(c.yaw),k=Math.cos(c.yaw);camP.set(c.x+s*.42,c.y+1.36,c.z+k*.42);camL.set(c.x+s*20,c.y+1.0+Math.sin(c.pitch)*20,c.z+k*20);models[race.cars.indexOf(c)].body.visible=false;}
  else{models[race.cars.indexOf(c)].body.visible=true;const back=dist*(camera.aspect<1?1.3:1)+tall+v*.012+(c.boosting?.5:0);want.set(c.x-f[0]*back,c.y+up+tall,c.z-f[1]*back);want.y=Math.max(want.y,course.floor(want.x,want.z)+1);look.set(c.x+f[0]*ahead,c.y+.95+tall*.5+c.pitch*4,c.z+f[1]*ahead);const k=first?1:Math.min(1,dt*13);camP.x=want.x;camP.z=want.z;camP.y=first?want.y:mix(camP.y,want.y,Math.min(1,dt*9));camL.x=look.x;camL.z=look.z;camL.y=first?look.y:mix(camL.y,look.y,k);}
  camera.userData.ready=true;camera.position.copy(camP);shake=Math.max(0,shake-dt*2.6);if(!CALM){const s=shake*.16+(c.boosting?.012:0)+(c.surface==='dirt'?v*.0004:0),hum=c.air<.09&&c.surface!=='dirt'?clamp((v-14)/32,0,1)*(c.surface==='road'?.007:.012):0;camera.position.y+=(Math.sin(c.d*1.9)+Math.sin(c.d*.83+1)*.8)*hum;camera.position.x+=(Math.random()-.5)*s;camera.position.y+=(Math.random()-.5)*s;}
- camera.lookAt(camL);if(!CALM)camera.rotateZ(clamp(c.yawRate*.022,-.035,.035));const tf=(camera.aspect<1?74:58)+Math.min(1,v/55)*13+(c.boosting&&!CALM?FX.n>1&&Boost.ON.veil?7+2*Boost.POWER.veil:7:0);fov=first?tf:mix(fov,tf,Math.min(1,dt*4));if(Math.abs(camera.fov-fov)>.02){camera.fov=fov;camera.updateProjectionMatrix();}
+ camera.lookAt(camL);if(!CALM)camera.rotateZ(clamp(c.yawRate*.022,-.035,.035));const tf=(camera.aspect<1?74:58)+Math.min(1,v/55)*13+(c.boosting&&!CALM?FX.n>0&&Boost.ON.veil?7+2*Boost.POWER.veil:7:0);fov=first?tf:mix(fov,tf,Math.min(1,dt*4));if(Math.abs(camera.fov-fov)>.02){camera.fov=fov;camera.updateProjectionMatrix();}
 }
 // 차고: 카메라가 42초에 한 바퀴 차 둘레를 돈다. 단추를 뺀 빈자리(baySafe)를 재어 차가 그 가운데에 오게 화면을 옮긴다
 // BAY: 빈자리에 맞춘 크기의 배수. 1이면 빈자리 안에 꼭 들고, 크면 차가 크게 보인다
@@ -303,7 +303,7 @@ function hud(dt){const c=race.player;if(race.phase==='count'){const n=Math.ceil(
  if(hudN++%4===0){mini();$('pos').firstChild.textContent=race.rank();$('left').textContent=`${course.laps>1?`${race.lap}/${course.laps}바퀴 · `:`${course.goal}까지 `}${Math.max(0,Math.round((course.finish-c.d)/10)*10)}m`;const n=course.at(c.d).name;if(n!==zone){zone=n;$('zone').textContent=n;const say=world.call&&world.call(n),ring=world.ring&&world.ring(n);if(ring)audio.ring(ring);if(say){callT=7;$('call').textContent=say;audio.announce(say,!!world.ring);}}}
  if(callT>0&&(callT-=dt)<=0)$('call').textContent='';}
 
-// 느려지면 해상도보다 먼저 화면 효과를 줄인다. 비침은 바로 끄고, 번짐과 날씨는 줄여 본 뒤 빨라지지 않으면 되돌린다
+// 느려지면 해상도보다 먼저 화면 효과를 줄인다. 비침은 바로 끄고, 번짐과 날씨는 줄여 본 뒤 빨라지지 않으면 되돌린다. 한번 줄이면 새로 고칠 때까지 다음 판에도 이어지므로, 부스트의 배경 흐림처럼 꼭 보여야 하는 것은 여기서 끄지 않는다(가볍게만 한다)
 function eased(){
  if(judged>0){const worse=slow>judged*.94;judged=-1;if(worse){FX.level=2;return false;}}
  if(slow<=1/48||FX.n<2)return false;
@@ -328,7 +328,7 @@ function frame(raw,auto){const dt=clamp(raw,0,.1);
  }else if(!race){audio.drive({spec:P.CARS[shown()],rpm:.2,gear:1,speed:0,slip:0,surface:'road',air:0},0,0,true);audio.jet();audio.air();Shine.rest();if(document.querySelector('#pick[open]'))return;pose(dt);den.draw(camera,dt);}
  if(race&&!paused){party.update(dt);school.update(dt);for(const s of school.steam)if(Math.random()<dt*5&&s.distanceTo(camera.position)<320)parts.spawn(s.x,s.y,s.z,1+Math.random(),2.6,.4,1.4,7,4.2,[1,.99,.96],.3);parts.update(dt,camera.position);bits?.update(dt);if(weather)weather.update(dt,show?{...race.player,...show.spot,vx:0,vz:0}:race.player,camera,world,CALM);}
  const c=race&&(show?{...race.player,...show.spot,vx:0,vz:0,boosting:false}:race.player);if(c&&!paused&&glass)glass.draw(scene,camera,c.d,dt,[...trims.hide,...(weather?weather.hide:[]),skids.mesh,parts.mesh,parts.air]);post.render(race?scene:den.scene,camera,!CALM&&c&&!paused?clamp((Math.hypot(c.vx,c.vz)-24)/34,0,1)*(c.boosting?1.5:.7):0,race&&!paused&&!show&&FX.n>1?race.cars:null,dt);
- if(veil&&race&&!show)veil.render(race.player,view===2?-1:models[race.cars.indexOf(race.player)]?.tall||1.5,camera,paused?0:dt,FX.n>1&&!CALM&&screen==='race');
+ if(veil&&race&&!show)veil.render(race.player,view===2?-1:models[race.cars.indexOf(race.player)]?.tall||1.5,camera,paused?0:dt,FX.n>0&&!CALM&&screen==='race',FX.n<2);
 }
 const fail=e=>{console.error(e);$('loadText').textContent='게임을 여는 데 실패했어요. 새로고침해 주세요.';};boot().catch(fail);
 root.RallyApp={frame,get race(){return race;},get course(){return course;},get info(){return renderer.info;},get scene(){return scene;},get camera(){return camera;},get den(){return den;},get world(){return world;},get save(){return save;}};
