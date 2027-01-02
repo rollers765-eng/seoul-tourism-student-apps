@@ -133,6 +133,8 @@ function effects(c,m,i,dt){
  if(c.landed>.2&&me){shake=Math.min(1,c.landed*1.3);audio.thud(4+c.landed*5);}
 }
 /* 함께 달리는 다른 차, 요금소, 옆바람의 소리와 안내. 글자는 맨 위 한 칸만 쓴다 */
+// 지금 밟는 길바닥과 이음새, 옆으로 스치는 차를 소리에 알린다
+let roadD=0,besides=new WeakMap();function underfoot(c){const M=root.NamsanMotor,p=course.at(c),j=M.joint(course,roadD,c.d,c.way);roadD=c.d;for(const t of race.flow||[]){const s=t.d>c.d,o=besides.get(t);besides.set(t,s);if(t.on&&o!==undefined&&o!==s&&Math.abs(t.d-c.d)<12&&Math.abs(c.speed-(t.v||0))>7)audio.swish((t.offset??0)>c.offset?1:-1,Math.abs(c.speed-(t.v||0)));}return {road:M.ground(course,c,p),rib:M.ribs(course,c,p),joint:j,gust:course.wind?course.wind(c.d):0,trench:!c.way&&!p.tunnel&&course.cut?.(c.d)?1:0};}
 function news(c,dt){if(!race.flow)return;for(const [k,v,x,z] of race.news){if(k==='gate')audio.ring('beep');else if(k==='bump'){audio.crash('metal',v,false);shake=Math.min(1,v*.05);if(FX.n>0)bits.throwBits({kind:'car',car:c,v,x,y:c.y+.5,z,nx:0,nz:0,tx:c.vx,tz:c.vz},'metal',CALM?.4:.8,(...a)=>parts.spawn(...a));}}race.news.length=0;
  if(race.phase!=='race')return;const flow=course.flows[0][0];if(wasD<flow+30&&c.d>=flow+30&&!save.draft){save.draft=1;store();say('다른 차 바로 뒤에 붙으면 부스터가 빨리 차요',5);}
  const w=course.wind(c.d);if(course.wind(wasD)===0&&w!==0&&!race.told){race.told=1;say('옆바람이 불어요. 반대쪽으로 살짝 꺾어요',4);}
@@ -168,7 +170,7 @@ function frame(raw,auto){const dt=clamp(raw,0,.1);if(screen==='load')return;
   if(ghost){const g=ghost.at(race.phase==='count'?0:Math.min(race.time,ghost.ghost.time));gm.update(g,dt,CALM);const far=Math.hypot(g.x-c.x,g.z-c.z);// 내 차나 카메라와 겹치면 사라졌다가, 멀어지면 다시 보인다
    const close=Math.hypot(g.x-camera.position.x,g.z-camera.position.z),shade=Math.min(.5,clamp((far-3.2)/8,0,.5),clamp((close-7)/8,0,.5));gm.group.visible=!g.done&&shade>.02;gm.fade(shade);}
   if(!back2){stamps.take(c,wasD,hitStamp);wasD=c.d;bump=Math.max(0,bump-dt);const lost=h0-Math.hypot(c.vx,c.vz);feel.read(race.cars,course,ticks+=dt,struck);if(lost>2.2&&bump===0&&!c.braking){shake=Math.min(1,lost*.09);audio.thud(lost);bump=.25;}}
-  let near=null,nd=26;for(const o of race.cars)if(o!==c){const d=Math.hypot(o.x-c.x,o.z-c.z);if(d<nd){nd=d;near=o;}}audio.drive(c,screen==='race'&&race.phase!=='count'?input().throttle:0,0,false,{near,nd,cam:camera});
+  let near=null,nd=26;for(const o of race.cars)if(o!==c){const d=Math.hypot(o.x-c.x,o.z-c.z);if(d<nd){nd=d;near=o;}}audio.drive(c,screen==='race'&&race.phase!=='count'?input().throttle:0,0,false,{near,nd,cam:camera,...underfoot(c)});
   if(race.phase==='done'){if(!endT){endT=4.4;$('big').className='word';big(`${map().goal} 도착!`);fin(true);audio.fanfare();}else if(endT>0){endT-=dt;if(endT<=0){endT=-1;finish();}}}
   chase(c,dt);race.cars.forEach((k,i)=>{if(k!==c)models[i].group.visible=Math.hypot(k.x-camera.position.x,k.z-camera.position.z)>3.3;});world(dt,c.d,c);stamps.update(dt,camera.position);trims.update(race.cars,models,camera,dt,CALM);const nl=sky.now;models.forEach(m=>m.lamp(Math.max(dim,nl.lamp*.9)));flame.update(race.cars,dt,camera,FX.n>0,course);Shine.tick(dt,Math.hypot(c.vx,c.vz),c.boosting,CALM);if(screen==='race')hud(dt);$('touch').classList.toggle('drift',!!c.skid);document.body.classList.toggle('back',back2);
   party.update(dt);parts.air.material.color.setScalar(1-.62*nl.night);parts.update(dt,camera.position);bits.update(dt);

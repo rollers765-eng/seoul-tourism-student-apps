@@ -18,4 +18,6 @@ for(const F of c.forks){const race=R.makeRace({course:c,mode:'time',carIndex:0})
 {const n=c.forks.map(()=>0);for(const pk of [.05,.3,.6,.9]){const r=R.makeRace({course:c,mode:'race',carIndex:2,level:1,pick:()=>pk});c.forks.forEach((F,j)=>{const m=r.cars.filter(q=>q.plan&&q.plan[j]).length;assert.equal(m,3);n[j]++;});}console.log('갈림길 확인:',c.forks.map(F=>F.name).join(', '));}
 // 도장은 모두 길 위에 있다
 for(const s of C.SPOTS)assert(Math.abs(s.o)<c.at(s.d).half-1&&s.d>c.start&&s.d<c.finish,s.name);
+// 소리: 차마다 제 엔진이 하나씩 있고, 고리는 이어지며 너무 크지 않다
+{const M=require('../js/lib/motor.js'),CARS=require('../js/garage.js');const own=new Set(CARS.map(c=>c.engine));if(own.size!==CARS.length||[...own].some(k=>!M.ENGINES[k]))throw Error('엔진 소리가 겹치거나 없음');for(const k of ['retro','ten','bus']){const o=M.loop(M.ENGINES[k],.62,1);if(!o.data.every(v=>Math.abs(v)<=1))throw Error('엔진 고리가 너무 큼 '+k);}}
 assert(G.unpack(guide).time>120);console.log('모두 맞음');
