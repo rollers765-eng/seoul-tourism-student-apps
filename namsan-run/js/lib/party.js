@@ -8,17 +8,20 @@ function makeSky(scene,Q,night){
  const T=root.THREE,K=root.RallyKit,r=K.seeded(77),rays=Q.particles<300?72:Q.particles<600?96:130,P=[],S=[],L=[],W=[],c=new T.Color();
  SHOTS.forEach(([x,y,z,t,h],n)=>{for(let i=0;i<rays;i++){const u=1-2*(i+.5)/rays,a=i*2.39996,q=Math.sqrt(1-u*u),k=(25+r()*5)*(n%3===2&&i%2?.55:1);c.setHSL((h+(i%4?0:.09)+r()*.03)%1,1,night?.58:.48);for(let j=0;j<4;j++){P.push(Math.cos(a)*q*k,u*k,Math.sin(a)*q*k);S.push(x,y,z);L.push(c.r,c.g,c.b);W.push(t+j*.055,j,i/rays);}}});
  const g=new T.BufferGeometry();for(const [k,a,s] of [['position',P,3],['shell',S,3],['tint',L,3],['when',W,3]])g.setAttribute(k,new T.Float32BufferAttribute(a,s));
- const U={age:{value:0},from:{value:new T.Vector3()},side:{value:new T.Vector3()},ahead:{value:new T.Vector3()},px:{value:1},lift:{value:1}},RISE='.5';
- const m=new T.Points(g,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:U,vertexShader:`uniform float age,px,lift;uniform vec3 from,side,ahead;attribute vec3 shell,tint,when;varying vec4 c;
-  void main(){float t=age-when.x-${RISE},k=1.-when.y*.22;vec3 base=from+side*shell.x+ahead*shell.z+vec3(0.,shell.y*lift,0.),p=base;float a=0.,s=1.;
-  if(t<0.){float u=1.+t/${RISE};if(u>0.&&when.z<.13){p.y=from.y+shell.y*lift*(1.-(1.-u)*(1.-u))-when.z*26.*(1.-u);p.x+=sin(u*9.+shell.x)*.25;a=.85*k*(1.-when.z*5.);s=.75;}}
-  else{p=base+position*(1.-exp(-3.1*t))/1.-vec3(0.,1.6*t*t+.4*t,0.);a=(1.-smoothstep(1.05,2.1,t+when.z*.35))*k*smoothstep(0.,.05,t);a*=t>.95?.7+.3*sin(t*24.+when.z*90.):1.;}
-  vec4 v=viewMatrix*vec4(p,1.);gl_Position=a>.01?projectionMatrix*v:vec4(2.,2.,2.,1.);gl_PointSize=clamp(px*1.25*s*k/-v.z,2.2,13.);c=vec4(mix(tint,vec3(1.,.97,.86),t<0.?.7:.8*exp(-9.*t)),a);}`,
+ const U={age:{value:0},from:{value:new T.Vector3()},side:{value:new T.Vector3()},ahead:{value:new T.Vector3()},px:{value:1},lift:{value:1},big:{value:1}},RISE='.5';
+ const m=new T.Points(g,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:U,vertexShader:`uniform float age,px,lift,big;uniform vec3 from,side,ahead;attribute vec3 shell,tint,when;varying vec4 c;
+  void main(){float t=age-when.x-${RISE},k=1.-when.y*.22;vec3 base=from+side*shell.x*big+ahead*shell.z*big+vec3(0.,shell.y*lift*big,0.),p=base;float a=0.,s=1.;
+  if(t<0.){float u=1.+t/${RISE};if(u>0.&&when.z<.13){p.y=from.y+shell.y*lift*big*(1.-(1.-u)*(1.-u))-when.z*26.*(1.-u);p.x+=sin(u*9.+shell.x)*.25;a=.85*k*(1.-when.z*5.);s=.75;}}
+  else{p=base+position*big*(1.-exp(-3.1*t))/1.-vec3(0.,1.6*t*t+.4*t,0.);a=(1.-smoothstep(1.05,2.1,t+when.z*.35))*k*smoothstep(0.,.05,t);a*=t>.95?.7+.3*sin(t*24.+when.z*90.):1.;}
+  vec4 v=viewMatrix*vec4(p,1.);gl_Position=a>.01?projectionMatrix*v:vec4(2.,2.,2.,1.);gl_PointSize=clamp(px*1.25*big*s*k/-v.z,2.2,13.);c=vec4(mix(tint,vec3(1.,.97,.86),t<0.?.7:.8*exp(-9.*t)),a);}`,
   fragmentShader:`varying vec4 c;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c.rgb*${night?'1.9':'1.'},c.a*(1.-smoothstep(.45,1.,d)));
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`}));m.frustumCulled=false;m.visible=false;m.renderOrder=15;scene.add(m);const f=new T.Vector3(),n=SHOTS.length*rays*4;let left=0;
- return {launch(camera,y,reach,lift,times,calm,aim){U.lift.value=lift;camera.updateMatrixWorld();camera.getWorldDirection(f);if(aim)f.set(aim.x-aim.fx,0,aim.z-aim.fz);f.y=0;f.normalize();U.ahead.value.copy(f);U.side.value.set(-f.z,0,f.x);U.from.value.copy(camera.position);if(aim)U.from.value.set(aim.fx,0,aim.fz);U.from.value.addScaledVector(f,reach);U.from.value.y=y;U.age.value=0;left=times;g.setDrawRange(0,calm?n/2:n);m.visible=true;},
+ return {get on(){return m.visible;},
+  // 정한 자리 위에 띄운다: size배로 크게
+  show(camera,x,y,z,size,calm){U.big.value=size;U.lift.value=1;f.set(x-camera.position.x,0,z-camera.position.z).normalize();U.ahead.value.copy(f);U.side.value.set(-f.z,0,f.x);U.from.value.set(x,y,z);U.age.value=0;left=1;g.setDrawRange(0,calm?n/2:n);m.visible=true;},
+  launch(camera,y,reach,lift,times,calm,aim){U.lift.value=lift;camera.updateMatrixWorld();camera.getWorldDirection(f);if(aim)f.set(aim.x-aim.fx,0,aim.z-aim.fz);f.y=0;f.normalize();U.ahead.value.copy(f);U.side.value.set(-f.z,0,f.x);U.from.value.copy(camera.position);if(aim)U.from.value.set(aim.fx,0,aim.fz);U.from.value.addScaledVector(f,reach);U.from.value.y=y;U.age.value=0;left=times;g.setDrawRange(0,calm?n/2:n);m.visible=true;},
   more(){left=Math.max(left,2);},stop(){m.visible=false;left=0;},
   update(dt,h){if(!m.visible)return;U.px.value=h;U.age.value+=dt;if(U.age.value>SPAN+1.2){if(--left>0)U.age.value=0;else m.visible=false;}}};
 }
@@ -59,5 +62,5 @@ function make(scene,camera,course,Q,calm){
    // 화면 왼쪽 위에서 휘둘러 들어와 살랑인다
    const h=Math.tan(camera.fov*Math.PI/360)*3,w=h*camera.aspect,tall=camera.aspect<1,size=tall?w*.72:Math.min(h*.72,w*.36),k=Math.min(1,t/.7),e=1-(1-k)**3;flag.scale.setScalar(size*mini);flag.position.set(-w*(tall?.86:.95)-(1-e)*size*1.6,h*(tall?.62:.35),-3);flag.rotation.z=(1-e)*1.1+(calm()?0:Math.sin(t*2.1)*.09*Math.min(1,t)-.04);}};
 }
-root.RallyParty={make};
+root.RallyParty={make,makeSky};
 })(globalThis);

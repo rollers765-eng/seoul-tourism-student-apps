@@ -1,4 +1,5 @@
-/* 엔진, 노면, 미끄럼, 충돌, 환호와 짧은 배경 음악. 녹음 없이 모두 계산해서 만든다.
+/* 엔진, 노면, 미끄럼, 충돌, 환호와 달릴 때의 짧은 배경 음악. 녹음 없이 모두 계산해서 만든다.
+   차고의 배경 음악만 파일이다(music/cheery-monday.mp3, 출처는 credits.js).
    차마다 다른 엔진 고리와 길바닥 고리는 motor.js가 만들고, 여기서는 밟는 힘과 빠르기에 맞춰 섞는다. */
 (function(root){
 'use strict';
@@ -18,7 +19,7 @@ function make(){
   if(wait){const S=need(wait);if(S.ok){wait='';N.src=[...S.on.map(o=>({...voice(o.b,N.mix),hz:o.hz,on:1})),...S.off.map(o=>({...voice(o.b,N.mix),hz:o.hz,on:0}))];
     if(sets.size>12)for(const [k,v] of sets)if(k!==name&&v.ok){sets.delete(k);break;}}}
   if(revWant&&!wait){revWant=false;revT=ac.currentTime+1.7;}}
- function start(){if(ac){if(ac.state==='suspended')ac.resume();return;}const A=root.AudioContext||root.webkitAudioContext;if(!A)return;ac=new A();master=ac.createDynamicsCompressor();master.threshold.value=-16;master.ratio.value=5;/* 마지막에 한 번 둥글려, 부딪힘과 이음새가 겹쳐도 찢어지지 않게 한다 */{const e=ac.createWaveShaper(),v=new Float32Array(1025);for(let i=0;i<1025;i++){const x=(i/512-1),a=Math.abs(x);v[i]=Math.sign(x)*(a<.6?a:.6+.34*Math.tanh((a-.6)/.34));}e.curve=v;master.connect(e).connect(ac.destination);}fx=ac.createGain();mus=ac.createGain();fx.connect(master);mus.connect(master);fx.gain.value=on?.8:0;mus.gain.value=music?.34:0;
+ function start(){if(ac){if(ac.state==='suspended')ac.resume();lounge();return;}const A=root.AudioContext||root.webkitAudioContext;if(!A)return;ac=new A();master=ac.createDynamicsCompressor();master.threshold.value=-16;master.ratio.value=5;/* 마지막에 한 번 둥글려, 부딪힘과 이음새가 겹쳐도 찢어지지 않게 한다 */{const e=ac.createWaveShaper(),v=new Float32Array(1025);for(let i=0;i<1025;i++){const x=(i/512-1),a=Math.abs(x);v[i]=Math.sign(x)*(a<.6?a:.6+.34*Math.tanh((a-.6)/.34));}e.curve=v;master.connect(e).connect(ac.destination);}fx=ac.createGain();mus=ac.createGain();fx.connect(master);mus.connect(master);fx.gain.value=on?.8:0;mus.gain.value=music?.34:0;
   const nb=N.nb=buf(2,(d,n)=>{for(let i=0;i<n;i++)d[i]=Math.random()*2-1;});
   // 엔진 줄: 두 고리 → 살짝 찌그러뜨림 → 밸브(가속하면 열림) → 배기관 울림
   const f=(type,hz,q=1,gain=0)=>{const b=ac.createBiquadFilter();b.type=type;b.frequency.value=hz;b.Q.value=q;b.gain.value=gain;return b;},ws=ac.createWaveShaper(),cv=new Float32Array(257);for(let i=0;i<257;i++)cv[i]=Math.tanh((i/128-1)*1.9);ws.curve=cv;
@@ -133,8 +134,13 @@ function make(){
    if(step%2===0&&l&&(!drop||q%8===0)){tone(hz(l),.24,.2,'triangle',at,mus);if(hot&&!drop)tone(hz(l+12),.18,.06,'sine',at,mus);}
    next+=S;step++;}}
  function play(v){playing=v;clearInterval(timer);if(v&&ac&&music){step=0;dropBars=2;next=ac.currentTime+.05;timer=setInterval(beat,70);}}
- return {start,drive,meet,swish,jet,air,announce,ring,hush,rev,thud,knock,crash,beep:last=>tone(last?1047:523,last?.6:.16,.3,'square'),fanfare(short){if(!ac)return;const seq=short?[67,72,76,79]:[60,64,67,72,76,79,84];seq.forEach((n,i)=>tone(hz(n+12),.6,.22,'triangle',i*.11));if(!short){[72,76,79].forEach(n=>tone(hz(n),1.4,.12,'triangle',.77,mus));for(let i=0;i<14;i++)hit(ac.currentTime+.77+Math.random()*.9,'highpass',7000+Math.random()*4000,.08,.18);}},click(){tone(660,.06,.1,'triangle');},play,suspend(){hush();if(ac)ac.suspend();},resume(){if(ac)ac.resume();},
-  set sound(v){on=v;if(!v)hush();if(ac)set(fx.gain,v?.8:0);},set music(v){music=v;if(ac){set(mus.gain,v?.34:0);play(playing);}}};
+ /* 차고의 배경 음악: 차고에 있을 때만 흐르고, 출발하면 잦아든다 */
+ let disc=null,room=null,stay=false,asleep=false,stopAt=0;
+ function lounge(){if(!ac)return;if(stay&&music&&!asleep){clearTimeout(stopAt);if(!disc){disc=new Audio('music/cheery-monday.mp3');disc.loop=true;room=ac.createGain();room.gain.value=0;ac.createMediaElementSource(disc).connect(room).connect(master);}if(disc.paused)disc.play().catch(()=>{});set(room.gain,.34,.35);}
+  else if(disc){set(room.gain,0,.16);clearTimeout(stopAt);if(asleep)disc.pause();else stopAt=setTimeout(()=>disc.pause(),900);}}
+ function garage(v){if(v&&!stay&&disc)disc.currentTime=0;stay=v;lounge();}
+ return {start,garage,drive,meet,swish,jet,air,announce,ring,hush,rev,thud,knock,crash,beep:last=>tone(last?1047:523,last?.6:.16,.3,'square'),fanfare(short){if(!ac)return;const seq=short?[67,72,76,79]:[60,64,67,72,76,79,84];seq.forEach((n,i)=>tone(hz(n+12),.6,.22,'triangle',i*.11));if(!short){[72,76,79].forEach(n=>tone(hz(n),1.4,.12,'triangle',.77,mus));for(let i=0;i<14;i++)hit(ac.currentTime+.77+Math.random()*.9,'highpass',7000+Math.random()*4000,.08,.18);}},click(){tone(660,.06,.1,'triangle');},play,suspend(){hush();asleep=true;lounge();if(ac)ac.suspend();},resume(){asleep=false;if(ac)ac.resume();lounge();},
+  set sound(v){on=v;if(!v)hush();if(ac)set(fx.gain,v?.8:0);},set music(v){music=v;if(ac){set(mus.gain,v?.34:0);play(playing);lounge();}}};
 }
 root.RallyAudio={make,ENGINES};
 })(globalThis);

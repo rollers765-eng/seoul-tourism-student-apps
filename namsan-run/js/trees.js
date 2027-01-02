@@ -21,8 +21,8 @@ function trunk(h,r0,seed,color='#5d4a3c'){const r=K.seeded(seed),B=new K.Bag();l
  for(let i=0;i<6;i++){const a=i*2.4+r(),y=h*(.42+i*.1),l=h*(.34-i*.02),d=V(Math.cos(a),.9,Math.sin(a)).normalize(),m=new T.Matrix4().compose(V(d.x*l/2,y+d.y*l/2,d.z*l/2),new T.Quaternion().setFromUnitVectors(V(0,1,0),d),V(1,1,1));B.add(new T.CylinderGeometry(.03,.085,l,5,1,true),color,m);}return B.geometry();}
 function make(Q){
  const wind={value:0},px=Q.tex>256?512:256,fan=leaves(px,5,'fan'),star=leaves(px,9,'star'),oval=leaves(px,15,'oval');
- const leafM=map=>{const m=new T.MeshLambertMaterial({map,vertexColors:true,alphaTest:.42,side:T.DoubleSide});m.onBeforeCompile=s=>{s.uniforms.wind=wind;s.vertexShader='uniform float wind;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\n{float w=wind*1.5+instanceMatrix[3].x*.3+position.y;transformed.x+=sin(w)*.05*position.y*.3;transformed.z+=cos(w*.8)*.04*position.y*.3;}\n#endif');
-   s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal=normalize(vNormal);').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*.07;');};return m;};
+ const leafM=(map,glow='.07')=>{const m=new T.MeshLambertMaterial({map,vertexColors:true,alphaTest:.42,side:T.DoubleSide});m.onBeforeCompile=s=>{s.uniforms.wind=wind;s.vertexShader='uniform float wind;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\n{float w=wind*1.5+instanceMatrix[3].x*.3+position.y;transformed.x+=sin(w)*.05*position.y*.3;transformed.z+=cos(w*.8)*.04*position.y*.3;}\n#endif');
+   s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal=normalize(vNormal);').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*'+glow+';');};m.customProgramCacheKey=()=>'leaf'+glow;return m;};
  const bark=K.paint({roughness:1}),k=Q.leaves/30,cards=n=>Math.max(5,Math.round(n*k));
  const GK=[[0,4.0,0,1.5,1.0],[1.25,4.7,.4,1.05,.9,.8],[-1.15,4.9,.7,1.05,.9,.8],[-.3,5.1,-1.25,1.05,.95,.8],[.5,6.2,.5,1.15,1.05,.9],[-.5,6.6,-.3,1.05,1.0,.8],[.1,7.8,.1,.85,1.05,.8]],
   MP=[[0,4.2,0,1.9,1.0],[2.0,4.6,.5,1.35,1.0,.8],[-1.7,4.9,1.2,1.35,1.0,.8],[-1.0,4.5,-1.9,1.3,.95,.8],[1.2,4.9,-1.6,1.25,1.0,.8],[.5,4.4,2.1,1.25,.95,.8],[.2,6.3,.1,1.65,1.15]],
@@ -33,6 +33,8 @@ function make(Q){
   plane:{leaf:leafM(oval),near:crown({balls:PL,cards:cards(13),size:.78,seed:23}),far:crown({balls:few(PL,1.05),cards:5,size:1.35,seed:24}),trunk:trunk(6,.19,9,'#8a8272')}};
  // 소나무: 붉은 줄기가 비스듬히 오르고, 납작한 솔잎 구름이 층층이 얹힌다
  {const needle=leaves(px,27,'needle'),PN=[[.1,4.3,.2,1.25,.42,.8],[1.35,4.9,-.4,1.15,.45,.8],[-1.25,5.3,.5,1.2,.45,.8],[.5,6.0,.7,1.25,.5,.9],[-.35,6.9,-.3,1.2,.55,.9],[.3,7.7,.2,.8,.5,.6]];KIND.pine={leaf:leafM(needle),near:crown({balls:PN,cards:cards(12),size:.72,seed:33}),far:crown({balls:few(PN,1.05),cards:4,size:1.2,seed:34}),trunk:trunk(7.2,.2,11,'#9a6246')};}
+ // 벚나무: 옆으로 넓게 퍼진 가지에 환한 꽃 뭉치
+ {const SK=[[0,4.4,0,2.1,1.05],[2.2,4.3,.5,1.5,.95,.8],[-2,4.6,1.1,1.5,.95,.8],[-1.1,4.3,-2.1,1.45,.9,.8],[1.3,4.6,-1.8,1.4,.95,.8],[.5,4.2,2.3,1.4,.9,.8],[.1,5.8,0,1.9,1.05]],lf=leafM(oval,'.30');lf.color.setScalar(1.75);KIND.sakura={leaf:lf,near:crown({balls:SK,cards:cards(11),size:.84,seed:53}),far:crown({balls:few(SK,1.05),cards:4,size:1.45,seed:54}),trunk:trunk(5,.21,57,'#4f403c')};}
  /* list: {kind,x,y,z,s,ry,color,deep}. deep는 늘 가벼운 모양으로 그린다. 돌려주는 see()가 거리에 따라 모양을 바꾼다 */
  function plant(scene,list,CH){
   const cells=new Map();for(const t of list){const k=t.chunk+'|'+t.kind;if(!cells.has(k))cells.set(k,{x:0,z:0,n:0,l:[],kind:t.kind});const c=cells.get(k);c.l.push(t);c.x+=t.x;c.z+=t.z;c.n++;}

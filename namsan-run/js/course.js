@@ -45,7 +45,8 @@ const TOLL={d:11540,gates:[-10.69,-3.56,3.56,10.69],islands:[-7.125,0,7.125],lon
 const GUSTS=[[13720,14130,1.5],[14290,14760,-1.8],[14930,15480,1.7]];
 const wind=d=>{for(const [a,b,w] of GUSTS)if(d>a&&d<b)return w*smooth((d-a)/120)*smooth((b-d)/120)*(.82+.18*Math.sin(d*.045));return 0;};
 /* 다른 차가 달리는 구간. 먼저 앞쪽에 나타나고, 지나가면 다시 앞에서 만난다 */
-const FLOWS=[[5640,8980],[10740,11280],[12480,13400],[13640,15720]];
+// 다른 차가 함께 달리는 구간. 도심의 두 방향 길에서는 오른쪽 차로에만 드문드문 나온다(race.js)
+const FLOWS=[[430,1400],[2050,3700],[4020,8980],[10740,11280],[12480,13400],[13640,15720]];
 /* 한강을 달려 */
 const HAN_SPOTS=[
  {id:'hsangdo',d:1000,o:-3,name:'상도터널',en:'Sangdo Tunnel',say:'터널을 나서면 바로 한강이 열려요.'},
@@ -64,7 +65,9 @@ const HAN_SPOTS=[
  {id:'hsky',d:21640,o:0,name:'하늘공원',en:'Haneul Park',say:'쓰레기 산이던 난지도가 억새 언덕으로 바뀌었어요.'}];
 // 잠실대교 위의 옆바람
 const HGUSTS=[[10200,10420,1.4],[10560,10800,-1.6],[10920,11120,1.5]],hwind=d=>{for(const [a,b,w] of HGUSTS)if(d>a&&d<b)return w*smooth((d-a)/70)*smooth((b-d)/70)*(.82+.18*Math.sin(d*.045));return 0;};
-const HFLOWS=[[1900,4560],[11560,12440],[18000,19560]];
+// 석촌호수: 길이 한 바퀴 감싸 도는 호수. 가운데 섬의 자리와 물 높이
+const LAKE={c:[5092,-742],o:[5020,-700],y:10.4};
+const HFLOWS=[[320,1400],[1900,5500],[7000,11100],[11560,12440],[12880,15400],[18000,20200]];
 const unfold=f=>{const D=f();if(!D)throw Error('map');if(!D.ready){D.ready=1;D.ground=expand(D.ground,D.w*D.h).map(c=>AB.indexOf(c));D.kind=expand(D.kind,D.w*D.h).join('');}return D;};
 const KITS={namsan:{D:()=>MAP0,ways:WAYS,spots:SPOTS,pace:()=>PACE,name:'서울투어레이싱',goal:'남산',cheer:/은천로|남산 오르막/,tail:64},
  air:{D:()=>unfold(airMap),ways:[],spots:AIR_SPOTS,pace:()=>AIR_PACE,name:'서울투어레이싱',goal:'인천공항',cheer:/은천로|인천공항/,tail:96,toll:TOLL,wind,flows:FLOWS},
@@ -87,6 +90,8 @@ function makeCourse(id='namsan'){
  if(AIR&&!D.river){D.river=1;const K0=[...D.kind],I=at(4730),ix=I.x-I.tz*236,iz=I.z+I.tx*236;for(let d=4170;d<5640;d+=12){const p=at(d),fade=smooth((d-4170)/130)*smooth((5640-d)/10+.6);for(let o=60+(1-fade)*200;o<560;o+=14){const x=p.x-p.tz*o,z=p.z+p.tx*o,i=Math.round((x-D.x0)/D.cell),j=Math.round((z-D.z0)/D.cell);if(i<0||j<0||i>=D.w||j>=D.h)continue;const a=(x-ix)*I.tx+(z-iz)*I.tz,b=-(x-ix)*I.tz+(z-iz)*I.tx;K0[j*D.w+i]=(a/230)**2+(b/62)**2<1?'1':'2';}}D.kind=K0.join('');}
  // 여객터미널은 결승선에서 바로 보이는 자리로 옮긴다
  if(AIR&&!D.moved){D.moved=1;const l=D.lm.find(l=>l[0]==='인천공항'),p=at(17300),o=112;if(l){l[1]=p.x-p.tz*o;l[2]=p.z+p.tx*o;l[3]=17300;l[4]=o;}}
+ // 석촌호수는 길 안쪽까지 물을 넓히고 물가를 낮춰, 달리면서 물과 섬이 보이게 한다. 길의 선과 높이는 그대로다
+ if(id==='han'&&!D.lake){D.lake=1;const K0=[...D.kind],[ox,oz]=LAKE.c,S=[];for(let d=8540;d<9580;d+=8)S.push(at(d));for(let j=0;j<D.h;j++)for(let i=0;i<D.w;i++){const x=D.x0+i*D.cell,z=D.z0+j*D.cell;if(Math.hypot(x-ox,z-oz)>230)continue;let b=null,r=1e9;for(const p of S){const q=Math.hypot(x-p.x,z-p.z);if(q<r){r=q;b=p;}}const o=-(x-b.x)*b.tz+(z-b.z)*b.tx,c=j*D.w+i;if(o<0||r<14)continue;K0[c]=r>40&&z>-880&&x>4940?'2':'1';D.ground[c]=mix(D.ground[c],LAKE.y+.9,smooth((r-14)/16)*smooth((z+960)/80));}D.kind=K0.join('');const l=D.lm.find(l=>l[0]==='호수성');if(l){l[1]=LAKE.o[0];l[2]=LAKE.o[1];}}
  // 큰 집이 선 자리는 높이 자료에 지붕이 섞여 언덕처럼 솟아 있다. 길 높이에 맞추어 평평하게 고른다
  if(D.bridges&&!D.level){D.level=1;for(const l of D.lm){const R0=AIR?l[0]==='여의도공원'?0:130:({전시장:70,야구장:62,큰경기장:95,은빛집:66,축구장:90,높은탑:44,무역탑:34})[l[0]]||0,h=at(l[3]).h+.4;if(R0)for(let j=0;j<D.h;j++)for(let i=0;i<D.w;i++){const q=Math.hypot(D.x0+i*D.cell-l[1],D.z0+j*D.cell-l[2]);if(q<R0+60){const k=smooth((R0+60-q)/60),c=j*D.w+i;D.ground[c]=mix(D.ground[c],h,k);}}}}
  /* 지하차도로 내려가는 길: 땅은 그대로 두고 길만 깎아 내린 구간(옹벽이 선다). wild는 아래에서 만든다 */
@@ -168,7 +173,7 @@ function makeCourse(id='namsan'){
  const start=40,finish=length-KIT.tail;
  /* 큰길에 놓인 것(요금소의 섬). 앞머리의 노란 통부터 섬 끝까지를 작은 둥근 덩이로 나누어 둔다 */
  const gate=KIT.toll||null,things=[];if(gate)for(const o of gate.islands)for(let s=-gate.long/2;s<=gate.long/2;s+=1.5){const p=at(gate.d+s);things.push({s,o,kind:s<-gate.long/2+2?'planter':'rock',x:p.x-p.tz*o,z:p.z+p.tx*o,tx:p.tx,tz:p.tz,h:p.h,r:.72,half:0});}
- return {id:KITS[id]?id:'namsan',index:0,name:KIT.name,goal:KIT.goal,cheer:KIT.cheer,walkAt,fast:d=>APART.has(typeAt(d)),apart,cut,bridges:BR,typeAt,margin:MARGIN,walk:WALK,water:WATER,laps:1,lap:length,path,track:path,length,start,show:start+30,finish,buildings:[],pace:KIT.pace(),spots:KIT.spots,map:D,at,surfaceAt,nearest,height,wild,kindAt,floor,ford:-99,roadHeight:q=>at(q).h,ways,gap,main:nearest0,forks:ways.slice(1),gate,things,wind:KIT.wind||null,flows:KIT.flows||null,flow:null};
+ return {id:KITS[id]?id:'namsan',index:0,name:KIT.name,goal:KIT.goal,cheer:KIT.cheer,walkAt,fast:d=>APART.has(typeAt(d)),apart,cut,bridges:BR,typeAt,margin:MARGIN,walk:WALK,water:WATER,laps:1,lap:length,path,track:path,length,start,show:start+30,finish,buildings:[],pace:KIT.pace(),spots:KIT.spots,map:D,at,surfaceAt,nearest,height,wild,kindAt,floor,ford:-99,roadHeight:q=>at(q).h,ways,gap,lake:id==='han'?LAKE:null,main:nearest0,forks:ways.slice(1),gate,things,wind:KIT.wind||null,flows:KIT.flows||null,flow:null};
 }
 // race.js의 HOLD 여덟 값마다 혼자 달린 완주 시간(초). 길이나 차의 힘을 바꾸면 tools/pace.cjs로 다시 잰다
 const PACE=[183.2,165.4,152.7,142.4,131.7,122.7,113.4,105.9];

@@ -8,11 +8,11 @@ const ROOM={book:[6086,6336],sea:[6340,6650],park:[6654,6926]},inRoom=d=>{for(co
 const BK=430;
 const V={
  keep:[[7820,8260,9860]],
- rad:{전시장:66,무역탑:34,야구장:58,큰경기장:90,높은탑:42,호수성:36,은빛집:60,동쪽성문:20,축구장:84},dusk:d=>d>8300&&d<20500,last:'',word:'강변',
+ rad:{전시장:66,무역탑:34,야구장:58,큰경기장:90,높은탑:42,호수성:60,은빛집:60,동쪽성문:20,축구장:84},dusk:d=>d>8300&&d<20500,last:'',word:'강변',
  homes:()=>true,shore:(q,type)=>q.offset<0&&type(q.d)==='express'&&q.dist<240,
  hedge:()=>false,warm:d=>d<1300||d>12000,lamp:d=>d>15700&&d<17800?'#ffd6a0':null,poles:d=>d<690,
  boards:[[520,0],[1790,1],[3460,1],[5230,2],[7170,2],[11600,3],[13300,4],[18260,5],[20000,5]],
- bare:()=>false,river:q=>q.dist>105,thin:(q,o,type)=>o<0&&type(q.d)==='express',lawnd:()=>false,
+ bare:(d,s)=>root.NamsanJamsil.bare(d,s),dress:(l,a,b,X)=>root.NamsanJamsil.dress(l,a,b,X),river:q=>q.dist>105,thin:(q,o,type)=>o<0&&type(q.d)==='express',lawnd:()=>false,
  bank:(d,at,C)=>{const a=at(d-200),b=at(d+500),l=Math.hypot(b.x-a.x,b.z-a.z)||1,nx=(b.z-a.z)/l,nz=-(b.x-a.x)/l,t=C.typeAt(d+120)==='express'?1:0,k=V.k=mix(V.k||0,t,.04);return [nx,nz,nx*b.x+nz*b.z+BK,k];},
  hall:d=>!!inRoom(d),journey:()=>API,sights:()=>{}};
 /* 이 맵의 하루: 한낮에 떠나 잠실에서 노을을 보고, 광화문과 남산을 밤에 지나, 하늘공원에서 해돋이를 만난다 */
@@ -27,7 +27,7 @@ function plan(){const N=root.NamsanSky.KEYS,k=(i,d,o={})=>({...N[i],d,...o}),v3=
 function before(X){const {C,D}=X,S=D.over.map(([d,n,a])=>{const p=C.at(d);let th=a+Math.PI/2;if(-Math.cos(th)*p.tz+Math.sin(th)*-p.tx<0)th-=Math.PI;const base=Math.atan2(p.tx,p.tz)+Math.PI;let t=Math.atan2(Math.sin(th-base),Math.cos(th-base));t=clamp(t,-.5,.5);const s={d,n,turn:t+Math.PI,f:frame(C,d,t+Math.PI)};
    let u=40;while(u<900){const q=s.f.pt(u,0,0);if(C.kindAt(q[0],q[2])===2)break;u+=10;}let e=u;while(e<1000){const q=s.f.pt(e,0,0);if(C.kindAt(q[0],q[2])!==2&&C.kindAt(...(w=>[w[0],w[2]])(s.f.pt(e+60,0,0)))!==2)break;e+=10;}s.u0=u;s.BK=Math.min(e,640);return s;});
 const pos=q=>{const p=C.at(q.d);return [p.x-p.tz*q.offset,p.z+p.tx*q.offset];},near=(q,x,z,r)=>{const [a,b]=pos(q);return Math.hypot(a-x,b-z)<r;};{const g=C.at(15356);X.palace=[g.x,g.z-44];}
- X.open=(q,r=0)=>q.offset<0&&q.d>5572-r&&q.d<5648+r&&q.dist<50+r||q.d>15000&&q.d<15700&&(near(q,X.palace[0],X.palace[1]-20,74+r)||near(q,X.palace[0]-70,X.palace[1],40+r)||near(q,X.palace[0]+70,X.palace[1],40+r))||q.d>ROOM.book[0]-20&&q.d<ROOM.park[1]+10&&q.dist<31+r||S.some(s=>Math.abs(q.d-s.d)<22+r+q.dist*.55&&q.dist<175&&(w=>Math.abs(w)<20+r)(((x,z)=>{const f=s.f,p=f.p;return (x-p.x)*f.tx+(z-p.z)*f.tz;})(C.at(q.d).x-C.at(q.d).tz*q.offset,C.at(q.d).z+C.at(q.d).tx*q.offset)));
+ const LK=C.lake;X.open=(q,r=0)=>q.d>8540&&q.d<9560&&q.offset>0&&q.dist>16+r*.5&&near(q,...LK.c,205)||q.offset<0&&q.d>8290&&q.d<8500&&q.dist<84+r||q.offset<0&&q.d>5572-r&&q.d<5648+r&&q.dist<50+r||q.d>15000&&q.d<15700&&(near(q,X.palace[0],X.palace[1]-20,74+r)||near(q,X.palace[0]-70,X.palace[1],40+r)||near(q,X.palace[0]+70,X.palace[1],40+r))||q.d>ROOM.book[0]-20&&q.d<ROOM.park[1]+10&&q.dist<31+r||S.some(s=>Math.abs(q.d-s.d)<22+r+q.dist*.55&&q.dist<175&&(w=>Math.abs(w)<20+r)(((x,z)=>{const f=s.f,p=f.p;return (x-p.x)*f.tx+(z-p.z)*f.tz;})(C.at(q.d).x-C.at(q.d).tz*q.offset,C.at(q.d).z+C.at(q.d).tx*q.offset)));
  X.extra=[];return S;}
 const STYLE={동작대교:{w:30,c:'#6f93a8',arch:1},반포대교:{w:25,c:'#cfd3d0',low:1,jet:1},한남대교:{w:44,c:'#c9c4b6'},동호대교:{w:24,c:'#d98a3c',truss:1},성수대교:{w:32,c:'#c9523a',under:1},청담대교:{w:26,c:'#7fa7b8',low:2},'동작대교 북단':{w:30,c:'#6f93a8',arch:1},'한강대교 북단':{w:30,c:'#8fa08f',arch:2},'양화대교 북단':{w:36,c:'#bfb9ab'}};
 function make(X){
@@ -69,7 +69,7 @@ function make(X){
   for(const d of grid(a,b,38,9)){if(!ok(d))continue;const u=-(E(d)+3.8),[x,z]=P(d,u),y=C.height(x,z);if(y<W+.5)continue;B(d,'plain').cyl('#5d666b',x,y,z,.08,4.6,6,.06);B(d,'glow').box('#ffe0b0',x,y+4.5,z,.34,.26,.34,0);lampAt(d,x,y+4.5,z,'#ffe0b0',.7);}
   for(const d of grid(a,b,light?5:2.8)){if(!ok(d)||r()<.3)continue;const u=-(E(d)+mix(11,34,r())),[x,z]=P(d+r()*2,u),y=C.height(x,z);if(y<W-.2)continue;for(let i=0;i<2;i++)reed(d,x+i*(r()-.5)*2,y-.05,z+i*(r()-.5)*2,1+r()*.8,r);}
   for(const d of grid(a,b,light?16:9)){if(!ok(d)||r()<.3)continue;const [x,z]=P(d,-(E(d)+5.4+r()*3.6)),y=C.height(x,z)+.1;if(y<W+.5)continue;person(B(d,'folk'),x,y,z,ryOf(at(d))+(r()<.5?0:Math.PI),{pose:'walk'});}});
- const rooms=roomsOf({...X,pick,side}),sam=samsung({...X,big:TL.big,sign:TL.sign,pick,side});sights({...X,big:TL.big,sign:TL.sign});finishGate({...X,big:TL.big,sign:TL.sign});void rooms;void sam;void train;void plant;void hold;void LM;void Q;
+ const rooms=roomsOf({...X,pick,side}),sam=samsung({...X,big:TL.big,sign:TL.sign,pick,side});sights({...X,big:TL.big,sign:TL.sign});root.NamsanJamsil.make({...X,pick,big:TL.big,sail:TL.sail,train:TL.train});finishGate({...X,big:TL.big,sign:TL.sign});void rooms;void sam;void train;void plant;void hold;void LM;void Q;
  return {BIGS:TL.BIGS,showK:X.showK};
 }
 /* ---------- 삼성동 지하 광장 ---------- */
@@ -173,7 +173,7 @@ function samsung(X){const {C,B,P,at,LM,lampAt,ryOf,big,light,far,M}=X,lm=n=>LM.f
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
    }`});
-  big(d-10,d+10,c=>{const p=at(d),m=B(d,'show'),ry=ryOf(p),W0=40,H0=21,DP=22,o=-(p.half+22+DP/2),y=p.h-1,face=(w,h,x,z,r)=>{const g=new T.Mesh(new T.PlaneGeometry(w,h),mt);g.userData.own=0;g.position.set(x,y+4.4+h/2,z);g.rotation.y=r;c.g.add(g);};const [x,z]=P(d,o);m.box('#26313a',x,y-3,z,DP,H0+10,W0,ry);m.box('#a9b6bc',x,y+H0+7,z,DP+1,1.1,W0+1,ry);m.box('#a9b6bc',x,y+3.5,z,DP+1,.9,W0+1,ry);
+  M.wave=mt;big(d-10,d+10,c=>{const p=at(d),m=B(d,'show'),ry=ryOf(p),W0=40,H0=21,DP=22,o=-(p.half+22+DP/2),y=p.h-1,face=(w,h,x,z,r)=>{const g=new T.Mesh(new T.PlaneGeometry(w,h),mt);g.userData.own=0;g.position.set(x,y+4.4+h/2,z);g.rotation.y=r;c.g.add(g);};const [x,z]=P(d,o);m.box('#26313a',x,y-3,z,DP,H0+10,W0,ry);m.box('#a9b6bc',x,y+H0+7,z,DP+1,1.1,W0+1,ry);m.box('#a9b6bc',x,y+3.5,z,DP+1,.9,W0+1,ry);
    {const q=P(d,o+DP/2+.12);face(W0-1,H0+2,q[0],q[1],ry+Math.PI/2);const e=P(d-W0/2-.12,o);face(DP-1,H0+2,e[0],e[1],ry+Math.PI);}
    for(let i=0;i<9;i++){const q=P(d-16+i*4,o+DP/2+.3);B(d,'lit2').box(['#ffdf9f','#bfe6ff'][i%2],q[0],y+.4,q[1],.1,2.6,3.2,ry);}for(let i=0;i<5;i++)lampAt(d,...(w=>[w[0],y+4,w[1]])(P(d-16+i*8,o+DP/2+1)),'#9fd8ff',.9);});
   far.push({update(dt,cam,dd,now){mt.uniforms.t.value+=dt;mt.uniforms.k.value=.9-.3*now.lamp;}});}
@@ -183,15 +183,11 @@ function finishGate(X){const {C,B,at,ryOf,lampAt,big,sign,MG}=X;big(C.finish-6,C
 /* ---------- 나머지 이름난 곳: 지금은 윤곽만 세워 둔다 ---------- */
 function sights(X){const {C,B,P,at,LM,lampAt,ryOf,big,sign,D,MG}=X,lm=n=>LM.find(l=>l.name===n);
  const put=(n,o,f)=>{const l=lm(n);if(!l)return;const y=Math.max(C.height(l.x,l.z),at(l.d).h-1),p=at(l.d),a=Math.atan2(p.tx,p.tz),s=Math.sin(a),c=Math.cos(a),e=l.off<0?-1:1,pt=(u,b,h)=>[l.x+s*u-c*e*b,y+h,l.z+c*u+s*e*b];big(l.d-50,l.d+50,()=>f({d:l.d,pt,ry:a,m:B(l.d,'show'),g:B(l.d,'glow'),co:B(l.d,'conc'),box:(mm,cc,u,b,h,w,hh,dd)=>{const q=pt(u,b,h);mm.box(cc,q[0],q[1],q[2],dd,hh,w,a,{bottom:true});}}),o);};
- /* 잠실의 높은 탑: 붓끝처럼 가늘어지는 몸과 위에서 갈라진 틈 */
- put('높은탑',{seen:2600,ahead:2400,after:900},({d,pt,m,g,co,box})=>{const H=270,n=20,R0=t=>19*(1-.14*t-.50*t**2.6),q0=(i,t)=>{const a=i/n*TAU,sq=.82+.18/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a)));return pt(Math.cos(a)*R0(t)*sq,Math.sin(a)*R0(t)*sq,t*H);},K0=30;box(co,'#c9c4b6',0,0,-3,64,9,58);box(m,'#4a5f6c',0,0,5,58,14,52);
-  for(let j=0;j<K0;j++)for(let i=0;i<n;i++){const t0=j/K0,t1=(j+1)/K0,q=[q0(i+1,t0),q0(i,t0),q0(i,t1),q0(i+1,t1)],o=pt(0,0,t0*H),nn=[0,1,2].map(k=>(q[0][k]+q[1][k])/2-o[k]),l=Math.hypot(...nn),seam=i===4||i===14;if(seam&&j>18)continue;m.quad(...q,nn.map(v=>v/l),QU,tint(j%5===4?'#dfe7ea':['#9fb9c6','#8fabb9'][i%2],.95+.1*(i%3===0)));if(!seam&&(i*7+j*3)%4===0){const w=q.map(v=>v.map((x,k)=>k===1?x:x+nn[k]/l*.12)),y0=q[0][1]+2,y1=q[0][1]+4.4;g.quad(w[0].map((v,k)=>k===1?y0:v),w[1].map((v,k)=>k===1?y0:v),w[1].map((v,k)=>k===1?y1:v),w[0].map((v,k)=>k===1?y1:v),nn.map(v=>v/l),QU,[.34,.30,.20]);}}
-  for(const i of [4,15])for(let j=18;j<K0;j++)m.beam('#eef2f3',q0(i,j/K0),q0(i,(j+1)/K0+(j===K0-1?.02:0)),.9);for(let i=0;i<8;i++){lampAt(d,...q0(4,.55+i*.06),'#dff0ff',1.4);lampAt(d,...q0(14,.55+i*.06),'#dff0ff',1.4);}lampAt(d,...pt(0,0,H+4),'#ff5040',2.2);});
  /* 둥근 경기장: 비스듬한 관중석과 둘레의 지붕 */
  const bowl=(n,A,E,H,roof,c)=>put(n,{seen:1100},({d,pt,m,co})=>{const N=44,q=(i,r,h)=>{const a=i/N*TAU;return pt(Math.cos(a)*A*r,Math.sin(a)*E*r,h);};for(let i=0;i<N;i++){const nn=(a=>[a[0],.15,a[2]])((u=>{const o=pt(0,0,0),l=Math.hypot(u[0]-o[0],u[2]-o[2]);return [(u[0]-o[0])/l,0,(u[2]-o[2])/l];})(q(i+.5,1,0)));{const w=[q(i+1,1,-3),q(i,1,-3),q(i,1.03,H),q(i+1,1.03,H)];m.quad(...w,nn,QU,tint(c,i%2?1:.9));m.quad(...w.reverse(),nn,QU,tint(c,i%2?1:.9));}m.quad(q(i,1.0,H),q(i+1,1.0,H),q(i+1,.62,1),q(i,.62,1),[0,.8,0],QU,tint(['#3f7fb5','#d9a441','#c9523f','#5f9f6a'][(i/11|0)%4],.8));co.beam('#d9d4c8',q(i,1.05,-3),q(i,1.07,H+1),.9);
     if(roof){const k=roof===2?(i%11<8):1;if(k){const r0=.70,h0=H+(roof===2?9:5),w=[q(i,1.06,H+1),q(i+1,1.06,H+1),q(i+1,r0,h0),q(i,r0,h0)];m.quad(...w,[0,1,0],QU,'#eef1f0');m.quad(...w.slice().reverse(),[0,-1,0],QU,'#c9cdca');}}}
    for(let i=0;i<8;i++){const a=(i+.5)/8*N;lampAt(d,...q(a,.95,H+8),'#f4f7ff',1.2);if(roof===2&&i%2===0){m.beam('#e9ecec',q(a,1.1,-3),q(a,1.0,H+30),1.4);m.beam('#e9ecec',q(a,1.0,H+30),q(a,.72,H+9),.25);}}m.cyl('#5f8a44',...(w=>[w[0],w[1]-1,w[2]])(pt(0,0,0)),Math.min(A,E)*.62,1.4,24);});
- bowl('야구장',50,46,19,0,'#b9a58a');bowl('큰경기장',84,66,26,1,'#dcd8cc');bowl('축구장',78,60,24,2,'#d9d6cc');
+ bowl('축구장',78,60,24,2,'#d9d6cc');
  /* 옛 성문과 궁궐 문: 돌로 쌓은 몸, 무지개 문, 두 겹 기와지붕 */
  const gate=(c0,w,dd,hh,arch,floors)=>{const {pt,m,g,co,box,d}=c0,tile=(cw,cd,y,rise)=>{const n=10,cy=t=>Math.pow(Math.abs(t*2-1),3)*1.6;for(let i=0;i<n;i++){const t0=i/n,t1=(i+1)/n,u0=(t0-.5)*cw,u1=(t1-.5)*cw,r0=(t0-.5)*cw*.62,r1=(t1-.5)*cw*.62;for(const e of [-1,1]){const q=[pt(u0,e*cd/2,y+cy(t0)),pt(u1,e*cd/2,y+cy(t1)),pt(r1,0,y+rise),pt(r0,0,y+rise)];const ny=(q[1][2]-q[0][2])*(q[3][0]-q[0][0])-(q[1][0]-q[0][0])*(q[3][2]-q[0][2])>0;for(const w2 of [q,q.slice().reverse()]){const up=(w2===q)===ny;m.quad(...w2,[0,up?.9:-.9,0],QU,up?tint(i%2?'#56636a':'#4a575e',1):'#4f7a5c');}m.beam('#6f7a7e',q[0],q[1],.35);}}for(const e of [-1,1]){const q=[pt(e*cw/2,-cd/2,y+1.6),pt(e*cw/2,cd/2,y+1.6),pt(e*cw*.31,0,y+rise)];for(const w2 of [[q[0],q[1],q[2],q[2]],[q[1],q[0],q[2],q[2]]])m.quad(...w2,[0,.7,0],QU,'#4a5459');}m.beam('#cfd3d0',pt(-cw*.32,0,y+rise+.2),pt(cw*.32,0,y+rise+.2),.7,.9);};
   const k=arch.length,W1=w/2;// 문 사이의 돌 기둥
