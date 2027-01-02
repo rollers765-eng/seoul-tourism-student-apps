@@ -87,7 +87,8 @@ def blur(a,k):
 g=blur(g,3)*V
 # ---- 길 높이: 땅을 따라가되 아주 완만하게, 다리와 굴은 따로
 h=np.array([el(*inv(q[0],q[1],ow[i])) for i,q in enumerate(Q)])*V; h=np.maximum(h,3.2); h=smooth(h,500)
-tun=[(d_of(k,a),d_of(k,b),n) for k,a,b,n in TUN]; brg=[(d_of(k,a),d_of(k,b)) for k,a,b in BRG]
+tun=[(d_of(k,a),d_of(k,b),n) for k,a,b,n in TUN]; tun[0]=(1532,)+tun[0][1:]; # 내려가는 옹벽이 너무 길지 않게 굴을 앞으로 늘인다
+ brg=[(d_of(k,a),d_of(k,b)) for k,a,b in BRG]
 ease=lambda t:t*t*(3-2*t)
 def press(a,b,f,ramp): # a~b를 f로 누르고 양쪽 ramp(m)에 걸쳐 잇는다
     for i in range(N):

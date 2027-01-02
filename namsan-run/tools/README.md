@@ -11,3 +11,17 @@
 - 먼 산줄기와 지도 자료 바깥의 집은 어림해 그렸다(js/vista.js)
 - 갈림길(2027-01-02): 「후암동 언덕길」은 지도에 있는 두텁바위로, 후암로, 소월로2길을 이었다. 굽이를 조금 더 주고, 가파른 오르막은 15%까지로 눕혔다. 「아파트 단지 안길」과 「남산 숲길」은 놀이를 위해 지어낸 길이다. 후암동 길가의 낮은 집은 `ways.py`로 더했다
 - 길마다의 시간: 차 다섯 대로 재면(자동 운전) 단지 큰길 13.4초와 지름길 12.2초, 후암동 36.4초와 33.7초, 숲길 12.9초와 12.2초. 세운 차나 바위에 한 번 부딪히면 14.5초, 36.5초, 15.9초쯤이다
+
+# 공항까지 달려 (2027-01-02 확인)
+
+- 보라매공원, 옛 공군사관학교 자리, 1986년: https://mediahub.seoul.go.kr/archives/2001562
+- 여의도공원의 둥근 기구, 최대 130m: https://mediahub.seoul.go.kr/archives/2011584
+- 국회의사당 1975년, 기둥 24개: https://encykorea.aks.ac.kr/Article/E0006572
+- 선유도, 1978~2000년 정수장, 2002년 공원: https://mediahub.seoul.go.kr/archives/2018093
+- 하늘공원, 난지도 매립지: https://mediahub.seoul.go.kr/archives/2002175
+- 방화대교 2,559m, 비행기 이착륙을 본뜬 아치: https://encykorea.aks.ac.kr/Article/E0068076
+- 김포공항 1958년 국제공항: https://encykorea.aks.ac.kr/Article/E0004547
+- 공항철도 2010년 전 구간 개통: https://encykorea.aks.ac.kr/Article/E0081076
+- 영종대교 2000년 완공, 4,420m: https://encykorea.aks.ac.kr/Article/E0068289
+- 인천국제공항 2001년 3월 29일: https://encykorea.aks.ac.kr/Article/E0068377
+- 길: 실제 68km 가운데 열두 조각을 골라 줄여 이었다. 김포공항 둘레의 오른쪽으로 도는 굽이와 여의대방 지하차도의 앞쪽은 놀이를 위해 바꾸었다(tools/build_airport.py)

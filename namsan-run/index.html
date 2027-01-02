@@ -29,6 +29,8 @@
     <p id="carWait" role="status" hidden>차 꺼내는 중…</p>
   </div>
   <div class="deck">
+    <div class="seg" id="map" role="group" aria-label="맵"></div>
+    <p id="mapNote"></p>
     <div class="seg" id="mode" role="group" aria-label="경기 방식"><button type="button" data-v="duel">유령 대결</button><button type="button" data-v="race">8대 시합</button></div>
     <div class="seg" id="level" role="group" aria-label="난이도"><button type="button" data-v="0">쉬움</button><button type="button" data-v="1">보통</button><button type="button" data-v="2">어려움</button></div>
     <p id="ghostNote"></p>
@@ -39,7 +41,7 @@
 
 <section id="hud" aria-label="주행 정보">
   <div class="tl"><p id="pos"><b>1</b><span>/8</span></p><p id="ghostGap"><span>유령차와</span><b id="gap"></b></p></div>
-  <div id="route" aria-hidden="true"><span>학교</span><div><i id="routeFill"></i><div id="dots"></div><b id="ghostDot" hidden></b><b id="meDot"></b></div><span>남산</span></div>
+  <div id="route" aria-hidden="true"><span>학교</span><div><i id="routeFill"></i><div id="dots"></div><b id="ghostDot" hidden></b><b id="meDot"></b></div><span id="goalName">남산</span></div>
   <canvas id="chart" width="240" height="240" aria-hidden="true"></canvas>
   <p id="zone"></p>
   <div class="tr"><p id="time">0:00.00</p><p id="left"></p><button type="button" id="pause">일시정지</button></div>
@@ -73,7 +75,7 @@
   <div class="acts"><button type="button" id="resume">계속 달리기</button><button type="button" id="retry">처음부터 다시</button><button type="button" id="garage">차고로</button><button type="button" id="closeSet">닫기</button></div>
   <button type="button" id="openCredits">만든 자료와 출처</button>
 </dialog>
-<dialog id="book"><h2>서울 도장첩</h2><p class="hint">학교에서 남산까지, 길 위에 떠 있는 도장 여덟 개를 모아요.</p><ol id="pages"></ol><div class="acts"><button type="button" id="closeBook">닫기</button></div></dialog>
+<dialog id="book"><h2>서울 도장첩</h2><p class="hint" id="bookHint"></p><ol id="pages"></ol><div class="acts"><button type="button" id="closeBook">닫기</button></div></dialog>
 <dialog id="credits"><h2>만든 자료와 출처</h2><div id="creditList"></div><div class="acts"><button type="button" id="closeCredits">닫기</button></div></dialog>
 <dialog id="fullTip"><h2>전체화면으로 보려면</h2><p>이 브라우저에서는 단추로 전체화면을 켤 수 없어요. 공유 단추를 누르고 「홈 화면에 추가」를 고른 뒤 홈 화면에서 열어 주세요.</p><div class="acts"><button type="button" id="closeTip">닫기</button></div></dialog>
 
@@ -105,6 +107,8 @@
 <script src="js/vista.js"></script>
 <script src="js/ways.js"></script>
 <script src="js/city.js"></script>
+<script src="js/sights.js"></script>
+<script src="js/air.js"></script>
 <script src="js/ghost.js"></script>
 <script src="js/guide.js"></script>
 <script src="js/rewind.js"></script>
