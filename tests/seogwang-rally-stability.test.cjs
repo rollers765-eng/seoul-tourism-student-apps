@@ -34,6 +34,7 @@ test('길을 새로 그린 코스의 옛 기기 기록만 한 번 옮긴다',()=
 test('화면 움직임은 켬으로 시작하고, 직접 고른 줄임만 기억한다',()=>{const line=app.match(/if\(!save\.moved[^;]*;/)[0],run=new Function('save',line+'return save.move;');
  assert.equal(run({move:''}),1);assert.equal(run({move:0}),1,'예전 판이 저절로 저장한 줄임');assert.equal(run({move:0,moved:1}),0);assert.equal(run({move:1,moved:1}),1);assert.equal(run({move:'x',moved:1}),1);
  assert.match(app,/save\.moved=1;store\(\);/);assert.ok(!/prefers-reduced-motion/.test(app));});
-test('차고 음악은 틀 때 받고, 출처를 밝힌다',()=>{const dir=path.join(__dirname,'../seogwang-rally'),html=fs.readFileSync(path.join(dir,'index.html'),'utf8'),tunes=read('tunes.js');
- assert.ok(fs.statSync(path.join(dir,'audio/hot-pursuit.mp3')).size>1e6);assert.match(tunes,/preload='none'/);assert.match(read('audio.js'),/RallyTunes\.song\(ac,mus\)/);assert.ok(!html.includes('hot-pursuit.mp3'),'여는 화면에서 미리 받지 않는다');
- for(const t of [html,fs.readFileSync(path.join(dir,'audio/CREDITS.md'),'utf8')])for(const w of ['Hot Pursuit','Kevin MacLeod','incompetech.com','creativecommons.org/licenses/by/4.0'])assert.ok(t.includes(w),w);});
+test('차고와 모든 코스에 곡이 있고, 틀 때 받으며, 출처를 밝힌다',()=>{const dir=path.join(__dirname,'../seogwang-rally'),html=fs.readFileSync(path.join(dir,'index.html'),'utf8'),tunes=read('tunes.js'),credits=fs.readFileSync(path.join(dir,'audio/CREDITS.md'),'utf8'),F=new Function('return '+tunes.match(/const FILES=(\{[^}]*\})/)[1])();
+ assert.deepEqual(Object.keys(F).sort(),['garage',...C.DEFS.map(d=>d.id)].sort());for(const [f,v,from,to] of Object.values(F)){assert.ok(fs.statSync(path.join(dir,'audio',f+'.mp3')).size>1e6,f);assert.ok(v>0&&v<=1.2&&from>=0&&to>from+30,f);assert.ok(credits.includes('`'+f+'.mp3`'),f);const name=f.split('-').join(' ');assert.ok(html.toLowerCase().includes('“'+name+'”'),name);}
+ assert.match(tunes,/preload='none'/);assert.ok(!html.includes('.mp3'),'여는 화면에서 미리 받지 않는다');assert.match(app,/audio\.play\(true,course\.id\)/);
+ for(const t of [html,credits])for(const w of ['Kevin MacLeod','incompetech.com','creativecommons.org/licenses/by/4.0'])assert.ok(t.includes(w),w);});

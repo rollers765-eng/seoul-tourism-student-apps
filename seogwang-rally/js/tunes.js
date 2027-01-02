@@ -84,16 +84,18 @@ function play(ac,dst,id=pick){let src=null,off=false;const g=ac.createGain();g.g
  bake(id).then(c=>{if(off||!c)return;const b=ac.createBuffer(2,c[0].length,SR);c.forEach((d,i)=>b.getChannelData(i).set(d));src=ac.createBufferSource();src.buffer=b;src.loop=true;src.connect(g);src.start();g.gain.setTargetAtTime(LEVEL,ac.currentTime,.5);}).catch(()=>{});
  return {stop(){off=true;const t=ac.currentTime;g.gain.setTargetAtTime(0,t,.18);if(src)src.stop(t+1);}};}
 const LEVEL=.62;
-/* 차고 음악: 선생님이 고르신 "Hot Pursuit" (Kevin MacLeod, CC BY 4.0, audio/CREDITS.md). 차고에서 틀 때 비로소 받으면서 들려준다.
-   멈췄다 다시 틀면 이어서 나온다. 파일을 못 받으면 정비소의 아침을 대신 튼다 */
-const SONG=.74;let tape=null;
-function song(ac,dst){if(!root.Audio||!ac.createMediaElementSource)return play(ac,dst);
- if(!tape){const el=new root.Audio(),g=ac.createGain();el.preload='none';el.loop=true;el.src='audio/hot-pursuit.mp3';g.gain.value=0;ac.createMediaElementSource(el).connect(g).connect(dst);tape={el,g,n:0,go:null};
-  // 탭을 가리면 소리 장치가 쉬므로 곡도 함께 쉰다
-  ac.addEventListener?.('statechange',()=>{if(ac.state==='running')tape.go?.();else el.pause();});}
- const {el,g}=tape,me=++tape.n;let off=false,alt=null;
- const go=()=>{if(off||alt)return;el.play().catch(e=>{if(off||alt||e?.name==='AbortError')return;if(e?.name==='NotAllowedError')root.addEventListener('pointerup',go,{once:true});else alt=play(ac,dst);});};
- tape.go=go;go();g.gain.setTargetAtTime(SONG,ac.currentTime,.4);
- return {stop(){off=true;root.removeEventListener('pointerup',go);alt?.stop();if(tape.go===go)tape.go=null;g.gain.setTargetAtTime(0,ac.currentTime,.18);setTimeout(()=>{if(tape.n===me)el.pause();},900);}};}
-root.RallyTunes={SONGS,bake,play,song,set pick(v){pick=v%SONGS.length;},get pick(){return pick;}};
+/* 선생님이 고르신 곡들. 차고와 코스마다 하나씩이고 출처는 audio/CREDITS.md에 있다. 숫자는 차례로 소리 크기, 시작하는 초, 되돌아가는 초다.
+   조용한 앞부분은 건너뛰어, 곡이 터지는 곳이 출발 신호(3.4초 뒤)에 오게 했다.
+   틀 때 비로소 받으면서 들려준다. 달릴 때는 처음부터, 차고에서는 멈춘 곳부터 나온다. 파일을 못 받으면 instead()가 대신 튼다 */
+const FILES={garage:['hot-pursuit',.74,0,165.9],school:['upbeat-forever',.65,0,192.2],alley:['midnight-cruiser',.83,0,144.3],grand:['outfoxing-the-fox',.57,0,172.4],meadow:['flying-kerfuffle',.62,0,245.2],
+ skyport:['pixel-sprinter',1.1,3.1,42.6],store:['vivacity',.79,3.6,229.8],jeju:['call-to-adventure',.9,30.1,242]},tapes={};
+function song(ac,dst,name='garage',instead=()=>play(ac,dst)){const F=FILES[name];if(!F||!root.Audio||!ac.createMediaElementSource)return instead();
+ let q=tapes[name];if(!q){const el=new root.Audio(),g=ac.createGain();el.preload='none';el.loop=true;el.src='audio/'+F[0]+'.mp3';g.gain.value=0;ac.createMediaElementSource(el).connect(g).connect(dst);q=tapes[name]={el,g,n:0,go:null};el.addEventListener('timeupdate',()=>{if(el.currentTime>=F[3])el.currentTime=F[2];});
+  // 일시정지하거나 탭을 가리면 소리 장치가 쉬므로 곡도 함께 쉰다
+  ac.addEventListener?.('statechange',()=>{if(ac.state==='running')q.go?.();else el.pause();});}
+ const {el,g}=q,me=++q.n;let off=false,alt=null;if(name!=='garage')el.currentTime=F[2];
+ const go=()=>{if(off||alt||ac.state!=='running')return;el.play().catch(e=>{if(off||alt||e?.name==='AbortError')return;if(e?.name==='NotAllowedError')root.addEventListener('pointerup',go,{once:true});else alt=instead();});};
+ q.go=go;go();g.gain.cancelScheduledValues?.(ac.currentTime);g.gain.setTargetAtTime(F[1],ac.currentTime,name==='garage'?.4:.05);
+ return {stop(){if(off)return;off=true;root.removeEventListener('pointerup',go);alt?.stop();if(q.go===go)q.go=null;g.gain.setTargetAtTime(0,ac.currentTime,.18);setTimeout(()=>{if(q.n===me)el.pause();},900);}};}
+root.RallyTunes={SONGS,bake,play,song,FILES,set pick(v){pick=v%SONGS.length;},get pick(){return pick;}};
 })(globalThis);
