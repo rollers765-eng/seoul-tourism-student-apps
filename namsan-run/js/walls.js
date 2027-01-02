@@ -17,7 +17,7 @@ const SKIN=[
  {tex:'brick',tile:2.2,wall:'#8d7f74',sat:.3,win:[.11,.89,.2,.84],pane:3,frame:[.055,'#6b6f80'],deep:.22,band:[.08,'#b6b3ae'],pier:[.085,'#6e4436']},
  {tex:'plaster',tile:3,wall:'#a7a39a',sat:.2,win:[.14,.86,.14,.9],pane:2,bar:.34,frame:[.045,'#4b4f52'],deep:.34,pier:[.11,'#cbbb97']}];
 const PARS=`
-uniform vec4 fWin,fMisc,fBand,fPier,fFrame,fOpt,fOpt2;uniform vec3 fWall,swHor,swZen;vec3 wGlow;float wLit;
+uniform vec4 fWin,fMisc,fBand,fPier,fFrame,fOpt,fOpt2;uniform vec3 fWall,swHor,swZen;vec3 wGlow,wLit;
 float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float bx(float a,float b,float x,float e){return clamp((min(b,x+e)-max(a,x-e))/(2.*e),0.,1.);}
 `;
@@ -25,7 +25,7 @@ float bx(float a,float b,float x,float e){return clamp((min(b,x+e)-max(a,x-e))/(
 const BODY=`{
  float sp=fMisc.x;vec2 P=vMapUv*8.,S=vec2(3.3*sp,2.9);P.x/=sp;
  vec2 gx=dFdx(P),gy=dFdy(P),mv=abs(gx*swV.x+gy*swV.y)*WBLUR,e=max((abs(gx)+abs(gy))*.5+mv*.5,vec2(.0008)),c=floor(P),f=P-c;
- float far=smoothstep(.16,.5,max(e.x,e.y)),bd=floor(P.x*sp/128.),i1=hs(c+.5),i2=hs(c+71.7),i3=hs(c+23.1),col1=hs(vec2(c.x+5.5,bd));
+ float far=smoothstep(.16,.5,max(e.x,e.y)),bd=floor(P.x*sp/128.),i1=hs(c+.5),i2=hs(c+71.7),i3=hs(c+23.1),col1=hs(vec2(c.x+5.5,bd)),i4=hs(c+41.3);
  vec3 N=normalize(vNormal),V=normalize(vViewPosition),Up=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz),Tn=cross(Up,N);float nv=max(dot(V,N),.02);
  Tn*=sign(dot(vec2(gx.x,gy.x),vec2(dot(dFdx(-vViewPosition),Tn),dot(dFdy(-vViewPosition),Tn)))+1e-9);
  vec2 vt=vec2(dot(V,Tn),dot(V,Up))/max(nv,.16)/S;
@@ -50,6 +50,13 @@ const BODY=`{
  if(fMisc.z>0.)mu=max(mu,bx(fMisc.z-fr.y*.5,fMisc.z+fr.y*.5,g.y,e.y));
  float gl=mix(I*(1.-mu),.86,far);
  // 방 안: 커튼과 천장 불빛
+ vec3 inn=vec3(mix(.34,.74,smoothstep(W.z,W.w,g.y)));float on=step(i2,fOpt2.x>0.?mix(.2,.66,step(.45,hs(vec2(floor(c.x/5.),c.y+17.)))):.46);
+ if(far<.98&&on>.5){ // 켜진 방 안: 창을 지난 눈길이 천장, 바닥, 옆벽, 안쪽 벽 가운데 어디에 닿는지 셈한다
+  float dep=1.5+2.3*i3;vec2 s1=vec2(abs(vt.x)<1e-3?1e-3:vt.x,abs(vt.y)<1e-3?1e-3:vt.y),a=vec2(s1.x>0.?g.x/s1.x:(g.x-1.)/s1.x,s1.y>0.?(g.y-.03)/s1.y:(g.y-.95)/s1.y);float t=min(dep,min(a.x,a.y));vec2 q=g-vt*t;
+  float bk=step(dep-.001,t),fl=(1.-bk)*step(a.y,a.x),up=fl*step(s1.y,0.);
+  float shelf=step(q.y,.2+.42*hs(vec2(floor(q.x*4.*sp)+c.x*3.,c.y+9.)))*step(.35,i4),pic=bx(.34,.34+.2*i1,q.x,.01)*bx(.58,.76,q.y,.01)*step(.5,i1);
+  float lampy=up*smoothstep(.5,.1,length(vec2((q.x-.5)*S.x*.7,t-dep*.45)));
+  float sh=bk*(.36+.34*smoothstep(.1,.85,q.y)-.30*shelf-.18*pic)+(1.-bk)*(fl*(up*.82+(1.-up)*.34)+(1.-fl)*.5);inn=mix(vec3(sh*(1.12-.11*t))+lampy*1.5,inn,far);}
  float v2=(g2.y-W.z)/(W.w-W.z),u2=(g2.x-W.x)/(W.y-W.x),cu=0.;
  if(i1<.34)cu=max(bx(-1.,.12+i2*.3,u2,ek),bx(.9-i3*.2,2.,u2,ek));else if(i1<.58)cu=bx(1.-(.2+i2*.6),2.,v2,e.y/(W.w-W.z));
  vec3 cc=mix(vec3(.62,.58,.5),vec3(.5,.55,.58),step(.5,i3))*(.82+.18*(1.-far)*sin(g2.x*S.x*(i1<.34?38.:0.)+g2.y*S.y*(i1<.34?0.:60.)));
@@ -63,7 +70,10 @@ const BODY=`{
  if(fOpt2.w<.5&&fOpt2.z<.5){float si=op*bx(W.x-.02,W.y+.02,f.x,e.x);w=mix(w,vec3(.66,.64,.6),si*bx(W.z-.03,W.z,f.y,e.y)*(1.-far*.5));w*=1.-.35*si*bx(W.z-.065,W.z-.03,f.y,e.y);}
  // 발코니 난간
  if(fOpt2.z>.5){float ra=bx(W.x,W.y,f.x,e.x)*max(bx(.535,.56,f.y,e.y),bx(.3,.55,f.y,e.y)*mix(1.-bx(.03,.13,fract(m.x/.13)*.13,em.x),.2,smoothstep(.03,.1,em.x)));w=mix(w,vec3(.72,.73,.72),ra);gl*=1.-ra;}
- diffuseColor.rgb*=w;wGlow=rf*fs*gl;float on=step(i2,.44);wLit=gl*on*(.35+.65*hs(c+9.9))*(1.-.45*cu)*(.55+.45*smoothstep(0.,1.,v2));
+ diffuseColor.rgb*=w;wGlow=rf*fs*gl;// 방마다 불빛이 다르다: 노란 전구, 흰 등, 푸른 등, 텔레비전 빛
+ vec3 tone=i4<.5?vec3(1.,.50,.17):i4<.76?vec3(1.,.70,.38):i4<.94?vec3(.78,.92,1.):vec3(.25,.40,.95)*.7;tone=mix(tone,i4<.35?vec3(1.,.72,.42):vec3(.84,.95,1.),step(.01,fOpt2.x)*.7)*1.25;float lm=hs(c+9.9);lm=.2+.95*lm*lm;
+ float fold=.84+.16*(1.-far)*sin(g2.x*S.x*(i1<.34?38.:0.)+g2.y*S.y*(i1<.34?0.:60.)),thru=.34+.5*smoothstep(.9,.1,length(vec2(u2-.5,v2-.8)));
+ wLit=gl*on*lm*mix(inn*tone,cc*1.5*thru*fold*tone*vec3(1.,.86,.7),cu);
 }`;
 function make(Q,sky){
  const TX={};for(const n of ['brick','plaster'])TX[n]=K.texture(K.canvas(512,512,(g,w)=>{if(!PH.tile(g,n,w,w,1)){g.fillStyle='#9a9a9a';g.fillRect(0,0,w,w);}}));
