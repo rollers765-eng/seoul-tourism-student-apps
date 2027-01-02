@@ -81,12 +81,12 @@ function trims(scene,course,fine){
  const M=new T.Matrix4(),M2=new T.Matrix4(),P=new T.Vector3(),Q=new T.Quaternion(),E=new T.Euler(0,0,0,'YXZ'),Z=new T.Vector3(),C=new T.Color(),look=new T.Vector3();let lamp=0;
  return {hide:[beams,pool.mesh,trail.mesh,disc],
   update(cars,models,camera,dt,calm){
-   const zone=course.at(cars[0].d).name,L=LAMPS[course.id]||{},me=cars.find(c=>c.isPlayer)||cars[0],here=course.at(me.d).name,want=FX.n>0?(L[here]??L.all??0):0;lamp+=(want-lamp)*Math.min(1,dt*2.5);
+   const zone=course.at(cars[0]).name,L=LAMPS[course.id]||{},me=cars.find(c=>c.isPlayer)||cars[0],here=course.at(me).name,want=FX.n>0?(L[here]??L.all??0):0;lamp+=(want-lamp)*Math.min(1,dt*2.5);
    camera.getWorldDirection(look);let nb=0,nd=0;pool.start();trail.start();const blur=FX.n>1&&!calm;
    cars.forEach((c,i)=>{const m=models[i];if(!m||!m.group.visible)return;const far=Math.hypot(c.x-camera.position.x,c.z-camera.position.z);if(far>150)return;const t=m.type,fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),v=Math.hypot(c.vx,c.vz),ahead=(c.x-camera.position.x)*look.x+(c.z-camera.position.z)*look.z,near=clamp((150-far)/50)*(ahead>3?1:.3),half=t.half||.87;
     if(lamp>.02){const open=t.open,ly=open?.76:t.out?t.y0+.36:t.hood-.26,wx=open?.3:half-.3,k=lamp*near*(c.isPlayer?1:.72);
      E.set(.045-c.pitch,c.yaw,0);Q.setFromEuler(E);for(const s of [-1,1]){const o=s*wx;P.set(c.x+fx*(t.nose+.02)+fz*o,c.y+.07+ly,c.z+fz*(t.nose+.02)-fx*o);Z.set(3.1,1.35,BEAM[1]);M.compose(P,Q,Z);beams.setMatrixAt(nb,M);if(far<70){const q=15;pool.put(P.x+fx*q/2,P.y+.05-c.pitch*q/2,P.z+fz*q/2,c.yaw,3.1,q,1,.94,.78,.3*k*(fine?.35:1),.0);}beams.setColorAt(nb,C.setRGB(BEAM[0]*k*(fine?.5:1),c.y+.05,0));nb++;}
-     if(far<80&&c.air<.3){const a=course.at(c.d+2.5),b=course.at(Math.min(course.length-1,c.d+28)),run=Math.hypot(b.x-a.x,b.z-a.z)||1,l=27,y0=c.y+.36;pool.put(c.x+fx*(t.nose+l/2),y0+(b.h-a.h)/run*(t.nose+l/2),c.z+fz*(t.nose+l/2),c.yaw,10.5,l,1,.92,.74,.55*k*lit,-Math.atan2(b.h-a.h,run)*-1);}}
+     if(far<80&&c.air<.3){const a=course.at(c.d+2.5,c.way),b=course.at(Math.min(course.length-1,c.d+28),c.way),run=Math.hypot(b.x-a.x,b.z-a.z)||1,l=27,y0=c.y+.36;pool.put(c.x+fx*(t.nose+l/2),y0+(b.h-a.h)/run*(t.nose+l/2),c.z+fz*(t.nose+l/2),c.yaw,10.5,l,1,.92,.74,.55*k*lit,-Math.atan2(b.h-a.h,run)*-1);}}
     // 브레이크를 밟으면 뒤쪽 길바닥이 붉게 물든다
     if(FX.n>0&&c.braking&&far<80&&c.air<.2)trail.put(c.x-fx*(half*.2+1.25-t.tail),c.y+.06,c.z-fz*(half*.2+1.25-t.tail),c.yaw+Math.PI,half*2.3,2.6,1,.015,.008,(.3+.35*lamp)*(fine?.6:1)*near);
     if(blur&&v>15){const k=clamp((v-15)/25)*near,l=TRAIL[0]*k*(c.boosting?1.35:1),ty=t.open?.8:t.out?t.y0+.5:t.deck-.25,dx=c.vx/v,dz=c.vz/v,a=Math.atan2(dx,dz);if(far<90)for(const s of [-1,1]){const o=s*(t.open?.35:half-.2);trail.put(c.x+fx*(t.tail-.04)+fz*o-dx*l/2,c.y+.07+ty,c.z+fz*(t.tail-.04)-fx*o-dz*l/2,a,t.low?.34:.2,l,1.3,.03,.015,TRAIL[1]*(fine?.6:1)*k*(.6+.4*lamp)*(c.braking?1.5:1));}

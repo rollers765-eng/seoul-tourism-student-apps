@@ -18,6 +18,8 @@ function makeRace({course,carIndex=0,mode='race',level=1,best=0,old=0,pick=()=>0
  const cars=order.map((n,k)=>{const lane=k%2?3:-3,c=P.makeCar(P.CARS[n],course,mode==='race'?course.start-7-k*5.5:course.start-7,mode==='race'?lane:0);
   c.index=n;c.isPlayer=n===carIndex;c.lane=((k*37)%5-2)*.5;c.finish=0;return c;});
  const team=mates(course,level,best,old);cars.filter(c=>!c.isPlayer).forEach((c,k)=>Object.assign(c,{goal:team[k].goal,pace:team[k].hold}));
+ // 갈림길마다 상대 일곱 가운데 셋은 지름길로, 넷은 큰길로 간다. 판마다 나누는 차가 바뀐다
+ const turn=Math.floor(pick()*7);cars.filter(c=>!c.isPlayer).forEach((c,k)=>{c.plan=(course.forks||[]).map((W,j)=>(k*3+j*2+turn)%7<3?W.no:0);});
  const player=cars.find(c=>c.isPlayer);player.assist=mode==='time'?.2:ASSIST[level];const near=NEAR[level]||NEAR[1];let bank=0,back=0,from=0,live=cars; // live: 포기하지 않은 차
  const race={course,cars,player,mode,level,phase:'count',count:3.4,time:0,wrongWay:false,laps:[],update,rank,results,retire,settle,get lap(){return Math.max(1,Math.min(course.laps,Math.floor((player.d-course.start)/course.lap)+1));}};
  function tick(input){

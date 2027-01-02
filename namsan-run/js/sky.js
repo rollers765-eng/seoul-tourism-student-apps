@@ -48,8 +48,10 @@ function make(scene,Q){
   const m=k=>mix(a[k],b[k],t);U.sun.value.copy(sunAt(m('e'),d<TURN?DAY:DUSK));U.photo.value=d<TURN?1:0;U.night.value=now.night=m('night');U.glow.value=m('glow');now.lamp=m('lamp');now.win=m('win');
   scene.fog.color.setRGB(V.fog.x,V.fog.y,V.fog.z);{const E=Q.far*.97,f=k=>k.far||E;scene.fog.far=mix(f(a),f(b),t);scene.fog.near=scene.fog.far>E?mix(120,60,Math.min(1,(scene.fog.far-E)/300)):120;}scene.userData.haze=scene.fog.color;
   hemi.color.setRGB(...tmp.lerpVectors(a.hemi[0],b.hemi[0],t).toArray());hemi.groundColor.setRGB(...tmp.lerpVectors(a.hemi[1],b.hemi[1],t).toArray());hemi.intensity=m('hk');
-  sun.color.setRGB(V.sun.x,V.sun.y,V.sun.z);let k=m('k');const dark=d>4300;dir.copy(dark?LIGHT[2]:d<TURN?LIGHT[0]:LIGHT[1]);if(d>3300&&d<5000)k*=Math.min(1,Math.abs(d-4300)/700+.12);sun.intensity=k*(1-api.dim*.96);hemi.intensity=m('hk')*(1-api.dim*.3);return now;}
- const follow=f=>{const g=R*2/(Q.shadow||512)*4,x=Math.round(f.x/g)*g,z=Math.round(f.z/g)*g;sun.target.position.set(x,f.y,z);sun.position.set(x+dir.x*200,f.y+dir.y*200,z+dir.z*200);};
+  sun.color.setRGB(V.sun.x,V.sun.y,V.sun.z);let k=m('k');const dark=d>4300;dir.copy(dark?LIGHT[2]:d<TURN?LIGHT[0]:LIGHT[1]);if(d>3300&&d<5000)k*=Math.min(1,Math.abs(d-4300)/700+.12);const soft=Math.max(0,Math.min(1,(210-d)/60));sun.intensity=k*(1-api.dim*.96)*(1-.26*soft);hemi.intensity=m('hk')*(1-api.dim*.3)*(1+.18*soft);return now;}
+ /* 그림자 그림의 점이 땅 위에서 기어 다니지 않게, 해에서 본 가로와 세로로 꼭 한 점씩 옮긴다 */
+ const sx=new T.Vector3(),sy=new T.Vector3(),sz=new T.Vector3();
+ const follow=f=>{const g=R*2/(Q.shadow||512);sz.copy(dir).normalize();sx.set(0,1,0).cross(sz).normalize();sy.copy(sz).cross(sx);const a=Math.round(sx.dot(f)/g)*g,b=Math.round(sy.dot(f)/g)*g,c=Math.round(sz.dot(f)/4)*4;const t=sun.target.position.set(0,0,0).addScaledVector(sx,a).addScaledVector(sy,b).addScaledVector(sz,c);sun.position.copy(t).addScaledVector(sz,200);};
  const api={mesh,mat,U,set,follow,now,sun,hemi,KEYS,dim:0};set(0,true);return api;
 }
 root.NamsanSky={make,KEYS};

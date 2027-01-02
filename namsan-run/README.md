@@ -4,7 +4,8 @@
 
 - `js/map.js` 길·건물·땅 자료(tools/build_map.py), `js/course.js` 길 셈과 명소, `js/city.js` `js/build.js` 도시, `js/sky.js` 오후→노을→밤
 - `js/garage.js` 차 스무 대의 이름과 성능, `js/cars.js` 차 그리기, `cars/*-s.bin` 가벼운 것, `cars/*-l.bin` 자세한 것(고른 차만)
-- `js/ghost.js` 유령차, `js/rewind.js` 되감기, `js/spots.js` 명소 도장과 추천 주행선, `js/app.js` 화면
+- `js/ghost.js` 유령차, `js/rewind.js` 되감기, `js/spots.js` 명소 도장, `js/app.js` 화면
+- `js/ways.js` 갈림길 셋의 거리와 안내판. 길의 모양과 놓인 것은 `js/course.js`의 WAYS에 적는다
 - `js/lib/` 17번 서광 랠리에서 가져와 다듬은 것(주행, 소리, 먼지, 불꽃)
 - 시험: `node tools/test.cjs`, 완주 시간: `node tools/pace.cjs`, 길잡이 유령차: `node tools/guide.cjs`
 - 차 줄이기: `node tools/pack-cars.cjs <서라벌 GP의 cars> cars <이름…>`. 로고 자리는 `tools/logos.json`

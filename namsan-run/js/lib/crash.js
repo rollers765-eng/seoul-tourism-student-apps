@@ -30,11 +30,13 @@ function watch(){
  const was=new Map(),pair=new Map();
  return {reset(){was.clear();pair.clear();},read(cars,course,now,emit){
   for(const c of cars){let w=was.get(c);if(!w){was.set(c,{vx:c.vx,vz:c.vz,rest:-9,rub:-9,peak:0});continue;}
-   const q=course.at(c.d),lim=q.half+course.margin-1.1,s=Math.sign(c.offset)||1,nx=-q.tz*s,nz=q.tx*s,vn=w.vx*nx+w.vz*nz,off=Math.abs(c.offset),back=c.vx*nx+c.vz*nz,touch=c.air<.7&&(off>lim-.09||vn>HARD&&back<=0&&off>lim-.6);
+   const q=course.at(c),lim=q.half+course.margin-1.1,s=Math.sign(c.offset)||1,nx=-q.tz*s,nz=q.tx*s,vn=w.vx*nx+w.vz*nz,off=Math.abs(c.offset),back=c.vx*nx+c.vz*nz,touch=c.air<.7&&(off>lim-.09||vn>HARD&&back<=0&&off>lim-.6);
    if(touch){const along=Math.abs(c.along||0),fresh=now-w.rest>.45;w.rest=now;
     if(vn>HARD&&(fresh||vn>w.peak*1.25&&now-w.rub>.16)){w.peak=vn;w.rub=now;emit({kind:'wall',car:c,v:vn,x:c.x+nx*1.02,y:c.y+.5,z:c.z+nz*1.02,nx:-nx,nz:-nz,tx:c.vx,tz:c.vz});}
     else if(along>9&&now-w.rub>.24){w.rub=now;emit({kind:'rub',car:c,v:1.2,x:c.x+nx*1.02,y:c.y+.45,z:c.z+nz*1.02,nx:-nx,nz:-nz,tx:c.vx,tz:c.vz});}}
-   else if(now-w.rest>.45)w.peak=0;}
+   else if(now-w.rest>.45)w.peak=0;
+   // 좁은 길에 놓인 것에 부딪힘
+   if(c.knock){const v=c.knock,e=c.knockAt;c.knock=0;if(v>HARD&&now-(w.bump??-9)>.3){w.bump=now;emit({kind:'wall',car:c,v,x:e.x,y:c.y+.5,z:e.z,nx:-e.nx,nz:-e.nz,tx:c.vx,tz:c.vz,stuff:e.kind});}}}
   for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){const a=cars[i],b=cars[j];if(Math.abs(a.x-b.x)+Math.abs(a.z-b.z)>6||Math.abs(a.y-b.y)>2)continue;const A=was.get(a),B=was.get(b);if(!A||!B)continue;let best=null;
    const p=1.05+(A.spec?.long||0),q=1.05+(B.spec?.long||0);for(const s of p>1.6?[-p,0,p]:[-p,p])for(const t of q>1.6?[-q,0,q]:[-q,q]){const ax=a.x+Math.sin(a.yaw)*s,az=a.z+Math.cos(a.yaw)*s,dx=b.x+Math.sin(b.yaw)*t-ax,dz=b.z+Math.cos(b.yaw)*t-az,l=Math.hypot(dx,dz)||.01;if(l<2.3&&(!best||l<best.l))best={l,dx:dx/l,dz:dz/l,x:ax+dx/2,z:az+dz/2};}
    if(!best)continue;const vn=(A.vx-B.vx)*best.dx+(A.vz-B.vz)*best.dz,key=i*16+j,last=pair.get(key)??-9;if(vn<.9||now-last<.28)continue;pair.set(key,now);emit({kind:'car',car:a.isPlayer?a:b,other:a.isPlayer?b:a,v:vn,x:best.x,y:(a.y+b.y)/2+.55,z:best.z,nx:0,nz:0,tx:(a.vx+b.vx)/2,tz:(a.vz+b.vz)/2});}

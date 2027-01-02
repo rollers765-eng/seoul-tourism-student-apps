@@ -40,6 +40,7 @@
 <section id="hud" aria-label="주행 정보">
   <div class="tl"><p id="pos"><b>1</b><span>/8</span></p><p id="ghostGap"><span>유령차와</span><b id="gap"></b></p></div>
   <div id="route" aria-hidden="true"><span>학교</span><div><i id="routeFill"></i><div id="dots"></div><b id="ghostDot" hidden></b><b id="meDot"></b></div><span>남산</span></div>
+  <canvas id="chart" width="240" height="240" aria-hidden="true"></canvas>
   <p id="zone"></p>
   <div class="tr"><p id="time">0:00.00</p><p id="left"></p><button type="button" id="pause">일시정지</button></div>
   <div class="br"><p id="speed"><b>0</b><span>km/h</span></p><div id="boost"><i></i><span>부스트</span></div></div>
@@ -102,6 +103,7 @@
 <script src="js/life.js"></script>
 <script src="js/walls.js"></script>
 <script src="js/vista.js"></script>
+<script src="js/ways.js"></script>
 <script src="js/city.js"></script>
 <script src="js/ghost.js"></script>
 <script src="js/guide.js"></script>

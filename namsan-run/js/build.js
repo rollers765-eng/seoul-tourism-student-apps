@@ -6,10 +6,12 @@ const {Mesher,rgb,tint}=root.NamsanMesher;
 /* ---------- 건물 ---------- */
 function buildings(X){
  const {C,D,B,at,K,FH,MG,Q,inTunnel,lampAt}=X,hash=new Map(),hk=(i,j)=>i*4096+j,G=30;
- const TINT=[['#ffffff','#f3e6dc','#e9d6c8','#f6efe6'],['#ffffff','#f4e7d2','#dfe8ea','#e9c9b4','#cfd8cf'],['#ffffff','#e3cdbb','#f1e2c6','#c9d3dc','#b9a9a0'],['#8793a0','#788b97','#8f959c'],['#ffffff','#fbf3e4','#eef1f1'],['#ffffff','#f3eee4','#eaedea','#efe3da','#dfe6ea']],ROOF=['#8a8f8c','#4f7d62','#4f7d62','#9a958a','#6f7a80','#a5695a'];
+ X.moved=new Set();const TINT=[['#ffffff','#f3e6dc','#e9d6c8','#f6efe6'],['#ffffff','#f4e7d2','#dfe8ea','#e9c9b4','#cfd8cf'],['#ffffff','#e3cdbb','#f1e2c6','#c9d3dc','#b9a9a0'],['#8793a0','#788b97','#8f959c'],['#ffffff','#fbf3e4','#eef1f1'],['#ffffff','#f3eee4','#eaedea','#efe3da','#dfe6ea']],ROOF=['#8a8f8c','#4f7d62','#4f7d62','#9a958a','#6f7a80','#a5695a'];
  X.taken=(x,z,r=2)=>{const i=Math.floor(x/G),j=Math.floor(z/G);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(const q of hash.get(hk(i+a,j+b))||[]){const dx=x-q[0],dz=z-q[1],s=Math.sin(q[4]),c=Math.cos(q[4]),u=Math.abs(dx*s+dz*c),v=Math.abs(dx*c-dz*s);if(u<q[2]/2+r&&v<q[3]/2+r)return true;}return false;};
  const LM=D.lm.map(l=>[l[1],l[2],l[0]==='숭례문'?34:l[0]==='남산타워'?52:46]);for(const a of [3274,3326]){const p=at(a),o=-(p.half+MG+C.walk+17);LM.push([p.x-p.tz*o,p.z+p.tx*o,16]);} // 용산역 자리를 비운다
- D.bld.forEach((b,n)=>{let [x,z,w,d,deg,floors,style,front]=b;x+=D.x0;z+=D.z0;const ry=deg*Math.PI/180,q=C.nearest(x,z),R=Math.hypot(w,d)/2;
+ D.bld.forEach((b,n)=>{let [x,z,w,d,deg,floors,style,front]=b;x+=D.x0;z+=D.z0;const ry=deg*Math.PI/180;let q=C.nearest(x,z);const R=Math.hypot(w,d)/2;
+  // 갈림길을 막는 건물은 길 밖으로 조금 물리고, 그래도 걸리면 뺀다
+  if(C.forks.some(W=>x>W.x0&&x<W.x1&&z>W.z0&&z<W.z1)){const a=deg*Math.PI/180,s=Math.sin(a),c=Math.cos(a),deep=()=>{let m=0,w0=null;for(let i=-3;i<4;i++)for(let j=-3;j<4;j++){const u=i/6*d,v=j/6*w,X1=x+u*c+v*s,Z1=z-u*s+v*c,e=C.nearest(X1,Z1),p=at(e),lim=p.half+MG+(e.way?C.ways[e.way].walk:1)+.4-e.dist;if((e.way||C.gap(e.d,Math.sign(e.offset))<8)&&lim>m){m=lim;w0=[e,p];}}return [m,w0];};let [m,e]=deep();if(m>.05)X.moved.add(b);if(m>5)return;for(let k=0;k<3&&m>.05;k++){const sg=Math.sign(e[0].offset)||1;x-=e[1].tz*sg*m;z+=e[1].tx*sg*m;[m,e]=deep();}if(m>.3)return;q=C.nearest(x,z);if(q.way&&q.dist<q.half+MG+C.ways[q.way].walk+R+5&&q.way===2)front=1;}
   if(LM.some(l=>Math.hypot(l[0]-x,l[1]-z)<l[2]+R*.6))return;const near=D.tunnels.some(([a,e])=>Math.min(Math.abs(q.d-a),Math.abs(q.d-e))<30)&&q.dist<44+R;if(near)return;
   const r=K.seeded(n*77+5),pick=a=>a[Math.floor(r()*a.length)];
   // 사무실 띠창만 이어지지 않게 동네에 맞춰 섞는다. 노들섬과 남산 비탈의 건물은 낮고 수수하게
@@ -17,10 +19,10 @@ function buildings(X){
   // 외벽 사진이 있으면 벽돌 집과 사무실 몇 채에 입힌다
   let skin=style;if(X.photo){const k=r();if(style===0&&floors>=4&&k<.45)skin=k<.28?6:8;else if(style===2&&k<.72)skin=k<.26?7:k<.48?9:6;else if(style===5&&floors>=4&&k<.3)skin=8;else if(style===1&&floors>=6&&k<.35)skin=k<.18?6:9;}
   const s=Math.sin(ry),c=Math.cos(ry),PT=(a,b,k=1)=>[x+(a*c*d+b*s*w)*.5*k,z+(-a*s*d+b*c*w)*.5*k];
-  const cor=[PT(-1,1),PT(1,1),PT(1,-1),PT(-1,-1)],hs=cor.map(p=>C.height(p[0],p[1])),lo=Math.min(...hs),hi=Math.max(...hs),road=at(q.d),y0=front?Math.max(lo,Math.min(hi,road.h+.16)):mix(lo,hi,.35),H=floors*FH+(front?1:0);
+  const cor=[PT(-1,1),PT(1,1),PT(1,-1),PT(-1,-1)],hs=cor.map(p=>C.height(p[0],p[1])),lo=Math.min(...hs),hi=Math.max(...hs),road=at(q),y0=front?Math.max(lo,Math.min(hi,road.h+.16)):mix(lo,hi,.35),H=floors*FH+(front?1:0);
   const key=hk(Math.floor(x/G),Math.floor(z/G));if(!hash.has(key))hash.set(key,[]);hash.get(key).push([x,z,w,d,ry]);
-  if(q.dist>Q.ground+20)return;
-  const col=(skin>5?rgb(pick(['#ffffff','#fff4e6','#eef2f4'])):rgb(pick(TINT[style]))).map(v=>v*(.88+r()*.14)),key2='f'+skin,m=B(q.d,key2),pl=B(q.d,'plain'),lod=q.dist<70?2:q.dist<130?1:0,u0=(n%61)*128+Math.floor(r()*4)*2;
+  if(q.dist>(q.way?150:Q.ground+20))return;
+  const col=(skin>5?rgb(pick(['#ffffff','#fff4e6','#eef2f4'])):rgb(pick(TINT[style]))).map(v=>v*(.88+r()*.14)),key2='f'+skin,m=B(q,key2),pl=B(q,'plain'),lod=q.dist<70?2:q.dist<130?1:0,u0=(n%61)*128+Math.floor(r()*4)*2;
   const wallsOf=(mm,cs,ya,yb,fl,c0)=>{for(let i=0;i<4;i++){const a=cs[i],e=cs[(i+1)%4],l=Math.hypot(a[0]-e[0],a[1]-e[1]),nc=Math.max(1,Math.round(l/3.3)),k=u0+i*2;const U0=k/8,U1=(k+nc)/8;if(lod<1||fl<2){mm.wall(a[0],a[1],e[0],e[1],ya,yb,[U0,c0/8,U1,c0/8,U1,(c0+fl)/8,U0,(c0+fl)/8],col);continue;}
     // 벽은 땅에 가까울수록 어두워진다
     const t=Math.min(1.6,fl)/fl,ym=mix(ya,yb,t),vm=(c0+fl*t)/8;mm.wall(a[0],a[1],e[0],e[1],ya,ym,[U0,c0/8,U1,c0/8,U1,vm,U0,vm],col);for(let q=mm.c.length-12;q<mm.c.length-6;q++)mm.c[q]*=.58;mm.wall(a[0],a[1],e[0],e[1],ym,yb,[U0,vm,U1,vm,U1,(c0+fl)/8,U0,(c0+fl)/8],col);}};
@@ -34,9 +36,9 @@ function buildings(X){
   if(lod>0){const spot=(a,b)=>{const k=pod?.5:.62;return PT(a*k,b*k);};const [hx,hz]=spot(r()-.5,r()-.5);pl.box(tint('#bcb6ab',.95),hx,yt,hz,Math.min(4,d*.35),2.3,Math.min(3.4,w*.35),ry);
    if(style!==3&&r()<.6){const [tx,tz]=spot(r()*1.4-.7,r()*1.4-.7),yb=yt+.5;pl.cyl(r()<.5?'#d9b23a':'#3f78ad',tx,yb,tz,.95,1.7,8,.85);}
    if(lod>1&&floors>2)for(let i=0;i<2;i++){const [ax,az]=spot(r()*1.6-.8,r()*1.6-.8);pl.box('#d5d8d6',ax,yt+.02,az,1.3,.9,.8,ry);}
-   if(floors>=18)lampAt(q.d,x,yt+3.4,z,'#ff3b2e',1.1);}
+   if(floors>=18)lampAt(q,x,yt+3.4,z,'#ff3b2e',1.1);}
   // 아파트의 좁은 옆벽에는 동 번호를 쓴다
-  if(X.photo&&lod>0&&style===4&&floors>=9&&skin===4){const no=Math.floor(r()*16),uv=[(no%4)/4+.002,1-((no>>2)+1)/4+.002,(no%4)/4+.248,1-((no>>2)+1)/4+.002,(no%4)/4+.248,1-(no>>2)/4-.002,(no%4)/4+.002,1-(no>>2)/4-.002];for(let i=0;i<4;i++){const a=cor[i],e=cor[(i+1)%4],l=Math.hypot(a[0]-e[0],a[1]-e[1]);if(l>Math.max(w,d)*.9&&Math.abs(w-d)>3||l<7||l>20)continue;const ux=(e[0]-a[0])/l,uz=(e[1]-a[1])/l,nx=-uz*.12,nz=ux*.12,S=l*.98,y2=yt-.3;B(q.d,'dong').wall(a[0]+ux*l*.01+nx,a[1]+uz*l*.01+nz,e[0]-ux*l*.01+nx,e[1]-uz*l*.01+nz,y2-S,y2,uv,col);}}
+  if(X.photo&&lod>0&&style===4&&floors>=9&&skin===4){const no=Math.floor(r()*16),uv=[(no%4)/4+.002,1-((no>>2)+1)/4+.002,(no%4)/4+.248,1-((no>>2)+1)/4+.002,(no%4)/4+.248,1-(no>>2)/4-.002,(no%4)/4+.002,1-(no>>2)/4-.002];for(let i=0;i<4;i++){const a=cor[i],e=cor[(i+1)%4],l=Math.hypot(a[0]-e[0],a[1]-e[1]);if(l>Math.max(w,d)*.9&&Math.abs(w-d)>3||l<7||l>20)continue;const ux=(e[0]-a[0])/l,uz=(e[1]-a[1])/l,nx=-uz*.12,nz=ux*.12,S=l*.98,y2=yt-.3;B(q,'dong').wall(a[0]+ux*l*.01+nx,a[1]+uz*l*.01+nz,e[0]-ux*l*.01+nx,e[1]-uz*l*.01+nz,y2-S,y2,uv,col);}}
   if(!front)return;
   // 길을 보는 벽에 가게와 간판을 단다
   const rx=road.x-x,rz=road.z-z;let best=0,bd=-9;for(let i=0;i<4;i++){const a=cor[i],e=cor[(i+1)%4],dx=e[0]-a[0],dz=e[1]-a[1],l=Math.hypot(dx,dz),k=(-dz*rx+dx*rz)/l/Math.hypot(rx,rz);if(k>bd){bd=k;best=i;}}
@@ -46,15 +48,15 @@ function buildings(X){
     fh=(y1-y0)/fl0,top2=Math.min(fl0,12),wall=col.map((v,i)=>v*X.mean[skin][i]),wc=tint(wall,1.3),tr=tint(wall,1.34);
    if(style===4){for(let f=1;f<=top2;f++)lip(.5,l-.5,y0+f*fh-.16,.3,.55,wc);for(let t=0;t<=l+.1;t+=Math.max(6.6,l/Math.max(1,Math.round(l/13.2)))){const u=Math.min(l-.35,t);const A=put(u,.62),E=put(u+.35,.62),A0=put(u,0),E0=put(u+.35,0),Y=y0+top2*fh;pl.wall(A[0],A[1],E[0],E[1],y0,Y,null,wc);pl.wall(E[0],E[1],E0[0],E0[1],y0,Y,null,tint(wc,.8));pl.wall(A0[0],A0[1],A[0],A[1],y0,Y,null,tint(wc,.8));}}
    else if(style!==3){for(let f=skin>5?1:2;f<=Math.min(fl0,8);f+=skin>5?1:2)lip(0,l,y0+f*fh-.1,.2,.22,tr);}}
-  if(style!==4&&l>4){const n=Math.max(1,Math.round(l/6.2)),sw=l/n,sm=B(q.d,'shop');for(let i=0;i<n;i++){const k=Math.floor(r()*16),cx=(k%4)/4,cy=1-((k>>2)+1)/4,e1=.002;face(sm,i*sw+.06,(i+1)*sw-.06,y0,y0+3.75,.16,[cx+e1,cy+e1,cx+.25-e1,cy+e1,cx+.25-e1,cy+.25-e1,cx+e1,cy+.25-e1]);
+  if(style!==4&&l>4){const n=Math.max(1,Math.round(l/6.2)),sw=l/n,sm=B(q,'shop');for(let i=0;i<n;i++){const k=Math.floor(r()*16),cx=(k%4)/4,cy=1-((k>>2)+1)/4,e1=.002;face(sm,i*sw+.06,(i+1)*sw-.06,y0,y0+3.75,.16,[cx+e1,cy+e1,cx+.25-e1,cy+e1,cx+.25-e1,cy+.25-e1,cx+e1,cy+.25-e1]);
     if(r()<.5){const A=put(i*sw+.3,.2),E=put((i+1)*sw-.3,.2),A2=put(i*sw+.3,1.35),E2=put((i+1)*sw-.3,1.35),cc=pick(['#c8453a','#2f6f57','#e9e0cc','#3b5d93','#d99a33']);pl.quad([A2[0],y0+2.28,A2[1]],[E2[0],y0+2.28,E2[1]],[E[0],y0+2.66,E[1]],[A[0],y0+2.66,A[1]],[nx*.3,.95,nz*.3],[0,0,1,0,1,1,0,1],cc);pl.wall(A2[0],A2[1],E2[0],E2[1],y0+2.06,y0+2.28,null,tint(cc,.85));}}
    edge(cor,y0+3.72,.22,.42,trim);
-   const sg=B(q.d,'sign'),vert=Math.min(floors,5),tallUV=k=>{const X0=(k%8)/8,Y=1-((k>>3)+1)/4;return [X0,Y,X0+.125,Y,X0+.125,Y+.25,X0,Y+.25];},wideUV=k=>{const X0=(k%4)/4,Y=.5-((k>>2)+1)/8;return [X0,Y,X0+.25,Y,X0+.25,Y+.125,X0,Y+.125];};
+   const sg=B(q,'sign'),vert=Math.min(floors,5),tallUV=k=>{const X0=(k%8)/8,Y=1-((k>>3)+1)/4;return [X0,Y,X0+.125,Y,X0+.125,Y+.25,X0,Y+.25];},wideUV=k=>{const X0=(k%4)/4,Y=.5-((k>>2)+1)/8;return [X0,Y,X0+.25,Y,X0+.25,Y+.125,X0,Y+.125];};
    // 돌출간판: 벽에서 나온 판의 두 면
    for(const t of l>11?[.5,l-.5]:[.5])for(let j=0;j<vert-1&&j<3;j++)if(r()<.7){const k=Math.floor(r()*16),ya=y0+4.3+j*2.35,A=put(t,.25),E=put(t,1.25),uv=tallUV(k);sg.wall(A[0]-ux*.07,A[1]-uz*.07,E[0]-ux*.07,E[1]-uz*.07,ya,ya+2,uv,'#ffffff');sg.wall(E[0]+ux*.07,E[1]+uz*.07,A[0]+ux*.07,A[1]+uz*.07,ya,ya+2,uv,'#ffffff');const M1=put(t,1.25);pl.wall(M1[0]-ux*.07,M1[1]-uz*.07,M1[0]+ux*.07,M1[1]+uz*.07,ya,ya+2,null,'#3a3d42');}
    for(let f=1;f<Math.min(floors,5);f++)for(let t=2;t<l-5;t+=6.4)if(r()<(style===1?.42:.22)){const k=Math.floor(r()*16),ya=y0+1+f*FH+.02;face(sg,t,t+4.4,ya,ya+.72,.14,wideUV(k));}}
-  if(X.photo&&style===4&&q.dist<60)for(let t=.6;t<l-1;t+=2){if(Math.abs((t+1-7.6+700)%14-0)<2.6||Math.abs((t+1-7.6+700)%14-14)<2.6)continue;const [hx,hz]=put(t+1,2.1),k=.8+r()*.3;B(q.d,'grass').box([.42*k,.62*k,.30*k],hx,y0-.3,hz,1.98,1.15+r()*.2,.85,Math.atan2(-uz,ux),{uv:[0,0,.4,0,.4,.25,0,.25]});}
-  if(style===4)for(let t=6;t<l-5;t+=14){face(pl,t,t+3.2,y0,y0+2.7,.1,null,'#39464d');face(B(q.d,'glow'),t+.3,t+2.9,y0+.1,y0+2.35,.13,null,[.26,.24,.18]);for(const k of [.25,.9,1.56,2.22,2.87])face(pl,t+k,t+k+.08,y0+.1,y0+2.4,.16,null,'#2b3236');face(pl,t+.25,t+2.95,y0+1.02,y0+1.1,.17,null,'#aeb6b8');const A=put(t-.4,.15),E=put(t+3.6,.15),A2=put(t-.4,1.7),E2=put(t+3.6,1.7);pl.quad([A2[0],y0+2.8,A2[1]],[E2[0],y0+2.8,E2[1]],[E[0],y0+2.9,E[1]],[A[0],y0+2.9,A[1]],[0,1,0],[0,0,1,0,1,1,0,1],trim);pl.wall(A2[0],A2[1],E2[0],E2[1],y0+2.55,y0+2.8,null,trim);}
+  if(X.photo&&style===4&&q.dist<60)for(let t=.6;t<l-1;t+=2){if(Math.abs((t+1-7.6+700)%14-0)<2.6||Math.abs((t+1-7.6+700)%14-14)<2.6)continue;const [hx,hz]=put(t+1,2.1),k=.8+r()*.3;B(q,'grass').box([.42*k,.62*k,.30*k],hx,y0-.3,hz,1.98,1.15+r()*.2,.85,Math.atan2(-uz,ux),{uv:[0,0,.4,0,.4,.25,0,.25]});}
+  if(style===4)for(let t=6;t<l-5;t+=14){face(pl,t,t+3.2,y0,y0+2.7,.1,null,'#39464d');face(B(q,'glow'),t+.3,t+2.9,y0+.1,y0+2.35,.13,null,[.26,.24,.18]);for(const k of [.25,.9,1.56,2.22,2.87])face(pl,t+k,t+k+.08,y0+.1,y0+2.4,.16,null,'#2b3236');face(pl,t+.25,t+2.95,y0+1.02,y0+1.1,.17,null,'#aeb6b8');const A=put(t-.4,.15),E=put(t+3.6,.15),A2=put(t-.4,1.7),E2=put(t+3.6,1.7);pl.quad([A2[0],y0+2.8,A2[1]],[E2[0],y0+2.8,E2[1]],[E[0],y0+2.9,E[1]],[A[0],y0+2.9,A[1]],[0,1,0],[0,0,1,0,1,1,0,1],trim);pl.wall(A2[0],A2[1],E2[0],E2[1],y0+2.55,y0+2.8,null,trim);}
  });
 }
 /* ---------- 거리 ---------- */
