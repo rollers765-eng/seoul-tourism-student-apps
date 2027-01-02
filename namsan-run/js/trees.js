@@ -7,7 +7,7 @@ function leaves(px,seed,shape){return K.texture(K.canvas(px,px,g=>{const r=K.see
   for(let i=0;i<11;i++){const a=i*.571+r()*.5,l=c*(.42+r()*.36),X=c+Math.cos(a)*l,Y=c+Math.sin(a)*l;tw.push([X,Y,c*(.14+r()*.16)]);g.beginPath();g.moveTo(c,c);g.quadraticCurveTo(c+Math.cos(a+.3)*l*.5,c+Math.sin(a+.3)*l*.5,X,Y);g.stroke();}tw.push([c,c,c*.34]);
   const N=shape==='fan'?560:520;for(let i=0;i<N;i++){const w=tw[i%tw.length],a=r()*6.283,d=Math.pow(r(),.62)*w[2]*1.75,x=w[0]+Math.cos(a)*d,y=w[1]+Math.sin(a)*d,t=i/N;if(Math.hypot(x-c,y-c)>c*.95)continue;
    const s=px*(.0135+r()*.0125),v=.40+.50*t+r()*.12-(y-w[1])/w[2]*.07;g.fillStyle=`rgb(${Math.round(255*Math.min(1,v))},${Math.round(252*Math.min(1,v*.99))},${Math.round(238*Math.min(1,v*(.84+r()*.16)))})`;g.save();g.translate(x,y);g.rotate(r()*7);g.beginPath();
-   if(shape==='fan'){g.moveTo(0,s);g.quadraticCurveTo(-s*1.5,-s*.1,-s*1.1,-s);g.quadraticCurveTo(0,-s*1.5,s*1.1,-s);g.quadraticCurveTo(s*1.5,-s*.1,0,s);}else if(shape==='oval')g.ellipse(0,0,s*1.25,s*.72,0,0,7);else{for(let k=0;k<10;k++){const a=k*.628,q=k%2?s*.55:s*1.35;g.lineTo(Math.cos(a)*q,Math.sin(a)*q);}}
+   if(shape==='fan'){g.moveTo(0,s);g.quadraticCurveTo(-s*1.5,-s*.1,-s*1.1,-s);g.quadraticCurveTo(0,-s*1.5,s*1.1,-s);g.quadraticCurveTo(s*1.5,-s*.1,0,s);}else if(shape==='needle'){for(let k=0;k<7;k++){const a=-.9+k*.3;g.moveTo(0,s*.6);g.lineTo(Math.sin(a)*s*2.3+s*.12,s*.6-Math.cos(a)*s*2.3);g.lineTo(Math.sin(a)*s*2.3-s*.12,s*.6-Math.cos(a)*s*2.3);}}else if(shape==='oval')g.ellipse(0,0,s*1.25,s*.72,0,0,7);else{for(let k=0;k<10;k++){const a=k*.628,q=k%2?s*.55:s*1.35;g.lineTo(Math.cos(a)*q,Math.sin(a)*q);}}
    g.fill();g.restore();}}),{repeat:false});}
 /* 잎 카드 묶음. 가지 끝마다 둥근 뭉치를 두고 그 겉에 카드를 붙인다. 뭉치 아래와 나무 안쪽은 어둡다
    balls: [x, y, z, 너비, 높이, 카드 몫] */
@@ -31,9 +31,8 @@ function make(Q){
   ginkgo:{leaf:leafM(fan),near:crown({balls:GK,cards:cards(11),size:.66,seed:3}),far:crown({balls:few(GK,1.05),cards:4,size:1.15,seed:4}),trunk:trunk(6.6,.17,2,'#6a5a4b')},
   maple:{leaf:leafM(star),near:crown({balls:MP,cards:cards(11),size:.8,seed:13}),far:crown({balls:few(MP,1.05),cards:4,size:1.4,seed:14}),trunk:trunk(5.4,.2,7)},
   plane:{leaf:leafM(oval),near:crown({balls:PL,cards:cards(13),size:.78,seed:23}),far:crown({balls:few(PL,1.05),cards:5,size:1.35,seed:24}),trunk:trunk(6,.19,9,'#8a8272')}};
- const pine=new K.Bag();{const r=K.seeded(8);for(let i=0;i<6;i++){const g=new T.ConeGeometry(2.3-i*.33,1.7,9,1,true),P=g.attributes.position;for(let j=0;j<P.count;j++)if(P.getY(j)<0){const w=.82+r()*.36;P.setXYZ(j,P.getX(j)*w,P.getY(j)-r()*.35,P.getZ(j)*w);}g.computeVertexNormals();pine.add(g,['#2c4431','#324d36','#38563b','#3f6041','#466947','#4d724c'][i],K.M(0,2+i*1.15,0,i*1.3));}pine.cyl('#5a4433',0,1,0,.2,2.2,6);}
- const pineFar=new K.Bag();for(let i=0;i<2;i++)pineFar.add(new T.ConeGeometry(2.2-i*.8,4.2,5,1,true),['#31493a','#42634a'][i],K.M(0,3+i*2.6,0));
- KIND.pine={leaf:K.paint({roughness:1}),near:pine.geometry(),far:pineFar.geometry(),solid:true};
+ // 소나무: 붉은 줄기가 비스듬히 오르고, 납작한 솔잎 구름이 층층이 얹힌다
+ {const needle=leaves(px,27,'needle'),PN=[[.1,4.3,.2,1.25,.42,.8],[1.35,4.9,-.4,1.15,.45,.8],[-1.25,5.3,.5,1.2,.45,.8],[.5,6.0,.7,1.25,.5,.9],[-.35,6.9,-.3,1.2,.55,.9],[.3,7.7,.2,.8,.5,.6]];KIND.pine={leaf:leafM(needle),near:crown({balls:PN,cards:cards(12),size:.72,seed:33}),far:crown({balls:few(PN,1.05),cards:4,size:1.2,seed:34}),trunk:trunk(7.2,.2,11,'#9a6246')};}
  /* list: {kind,x,y,z,s,ry,color,deep}. deep는 늘 가벼운 모양으로 그린다. 돌려주는 see()가 거리에 따라 모양을 바꾼다 */
  function plant(scene,list,CH){
   const cells=new Map();for(const t of list){const k=t.chunk+'|'+t.kind;if(!cells.has(k))cells.set(k,{x:0,z:0,n:0,l:[],kind:t.kind});const c=cells.get(k);c.l.push(t);c.x+=t.x;c.z+=t.z;c.n++;}

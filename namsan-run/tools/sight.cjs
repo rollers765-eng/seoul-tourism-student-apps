@@ -1,0 +1,5 @@
+// 한강대교에서 남산타워가 보이게, 그 사이에 선 높은 건물만 낮춘다 (floors.py 뒤에 한 번): node tools/sight.cjs
+const fs=require('fs'),path=require('path'),f=path.join(__dirname,'../js/map.js'),C=require('../js/course.js').makeCourse(),D=C.map,l=D.lm.find(l=>l[0]==='남산타워'),ty=C.height(l[1],l[2]),cap=new Map();
+for(let d=2190;d<=2700;d+=10){const p=C.at(d),cx=p.x-p.tx*6,cz=p.z-p.tz*6,cy=p.h+2.5,R=Math.hypot(l[1]-cx,l[2]-cz),ux=(l[1]-cx)/R,uz=(l[2]-cz)/R,lim=(ty+12-cy)/R;
+ D.bld.forEach((b,n)=>{const x=b[0]+D.x0-cx,z=b[1]+D.z0-cz,t=x*ux+z*uz,o=Math.abs(-x*uz+z*ux);if(t<20||t>R-50||o>Math.hypot(b[2],b[3])/2+t*.012)return;const g=C.height(x+cx,z+cz)-cy,m=Math.max(2,Math.floor((lim*t-g-1)/2.9));if(b[5]>m)cap.set(n,Math.min(cap.get(n)??99,m));});}
+let s=fs.readFileSync(f,'utf8');const i=s.indexOf('"bld":')+6;let k=i,q=0;do{if(s[k]==='[')q++;if(s[k]===']')q--;k++;}while(q);const B=JSON.parse(s.slice(i,k));for(const [n,m] of cap){console.log(n,B[n][5]+'층에서',m+'층');B[n][5]=m;if(B[n][6]===4&&m<6)B[n][6]=5;}fs.writeFileSync(f,s.slice(0,i)+JSON.stringify(B)+s.slice(k));

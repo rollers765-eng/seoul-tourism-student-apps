@@ -30,9 +30,9 @@ function life(X){
   const f=kind==='truck'?2.52:2.2,r=kind==='truck'?-2.52:-2.25;for(const e of [-1,1]){if(on)lamp(e*.62,f,.62,.34,.13,[2.2,2.1,1.7]);lamp(e*.66,r,.66,.3,.12,[1.5,.1,.06]);}}
  const CARC=['#e9e9e6','#23262b','#8d949a','#b4332a','#2a4a78','#d9d3c4','#56606a'];
  D.cross.forEach(([d,s,an,hw],n)=>{if(inTunnel(d))return;const [x0,z0]=P(d,s*(at(d).half+MG-.3)),dx=Math.sin(an),dz=Math.cos(an),wide=hw>=6,lanes=wide?[-hw*.62,-hw*.22]:[-1.5];for(const [i,l] of lanes.entries()){let t=(wide?9:7)+rnd()*3;const k=light?(wide?2:1):wide?4:2;for(let j=0;j<k;j++){const bus=wide&&(j+i+n)%4===1,len=bus?12.2:5.6,c=t+len/2,x=x0+dx*c-dz*l,z=z0+dz*c+dx*l,q=C.nearest(x,z),h=Math.max(C.height(x,z,q),q.dist<at(q.d).half+MG+C.walk+4?at(q.d).h:-9)+.1;t+=len+1+rnd()*2.5;if(q.dist<at(q.d).half+MG+2.6)continue;const r=rnd();auto(d,x,h,z,Math.atan2(-dx,-dz),bus?'bus':r<.24?'taxi':r<.4?'van':r<.52?'truck':'car',bus?pick(['#2c62b4','#2f8a57']):r<.24?'#e8862c':pick(CARC),true);}}});
- /* 학교 앞에서 상도동까지: 집 앞 빈자리에 세운 차와 가게 앞 살림 */
- for(const s of [-1,1])for(let d=14;d<1630;d+=6.3+rnd()*1.6){if(inTunnel(d-8)||inTunnel(d+8)||mouth(d,s,3.5))continue;const p=at(d),o=s*(p.half+MG+C.walk+1.35),[x,z]=P(d,o),f=e=>{const [u,v]=P(d+e,o);return X.taken(u,v,1.15)||Math.abs(C.height(u,v)-at(d+e).h)>.55||C.kindAt(u,v)===2;};
-  if(!f(-2)&&!f(0)&&!f(2)&&rnd()<(light?.62:.8)){const r=rnd();auto(d,x,p.h+.1,z,ryOf(p)+(rnd()<.5?Math.PI:0),r<.22?'van':r<.36?'truck':'car',pick(CARC),false);}
+ /* 남산 아래까지: 집 앞 빈자리에 세운 차와 가게 앞 살림 */
+ for(const s of [-1,1])for(let d=14;d<5440;d+=6.3+rnd()*1.6){if(inTunnel(d-8)||inTunnel(d+8)||onBridge(d-8)||onBridge(d+8)||mouth(d,s,3.5))continue;const p=at(d),o=s*(p.half+MG+C.walk+1.35),[x,z]=P(d,o),f=e=>{const [u,v]=P(d+e,o);return X.taken(u,v,1.15)||Math.abs(C.height(u,v)-at(d+e).h)>.55||C.kindAt(u,v)===2;};
+  const [bx,bz]=P(d,o+s*9);if((d<1650||X.taken(bx,bz,4))&&!f(-2)&&!f(0)&&!f(2)&&rnd()<(light?.62:.8)*(d<1650?1:.7)){const r=rnd();auto(d,x,p.h+.1,z,ryOf(p)+(rnd()<.5?Math.PI:0),r<.22?'van':r<.36?'truck':'car',pick(CARC),false);}
   if(rnd()<.5){const [u,v]=P(d+1.5,s*(p.half+MG+C.walk-.5-rnd()*.25)),y=p.h+.17,m=B(d,'plain'),ry=ryOf(p)+(rnd()-.5)*.4,k=rnd(),c=Math.cos(ry),q=Math.sin(ry),L=(a,b)=>[u+a*c+b*q,v-a*q+b*c];
    if(k<.26){m.box('#b08a5c',u,y,v,.5,.38,.6,ry);m.box('#a27c50',u,y+.38,v,.42,.3,.46,ry+.3);if(rnd()<.6){const [a,b]=L(.05,.72);m.box('#bd986a',a,y,b,.46,.5,.5,ry-.2);}}
    else if(k<.42){for(let i=0;i<2;i++){const [a,b]=L(0,i*.62);m.cyl(i?'#3d6f9e':'#4f8a62',a,y,b,.24,.78,8,.27);m.cyl('#2f3438',a,y+.78,b,.27,.05,8);}}

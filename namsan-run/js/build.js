@@ -5,7 +5,7 @@ const T=root.THREE,clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),mix=(a,b,t)=>a+(b-a)
 const {Mesher,rgb,tint}=root.NamsanMesher;
 /* ---------- 건물 ---------- */
 function buildings(X){
- const {C,D,B,at,K,FH,MG,Q,inTunnel,lampAt}=X,hash=new Map(),hk=(i,j)=>i*4096+j,G=30,tall=[];
+ const {C,D,B,at,K,FH,MG,Q,inTunnel,lampAt}=X,hash=new Map(),hk=(i,j)=>i*4096+j,G=30;
  const TINT=[['#ffffff','#f3e6dc','#e9d6c8','#f6efe6'],['#ffffff','#f4e7d2','#dfe8ea','#e9c9b4','#cfd8cf'],['#ffffff','#e3cdbb','#f1e2c6','#c9d3dc','#b9a9a0'],['#8793a0','#788b97','#8f959c'],['#ffffff','#fbf3e4','#eef1f1'],['#ffffff','#f3eee4','#eaedea','#efe3da','#dfe6ea']],ROOF=['#8a8f8c','#4f7d62','#4f7d62','#9a958a','#6f7a80','#a5695a'];
  X.taken=(x,z,r=2)=>{const i=Math.floor(x/G),j=Math.floor(z/G);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(const q of hash.get(hk(i+a,j+b))||[]){const dx=x-q[0],dz=z-q[1],s=Math.sin(q[4]),c=Math.cos(q[4]),u=Math.abs(dx*s+dz*c),v=Math.abs(dx*c-dz*s);if(u<q[2]/2+r&&v<q[3]/2+r)return true;}return false;};
  const LM=D.lm.map(l=>[l[1],l[2],l[0]==='숭례문'?34:l[0]==='남산타워'?52:46]);for(const a of [3274,3326]){const p=at(a),o=-(p.half+MG+C.walk+17);LM.push([p.x-p.tz*o,p.z+p.tx*o,16]);} // 용산역 자리를 비운다
@@ -19,7 +19,7 @@ function buildings(X){
   const s=Math.sin(ry),c=Math.cos(ry),PT=(a,b,k=1)=>[x+(a*c*d+b*s*w)*.5*k,z+(-a*s*d+b*c*w)*.5*k];
   const cor=[PT(-1,1),PT(1,1),PT(1,-1),PT(-1,-1)],hs=cor.map(p=>C.height(p[0],p[1])),lo=Math.min(...hs),hi=Math.max(...hs),road=at(q.d),y0=front?Math.max(lo,Math.min(hi,road.h+.16)):mix(lo,hi,.35),H=floors*FH+(front?1:0);
   const key=hk(Math.floor(x/G),Math.floor(z/G));if(!hash.has(key))hash.set(key,[]);hash.get(key).push([x,z,w,d,ry]);
-  if(floors>=13)tall.push([x,z,w,d,ry,y0,H,style]);if(q.dist>Q.ground+20)return;
+  if(q.dist>Q.ground+20)return;
   const col=(skin>5?rgb(pick(['#ffffff','#fff4e6','#eef2f4'])):rgb(pick(TINT[style]))).map(v=>v*(.88+r()*.14)),key2='f'+skin,m=B(q.d,key2),pl=B(q.d,'plain'),lod=q.dist<70?2:q.dist<130?1:0,u0=(n%61)*128+Math.floor(r()*4)*2;
   const wallsOf=(mm,cs,ya,yb,fl,c0)=>{for(let i=0;i<4;i++){const a=cs[i],e=cs[(i+1)%4],l=Math.hypot(a[0]-e[0],a[1]-e[1]),nc=Math.max(1,Math.round(l/3.3)),k=u0+i*2;const U0=k/8,U1=(k+nc)/8;if(lod<1||fl<2){mm.wall(a[0],a[1],e[0],e[1],ya,yb,[U0,c0/8,U1,c0/8,U1,(c0+fl)/8,U0,(c0+fl)/8],col);continue;}
     // 벽은 땅에 가까울수록 어두워진다
@@ -56,7 +56,6 @@ function buildings(X){
   if(X.photo&&style===4&&q.dist<60)for(let t=.6;t<l-1;t+=2){if(Math.abs((t+1-7.6+700)%14-0)<2.6||Math.abs((t+1-7.6+700)%14-14)<2.6)continue;const [hx,hz]=put(t+1,2.1),k=.8+r()*.3;B(q.d,'grass').box([.42*k,.62*k,.30*k],hx,y0-.3,hz,1.98,1.15+r()*.2,.85,Math.atan2(-uz,ux),{uv:[0,0,.4,0,.4,.25,0,.25]});}
   if(style===4)for(let t=6;t<l-5;t+=14){face(pl,t,t+3.2,y0,y0+2.7,.1,null,'#39464d');face(B(q.d,'glow'),t+.3,t+2.9,y0+.1,y0+2.35,.13,null,[.26,.24,.18]);for(const k of [.25,.9,1.56,2.22,2.87])face(pl,t+k,t+k+.08,y0+.1,y0+2.4,.16,null,'#2b3236');face(pl,t+.25,t+2.95,y0+1.02,y0+1.1,.17,null,'#aeb6b8');const A=put(t-.4,.15),E=put(t+3.6,.15),A2=put(t-.4,1.7),E2=put(t+3.6,1.7);pl.quad([A2[0],y0+2.8,A2[1]],[E2[0],y0+2.8,E2[1]],[E[0],y0+2.9,E[1]],[A[0],y0+2.9,A[1]],[0,1,0],[0,0,1,0,1,1,0,1],trim);pl.wall(A2[0],A2[1],E2[0],E2[1],y0+2.55,y0+2.8,null,trim);}
  });
- X.tall=tall;
 }
 /* ---------- 거리 ---------- */
 function street(X){
@@ -124,8 +123,8 @@ function landmarks(X){
  const {scene,C,D,Q,sky,B,P,at,lampAt,rnd,K,L,MG,chunks,CH,sweep}=X,ryOf=p=>Math.atan2(p.tx,p.tz),lm=n=>D.lm.find(l=>l[0]===n);
  const local=(x,z,ry)=>{const s=Math.sin(ry),c=Math.cos(ry);return (a,b)=>[x+a*c+b*s,z-a*s+b*c];};
  /* 출발 문과 학교 */
- {const d=C.start+2,p=at(d),m=B(d,'plain'),ry=ryOf(p),h=p.h;for(const s of [-1,1]){const [x,z]=P(d,s*(p.half+MG+.7));m.box('#1d2b3a',x,h,z,1,7.4,1,ry);}const [a,b]=P(d,p.half+MG+.7),[e,f]=P(d,-(p.half+MG+.7));m.beam('#1d2b3a',[a,h+6.5,b],[e,h+6.5,f],1,1.7);const t=K.sign('서울투어레이싱',{w:1024,h:128,bg:'#1d2b3a',fg:'#ffcf5a',size:96}),s=new T.Mesh(new T.PlaneGeometry(13,1.62),new T.MeshLambertMaterial({map:t,emissive:'#fff',emissiveMap:t,emissiveIntensity:.35}));s.position.set(p.x-p.tx*.56,h+6.5,p.z-p.tz*.56);s.rotation.y=ry+Math.PI;chunks[0].g.add(s);
-  for(let o=-p.half;o<p.half;o+=.8)for(let k=0;k<2;k++)sweepBox(B(d,'mark'),P,d+k*.8,o,(Math.round((o+p.half)/.8)+k)%2?'#f4f4f0':'#16181c');
+ {const d=C.start+2,p=at(d),m=B(d,'plain'),ry=ryOf(p),h=p.h;for(const s of [-1,1]){const [x,z]=P(d,s*(p.half+MG+.7));m.box('#3c5570',x,h,z,1,7.4,1,ry);}const [a,b]=P(d,p.half+MG+.7),[e,f]=P(d,-(p.half+MG+.7));m.beam('#3c5570',[a,h+6.5,b],[e,h+6.5,f],1,1.7);const t=K.sign('서울투어레이싱',{w:1024,h:128,bg:'#3c5570',fg:'#ffe08a',size:96}),s=new T.Mesh(new T.PlaneGeometry(13,1.62),new T.MeshLambertMaterial({map:t,emissive:'#fff',emissiveMap:t,emissiveIntensity:.35}));s.position.set(p.x-p.tx*.56,h+6.5,p.z-p.tz*.56);s.rotation.y=ry+Math.PI;chunks[0].g.add(s);
+  for(let o=-p.half;o<p.half;o+=.8)for(let k=0;k<2;k++)sweepBox(B(d,'mark'),P,d+k*.8,o,(Math.round((o+p.half)/.8)+k)%2?'#c2c3be':'#5d5f63');
   const q=at(70),[x,z]=P(70,-(q.half+MG+30)),sry=ryOf(q)+Math.PI/2,gy=C.height(x,z),L2=local(x,z,sry),M0=B(70,'f4'),pl=B(70,'plain');if(!X.taken(x,z,16)){const box=(w,hh,dd,fl)=>{const cs=[L2(-w/2,dd/2),L2(w/2,dd/2),L2(w/2,-dd/2),L2(-w/2,-dd/2)];for(let i=0;i<4;i++){const A=cs[i],E=cs[(i+1)%4],n=Math.round(Math.hypot(A[0]-E[0],A[1]-E[1])/3.3);M0.wall(A[0],A[1],E[0],E[1],gy,gy+hh,[0,0,n/8,0,n/8,fl/8,0,fl/8],'#fff3df');}pl.flat(cs,gy+hh,'#8f948f');};box(54,15,14,5);const [fx,fz]=L2(0,9);pl.box('#c9683f',fx,gy,fz,9,17,5,sry);}}
  /* 옛 서울역: 붉은 벽돌 두 층과 초록 둥근 지붕 */
  {const l=lm('서울역 옛 역사'),p=at(l[3]),x=l[1],z=l[2],ry=ryOf(p)-Math.PI/2*Math.sign(l[4])*-1,LL=local(x,z,ry),y=p.h+.1,m=B(l[3],'plain'),from=m.c.length,br='#9c4a38',st='#d9cdb6',bx=(c,a,b,yy,w,h,d)=>{const [u,v]=LL(a,b);m.box(c,u,y+yy,v,w,h,d,ry);},g=B(l[3],'glow');
@@ -168,32 +167,32 @@ function landmarks(X){
   const pts=[[0,132.5,0,'#ff4a3a',2],[0,70,0,'#7fe0ff',2.4]],pg=new T.BufferGeometry();pg.setAttribute('position',new T.Float32BufferAttribute(pts.flatMap(q=>q.slice(0,3)),3));pg.setAttribute('color',new T.Float32BufferAttribute(pts.flatMap(q=>tint(q[3],q[4]*.5)),3));}
  /* 결승: 남산 꼭대기의 문 */
  {const d=C.finish,p=at(d),m=B(d,'plain'),ry=ryOf(p),h=p.h;for(const s of [-1,1]){const [x,z]=P(d,s*(p.half+MG+.7));m.box('#f2ead6',x,h,z,1.1,8.4,1.1,ry);for(let i=0;i<5;i++)m.box(i%2?'#c8402f':'#f2ead6',x,h+.5+i*1.5,z,1.16,.75,1.16,ry);}const [a,b]=P(d,p.half+MG+.7),[e,f]=P(d,-(p.half+MG+.7));m.beam('#16202a',[a,h+7.6,b],[e,h+7.6,f],1.1,2);const t=K.sign('남산 도착',{w:1024,h:150,bg:'#16202a',fg:'#ffcf5a',size:112}),s=new T.Mesh(new T.PlaneGeometry(13,1.9),new T.MeshLambertMaterial({map:t,emissive:'#fff',emissiveMap:t,emissiveIntensity:.7}));s.position.set(p.x-p.tx*.62,h+7.6,p.z-p.tz*.62);s.rotation.y=ry+Math.PI;chunks[Math.min(chunks.length-1,Math.floor(d/CH))].g.add(s);
-  for(let o=-p.half;o<p.half;o+=.8)for(let k=0;k<3;k++)sweepBox(B(d,'mark'),P,d+k*.8,o,(Math.round((o+p.half)/.8)+k)%2?'#f4f4f0':'#16181c');for(let i=0;i<12;i++){const q=P(d,-p.half-2+i*(2*p.half+4)/11);lampAt(d,q[0],h+8.9,q[1],i%2?'#ffd27a':'#ff8a5a',.9);}}
+  for(let o=-p.half;o<p.half;o+=.8)for(let k=0;k<3;k++)sweepBox(B(d,'mark'),P,d+k*.8,o,(Math.round((o+p.half)/.8)+k)%2?'#c2c3be':'#5d5f63');for(let i=0;i<12;i++){const q=P(d,-p.half-2+i*(2*p.half+4)/11);lampAt(d,q[0],h+8.9,q[1],i%2?'#ffd27a':'#ff8a5a',.9);}}
  /* 강물 */
- const U=sky.U,wat=new T.ShaderMaterial({uniforms:{t:X.time,sun:U.sun,moon:U.moon,horizon:U.horizon,zenith:U.zenith,haze:U.haze,warm:U.warm,glow:U.glow,night:U.night,fogc:{value:new T.Color()},fn:{value:120},ff:{value:Q.far}},
+ const U=sky.U,wat=new T.ShaderMaterial({uniforms:{t:X.time,sun:U.sun,moon:U.moon,horizon:U.horizon,zenith:U.zenith,haze:U.haze,warm:U.warm,glow:U.glow,night:U.night,fogc:{value:new T.Color()},fn:{value:260},ff:{value:2600}},
   vertexShader:'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
-  fragmentShader:`varying vec3 w;uniform float t,glow,night,fn,ff;uniform vec3 sun,moon,horizon,zenith,haze,warm,fogc;
+  fragmentShader:`varying vec3 w;uniform float t,glow,night,fn,ff;uniform sampler2D wet;uniform vec4 box;uniform vec2 nf;uniform vec3 sun,moon,horizon,zenith,haze,warm,fogc;
   float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-  void main(){vec3 v=normalize(w-cameraPosition);float D=length(w-cameraPosition),a=1./(1.+D*.012);vec2 p=w.xz;float e=.35;float h0=n(p*.16+t*.25)+.5*n(p*.42-t*.33)+.22*n(p*1.3+t*.7),hx=n((p+vec2(e,0))*.16+t*.25)+.5*n((p+vec2(e,0))*.42-t*.33)+.22*n((p+vec2(e,0))*1.3+t*.7),hz=n((p+vec2(0,e))*.16+t*.25)+.5*n((p+vec2(0,e))*.42-t*.33)+.22*n((p+vec2(0,e))*1.3+t*.7);
+  void main(){vec3 v=normalize(w-cameraPosition);float D=length(w-cameraPosition);if(D<nf.x||D>nf.y||texture2D(wet,(w.xz-box.xy)*box.zw+.5*box.zw*40.).r<.02)discard;float a=1./(1.+D*.012);vec2 p=w.xz;float e=.35;float h0=n(p*.16+t*.25)+.5*n(p*.42-t*.33)+.22*n(p*1.3+t*.7),hx=n((p+vec2(e,0))*.16+t*.25)+.5*n((p+vec2(e,0))*.42-t*.33)+.22*n((p+vec2(e,0))*1.3+t*.7),hz=n((p+vec2(0,e))*.16+t*.25)+.5*n((p+vec2(0,e))*.42-t*.33)+.22*n((p+vec2(0,e))*1.3+t*.7);
    vec3 N=normalize(vec3((h0-hx)*.9*a,1.,(h0-hz)*.9*a)),R=reflect(v,N);R.y=abs(R.y);float F=.04+.96*pow(1.-max(dot(-v,N),0.),5.),s=max(dot(R,sun),0.);vec3 sk=mix(horizon,zenith,pow(R.y,.5));sk=mix(sk,haze,pow(1.-R.y,7.)*.5);sk+=warm*glow*(pow(s,8.)*.5+pow(s,60.)*1.2)+vec3(6.,4.,2.)*smoothstep(.9965,.9995,s)*step(0.,sun.y);sk+=night*vec3(.9,.95,1.1)*pow(max(dot(R,moon),0.),220.)*1.6;
-   vec3 deep=mix(vec3(.05,.11,.13),vec3(.012,.02,.05),night);vec3 c=mix(deep,sk,clamp(F*1.15+.1,0.,1.));float fo=smoothstep(fn,ff,D);gl_FragColor=vec4(mix(pow(clamp(c,0.,5.),vec3(2.2))*.82,fogc,fo),1.);
+   vec3 deep=mix(vec3(.05,.11,.13),vec3(.012,.02,.05),night);vec3 c=mix(deep,sk,clamp(F*1.15+.1,0.,1.));float fo=.85*smoothstep(fn,ff,D);gl_FragColor=vec4(mix(pow(clamp(c,0.,5.),vec3(2.2))*.82,fogc,fo),1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`});
+ const wet=new T.DataTexture(new Uint8Array([...D.kind].flatMap(k=>k==='2'?[255,255,255,255]:[0,0,0,255])),D.w,D.h);wet.magFilter=wet.minFilter=T.LinearFilter;wet.needsUpdate=true;
+ // 가까운 강물과, 먼 풍경에 얹는 강물. 앞뒤가 NEAR에서 이어진다
+ Object.assign(wat.uniforms,{wet:{value:wet},box:{value:new T.Vector4(D.x0,D.z0,1/(D.cell*D.w),1/(D.cell*D.h))},nf:{value:new T.Vector2(0,170)}});X.water=PUSH=>{const m=wat.clone();for(const k of ['t','sun','moon','horizon','zenith','haze','warm','glow','night','fogc','fn','ff','wet'])m.uniforms[k]=wat.uniforms[k];m.uniforms.nf={value:new T.Vector2(170,9999)};m.vertexShader=`varying vec3 w;void main(){w=position;vec4 p=projectionMatrix*viewMatrix*vec4(position,1.);float d=length(w-cameraPosition);${PUSH}gl_Position=p;}`;return m;};
  const sea=new T.Mesh(new T.PlaneGeometry(2600,1100),wat);{const p=at(2480);sea.rotation.x=-Math.PI/2;sea.position.set(p.x,C.water,p.z);scene.add(sea);}
- /* 멀리 보이는 도시와 산의 윤곽. 안개 너머라 원래 자리에 그리되, 깊이만 맨 뒤로 민다 */
- const fm=new Mesher(),hillM=new Mesher();for(const [x,z,w,d,ry,y0,H,style] of X.tall){const s=Math.sin(ry),c=Math.cos(ry),PT=(a,b)=>[x+(a*c*d+b*s*w)*.5,z+(-a*s*d+b*c*w)*.5],cs=[PT(-1,1),PT(1,1),PT(1,-1),PT(-1,-1)];for(let i=0;i<4;i++){const a=cs[i],e=cs[(i+1)%4],n=Math.max(1,Math.round(Math.hypot(a[0]-e[0],a[1]-e[1])/3.3)),f=Math.round(H/X.FH);fm.wall(a[0],a[1],e[0],e[1],y0-20,y0+H,[0,-7/8,n/8,-7/8,n/8,f/8,0,f/8],[.8+(style%3)*.08,.85,.9]);}fm.flat(cs,y0+H,[.7,.75,.8]);}
- {const l=lm('남산타워'),cx=Math.round((l[1]-D.x0)/40),cz=Math.round((l[2]-D.z0)/40),R=26,hh=(i,j)=>C.wild(D.x0+i*40,D.z0+j*40);for(let i=cx-R;i<cx+R;i++)for(let j=cz-R;j<cz+R;j++){if(i<0||j<0||i>=D.w-1||j>=D.h-1)continue;const h=[hh(i,j+1),hh(i+1,j+1),hh(i+1,j),hh(i,j)];if(Math.max(...h)<46)continue;const q=[[0,1],[1,1],[1,0],[0,0]].map(([a,b],k)=>[D.x0+(i+a)*40,h[k]+(h[k]>60?7:0),D.z0+(j+b)*40]),n=X.norm(q[0],q[1],q[2]),v=.75+rnd()*.35;hillM.quad(...q,n,[0,0,0,0,0,0,0,0],[.62*v,.6*v,.42*v]);}}
- const back=(mm,lit)=>{const m=new T.ShaderMaterial({uniforms:{fogc:wat.uniforms.fogc,horizon:U.horizon,haze:U.haze,lit:{value:lit},map:{value:lit?root.NamsanSkins.facades(256)[2].lit:null},win:{value:0},night:U.night,fl:{value:Q.far}},vertexColors:true,
-   vertexShader:'varying vec3 vC,vN,w;varying vec2 vU;void main(){vC=color;vN=normal;vU=uv;w=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);float d=length(position-cameraPosition);p.z=p.w*(.99990+.00008*clamp(d/5200.,0.,1.));gl_Position=p;}',
-   fragmentShader:`varying vec3 vC,vN,w;varying vec2 vU;uniform vec3 fogc,horizon,haze;uniform sampler2D map;uniform float win,night,fl;void main(){float d=length(w-cameraPosition),k=clamp(.34+d/3600.,0.,.93);float l=.55+.45*max(dot(normalize(vN),normalize(vec3(-.35,.5,-.6))),0.);vec3 base=vC*l*mix(vec3(.42,.38,.36),vec3(.05,.06,.12),night);vec3 f=mix(pow(fogc,vec3(.4545)),horizon,.3);vec3 c=mix(base,f*mix(.82,.7,night),k);${lit?'c+=texture2D(map,vU).rgb*win*(1.-k*.55)*.55;':''}gl_FragColor=vec4(pow(max(c,0.),vec3(2.2))*.82,1.);
+ X.clear=(x,z,R)=>D.lm.some(l=>Math.hypot(l[1]-x,l[2]-z)<(l[0]==='숭례문'?34:l[0]==='남산타워'?52:46)+R*.6);
+ /* 먼 남산타워. 안개 너머에서도 알아보게, 조명을 받은 몸통과 빛 띠를 함께 그린다 */
+ {const V=glow=>new T.ShaderMaterial({uniforms:{fogc:wat.uniforms.fogc,night:U.night,lampK:{value:0}},vertexColors:true,
+   vertexShader:`varying vec3 vC,vN;varying float vD;void main(){vC=color;vN=mat3(modelMatrix)*normal;vec4 q=modelMatrix*vec4(position,1.);vD=length(q.xyz-cameraPosition);vec4 p=projectionMatrix*viewMatrix*q;p.z=p.w*mix(${(1-.4/Q.far+.00004).toFixed(6)},.99989,sqrt(min(vD,4500.)/4500.));gl_Position=p;}`,
+   fragmentShader:`varying vec3 vC,vN;varying float vD;uniform vec3 fogc;uniform float night,lampK;void main(){float k=min(.5,1.-exp(-pow(vD/3600.,1.1)));${glow?'vec3 c=vC*(.35+lampK*.8)*(1.-k*.35);':'float l=.62+.38*dot(normalize(vN),normalize(vec3(-.6,.3,.5)));vec3 c=mix(vC*l*mix(.13,.46,smoothstep(.25,.9,night)),fogc*.7,k*mix(1.,.5,night));'}gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
-}`});const g=mm.geometry(),o=new T.Mesh(g,m);o.frustumCulled=false;o.renderOrder=-2;scene.add(o);return o;};
- const city=back(fm,1),mount=back(hillM,0);
- {const b=tower.userData.body,g=b.geometry.clone();g.applyMatrix4(new T.Matrix4().makeScale(1.3,1.3,1.3).setPosition(tower.position.x,tower.position.y,tower.position.z));const t=new T.Mesh(g,mount.material);t.frustumCulled=false;t.renderOrder=-1;scene.add(t);X.farTower=t;}
+}`}),F=new T.Group();F.position.copy(tower.position);F.scale.copy(tower.scale);tower.children.forEach((o,i)=>{const t=new T.Mesh(o.geometry,V(i));t.renderOrder=6;F.add(t);});scene.add(F);X.farTower=F;}
  const beacon=new T.Sprite(new T.SpriteMaterial({color:'#9fe6ff',map:X.M.pool.map,blending:T.AdditiveBlending,transparent:true,depthTest:true,depthWrite:false,fog:false}));beacon.scale.set(60,60,1);beacon.position.set(tower.position.x,tower.position.y+80,tower.position.z);scene.add(beacon);
- return {update(dt,cam,d){wat.uniforms.fogc.value.copy(scene.fog.color);sea.visible=Math.abs(d-2480)<950;const td=Math.hypot(cam.x-tower.position.x,cam.z-tower.position.z);tower.visible=td<Q.far;X.farTower.visible=!tower.visible;const in_=X.inTunnel(d)&&X.inTunnel(Math.min(L,d+40));city.visible=mount.visible=!in_;city.material.uniforms.win.value=sky.now.win;mount.visible=!in_&&td>420;beacon.material.opacity=sky.now.night*.5*Math.min(1,td/500);beacon.visible=sky.now.night>.1&&td>160;},tower,sea};
+ return {update(dt,cam,d){wat.uniforms.fogc.value.copy(scene.fog.color);sea.visible=Math.abs(d-2480)<950;const td=Math.hypot(cam.x-tower.position.x,cam.z-tower.position.z);tower.visible=td<Q.far;{const k=Math.min(1,sky.now.lamp);for(const o of X.farTower.children)o.material.uniforms.lampK.value=k;{const q=Math.min(1,Math.max(0,(td-500)/1600));X.farTower.scale.setScalar(tower.scale.x*(1+.35*q*q*(3-2*q)));}X.farTower.visible=!tower.visible&&!(X.inTunnel(d)&&X.inTunnel(Math.min(L,d+40)));}beacon.material.opacity=sky.now.night*.5*Math.min(1,td/500);beacon.visible=sky.now.night>.1&&td>160;},tower,sea};
 }
 const sweepBox=(m,P,d,o,c)=>{const a=P(d+.8,o),b=P(d+.8,o+.8),e=P(d,o+.8),f=P(d,o);m.quad([f[0],f[2]+.08,f[1]],[e[0],e[2]+.08,e[1]],[b[0],b[2]+.08,b[1]],[a[0],a[2]+.08,a[1]],[0,1,0],[0,0,1,0,1,1,0,1],c);};
 root.NamsanBuild={buildings,street,landmarks};
