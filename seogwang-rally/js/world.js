@@ -110,12 +110,12 @@ const REACH={bush:1.6,bloom:1,rock:1.65,cairn:.7,flag:.9,sign:.95,lamp:.2,plante
 function roadside(scene,course,Q,clear,rules,{gain=1,ground=(x,z)=>course.height(x,z)}={}){
  const r=K.seeded(2027),cells=new Map(),size=110,lite=Q.detail<.5,M=course.margin;
  for(const [zones,every,out,spread,item,colors,o={}] of rules)for(let d=3;d<course.lap-2;d+=every*(lite?Math.min(1.15,o.thin||1):1)){
-  for(const s of o.side||[-1,1]){const q=course.at(d+r()*every*(o.even?0:.6)),k=(o.size||1)*(o.even?1:.75+r()*.5),R=REACH[item]*k,w=q.half+M+Math.max(out,R+.3)+r()*spread,x=q.x-q.tz*w*s,z=q.z+q.tx*w*s,ry=Math.atan2(q.tx,q.tz)+(o.face?0:r()*6);
+  for(const s of o.side||[-1,1]){const q=course.at(d+r()*every*(o.even?0:.6)),k=(o.size||1)*(o.even?1:.75+r()*.5),R=(REACH[item]??o.reach)*k,w=q.half+M+Math.max(out,R+.3)+r()*spread,x=q.x-q.tz*w*s,z=q.z+q.tx*w*s,ry=Math.atan2(q.tx,q.tz)+(o.face?0:r()*6);
    if(!zones.includes(q.name)||r()>(o.p??1)||Math.abs(q.d-course.start)<6||!clear(x,z,Math.max(o.r??.5,o.even?0:R)))continue;
-   const key=Math.floor(x/size)+','+Math.floor(z/size);if(!cells.has(key))cells.set(key,new K.Bag());ITEM[item](cells.get(key),x,ground(x,z)-.06,z,ry,k,r,colors);}}
+   const key=Math.floor(x/size)+','+Math.floor(z/size);if(!cells.has(key))cells.set(key,new K.Bag());(ITEM[item]||item)(cells.get(key),x,ground(x,z)-.06,z,ry,k,r,colors);}}
  const m=K.paint({roughness:.95,side:T.DoubleSide});m.color.setScalar(gain);
  const list=scene.userData.roadside||(scene.userData.roadside=[]);
- for(const B of cells.values()){const o=B.mesh(m,{cast:false,receive:!lite});o.geometry.computeBoundingSphere();const b=o.geometry.boundingSphere;scene.add(o);list.push([o,b.center,b.radius+(lite?130:300)]);}
+ for(const B of cells.values()){if(!B.p.length)continue;const o=B.mesh(m,{cast:false,receive:!lite});o.geometry.computeBoundingSphere();const b=o.geometry.boundingSphere;scene.add(o);list.push([o,b.center,b.radius+(lite?130:300)]);}
 }
 function thin(o,left,width,on){
  if(!on||!o.isInstancedMesh)return;
