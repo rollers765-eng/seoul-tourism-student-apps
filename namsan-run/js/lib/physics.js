@@ -63,13 +63,13 @@ function step(car,input,course,dt){
  car.vx=fx*vf+rx*vr;car.vz=fz*vf+rz*vr;
  }
  const f2x=Math.sin(car.yaw),f2z=Math.cos(car.yaw);
- car.x+=car.vx*dt;car.z+=car.vz*dt;
+ car.x+=car.vx*dt;car.z+=car.vz*dt;if(course.wind&&!car.way){const w=course.wind(car.d)*dt*Math.min(1,v/20);if(w){car.x-=p.tz*w;car.z+=p.tx*w;}}
  const q=course.nearest(car.x,car.z,car.i);car.i=q.i;car.d=q.d;car.offset=q.offset;car.way=q.way;
  const n=course.at(q),limit=n.half+course.margin-1.1;car.hit=0;
  if(Math.abs(q.offset)>limit){const s=Math.sign(q.offset),nx=-n.tz*s,nz=n.tx*s,over=Math.abs(q.offset)-limit;car.x-=nx*over;car.z-=nz*over;car.offset=limit*s;
   const vn=car.vx*nx+car.vz*nz;if(vn>0){car.vx-=nx*vn*1.3;car.vz-=nz*vn*1.3;const k=1-Math.min(q.way?WALL.stop:WALL.most,vn*WALL.hit*(q.way?WALL.lane:1));car.vx*=k;car.vz*=k;car.hit=vn;if((car.skid||car.out>0)&&vn>2){car.skid=car.out=car.held=0;car.wall=.8;}}
   {const k=1-dt*WALL.rub*(q.way?WALL.scrape:1);car.vx*=k;car.vz*=k;}const turn=Math.sin(Math.atan2(n.tx,n.tz)-car.yaw);if(vf>3)car.yaw+=turn*dt*1.6;}
- if(car.way)for(const t of course.ways[car.way].things){if(Math.abs(t.x-car.x)+Math.abs(t.z-car.z)>9)continue;const e=1.05+(S.long||0);for(const a of [-e,0,e])for(const b of t.half?[-t.half,t.half]:[0]){let dx=t.x+t.tx*b-car.x-f2x*a,dz=t.z+t.tz*b-car.z-f2z*a;const l=Math.hypot(dx,dz)||.01,o=t.r+.92-l;if(o<=0)continue;dx/=l;dz/=l;car.x-=dx*o;car.z-=dz*o;const vn=car.vx*dx+car.vz*dz;if(vn>0){car.vx-=dx*vn*1.25;car.vz-=dz*vn*1.25;const k=1-Math.min(WALL.stop,vn*WALL.bump);car.vx*=k;car.vz*=k;car.hit=Math.max(car.hit,vn);car.knock=vn;car.knockAt={x:car.x+f2x*a+dx,z:car.z+f2z*a+dz,nx:dx,nz:dz,kind:t.kind};if(vn>2)car.skid=car.out=car.held=0;}}}
+ const TH=car.way?course.ways[car.way].things:course.gate&&Math.abs(car.d-course.gate.d)<40?course.things:null;if(TH)for(const t of TH){if(Math.abs(t.x-car.x)+Math.abs(t.z-car.z)>9)continue;const e=1.05+(S.long||0);for(const a of [-e,0,e])for(const b of t.half?[-t.half,t.half]:[0]){let dx=t.x+t.tx*b-car.x-f2x*a,dz=t.z+t.tz*b-car.z-f2z*a;const l=Math.hypot(dx,dz)||.01,o=t.r+.92-l;if(o<=0)continue;dx/=l;dz/=l;car.x-=dx*o;car.z-=dz*o;const vn=car.vx*dx+car.vz*dz;if(vn>0){car.vx-=dx*vn*1.25;car.vz-=dz*vn*1.25;const k=1-Math.min(WALL.stop,vn*WALL.bump);car.vx*=k;car.vz*=k;car.hit=Math.max(car.hit,vn);car.knock=vn;car.knockAt={x:car.x+f2x*a+dx,z:car.z+f2z*a+dz,nx:dx,nz:dz,kind:t.kind};if(vn>2)car.skid=car.out=car.held=0;}}}
  if(car.way&&car.hit>3.5)car.daze=WALL.daze; // 좁은 길에서 세게 부딪히면 잠깐 힘을 못 쓴다
  // 드리프트하다 담장에 닿으면 차를 길 방향으로 빨리 세워 준다. 담장에서 떨어지는 쪽으로 꺾으면 핸들이 이긴다
  if(car.wall>0){car.wall-=dt;const gap=wrap(Math.atan2(n.tx,n.tz)-car.yaw),s=Math.sign(car.offset);car.yaw+=clamp(gap*5,-3.2,3.2)*(gap*s>0?1:1-clamp(-car.steer*s,0,1))*dt;}
@@ -86,6 +86,9 @@ function step(car,input,course,dt){
  car.spin+=(input.hand&&!input.throttle?0:car.speed)*dt/.34;
  const g=Math.abs(car.speed)/(S.top*TOP)*5.2;car.gear=car.speed<-.5?0:Math.min(6,1+Math.floor(g));car.rpm=clamp(.25+(g-Math.floor(g))*.7,.2,1);
 }
+/* 길을 함께 쓰는 다른 차와 닿았을 때. 다른 차는 제 차로로 돌아가려 하므로 조금만 밀린다 */
+function brush(c,t){if(Math.abs(c.x-t.x)+Math.abs(c.z-t.z)>14||Math.abs(c.y-t.y)>2||c.way)return 0;let most=0;const p=1.05+(c.spec.long||0),q=1.05+(t.spec.long||0),list=(l,r)=>{const o=[];for(let s=-l;s<=l+.01;s+=2*l/Math.ceil(2*l/r))o.push(s);return o;};
+ for(const s of list(p,1.8))for(const e of list(q,1.8)){let dx=t.x+Math.sin(t.yaw)*e-c.x-Math.sin(c.yaw)*s,dz=t.z+Math.cos(t.yaw)*e-c.z-Math.cos(c.yaw)*s;const l=Math.hypot(dx,dz)||.01,over=2.02-l;if(over<=0)continue;dx/=l;dz/=l;c.x-=dx*over*.85;c.z-=dz*over*.85;const vn=(c.vx-t.vx)*dx+(c.vz-t.vz)*dz;if(vn<=0)continue;const k=vn*.82;c.vx-=dx*k;c.vz-=dz*k;t.v+=(dx*t.tx+dz*t.tz)*k*.45;t.vo+=(-dx*t.tz+dz*t.tx)*k*.5;c.hit=Math.max(c.hit,vn*.7);most=Math.max(most,vn);}return most;}
 function collide(cars){
  for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){const a=cars[i],b=cars[j];
   if(Math.abs(a.x-b.x)+Math.abs(a.z-b.z)>12||Math.abs(a.y-b.y)>2)continue;
@@ -112,7 +115,11 @@ function aiInput(car,course,skill,cars){
  // 앞차가 막으면 비켜 간다
  let line=L.get(L.o,s0+ahead)+(car.lane||0)*(p.half<5?.3:1);
  for(const o of cars||[])if(o!==car&&o.way===car.way){const gap=o.d-car.d;if(gap>0&&gap<14&&Math.abs(o.offset-car.offset)<2.6)line+=(car.offset>=o.offset?1:-1)*3.2;}
- line=clamp(line,Math.min(0,2-p.half),Math.max(0,p.half-2));if(w)line=clamp(line,Math.max(L.get(L.lo,s0+2),L.get(L.lo,s0+ahead)),Math.min(L.get(L.hi,s0+2),L.get(L.hi,s0+ahead)));
+ // 함께 달리는 다른 차는 훨씬 느리다. 멀리서부터 보고 빈 쪽으로 비킨다
+ if(course.flow&&!w){for(const o of course.flow){const gap=o.d-car.d;if(!o.on||gap<-5||gap>12+Math.max(0,v-o.v)*1.5||Math.abs(o.offset-line)>=3)continue;const r=o.offset+3.7,l=o.offset-3.7,can=x=>Math.abs(x)<p.half-1.4&&!course.flow.some(q=>q!==o&&q.on&&Math.abs(q.d-o.d)<14&&Math.abs(q.offset-x)<2.7);line=can(r)&&(!can(l)||Math.abs(r-car.offset)<Math.abs(l-car.offset))?r:can(l)?l:line;}}
+ line=clamp(line,Math.min(0,2-p.half),Math.max(0,p.half-2));
+ // 요금소에서는 가장 가까운 문의 가운데로
+ {const g=course.gate;if(g&&!w&&car.d>g.d-190&&car.d<g.d+14){let b=g.gates[0];for(const o of g.gates)if(Math.abs(o-car.offset)<Math.abs(b-car.offset))b=o;line=b;}}if(w)line=clamp(line,Math.max(L.get(L.lo,s0+2),L.get(L.lo,s0+ahead)),Math.min(L.get(L.hi,s0+2),L.get(L.hi,s0+ahead)));
  const tx=p.x-p.tz*line-car.x,tz=p.z+p.tx*line-car.z,move=v>6?Math.atan2(car.vx,car.vz):car.yaw,aim=Math.atan2(tx,tz);
  const err=wrap(aim-car.yaw)*.5+wrap(aim-move)*.5;
  // 앞 굽이마다 돌 수 있는 속도에 브레이크로 줄일 수 있는 만큼을 더한다
@@ -122,5 +129,5 @@ function aiInput(car,course,skill,cars){
  const slow=v>limit+.6;
  return {steer:clamp(-err*3.4,-1,1),throttle:v<limit&&!loose?1:0,brake:slow?clamp((v-limit)/3,.3,1):0,hand:false,boost:car.boost>(car.boosting?.02:.3)&&limit>v+6&&Math.abs(err)<.15&&skill>.6};
 }
-return {CARS,GRIP,WALL,makeCar,reset,step,collide,aiInput,lane};
+return {CARS,GRIP,WALL,makeCar,reset,step,collide,brush,aiInput,lane};
 });

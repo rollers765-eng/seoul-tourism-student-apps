@@ -22,6 +22,19 @@ function makeRace({course,carIndex=0,mode='race',level=1,best=0,old=0,pick=()=>0
  const turn=Math.floor(pick()*7);cars.filter(c=>!c.isPlayer).forEach((c,k)=>{c.plan=(course.forks||[]).map((W,j)=>(k*3+j*2+turn)%7<3?W.no:0);});
  const player=cars.find(c=>c.isPlayer);player.assist=mode==='time'?.2:ASSIST[level];const near=NEAR[level]||NEAR[1];let bank=0,back=0,from=0,live=cars; // live: 포기하지 않은 차
  const race={course,cars,player,mode,level,phase:'count',count:3.4,time:0,wrongWay:false,laps:[],update,rank,results,retire,settle,get lap(){return Math.max(1,Math.min(course.laps,Math.floor((player.d-course.start)/course.lap)+1));}};
+ /* 길을 함께 쓰는 다른 차(넓은 길이 있는 맵만). 언제나 플레이어의 앞쪽에 드문드문 있고, 지나치면 다시 저 앞에서 만난다 */
+ const FLOW=course.flows,flow=FLOW?Array.from({length:12},(_,i)=>({on:false,d:-999,offset:0,lane:0,base:0,v:0,vo:0,vx:0,vz:0,x:0,y:-99,z:0,yaw:0,tx:0,tz:1,kind:['car','van','car','truck','taxi','car','bus','car','truck','van','car','car'][i],tone:i,spec:{long:[0,.1,0,.35,0,0,4.1,0,.35,.1,0,0][i]},hit:0,close:0})):null;course.flow=flow;race.flow=flow;race.news=[];
+ let seed=7919;const any=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;},roomy=d=>FLOW.some(([a,b])=>d>a&&d<b);
+ function drive(){const pd=player.d;for(const t of flow){
+   if(!t.on||t.d<pd-60){t.on=false;const d=pd+(t.d<0?180:470)+any()*380,n=Math.floor(any()*6),o=-10+n*4;if(t.wait>0){t.wait-=DT;continue;}t.wait=.25;if(!roomy(d)||flow.some(q=>q!==t&&q.on&&(Math.abs(q.d-d)<30||Math.abs(q.d-d)<55&&Math.abs(q.offset-o)<2)))continue;const q=course.at(d);Object.assign(t,{on:true,d,lane:o,offset:o*q.half/12,base:22+any()*7-(t.spec.long>1?3:0)+(o>4?-2:o<-4?2:0),vo:0,close:0});t.v=t.base;}
+   const g=course.gate,q=course.at(t.d);let want=t.lane*q.half/12;if(g&&t.d>g.d-170&&t.d<g.d+20)want=g.gates.reduce((a,b)=>Math.abs(b-want)<Math.abs(a-want)?b:a);
+   t.v+=(t.base-t.v)*DT*.8;const pull=Math.max(-1.6,Math.min(1.6,(want-t.offset)*.9));t.vo+=(pull-t.vo)*DT*3;t.d+=t.v*DT;t.offset=Math.max(-q.half+.6,Math.min(q.half-.6,t.offset+t.vo*DT));if(t.d>course.length-120){t.on=false;t.d=-999;continue;}
+   const p=course.at(t.d);t.tx=p.tx;t.tz=p.tz;t.x=p.x-p.tz*t.offset;t.z=p.z+p.tx*t.offset;t.y=p.h;t.slope=p.slope;t.yaw=Math.atan2(p.tx,p.tz)-Math.atan2(t.vo,Math.max(8,t.v));t.vx=p.tx*t.v-p.tz*t.vo;t.vz=p.tz*t.v+p.tx*t.vo;}
+  for(const c of live)for(const t of flow)if(t.on){const v=P.brush(c,t);if(v>1&&c.isPlayer)race.news.push(['bump',v,(c.x+t.x)/2,(c.z+t.z)/2]);}
+  // 앞차 뒤에 바짝 붙으면 바람이 막혀 부스터가 빨리 찬다. 아슬아슬하게 스쳐 지나가도 조금 찬다
+  const c=player;let tail=false;if(!c.finish&&c.speed>20)for(const o of [...live,...flow]){if(o===c||o.on===false)continue;const gap=o.d-c.d,side=Math.abs(o.offset-c.offset);if(gap>3&&gap<26&&side<1.7)tail=true;if(o.base&&!o.close&&gap<0){o.close=1;if(gap>-6&&side<3.1&&c.along-o.v>12){c.boost=Math.min(1,c.boost+.07);race.news.push(['near',side]);}}}
+  c.draft=Math.max(0,Math.min(1,(c.draft||0)+DT*(tail?2.2:-2.6)));c.push=1+.16*c.draft;c.boost=Math.min(1,c.boost+DT*.12*c.draft);
+  const g=course.gate;if(g&&!race.passed&&c.d>g.d+g.long/2){race.passed=1;c.boost=Math.min(1,c.boost+.2);race.news.push(['gate',0]);}}
  function tick(input){
   if(race.phase==='count'){race.count-=DT;if(race.count<=0)race.phase='race';return;}
   race.time+=DT;
@@ -35,7 +48,7 @@ function makeRace({course,carIndex=0,mode='race',level=1,best=0,old=0,pick=()=>0
    // 바퀴 기록: 출발 신호나 앞 바퀴 끝부터 결승선까지
    if(c.isPlayer&&race.laps.length<course.laps&&(c.finish||c.d>=course.start+(race.laps.length+1)*course.lap)){race.laps.push(race.time-from);from=race.time;}
   }
-  P.collide(live);
+  P.collide(live);if(flow)drive();
   if(player.along<-3)back+=DT;else back=0;race.wrongWay=back>.7&&!player.finish;
  }
  function update(given,dt){const input={...STILL,brake:0,...given};bank+=Math.min(.1,Math.max(0,dt));while(bank>=DT-1e-9){bank-=DT;tick(input);}}

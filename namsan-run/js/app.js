@@ -65,7 +65,7 @@ async function depart(){const my=++runNo;audio.start();try{const first=!scene||c
   const g=save.mode==='duel'?mine||Ghost.unpack(course.id==='namsan'?root.NamsanGuide:root.NamsanAirGuide):null,gs=g&&(CARS.find(c=>c.id===g.car)||CARS[1]);for(const c of r.cars)if(!c.isPlayer)need.push(Cars.load(c.spec.file,false));if(gs)need.push(Cars.load(gs.file,false));await Promise.all(need);if(city.ready)await city.ready(course.start,t=>{$('loadText').textContent=`앞길 놓는 중 ${Math.round(t*100)}%`;});if(my!==runNo)return;await load('출발선에 서는 중',94);begin(r,g,gs,first);}catch(e){fail(e);}}
 function begin(r,g,gs,first){fin(false);audio.start();clearCars();skids.clear();stamps.reset();race=r;for(const c of race.cars){const m=Cars.build(c.spec,{lite:!c.isPlayer});scene.add(m.group);models.push(m);if(!Q.post&&!c.isPlayer)m.group.traverse(o=>{if(o!==m.body.children[0])o.castShadow=false;});}flame.set(models);
  ghost=null;if(g){gm=Cars.build(gs,{lite:true});gm.ghost();scene.add(gm.group);ghost=Ghost.player(g);}
- rec=Ghost.recorder();tape=Rewind.make(race);tape.done=at=>{rec.cut(at);while(stamps.undo(race.player.d));camera.userData.ready=false;wasD=race.player.d;feel.reset();word(race.mode==='time'?`+${Rewind.COST}초`:'다시!');audio.beep(true);};
+ rec=Ghost.recorder();tape=Rewind.make(race);tape.done=at=>{rec.cut(at);while(stamps.undo(race.player.d));for(const t of race.flow||[])if(Math.abs(t.d-race.player.d)<16)t.on=false;camera.userData.ready=false;wasD=race.player.d;feel.reset();word(race.mode==='time'?`+${Rewind.COST}초`:'다시!');audio.beep(true);};
  paused=false;zone='';callT=0;$('call').textContent='';lastCount=9;endT=0;dim=0;wasD=race.player.d;$('big').className='';big('');word('');cardT=0;camera.userData.ready=false;camera.clearViewOffset();camera.near=.2;camera.far=6000;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();document.body.classList.toggle('duel',race.mode==='time');$('ghostDot').hidden=!ghost;release();routeDots();rewindUi();sky.set(race.player.d,true);light(race.player.d);if(first)warm();frames=slow=0;go('race');audio.play(true);
  if(!save.seen){save.seen=1;store();say(TOUCH?'굽이 앞에서는 제동을 눌러요':'굽이 앞에서는 S로 속도를 줄여요',5);}}
 function finish(){const me=race.player.finish,duel=race.mode==='time',me2=log(),old=duel?me2.best:me2.race[race.level]||0,best=!old||me<old,got=stamps.list.filter(q=>q.got);if(best)duel?me2.best=me:me2.race[race.level]=me;me2.recent=[...me2.recent,me].slice(-3);
@@ -132,6 +132,12 @@ function effects(c,m,i,dt){
   put2(2.2*slide,(X,Z)=>{const l=.055+Math.random()*.08;parts.spawn(X,y+.05,Z,c.vx*.72+rnd(3.2),1.6+Math.random()*2.8,c.vz*.72+rnd(3.2),l,l,1.1,GRIT[Math.random()<.5?0:1],1,2,y);});}
  if(c.landed>.2&&me){shake=Math.min(1,c.landed*1.3);audio.thud(4+c.landed*5);}
 }
+/* 함께 달리는 다른 차, 요금소, 옆바람의 소리와 안내. 글자는 맨 위 한 칸만 쓴다 */
+function news(c,dt){if(!race.flow)return;for(const [k,v,x,z] of race.news){if(k==='gate')audio.ring('beep');else if(k==='bump'){audio.crash('metal',v,false);shake=Math.min(1,v*.05);if(FX.n>0)bits.throwBits({kind:'car',car:c,v,x,y:c.y+.5,z,nx:0,nz:0,tx:c.vx,tz:c.vz},'metal',CALM?.4:.8,(...a)=>parts.spawn(...a));}}race.news.length=0;
+ if(race.phase!=='race')return;const flow=course.flows[0][0];if(wasD<flow+30&&c.d>=flow+30&&!save.draft){save.draft=1;store();say('다른 차 바로 뒤에 붙으면 부스터가 빨리 차요',5);}
+ const w=course.wind(c.d);if(course.wind(wasD)===0&&w!==0&&!race.told){race.told=1;say('옆바람이 불어요. 반대쪽으로 살짝 꺾어요',4);}
+ // 바람이 부는 쪽으로 흰 가닥이 스친다
+ if(Math.abs(w)>.3&&!CALM&&FX.n>0)for(let n=Math.floor(Math.abs(w)*14*dt+Math.random());n>0;n--){const p=course.at(Math.min(course.length,c.d+12+Math.random()*26)),o=(Math.random()-.5)*2*p.half-Math.sign(w)*5,s=w*9;parts.spawn(p.x-p.tz*o,p.h+.4+Math.random()*2.2,p.z+p.tx*o,-p.tz*s+c.vx*.3,.3,p.tx*s+c.vz*.3,.5,1.7,.8,[.62,.70,.86],.10);}}
 /* 달리는 동안의 글자 */
 const big=t=>{$('big').textContent=t;bigT=t?1.3:0;},
  // 달리는 중의 안내는 맨 위 한 칸을 같이 쓴다. 급한 것이 앞선다: 역주행, 짧은 알림, 도장, 도움말
@@ -154,10 +160,10 @@ function hitStamp(s){const fresh=!save.stamps[s.id];if(fresh){save.stamps[s.id]=
 
 /* 반복 */
 function loop(now){requestAnimationFrame(loop);const raw=(now-loop.last)/1000;loop.last=now;if(!document.hidden)frame(raw);}
-function world(dt,d,p){const want2=course.at(d).tunnel?1:0;dim+=(want2-dim)*Math.min(1,dt*4);sky.dim=dim;sky.set(d,dim>.004&&dim<.996);light(d);sky.U.time.value+=dt;sky.follow(p);city.look(camera,dt,renderer.domElement.height,CALM?1:Math.max(clamp((240-d)/80,0,1),sky.plan.calm?.(d)||0));city.update(dt,camera.position,d);}
+function world(dt,d,p){const want2=course.at(d).tunnel?1:0;dim+=(want2-dim)*Math.min(1,dt*4);sky.dim=dim;sky.set(d,dim>.004&&dim<.996);light(d);sky.U.time.value+=dt;sky.follow(p);city.look(camera,dt,renderer.domElement.height,CALM?1:Math.max(clamp((240-d)/80,0,1),sky.plan.calm?.(d)||0));city.update(dt,camera.position,d);city.traffic?.(race?.flow);}
 function frame(raw,auto){const dt=clamp(raw,0,.1);if(screen==='load')return;
  if(!race||screen==='menu'){audio.drive({spec:spec(),rpm:.2,gear:1,speed:0,slip:0,surface:'road',air:0},0,0,true);if(document.querySelector('#book[open],#credits[open]'))return;if(!bayBox)bayBox=space();bay.update(dt,camera,innerWidth,innerHeight,CALM,bayBox);post.render(bay.scene,camera,0);return;}
- if(!paused){const c=race.player,h0=Math.hypot(c.vx,c.vz);const back2=tape.running;if(back2){tape.step(dt);wasD=c.d;}else{race.update(auto&&race.phase==='race'?P.aiInput(c,course,auto,race.cars):screen==='race'?input():{},dt);if(race.phase==='race'){rec.add(race.time,c);tape.record(dt);}}
+ if(!paused){const c=race.player,h0=Math.hypot(c.vx,c.vz);const back2=tape.running;if(back2){tape.step(dt);wasD=c.d;}else{race.update(auto&&race.phase==='race'?P.aiInput(c,course,auto,race.cars):screen==='race'?input():{},dt);if(race.phase==='race'){rec.add(race.time,c);tape.record(dt);}news(c,dt);}
   race.cars.forEach((k,i)=>{models[i].update(k,dt,CALM);if(!back2)effects(k,models[i],i,dt);});
   if(ghost){const g=ghost.at(race.phase==='count'?0:Math.min(race.time,ghost.ghost.time));gm.update(g,dt,CALM);const far=Math.hypot(g.x-c.x,g.z-c.z);// 내 차나 카메라와 겹치면 사라졌다가, 멀어지면 다시 보인다
    const close=Math.hypot(g.x-camera.position.x,g.z-camera.position.z),shade=Math.min(.5,clamp((far-3.2)/8,0,.5),clamp((close-7)/8,0,.5));gm.group.visible=!g.done&&shade>.02;gm.fade(shade);}

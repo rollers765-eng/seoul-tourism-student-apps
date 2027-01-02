@@ -19,16 +19,16 @@ function make(scene,C,Q,sky){
  soften();
  const ctx={later:true,dusk,moved:new Set(),edge:()=>0,mean:WL.mean,sweepBy,photo:!!root.NamsanPhoto?.has('plaster'),scene,C,Q,sky,ads:[],D,M,B,P,at,sweep,lampAt,rnd:()=>R(),K,inTunnel,onBridge,hill:()=>false,wk:foot,mouth,CH,FH,L,MG,S,chunks,norm,time};
  let R=K.seeded(1);const rr=()=>R(),pick=a=>a[Math.floor(R()*a.length)];
- const LM=D.lm.map(l=>({name:l[0],x:l[1],z:l[2],d:l[3],off:l[4]})),RAD={국회의사당:84,여의도공원:24,김포공항:80,인천공항:95};
+ const LM=D.lm.map(l=>({name:l[0],x:l[1],z:l[2],d:l[3],off:l[4]})),RAD={국회의사당:84,여의도공원:24,김포공항:92,인천공항:128};
  ctx.clear=(x,z,r)=>LM.some(l=>Math.hypot(l.x-x,l.z-z)<(RAD[l.name]||50)+r*.6);
  // 여의도 안쪽은 지도에 건물이 다 있다. 없는 집을 지어 채우는 일은 그 바깥에서만
  ctx.homes=(i,j)=>{const x=D.x0+i*D.cell,z=D.z0+j*D.cell;return !(x>-760&&x<500&&z>-2300&&z<-1150)&&x>-6900&&C.wild(x,z)<60;};
- root.NamsanBuild.buildings(ctx);const WAT=root.NamsanBuild.waters(ctx),vista=(ctx.prime=e=>queue.push(e),root.NamsanVista.make(ctx));
+ const J=root.NamsanJourney,SPANS=J.before(ctx);ctx.showK=J.material(ctx);root.NamsanBuild.buildings(ctx);const WAT=root.NamsanBuild.waters(ctx),vista=(ctx.prime=e=>queue.push(e),root.NamsanVista.make(ctx));
  const cast=root.NamsanLife.cast(ctx,rr),{person,auto,CARC}=ctx;
  const plant=root.NamsanTrees.make(Q);for(const k in plant.KIND)for(const m of [plant.KIND[k].leaf,plant.bark])if(m&&!m.userData.sw){m.userData.sw=1;m.userData.leaf=1;sweepBy(m,'.85','1.8');}
  // 집마다 어느 덩어리에서 지을지 미리 나눈다
  const shore=q=>q.offset>0&&q.d>4150&&q.d<9050||q.offset<0&&q.d>3405&&q.d<3600&&q.dist<75; // 강 쪽에는 집을 세우지 않아 물이 트여 보인다
- const houses=chunks.map(()=>[]);D.bld.forEach((b,n)=>{const q=C.nearest(b[0]+D.x0,b[1]+D.z0);if(shore(q)){ctx.moved.add(b);return;}if(!ctx.clear(b[0]+D.x0,b[1]+D.z0,Math.hypot(b[2],b[3])/2))houses[clamp(Math.floor(q.d/CH),0,chunks.length-1)].push([b,n]);});
+ const houses=chunks.map(()=>[]);D.bld.forEach((b,n)=>{const q=C.nearest(b[0]+D.x0,b[1]+D.z0);if(shore(q)||ctx.open(q,Math.hypot(b[2],b[3])/2)){ctx.moved.add(b);return;}if(!ctx.clear(b[0]+D.x0,b[1]+D.z0,Math.hypot(b[2],b[3])/2))houses[clamp(Math.floor(q.d/CH),0,chunks.length-1)].push([b,n]);});
  const WHITE='#d9d9d2',YEL='#d79a20',crown=t=>.05*(1-t*t),LANE=[-1,-.86,-.64,-.5,-.36,-.14,0,.14,.36,.5,.64,.86,1];
  const wide=[...new Set(D.cross.filter(c=>c[3]>=6&&!dug(c[0])).map(c=>c[0]))],near=(d,r)=>wide.some(w=>Math.abs(w-d)<r);
  const line=(d0,d1,o,w,c,y=.065)=>{if(d1>d0)sweep('mark',d0,d1,4,p=>{const q=o(p);return [[q-w/2,y-Math.abs(q)*.003],[q+w/2,y-Math.abs(q)*.003]];},c);};
@@ -65,7 +65,7 @@ function make(scene,C,Q,sky){
    for(const c of D.cross)if(c[1]===s&&c[0]>=a&&c[0]<b&&!dug(c[0])){const w=c[3]+2.2,n=Math.max(2,Math.round(w));for(let i=0;i<n;i++){const d=c[0]-w+(i+.5)*w*2/n,[x,z,h,p]=P(d,s*(at(d).half+MG+.25)),ry=ryOf(p)+Math.PI/2,m=B(d,'plain');m.box(i%2?'#ece8dc':'#dd6f26',x,h+.02,z,w*2/n-.12,.62,.34,ry);m.box(i%2?'#ece8dc':'#dd6f26',x,h+.62,z,w*2/n-.12,.26,.18,ry);}}
    // 차만 다니는 길: 오른쪽은 갓길과 가드레일(강가는 난간), 왼쪽은 가운데 담과 마주 오는 길
    if(s>0){sweep('road',a,b,4,pf(p=>[[p.half+MG,0],[p.half+MG+1.3,-.02]]),[.8,.8,.82],{uv:'world',skip:yes});sweep('plain',a,b,4,pf(p=>[[p.half+MG+.02,0],[p.half+MG+.05,.2],[p.half+MG+.34,.22],[p.half+MG+.36,0]]),d=>tint('#b9b7af',.86+K.noise((d/4|0)*3.1,7,997,7)*.2),{skip:yes});
-    const kd=d=>onBridge(d)||type(d)==='river'?1:2;sweep('fence',a,b,4,pf(p=>[[p.half+MG+.2,.18],[p.half+MG+.2,kd(p.d)===1?1.5:1.12]]),'#ffffff',{skip:yes,uv:(d,e)=>rail(d,e,s,kd(d))});}
+    const kd=d=>onBridge(d)?1:2;sweep('fence',a,b,4,pf(p=>[[p.half+MG+.2,.18],[p.half+MG+.2,kd(p.d)===1?1.5:1.12]]),'#ffffff',{skip:yes,uv:(d,e)=>rail(d,e,s,kd(d))});}
    else{sweep('conc',a,b,4,pf(p=>{const o=p.half+MG;return [[o,0],[o+.1,.28],[o+.24,.95],[o+.44,.95],[o+.58,.28],[o+.68,0]];}),d=>tint('#d6d2c8',.84+K.noise((d/4|0)*1.9,5,997,7)*.24),{uv:()=>[0,0,0,.2,.5,.2,.5,0],skip:yes});
     const E=p=>p.half+MG+.8,w=p=>C.apart(p.d),non=d=>yes(d)||C.apart(d)<2;
     sweep('road',a,b,4,pf(p=>[[E(p)-.14,-.01],[E(p)+w(p)*.5,.05],[E(p)+w(p),-.01]]),d=>{const v=1.16*(.84+K.noise(d*.03,4.4,997,3)*.3);return [v*.985,v,v*1.01];},{uv:'world',skip:non});
@@ -147,7 +147,7 @@ function make(scene,C,Q,sky){
   const ROW={town:[21,d=>R()<(d<600?.72:.45)?'ginkgo':'plane'],park:[16,()=>R()<.5?'plane':'maple'],boulevard:[17,()=>'ginkgo'],garden:[9.5,()=>'cherry'],airport:[19,()=>'plane']};
   for(const d0 of grid(a,b,.5)){const t=type(d0),r=ROW[t];if(!r||Math.floor(d0/r[0])===Math.floor((d0-.5)/r[0])||d0<46||d0>L-60)continue;for(const s of [-1,1]){if(dug(d0)||dug(d0+14)||dug(d0-14)||onBridge(d0)||mouth(d0,s,3)||(d0<600&&s>0))continue;if(s<0&&d0>3436&&d0<3590)continue;/* 국회의사당 앞은 잔디 너머로 트여 있다 */const d=d0+R()*2,o=at(d).half+MG,[x,z,h]=P(d,s*(o+(t==='garden'?2.2:1.7)));add(r[1](d),d,x,z,h+.15,t==='garden'?1+R()*.25:.78+R()*.24);if(t==='garden'||t==='park'&&R()<.5){const [u,v]=P(d+4,s*(o+foot(d)+3.4+R()*2));if(!ctx.taken(u,v,2.5)&&C.kindAt(u,v)!==2)add(t==='garden'&&R()<.7?'cherry':'maple',d,u,v,C.height(u,v)-.1,1.05+R()*.4);}}}
   // 공원과 산, 강가의 빈 땅
-  const green=type((a+b)/2)==='boulevard',want=Math.round(Q.trees/30*(green?2.2:1));for(let k=0,c=0;k<want*9&&c<want;k++){const d=a+R()*(b-a),s=R()<(green?.82:.5)?-1:1,p=at(d),base=p.half+MG+C.walkAt(d,s)+3,o=s*(base+Math.pow(R(),green?1.15:1.5)*(green?120:170)),[x,z]=P(d,o),q=C.nearest(x,z),t=C.kindAt(x,z);if(q.d<a-40||q.d>b+40||q.dist<at(q).half+MG+C.walkAt(q.d,q.offset)+2.5||t===2||t===5)continue;const fr=type(q.d);if(!(t===3||t===1&&R()<(fr==='boulevard'||fr==='garden'||fr==='park'?.8:.35)||t===0&&lawn(x,z,q)&&R()<.25))continue;if(ctx.taken(x,z,3.5)||ctx.clear(x,z,-20)||s<0&&q.d>3430&&q.d<3600&&q.dist<80||at(q).tunnel&&q.dist<9)continue;c++;add(R()<.28?'pine':R()<.5?'plane':'maple',q.d,x,z,C.height(x,z,q)-.2,1+R()*.7,{deep:q.dist>46});}}
+  const green=type((a+b)/2)==='boulevard',want=Math.round(Q.trees/30*(green?2.2:1));for(let k=0,c=0;k<want*9&&c<want;k++){const d=a+R()*(b-a),s=R()<(green?.82:.5)?-1:1,p=at(d),base=p.half+MG+C.walkAt(d,s)+3,o=s*(base+Math.pow(R(),green?1.15:1.5)*(green?120:170)),[x,z]=P(d,o),q=C.nearest(x,z),t=C.kindAt(x,z);if(ctx.open(q,3)||o>0&&q.d>4150&&q.d<9050&&(q.dist>58||R()<.62)||q.d<a-40||q.d>b+40||q.dist<at(q).half+MG+C.walkAt(q.d,q.offset)+2.5||t===2||t===5)continue;const fr=type(q.d);if(!(t===3||t===1&&R()<(fr==='boulevard'||fr==='garden'||fr==='park'?.8:.35)||t===0&&lawn(x,z,q)&&R()<.25))continue;if(ctx.taken(x,z,3.5)||ctx.clear(x,z,-20)||s<0&&q.d>3430&&q.d<3600&&q.dist<80||at(q).tunnel&&q.dist<9)continue;c++;add(R()<.28?'pine':R()<.5?'plane':'maple',q.d,x,z,C.height(x,z,q)-.2,1+R()*.7,{deep:q.dist>46});}}
  /* ---------- 덩어리 짓기 ---------- */
  const live=new Map(),queue=[],primer=new T.Group(),PM=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false});scene.add(primer);let quads=0,trees=0,cur=null;
  // 새 덩어리의 점들을 그래픽 장치에 미리 올린다. 한꺼번에 보이는 순간 멈칫하지 않게, 세모 하나만 그려 나누어 올린다
@@ -166,19 +166,23 @@ function make(scene,C,Q,sky){
  const clean=d=>{for(const i of live.keys())if((i+1)*CH<d-BACK||i*CH>d+AHEAD+CH*3)drop(i);};
  /* ---------- 이름난 곳: 멀리서도 보이므로 덩어리와 따로 둔다 ---------- */
  const SIGHTS=[],far=[];root.NamsanSights.make({...ctx,tint,LM,SIGHTS,far,hold,R:rr,ryOf,lampAt,mix,smooth,QU,foot,fast,person,auto,CARC,light,plant});
+ const JR=J.make({...ctx,tint,far,SIGHTS,hold,mesh1,seal,prime:e=>queue.push(e),grid,light,R:rr,ryOf,person,auto,CARC,spans:SPANS,fast});
  const sea=WAT.sea,wat=WAT.wat;scene.add(sea);
  /* ---------- 마주 오는 차 ---------- */
  const flow=(()=>{const kinds=[['car','#e9e9e6'],['car','#2a4a78'],['van','#8d949a'],['truck','#d9d3c4'],['taxi','#e8862c'],['bus','#2c62b4'],['car','#b4332a']],n=light?10:18,cs=[];const T0=kinds.map(([k,c])=>{const c0={g:new T.Group(),m:{},halo:[]};hold(c0);auto(0,0,0,0,0,k,c,true);hold(null);return [new T.Mesh(c0.m.plain.geometry(),M.plain),new T.Mesh(c0.m.glow.geometry(),M.glow)];});for(let i=0;i<n;i++){const g=new T.Group();for(const m of T0[i%T0.length])g.add(new T.Mesh(m.geometry,m.material));g.visible=false;scene.add(g);cs.push({g,d:-1,l:0,v:20+i*7%9});}let k=1;const r=()=>{k=(k*16807)%2147483647;return k/2147483647;};
   return (dt,d)=>{for(const c of cs){if(c.d<d-90||c.d>d+900){c.d=c.d<0?d+80+r()*700:d+420+r()*420;c.l=r();c.v=19+r()*9;}c.d-=c.v*dt;const w=c.d>0&&c.d<L?C.apart(c.d):0;c.g.visible=w>9&&Math.abs(c.d-d)<Q.far*.95;if(!c.g.visible)continue;const p=at(c.d),n=Math.max(1,Math.round(w/3.9)),o=-(p.half+MG+.8+w*(Math.floor(c.l*n)+.5)/n);c.g.position.set(p.x-p.tz*o,p.h+.04,p.z+p.tx*o);c.g.rotation.set(Math.atan(p.slope),Math.atan2(-p.tx,-p.tz),0,'YXZ');}};})();
+ /* 함께 달리는 다른 차. 자리는 race.js가 정하고 여기서는 그리기만 한다 */
+ const traffic=(()=>{const col=['#e9e9e6','#d9d3c4','#23262b','#8fa3ad','#e8862c','#b4332a','#2f8a57','#2a4a78','#d9a441','#8d949a'],cs=[];return list=>{if(!list)return;if(!cs.length)list.forEach((t,i)=>{const c0={g:new T.Group(),m:{},halo:[]};hold(c0);auto(0,0,0,0,0,t.kind,col[i%10],true);const m=B(0,'plain'),k=t.kind,z0=k==='bus'?-5.43:k==='truck'?-2.52:-2.27,w=k==='bus'?2.3:1.62;m.flat([[-w*.62,-z0+.1],[w*.62,-z0+.1],[w*.62,z0-.1],[-w*.62,z0-.1]],.03,'#07080a');m.box('#15181b',0,.26,z0,w,.24,.1,0);m.box('#e6e6de',0,k==='bus'?.62:.5,z0-.06,.54,.13,.04,0);if(k==='car'||k==='taxi'||k==='van'){m.box('#101418',0,.67,z0-.02,1.5,.2,.05,0);for(const e of [-1,1]){m.box('#14171a',e*.98,.93,.75,.2,.14,.12,0);for(const q of [-1.4,1.4])m.box('#9aa1a5',e*.94,.2,q,.03,.28,.28,.8*0);}m.box('#1a1d20',0,.27,0,1.84,.14,3.9,0);}
+   const gc=B(0,'glow').c;for(let q=0;q<gc.length;q+=3)if(gc[q]>1.4&&gc[q+1]<.2){gc[q]=.62;gc[q+1]=.014;gc[q+2]=.012;}for(const e of [-1,1])B(0,'glow').box([.5,.012,.01],e*w*.33,k==='bus'?.84:.7,z0-.05,w*.26,.12,.04,0);hold(null);const g=new T.Group(),a=new T.Mesh(c0.m.plain.geometry(),M.plain);a.castShadow=true;g.add(a,new T.Mesh(c0.m.glow.geometry(),M.glow));g.rotation.order='YXZ';scene.add(g);cs.push(g);});list.forEach((t,i)=>{const g=cs[i];g.visible=t.on&&Math.abs(t.d-head)<Q.far*1.3;if(!g.visible)return;g.position.set(t.x,t.y+.04,t.z);g.rotation.set(-Math.atan(t.slope||0),t.yaw,0);});};})();
  const v=new T.Vector3();
  function update(dt,cam,d){time.value+=dt;const now=sky.now;glowAll(now);prime();head=d;spend(busyMs,d,cam);{const i=wantAt(d-CH*.2);if(i>=0&&i*CH<d+CH*1.5){/* 너무 빨리 와서 아직 못 지은 앞길은 바로 짓는다 */const g=cur&&cur.i===i?cur.g:raise(i);if(cur&&cur.i===i)cur=null;while(!g.next().done);}}clean(d);
   let first=true;for(const c of live.values()){const q=v.copy(cam).distanceTo(c.s.center)-c.s.radius;c.g.visible=q<Q.far&&Math.abs(c.d-d)<Q.far*2.2+CH;if(c.pts)c.pts.visible=now.lamp>.05;if(c.pool)c.pool.visible=now.lamp>.05;c.wood.update(first?dt:0,cam);first=false;}
-  cast.beat.value+=dt;M.post.emissiveIntensity=.12+now.lamp*.5;wat.uniforms.fogc.value.copy(scene.fog.color);sea.position.set(cam.x,C.water,cam.z);flow(dt,d);for(const f of far)f.update(dt,cam,d,now);vista.update(d,cam);}
+  cast.beat.value+=dt;M.post.emissiveIntensity=.12+now.lamp*.5;wat.uniforms.fogc.value.copy(scene.fog.color);sea.position.set(cam.x,C.water,cam.z);{/* 물에 어릴 강 건너의 자리: 길과 나란한 선 */const a=at(Math.max(4200,d-300)),b=at(Math.min(9000,d+500)),l=Math.hypot(b.x-a.x,b.z-a.z)||1,nx=-(b.z-a.z)/l,nz=(b.x-a.x)/l,u=wat.uniforms.bank.value,k=smooth((d-4050)/200)*smooth((9300-d)/200);u.set(nx,nz,nx*b.x+nz*b.z+J.BANK,k);wat.uniforms.lamp.value=now.lamp;}flow(dt,d);for(const f of far)f.update(dt,cam,d,now);vista.update(d,cam);}
  const busyMs=light?3.2:5;
  /* 출발하기 전에 앞길을 미리 짓는다. tell(0~1)로 얼마나 지었는지 알린다 */
  async function ready(d,tell,cam={x:at(d).x,z:at(d).z}){clean(d);const n=Math.ceil((AHEAD+CH)/CH);for(;;){const t=performance.now();while(performance.now()-t<40){if(!cur){const i=wantAt(d);if(i<0){let k=0;while(performance.now()-t<40&&vista.stream(cam))k++;if(!k)return;break;}cur={i,g:raise(i)};}if(cur.g.next().done)cur=null;}tell?.(clamp(live.size/n,0,1));await new Promise(r=>setTimeout(r,0));}}
  const LAST=LM.find(l=>l.name==='인천공항');
- return {look,update,ready,M,get chunks(){return [...live.values()];},get quads(){return quads;},get trees(){return trees;},time,marks:{tower:{position:new T.Vector3(LAST.x,0,LAST.z)}},life:cast,vista,live,node};
+ return {look,update,ready,traffic,M,journey:JR,get chunks(){return [...live.values()];},get quads(){return quads;},get trees(){return trees;},time,marks:{tower:{position:new T.Vector3(LAST.x,0,LAST.z)}},life:cast,vista,live,node};
 }
 root.NamsanAir={make,plan};
 })(globalThis);
