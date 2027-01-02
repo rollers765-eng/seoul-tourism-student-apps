@@ -2,28 +2,35 @@
 (function(root){
 'use strict';
 const T=root.THREE,K=root.RallyKit,V=(x,y,z)=>new T.Vector3(x,y,z);
-// 잎 뭉치 그림: 잔가지를 따라 작은 잎을 흩뿌린다
-function leaves(px,seed,shape){return K.texture(K.canvas(px,px,g=>{const r=K.seeded(seed),c=px/2;g.strokeStyle='#6a5540';g.lineWidth=px/90;const tips=[];
-  for(let i=0;i<9;i++){const a=i*.698+r()*.5,l=c*(.55+r()*.38);g.beginPath();g.moveTo(c,c);const X=c+Math.cos(a)*l,Y=c+Math.sin(a)*l;g.quadraticCurveTo(c+Math.cos(a+.3)*l*.5,c+Math.sin(a+.3)*l*.5,X,Y);g.stroke();for(let k=0;k<20;k++){const t=.2+r()*.85;tips.push([c+(X-c)*t+(r()-.5)*px*.2,c+(Y-c)*t+(r()-.5)*px*.2]);}}
-  for(const [x,y] of tips){if(Math.hypot(x-c,y-c)>c*.95)continue;const s=px*(.026+r()*.022),v=.74+r()*.26;g.fillStyle=`rgb(${Math.round(255*v)},${Math.round(252*v)},${Math.round((235+r()*20)*v)})`;g.save();g.translate(x,y);g.rotate(r()*7);g.beginPath();
-   if(shape==='fan'){g.moveTo(0,s);g.quadraticCurveTo(-s*1.5,-s*.1,-s*1.1,-s);g.quadraticCurveTo(0,-s*1.5,s*1.1,-s);g.quadraticCurveTo(s*1.5,-s*.1,0,s);}else{for(let k=0;k<10;k++){const a=k*.628,q=k%2?s*.55:s*1.35;g.lineTo(Math.cos(a)*q,Math.sin(a)*q);}}
+// 잎 뭉치 그림: 뒤쪽 잎은 어둡고 작게, 앞쪽 잎은 밝게 겹쳐 그려 한 장 안에도 깊이가 생긴다
+function leaves(px,seed,shape){return K.texture(K.canvas(px,px,g=>{const r=K.seeded(seed),c=px/2;g.strokeStyle='#4f4032';g.lineWidth=px/110;const tw=[];
+  for(let i=0;i<11;i++){const a=i*.571+r()*.5,l=c*(.42+r()*.36),X=c+Math.cos(a)*l,Y=c+Math.sin(a)*l;tw.push([X,Y,c*(.14+r()*.16)]);g.beginPath();g.moveTo(c,c);g.quadraticCurveTo(c+Math.cos(a+.3)*l*.5,c+Math.sin(a+.3)*l*.5,X,Y);g.stroke();}tw.push([c,c,c*.34]);
+  const N=shape==='fan'?560:520;for(let i=0;i<N;i++){const w=tw[i%tw.length],a=r()*6.283,d=Math.pow(r(),.62)*w[2]*1.75,x=w[0]+Math.cos(a)*d,y=w[1]+Math.sin(a)*d,t=i/N;if(Math.hypot(x-c,y-c)>c*.95)continue;
+   const s=px*(.0135+r()*.0125),v=.40+.50*t+r()*.12-(y-w[1])/w[2]*.07;g.fillStyle=`rgb(${Math.round(255*Math.min(1,v))},${Math.round(252*Math.min(1,v*.99))},${Math.round(238*Math.min(1,v*(.84+r()*.16)))})`;g.save();g.translate(x,y);g.rotate(r()*7);g.beginPath();
+   if(shape==='fan'){g.moveTo(0,s);g.quadraticCurveTo(-s*1.5,-s*.1,-s*1.1,-s);g.quadraticCurveTo(0,-s*1.5,s*1.1,-s);g.quadraticCurveTo(s*1.5,-s*.1,0,s);}else if(shape==='oval')g.ellipse(0,0,s*1.25,s*.72,0,0,7);else{for(let k=0;k<10;k++){const a=k*.628,q=k%2?s*.55:s*1.35;g.lineTo(Math.cos(a)*q,Math.sin(a)*q);}}
    g.fill();g.restore();}}),{repeat:false});}
-// 잎 카드 묶음. tall: 키, wide: 너비, low: 잎이 시작되는 높이
-function crown({tall,wide,low,clumps,cards,size,seed,point=.5}){const r=K.seeded(seed),p=[],n=[],u=[],c=[],id=[],v=V(),o=V(),e=new T.Euler(),mid=V(0,(tall+low)/2,0);
- for(let q=0;q<clumps;q++){const t=(q+.5)/clumps,a=q*2.4+r(),h=low+(tall-low)*t,w=wide*Math.pow(Math.sin(Math.PI*Math.min(1,.16+t*.84)),.7)*(1-t*point)*(.55+r()*.5),cx=Math.cos(a)*w*.72,cz=Math.sin(a)*w*.72;
-  for(let k=0;k<cards;k++){o.set(cx+(r()-.5)*wide*.55,h+(r()-.5)*(tall-low)*.3,cz+(r()-.5)*wide*.55);e.set((r()-.5)*1.5,r()*6.28,(r()-.5)*1.5);const s=size*(.7+r()*.6),d=o.clone().sub(mid),out=Math.min(1,Math.hypot(d.x/wide,d.y/(tall-low)*1.6,d.z/wide)),up=(o.y-low)/(tall-low),lum=.5+.34*out+.26*up;
-   d.y=d.y*.8+1.1;d.normalize();for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,1]]){v.set(x*s,y*s,0).applyEuler(e).add(o);p.push(v.x,v.y,v.z);n.push(d.x,d.y,d.z);u.push((x+1)/2,(y+1)/2);c.push(lum*(1+.06*up),lum,lum*(1-.14*up));}const f=p.length/3-4;id.push(f,f+1,f+2,f,f+2,f+3);}}
+/* 잎 카드 묶음. 가지 끝마다 둥근 뭉치를 두고 그 겉에 카드를 붙인다. 뭉치 아래와 나무 안쪽은 어둡다
+   balls: [x, y, z, 너비, 높이, 카드 몫] */
+function crown({balls,cards,size,seed}){const r=K.seeded(seed),p=[],n=[],u=[],c=[],id=[],v=V(),o=V(),q=new T.Quaternion(),e=new T.Euler(),Z=V(0,0,1),d=V();let lo=9e9,hi=-9e9;for(const b of balls){lo=Math.min(lo,b[1]-b[4]);hi=Math.max(hi,b[1]+b[4]);}
+ for(const [bx,by,bz,rw,rh,w=1] of balls){const N=Math.max(3,Math.round(cards*w));for(let k=0;k<N;k++){const h=1-2*(k+.5)/N,a=k*2.4+r(),f=Math.sqrt(1-h*h),in_=.62+r()*.34;d.set(Math.cos(a)*f,h,Math.sin(a)*f);o.set(bx+d.x*rw*in_,by+d.y*rh*in_,bz+d.z*rw*in_);
+   // 카드는 뭉치의 겉을 보게 눕힌다
+   const t=d.clone().add(V((r()-.5)*.9,(r()-.5)*.8+.15,(r()-.5)*.9)).normalize();q.setFromUnitVectors(Z,t).multiply(new T.Quaternion().setFromEuler(e.set(0,0,r()*6.28)));const s=size*(.82+r()*.4),nn=V(d.x+bx*.16,d.y*.8+.42,d.z+bz*.16).normalize(),all=(o.y-lo)/(hi-lo);
+   for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,1]]){v.set(x*s,y*s,0).applyQuaternion(q).add(o);const un=Math.max(0,Math.min(1,(v.y-(by-rh))/(rh*2.1))),lum=(.40+.66*un)*(.74+.32*all);p.push(v.x,v.y,v.z);n.push(nn.x,nn.y,nn.z);u.push((x+1)/2,(y+1)/2);c.push(lum*(1.02+.04*un),lum,lum*(1.04-.16*un));}const z=p.length/3-4;id.push(z,z+1,z+2,z,z+2,z+3);}}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(id);return g;}
 function trunk(h,r0,seed,color='#5d4a3c'){const r=K.seeded(seed),B=new K.Bag();let x=0,z=0;const S=4;for(let i=0;i<S;i++){const a=h*i/S,b=h*(i+1)/S,nx=x+(r()-.5)*.22,nz=z+(r()-.5)*.22,l=Math.hypot(nx-x,b-a,nz-z),m=new T.Matrix4().compose(V((x+nx)/2,(a+b)/2,(z+nz)/2),new T.Quaternion().setFromUnitVectors(V(0,1,0),V(nx-x,b-a,nz-z).normalize()),V(1,1,1));B.add(new T.CylinderGeometry(r0*(1-(i+1)*.19),r0*(1-i*.19),l*1.03,7,1,true),color,m);x=nx;z=nz;}
  for(let i=0;i<6;i++){const a=i*2.4+r(),y=h*(.42+i*.1),l=h*(.34-i*.02),d=V(Math.cos(a),.9,Math.sin(a)).normalize(),m=new T.Matrix4().compose(V(d.x*l/2,y+d.y*l/2,d.z*l/2),new T.Quaternion().setFromUnitVectors(V(0,1,0),d),V(1,1,1));B.add(new T.CylinderGeometry(.03,.085,l,5,1,true),color,m);}return B.geometry();}
 function make(Q){
- const wind={value:0},px=Q.tex>256?256:128,fan=leaves(px,5,'fan'),star=leaves(px,9,'star');
+ const wind={value:0},px=Q.tex>256?512:256,fan=leaves(px,5,'fan'),star=leaves(px,9,'star'),oval=leaves(px,15,'oval');
  const leafM=map=>{const m=new T.MeshLambertMaterial({map,vertexColors:true,alphaTest:.42,side:T.DoubleSide});m.onBeforeCompile=s=>{s.uniforms.wind=wind;s.vertexShader='uniform float wind;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\n{float w=wind*1.5+instanceMatrix[3].x*.3+position.y;transformed.x+=sin(w)*.05*position.y*.3;transformed.z+=cos(w*.8)*.04*position.y*.3;}\n#endif');
-   s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal=normalize(vNormal);').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*.13;');};return m;};
- const bark=K.paint({roughness:1}),k=Q.leaves/44,cards=n=>Math.max(3,Math.round(n*k));
+   s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal=normalize(vNormal);').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*.07;');};return m;};
+ const bark=K.paint({roughness:1}),k=Q.leaves/30,cards=n=>Math.max(5,Math.round(n*k));
+ const GK=[[0,4.0,0,1.5,1.0],[1.25,4.7,.4,1.05,.9,.8],[-1.15,4.9,.7,1.05,.9,.8],[-.3,5.1,-1.25,1.05,.95,.8],[.5,6.2,.5,1.15,1.05,.9],[-.5,6.6,-.3,1.05,1.0,.8],[.1,7.8,.1,.85,1.05,.8]],
+  MP=[[0,4.2,0,1.9,1.0],[2.0,4.6,.5,1.35,1.0,.8],[-1.7,4.9,1.2,1.35,1.0,.8],[-1.0,4.5,-1.9,1.3,.95,.8],[1.2,4.9,-1.6,1.25,1.0,.8],[.5,4.4,2.1,1.25,.95,.8],[.2,6.3,.1,1.65,1.15]],
+  PL=[[0,5.0,0,1.5,1.1],[1.5,5.5,.6,1.25,1.1,.9],[-1.5,5.3,.4,1.25,1.05,.9],[-.1,5.7,-1.5,1.25,1.1,.9],[.2,7.1,.2,1.5,1.15]],few=(l,s)=>l.map(b=>[...b.slice(0,3),b[3]*s,b[4]*s,b[5]]);
  const KIND={
-  ginkgo:{leaf:leafM(fan),near:crown({tall:8.6,wide:2.5,low:2.5,clumps:9,cards:cards(8),size:.82,seed:3,point:.62}),far:crown({tall:8.4,wide:2.4,low:2.4,clumps:5,cards:3,size:1.7,seed:4,point:.55}),trunk:trunk(6.6,.19,2)},
-  maple:{leaf:leafM(star),near:crown({tall:7.6,wide:3.5,low:2.2,clumps:10,cards:cards(8),size:.95,seed:13,point:.3}),far:crown({tall:7.4,wide:3.3,low:2,clumps:5,cards:3,size:2,seed:14,point:.25}),trunk:trunk(5.4,.2,7)}};
+  ginkgo:{leaf:leafM(fan),near:crown({balls:GK,cards:cards(11),size:.66,seed:3}),far:crown({balls:few(GK,1.05),cards:4,size:1.15,seed:4}),trunk:trunk(6.6,.17,2,'#6a5a4b')},
+  maple:{leaf:leafM(star),near:crown({balls:MP,cards:cards(11),size:.8,seed:13}),far:crown({balls:few(MP,1.05),cards:4,size:1.4,seed:14}),trunk:trunk(5.4,.2,7)},
+  plane:{leaf:leafM(oval),near:crown({balls:PL,cards:cards(13),size:.78,seed:23}),far:crown({balls:few(PL,1.05),cards:5,size:1.35,seed:24}),trunk:trunk(6,.19,9,'#8a8272')}};
  const pine=new K.Bag();{const r=K.seeded(8);for(let i=0;i<6;i++){const g=new T.ConeGeometry(2.3-i*.33,1.7,9,1,true),P=g.attributes.position;for(let j=0;j<P.count;j++)if(P.getY(j)<0){const w=.82+r()*.36;P.setXYZ(j,P.getX(j)*w,P.getY(j)-r()*.35,P.getZ(j)*w);}g.computeVertexNormals();pine.add(g,['#2c4431','#324d36','#38563b','#3f6041','#466947','#4d724c'][i],K.M(0,2+i*1.15,0,i*1.3));}pine.cyl('#5a4433',0,1,0,.2,2.2,6);}
  const pineFar=new K.Bag();for(let i=0;i<2;i++)pineFar.add(new T.ConeGeometry(2.2-i*.8,4.2,5,1,true),['#31493a','#42634a'][i],K.M(0,3+i*2.6,0));
  KIND.pine={leaf:K.paint({roughness:1}),near:pine.geometry(),far:pineFar.geometry(),solid:true};

@@ -5,8 +5,8 @@ const T=root.THREE,v3=(...a)=>new T.Vector3(...a),col=c=>{const k=new T.Color(c)
 const DAY=-2.2,DUSK=-.38,sunAt=(e,az=DUSK)=>v3(Math.sin(az)*Math.cos(e),Math.sin(e),-Math.cos(az)*Math.cos(e)),TURN=1880,MOON=v3(.42,.62,-.66).normalize();
 /* d: 달린 거리. sun 해의 높이, lamp 가로등, win 켜진 창, env 비치는 빛의 세기 */
 const KEYS=[
- {d:0,e:.80,zenith:v3(.13,.33,.70),horizon:v3(.80,.80,.78),haze:v3(1.10,.80,.52),cloud:v3(1.15,1.02,.9),shade:v3(.60,.64,.74),warm:v3(1.5,1.02,.58),fog:col('#bac6d2'),sun:col('#fff0dc'),k:4.5,hemi:[col('#c3d3ee'),col('#a3927c')],hk:2.6,night:0,lamp:0,win:.06,glow:.35},
- {d:1600,e:.68,zenith:v3(.14,.30,.66),horizon:v3(.95,.74,.55),haze:v3(1.3,.74,.38),cloud:v3(1.3,.88,.66),shade:v3(.54,.5,.66),warm:v3(1.7,.86,.34),fog:col('#c8c6c2'),sun:col('#ffe2bd'),k:4.3,hemi:[col('#bcc8ea'),col('#a08a72')],hk:2.6,night:0,lamp:.15,win:.2,glow:.9},
+ {d:0,e:.80,zenith:v3(.20,.42,.76),horizon:v3(.80,.87,.93),haze:v3(1.02,.94,.82),cloud:v3(1.15,1.08,1.),shade:v3(.66,.70,.78),warm:v3(1.4,1.1,.78),fog:col('#c4d5e3'),far:760,sun:col('#fff3e3'),k:3.6,hemi:[col('#e9e8e4'),col('#b8b0a4')],hk:3.3,night:0,lamp:0,win:.06,glow:.35},
+ {d:1600,e:.68,zenith:v3(.18,.37,.72),horizon:v3(.90,.84,.78),haze:v3(1.16,.86,.6),cloud:v3(1.25,.98,.82),shade:v3(.58,.58,.7),warm:v3(1.6,.96,.5),fog:col('#cfd2d2'),far:700,sun:col('#ffe9cb'),k:3.6,hemi:[col('#e0dfde'),col('#b0a392')],hk:3.1,night:0,lamp:.15,win:.2,glow:.9},
  {d:1960,e:.17,zenith:v3(.14,.26,.60),horizon:v3(1.0,.66,.44),haze:v3(1.4,.66,.3),cloud:v3(1.4,.78,.54),shade:v3(.48,.42,.6),warm:v3(1.85,.8,.27),fog:col('#d19c7c'),sun:col('#ffc08c'),k:3.8,hemi:[col('#b0b6e0'),col('#8e7058')],hk:2.3,night:0,lamp:.3,win:.32,glow:1},
  {d:2450,e:.13,zenith:v3(.14,.22,.55),horizon:v3(1.02,.56,.34),haze:v3(1.5,.58,.22),cloud:v3(1.5,.66,.42),shade:v3(.42,.32,.52),warm:v3(2.0,.74,.20),fog:col('#cf8f70'),sun:col('#ffb483'),k:3.7,hemi:[col('#a9aede'),col('#8c6c58')],hk:2.3,night:.05,lamp:.45,win:.45,glow:1},
  {d:3900,e:.0,zenith:v3(.07,.11,.34),horizon:v3(.60,.34,.40),haze:v3(1.0,.40,.28),cloud:v3(.72,.36,.42),shade:v3(.17,.15,.30),warm:v3(1.5,.5,.22),fog:col('#7a5c74'),sun:col('#ff7f58'),k:1.1,hemi:[col('#9a98d6'),col('#74554c')],hk:2.0,night:.35,lamp:.95,win:.85,glow:.8},
@@ -28,7 +28,7 @@ function make(scene,Q){
    vec2 q=v.xz/(y+.16)*1.25+time*.004;float f=fb(q*vec2(.8,1.25)),g=fb(q*vec2(.8,1.25)+sun.xz*.16),k=smoothstep(.49,.80,f)*smoothstep(.02,.20,y);
    vec3 cl=mix(cloud,shade,clamp((g-.42)*1.9,0.,1.));cl=mix(cl,warm*1.15,min(.8,glow*pow(s,3.)*(1.15-k)));c=mix(c,cl,k*.88);
    ${U.day.value?`if(photo>.5){float az=atan(v.x,-v.z),su=atan(sun.x,-sun.z);vec2 w=vec2(fract((az-su)/6.28318+.603),1.-clamp(asin(y)/1.5708,0.,1.));
-    vec3 p=texture2D(day,vec2(w.x,1.-w.y)).rgb;p=mix(p,horizon*1.02,.72*pow(1.-y,6.));c=p*1.06;}`:''}
+    vec3 p=texture2D(day,vec2(w.x,1.-w.y)).rgb;p=mix(p,vec3(.80,.88,.96),.10+.16*(1.-y));p=mix(p,horizon*1.03,.88*pow(1.-y,7.));c=p*1.06;}`:''}
    if(night>.2){vec2 w=v.xz/(y+.35)*90.;float t=h(floor(w));c+=night*vec3(.9,.95,1.)*step(.986,t)*smoothstep(.45,.0,length(fract(w)-.5))*smoothstep(.06,.3,y)*(1.-k)*(.5+.5*sin(time*2.+t*900.));float m=max(dot(v,moon),0.);c+=night*(vec3(.5,.6,.95)*pow(m,60.)*.2+vec3(1.9,1.85,1.6)*smoothstep(.9988,.9991,m));}
    float up=smoothstep(-.03,.03,sun.y);c+=up*(vec3(1.,.72,.42)*(pow(s,9.)*.16+pow(s,220.)*1.1)+vec3(7.,4.8,2.6)*smoothstep(.9989,.9994,s));
    // 눈에 보일 빛깔로 적은 값을 빛의 양으로 바꾼다. 그래야 가벼운 화질과 좋은 화질의 하늘이 같다
@@ -46,7 +46,7 @@ function make(scene,Q){
  function set(d,force){if(!force&&Math.abs(d-at)<3)return now;at=d;let i=0;while(i<KEYS.length-2&&d>KEYS[i+1].d)i++;const a=KEYS[i],b=KEYS[i+1],t=Math.max(0,Math.min(1,(d-a.d)/(b.d-a.d))),V={};
   for(const k of VEC)V[k]=tmp.clone().lerpVectors(a[k],b[k],t);for(const k of ['zenith','horizon','haze','cloud','shade','warm'])U[k].value.copy(V[k]);
   const m=k=>mix(a[k],b[k],t);U.sun.value.copy(sunAt(m('e'),d<TURN?DAY:DUSK));U.photo.value=d<TURN?1:0;U.night.value=now.night=m('night');U.glow.value=m('glow');now.lamp=m('lamp');now.win=m('win');
-  scene.fog.color.setRGB(V.fog.x,V.fog.y,V.fog.z);scene.userData.haze=scene.fog.color;
+  scene.fog.color.setRGB(V.fog.x,V.fog.y,V.fog.z);{const E=Q.far*.97,f=k=>k.far||E;scene.fog.far=mix(f(a),f(b),t);scene.fog.near=scene.fog.far>E?mix(120,60,Math.min(1,(scene.fog.far-E)/300)):120;}scene.userData.haze=scene.fog.color;
   hemi.color.setRGB(...tmp.lerpVectors(a.hemi[0],b.hemi[0],t).toArray());hemi.groundColor.setRGB(...tmp.lerpVectors(a.hemi[1],b.hemi[1],t).toArray());hemi.intensity=m('hk');
   sun.color.setRGB(V.sun.x,V.sun.y,V.sun.z);let k=m('k');const dark=d>4300;dir.copy(dark?LIGHT[2]:d<TURN?LIGHT[0]:LIGHT[1]);if(d>3300&&d<5000)k*=Math.min(1,Math.abs(d-4300)/700+.12);sun.intensity=k*(1-api.dim*.96);hemi.intensity=m('hk')*(1-api.dim*.3);return now;}
  const follow=f=>{const g=R*2/(Q.shadow||512)*4,x=Math.round(f.x/g)*g,z=Math.round(f.z/g)*g;sun.target.position.set(x,f.y,z);sun.position.set(x+dir.x*200,f.y+dir.y*200,z+dir.z*200);};

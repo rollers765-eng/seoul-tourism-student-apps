@@ -6,13 +6,13 @@ const T=root.THREE,K=root.RallyKit,PH=root.NamsanPhoto,{rgb}=root.NamsanMesher;
 /* 벽 열 가지. win: 칸 안의 창 [왼쪽, 오른쪽, 아래, 위], span: 창 하나가 차지하는 칸, pane: 유리 짝 수, bar: 가로 살의 높이, frame: 틀 너비(m)와 색, deep: 창이 들어간 깊이(m),
    band: 층 띠의 높이와 색, pier: 기둥의 너비와 색, joint: 판 이음(m), blank: 창 없는 줄의 몫, ac: 실외기가 달린 몫, rail: 난간, sat: 사진 빛깔의 진하기 */
 const SKIN=[
- {tex:'brick',tile:2.2,wall:'#a39087',sat:.82,win:[.17,.83,.29,.77],pane:2,frame:[.055,'#ece8de'],deep:.13,band:[.075,'#cfc7ba'],blank:.2,ac:.18},
+ {tex:'brick',tile:2.2,wall:'#a09188',sat:.60,win:[.17,.83,.29,.77],pane:2,frame:[.055,'#ece8de'],deep:.13,band:[.075,'#cfc7ba'],blank:.2,ac:.18},
  {tex:'plaster',tile:3.2,wall:'#d8d2c6',sat:.25,span:2,win:[.05,.95,.25,.8],pane:3,bar:.74,frame:[.06,'#4a4f57'],deep:.1,joint:[1.65,1.45],ac:.2},
  {tex:'plaster',tile:3.6,wall:'#bdb7ab',sat:.3,win:[.015,.985,.27,.79],pane:2,frame:[.05,'#565c64'],deep:.16,joint:[1.65,2.9]},
  {tex:'plaster',tile:4,wall:'#43586a',sat:0,win:[.012,.988,.2,.985],pane:2,frame:[.045,'#aab7c0'],deep:.02,glass:1},
- {tex:'plaster',tile:3.4,wall:'#e5dfd2',sat:.3,span:2,win:[.05,.95,.3,.9],pane:4,frame:[.06,'#f3f1ea'],deep:.3,rail:1},
- {tex:'plaster',tile:2.8,wall:'#cdbfa4',sat:.6,win:[.2,.8,.3,.77],pane:2,frame:[.06,'#d9d3c6'],deep:.12,blank:.3,ac:.42,stain:1},
- {tex:'brick',tile:2.4,wall:'#b3a098',sat:.5,win:[.14,.86,.22,.82],pane:2,frame:[.06,'#4d5560'],deep:.2,band:[.11,'#a9a7a2']},
+ {tex:'plaster',tile:3.4,wall:'#cfcbc2',sat:.3,span:2,win:[.05,.95,.3,.9],pane:4,frame:[.06,'#f3f1ea'],deep:.3,rail:1},
+ {tex:'plaster',tile:2.8,wall:'#cfc8ba',sat:.28,win:[.2,.8,.3,.77],pane:2,frame:[.06,'#d9d3c6'],deep:.12,blank:.3,ac:.42,stain:1},
+ {tex:'brick',tile:2.4,wall:'#b0a29b',sat:.42,win:[.14,.86,.22,.82],pane:2,frame:[.06,'#4d5560'],deep:.2,band:[.11,'#a9a7a2']},
  {tex:'brick',tile:2.4,wall:'#6a6a6a',sat:.12,win:[.13,.87,.2,.86],pane:1,bar:.52,frame:[.05,'#59616c'],deep:.24,band:[.06,'#dcdad4'],pier:[.1,'#55524f']},
  {tex:'brick',tile:2.2,wall:'#8d7f74',sat:.3,win:[.11,.89,.2,.84],pane:3,frame:[.055,'#6b6f80'],deep:.22,band:[.08,'#b6b3ae'],pier:[.085,'#6e4436']},
  {tex:'plaster',tile:3,wall:'#a7a39a',sat:.2,win:[.14,.86,.14,.9],pane:2,bar:.34,frame:[.045,'#4b4f52'],deep:.34,pier:[.11,'#cbbb97']}];
