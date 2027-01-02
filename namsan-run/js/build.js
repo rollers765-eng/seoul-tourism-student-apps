@@ -43,9 +43,9 @@ function buildings(X){
   const a=cor[best],e=cor[(best+1)%4],dx=e[0]-a[0],dz=e[1]-a[1],l=Math.hypot(dx,dz),ux=dx/l,uz=dz/l,nx=-uz,nz=ux,put=(t,o)=>[a[0]+ux*t+nx*o,a[1]+uz*t+nz*o],face=(mm,t0,t1,ya,yb,o,uv,cc='#ffffff')=>{const A=put(t0,o),E=put(t1,o);mm.wall(A[0],A[1],E[0],E[1],ya,yb,uv,cc);};
   // 길 쪽 벽의 입체: 아파트는 층마다 발코니 턱, 다른 건물은 층 띠와 양 끝 기둥
   if(X.photo&&q.dist<60){const lip=(t0,t1,ya,hh,o,cc)=>{const A=put(t0,o),E=put(t1,o),A0=put(t0,0),E0=put(t1,0);pl.wall(A[0],A[1],E[0],E[1],ya,ya+hh,null,cc);pl.quad([A[0],ya+hh,A[1]],[E[0],ya+hh,E[1]],[E0[0],ya+hh,E0[1]],[A0[0],ya+hh,A0[1]],[0,1,0],[0,0,1,0,1,1,0,1],tint(cc,1.05));pl.quad([A0[0],ya,A0[1]],[E0[0],ya,E0[1]],[E[0],ya,E[1]],[A[0],ya,A[1]],[0,-1,0],[0,0,1,0,1,1,0,1],tint(cc,.5));},
-    fh=(y1-y0)/fl0,top2=Math.min(fl0,12),wc=tint(col.map(v=>v*.86),1);
+    fh=(y1-y0)/fl0,top2=Math.min(fl0,12),wall=col.map((v,i)=>v*X.mean[skin][i]),wc=tint(wall,1.3),tr=tint(wall,1.34);
    if(style===4){for(let f=1;f<=top2;f++)lip(.5,l-.5,y0+f*fh-.16,.3,.55,wc);for(let t=0;t<=l+.1;t+=Math.max(6.6,l/Math.max(1,Math.round(l/13.2)))){const u=Math.min(l-.35,t);const A=put(u,.62),E=put(u+.35,.62),A0=put(u,0),E0=put(u+.35,0),Y=y0+top2*fh;pl.wall(A[0],A[1],E[0],E[1],y0,Y,null,wc);pl.wall(E[0],E[1],E0[0],E0[1],y0,Y,null,tint(wc,.8));pl.wall(A0[0],A0[1],A[0],A[1],y0,Y,null,tint(wc,.8));}}
-   else if(style!==3){for(let f=skin>5?1:2;f<=Math.min(fl0,8);f+=skin>5?1:2)lip(0,l,y0+f*fh-.1,.2,.22,trim);}}
+   else if(style!==3){for(let f=skin>5?1:2;f<=Math.min(fl0,8);f+=skin>5?1:2)lip(0,l,y0+f*fh-.1,.2,.22,tr);}}
   if(style!==4&&l>4){const n=Math.max(1,Math.round(l/6.2)),sw=l/n,sm=B(q.d,'shop');for(let i=0;i<n;i++){const k=Math.floor(r()*16),cx=(k%4)/4,cy=1-((k>>2)+1)/4,e1=.002;face(sm,i*sw+.06,(i+1)*sw-.06,y0,y0+3.75,.16,[cx+e1,cy+e1,cx+.25-e1,cy+e1,cx+.25-e1,cy+.25-e1,cx+e1,cy+.25-e1]);
     if(r()<.5){const A=put(i*sw+.3,.2),E=put((i+1)*sw-.3,.2),A2=put(i*sw+.3,1.35),E2=put((i+1)*sw-.3,1.35),cc=pick(['#c8453a','#2f6f57','#e9e0cc','#3b5d93','#d99a33']);pl.quad([A2[0],y0+2.28,A2[1]],[E2[0],y0+2.28,E2[1]],[E[0],y0+2.66,E[1]],[A[0],y0+2.66,A[1]],[nx*.3,.95,nz*.3],[0,0,1,0,1,1,0,1],cc);pl.wall(A2[0],A2[1],E2[0],E2[1],y0+2.06,y0+2.28,null,tint(cc,.85));}}
    edge(cor,y0+3.72,.22,.42,trim);

@@ -34,7 +34,7 @@ function make(Q){
   for(const c of cells.values()){const D=KIND[c.kind],front=c.l.filter(t=>!t.deep),deep=c.l.filter(t=>t.deep),tinted=!D.solid,o={x:c.x/c.n,z:c.z/c.n,near:[put(D.near,D.leaf,front,true,tinted),D.trunk?put(D.trunk,bark,front,true):null].filter(Boolean),far:[put(D.far,D.leaf,front,false,tinted)].filter(Boolean),deep:[put(D.far,D.leaf,deep,false,tinted)].filter(Boolean)};out.push(o);}
   return {update(dt,cam){wind.value+=dt;for(const o of out){const d=Math.hypot(o.x-cam.x,o.z-cam.z),n=d<CH*.5+Q.treeNear,v=d<Q.far*.8;for(const m of o.near)m.visible=n;for(const m of o.far)m.visible=!n&&v;for(const m of o.deep)m.visible=v;}},all(v){for(const o of out)for(const m of [...o.near,...o.far,...o.deep])m.visible=v;},count:list.length};
  }
- return {plant,KIND};
+ return {plant,KIND,bark};
 }
 root.NamsanTrees={make};
 })(globalThis);

@@ -86,8 +86,8 @@ function step(car,input,course,dt){
 }
 function collide(cars){
  for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){const a=cars[i],b=cars[j];
-  if(Math.abs(a.x-b.x)+Math.abs(a.z-b.z)>9||Math.abs(a.y-b.y)>2)continue;
-  const p=1.05+(a.spec.long||0),q=1.05+(b.spec.long||0);for(const s of [-p,p])for(const t of [-q,q]){
+  if(Math.abs(a.x-b.x)+Math.abs(a.z-b.z)>12||Math.abs(a.y-b.y)>2)continue;
+  const p=1.05+(a.spec.long||0),q=1.05+(b.spec.long||0);for(const s of p>1.6?[-p,0,p]:[-p,p])for(const t of q>1.6?[-q,0,q]:[-q,q]){
    let dx=b.x+Math.sin(b.yaw)*t-a.x-Math.sin(a.yaw)*s,dz=b.z+Math.cos(b.yaw)*t-a.z-Math.cos(a.yaw)*s;const l=Math.hypot(dx,dz)||.01,over=2-l;if(over<=0)continue;dx/=l;dz/=l;
    a.x-=dx*over*.5;a.z-=dz*over*.5;b.x+=dx*over*.5;b.z+=dz*over*.5;
    const vn=(a.vx-b.vx)*dx+(a.vz-b.vz)*dz;if(vn>0){const k=vn*.6;a.vx-=dx*k;a.vz-=dz*k;b.vx+=dx*k;b.vz+=dz*k;a.hit=Math.max(a.hit,vn*.7);b.hit=Math.max(b.hit,vn*.7);}}}

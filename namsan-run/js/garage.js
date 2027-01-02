@@ -14,11 +14,11 @@
  {id:'cabin',file:'landy',engine:'diesel',name:'산장 탐험대',kind:'옛날 오프로더',color:'#5d7a4d',accent:'#f2e6c4',top:47.7,accel:11.2,grip:1.01,note:'지붕에 짐을 싣고 산길을 오르던 차. 느긋하지만 꾸준하다.'},
  {id:'cloud',file:'santafecm',engine:'six',name:'흰 구름',kind:'가족 SUV',color:'#e6e6e2',accent:'#8fb7d6',top:48.9,accel:11.1,grip:1.02,note:'온 가족을 태우고 여행 가던 차. 편안하고 고르다.'},
  {id:'eclipse',file:'r8',engine:'v8',name:'그믐달',kind:'낮은 스포츠카',color:'#5b626b',accent:'#9fd0ff',top:51.5,accel:10.5,grip:1.03,note:'땅에 붙은 듯 낮다. 밤의 소월로에서 가장 멋지다.'},
- {id:'garnet',file:'gto250',engine:'v8',name:'붉은 석류',kind:'옛날 경주차',color:'#a8141b',accent:'#f4e7c8',top:50.6,accel:10.7,grip:1.04,note:'둥근 등줄기의 옛날 경주차. 굽이마다 꼬리가 춤춘다.'},
+ {id:'garnet',file:'sf90',engine:'v8',name:'붉은 석류',kind:'가운데 엔진 경주차',color:'#b8141d',accent:'#f4e7c8',top:51.4,accel:10.6,grip:1.035,note:'등 뒤에서 엔진이 운다. 굽이를 칼처럼 베고 나간다.'},
  {id:'pebble',file:'p356',engine:'four',name:'조약돌',kind:'옛날 쿠페',color:'#a9cfd6',accent:'#ffffff',top:48.3,accel:11.1,grip:1.045,note:'강가의 돌처럼 매끈하다. 작고 야무지게 돈다.'},
  {id:'midnight',file:'granturismo',engine:'v8',name:'밤바다',kind:'큰 쿠페',color:'#1d2f6f',accent:'#d8b46a',top:51.1,accel:10.6,grip:1.02,note:'긴 앞코가 파도를 가르듯 나간다. 곧은 길의 신사.'},
  {id:'cab',file:'taxi',engine:'six',name:'꽃담 택시',kind:'서울 택시',color:'#e07b1a',accent:'#ffe9b8',top:49.2,accel:10.9,grip:1.025,note:'골목길을 다 아는 서울 택시. 지름길은 없지만 눈치가 빠르다.'},
- {id:'sky',file:'skybus',engine:'diesel',name:'서울투어 2층',kind:'2층 버스',color:'#c8322a',accent:'#f4ead2',top:47.6,accel:11.2,grip:1.0,long:.85,note:'2층에 앉으면 남산이 먼저 보인다. 크지만 얌전하지는 않다.'},
- {id:'blue',file:'combi',engine:'diesel',name:'파란 버스',kind:'시내버스',color:'#1f5fc4',accent:'#ffffff',top:47.8,accel:11.2,grip:1.005,long:.75,note:'정류장마다 서던 파란 버스. 오늘은 남산까지 바로 간다.'},
+ {id:'sky',file:'skybus',engine:'diesel',name:'서울투어 2층',kind:'2층 버스',color:'#c81f2a',accent:'#f4ead2',top:47.6,accel:11.2,grip:1.0,long:1.15,note:'지붕이 열린 2층에 앉으면 남산이 먼저 보인다. 크지만 얌전하지는 않다.'},
+ {id:'blue',file:'citybus',engine:'diesel',name:'파란 시내버스',kind:'18번 시내버스',color:'#3f86d8',accent:'#ffffff',top:47.8,accel:11.2,grip:1.005,long:1.45,note:'정류장마다 서던 파란 버스. 오늘은 남산까지 바로 간다.'},
  {id:'ridge',file:'galloper',engine:'diesel',name:'능선 길잡이',kind:'각진 SUV',color:'#7a8b94',accent:'#f2e6c4',top:48.2,accel:11.1,grip:1.01,note:'등에 바퀴를 하나 더 멘 차. 언덕길에서 든든하다.'}
 ].map((c,i)=>({rough:1,body:'car',second:'#f4f1e6',dept:c.kind,no:i+1,...c})));
