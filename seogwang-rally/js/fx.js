@@ -93,7 +93,7 @@ const DOT={petal:c=>{c.fillStyle='#ffd0de';c.rotate(.6);c.beginPath();c.ellipse(
   store:{all:none,'매점 앞 줄':petal,'아이스크림 냉동고':{...off,fog:['#dcefff',170,1300]}},
   jeju:{all:kind('canola',{n:.7,size:.12,move:[.7,2.4,1,1.2]}),'모래 해변길':none,'삼나무 터널':kind('mote',{n:.7,size:.07,cap:.03,move:[.15,.3,.2,.9],fog:['#b7cdb8',150,1500]}),'한라산 눈길':{...off,fog:['#d5e0ea',80,850]}/* 비와 눈은 weather.js */,'바람의 오름':{...seeds,n:1.3,move:[.3,4.4,1.6,1.8],fog:['#ecd9b4',240,1900]},'검은 바위 해안':none,'현무암 해안도로':none}};})();
 function makeParticles(scene,quality,reduced,course){
- const N=quality.particles,A=new T.InstancedBufferAttribute(new Float32Array(N*4),4),B=new T.InstancedBufferAttribute(new Float32Array(N*4),4),C=new T.InstancedBufferAttribute(new Float32Array(N*4),4),g=new T.InstancedBufferGeometry(),q=new T.PlaneGeometry(1,1);
+ const M0=quality.particles,N=M0+(course&&course.id==='jeju'?M0<=300?170:260:0),A=new T.InstancedBufferAttribute(new Float32Array(N*4),4),B=new T.InstancedBufferAttribute(new Float32Array(N*4),4),C=new T.InstancedBufferAttribute(new Float32Array(N*4),4),g=new T.InstancedBufferGeometry(),q=new T.PlaneGeometry(1,1);
  g.index=q.index;g.setAttribute('position',q.attributes.position);g.setAttribute('at',A);g.setAttribute('tint',B);g.setAttribute('more',C);for(const a of [A,B,C])a.setUsage(T.DynamicDrawUsage);
  // 그림 네 칸: 뭉게먼지 둘, 돌조각, 물방울
  const art=K.texture(K.canvas(256,256,c=>{const r=K.seeded(3),blob=(x,y,s,a)=>{const q=c.createRadialGradient(x,y,0,x,y,s);for(const [t,k] of [[0,1],[.35,.72],[.7,.22],[1,0]])q.addColorStop(t,`rgba(255,255,255,${a*k})`);c.fillStyle=q;c.fillRect(x-s,y-s,s*2,s*2);};
@@ -106,7 +106,7 @@ p=vec2(p.x*k-p.y*s,p.x*s+p.y*k);vec4 e=viewMatrix*vec4(at.xyz,1.);e.xy+=p;c.a*=s
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   }`});
- const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.renderOrder=5;scene.add(mesh);const live=Array.from({length:N},()=>({t:1}));const level=N<=300?0:N<=440?1:2,W=Math.min(N>>1,[60,140,240][level]),H=Math.min(N>>2,[6,14,24][level]);
+ const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.renderOrder=5;scene.add(mesh);const live=Array.from({length:N},()=>({t:1}));const level=M0<=300?0:M0<=440?1:2,W=Math.min(M0>>1,[60,140,240][level]),H=Math.min(M0>>2,[6,14,24][level]);
 const start=[0,N-H-W,N-H],stop=[N-H-W,N-H,N],cursor=start.slice();
 let busy=0;
 function reset(){
@@ -139,16 +139,26 @@ n++;}
   for(let i=0;i<count;i++){const s=seed[i],v=.75+s[3]*.083;pp[i*3]=wrap(s[0]+clock*wx*v+Math.sin(clock+s[3])*sway,cam.x,S);pp[i*3+1]=cam.y-5+((s[1]-clock*fall*v)%H+H)%H;pp[i*3+2]=wrap(s[2]+clock*wz*v+Math.cos(clock*.8+s[3])*sway,cam.z,S);}pg.attributes.position.needsUpdate=true;}};
 }
 /* 바퀴 자국: 달린 방향에 수직인 띠를 잇는다. 가장자리는 무늬로 흐리고, 오래된 것부터 서서히 옅어진다 */
-const RUT={snow:[.42,.5,.62,.55],sand:[.34,.26,.15,.6],scoria:[.13,.045,.03,.7],cloud:[.42,.52,.74,.5],road:[.018,.018,.02,.85],brick:[.05,.035,.03,.75],cement:[.05,.05,.052,.75],dirt:[.15,.09,.045,.72],grass:[.12,.085,.035,.75],wet:[.05,.05,.06,.5]};
-function makeSkids(scene){
- const N=1800,g=new T.BufferGeometry(),at=(k,n)=>{const a=new T.BufferAttribute(new Float32Array(N*4*n),n);a.setUsage(T.DynamicDrawUsage);g.setAttribute(k,a);return a;},P=at('position',3),C=at('color',4),U=at('uv',2),S=at('born',1),idx=[];for(let i=0;i<N;i++)idx.push(i*4,i*4+1,i*4+2,i*4+2,i*4+1,i*4+3);g.setIndex(idx);
- const map=K.texture(K.canvas(64,128,c=>{const d=c.createImageData(64,128),r=K.seeded(8);for(let y=0;y<128;y++)for(let x=0;x<64;x++){const e=Math.min(1,Math.min(x,63-x)/13),i=(y*64+x)*4;d.data[i]=d.data[i+1]=d.data[i+2]=255;d.data[i+3]=255*e*e*(3-2*e)*(.66+.34*r())*(.8+.2*Math.cos(x*.62));}c.putImageData(d,0,0);})),head={value:0};
- const mat=new T.MeshBasicMaterial({map,vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,side:T.DoubleSide,forceSinglePass:true});mat.onBeforeCompile=s=>{s.uniforms.head=head;s.vertexShader='attribute float born;uniform float head;\n'+s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\nvColor.a*=clamp(('+N+'.-head+born)/500.,0.,1.);');};
+const RUT={snow:[.42,.5,.62,.55],sand:[.34,.26,.15,.6],scoria:[.13,.045,.03,.7],cloud:[.42,.52,.74,.5],road:[.018,.018,.02,.85],brick:[.05,.035,.03,.75],cement:[.05,.05,.052,.75],dirt:[.15,.09,.045,.72],grass:[.12,.085,.035,.75],deep:[1,1,1,.95],wet:[.05,.05,.06,.5]};
+/* 눈에 파인 바퀴 자국: 눌려 푸르스름한 골, 옆으로 밀려 오른 하얀 턱, 바퀴 무늬. 개수를 넘으면 오래된 것부터 지워진다 */
+const DEEP=c=>{const d=c.createImageData(64,128),r=K.seeded(21);for(let y=0;y<128;y++)for(let x=0;x<64;x++){const u=Math.abs(x-31.5)/32,i=(y*64+x)*4,wob=.03*Math.sin(y*.49)+.02*Math.sin(y*1.13),in1=Math.max(0,Math.min(1,(.66+wob-u)/.10)),lip=Math.exp(-(((u-.80-wob)/.10)**2)),tread=((y+Math.abs(x-31.5)*.7)%16<7?1:0)*in1,n=r();
+ d.data[i]=255*(lip>in1?1:.42+.13*tread+.05*n);d.data[i+1]=255*(lip>in1?1:.53+.12*tread+.05*n);d.data[i+2]=255*(lip>in1?1:.72+.10*tread+.04*n);d.data[i+3]=255*Math.min(1,in1*(.74+.14*tread)+lip*.62)*Math.min(1,(1-u)*9);}c.putImageData(d,0,0);};
+function makeSkids(scene,{N=1800,old=500,art=null}={}){
+ const g=new T.BufferGeometry(),at=(k,n)=>{const a=new T.BufferAttribute(new Float32Array(N*4*n),n);a.setUsage(T.DynamicDrawUsage);g.setAttribute(k,a);return a;},P=at('position',3),C=at('color',4),U=at('uv',2),S=at('born',1),idx=[];for(let i=0;i<N;i++)idx.push(i*4,i*4+1,i*4+2,i*4+2,i*4+1,i*4+3);g.setIndex(idx);
+ const map=K.texture(K.canvas(64,128,art||(c=>{const d=c.createImageData(64,128),r=K.seeded(8);for(let y=0;y<128;y++)for(let x=0;x<64;x++){const e=Math.min(1,Math.min(x,63-x)/13),i=(y*64+x)*4;d.data[i]=d.data[i+1]=d.data[i+2]=255;d.data[i+3]=255*e*e*(3-2*e)*(.66+.34*r())*(.8+.2*Math.cos(x*.62));}c.putImageData(d,0,0);})),{srgb:!!art}),head={value:0};
+ const mat=new T.MeshBasicMaterial({map,vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,side:T.DoubleSide,forceSinglePass:true});mat.onBeforeCompile=s=>{s.uniforms.head=head;s.vertexShader='attribute float born;uniform float head;\n'+s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\nvColor.a*=clamp(('+N+'.-head+born)/'+old+'.,0.,1.);');};mat.customProgramCacheKey=()=>'skid'+N+'|'+old;
  const m=new T.Mesh(g,mat);m.frustumCulled=false;m.renderOrder=1;scene.add(m);let n=0;const last=new Map();
- return {mesh:m,mark(key,x,z,dx,dz,y,a,kind,w=.12){if(a<.03){last.delete(key);return;}const L=last.get(key),gap=L?Math.hypot(L.x-x,L.z-z):9;if(gap<.4)return;const q=[x-dz*w,y,z+dx*w,x+dz*w,y,z-dx*w],k=RUT[kind]||RUT.road,run=(L?L.run:0)+gap*.7;
+ return {mesh:m,mark(key,x,z,dx,dz,y,a,kind,w=.12,every=.4){if(a<.03){last.delete(key);return;}const L=last.get(key),gap=L?Math.hypot(L.x-x,L.z-z):9;if(gap<every)return;const q=[x-dz*w,y,z+dx*w,x+dz*w,y,z-dx*w],k=RUT[kind]||RUT.road,run=(L?L.run:0)+gap*.7;
    if(gap<3){const i=n%N;n++;head.value=n;P.array.set([...L.q,...q],i*12);C.array.set([...L.c,...L.c,k[0],k[1],k[2],k[3]*a,k[0],k[1],k[2],k[3]*a],i*16);U.array.set([0,L.run,1,L.run,0,run,1,run],i*8);S.array.fill(n,i*4,i*4+4);for(const b of [P,C,U,S]){b.addUpdateRange(i*4*b.itemSize,4*b.itemSize);b.needsUpdate=true;}}
    last.set(key,{x,z,q,run,c:[k[0],k[1],k[2],gap<3?k[3]*a:0]});},
   clear(){C.array.fill(0);C.clearUpdateRanges();C.needsUpdate=true;last.clear();}};
 }
-root.RallyFx={sheet,GRADE,AIR,makePost,makeParticles,makeSkids,KIND};
+/* 차 바로 아래의 짙은 그늘. 눈밭은 밝아서 차가 떠 보이기 쉬워, 차체 아래와 바퀴 닿는 곳을 어둡게 눌러 준다 */
+function makeGround(scene){
+ const map=K.texture(K.canvas(64,64,g=>{const d=g.createImageData(64,64);for(let y=0;y<64;y++)for(let x=0;x<64;x++){const q=(v,e)=>{const k=Math.max(0,Math.min(1,(1-Math.abs(v-31.5)/32)/e));return k*k*(3-2*k);},i=(y*64+x)*4;d.data[i]=d.data[i+1]=d.data[i+2]=255;d.data[i+3]=255*q(x,.42)*q(y,.30);}g.putImageData(d,0,0);}),{repeat:false,srgb:false}),S=sheet(scene,48,false,map);S.mesh.renderOrder=2;
+ return {mesh:S.mesh,reset:S.reset,begin:S.start,end:S.end,car(c,t,k){k*=Math.max(0,1-c.air*2.2);if(k<.02)return;const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),p=c.pitch||0,mid=(t.nose+t.tail)/2,y=c.y+.135,tan=Math.tan(p);
+  S.put(c.x+fx*mid,y+tan*mid,c.z+fz*mid,c.yaw,t.half*2+1.25,t.nose-t.tail+1.1,.05,.08,.16,.78*k,p);
+  for(const z of [t.fw,t.rw])for(const s of [-1,1])S.put(c.x+fx*z-fz*t.wx*s,y+tan*z+.004,c.z+fz*z+fx*t.wx*s,c.yaw,.72,1.15,.03,.045,.09,.66*k,p);}};
+}
+root.RallyFx={sheet,makeGround,DEEP,GRADE,AIR,makePost,makeParticles,makeSkids,KIND};
 })(globalThis);

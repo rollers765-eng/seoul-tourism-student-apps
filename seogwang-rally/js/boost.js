@@ -52,21 +52,22 @@ function flames(scene,calm){
 }
 /* 다 그린 화면을 한 번 떠서, 차와 앞길은 그대로 두고 바깥쪽만 달리는 쪽으로 길게 번지게 하고 옅게 만든다. 부스트가 꺼져 있으면 아무것도 하지 않는다 */
 function veil(renderer){
- const u={shot:{value:null},k:{value:0},time:{value:0},eye:{value:new T.Vector2(.5,.56)},car:{value:new T.Vector4(.5,.3,.2,.2)},asp:{value:1.6}},tri=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:u,depthTest:false,depthWrite:false,toneMapped:false,
+ const u={shot:{value:null},k:{value:0},time:{value:0},eye:{value:new T.Vector2(.5,.56)},car:{value:new T.Vector4(.5,.3,.2,.2)},asp:{value:1.6},taps:{value:11}},tri=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:u,depthTest:false,depthWrite:false,toneMapped:false,
   vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:`uniform sampler2D shot;uniform float k,time,asp;uniform vec2 eye;uniform vec4 car;varying vec2 v;float hash(float n){return fract(sin(n*91.7)*43758.5);}
+  fragmentShader:`uniform sampler2D shot;uniform int taps;uniform float k,time,asp;uniform vec2 eye;uniform vec4 car;varying vec2 v;float hash(float n){return fract(sin(n*91.7)*43758.5);}
   float keep(vec2 p){vec2 d=(p-eye)*vec2(min(asp,1.5),1.25),c=(p-car.xy)/car.zw;if(c.y<0.)c.y*=.6;return smoothstep(.13,.52,length(d))*smoothstep(.8,1.45,length(c));}
   void main(){vec3 o=texture2D(shot,v).rgb;float m=keep(v)*k;if(m<.01){gl_FragColor=vec4(o,1.);return;}
    vec2 d=v-eye;float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.99,78.23)))*43758.5)-.5;vec3 c=o;float n=1.;
-   for(int i=0;i<11;i++){vec2 p=v-d*((float(i)+j*.7)/10.-.35)*.25*m;p=clamp(p,.002,.998);float w=i<1?1.:.25+keep(p);c+=texture2D(shot,p).rgb*w;n+=w;}c/=n; // 차의 색이 번져 나오지 않게 가린다
+   for(int i=0;i<taps;i++){vec2 p=v-d*((float(i)+j*.7)/float(taps-1)-.35)*.25*m;p=clamp(p,.002,.998);float w=i<1?1.:.25+keep(p);c+=texture2D(shot,p).rgb*w;n+=w;}c/=n; // 차의 색이 번져 나오지 않게 가린다
    float l=dot(c,vec3(.3,.59,.11));c=mix(c,mix(vec3(l),vec3(.74,.82,.94),.34),.30*m);
    float a=atan(d.y,d.x*asp)*38.,id=floor(a),h=hash(id),r=length(d*vec2(asp,1.)),s=fract(r*.9-time*(1.6+h)+h*7.);
    c+=vec3(.75,.86,1.)*step(.74,h)*smoothstep(.5,.0,abs(fract(a)-.5))*smoothstep(0.,.25,s)*smoothstep(.62,.25,s)*.16*m; // 가는 바람 줄
    gl_FragColor=vec4(c,1.);}`})),sc=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,0,1),size=new T.Vector2(),zero=new T.Vector2(),p=new T.Vector3();tri.frustumCulled=false;sc.add(tri);let k=0,shot=null;
+ // lite: 느린 기기에서 화면 효과를 줄였을 때도 부스트의 번짐은 남기고, 번지게 읽는 횟수만 줄인다
  // 길이 끊기지 않게, 첫 부스트 전에 한 번 그려 둔다
  const draw=()=>{renderer.getDrawingBufferSize(size);if(!shot||shot.image.width!==size.x||shot.image.height!==size.y){shot?.dispose();shot=new T.FramebufferTexture(size.x,size.y);shot.minFilter=shot.magFilter=T.LinearFilter;shot.colorSpace=T.NoColorSpace;u.shot.value=shot;}
   renderer.copyFramebufferToTexture(zero,shot);const was=renderer.autoClear,sh=renderer.shadowMap.autoUpdate;renderer.autoClear=false;renderer.shadowMap.autoUpdate=false;renderer.render(sc,cam);renderer.autoClear=was;renderer.shadowMap.autoUpdate=sh;};
- return {get k(){return k;},rest(){k=0;},warm(){u.k.value=0;draw();},render(c,tall,camera,dt,on){const want=on&&c&&c.boosting?(c.kick>0?.7:1):0;k+=(want-k)*Math.min(1,dt*(want>k?7.5:3.6));if(!on||!c)k=on?k:0;if(k<.02||!c)return;u.k.value=k*POWER.veil;u.time.value=(u.time.value+dt)%64;u.asp.value=camera.aspect;
+ return {get k(){return k;},rest(){k=0;},warm(){u.k.value=0;draw();},render(c,tall,camera,dt,on,lite){u.taps.value=lite?6:11;const want=on&&c&&c.boosting?(c.kick>0?.7:1):0;k+=(want-k)*Math.min(1,dt*(want>k?7.5:3.6));if(!on||!c)k=on?k:0;if(k<.02||!c)return;u.k.value=k*POWER.veil;u.time.value=(u.time.value+dt)%64;u.asp.value=camera.aspect;
   const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw);p.set(c.x+fx*70,c.y+1.6,c.z+fz*70).project(camera);u.eye.value.set(clamp(p.x*.5+.5,.3,.7),clamp(p.y*.5+.5,.42,.72));
   p.set(c.x,c.y+.15+Math.abs(tall)*.45,c.z).applyMatrix4(camera.matrixWorldInverse);const z=Math.max(1.5,-p.z),h=1/Math.tan(camera.fov*Math.PI/360)*.5;p.applyMatrix4(camera.projectionMatrix);if(tall<0)u.car.value.set(-9,-9,.1,.1);else u.car.value.set(p.x*.5+.5,p.y*.5+.5,h/z*(1.7+tall*.18)/camera.aspect,h/z*(tall*.66+.85));draw();}};
 }

@@ -1,0 +1,83 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>서울관광고 · 대피경로 관리</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#0c2c3e;color:#15364a;font:15px/1.5 system-ui;word-break:keep-all}main{min-height:100dvh;display:grid;place-items:center;padding:15px}form,dialog{padding:26px;border:0;max-width:min(94vw,435px);background:white;border-radius:18px}h1{font-size:23px}input,button,select{font:inherit;border-radius:9px;padding:10px;border:1px solid #acbec7}input,form button{width:100%;margin:6px 0 14px}button{background:#eaf3f7;color:#113444;font-weight:bold;cursor:pointer}button:disabled{opacity:.55}form button,#publish,#yes{background:#007361;color:white;border-color:transparent}small,a{color:#066354}output{display:block;color:#a12112;margin:8px 0}section{display:flex;flex-flow:column;height:100dvh}header{display:flex;flex-wrap:wrap;align-items:center;padding:7px;gap:6px;color:white}header span{flex:1;font-size:13px}header button,select{font-size:13px;padding:7px}iframe{flex:1;width:100%;border:0;background:white;min-height:0}[hidden]{display:none!important}dialog::backdrop{background:#001b2ab8}dialog pre{font:14px/1.7 system-ui;max-height:40dvh;overflow:auto;white-space:pre-wrap}#state{min-width:125px}#publish{background:#95ecd4;color:#06382e}@media(max-width:620px){#state{flex-basis:100%}header{gap:4px}header button,select{font-size:12px;padding:6px}}</style>
+<main><form><small>서울관광고 · 생활안전 3D지도</small><h1>대피경로 관리자 로그인</h1><p>관리자 전용입니다. 15분간 활동이 없으면 자동으로 잠깁니다.</p>
+<label>관리자 이름<input required maxlength="50" autocomplete="username" id="name"></label>
+<label>PIN 번호<input id="pin" type="password" pattern="[0-9]{8,16}" inputmode="numeric" placeholder="숫자 8~16자리" required autocomplete="off"></label>
+<label hidden id="again">PIN 확인<input id="repeat" type="password" inputmode="numeric" autocomplete="off"></label>
+<button>로그인</button><output role="alert"></output><a href="../">학생용 지도 보기</a></form></main>
+<section hidden><header><span id="state" role="status"></span><select aria-label="편집할 경로"><option value="live">학생 공개본</option><option value="draft">저장 초안</option></select><button id="save">초안 저장</button><button id="publish">확정·공개</button><button id="logout">잠금</button></header>
+<iframe title="생활안전지도 관리" sandbox="allow-scripts allow-modals allow-downloads" allow="fullscreen"></iframe></section>
+<dialog><h2>학생용 지도에 반영할까요?</h2><p>두 재난 유형을 함께 교체합니다. 미지정 학급은 훈련용 예시로 표시됩니다. 실외 경유점과 집결지를 지정하지 않은 구간도 예시로 남습니다.</p><pre></pre><button id="no">취소</button> <button id="yes">변경 사항 확정</button></dialog>
+<script>
+if(top!==self){document.body.replaceChildren();throw Error('frame')}
+const q=s=>document.querySelector(s),frame=q('iframe'),message=s=>q('#state').textContent=s;
+let token=location.hash.slice(1),session='',live,draft,html='',op='',candidate,last=0,ping=0,ready=false;
+history.replaceState(null,'',location.pathname);
+if(token){q('#again').hidden=false;q('h1').textContent='관리자 최초 등록';q('form button').textContent='등록하고 로그인';q('form p').textContent='관리자 한 명을 등록합니다. 생일이나 다른 곳에서 사용하는 PIN은 피하세요. 등록 링크는 한 번만 쓸 수 있습니다.'}
+async function api(action,params={}){
+ const res=await fetch('https://tstjreubarmklckjhelv.supabase.co/functions/v1/sths-safety-admin',{method:'POST',cache:'no-store',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({session,op:action,...params}),signal:AbortSignal.timeout(30000)});
+ if(res.status===401){lock();throw Error('로그인이 만료되었습니다.')}
+ if(!res.ok)throw Error(({403:'이름과 PIN 또는 최초 등록 링크를 확인하세요.',429:'로그인 시도가 많습니다. 5분 후 다시 시도하세요.',409:'다른 변경 사항이 있습니다. 다시 로그인해 최신본을 확인하세요.',422:'출구 또는 실외 좌표를 다시 확인하세요.'})[res.status]||'서버에 연결하지 못했습니다. 다시 시도하세요.');
+ return res.json()
+}
+function lock(){if(session)fetch('https://tstjreubarmklckjhelv.supabase.co/functions/v1/sths-safety-admin',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'logout',session})}).catch(()=>{});session='';frame.remove();location.replace(location.pathname)}
+q('#logout').onclick=lock;
+const buttons=busy=>{for(const b of document.querySelectorAll('#save,#publish,select'))b.disabled=busy};
+let source='live';
+function openMap(next){
+ source=next;const item=source==='live'?live:draft;
+ ready=false;buttons(true);message('3D 지도 준비 중…');
+ const preset={id:item.revision,plan:{fire:{},quake:{}},outdoor:{},...item.payload};
+ frame.srcdoc=html.replace('id="preset19">null','id="preset19">'+JSON.stringify(preset).replaceAll('<','\\u003c'));
+}
+q('select').onchange=e=>{if(confirm('저장하지 않은 편집을 닫고 선택한 경로를 여시겠습니까?'))openMap(e.target.value);else e.target.value=source};
+q('form').onsubmit=async e=>{
+ e.preventDefault();const btn=q('form button'),pin=q('#pin').value;
+ if(token&&pin!==q('#repeat').value){q('output').textContent='PIN이 서로 다릅니다.';return}
+ btn.disabled=true;q('output').textContent='인증 중…';
+ try{
+ session=(await api('login',{name:q('#name').value.trim(),pin,token})).session;token='';q('#again').hidden=true;q('h1').textContent='관리자 로그인';btn.textContent='로그인';q('form').reset();last=ping=Date.now();
+ const r=await api('read');live=r.live;draft=r.draft;
+ const bytes=Uint8Array.from(atob(r.archive),c=>c.charCodeAt(0));
+ html=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+ html=html.replace('<head>','<head><base href="'+location.href+'">').replace('저장 및 적용','편집에 적용').replace('출구 지정 · 백업 및 불러오기','학급별 출구 지정').replace('생활교육부 · 소방 담당자용','학급별 출구 지정 → 편집에 적용 → 상단 확정·공개 순서로 진행하세요. 초안과 공개본에는 경로만 저장됩니다.');
+ q('option[value=draft]').disabled=!draft.payload;q('main').hidden=true;q('section').hidden=false;openMap('live')
+ }catch(err){q('output').textContent=err.message}finally{btn.disabled=false}
+};
+function collect(action){if(!ready)return;op=action;frame.contentWindow.postMessage({type:'collect'},'*')}
+q('#save').onclick=()=>collect('save');q('#publish').onclick=()=>collect('publish');
+function review(p){
+ const lines=[];
+ for(const h of ['fire','quake']){
+ const a=live.payload?.plan[h]||{},b=p.plan[h];
+ lines.push((h==='fire'?'화재':'지진')+' · 지정 '+Object.keys(b).length+' / 24');
+ for(const c of [...new Set([...Object.keys(a),...Object.keys(b)])].sort()){
+ const k=b[c]?.key,labels={middle:'중앙 계단',side:'왼쪽 끝 옆문',other:'오른쪽 끝 출구',wing:'캐노피 출구',west:'왼쪽 계단',right:'오른쪽 통로'};
+ lines.push(c+'  '+(labels[k]||'지정 해제')+(a[c]?.key!==k?' · 변경':''))
+ }
+ }
+ q('pre').textContent=lines.join('\n');q('dialog').showModal()
+}
+async function commit(action){
+ buttons(true);message('저장 중…');
+ try{
+ const pub=action==='publish';
+ const r=await api(action,{revision:pub?live.revision:draft.revision,base:live.revision,payload:candidate});
+ if(pub){live=r;source='live';message('학생 공개 완료 · 버전 '+r.revision)}
+ else{draft=r;source='draft';q('option[value=draft]').disabled=false;message('초안 저장 완료 · 학생 공개본은 유지됩니다.')}
+ q('select').value=source
+ }catch(err){message(err.message)}finally{buttons(false);candidate=null}
+}
+q('#no').onclick=()=>q('dialog').close();q('#yes').onclick=()=>{q('dialog').close();commit('publish')};
+addEventListener('message',e=>{
+ if(e.source!==frame.contentWindow||!session)return;
+ const x=e.data;
+ if(x.type==='activity'){if(Date.now()-last>=900000)return lock();last=Date.now()}
+ if(x.type==='ready'){ready=true;buttons(false);message(source==='draft'&&draft.base!==live.revision?'이전 공개본 기준 초안 · 변경 사항을 확인하세요.':'출구 지정 후 저장하세요. 학생 공개본 v'+live.revision)}
+ if(x.type==='busy')message('지도 안의 편집 창에서 먼저 적용하거나 닫아주세요.');
+ if(x.type==='routes'&&op){candidate=x.payload;const action=op;op='';if(action==='save')commit(action);else review(candidate)}
+});
+for(const t of ['pointerdown','keydown'])addEventListener(t,()=>{if(session&&Date.now()-last>=900000)return lock();last=Date.now()});
+setInterval(()=>{if(!session)return;if(Date.now()-last>=900000)return lock();if(last>ping&&Date.now()-ping>45000){ping=Date.now();api('ping').catch(()=>message('연결을 확인하세요.'))}},5000);
+addEventListener('pageshow',e=>{if(e.persisted)lock()});
+</script></html>

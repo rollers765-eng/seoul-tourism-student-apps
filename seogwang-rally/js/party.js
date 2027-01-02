@@ -27,12 +27,13 @@ function make(scene,camera,course,Q,calm){
  const time={value:0},wave={value:1};
  // 천: 깃대 쪽은 붙어 있고 끝으로 갈수록 크게 물결친다. 기울기로 명암을 낸다
  const cloth=new T.PlaneGeometry(1,1,22,8);cloth.translate(.5,0,0);
+ const DIM=course.id==='meadow'?'vec3(.2,.2,.25),vec3(.56,.54,.56)':'vec3(.10,.11,.13),vec3(.66,.65,.62)'; // 밝은 초원에서는 길가 체크기를 더 부드럽게
  const silk=over=>new T.ShaderMaterial({side:T.DoubleSide,transparent:over,depthTest:!over,depthWrite:!over,uniforms:{time,wave,lit:{value:over||!course.index?1:.75}},vertexShader:`uniform float time,wave;varying vec2 v;varying float s;void main(){v=uv;vec3 p=position;mat4 m=modelMatrix;
   #ifdef USE_INSTANCING
   m=m*instanceMatrix;
   #endif
   float ph=m[3].x*.7+m[3].z,a=p.x*9.-time*8.+ph,b=p.x*5.+p.y*3.-time*5.3+ph,k=wave*(.25+p.x)*smoothstep(0.,.18,p.x);p.z+=(sin(a)*.095+sin(b)*.06)*k;p.y+=sin(b)*.035*k-p.x*p.x*.07;p.x*=1.-.05*wave*p.x;s=(cos(a)*.62+cos(b)*.3)*k;gl_Position=projectionMatrix*viewMatrix*m*vec4(p,1.);}`,
-  fragmentShader:`uniform float lit;varying vec2 v;varying float s;void main(){float c=mod(floor(v.x*7.)+floor(v.y*5.),2.);vec3 k=mix(vec3(.018,.02,.03),vec3(.95,.94,.9),c)*(.86+s*.5)+vec3(.05)*max(s,0.);gl_FragColor=vec4(k*lit,1.);${TONE}}`});
+  fragmentShader:`uniform float lit;varying vec2 v;varying float s;void main(){float c=mod(floor(v.x*7.)+floor(v.y*5.),2.);vec3 k=mix(${over?'vec3(.018,.02,.03),vec3(.95,.94,.9)':DIM},c)*(.86+s*.5)+vec3(.05)*max(s,0.);gl_FragColor=vec4(k*lit,1.);${TONE}}`});
  // 길가 깃발 여덟: 결승선 앞뒤 울타리 밖
  const spots=[],bag=new K.Bag();for(const d of [-26,-13,9,21])for(const s of [-1,1]){const q=course.at(course.finish+d),o=s*(q.half+course.margin+.55),x=q.x-q.tz*o,z=q.z+q.tx*o;spots.push({x,z,y:q.h+3.35,sx:2.3,sy:1.55,sz:2.3,ry:Math.atan2(q.tx,q.tz)+(s>0?0:Math.PI)});bag.cyl('#e9ecec',x,q.h+2,z,.05,4.4,6);bag.add(new T.SphereGeometry(.1,8,6),'#ffc53a',K.M(x,q.h+4.25,z));}
  K.scatter(scene,cloth,silk(false),spots,{cast:false,receive:false});scene.add(bag.mesh(K.paint({roughness:.5})));

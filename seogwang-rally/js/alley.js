@@ -4,7 +4,7 @@
 const C=root.RallyCourse,{clamp,mix,smooth}=C;
 const rng=s=>()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
 // 구간마다 담장에서 집까지의 거리, 층수, 가게가 있을 확률, 지붕
-const SOFT={'은천로':1,'시장 골목':1};/* 가게가 줄지은 두 길은 차양과 유리의 밝기 차이를 줄여 번쩍임을 낮춘다 */
+const SOFT={'은천로':1,'시장 골목':1,'고갯길':1,'내리막 골목':1};/* 가게가 줄지은 길은 차양과 유리의 밝기 차이를 줄여 번쩍임을 낮춘다 */
 const ZONES={
  '은천로':{back:4.4,floors:[3,4],shop:.9,gable:0,fence:'road',gap:.5},
  '시장 골목':{back:2.5,floors:[2,3],shop:1,gable:0,fence:'market',gap:.3},
@@ -76,7 +76,7 @@ function houses({homes,bag,Q,person,pick,lit=.36}){
  const TONES=[['brick','#b8563f'],['brick','#9a4a3a'],['plaster','#ead9b8'],['brick','#d8b184'],['plaster','#d7dcd8'],['plaster','#e6bfa6']],WARM=['#ffc873','#ffdca0','#ffb35c','#fff0cf'];
  for(const h of homes){
   const r=rng(h.seed+7),H=K.M(h.x,h.y,h.z,h.ry),put=(m,geo,color,mat)=>bag(m,h.x,h.z).add(geo,color,L.multiplyMatrices(H,mat).clone()),box=(color,x,y,z,w,hh,d,ry=0,rx=0,rz=0,m='paint')=>put(m,K.BOX,color,K.M(x,y,z,ry,w,hh,d,rx,rz));
-  const [wm,tone]=TONES[h.zone==='고갯길'&&h.gable?[2,4,5][h.tone%3]:h.tone],w=h.w,D=h.dp,F=D/2,top=h.h,fh=2.9,base=h.shop>=0?.5:0;
+  const [wm,wall]=TONES[h.zone==='고갯길'&&h.gable?[2,4,5][h.tone%3]:h.tone],tone=SOFT[h.zone]?'#'+new T.Color(wall).lerp(new T.Color('#c4936f'),h.zone==='시장 골목'?.5:.28).getHexString():wall,w=h.w,D=h.dp,F=D/2,top=h.h,fh=2.9,base=h.shop>=0?.5:0;
   // 벽 네 면. 비탈에 묻히도록 아래로 더 내린다
   for(const [len,x,z,ry] of [[w,0,F,0],[w,0,-F,Math.PI],[D,w/2,0,Math.PI/2],[D,-w/2,0,-Math.PI/2]]){const g=plane.clone(),U=g.attributes.uv,k=wm==='brick'?2.2:5;for(let i=0;i<4;i++)U.setXY(i,U.getX(i)*len/k,U.getY(i)*(top+4)/k);put(wm,g,tone,K.M(x,top/2-2,z,ry,len,top+4,1));}
   const age=K.seeded(h.seed+41),stain=(k,x,y,z,ry,w,hh)=>put('stain',root.RallyDetail.patch(k,Math.floor(age()*4),age()<.5),'#fff',K.M(x+Math.sin(ry)*.03,y-hh/2,z+Math.cos(ry)*.03,ry,w,hh,1));
@@ -111,7 +111,7 @@ function houses({homes,bag,Q,person,pick,lit=.36}){
 function poles({course,homes,bag,rnd,wires,wire,from,to,skip}){
  const T=root.THREE,K=root.RallyKit,M=course.margin,E=q=>q.half+M,V=(x,y,z)=>new T.Vector3(x,y,z),side=(q,o,y)=>V(q.x-q.tz*o,q.h+y,q.z+q.tx*o);
  const pools=[],poles=[];let n=0;for(let d=from;d<to;d+=27,n++){const q=course.at(d);if(skip(d))continue;const s=n%2?1:-1,p=side(q,s*(E(q)+.5),0),B=bag('paint',p.x,p.z),ry=Math.atan2(q.tx,q.tz);
-  bag('big',p.x,p.z).cyl('#9b9791',p.x,p.y+4.2,p.z,.17,9,8,.12);for(const y of [8,7.35])B.box('#6e6a66',p.x,p.y+y,p.z,1.7,.12,.12,ry);if(n%3===0)B.cyl('#8c9396',p.x-q.tz*s*-.1,p.y+6.5,p.z+q.tx*s*-.1,.3,.95,9);for(let k=0;k<3;k++)B.box(k%2?'#d8d2c4':'#e0b83f',p.x,p.y+1+k*.42,p.z,.37,.2,.37,ry);
+  bag('big',p.x,p.z).cyl('#9b9791',p.x,p.y+4.2,p.z,.17,9,8,.12);B.cyl('#5f5a50',p.x,p.y+.22,p.z,.188,.46,8,.18);for(const [y,w,l] of [[7.02,.05,.55],[7.66,.045,.42],[5.55,.04,.5]])B.box('#6e4c38',p.x+q.tz*s*.135,p.y+y,p.z-q.tx*s*.135,.02,l,w,ry);for(const y of [8,7.35])B.box('#6e6a66',p.x,p.y+y,p.z,1.7,.12,.12,ry);if(n%3===0)B.cyl('#8c9396',p.x-q.tz*s*-.1,p.y+6.5,p.z+q.tx*s*-.1,.3,.95,9);for(let k=0;k<3;k++)B.box(k%2?'#d8d2c4':'#e0b83f',p.x,p.y+1+k*.42,p.z,.37,.2,.37,ry);
   const L1=side(q,s*(E(q)-1.3),5.9),mid=side(q,s*(E(q)-.4),5.95);B.box('#6e7478',mid.x,mid.y,mid.z,1.9,.08,.08,ry);B.box('#50565a',L1.x,L1.y+.02,L1.z,.7,.14,.34,ry);bag('lit',L1.x,L1.z).box('#ffcf8c',L1.x,L1.y-.08,L1.z,.56,.06,.26,ry);pools.push({x:L1.x,z:L1.z,y:q.h+.17,ry,rx:-Math.atan(q.slope)});poles.push({d,p,s,q});}
  poles.forEach((a,i)=>{const b=poles[(i+1)%poles.length];if(b.d>a.d&&b.d-a.d<40)for(const [k,y] of [[-.75,8.1],[0,8.1],[.75,8.1],[-.4,7.4]])wire(V(a.p.x-a.q.tz*k,a.p.y+y,a.p.z+a.q.tx*k),V(b.p.x-b.q.tz*k,b.p.y+y,b.p.z+b.q.tx*k),.6+(k+1)*.15);
   for(const h of homes)if(Math.hypot(h.x-a.p.x,h.z-a.p.z)<17&&rnd()<.6)wire(V(a.p.x,a.p.y+7.4,a.p.z),V(h.x+Math.sin(h.ry)*h.dp/2,h.y+h.h-.3,h.z+Math.cos(h.ry)*h.dp/2),.5,5);});
