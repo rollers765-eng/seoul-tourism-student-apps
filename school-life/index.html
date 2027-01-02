@@ -113,7 +113,7 @@ body.wide20{display:block!important}body.wide20 #bar,body.wide20 aside{display:n
 <script src="audio5.js"></script>
 <script src="audio6.js"></script>
 <script src="audio7.js"></script>
-<style>#panel .status19{background:#fff1ce;color:#673e00;font-weight:bold}</style><style>body:is([data-menu="2"],[data-menu="3"]) #brand:after{content:"훈련용 예시";background:#ffe292;color:#443510;border-radius:5px;padding:4px;font-size:11px;white-space:nowrap}#panel .status19{margin:0 0 10px}#viewer,#plans,#sim,#configure,#autoDialog,#measureDialog{display:none!important}</style></head><body><style>
+<style>#panel .status19{background:#fff1ce;color:#673e00;font-weight:bold}</style><style>body:is([data-menu="2"],[data-menu="3"]) #brand:after{content:attr(data-route);background:#ffe292;color:#443510;border-radius:5px;padding:4px;font-size:11px;white-space:nowrap}#panel .status19{margin:0 0 10px}#viewer,#plans,#sim,#configure,#autoDialog,#measureDialog{display:none!important}</style></head><body><style>
 :root{color-scheme:light;--navy:#104f54;--accent:#007763}
 body{grid-template:76px minmax(0,1fr)/minmax(0,1fr) 385px;word-break:keep-all}
 #bar{grid-column:1/-1;background:#102e40;color:white;display:flex;align-items:center;padding:0 24px;gap:28px;justify-content:space-between}
@@ -1962,7 +1962,7 @@ function evacuation19(){
  if(c)s+=routeCard()+'<div class="pair19">'+btn('전 학급 3D 보기','reset',1)+''+'</div>';
  else s+='<div class="phase">'+phaseText(f)+'</div>';
  if(!c&&!atlasMode)s+='<button class="over20" data-reset="1">전 학급 3D 보기</button>';
- if(atlasMode)s+='<p class="descriptor20">'+(c?'음성과 자막에 맞춰 빨간 화살표를 따라갑니다. 흰색 원은 실외 출구입니다. 재생 시간은 연출용입니다.':'교실 번호를 누르면 운동장까지 카메라가 따라갑니다. 모든 경로와 집결 위치는 예시입니다.')+' 건물과 층 사이를 넓힌 설명용 분해도입니다.</p>';
+ if(atlasMode)s+='<p class="descriptor20">'+(c?'음성과 자막에 맞춰 빨간 화살표를 따라갑니다. 흰색 원은 실외 출구입니다. 재생 시간은 연출용입니다.':'교실 번호를 누르면 운동장까지 카메라가 따라갑니다. 실선은 지정 경로, 점선은 검토용입니다.')+' 건물과 층 사이를 넓힌 설명용 분해도입니다.</p>';
  s+='<h3>'+(c?'학급 변경':'우리 반 선택')+'</h3>'+quick19(c);
  if(!c){
 
@@ -1996,7 +1996,7 @@ function render(){
  }
  s+='<h3>우리 반 찾기</h3>'+quick19(room)+'<h3>건물 선택</h3>'+grid19()+'<p class="quiet19">건물을 누르면 층별로 펼쳐 볼 수 있습니다.<br>교실과 시설 위치는 배치도 기준 근사치입니다.</p></section>'
  }
- panel.innerHTML=((mode===2||mode===3)?'<p class="status19">훈련용 예시 · 실제 대피 시 학교 방송과 현장 지시를 따르세요.</p>':'')+s;panel.scrollTop=0;
+ if(mode===0)s+='<p><a href="./admin/" style="color:#12635a;font-size:14px">관리자 로그인 ↗</a></p>';panel.innerHTML=((mode===2||mode===3)?'<p class="status19">훈련용 예시 · 실제 대피 시 학교 방송과 현장 지시를 따르세요.</p>':'')+s;panel.scrollTop=0;
  if(!mode)$('#find').oninput=e=>{
  const v=e.target.value.trim(),term=v.replace(/학년|반|[\s-]/g,'');
  $('#normal').hidden=!!v;
@@ -2734,7 +2734,55 @@ const sim=$('#sim'),config=$('#configure'),picker=$('#simHaz'),form=$('#configFo
 const time=n=>n.toFixed(1)+'초',diff=n=>Math.abs(n)<.05?'동일':(n>0?'+':'−')+time(Math.abs(n));
 const groupRows=rows.slice(),storage='sths.sim7'+(exported19?'.'+exported19.id:'');
 let data={...initial(),fire:{},quake:{}},state,h,base,alt,counts,examples,result,side=1,playing=false,t=0,prev=0,frame,detail,saveOK=true;
-if(exported19)data.outdoor=exported19.outdoor;
+let version=-1,lastSync=0,health='경로 확인 중',inFlight=false;
+function stampLive(){
+ const focus=room&&assigned19(room),n=count19(hazard());
+ const state=room?(focus?'지정 출구':'훈련용 예시'):n?'지정 '+n+'/24':'훈련용 예시';
+ document.querySelector('#brand').dataset.route=state;
+ const el=document.querySelector('#panel .status19');
+ if(el)el.textContent=state+' · '+health+' · 미지정 구간은 예시입니다. 실제 대피 시 학교 안내를 따르세요.';
+}
+async function refreshLive(){
+ if(inFlight||document.hidden)return;
+ inFlight=true;
+ try{
+ const res=await fetch('https://tstjreubarmklckjhelv.supabase.co/rest/v1/sths_routes_v1?id=eq.1&select=revision,payload,changed',{headers:{apikey:'sb_publishable_F3v2CpBvmOtrrHJkWe-fRw_Ia6hc1cN'},cache:'no-store',signal:AbortSignal.timeout(9000)});
+ if(!res.ok)throw Error();
+ const [v]=await res.json();
+ if(!v||!Number.isSafeInteger(v.revision))throw Error();
+ if(v.revision>version){
+ const plan=validate(v.payload?.plan||blank());
+ data.outdoor=v.payload?.outdoor||{};settings=plan;version=v.revision;
+ if(mode===2||mode===3){
+ const summary=$('#all19').open;if(summary)$('#all19').close();
+ change(mode,bid,floor,room,!atlasMode);
+ if(summary)summary19()
+ }
+ }
+ health=v.revision?'공개본 v'+version+' · '+new Date(v.changed).toLocaleDateString('ko-KR'):'확정 전';lastSync=Date.now()
+ }catch{health=version>0?'연결 끊김 · 마지막 조회본 v'+version:'확정본 조회 불가'}
+ finally{inFlight=false;stampLive()}
+}
+let ws,beat,retry,connected=false;
+function liveConnect(){
+ if(document.hidden||ws&&ws.readyState<2)return;
+ const sock=ws=new WebSocket('wss://tstjreubarmklckjhelv.supabase.co/realtime/v1/websocket?apikey=sb_publishable_F3v2CpBvmOtrrHJkWe-fRw_Ia6hc1cN&vsn=1.0.0');
+ const send=(topic,event,payload,ref)=>sock.send(JSON.stringify({topic,event,payload,ref}));
+ sock.onopen=()=>{
+ send('realtime:school-routes','phx_join',{config:{broadcast:{self:false},presence:{key:''},postgres_changes:[{event:'UPDATE',schema:'public',table:'sths_routes_v1'}]}},'1');
+ beat=setInterval(()=>{if(sock.readyState===1)send('phoenix','heartbeat',{},String(Date.now()))},24000)
+ };
+ sock.onmessage=e=>{const m=JSON.parse(e.data);
+ if(m.event==='postgres_changes'||m.event==='system'&&m.payload.status==='ok'){connected=true;refreshLive()}
+ if(m.event==='phx_error'||m.event==='phx_close')sock.close()
+ };
+ sock.onclose=()=>{clearInterval(beat);connected=false;clearTimeout(retry);retry=setTimeout(liveConnect,12000)}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)ws?.close();else{refreshLive();liveConnect()}});
+setInterval(()=>{if(Date.now()-lastSync>(connected?55000:9000))refreshLive()},5000);
+addEventListener('load',()=>{refreshLive();liveConnect()});
+new MutationObserver(stampLive).observe(document.querySelector('#panel'),{childList:true});
+
  layout19=()=>{
  const result={};
  const pair=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
