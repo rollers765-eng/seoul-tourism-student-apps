@@ -106,11 +106,11 @@ const ROADS={
 };
 const KEYS=Object.keys(MADE);
 /* 달리는 자리의 길바닥. c는 차(d, way, offset), course는 코스 */
-function ground(course,c,p=course.at(c)){const air=course.id==='air',d=c.d;if(c.way){if(p.surface==='dirt')return 'dirt';if(p.surface!=='road')return 'alley';return course.ways?.[c.way]?.id==='huam'?'alley':'city';}
+function ground(course,c,p=course.at(c)){const air=course.id!==undefined&&course.id!=='namsan',d=c.d;if(c.way){if(p.surface==='dirt')return 'dirt';if(p.surface!=='road')return 'alley';return course.ways?.[c.way]?.id==='huam'?'alley':'city';}
  if(p.tunnel)return 'tunnel';if(p.bridge)return 'deck';if(!air)return d>5470?'leafy':'city';
- const t=p.type;return t==='garden'||t==='boulevard'||t==='park'?'leafy':t==='highway'&&(d<11540||d>12200)?'concrete':t==='river'||t==='express'||t==='ramp'||t==='highway'||t==='sea'||t==='terminal'?'smooth':'city';}
+ const t=p.type;return t==='garden'||t==='boulevard'||t==='park'||t==='hill'||t==='mount'?'leafy':t==='highway'&&(d<11540||d>12200)?'concrete':t==='river'||t==='express'||t==='ramp'||t==='highway'||t==='sea'||t==='terminal'?'smooth':'city';}
 // 길가의 드르륵 홈: 고속도로의 갓길 가장자리와 요금소 앞
-function ribs(course,c,p){if(course.id!=='air'||c.way)return 0;const T=course.toll?.d;if(T)for(const x of [150,120,95,74,57,43])if(c.d>T-x&&c.d<T-x+7)return 1;if(p.tunnel||p.type!=='highway'&&p.type!=='sea'&&p.type!=='express'&&p.type!=='river')return 0;return Math.max(0,Math.min(1,(Math.abs(c.offset)-p.half+.5)/.7));}
+function ribs(course,c,p){if(course.id==='namsan'||c.way)return 0;const T=course.toll?.d;if(T)for(const x of [150,120,95,74,57,43])if(c.d>T-x&&c.d<T-x+7)return 1;if(p.tunnel||p.type!=='highway'&&p.type!=='sea'&&p.type!=='express'&&p.type!=='river')return 0;return Math.max(0,Math.min(1,(Math.abs(c.offset)-p.half+.5)/.7));}
 // 지난 사이에 넘은 이음새의 세기. 다리의 처음과 끝은 더 크다
 function joint(course,a,b,way){if(way||b<=a||b-a>20)return 0;for(const [x,y] of course.bridges||[]){if(b<x||a>y)continue;if(a<x&&b>=x||a<y&&b>=y)return 1;const J=ROADS.deck.joint*(y-x>1000?2:1);if(Math.floor((a-x)/J)!==Math.floor((b-x)/J))return .6;}return 0;}
 const API={ENGINES,ROADS,MADE,KEYS,ON,OFF,RATE,loop,echo,hzOf,ground,ribs,joint};

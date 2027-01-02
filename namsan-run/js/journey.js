@@ -39,15 +39,29 @@ const norm3=(a,b,c)=>{const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-
 
 /* 밤에 불을 비춘 것의 재료: 제 빛깔대로 은은하게 빛난다 */
 function material(X){const {M,sweepBy}=X;const showK={value:0};M.show=new T.MeshLambertMaterial({vertexColors:true});M.show.onBeforeCompile=s=>{s.uniforms.showK=showK;s.fragmentShader='uniform float showK;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*showK;');};M.show.customProgramCacheKey=()=>'show';sweepBy(M.show,'.6','2.');return showK;}
-function make(X){
- const {scene,C,M,B,P,at,far,SIGHTS,lampAt,hold,mesh1,seal,prime,sweep,light,Q,R,ryOf,person,auto,CARC,MG,sweepBy,grid,spans:SP,tree}=X,W=C.water,L=C.length,pick=(a,r)=>a[Math.floor(r()*a.length)];
- const showK=X.showK;
+/* 두 맵이 함께 쓰는 것: 멀리서 보이는 큰 덩어리, 기차, 배 */
+function tools(X){
+ const {scene,C,M,B,lampAt,hold,mesh1,seal,prime,far}=X,W=C.water,showK=X.showK;
  /* 큰 것: 덩어리보다 멀리서 보여야 하므로 따로 짓고, 지나가면 버린다 */
  const BIGS=[];let budget=0;
  const big=(a,b,build,{ahead=1050,after=170,seen=1000}={})=>{const o={a,b,c:null,ahead,after,seen,make(){const c={d:(a+b)/2,g:new T.Group(),m:{},halo:[]};hold(c);try{build(c);}finally{hold(null);}const was=c.m;for(const k in was)mesh1(c,k);seal(c);c.g.visible=false;c.g.traverse(e=>{if(e.geometry)prime(e);});o.c=c;},free(){scene.remove(o.c.g);o.c.g.traverse(e=>{if(!e.geometry)return;e.userData.dead=1;e.geometry.dispose();if(e.userData.own){e.material.map?.dispose();e.material.dispose();}});o.c=null;}};BIGS.push(o);return o;};
  far.push({update(dt,cam,d,now){showK.value=.03+now.lamp*.22;budget=1;for(const o of BIGS){const want=d>o.a-o.ahead&&d<o.b+o.after;if(!want){if(o.c)o.free();continue;}if(!o.c){if(budget>0){budget=0;o.make();}continue;}const c=o.c,q=Math.hypot(cam.x-c.s.center.x,cam.y-c.s.center.y,cam.z-c.s.center.z)-c.s.radius;c.g.visible=q<o.seen;if(c.pts)c.pts.visible=now.lamp>.05;if(c.pool)c.pool.visible=now.lamp>.05;}}});
  const sign=(c,text,w,h,x,y,z,ry,o={})=>{const t=K.sign(text,{w:640,h:Math.round(640*h/w),bg:'#1d4f9c',fg:'#fff',size:Math.round(640*h/w*.62),...o}),m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshLambertMaterial({map:t,emissive:'#fff',emissiveMap:t,emissiveIntensity:.5}));m.userData.own=1;m.position.set(x,y,z);m.rotation.y=ry;c.g.add(m);};
- /* ---------- 다리 ---------- */
+ const carGeo=(body,band,len=19)=>{const c={g:new T.Group(),m:{},halo:[]};hold(c);const m=B(0,'show'),g=B(0,'glow');m.box(body,0,1,0,3,2.9,len-.5,0);m.box(tint(body,.8),0,3.9,0,2.5,.35,len-1.2,0);m.box(band,0,1.25,0,3.06,.5,len-.4,0);m.box('#1b2126',0,2.25,0,3.04,1.15,len-1.4,0);m.box('#30373c',0,0,0,2.4,1,len-3,0);for(let i=0;i<7;i++)for(const e of [-1,1])g.box([.95,.86,.66],e*1.53,2.36,-len/2+2.2+i*(len-4.4)/6,.05,.92,1.7,0);hold(null);return [new T.Mesh(m.geometry(),M.show),new T.Mesh(g.geometry(),M.glow)];};
+ const train=(body,band,n,len)=>{const t=carGeo(body,band,len),cs=Array.from({length:n},()=>{const g=new T.Group();for(const m of t)g.add(new T.Mesh(m.geometry,m.material));g.visible=false;scene.add(g);return g;});return {cs,len};};
+ const beamT=K.texture(K.canvas(64,64,g=>{const q=g.createRadialGradient(32,32,1,32,32,31);q.addColorStop(0,'rgba(255,250,230,1)');q.addColorStop(.25,'rgba(255,240,205,.55)');q.addColorStop(1,'rgba(255,235,190,0)');g.fillStyle=q;g.fillRect(0,0,64,64);}),{repeat:false}),flare=()=>{const s=new T.Sprite(new T.SpriteMaterial({map:beamT,transparent:true,opacity:.8,blending:T.AdditiveBlending,depthWrite:false,fog:false}));s.scale.setScalar(9);return s;};
+ const boat=(kind)=>{const c={g:new T.Group(),m:{},halo:[]};hold(c);const m=B(0,'show'),g=B(0,'glow'),hull=(l,w,h,cc)=>{const q=[[-w/2,-l/2],[w/2,-l/2],[w/2,l*.28],[0,l/2],[-w/2,l*.28]];for(let i=0;i<5;i++){const a=q[i],b=q[(i+1)%5];m.wall(b[0],b[1],a[0],a[1],-.8,h,null,cc);m.wall(a[0],a[1],b[0],b[1],-.8,h,null,cc);}m.quad([q[0][0],h,q[0][1]],[q[4][0],h,q[4][1]],[q[2][0],h,q[2][1]],[q[1][0],h,q[1][1]],[0,1,0],[0,0,1,0,1,1,0,1],'#b9a88c');};
+  if(kind==='cruise'){hull(44,9,2.6,'#eceff0');for(let k=0;k<2;k++){m.box('#f4f2ea',0,2.6+k*2.8,-3+k*-1,7.6-k,2.6,28-k*6,0);for(let i=0;i<9-k*2;i++)for(const e of [-1,1])g.box([1.35,1.05,.6],e*(3.84-k*.5),3.3+k*2.8,-13.5+k*2+i*2.9,.06,1.3,2.1,0);m.box('#c9452f',0,5.2+k*2.8,-3-k,7.9-k,.24,28.6-k*6,0);}m.box('#3a474f',0,8.4,4,4,2,4,0);}
+  else if(kind==='cargo'){hull(120,19,8,'#2d3d52');m.box('#e6e4dc',0,8,-46,16,15,11,0);m.box('#d8542f',0,23,-48,4,6,4,0);const cc=['#b5452f','#2f6f8f','#d9a441','#5f7d52','#8c9498'];for(let i=0;i<10;i++)for(let j=0;j<4;j++)for(let k=0;k<1+(i*7+j*3)%3;k++)m.box(cc[(i+j*2+k)%5],-6.9+j*4.6,8+k*2.7,-34+i*8.4,4.3,2.6,8,0);for(let i=0;i<5;i++)for(let k=0;k<4;k++)g.box([1.3,1.05,.62],-6+i*3,10+k*3,-40.4,1.4,1,.1,0);}
+  else{hull(13,3.6,1.5,'#e8ebea');m.box('#dfe6ea',0,1.5,-1.5,2.6,2,4.4,0);g.box([1.5,1.3,.9],0,2.2,.8,2,.8,.1,0);m.beam('#5d666b',[0,3.5,-2],[0,7,-2],.12);g.box([2.2,2,1.5],0,6.6,-2,1.2,.3,.3,0);}
+  hold(null);return [m.geometry(),g.geometry()];};
+ const BT={cruise:boat('cruise'),cargo:boat('cargo'),small:boat('small')},sail=(kind,d,u,v,turn=0,y=0)=>{const f=frame(C,d,turn),g=new T.Group(),q=BT[kind];g.add(new T.Mesh(q[0],M.show),new T.Mesh(q[1],M.glow));g.visible=false;scene.add(g);let t=0;{const big=kind==='cargo'?[[0,24,-44,26],[0,13,54,12],[6,14,-20,12]]:kind==='cruise'?[[0,8,2,18],[0,5,-14,12]]:[[0,6.6,-2,10]];for(const [a,b,c,e] of big){const s=flare();s.material.color.set('#ffd9a0');s.scale.setScalar(e);s.position.set(a,b,c);g.add(s);}}far.push({update(dt,cam,dd,now){const on=dd>d-950&&dd<d+260;g.visible=on;if(!on){t=0;return;}t+=dt;g.children[2]&&(g.children[2].material.opacity=.2+.55*now.lamp);const p=f.pt(u,v*t,W+y+Math.sin(t*.9+d)*.12);g.position.set(...p);g.rotation.y=Math.atan2(f.tx,f.tz)+(v<0?Math.PI:0);g.rotation.z=Math.sin(t*.7+d)*.012;}});};
+ return {BIGS,big,sign,carGeo,train,flare,boat,sail,BT};
+}
+function make(X){
+ const {scene,C,M,B,P,at,far,SIGHTS,lampAt,hold,mesh1,seal,prime,sweep,light,Q,R,ryOf,person,auto,CARC,MG,sweepBy,grid,spans:SP,tree}=X,W=C.water,L=C.length,pick=(a,r)=>a[Math.floor(r()*a.length)];
+ const showK=X.showK,{BIGS,big,sign,train,flare,sail}=tools(X);
+/* ---------- 다리 ---------- */
  const trains=[];
  for(const s of SP)big(s.d-20,s.d+20,c=>{const f=s.f,{pt,ry,h}=f,d=s.d,pl=B(d,'show'),gl=B(d,'glow'),co=B(d,'conc'),r=K.seeded(s.d),bx=(m,cc,u,v,y,w,hh,l)=>{const q=pt(u,v,0);m.box(cc,q[0],y,q[2],w,hh,l,ry,{bottom:true});},Hd=s.foot?7.2:s.rail?8.4:7.9,hump=s.foot?u=>u<30?0:7*Math.sin(clamp((u-30)/190,0,1)*Math.PI)-(h+Hd-W-4)*smooth((u-140)/84):u=>5*Math.sin(clamp(u/BANK,0,1)*Math.PI),yy=u=>h+Hd+hump(u),U0=-92,U1=s.foot?226:BANK+14,w=s.w,step=s.foot?8:20;
   // 상판과 밑의 보, 난간
@@ -77,8 +91,6 @@ function make(X){
   if(!s.rail&&!s.foot)for(let i=0;i<(light?8:14);i++){const u=mix(-60,300,(i+.5)/(light?8:14))+r()*12,v=(r()<.5?-1:1)*w*(.12+r()*.24),q=pt(u,v,yy(u)+1.5);auto(d,q[0],q[1],q[2],ry+(v>0?1:-1)*Math.PI/2,pick(['car','car','van','bus','taxi'],r),pick(CARC,r),true);}
  },{seen:1150});
  /* ---------- 기차 ---------- */
- const carGeo=(body,band,len=19)=>{const c={g:new T.Group(),m:{},halo:[]};hold(c);const m=B(0,'show'),g=B(0,'glow');m.box(body,0,1,0,3,2.9,len-.5,0);m.box(tint(body,.8),0,3.9,0,2.5,.35,len-1.2,0);m.box(band,0,1.25,0,3.06,.5,len-.4,0);m.box('#1b2126',0,2.25,0,3.04,1.15,len-1.4,0);m.box('#30373c',0,0,0,2.4,1,len-3,0);for(let i=0;i<7;i++)for(const e of [-1,1])g.box([.95,.86,.66],e*1.53,2.36,-len/2+2.2+i*(len-4.4)/6,.05,.92,1.7,0);hold(null);return [new T.Mesh(m.geometry(),M.show),new T.Mesh(g.geometry(),M.glow)];};
- const train=(body,band,n,len)=>{const t=carGeo(body,band,len),cs=Array.from({length:n},()=>{const g=new T.Group();for(const m of t)g.add(new T.Mesh(m.geometry,m.material));g.visible=false;scene.add(g);return g;});return {cs,len};};
  for(const s of SP.filter(s=>s.rail)){const t=s.rail==='air'?train('#e6ecef','#2f7fb8',6,19):train('#d9dedc','#3f9a62',8,18),f=s.f,r0=s.id==='magok'?1:-1;let u=-999;far.push({update(dt,cam,d){const near=d>s.d-760&&d<s.d+120;if(!near){if(u>-998){u=-999;for(const g of t.cs)g.visible=false;}return;}if(u<-998)u=r0>0?-190:BANK-60;u+=r0*23*dt;t.cs.forEach((g,i)=>{const q=u-r0*i*t.len,on=q>-88&&q<BANK+10;g.visible=on;if(!on)return;const a=f.pt(q,0,f.h+8.4+1.5+5*Math.sin(clamp(q/BANK,0,1)*Math.PI));g.position.set(...a);g.rotation.y=f.ry+Math.PI/2;});}});}
  /* 공항철도: 고속도로 오른쪽의 높은 철길을 나란히 달린다 */
  const RAIL={a:12330,b:13524,u:46},rh=d=>at(d).h+mix(7.4,-9,smooth((d-13110)/420)); // 영종대교에서는 아래층으로 들어간다
@@ -95,7 +107,6 @@ function make(X){
   for(let i=0;i<15;i++)for(const s of [-1,1])g.box([.62,.56,.42],s*1.99,.35,-10.2+i*1.45,.06,.42,.62,0);g.box([1.9,.25,.18],0,2.05,0,.35,.25,.35,0);
   hold(null);const a=m.geometry(),b=g.geometry();for(const q of [a,b])q.scale(k,k,k);return [a,b];};
  const J1=jet('#eef1f2','#2c8f8a'),J2=jet('#eef1f2','#e08a3a'),J3=jet('#eef1f2','#7a5aa8'),craft=j=>{const g=new T.Group();g.add(new T.Mesh(j[0],M.show),new T.Mesh(j[1],M.glow));g.rotation.order='YXZ';g.visible=false;scene.add(g);return g;};
- const beamT=K.texture(K.canvas(64,64,g=>{const q=g.createRadialGradient(32,32,1,32,32,31);q.addColorStop(0,'rgba(255,250,230,1)');q.addColorStop(.25,'rgba(255,240,205,.55)');q.addColorStop(1,'rgba(255,235,190,0)');g.fillStyle=q;g.fillRect(0,0,64,64);}),{repeat:false}),flare=()=>{const s=new T.Sprite(new T.SpriteMaterial({map:beamT,transparent:true,opacity:.8,blending:T.AdditiveBlending,depthWrite:false,fog:false}));s.scale.setScalar(9);return s;};
  /* 정해진 자리에 오면 한 번 날아간다: when 시작하는 자리, path(t초) -> [x,y,z], 머리의 기울기 */
  const fly=(j,when,until,time,path,pitch,scale=1)=>{const g=craft(j),f=flare();f.position.set(0,-1,17);f.scale.setScalar(11);g.add(f);g.scale.setScalar(scale);let t=-1;far.push({update(dt,cam,d){if(d<when-5||d>until){t=-1;g.visible=false;return;}if(t<0)t=0;t+=dt;g.visible=t<time;if(!g.visible)return;const a=path(t),b=path(t+.1);g.position.set(...a);g.rotation.y=Math.atan2(b[0]-a[0],b[2]-a[2]);g.rotation.x=pitch(t);}});return g;};
  // 김포공항으로 내려앉는 비행기: 강 쪽에서 낮게 머리 위를 지난다
@@ -108,12 +119,6 @@ function make(X){
   for(let i=0;i<n;i++)for(let j=0;j<k;j++){const q=[pt(i,j),pt(i+1,j),pt(i+1,j+1),pt(i,j+1)],o=f.pt(U,0,f.h-8),c0=[0,1,2].map(e=>(q[0][e]+q[2][e])/2-o[e]),l=Math.hypot(...c0),nn=c0.map(v=>v/l),glass=i%4===1&&j<7||j===1;const s=q.slice();(glass?g:m).quad(...s.reverse(),nn,[0,0,1,0,1,1,0,1],glass?[.30+.1*((i*7+j)%3),.25+.07*((i*7+j)%3),.15]:tint(j%2?'#d5dbde':'#c6ced2',.96));}
   const t=f.pt(U,0,f.h+HH-1);m.cyl('#eef1f2',t[0],t[1],t[2],.5,12,8,.15);lampAt(d,t[0],t[1]+12,t[2],'#9fd0ff',1.2);for(let i=-3;i<4;i++){const q=f.pt(U-A-9,i*17,f.h);m.cyl('#6c757a',q[0],q[1]-1,q[2],.1,6,6);B(d,'glow').box([.8,.75,.6],q[0],q[1]+5,q[2],.5,.35,.5,0);lampAt(d,q[0],q[1]+5,q[2],'#fff0cc',.8);}poolAt(d,...f.pt(U-A-8,0,f.h+.3),46,130,ryOf(f.p)+Math.PI/2*0,'#ffe2b4');},{seen:900});
  /* ---------- 배 ---------- */
- const boat=(kind)=>{const c={g:new T.Group(),m:{},halo:[]};hold(c);const m=B(0,'show'),g=B(0,'glow'),hull=(l,w,h,cc)=>{const q=[[-w/2,-l/2],[w/2,-l/2],[w/2,l*.28],[0,l/2],[-w/2,l*.28]];for(let i=0;i<5;i++){const a=q[i],b=q[(i+1)%5];m.wall(b[0],b[1],a[0],a[1],-.8,h,null,cc);m.wall(a[0],a[1],b[0],b[1],-.8,h,null,cc);}m.quad([q[0][0],h,q[0][1]],[q[4][0],h,q[4][1]],[q[2][0],h,q[2][1]],[q[1][0],h,q[1][1]],[0,1,0],[0,0,1,0,1,1,0,1],'#b9a88c');};
-  if(kind==='cruise'){hull(44,9,2.6,'#eceff0');for(let k=0;k<2;k++){m.box('#f4f2ea',0,2.6+k*2.8,-3+k*-1,7.6-k,2.6,28-k*6,0);for(let i=0;i<9-k*2;i++)for(const e of [-1,1])g.box([1.35,1.05,.6],e*(3.84-k*.5),3.3+k*2.8,-13.5+k*2+i*2.9,.06,1.3,2.1,0);m.box('#c9452f',0,5.2+k*2.8,-3-k,7.9-k,.24,28.6-k*6,0);}m.box('#3a474f',0,8.4,4,4,2,4,0);}
-  else if(kind==='cargo'){hull(120,19,8,'#2d3d52');m.box('#e6e4dc',0,8,-46,16,15,11,0);m.box('#d8542f',0,23,-48,4,6,4,0);const cc=['#b5452f','#2f6f8f','#d9a441','#5f7d52','#8c9498'];for(let i=0;i<10;i++)for(let j=0;j<4;j++)for(let k=0;k<1+(i*7+j*3)%3;k++)m.box(cc[(i+j*2+k)%5],-6.9+j*4.6,8+k*2.7,-34+i*8.4,4.3,2.6,8,0);for(let i=0;i<5;i++)for(let k=0;k<4;k++)g.box([1.3,1.05,.62],-6+i*3,10+k*3,-40.4,1.4,1,.1,0);}
-  else{hull(13,3.6,1.5,'#e8ebea');m.box('#dfe6ea',0,1.5,-1.5,2.6,2,4.4,0);g.box([1.5,1.3,.9],0,2.2,.8,2,.8,.1,0);m.beam('#5d666b',[0,3.5,-2],[0,7,-2],.12);g.box([2.2,2,1.5],0,6.6,-2,1.2,.3,.3,0);}
-  hold(null);return [m.geometry(),g.geometry()];};
- const BT={cruise:boat('cruise'),cargo:boat('cargo'),small:boat('small')},sail=(kind,d,u,v,turn=0,y=0)=>{const f=frame(C,d,turn),g=new T.Group(),q=BT[kind];g.add(new T.Mesh(q[0],M.show),new T.Mesh(q[1],M.glow));g.visible=false;scene.add(g);let t=0;{const big=kind==='cargo'?[[0,24,-44,26],[0,13,54,12],[6,14,-20,12]]:kind==='cruise'?[[0,8,2,18],[0,5,-14,12]]:[[0,6.6,-2,10]];for(const [a,b,c,e] of big){const s=flare();s.material.color.set('#ffd9a0');s.scale.setScalar(e);s.position.set(a,b,c);g.add(s);}}far.push({update(dt,cam,dd,now){const on=dd>d-950&&dd<d+260;g.visible=on;if(!on){t=0;return;}t+=dt;g.children[2]&&(g.children[2].material.opacity=.2+.55*now.lamp);const p=f.pt(u,v*t,W+y+Math.sin(t*.9+d)*.12);g.position.set(...p);g.rotation.y=Math.atan2(f.tx,f.tz)+(v<0?Math.PI:0);g.rotation.z=Math.sin(t*.7+d)*.012;}});};
  sail('cruise',5240,190,5);sail('small',4520,118,-4);sail('cruise',6560,170,-6);sail('small',6120,90,7);sail('small',7420,130,-5);sail('small',8320,110,6);sail('small',6950,300,3);
  sail('cargo',14380,-300,3,.25);sail('cargo',15120,330,-3,-.2);for(const [d,u] of [[13900,150],[14080,-170],[14260,250],[14700,140],[14990,-190],[15330,-150],[15520,170],[15080,120]])sail('small',d,u,2,.6);
  /* ---------- 길가: 덩어리마다 짓는다 ---------- */
@@ -195,5 +200,5 @@ function make(X){
  }
  return {BIGS,showK};
 }
-root.NamsanJourney={make,material,before,SPANS,BANK,frame};
+root.NamsanJourney={make,material,before,tools,norm3,SPANS,BANK,frame};
 })(globalThis);

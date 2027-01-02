@@ -128,5 +128,5 @@ function make(scene,C,Q,sky){
   for(const c of chunks){const q=v.copy(cam).distanceTo(c.s.center)-c.s.radius;c.g.visible=q<Q.far&&Math.abs(c.d-d)<Q.far*2.2+CH;if(c.pts)c.pts.visible=now.lamp>.05;if(c.pool)c.pool.visible=now.lamp>.05;}wood.update(dt,cam);marks.update(dt,cam,d);ways.update(now);life.update(dt,cam,d);vista.update(d,cam);}
  return {look,update,M,chunks,quads,trees:trees.length,time,marks,life};
 }
-root.NamsanCity={make,base,CH,build:(scene,C,Q,sky)=>C.id==='air'?root.NamsanAir.make(scene,C,Q,sky):make(scene,C,Q,sky)};
+root.NamsanCity={make,base,CH,build:(scene,C,Q,sky)=>C.id!=='namsan'?root.NamsanAir.make(scene,C,Q,sky):make(scene,C,Q,sky)};
 })(globalThis);

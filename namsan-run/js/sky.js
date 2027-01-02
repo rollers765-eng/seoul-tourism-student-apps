@@ -45,13 +45,13 @@ function make(scene,Q,PLAN=NAMSAN){
  scene.fog=new T.Fog('#ccc',120,Q.far*.97);
  const now={lamp:0,win:0,night:0},tmp=v3(),dir=v3();let at=-1;
  // 그림자가 어른거리지 않게 빛의 방향은 세 가지만 쓰고, 해가 진 뒤 달빛으로 바꾼다
- const LIGHT=[sunAt(.86,DAY),sunAt(.52),MOON];
+ const LIGHT=[sunAt(.86,DAY),sunAt(.52),MOON,PLAN.rise?sunAt(.46,PLAN.rise.az):null];
  function set(d,force){if(!force&&Math.abs(d-at)<3)return now;at=d;let i=0;while(i<KEYS.length-2&&d>KEYS[i+1].d)i++;const a=KEYS[i],b=KEYS[i+1],t=Math.max(0,Math.min(1,(d-a.d)/(b.d-a.d))),V={};
   for(const k of VEC)V[k]=tmp.clone().lerpVectors(a[k],b[k],t);for(const k of ['zenith','horizon','haze','cloud','shade','warm'])U[k].value.copy(V[k]);
-  const m=k=>mix(a[k],b[k],t);U.sun.value.copy(sunAt(m('e'),d<TURN?DAY:DUSK));U.photo.value=PLAN.photo(d);U.night.value=now.night=m('night');U.glow.value=m('glow');now.lamp=m('lamp');now.win=m('win');
+  const m=k=>mix(a[k],b[k],t);U.sun.value.copy(sunAt(m('e'),PLAN.rise&&d>PLAN.rise.at?PLAN.rise.az:d<TURN?DAY:DUSK));U.photo.value=PLAN.photo(d);U.night.value=now.night=m('night');U.glow.value=m('glow');now.lamp=m('lamp');now.win=m('win');
   scene.fog.color.setRGB(V.fog.x,V.fog.y,V.fog.z);{const E=Q.far*.97,f=k=>k.far||E;scene.fog.far=mix(f(a),f(b),t);scene.fog.near=scene.fog.far>E?mix(120,60,Math.min(1,(scene.fog.far-E)/300)):120;}scene.userData.haze=scene.fog.color;
   hemi.color.setRGB(...tmp.lerpVectors(a.hemi[0],b.hemi[0],t).toArray());hemi.groundColor.setRGB(...tmp.lerpVectors(a.hemi[1],b.hemi[1],t).toArray());hemi.intensity=m('hk');
-  sun.color.setRGB(V.sun.x,V.sun.y,V.sun.z);let k=m('k');const dark=d>PLAN.moon;dir.copy(dark?LIGHT[2]:d<TURN?LIGHT[0]:LIGHT[1]);k*=PLAN.fade(d);const soft=PLAN.soft(d);sun.intensity=k*(1-api.dim*.96)*(1-.26*soft);hemi.intensity=m('hk')*(1-api.dim*.3)*(1+.18*soft);return now;}
+  sun.color.setRGB(V.sun.x,V.sun.y,V.sun.z);let k=m('k');const dawn=PLAN.rise&&d>PLAN.rise.light,dark=!dawn&&d>PLAN.moon;dir.copy(dawn?LIGHT[3]:dark?LIGHT[2]:d<TURN?LIGHT[0]:LIGHT[1]);k*=PLAN.fade(d);const soft=PLAN.soft(d);sun.intensity=k*(1-api.dim*.96)*(1-.26*soft);hemi.intensity=m('hk')*(1-api.dim*.3)*(1+.18*soft);return now;}
  /* 그림자 그림의 점이 땅 위에서 기어 다니지 않게, 해에서 본 가로와 세로로 꼭 한 점씩 옮긴다 */
  const sx=new T.Vector3(),sy=new T.Vector3(),sz=new T.Vector3();
  const follow=f=>{const g=R*2/(Q.shadow||512);sz.copy(dir).normalize();sx.set(0,1,0).cross(sz).normalize();sy.copy(sz).cross(sx);const a=Math.round(sx.dot(f)/g)*g,b=Math.round(sy.dot(f)/g)*g,c=Math.round(sz.dot(f)/4)*4;const t=sun.target.position.set(0,0,0).addScaledVector(sx,a).addScaledVector(sy,b).addScaledVector(sz,c);sun.position.copy(t).addScaledVector(sz,200);};
