@@ -68,13 +68,13 @@ vec3 seen(vec3 c){int n=int(toneMappingExposure*.1+.001);float e=toneMappingExpo
 vec3 seen(vec3 c){return c;}
 #endif
 `;
-/* 젖은 길에 비칠 그림. 길 아래에서 올려다본 모습을 작게 한 번 더 그린다. 젖은 구역에서만 그리고, 가벼운 화질은 두 번에 한 번만 그린다 */
-function mirror(renderer,course,fine){
+/* 젖은 길에 비칠 그림. 길 아래에서 올려다본 모습을 작게 한 번 더 그린다. 젖은 구역에서만 그리고, 가장 좋은 화질이 아니면 두 번에 한 번만 그린다. 비침은 그린 때의 카메라에 맞춰 길에 입히므로 밀리지 않는다 */
+function mirror(renderer,course,fine,half=!fine){
  const names=WETS[course.id];if(!names)return null;const rt=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType}),cam=new T.PerspectiveCamera(),dir=new T.Vector3();let k=0,n=0,skip=null;if(!fine){rt.isXRRenderTarget=true;rt.texture.colorSpace=T.SRGBColorSpace;} // 화면에 그릴 때와 같은 셰이더를 쓰게 한다
  // 아래에서 보면 안 보이는 땅과 길은 빼고, 가벼운 화질은 나뭇잎과 사람도 뺀다
  const spare=scene=>{const l=[];scene.traverse(o=>{if(!o.isMesh||!o.geometry?.attributes.normal)return;const N=o.geometry.attributes.normal,I=o.geometry.index,c=I?I.count:N.count,st=Math.max(1,Math.floor(c/40));let up=0,t=0;for(let i=0;i<c;i+=st){up+=N.getY(I?I.getX(i):i);t++;}const m=[o.material].flat()[0];if(up/t>.8&&m.side===T.FrontSide||!fine&&(m.alphaTest>0||o.isInstancedMesh&&o.count>3&&!m.emissiveMap))l.push(o);});return l;};
  return {size(w,h){const f=fine?.5:.3;rt.setSize(Math.max(4,Math.round(w*f)),Math.max(4,Math.round(h*f)));},
-  draw(scene,camera,d,dt,hide){const near=names.includes(course.at(d+14).name)||names.includes(course.at(d).name),want=FX.n>2&&near?1:0;k=clamp(k+(want?dt:-dt)*1.6);U.mirK.value=k;FX.mirroring=k>0;if(k<=0||!fine&&n++%2)return;
+  draw(scene,camera,d,dt,hide){const near=names.includes(course.at(d+14).name)||names.includes(course.at(d).name),want=FX.n>2&&near?1:0;k=clamp(k+(want?dt:-dt)*1.6);U.mirK.value=k;FX.mirroring=k>0;if(k<=0||half&&n++%2)return;
    const y=course.at(Math.min(course.length-1,d+10)).h+.11,p=camera.position;camera.getWorldDirection(dir);
    cam.fov=camera.fov;cam.aspect=camera.aspect;cam.near=.3;cam.far=fine?420:170;cam.updateProjectionMatrix();cam.position.set(p.x,2*y-p.y,p.z);cam.up.set(0,-1,0);cam.lookAt(p.x+dir.x,cam.position.y-dir.y,p.z+dir.z);cam.updateMatrixWorld();
    U.mirM.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);

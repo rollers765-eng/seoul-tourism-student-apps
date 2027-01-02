@@ -70,7 +70,7 @@ function make(scene,course,Q){
  return {hide:[drops,floor],rain:0,
   update(dt,car,camera,world,calm){
    clock+=dt;const d=car.d;let z=zones.find(q=>d>q.a-60&&d<q.b+60);if(z)now=z;const FX=root.RallyShine.FX;
-   k=z?smooth((d-z.a)/70)*smooth((z.b-d)/70):0;const q=now||zones[0],show=calm?0:k*q.n*(FX.n<2?.55:1);this.rain=q.kind==='rain'?k:0;
+   k=z?smooth((d-z.a)/70)*smooth((z.b-d)/70):0;const q=now||zones[0],show=k*q.n*(calm?.6:1)*(FX.n<2?.55:1)/* 화면 움직임을 줄여도 비와 눈은 옅게 내린다 */;this.rain=q.kind==='rain'?k:0;
    const sky=world.sky&&world.sky.mat.uniforms;if(sky&&sky.gloom){const over=z?smooth((d-z.a+60)/160)*smooth((z.b+60-d)/160):0;sky.gloom.value=over*q.sky[0];sky.murk.value.copy(q.tone);}
    drops.visible=show>.01;floor.visible=show>.01&&FX.n>0&&(q.kind==='rain'||!!q.drift);if(!drops.visible)return;
    // 바람은 길을 가로지르며 세졌다 잦아든다
