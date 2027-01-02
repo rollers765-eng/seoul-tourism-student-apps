@@ -31,3 +31,6 @@ test('길을 새로 그린 코스의 옛 기기 기록만 한 번 옮긴다',()=
  let s=move(had());assert.deepEqual(s.best,{time:60,'c6:time':120});assert.deepEqual(s.lap,{0:60,5:58});assert.deepEqual(s.jejuOld,{'c7:time':140,'c7:race1':138,lap:138});assert.deepEqual(s.skyOld,{'c5:time':150,lap:70});assert.equal(s.car,3);assert.deepEqual(s.gp,{x:1});
  s.best['c7:time']=190;s.lap[6]=190;s=move(JSON.parse(JSON.stringify(s)));assert.equal(s.best['c7:time'],190);assert.equal(s.lap[6],190);assert.equal(s.jejuOld.lap,138);
  s=move({...had(),sky:2});assert.equal(s.best['c5:time'],150,'이미 옮긴 구름 공항은 그대로');assert.equal(s.lap[4],70);assert.equal(s.best['c7:time'],undefined);assert.equal(move({best:{},lap:{}}).jejuOld,undefined);});
+test('화면 움직임은 켬으로 시작하고, 직접 고른 줄임만 기억한다',()=>{const line=app.match(/if\(!save\.moved[^;]*;/)[0],run=new Function('save',line+'return save.move;');
+ assert.equal(run({move:''}),1);assert.equal(run({move:0}),1,'예전 판이 저절로 저장한 줄임');assert.equal(run({move:0,moved:1}),0);assert.equal(run({move:1,moved:1}),1);assert.equal(run({move:'x',moved:1}),1);
+ assert.match(app,/save\.moved=1;store\(\);/);assert.ok(!/prefers-reduced-motion/.test(app));});
