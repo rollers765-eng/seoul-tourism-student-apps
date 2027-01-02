@@ -2,10 +2,10 @@
 (function(root){
 'use strict';
 const T=root.THREE,C=root.RallyCourse,P=root.RallyPhysics,R=root.RallyRace,K=root.RallyKit,Cars=root.NamsanCars,Ghost=root.NamsanGhost,Rewind=root.NamsanRewind,Spots=root.NamsanSpots,Shine=root.RallyShine,Boost=root.RallyBoost,Crash=root.RallyCrash,FX=Shine.FX,$=id=>document.getElementById(id),{clamp,mix}=C,CARS=P.CARS;
-/* 맵. 새 맵은 여기에 한 줄을 더하면 첫 화면과 도장첩에 함께 들어간다. load: 처음 고를 때 받는 지도 자료 */
+/* 맵. 새 맵은 여기에 한 줄을 더하면 첫 화면과 도장첩에 함께 들어간다. */
 const MAPS=[
  {id:'namsan',name:'남산까지 달려',short:'남산까지',goal:'남산',km:'6.5km',hint:'처음이면 2분 40초쯤이 좋은 목표예요',note:'한강대교의 노을, 남산의 밤',medal:[133,139,154],spots:C.SPOTS,book:'학교에서 남산까지, 길 위에 떠 있는 도장 여덟 개를 모아요.',first:'은천로에 은행나무 심는 중',mid:'한강에 노을 띄우는 중'},
- {id:'air',name:'공항까지 달려',short:'공항까지',goal:'인천공항',km:'17.3km',hint:'처음이면 6분 30초쯤이 좋은 목표예요',note:'여의도와 올림픽대로, 영종대교',medal:[322,336,372],spots:C.AIR_SPOTS,book:'학교에서 인천공항까지, 길 위에 떠 있는 도장 열 개를 모아요.',first:'여의도로 가는 길 잇는 중',mid:'올림픽대로에 노을 띄우는 중',load:['js/airmap.js','js/airguide.js']}];
+ {id:'air',name:'공항까지 달려',short:'공항까지',goal:'인천공항',km:'17.3km',hint:'처음이면 6분 30초쯤이 좋은 목표예요',note:'여의도와 올림픽대로, 영종대교',medal:[322,336,372],spots:C.AIR_SPOTS,book:'학교에서 인천공항까지, 길 위에 떠 있는 도장 열 개를 모아요.',first:'여의도로 가는 길 잇는 중',mid:'올림픽대로에 노을 띄우는 중'}];
 const KEY='namsan-run-v1',GKEY='namsan-run-ghost-v1',TOUCH=matchMedia('(pointer:coarse)').matches;
 /* 기록. 상한 값은 처음 값으로 돌린다. 별명, 이름, 학번은 묻지 않고 이 기기에만 남긴다 */
 const box=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{},read=k=>{try{return box(JSON.parse(localStorage.getItem(k)));}catch{return {};}},good=t=>Number.isFinite(t)&&t>0;
@@ -31,8 +31,7 @@ async function boot(){
  camera=new T.PerspectiveCamera(60,1,.2,6000);post=root.RallyFx.makePost(renderer,Q.post,Q.samples); await load('차고 불 켜는 중',30);bay=root.NamsanBay.build(renderer,Q);await load('차 꺼내는 중',60);await Cars.load(spec().file,false);resize();ui();garage();await load('준비 끝',100);loop.last=performance.now();requestAnimationFrame(loop);
 }
 /* 고른 맵을 연다. 다른 맵을 달리던 중이면 그 맵의 것을 모두 내려놓고 새로 짓는다 */
-const script=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(Error(src));document.head.append(s);});
-async function open(){const m=map();if(m.load&&!m.got){await load('지도 펼치는 중',7);for(const s of m.load)await script(s);m.got=1;}unmount();course=C.makeCourse(m.id);await mount();}
+async function open(){const m=map();await load('지도 펼치는 중',7);unmount();course=C.makeCourse(m.id);await mount();}
 function unmount(){if(!scene)return;clearCars();scene.remove(camera);const seen=new Set(),gone=o=>{if(o&&!seen.has(o)){seen.add(o);o.dispose?.();}};const wipe=m=>{for(const k in m)if(m[k]?.isTexture)gone(m[k]);for(const u of [m.uniforms,m.userData.maps])if(u)for(const k in u)if(u[k]?.value?.isTexture)gone(u[k].value);gone(m);};for(const k in city.M)wipe(city.M[k]);scene.traverse(o=>{gone(o.geometry);for(const m of [].concat(o.material||[]))wipe(m);if(o.isInstancedMesh)gone(o);if(o.shadow?.map)gone(o.shadow);});for(const e of envs)e.t.dispose();envs=[];while(camera.children.length)camera.remove(camera.children[0]);scene=city=sky=parts=skids=trims=bits=flame=party=stamps=null;veil?.dispose?.();veil=null;renderer.renderLists.dispose();}
 /* 길과 도시를 짓는다. 맵을 처음 달릴 때 한 번만 */
 async function mount(){
