@@ -27,8 +27,8 @@ function make(scene,C,Q,sky){
  const cast=root.NamsanLife.cast(ctx,rr),{person,auto,CARC}=ctx;
  const plant=root.NamsanTrees.make(Q);for(const k in plant.KIND)for(const m of [plant.KIND[k].leaf,plant.bark])if(m&&!m.userData.sw){m.userData.sw=1;m.userData.leaf=1;sweepBy(m,'.85','1.8');}
  // 집마다 어느 덩어리에서 지을지 미리 나눈다
- const shore=q=>q.offset>0&&q.d>4150&&q.d<9050; // 강 쪽에는 집을 세우지 않아 물이 트여 보인다
- const houses=chunks.map(()=>[]);D.bld.forEach((b,n)=>{const q=C.nearest(b[0]+D.x0,b[1]+D.z0);if(!ctx.clear(b[0]+D.x0,b[1]+D.z0,Math.hypot(b[2],b[3])/2)&&!shore(q))houses[clamp(Math.floor(q.d/CH),0,chunks.length-1)].push([b,n]);});
+ const shore=q=>q.offset>0&&q.d>4150&&q.d<9050||q.offset<0&&q.d>3405&&q.d<3600&&q.dist<75; // 강 쪽에는 집을 세우지 않아 물이 트여 보인다
+ const houses=chunks.map(()=>[]);D.bld.forEach((b,n)=>{const q=C.nearest(b[0]+D.x0,b[1]+D.z0);if(shore(q)){ctx.moved.add(b);return;}if(!ctx.clear(b[0]+D.x0,b[1]+D.z0,Math.hypot(b[2],b[3])/2))houses[clamp(Math.floor(q.d/CH),0,chunks.length-1)].push([b,n]);});
  const WHITE='#d9d9d2',YEL='#d79a20',crown=t=>.05*(1-t*t),LANE=[-1,-.86,-.64,-.5,-.36,-.14,0,.14,.36,.5,.64,.86,1];
  const wide=[...new Set(D.cross.filter(c=>c[3]>=6&&!dug(c[0])).map(c=>c[0]))],near=(d,r)=>wide.some(w=>Math.abs(w-d)<r);
  const line=(d0,d1,o,w,c,y=.065)=>{if(d1>d0)sweep('mark',d0,d1,4,p=>{const q=o(p);return [[q-w/2,y-Math.abs(q)*.003],[q+w/2,y-Math.abs(q)*.003]];},c);};
