@@ -68,8 +68,8 @@ function make(){
  function aside(sec,run=.45,tune=.3){const t=ac.currentTime;if(t+sec<lowered)return;lowered=t+sec;for(const [p,v] of [[N.run.gain,run],[talkG.gain,tune]]){p.cancelScheduledValues?.(t);p.setTargetAtTime(v,t,.05);p.setTargetAtTime(1,t+sec,.3);}}
  // 음악만 잠깐 숨을 멈췄다가 터진다: 부스트에 불이 붙을 때와 결승선을 넘을 때
  function breath(sec){const t=ac.currentTime,p=talkG.gain;if(t<lowered)return;p.cancelScheduledValues?.(t);p.setTargetAtTime(.04,t,.012);p.setTargetAtTime(1.12,t+sec,.012);p.setTargetAtTime(1,t+sec+.5,.5);}
- // 차고에서는 차고 음악을, 달리면 달리는 음악을 튼다. 곡은 선생님이 고르신 1번 정비소의 아침이다(tunes.js의 pick)
- function garage(q){const want=q&&music&&!playing;if(want===!!lounge)return;if(!want){lounge.stop();lounge=null;}else if(root.RallyTunes)lounge=root.RallyTunes.play(ac,mus);}
+ // 차고에서는 차고 음악을, 달리면 달리는 음악을 튼다. 곡은 선생님이 고르신 Hot Pursuit이다(tunes.js의 song)
+ function garage(q){const want=q&&music&&!playing;if(want===!!lounge)return;if(!want){lounge.stop();lounge=null;}else if(root.RallyTunes)lounge=root.RallyTunes.song(ac,mus);}
  // 짧은 잡음 한 번: 변속, 배기 펑, 바퀴가 미끄러지기 시작하는 순간
  function puff(type,hz,vol,len,q=1){const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=N.nb;b.type=type;b.frequency.value=hz;b.Q.value=q;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);s.connect(b).connect(g).connect(N.shot);s.start(t,Math.random());s.stop(t+len+.02);}
  // 가스에 불이 붙는 순간의 '퍽'. 짧게 여러 번 누르면 점점 작아져 겹쳐 커지지 않는다

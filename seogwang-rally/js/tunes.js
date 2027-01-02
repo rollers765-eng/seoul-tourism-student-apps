@@ -84,5 +84,16 @@ function play(ac,dst,id=pick){let src=null,off=false;const g=ac.createGain();g.g
  bake(id).then(c=>{if(off||!c)return;const b=ac.createBuffer(2,c[0].length,SR);c.forEach((d,i)=>b.getChannelData(i).set(d));src=ac.createBufferSource();src.buffer=b;src.loop=true;src.connect(g);src.start();g.gain.setTargetAtTime(LEVEL,ac.currentTime,.5);}).catch(()=>{});
  return {stop(){off=true;const t=ac.currentTime;g.gain.setTargetAtTime(0,t,.18);if(src)src.stop(t+1);}};}
 const LEVEL=.62;
-root.RallyTunes={SONGS,bake,play,set pick(v){pick=v%SONGS.length;},get pick(){return pick;}};
+/* 차고 음악: 선생님이 고르신 "Hot Pursuit" (Kevin MacLeod, CC BY 4.0, audio/CREDITS.md). 차고에서 틀 때 비로소 받으면서 들려준다.
+   멈췄다 다시 틀면 이어서 나온다. 파일을 못 받으면 정비소의 아침을 대신 튼다 */
+const SONG=.74;let tape=null;
+function song(ac,dst){if(!root.Audio||!ac.createMediaElementSource)return play(ac,dst);
+ if(!tape){const el=new root.Audio(),g=ac.createGain();el.preload='none';el.loop=true;el.src='audio/hot-pursuit.mp3';g.gain.value=0;ac.createMediaElementSource(el).connect(g).connect(dst);tape={el,g,n:0,go:null};
+  // 탭을 가리면 소리 장치가 쉬므로 곡도 함께 쉰다
+  ac.addEventListener?.('statechange',()=>{if(ac.state==='running')tape.go?.();else el.pause();});}
+ const {el,g}=tape,me=++tape.n;let off=false,alt=null;
+ const go=()=>{if(off||alt)return;el.play().catch(e=>{if(off||alt||e?.name==='AbortError')return;if(e?.name==='NotAllowedError')root.addEventListener('pointerup',go,{once:true});else alt=play(ac,dst);});};
+ tape.go=go;go();g.gain.setTargetAtTime(SONG,ac.currentTime,.4);
+ return {stop(){off=true;root.removeEventListener('pointerup',go);alt?.stop();if(tape.go===go)tape.go=null;g.gain.setTargetAtTime(0,ac.currentTime,.18);setTimeout(()=>{if(tape.n===me)el.pause();},900);}};}
+root.RallyTunes={SONGS,bake,play,song,set pick(v){pick=v%SONGS.length;},get pick(){return pick;}};
 })(globalThis);

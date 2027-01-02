@@ -34,3 +34,6 @@ test('길을 새로 그린 코스의 옛 기기 기록만 한 번 옮긴다',()=
 test('화면 움직임은 켬으로 시작하고, 직접 고른 줄임만 기억한다',()=>{const line=app.match(/if\(!save\.moved[^;]*;/)[0],run=new Function('save',line+'return save.move;');
  assert.equal(run({move:''}),1);assert.equal(run({move:0}),1,'예전 판이 저절로 저장한 줄임');assert.equal(run({move:0,moved:1}),0);assert.equal(run({move:1,moved:1}),1);assert.equal(run({move:'x',moved:1}),1);
  assert.match(app,/save\.moved=1;store\(\);/);assert.ok(!/prefers-reduced-motion/.test(app));});
+test('차고 음악은 틀 때 받고, 출처를 밝힌다',()=>{const dir=path.join(__dirname,'../seogwang-rally'),html=fs.readFileSync(path.join(dir,'index.html'),'utf8'),tunes=read('tunes.js');
+ assert.ok(fs.statSync(path.join(dir,'audio/hot-pursuit.mp3')).size>1e6);assert.match(tunes,/preload='none'/);assert.match(read('audio.js'),/RallyTunes\.song\(ac,mus\)/);assert.ok(!html.includes('hot-pursuit.mp3'),'여는 화면에서 미리 받지 않는다');
+ for(const t of [html,fs.readFileSync(path.join(dir,'audio/CREDITS.md'),'utf8')])for(const w of ['Hot Pursuit','Kevin MacLeod','incompetech.com','creativecommons.org/licenses/by/4.0'])assert.ok(t.includes(w),w);});
