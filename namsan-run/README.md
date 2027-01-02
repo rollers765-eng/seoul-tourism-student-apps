@@ -9,6 +9,7 @@
 - `js/lib/` 17번 서광 랠리에서 가져와 다듬은 것(주행, 소리, 먼지, 불꽃)
 - 시험: `node tools/test.cjs`, 완주 시간: `node tools/pace.cjs`, 길잡이 유령차: `node tools/guide.cjs`
 - 차 줄이기: `node tools/pack-cars.cjs <서라벌 GP의 cars> cars <이름…>`. 로고 자리는 `tools/logos.json`
+- 맵 셋: 남산까지(`js/map.js`), 공항까지(`js/airmap.js` `js/air.js` `js/journey.js` `js/airguide.js`), 한강을 달려(`js/hanmap.js` `js/hangang.js` `js/hanguide.js`). 공항과 한강은 `js/air.js`가 달리는 둘레만 지었다 지운다
 
 기록은 기기에만 남는다(`namsan-run-v1`, `namsan-run-ghost-v1`). 이름, 학번, 별명을 묻지 않고 서버도 부르지 않는다.
 서라벌 GP의 서버, 방, 순위 주소는 코드에 없다. 그 게임은 출처 화면에 주소만 적었다.

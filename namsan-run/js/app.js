@@ -6,7 +6,7 @@ const T=root.THREE,C=root.RallyCourse,P=root.RallyPhysics,R=root.RallyRace,K=roo
 const MAPS=[
  {id:'namsan',name:'남산까지 달려',short:'남산까지',goal:'남산',km:'6.5km',hint:'처음이면 2분 40초쯤이 좋은 목표예요',note:'한강대교의 노을, 남산의 밤',medal:[133,139,154],spots:C.SPOTS,book:'학교에서 남산까지, 길 위에 떠 있는 도장 여덟 개를 모아요.',first:'은천로에 은행나무 심는 중',mid:'한강에 노을 띄우는 중'},
  {id:'air',name:'공항까지 달려',short:'공항까지',goal:'인천공항',km:'17.3km',hint:'처음이면 6분 30초쯤이 좋은 목표예요',note:'여의도와 올림픽대로, 영종대교',medal:[322,336,372],spots:C.AIR_SPOTS,book:'학교에서 인천공항까지, 길 위에 떠 있는 도장 열 개를 모아요.',first:'여의도로 가는 길 잇는 중',mid:'올림픽대로에 노을 띄우는 중'},
- {id:'han',name:'한강을 달려',short:'한강',goal:'하늘공원',km:'21.7km',hint:'처음이면 8분 30초쯤이 좋은 목표예요',note:'삼성동 지하 광장, 잠실, 광화문, 하늘공원',medal:[420,440,485],spots:C.HAN_SPOTS,book:'학교에서 하늘공원까지, 길 위에 떠 있는 도장을 모아요.',first:'올림픽대로로 가는 길 잇는 중',mid:'잠실에 노을 띄우는 중'}];
+ {id:'han',name:'한강을 달려',short:'한강',goal:'하늘공원',km:'21.7km',hint:'처음이면 8분 30초쯤이 좋은 목표예요',note:'삼성동 지하 광장, 잠실, 광화문, 하늘공원',medal:[420,440,485],spots:C.HAN_SPOTS,book:'학교에서 하늘공원까지, 길 위에 떠 있는 도장 열네 개를 모아요.',first:'올림픽대로로 가는 길 잇는 중',mid:'잠실에 노을 띄우는 중'}];
 const KEY='namsan-run-v1',GKEY='namsan-run-ghost-v1',TOUCH=matchMedia('(pointer:coarse)').matches;
 /* 기록. 상한 값은 처음 값으로 돌린다. 별명, 이름, 학번은 묻지 않고 이 기기에만 남긴다 */
 const box=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{},read=k=>{try{return box(JSON.parse(localStorage.getItem(k)));}catch{return {};}},good=t=>Number.isFinite(t)&&t>0;

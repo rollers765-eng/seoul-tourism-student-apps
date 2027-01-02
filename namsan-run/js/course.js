@@ -48,14 +48,27 @@ const wind=d=>{for(const [a,b,w] of GUSTS)if(d>a&&d<b)return w*smooth((d-a)/120)
 const FLOWS=[[5640,8980],[10740,11280],[12480,13400],[13640,15720]];
 /* 한강을 달려 */
 const HAN_SPOTS=[
- {id:'hsangdo',d:1000,o:0,name:'상도터널',en:'Sangdo Tunnel',say:''}];
+ {id:'hsangdo',d:1000,o:-3,name:'상도터널',en:'Sangdo Tunnel',say:'터널을 나서면 바로 한강이 열려요.'},
+ {id:'hbanpo',d:3060,o:-3,name:'달빛무지개분수',en:'Banpo Bridge Fountain',say:'양쪽 1,140m, 2008년 기네스에 오른 다리 분수예요.'},
+ {id:'hexpo',d:5760,o:3,name:'삼성동 전시장',en:'Samseong Exhibition Hall',say:'1979년에 종합전시장이 문을 연 자리예요.'},
+ {id:'hunder',d:6490,o:0,name:'지하 광장',en:'Underground Plaza',say:'책벽과 물고기 굴은 이 게임에서만 달리는 상상의 길이에요.'},
+ {id:'hstad',d:7290,o:-4,name:'잠실종합운동장',en:'Jamsil Sports Complex',say:'1984년 준공, 큰 경기장은 조선백자의 곡선을 본떴어요.'},
+ {id:'htower',d:8340,o:3,name:'잠실의 높은 탑',en:'Jamsil Tower',say:'지상 123층, 높이 555m. 2017년에 문을 열었어요.'},
+ {id:'hlake',d:9180,o:-3,name:'석촌호수',en:'Seokchon Lake',say:'송파강이 흐르던 자리가 호수로 남았어요.'},
+ {id:'hbridge',d:10540,o:4,name:'잠실대교',en:'Jamsil Bridge',say:'1972년 7월에 놓인 길이 1,280m의 다리예요.'},
+ {id:'httuk',d:12100,o:-3,name:'뚝섬한강공원',en:'Ttukseom Hangang Park',say:'옛날에는 나루와 말 목장이 있던 강가예요.'},
+ {id:'hheung',d:13690,o:3,name:'흥인지문',en:'Heunginjimun Gate',say:'1869년에 고쳐 지은 동대문, 밖으로 옹성을 둘렀어요.'},
+ {id:'hgwang',d:15180,o:-4,name:'광화문',en:'Gwanghwamun Gate',say:'경복궁의 정문. 문 앞 월대는 2023년에 되살아났어요.'},
+ {id:'hdulle',d:16700,o:0,name:'남산둘레길',en:'Namsan Dulle Trail',say:'남산을 한 바퀴 도는 약 7.5km의 걷는 길이에요.'},
+ {id:'hcup',d:20560,o:3,name:'월드컵경기장',en:'Seoul World Cup Stadium',say:'지붕은 마포나루의 황포 돛대를 본떴어요.'},
+ {id:'hsky',d:21640,o:0,name:'하늘공원',en:'Haneul Park',say:'쓰레기 산이던 난지도가 억새 언덕으로 바뀌었어요.'}];
 // 잠실대교 위의 옆바람
 const HGUSTS=[[10200,10420,1.4],[10560,10800,-1.6],[10920,11120,1.5]],hwind=d=>{for(const [a,b,w] of HGUSTS)if(d>a&&d<b)return w*smooth((d-a)/70)*smooth((b-d)/70)*(.82+.18*Math.sin(d*.045));return 0;};
 const HFLOWS=[[1900,4560],[11560,12440],[18000,19560]];
 const unfold=f=>{const D=f();if(!D)throw Error('map');if(!D.ready){D.ready=1;D.ground=expand(D.ground,D.w*D.h).map(c=>AB.indexOf(c));D.kind=expand(D.kind,D.w*D.h).join('');}return D;};
 const KITS={namsan:{D:()=>MAP0,ways:WAYS,spots:SPOTS,pace:()=>PACE,name:'서울투어레이싱',goal:'남산',cheer:/은천로|남산 오르막/,tail:64},
  air:{D:()=>unfold(airMap),ways:[],spots:AIR_SPOTS,pace:()=>AIR_PACE,name:'서울투어레이싱',goal:'인천공항',cheer:/은천로|인천공항/,tail:96,toll:TOLL,wind,flows:FLOWS},
- han:{D:()=>unfold(hanMap),ways:[],spots:HAN_SPOTS,pace:()=>HAN_PACE,name:'서울투어레이싱',goal:'하늘공원',cheer:/은천로|하늘공원/,tail:96,wind:hwind,flows:HFLOWS,lift:n=>n==='삼성동 지하 광장'?11:6.6}};
+ han:{D:()=>unfold(hanMap),ways:[],spots:HAN_SPOTS,pace:()=>HAN_PACE,name:'서울투어레이싱',goal:'하늘공원',cheer:/은천로|하늘공원/,tail:96,wind:hwind,flows:HFLOWS,other:13,lift:n=>n==='삼성동 지하 광장'?11:6.6}};
 function makeCourse(id='namsan'){
  const AIR=id==='air',KIT=KITS[id]||KITS.namsan,D=KIT.D(),WAYS=KIT.ways,BR=D.bridges||[D.bridge],walkAt=D.zones[0][2]?((d,s=1)=>{if(cut(d)||at(d).tunnel)return .6;const t=typeAt(d);return (WALKS[t]??5)+(s<0&&APART.has(t)?apart(d)+2.6:0);}):(()=>WALK);
  /* 길: 8m마다 있는 점을 매끈하게 잇고 2m로 고르게 나눈다 */
@@ -96,7 +109,7 @@ function makeCourse(id='namsan'){
  const cell=(i,j)=>D.ground[clamp(j,0,D.h-1)*D.w+clamp(i,0,D.w-1)],kindAt=(x,z)=>+D.kind[clamp(Math.round((z-D.z0)/D.cell),0,D.h-1)*D.w+clamp(Math.round((x-D.x0)/D.cell),0,D.w-1)];
  const wild=(x,z)=>{const u=(x-D.x0)/D.cell,v=(z-D.z0)/D.cell,i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j;return mix(mix(cell(i,j),cell(i+1,j),a),mix(cell(i,j+1),cell(i+1,j+1),a),b);};
  if(D.bridges){CUT=new Uint8Array(n);for(const [a,b] of D.tunnels)for(const [i0,s] of [[Math.floor(a/STEP),-1],[Math.ceil(b/STEP),1]])for(let i=i0;Math.abs(i-i0)<150&&i>0&&i<n-1;i+=s){if(path[i].tunnel)continue;if(wild(path[i].x,path[i].z)-path[i].h<1)break;CUT[i]=1;}
-  WIDE=new Float32Array(n);let run=0;const ok=i=>APART.has(path[i].type)&&!CUT[i]&&!path[i].tunnel,k=new Float32Array(n);for(let i=0;i<n;i++)k[i]=run=ok(i)?run+1:0;run=0;for(let i=n-1;i>=0;i--){run=ok(i)?run+1:0;const t=smooth(Math.min(k[i],run)*STEP/70);WIDE[i]=t<.02?0:(2*path[i].half+3)*t;}}
+  WIDE=new Float32Array(n);let run=0;const ok=i=>APART.has(path[i].type)&&!CUT[i]&&!path[i].tunnel,k=new Float32Array(n);for(let i=0;i<n;i++)k[i]=run=ok(i)?run+1:0;run=0;for(let i=n-1;i>=0;i--){run=ok(i)?run+1:0;const t=smooth(Math.min(k[i],run)*STEP/70);WIDE[i]=t<.02?0:(KIT.other||2*path[i].half+3)*t;}}
  /* 갈림길의 점을 만든다. 두 끝은 큰길의 가운데 선과 겹쳐 시작하고, 높이는 큰길과 만나는 곳에서 큰길에 맞춘다 */
  const LIM=MARGIN-1.1;let base=n;
  for(const W of WAYS){const A=at(W.a),E=at(W.b),V=at(W.a-14),U=at(W.b+14),ctl=[[V.x,V.z],[A.x,A.z],...W.pts,[E.x,E.z],[U.x,U.z]],r=[];
@@ -160,6 +173,6 @@ function makeCourse(id='namsan'){
 // race.js의 HOLD 여덟 값마다 혼자 달린 완주 시간(초). 길이나 차의 힘을 바꾸면 tools/pace.cjs로 다시 잰다
 const PACE=[183.2,165.4,152.7,142.4,131.7,122.7,113.4,105.9];
 const AIR_PACE=[428.8,392.7,365.9,343.3,318.4,297.1,274.8,256.1];
-const HAN_PACE=[500,460,430,405,380,355,330,310];
+const HAN_PACE=[587,529,488,455,420,391,361,336];
 return {makeCourse,SPOTS,AIR_SPOTS,HAN_SPOTS,WAYS,STEP,MARGIN,WALK,clamp,mix,smooth,DEFS:[{id:'namsan',name:'남산까지 달려',laps:1},{id:'air',name:'공항까지 달려',laps:1},{id:'han',name:'한강을 달려',laps:1}]};
 });
