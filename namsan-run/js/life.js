@@ -8,17 +8,12 @@ function posters(px){const K=root.RallyKit,w=256,H=384,r=K.seeded(31);return K.t
   // 해와 겹겹의 산
   g.fillStyle=fg;g.beginPath();g.arc(w*(.3+r()*.4),H*.55,w*.17,0,7);g.fill();for(let k=0;k<3;k++){g.fillStyle=['rgba(20,26,40,.35)','rgba(20,26,40,.5)','rgba(14,18,30,.8)'][k];g.beginPath();g.moveTo(0,H);for(let t=0;t<=16;t++)g.lineTo(w*t/16,H*(.68+k*.09)-Math.abs(Math.sin(t*.65+i*2+k*1.7))*H*.13);g.lineTo(w,H);g.fill();}
   g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';const fit=(t,y,s)=>{g.font=K.font(s);const m=g.measureText(t).width;if(m>w*.84)g.font=K.font(s*w*.84/m);g.fillText(t,w/2,y);};fit(a,H*.17,58);fit(b,H*.31,31);g.strokeStyle='#e9e6dc';g.lineWidth=12;g.strokeRect(0,0,w,H);g.restore();});}),{repeat:false});}
-function life(X){
- const {scene,C,D,Q,sky,B,P,at,lampAt,K,L,MG,M,inTunnel,onBridge,hill,wk,mouth,zone,norm}=X,rnd=K.seeded(4242),ryOf=p=>Math.atan2(p.tx,p.tz),pick=a=>a[Math.floor(rnd()*a.length)],light=Q.trees<1000;
+/* 거리에 세우는 것을 만드는 손: 사람 person, 차 auto, 정류장 그림 poster */
+function cast(X,rnd){
+ const {B,M,K,Q,norm}=X,light=Q.trees<1000;
  /* 사람: uv에 저마다의 박자와 뛰는 높이를 담아, 재료가 그만큼 들썩이게 한다 */
  const beat={value:0},jump={value:1};M.folk=new T.MeshLambertMaterial({vertexColors:true});M.folk.onBeforeCompile=s=>{s.uniforms.beat=beat;s.uniforms.jump=jump;s.vertexShader='uniform float beat,jump;\n'+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=vec3(position);transformed.y+=abs(sin(beat*4.4+uv.x*6.283))*uv.y*jump;');};
  X.sweepBy(M.folk,'.75','1.3');const person=(m,x,y,z,ry,{cheer=0,flag='',pose=cheer?(rnd()<.14?'photo':'cheer'):'stand'}={})=>root.NamsanFolk.person(m,x,y,z,ry,rnd,{pose,light,flag,bright:!!cheer});
- const crowd=(d,s,o,o2,cheer,n,flags)=>{for(let i=0;i<n;i++){const dd=d+(i+rnd()*.7)*.95,p=at(dd),off=s*(p.half+MG+mix(o,o2,rnd())),[x,z]=P(dd,off),h=p.h+.17;person(B(d,'folk'),x,h,z,ryOf(p)+(s>0?-1:1)*Math.PI/2+(rnd()-.5)*.9+(cheer?(s>0?-1:1)*-.35:0),{cheer,flag:flags&&rnd()<.3?pick(flags):''});}};
- // 출발선과 결승선의 응원
- for(const s of [-1,1]){crowd(C.start-22,s,.9,3.6,1,light?34:62,['#ffcf5a','#d8442f','#ffffff']);crowd(C.start+44,s,.9,3.4,1,light?10:20,['#ffcf5a','#ffffff']);crowd(C.finish-58,s,.7,2.2,1,light?36:70,['#ffcf5a','#d8442f','#9fe0ff']);crowd(C.finish+10,s,.7,2.2,1,light?14:26,['#ffcf5a','#9fe0ff']);}
- // 명소 앞에 모인 사람과, 보도를 걷는 사람
- for(const q of C.spots||[]){if(['sangdo','bridge'].includes(q.id))continue;for(const s of [-1,1])if(!mouth(q.d,s,8)&&!inTunnel(q.d))crowd(q.d+4,s,.8,2.2,1,light?5:10,['#ffcf5a']);}
- for(let d=C.start+70;d<C.finish-90;d+=light?15:9){for(const s of [-1,1]){if(inTunnel(d)||inTunnel(d+4)||mouth(d,s,1)||rnd()>(onBridge(d)?.28:hill(d)?.3:.55))continue;const n=rnd()<.34?2:1,p=at(d),back=rnd()<.5,still=rnd()<.25;for(let i=0;i<n;i++){const [x,z]=P(d+i*.25,s*(p.half+MG+1.1+rnd()*(wk(d)-1.7)*.8+i*.55));person(B(d,'folk'),x,p.h+.17,z,ryOf(p)+(still?(s>0?-1:1)*Math.PI/2:back?Math.PI:0)+(rnd()-.5)*.3,{pose:still?(rnd()<.4?'photo':'stand'):'walk'});}}}
  /* 차: 지어낸 모양의 승용차, 택시, 버스, 짐차 */
  const fr=(m,cc,x,z,ry,y0,y1,a0,b0,c0,e0,a1,b1,c1,e1)=>{ // 아래 네모(a0~b0 옆, c0~e0 앞뒤)에서 위 네모로 좁아지는 덩어리
   const s=Math.sin(ry),c=Math.cos(ry),q=(a,b,y)=>[x+a*c+b*s,y,z-a*s+b*c],lo=[q(a0,e0,y0),q(b0,e0,y0),q(b0,c0,y0),q(a0,c0,y0)],hi=[q(a1,e1,y1),q(b1,e1,y1),q(b1,c1,y1),q(a1,c1,y1)];for(let i=0;i<4;i++){const j=(i+1)%4,f=[lo[i],lo[j],hi[j],hi[i]];m.quad(...f,norm(f[0],f[1],f[2]),[0,0,1,0,1,1,0,1],Array.isArray(cc[0])?cc[i]:cc);}};
@@ -30,6 +25,19 @@ function life(X){
   const f=kind==='truck'?2.52:2.2,r=kind==='truck'?-2.52:-2.25;for(const e of [-1,1]){if(on)lamp(e*.62,f,.62,.34,.13,[2.2,2.1,1.7]);lamp(e*.66,r,.66,.3,.12,[1.5,.1,.06]);}}
  const CARC=['#e9e9e6','#23262b','#8d949a','#b4332a','#2a4a78','#d9d3c4','#56606a'];
  X.auto=auto;X.person=person;X.CARC=CARC;
+ /* 정류장 광고판 */
+ const tx=posters(Q.tex>=512?1024:512);M.post=new T.MeshLambertMaterial({vertexColors:true,map:tx,emissive:'#ffffff',emissiveMap:tx,emissiveIntensity:.1});let pn=0;
+ X.poster=(d,x,y,z,w,h,ry)=>{const s=Math.sin(ry),c=Math.cos(ry),k=(pn++*3)%8,X0=k%4/4,Y0=k<4?.5:0,uv=[X0,Y0,X0+.25,Y0,X0+.25,Y0+.5,X0,Y0+.5];for(const e of [1,-1]){const ox=s*.05*e,oz=c*.05*e,A=[x-c*w/2*e+ox,z+s*w/2*e+oz],E=[x+c*w/2*e+ox,z-s*w/2*e+oz];B(d,'post').wall(A[0],A[1],E[0],E[1],y,y+h,uv,'#ffffff');}};
+ return {beat,jump};
+}
+function life(X){
+ const {scene,C,D,Q,sky,B,P,at,lampAt,K,L,MG,M,inTunnel,onBridge,hill,wk,mouth,zone,norm}=X,rnd=K.seeded(4242),ryOf=p=>Math.atan2(p.tx,p.tz),pick=a=>a[Math.floor(rnd()*a.length)],light=Q.trees<1000,{beat,jump}=cast(X,rnd),{person,auto,CARC}=X;
+ const crowd=(d,s,o,o2,cheer,n,flags)=>{for(let i=0;i<n;i++){const dd=d+(i+rnd()*.7)*.95,p=at(dd),off=s*(p.half+MG+mix(o,o2,rnd())),[x,z]=P(dd,off),h=p.h+.17;person(B(d,'folk'),x,h,z,ryOf(p)+(s>0?-1:1)*Math.PI/2+(rnd()-.5)*.9+(cheer?(s>0?-1:1)*-.35:0),{cheer,flag:flags&&rnd()<.3?pick(flags):''});}};
+ // 출발선과 결승선의 응원
+ for(const s of [-1,1]){crowd(C.start-22,s,.9,3.6,1,light?34:62,['#ffcf5a','#d8442f','#ffffff']);crowd(C.start+44,s,.9,3.4,1,light?10:20,['#ffcf5a','#ffffff']);crowd(C.finish-58,s,.7,2.2,1,light?36:70,['#ffcf5a','#d8442f','#9fe0ff']);crowd(C.finish+10,s,.7,2.2,1,light?14:26,['#ffcf5a','#9fe0ff']);}
+ // 명소 앞에 모인 사람과, 보도를 걷는 사람
+ for(const q of C.spots||[]){if(['sangdo','bridge'].includes(q.id))continue;for(const s of [-1,1])if(!mouth(q.d,s,8)&&!inTunnel(q.d))crowd(q.d+4,s,.8,2.2,1,light?5:10,['#ffcf5a']);}
+ for(let d=C.start+70;d<C.finish-90;d+=light?15:9){for(const s of [-1,1]){if(inTunnel(d)||inTunnel(d+4)||mouth(d,s,1)||rnd()>(onBridge(d)?.28:hill(d)?.3:.55))continue;const n=rnd()<.34?2:1,p=at(d),back=rnd()<.5,still=rnd()<.25;for(let i=0;i<n;i++){const [x,z]=P(d+i*.25,s*(p.half+MG+1.1+rnd()*(wk(d)-1.7)*.8+i*.55));person(B(d,'folk'),x,p.h+.17,z,ryOf(p)+(still?(s>0?-1:1)*Math.PI/2:back?Math.PI:0)+(rnd()-.5)*.3,{pose:still?(rnd()<.4?'photo':'stand'):'walk'});}}}
  D.cross.forEach(([d,s,an,hw],n)=>{if(inTunnel(d))return;const [x0,z0]=P(d,s*(at(d).half+MG-.3)),dx=Math.sin(an),dz=Math.cos(an),wide=hw>=6,lanes=wide?[-hw*.62,-hw*.22]:[-1.5];for(const [i,l] of lanes.entries()){let t=(wide?9:7)+rnd()*3;const k=light?(wide?2:1):wide?4:2;for(let j=0;j<k;j++){const bus=wide&&(j+i+n)%4===1,len=bus?12.2:5.6,c=t+len/2,x=x0+dx*c-dz*l,z=z0+dz*c+dx*l,q=C.nearest(x,z),h=Math.max(C.height(x,z,q),q.dist<at(q).half+MG+C.walk+4?at(q).h:-9)+.1;t+=len+1+rnd()*2.5;if(q.dist<at(q).half+MG+2.6)continue;const r=rnd();auto(d,x,h,z,Math.atan2(-dx,-dz),bus?'bus':r<.24?'taxi':r<.4?'van':r<.52?'truck':'car',bus?pick(['#2c62b4','#2f8a57']):r<.24?'#e8862c':pick(CARC),true);}}});
  /* 남산 아래까지: 집 앞 빈자리에 세운 차와 가게 앞 살림 */
  for(const s of [-1,1])for(let d=14;d<5440;d+=6.3+rnd()*1.6){if(inTunnel(d-8)||inTunnel(d+8)||onBridge(d-8)||onBridge(d+8)||mouth(d,s,3.5))continue;const p=at(d),o=s*(p.half+MG+C.walk+1.35),[x,z]=P(d,o),f=e=>{const [u,v]=P(d+e,o);return X.taken(u,v,1.15)||Math.abs(C.height(u,v)-at(d+e).h)>.55||C.kindAt(u,v)===2;};
@@ -41,9 +49,6 @@ function life(X){
    else if(k<.76){for(const e of [-1,1]){const A=L(e*.2,-.3),E=L(e*.2,.3),A2=L(e*.03,-.3),E2=L(e*.03,.3),f4=e>0?[E,A,A2,E2]:[A,E,E2,A2];m.quad([f4[0][0],y,f4[0][1]],[f4[1][0],y,f4[1][1]],[f4[2][0],y+.95,f4[2][1]],[f4[3][0],y+.95,f4[3][1]],[e*c,.2,-e*q],[0,0,1,0,1,1,0,1],pick(['#e9e4d6','#c94f3f','#3f6fa0','#e0b24a']));}}
    else if(k<.9){m.box('#3b6ea5',u,y+.34,v,.34,.3,1.15,ry);m.box('#23272b',u,y+.62,v,.3,.1,.6,ry);{const [a,b]=L(0,.58);m.box('#3b6ea5',a,y+.5,b,.3,.5,.14,ry);m.box('#23272b',a,y+.98,b,.56,.05,.07,ry);}for(const e of [-.55,.58]){const [a,b]=L(0,e);m.add(new T.CylinderGeometry(.24,.24,.1,10),'#17191b',new T.Matrix4().compose(new T.Vector3(a,y+.24,b),new T.Quaternion().setFromEuler(new T.Euler(0,ry,Math.PI/2,'YXZ')),new T.Vector3(1,1,1)));}}
    else for(let i=0;i<3;i++){const [a,b]=L((rnd()-.5)*.3,i*.46-.4);m.add(new T.SphereGeometry(.27,7,5),i===1?'#d8d5cb':'#c9a3a0',new T.Matrix4().compose(new T.Vector3(a,y+.2,b),new T.Quaternion(),new T.Vector3(1,.85,1)));}}}
- /* 정류장 광고판 */
- const tx=posters(Q.tex>=512?1024:512);M.post=new T.MeshLambertMaterial({vertexColors:true,map:tx,emissive:'#ffffff',emissiveMap:tx,emissiveIntensity:.1});let pn=0;
- X.poster=(d,x,y,z,w,h,ry)=>{const s=Math.sin(ry),c=Math.cos(ry),k=(pn++*3)%8,X0=k%4/4,Y0=k<4?.5:0,uv=[X0,Y0,X0+.25,Y0,X0+.25,Y0+.5,X0,Y0+.5];for(const e of [1,-1]){const ox=s*.05*e,oz=c*.05*e,A=[x-c*w/2*e+ox,z+s*w/2*e+oz],E=[x+c*w/2*e+ox,z-s*w/2*e+oz];B(d,'post').wall(A[0],A[1],E[0],E[1],y,y+h,uv,'#ffffff');}};
  for(const q of X.ads||[])X.poster(...q);
  /* 용산역: 흰 지붕이 물결치는 유리 역사와 승강장의 열차 */
  {const d=3300,p=at(d),off=-(p.half+MG+C.walk+17),[x,z]=P(d,off),ry=ryOf(p)-Math.PI/2,y=p.h+.15,m=B(d,'plain'),g=B(d,'glow'),s=Math.sin(ry),c=Math.cos(ry),q=(a,b)=>[x+a*c+b*s,z-a*s+b*c],bx=(mm,cc,a,b,yy,w,h,dd)=>{const [u,v]=q(a,b);mm.box(cc,u,y+yy,v,w,h,dd,ry);};
@@ -75,5 +80,5 @@ function life(X){
   const LOCK=['#e2483c','#f0b92c','#3f8fd6','#4bb36a','#e879a8','#f4efe2','#8d5ac2'];for(const [dd,o] of [[-34,4.4],[-25,4.9],[14,4.6]]){const q=at(C.finish+dd),[u,v]=P(C.finish+dd,q.half+MG+o),h=C.height(u,v);m.cyl('#39454b',u,h-.3,v,.12,4,6);for(let i=0;i<(light?60:130);i++){const t=rnd(),a=rnd()*6.283,r=(1-t)*1.25+.12;m.box(tint(pick(LOCK),1.7),u+Math.cos(a)*r,h+.5+t*3.1,v+Math.sin(a)*r,.2,.24,.12,a);}lampAt(C.finish+dd,u,h+4.1,v,'#ffd99a',.8);}}
  return {jump,update(dt,cam,d){beat.value+=dt;const near=d>1950&&d<3050;river.visible=near;M.post.emissiveIntensity=.12+sky.now.lamp*.5;if(!near)return;const t=X.time.value;const b=((t*17)%(LEN+360))-LEN/2-180;train.position.set(cx+ux*b-uz*2.4,Y,cz+uz*b+ux*2.4);train.visible=Math.abs(b)<LEN/2-90;for(const q of boats){const a=q.a+q.v*((t%160)-20),x=(p0.x+p1.x)/2+ux*q.o-uz*a,z=(p0.z+p1.z)/2+uz*q.o+ux*a;q.b.position.set(x,C.water+Math.sin(t*.9+q.o)*.12,z);q.b.rotation.y=Math.atan2(-uz*Math.sign(q.v),ux*Math.sign(q.v));}}};
 }
-root.NamsanLife={life};
+root.NamsanLife={life,cast};
 })(globalThis);

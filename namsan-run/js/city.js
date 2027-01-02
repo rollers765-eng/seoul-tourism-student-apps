@@ -10,7 +10,8 @@ function fenceMap(px){return K.texture(K.canvas(px,px,g=>{const h=px/4,row=(i,f)
  row(2,()=>{g.fillStyle='#6b5a48';for(let i=0;i<2;i++)g.fillRect(i*px/2,h*.1,px*.05,h*.9);const q=g.createLinearGradient(0,h*.18,0,h*.62);q.addColorStop(0,'#cdd2d2');q.addColorStop(.35,'#8f989a');q.addColorStop(.5,'#dfe3e3');q.addColorStop(1,'#7d8689');g.fillStyle=q;g.fillRect(0,h*.18,px,h*.44);});
  row(3,()=>{for(let i=0;i<4;i++){g.fillStyle=i%2?'#f2efe6':'#e2762a';g.fillRect(i*px/4+2,h*.14,px/4-4,h*.86);g.fillStyle='rgba(0,0,0,.16)';g.fillRect(i*px/4+px*.03,h*.5,px*.19,h*.1);g.fillRect(i*px/4+px*.03,h*.74,px*.19,h*.06);}});}));}
 const soft=(a,b)=>K.texture(K.canvas(64,64,g=>{const q=g.createRadialGradient(32,32,1,32,32,31);q.addColorStop(0,`rgba(255,255,255,${a})`);q.addColorStop(.3,`rgba(255,255,255,${b})`);q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,64,64);}),{repeat:false});
-function make(scene,C,Q,sky){
+/* 두 맵이 함께 쓰는 재료와 도구: 재료 M, 덩어리 chunks, 길을 따라 단면을 미는 sweep, 덩어리를 장면에 올리는 raise */
+function base(scene,C,Q,sky){
  const D=C.map,rnd=K.seeded(77),nC=Math.ceil(C.length/CH),S=root.NamsanSkins,fpx=Q.tex>=512?1024:512,WL=root.NamsanWalls.make(Q,sky),F=WL.mats,SH=S.shops(fpx),SG=S.signs(fpx),BD=S.boards(),G=S.grounds(Q.tex),time={value:0};
  const at=(d,w)=>C.at(d,w),P=(d,o)=>{const p=at(d);return [p.x-p.tz*o,p.z+p.tx*o,p.h,p];};
  /* 재료. REACH: 벽 무늬가 번지는 가장 긴 길이(화면 점) */
@@ -44,6 +45,18 @@ function make(scene,C,Q,sky){
  const norm=(a,b,c)=>{const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n)||1;return n.map(q=>q/l);};
  function sweep(key,d0,d1,step,prof,color,{uv=null,skip=null,P:PT=P,key:KD=d=>d}={}){for(let d=d0;d<d1-.01;){const e=Math.min(d1,Math.min((Math.floor(d/CH+1e-6)+1)*CH,d+step));if(skip&&skip((d+e)/2)){d=e;continue;}const A=PT(d),E=PT(e),pa=prof(A[3]),pb=prof(E[3]),pt=(p,[o,y])=>[p.x-p.tz*o,p.h+y,p.z+p.tx*o],m=B(KD(d),key);
    for(let i=0;i<pa.length-1;i++){const a=pt(A[3],pa[i]),b=pt(A[3],pa[i+1]),c=pt(E[3],pb[i+1]),f=pt(E[3],pb[i]),q=typeof color==='function'?color(d,i,A[3]):color;if(!q)continue;let U;if(uv==='world'||uv==='fine'){const k=uv==='fine'?3.2:6;U=[a[0]/6,-a[2]/6,b[0]/6,-b[2]/6,c[0]/6,-c[2]/6,f[0]/6,-f[2]/6].map(v=>v*6/k);}else if(uv)U=uv(d,e,i,pa);else U=[0,0,1,0,1,1,0,1];m.quad(a,b,c,f,norm(a,b,c),U,q);}d=e;}}
+ // 스치는 것의 밝기를 모은다. 재료가 다 갖춰진 뒤 한 번만
+ const soften=()=>{for(const k in M)if(/^f\d/.test(k))sweepBy(M[k],'.62','1.7');else if(/^(shop|sign)/.test(k))sweepBy(M[k]);else if(/^(plain|dong|board|fence)/.test(k))sweepBy(M[k]);else if(k==='stone')sweepBy(M[k],'.55','2.');else if(k==='mark'||k==='paint')sweepBy(M[k],'.6','1.');};
+ /* 덩어리를 장면에 올린다. 재료 하나가 메시 하나 */
+ const mesh1=(c,k)=>{const mm=c.m[k];if(!mm.v)return 0;const q=mm.i.length/3,mesh=new T.Mesh(mm.geometry(),M[k]);mesh.castShadow=/^f|shop|plain|sign|tube|conc|dong/.test(k)&&k!=='fence';mesh.receiveShadow=!/glow|pool|tube/.test(k);if(/pool/.test(k)){mesh.renderOrder=3;if(k==='pool')c.pool=mesh;}c.g.add(mesh);return q;};
+ const seal=c=>{if(c.halo.length){const g=new T.BufferGeometry(),p=[],q=[];for(const h of c.halo){p.push(h[0],h[1],h[2]);q.push(h[3],h[4],h[5]);}g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(q,3));g.computeBoundingSphere();c.pts=new T.Points(g,halo);c.pts.renderOrder=4;c.g.add(c.pts);}c.m=null;scene.add(c.g);c.g.updateMatrixWorld(true);c.g.matrixAutoUpdate=false;c.g.traverse(o=>{o.matrixAutoUpdate=false;});
+  const s=new T.Sphere();let first=true;c.g.traverse(o=>{if(o.geometry?.boundingSphere){if(first){s.copy(o.geometry.boundingSphere);first=false;}else s.union(o.geometry.boundingSphere);}});c.s=s;};
+ // 하늘의 지금 빛에 맞추어 창, 가게, 간판, 가로등의 밝기를 바꾼다
+ const glowAll=now=>{for(let i=0;i<F.length;i++)M['f'+i].emissiveIntensity=now.win*1.15;M.shop.emissiveIntensity=.25+now.win*.85;M.sign.emissiveIntensity=.2+now.win*.9;M.board.emissiveIntensity=.06+now.lamp*.3;M.glow.color.setScalar(.35+now.lamp*1.5);halo.opacity=Math.min(.95,now.lamp*.8);M.pool.opacity=Math.min(.55,now.lamp*.42);};
+ return {D,rnd,nC,S,WL,F,G,M,time,at,P,sweepBy,look,halo,chunks,CK,B,lampAt,norm,sweep,soften,mesh1,seal,glowAll};
+}
+function make(scene,C,Q,sky){
+ const {D,rnd,S,WL,F,M,time,at,P,sweepBy,look,chunks,B,lampAt,norm,sweep,soften,mesh1,seal,glowAll}=base(scene,C,Q,sky);
  const inTunnel=d=>D.tunnels.some(([a,b])=>d>=a&&d<=b),onBridge=d=>d>=D.bridge[0]-4&&d<=D.bridge[1]+4,hill=d=>d>5470,wk=d=>inTunnel(d)?.9:onBridge(d)?3.1:hill(d)?2.6:C.walk;
  const mouth=(d,s,pad=0)=>D.cross.some(c=>c[1]===s&&Math.abs(c[0]-d)<c[3]+2.2+pad)||C.gap(d,s)<2.6+pad||C.gap(d-pad,s)<1||C.gap(d+pad,s)<1;
  const zone=d=>{let z=D.zones[0][1];for(const q of D.zones)if(q[0]<=d)z=q[1];return z;};
@@ -96,7 +109,7 @@ function make(scene,C,Q,sky){
   for(const [I,j] of seen.values()){const n=[N(I,j+1),N(I+1,j+1),N(I+1,j),N(I,j)];if(n.every(q=>q.w>.72))continue;const T1=n.filter(q=>q.t&&q.q.dist<24).length,T0=n.filter(q=>!q.t&&q.q.dist<24).length;if(T1&&T0)continue;
    const m=n[3],steep=Math.max(...n.map(q=>q.h))-Math.min(...n.map(q=>q.h))>3.2&&!onBridge(m.q.d),kind=steep||m.c===3||(hill(m.q.d)&&m.q.dist>14&&m.c!==0)?'leafy':m.c===1||m.w>.12||lawn(m.x+5,m.z+5,m.q)?'grass':'city',v=.82+K.noise(I*.37,j*.41,997,8)*.3,c=kind==='leafy'?[v,v,v*.96]:kind==='grass'?[v*1.02,v,v*.9]:[v*1.42,v*1.45,v*1.5],mm=B(m.q,kind),s=kind==='city'?1/7:1/6;
    mm.quad(...n.map(q=>[q.x,q.h,q.z]),[0,1,0],n.flatMap(q=>[q.x*s,-q.z*s]),c);const R=[nrm(I,j+1),nrm(I+1,j+1),nrm(I+1,j),nrm(I,j)];mm.n.splice(-12,12,...R.flat());}}
- for(const k in M)if(/^f\d/.test(k))sweepBy(M[k],'.62','1.7');else if(/^(shop|sign)/.test(k))sweepBy(M[k]);else if(/^(plain|dong|board|fence)/.test(k))sweepBy(M[k]);else if(k==='stone')sweepBy(M[k],'.55','2.');else if(k==='mark'||k==='paint')sweepBy(M[k],'.6','1.');
+ soften();
  // 벽마다 평균 빛깔. 층의 턱과 기둥을 벽과 어울리는 밝기로 칠한다
  const mean=WL.mean;
  const ctx={edge,mean,sweepBy,photo:!!root.NamsanPhoto?.has('plaster'),scene,C,Q,sky,ads:[],D,M,B,P,at,sweep,lampAt,rnd,K,inTunnel,onBridge,hill,wk,mouth,zone,CH,FH,L,MG,S,chunks,norm,time};
@@ -109,13 +122,11 @@ function make(scene,C,Q,sky){
  ways.trees(addT);
  for(const k in plant.KIND)for(const m of [plant.KIND[k].leaf,plant.bark])if(m&&!m.userData.sw){m.userData.sw=1;m.userData.leaf=1;sweepBy(m,'.85','1.8');}const wood=plant.plant(scene,trees,CH);
  /* 덩어리를 장면에 올린다 */
- let quads=0;for(const c of chunks){for(const k in c.m){const mm=c.m[k];if(!mm.v)continue;quads+=mm.i.length/3;const mesh=new T.Mesh(mm.geometry(),M[k]);mesh.castShadow=/^f|shop|plain|sign|tube|conc|dong/.test(k)&&k!=='fence';mesh.receiveShadow=!/glow|pool|tube/.test(k);if(/pool/.test(k)){mesh.renderOrder=3;if(k==='pool')c.pool=mesh;}c.g.add(mesh);}
-  if(c.halo.length){const g=new T.BufferGeometry(),p=[],q=[];for(const h of c.halo){p.push(h[0],h[1],h[2]);q.push(h[3],h[4],h[5]);}g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(q,3));g.computeBoundingSphere();c.pts=new T.Points(g,halo);c.pts.renderOrder=4;c.g.add(c.pts);}c.m=null;scene.add(c.g);c.g.updateMatrixWorld(true);c.g.matrixAutoUpdate=false;c.g.traverse(o=>{o.matrixAutoUpdate=false;});
-  const s=new T.Sphere();let first=true;c.g.traverse(o=>{if(o.geometry?.boundingSphere){if(first){s.copy(o.geometry.boundingSphere);first=false;}else s.union(o.geometry.boundingSphere);}});c.s=s;}
+ let quads=0;for(const c of chunks){for(const k in c.m)quads+=mesh1(c,k);seal(c);}
  const v=new T.Vector3();
- function update(dt,cam,d){time.value+=dt;const now=sky.now;for(let i=0;i<F.length;i++)M['f'+i].emissiveIntensity=now.win*1.15;M.shop.emissiveIntensity=.25+now.win*.85;M.sign.emissiveIntensity=.2+now.win*.9;M.board.emissiveIntensity=.06+now.lamp*.3;M.glow.color.setScalar(.35+now.lamp*1.5);halo.opacity=Math.min(.95,now.lamp*.8);M.pool.opacity=Math.min(.55,now.lamp*.42);
+ function update(dt,cam,d){time.value+=dt;const now=sky.now;glowAll(now);
   for(const c of chunks){const q=v.copy(cam).distanceTo(c.s.center)-c.s.radius;c.g.visible=q<Q.far&&Math.abs(c.d-d)<Q.far*2.2+CH;if(c.pts)c.pts.visible=now.lamp>.05;if(c.pool)c.pool.visible=now.lamp>.05;}wood.update(dt,cam);marks.update(dt,cam,d);ways.update(now);life.update(dt,cam,d);vista.update(d,cam);}
  return {look,update,M,chunks,quads,trees:trees.length,time,marks,life};
 }
-root.NamsanCity={make,CH};
+root.NamsanCity={make,base,CH};
 })(globalThis);

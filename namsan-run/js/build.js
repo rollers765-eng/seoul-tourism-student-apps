@@ -8,19 +8,19 @@ function buildings(X){
  const {C,D,B,at,K,FH,MG,Q,inTunnel,lampAt}=X,hash=new Map(),hk=(i,j)=>i*4096+j,G=30;
  X.moved=new Set();const TINT=[['#ffffff','#f3e6dc','#e9d6c8','#f6efe6'],['#ffffff','#f4e7d2','#dfe8ea','#e9c9b4','#cfd8cf'],['#ffffff','#e3cdbb','#f1e2c6','#c9d3dc','#b9a9a0'],['#8793a0','#788b97','#8f959c'],['#ffffff','#fbf3e4','#eef1f1'],['#ffffff','#f3eee4','#eaedea','#efe3da','#dfe6ea']],ROOF=['#8a8f8c','#4f7d62','#4f7d62','#9a958a','#6f7a80','#a5695a'];
  X.taken=(x,z,r=2)=>{const i=Math.floor(x/G),j=Math.floor(z/G);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(const q of hash.get(hk(i+a,j+b))||[]){const dx=x-q[0],dz=z-q[1],s=Math.sin(q[4]),c=Math.cos(q[4]),u=Math.abs(dx*s+dz*c),v=Math.abs(dx*c-dz*s);if(u<q[2]/2+r&&v<q[3]/2+r)return true;}return false;};
- const LM=D.lm.map(l=>[l[1],l[2],l[0]==='숭례문'?34:l[0]==='남산타워'?52:46]);for(const a of [3274,3326]){const p=at(a),o=-(p.half+MG+C.walk+17);LM.push([p.x-p.tz*o,p.z+p.tx*o,16]);} // 용산역 자리를 비운다
- D.bld.forEach((b,n)=>{let [x,z,w,d,deg,floors,style,front]=b;x+=D.x0;z+=D.z0;const ry=deg*Math.PI/180;let q=C.nearest(x,z);const R=Math.hypot(w,d)/2;
+ const LM=X.later?[]:D.lm.map(l=>[l[1],l[2],l[0]==='숭례문'?34:l[0]==='남산타워'?52:46]);if(!X.later)for(const a of [3274,3326]){const p=at(a),o=-(p.half+MG+C.walk+17);LM.push([p.x-p.tz*o,p.z+p.tx*o,16]);} // 용산역 자리를 비운다
+ const one=(b,n)=>{let [x,z,w,d,deg,floors,style,front]=b;x+=D.x0;z+=D.z0;const ry=deg*Math.PI/180;let q=C.nearest(x,z);const R=Math.hypot(w,d)/2;
   // 갈림길을 막는 건물은 길 밖으로 조금 물리고, 그래도 걸리면 뺀다
   if(C.forks.some(W=>x>W.x0&&x<W.x1&&z>W.z0&&z<W.z1)){const a=deg*Math.PI/180,s=Math.sin(a),c=Math.cos(a),deep=()=>{let m=0,w0=null;for(let i=-3;i<4;i++)for(let j=-3;j<4;j++){const u=i/6*d,v=j/6*w,X1=x+u*c+v*s,Z1=z-u*s+v*c,e=C.nearest(X1,Z1),p=at(e),lim=p.half+MG+(e.way?C.ways[e.way].walk:1)+.4-e.dist;if((e.way||C.gap(e.d,Math.sign(e.offset))<8)&&lim>m){m=lim;w0=[e,p];}}return [m,w0];};let [m,e]=deep();if(m>.05)X.moved.add(b);if(m>5)return;for(let k=0;k<3&&m>.05;k++){const sg=Math.sign(e[0].offset)||1;x-=e[1].tz*sg*m;z+=e[1].tx*sg*m;[m,e]=deep();}if(m>.3)return;q=C.nearest(x,z);if(q.way&&q.dist<q.half+MG+C.ways[q.way].walk+R+5&&q.way===2)front=1;}
   if(LM.some(l=>Math.hypot(l[0]-x,l[1]-z)<l[2]+R*.6))return;const near=D.tunnels.some(([a,e])=>Math.min(Math.abs(q.d-a),Math.abs(q.d-e))<30)&&q.dist<44+R;if(near)return;
   const r=K.seeded(n*77+5),pick=a=>a[Math.floor(r()*a.length)];
   // 사무실 띠창만 이어지지 않게 동네에 맞춰 섞는다. 노들섬과 남산 비탈의 건물은 낮고 수수하게
-  {const k=r();if(style===2){if(floors<9)style=k<.42?1:k<.66?0:k<.8?5:2;else if(q.d<2000)style=k<.5?4:k<.62?1:2;else style=k<.14?4:k<.24?3:2;}if(q.d>D.bridge[0]&&q.d<D.bridge[1]){if(q.dist<22+R*.5)return;floors=Math.min(floors,2);front=0;style=3;}else if(q.d>5900){floors=Math.min(floors,4);front=0;if(style===3||style===1)style=0;}}
+  if(X.later){if(style===2&&floors<9){const k=r();style=k<.42?1:k<.66?0:k<.8?5:2;}}else{const k=r();if(style===2){if(floors<9)style=k<.42?1:k<.66?0:k<.8?5:2;else if(q.d<2000)style=k<.5?4:k<.62?1:2;else style=k<.14?4:k<.24?3:2;}if(q.d>D.bridge[0]&&q.d<D.bridge[1]){if(q.dist<22+R*.5)return;floors=Math.min(floors,2);front=0;style=3;}else if(q.d>5900){floors=Math.min(floors,4);front=0;if(style===3||style===1)style=0;}}
   // 외벽 사진이 있으면 벽돌 집과 사무실 몇 채에 입힌다
   let skin=style;if(X.photo){const k=r();if(style===0&&floors>=4&&k<.45)skin=k<.28?6:8;else if(style===2&&k<.72)skin=k<.26?7:k<.48?9:6;else if(style===5&&floors>=4&&k<.3)skin=8;else if(style===1&&floors>=6&&k<.35)skin=k<.18?6:9;}
   const s=Math.sin(ry),c=Math.cos(ry),PT=(a,b,k=1)=>[x+(a*c*d+b*s*w)*.5*k,z+(-a*s*d+b*c*w)*.5*k];
   const cor=[PT(-1,1),PT(1,1),PT(1,-1),PT(-1,-1)],hs=cor.map(p=>C.height(p[0],p[1])),lo=Math.min(...hs),hi=Math.max(...hs),road=at(q),y0=front?Math.max(lo,Math.min(hi,road.h+.16)):mix(lo,hi,.35),H=floors*FH+(front?1:0);
-  const key=hk(Math.floor(x/G),Math.floor(z/G));if(!hash.has(key))hash.set(key,[]);hash.get(key).push([x,z,w,d,ry]);
+  if(!X.later){const key=hk(Math.floor(x/G),Math.floor(z/G));if(!hash.has(key))hash.set(key,[]);hash.get(key).push([x,z,w,d,ry]);}
   if(q.dist>(q.way?150:Q.ground+20))return;
   const col=(skin>5?rgb(pick(['#ffffff','#fff4e6','#eef2f4'])):rgb(pick(TINT[style]))).map(v=>v*(.88+r()*.14)),key2='f'+skin,m=B(q,key2),pl=B(q,'plain'),lod=q.dist<70?2:q.dist<130?1:0,u0=(n%61)*128+Math.floor(r()*4)*2;
   const wallsOf=(mm,cs,ya,yb,fl,c0)=>{for(let i=0;i<4;i++){const a=cs[i],e=cs[(i+1)%4],l=Math.hypot(a[0]-e[0],a[1]-e[1]),nc=Math.max(1,Math.round(l/3.3)),k=u0+i*2;const U0=k/8,U1=(k+nc)/8;if(lod<1||fl<2){mm.wall(a[0],a[1],e[0],e[1],ya,yb,[U0,c0/8,U1,c0/8,U1,(c0+fl)/8,U0,(c0+fl)/8],col);continue;}
@@ -48,7 +48,7 @@ function buildings(X){
     fh=(y1-y0)/fl0,top2=Math.min(fl0,12),wall=col.map((v,i)=>v*X.mean[skin][i]),wc=tint(wall,1.3),tr=tint(wall,1.34);
    if(style===4){for(let f=1;f<=top2;f++)lip(.5,l-.5,y0+f*fh-.16,.3,.55,wc);for(let t=0;t<=l+.1;t+=Math.max(6.6,l/Math.max(1,Math.round(l/13.2)))){const u=Math.min(l-.35,t);const A=put(u,.62),E=put(u+.35,.62),A0=put(u,0),E0=put(u+.35,0),Y=y0+top2*fh;pl.wall(A[0],A[1],E[0],E[1],y0,Y,null,wc);pl.wall(E[0],E[1],E0[0],E0[1],y0,Y,null,tint(wc,.8));pl.wall(A0[0],A0[1],A[0],A[1],y0,Y,null,tint(wc,.8));}}
    else if(style!==3){for(let f=2;f<=Math.min(fl0,8);f+=skin>5?1:2)lip(0,l,y0+f*fh-.1,.2,.22,tr);}}
-  const night=lod>1&&(q.d>1900||q.way===2),depth=Math.abs((a[0]+e[0])/2-x)*0+Math.hypot((a[0]+e[0])/2-x,(a[1]+e[1])/2-z);
+  const night=lod>1&&(X.later?X.dusk(q.d):q.d>1900||q.way===2),depth=Math.abs((a[0]+e[0])/2-x)*0+Math.hypot((a[0]+e[0])/2-x,(a[1]+e[1])/2-z);
   if(style!==4&&l>4){const n=Math.max(1,Math.round(l/6.2)),sw=l/n,sm=B(q,'shop');for(let i=0;i<n;i++){const k=Math.floor(r()*16),cx=(k%4)/4,cy=1-((k>>2)+1)/4,e1=.002;face(sm,i*sw+.06,(i+1)*sw-.06,y0,y0+3.75,.16,[cx+e1,cy+e1,cx+.25-e1,cy+e1,cx+.25-e1,cy+.25-e1,cx+e1,cy+.25-e1]);
     // 밤이면 가게 불빛이 앞길로 쏟아지고, 간판 빛이 위쪽 벽에 번진다
     if(night&&k%7!==3){const t0=i*sw-.9,t1=(i+1)*sw+.9,far=clamp(q.dist-q.half-depth+1.6,3,7.5),a=put(t0,.3),b=put(t1,.3),c2=put(t1,far),d2=put(t0,far),yn=Math.max(y0,road.h+.15)+.06,c=tint(SPILL[k],1.9);B(q,'pool').quad([d2[0],road.h+.2,d2[1]],[c2[0],road.h+.2,c2[1]],[b[0],yn,b[1]],[a[0],yn,a[1]],[0,1,0],[.04,.04,.96,.04,.96,.56,.04,.56],c);
@@ -61,8 +61,11 @@ function buildings(X){
    for(let f=1;f<Math.min(floors,5);f++)for(let t=2;t<l-5;t+=6.4)if(r()<(style===1?.42:.22)){const k=Math.floor(r()*16),ya=y0+1+f*FH+.02;face(sg,t,t+4.4,ya,ya+.72,.14,wideUV(k));}}
   if(X.photo&&style===4&&q.dist<60)for(let t=.6;t<l-1;t+=2){if(Math.abs((t+1-7.6+700)%14-0)<2.6||Math.abs((t+1-7.6+700)%14-14)<2.6)continue;const [hx,hz]=put(t+1,2.1),k=.8+r()*.3;B(q,'grass').box([.42*k,.62*k,.30*k],hx,y0-.3,hz,1.98,1.15+r()*.2,.85,Math.atan2(-uz,ux),{uv:[0,0,.4,0,.4,.25,0,.25]});}
   if(style===4)for(let t=6;t<l-5;t+=14){face(pl,t,t+3.2,y0,y0+2.7,.1,null,'#39464d');face(B(q,'glow'),t+.3,t+2.9,y0+.1,y0+2.35,.13,null,[.26,.24,.18]);for(const k of [.25,.9,1.56,2.22,2.87])face(pl,t+k,t+k+.08,y0+.1,y0+2.4,.16,null,'#2b3236');face(pl,t+.25,t+2.95,y0+1.02,y0+1.1,.17,null,'#aeb6b8');const A=put(t-.4,.15),E=put(t+3.6,.15),A2=put(t-.4,1.7),E2=put(t+3.6,1.7);pl.quad([A2[0],y0+2.8,A2[1]],[E2[0],y0+2.8,E2[1]],[E[0],y0+2.9,E[1]],[A[0],y0+2.9,A[1]],[0,1,0],[0,0,1,0,1,1,0,1],trim);pl.wall(A2[0],A2[1],E2[0],E2[1],y0+2.55,y0+2.8,null,trim);}
- });
+ };
+ // 미리 자리만 적어 두는 일(X.later)은 지나가며 짓는 맵에서 쓴다
+ if(X.later){for(const b of D.bld){const x=b[0]+D.x0,z=b[1]+D.z0,k=hk(Math.floor(x/G),Math.floor(z/G));if(!hash.has(k))hash.set(k,[]);hash.get(k).push([x,z,b[2],b[3],b[4]*Math.PI/180]);}X.house=one;}else D.bld.forEach(one);
 }
+
 /* 가게 등과 간판의 빛깔. skins.js의 차례와 같다 */
 const SPILL=['#ffab58','#ffd596','#d4ebff','#c9e0ff','#ffc4a0','#ffae60','#ffb870','#ffa050','#ffdcae','#deeeff','#ffc887','#ffb268','#ffe6ba','#ff9a4c','#e4e2ff','#ffd092'],SIGNC=['#ff5a3c','#ffc24a','#3fd08c','#6fa8ff','#ffd9c4','#ff9c4a','#ffb878','#7fd0a8','#ffd23f','#dfe8ff','#5a92e8','#ffd9a0','#b8e04a','#ff5a3c','#b8c8e0','#c8a8ff'],BGS=['#ff4a34','#3a92ff','#34c888','#ffc424','#a860f0','#ff7a90','#8a94a8','#fff2da'];
 /* ---------- 거리 ---------- */
@@ -178,8 +181,21 @@ function landmarks(X){
  /* 결승: 남산 꼭대기의 문 */
  {const d=C.finish,p=at(d),m=B(d,'plain'),ry=ryOf(p),h=p.h;for(const s of [-1,1]){const [x,z]=P(d,s*(p.half+MG+.7));m.box('#f2ead6',x,h,z,1.1,8.4,1.1,ry);for(let i=0;i<5;i++)m.box(i%2?'#c8402f':'#f2ead6',x,h+.5+i*1.5,z,1.16,.75,1.16,ry);}const [a,b]=P(d,p.half+MG+.7),[e,f]=P(d,-(p.half+MG+.7));m.beam('#16202a',[a,h+7.6,b],[e,h+7.6,f],1.1,2);const t=K.sign('남산 도착',{w:1024,h:150,bg:'#16202a',fg:'#ffcf5a',size:112}),s=new T.Mesh(new T.PlaneGeometry(13,1.9),new T.MeshLambertMaterial({map:t,emissive:'#fff',emissiveMap:t,emissiveIntensity:.7}));s.position.set(p.x-p.tx*.62,h+7.6,p.z-p.tz*.62);s.rotation.y=ry+Math.PI;chunks[Math.min(chunks.length-1,Math.floor(d/CH))].g.add(s);
   for(let o=-p.half;o<p.half;o+=.8)for(let k=0;k<3;k++)sweepBox(B(d,'mark'),P,d+k*.8,o,(Math.round((o+p.half)/.8)+k)%2?'#c2c3be':'#5d5f63');for(let i=0;i<12;i++){const q=P(d,-p.half-2+i*(2*p.half+4)/11);lampAt(d,q[0],h+8.9,q[1],i%2?'#ffd27a':'#ff8a5a',.9);}}
- /* 강물 */
- const U=sky.U,wat=new T.ShaderMaterial({uniforms:{t:X.time,sun:U.sun,moon:U.moon,horizon:U.horizon,zenith:U.zenith,haze:U.haze,warm:U.warm,glow:U.glow,night:U.night,fogc:{value:new T.Color()},fn:{value:260},ff:{value:2600}},
+ const U=sky.U,{wat,sea}=waters(X);{const p=at(2480);sea.position.set(p.x,C.water,p.z);scene.add(sea);}
+ X.clear=(x,z,R)=>D.lm.some(l=>Math.hypot(l[1]-x,l[2]-z)<(l[0]==='숭례문'?34:l[0]==='남산타워'?52:46)+R*.6);
+ /* 먼 남산타워. 안개 너머에서도 알아보게, 조명을 받은 몸통과 빛 띠를 함께 그린다 */
+ {const V=glow=>new T.ShaderMaterial({uniforms:{fogc:wat.uniforms.fogc,night:U.night,lampK:{value:0}},vertexColors:true,
+   vertexShader:`varying vec3 vC,vN;varying float vD;void main(){vC=color;vN=mat3(modelMatrix)*normal;vec4 q=modelMatrix*vec4(position,1.);vD=length(q.xyz-cameraPosition);vec4 p=projectionMatrix*viewMatrix*q;p.z=p.w*mix(${(1-.4/Q.far+.00004).toFixed(6)},.99989,sqrt(min(vD,4500.)/4500.));gl_Position=p;}`,
+   fragmentShader:`varying vec3 vC,vN;varying float vD;uniform vec3 fogc;uniform float night,lampK;void main(){float k=min(.5,1.-exp(-pow(vD/3600.,1.1)));${glow?'vec3 c=vC*(.35+lampK*.8)*(1.-k*.35);':'float l=.62+.38*dot(normalize(vN),normalize(vec3(-.6,.3,.5)));vec3 c=mix(vC*l*mix(.13,.46,smoothstep(.25,.9,night)),fogc*.7,k*mix(1.,.5,night));'}gl_FragColor=vec4(c,1.);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`}),F=new T.Group();F.position.copy(tower.position);F.scale.copy(tower.scale);tower.children.forEach((o,i)=>{const t=new T.Mesh(o.geometry,V(i));t.renderOrder=6;F.add(t);});scene.add(F);X.farTower=F;}
+ const beacon=new T.Sprite(new T.SpriteMaterial({color:'#9fe6ff',map:X.M.pool.map,blending:T.AdditiveBlending,transparent:true,depthTest:true,depthWrite:false,fog:false}));beacon.scale.set(60,60,1);beacon.position.set(tower.position.x,tower.position.y+80,tower.position.z);scene.add(beacon);
+ return {update(dt,cam,d){wat.uniforms.fogc.value.copy(scene.fog.color);sea.visible=Math.abs(d-2480)<950;const td=Math.hypot(cam.x-tower.position.x,cam.z-tower.position.z);tower.visible=td<Q.far;{const k=Math.min(1,sky.now.lamp);for(const o of X.farTower.children)o.material.uniforms.lampK.value=k;{const q=Math.min(1,Math.max(0,(td-500)/1600));X.farTower.scale.setScalar(tower.scale.x*(1+.35*q*q*(3-2*q)));}X.farTower.visible=!tower.visible&&!(X.inTunnel(d)&&X.inTunnel(Math.min(L,d+40)));}beacon.material.opacity=sky.now.night*.5*Math.min(1,td/500);beacon.visible=sky.now.night>.1&&td>160;},tower,sea};
+}
+/* 물: 가까운 물 한 장과, 먼 풍경에 얹는 물 */
+function waters(X){
+ const {C,D,sky}=X,U=sky.U,wat=new T.ShaderMaterial({uniforms:{t:X.time,sun:U.sun,moon:U.moon,horizon:U.horizon,zenith:U.zenith,haze:U.haze,warm:U.warm,glow:U.glow,night:U.night,fogc:{value:new T.Color()},fn:{value:260},ff:{value:2600}},
   vertexShader:'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
   fragmentShader:`varying vec3 w;uniform float t,glow,night,fn,ff;uniform sampler2D wet;uniform vec4 box;uniform vec2 nf;uniform vec3 sun,moon,horizon,zenith,haze,warm,fogc;
   float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -192,18 +208,8 @@ function landmarks(X){
  const wet=new T.DataTexture(new Uint8Array([...D.kind].flatMap(k=>k==='2'?[255,255,255,255]:[0,0,0,255])),D.w,D.h);wet.magFilter=wet.minFilter=T.LinearFilter;wet.needsUpdate=true;
  // 가까운 강물과, 먼 풍경에 얹는 강물. 앞뒤가 NEAR에서 이어진다
  Object.assign(wat.uniforms,{wet:{value:wet},box:{value:new T.Vector4(D.x0,D.z0,1/(D.cell*D.w),1/(D.cell*D.h))},nf:{value:new T.Vector2(0,170)}});X.water=PUSH=>{const m=wat.clone();for(const k of ['t','sun','moon','horizon','zenith','haze','warm','glow','night','fogc','fn','ff','wet'])m.uniforms[k]=wat.uniforms[k];m.uniforms.nf={value:new T.Vector2(170,9999)};m.vertexShader=`varying vec3 w;void main(){w=position;vec4 p=projectionMatrix*viewMatrix*vec4(position,1.);float d=length(w-cameraPosition);${PUSH}gl_Position=p;}`;return m;};
- const sea=new T.Mesh(new T.PlaneGeometry(2600,1100),wat);{const p=at(2480);sea.rotation.x=-Math.PI/2;sea.position.set(p.x,C.water,p.z);scene.add(sea);}
- X.clear=(x,z,R)=>D.lm.some(l=>Math.hypot(l[1]-x,l[2]-z)<(l[0]==='숭례문'?34:l[0]==='남산타워'?52:46)+R*.6);
- /* 먼 남산타워. 안개 너머에서도 알아보게, 조명을 받은 몸통과 빛 띠를 함께 그린다 */
- {const V=glow=>new T.ShaderMaterial({uniforms:{fogc:wat.uniforms.fogc,night:U.night,lampK:{value:0}},vertexColors:true,
-   vertexShader:`varying vec3 vC,vN;varying float vD;void main(){vC=color;vN=mat3(modelMatrix)*normal;vec4 q=modelMatrix*vec4(position,1.);vD=length(q.xyz-cameraPosition);vec4 p=projectionMatrix*viewMatrix*q;p.z=p.w*mix(${(1-.4/Q.far+.00004).toFixed(6)},.99989,sqrt(min(vD,4500.)/4500.));gl_Position=p;}`,
-   fragmentShader:`varying vec3 vC,vN;varying float vD;uniform vec3 fogc;uniform float night,lampK;void main(){float k=min(.5,1.-exp(-pow(vD/3600.,1.1)));${glow?'vec3 c=vC*(.35+lampK*.8)*(1.-k*.35);':'float l=.62+.38*dot(normalize(vN),normalize(vec3(-.6,.3,.5)));vec3 c=mix(vC*l*mix(.13,.46,smoothstep(.25,.9,night)),fogc*.7,k*mix(1.,.5,night));'}gl_FragColor=vec4(c,1.);
-#include <tonemapping_fragment>
-#include <colorspace_fragment>
-}`}),F=new T.Group();F.position.copy(tower.position);F.scale.copy(tower.scale);tower.children.forEach((o,i)=>{const t=new T.Mesh(o.geometry,V(i));t.renderOrder=6;F.add(t);});scene.add(F);X.farTower=F;}
- const beacon=new T.Sprite(new T.SpriteMaterial({color:'#9fe6ff',map:X.M.pool.map,blending:T.AdditiveBlending,transparent:true,depthTest:true,depthWrite:false,fog:false}));beacon.scale.set(60,60,1);beacon.position.set(tower.position.x,tower.position.y+80,tower.position.z);scene.add(beacon);
- return {update(dt,cam,d){wat.uniforms.fogc.value.copy(scene.fog.color);sea.visible=Math.abs(d-2480)<950;const td=Math.hypot(cam.x-tower.position.x,cam.z-tower.position.z);tower.visible=td<Q.far;{const k=Math.min(1,sky.now.lamp);for(const o of X.farTower.children)o.material.uniforms.lampK.value=k;{const q=Math.min(1,Math.max(0,(td-500)/1600));X.farTower.scale.setScalar(tower.scale.x*(1+.35*q*q*(3-2*q)));}X.farTower.visible=!tower.visible&&!(X.inTunnel(d)&&X.inTunnel(Math.min(L,d+40)));}beacon.material.opacity=sky.now.night*.5*Math.min(1,td/500);beacon.visible=sky.now.night>.1&&td>160;},tower,sea};
+ const sea=new T.Mesh(new T.PlaneGeometry(2600,1100),wat);sea.rotation.x=-Math.PI/2;return {wat,sea};
 }
 const sweepBox=(m,P,d,o,c)=>{const a=P(d+.8,o),b=P(d+.8,o+.8),e=P(d,o+.8),f=P(d,o);m.quad([f[0],f[2]+.08,f[1]],[e[0],e[2]+.08,e[1]],[b[0],b[2]+.08,b[1]],[a[0],a[2]+.08,a[1]],[0,1,0],[0,0,1,0,1,1,0,1],c);};
-root.NamsanBuild={buildings,street,landmarks};
+root.NamsanBuild={buildings,street,landmarks,waters};
 })(globalThis);

@@ -1,5 +1,5 @@
 /* 남산까지 달려: 지도 자료(map.js)로 길을 잇고, 땅 높이와 가까운 길을 셈한다. 화면이 없어도 돌아가 시험할 수 있다 */
-(function(root,make){const N=typeof module==='object',M=make(N?require('./map.js'):root.NamsanMap);if(N)module.exports=M;else root.RallyCourse=M;})(typeof globalThis==='object'?globalThis:this,function(D){
+(function(root,make){const N=typeof module==='object',M=make(N?require('./map.js'):root.NamsanMap,()=>N?require('./airmap.js'):root.NamsanAirMap);if(N)module.exports=M;else root.RallyCourse=M;})(typeof globalThis==='object'?globalThis:this,function(MAP0,airMap){
 'use strict';
 const STEP=2,MARGIN=1.5,clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),mix=(a,b,t)=>a+(b-a)*t,smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 // 보도 폭. 길 가장자리에서 담장까지가 MARGIN, 담장 밖이 보도다
@@ -20,18 +20,40 @@ const WAYS=[
  {id:'danji',name:'아파트 단지 안길',sign:'단지 안길',main:'은천로',a:200,b:540,wave:[[70,190,1.3,58]],half:3.6,blocks:[[86,2.6,'car'],[122,-2.6,'car'],[156,-2.5,'planter'],[190,2.6,'car'],[224,-2.6,'car']],grade:.13,surface:'cement',walk:1.5,real:false,pts:[[-1216,2633],[-1196,2614],[-1188,2590],[-1194,2564],[-1201,2542],[-1196,2518],[-1192,2494],[-1193,2470]]},
  {id:'huam',name:'후암동 언덕길',sign:'후암동',main:'서울역 · 숭례문',a:4386,b:5806,half:3.8,grade:.15,wave:[[352,516,3.4,76],[540,712,3.4,80]],blocks:[[92,2.6,'car'],[132,-2.6,'car'],[172,2.6,'car'],[212,-2.6,'car'],[252,2.6,'car'],[291,-2.6,'car'],[330,2.5,'car'],[372,2.5,'car'],[410,-2.5,'car'],[448,2.5,'car'],[486,-2.5,'car'],[528,2.5,'car'],[566,2.5,'car'],[604,-2.5,'car'],[642,2.5,'car'],[680,-2.5,'car'],[718,2.6,'car'],[754,-2.6,'car'],[790,2.6,'car'],[826,-2.6,'car']],surface:'road',walk:2,real:true,pts:[[121,-928],[167,-935],[248,-948],[333,-962],[379,-970],[402,-981],[404,-1006],[399,-1037],[385,-1100],[372,-1157],[358,-1223],[345,-1283],[334,-1336],[322,-1394],[317,-1412],[326,-1424],[345,-1431],[364,-1445],[382,-1457],[402,-1469]]},
  {id:'forest',name:'남산 숲길',sign:'숲길',main:'남산공원길',a:6226,b:6506,half:3.5,grade:.24,blocks:[[48,2.5,'rock'],[68,-2.5,'stump'],[88,2.5,'rock'],[108,-2.5,'rock'],[126,2.5,'stump']],surface:'dirt',walk:0,real:false,pts:[[743,-1207],[758,-1208],[774,-1217],[791,-1220],[806,-1213],[821,-1208],[837,-1213],[851,-1223],[866,-1232]]}];
-function makeCourse(){
+/* 공항까지 달려. 글자로 눌러 담은 땅 자료를 펴고, 이 맵의 도장과 시간을 더한다 */
+const AB=(()=>{let s='';for(let c=35;c<127;c++)if(c!==92)s+=String.fromCharCode(c);return s;})();
+/* 되풀이는 「글자 + 공백 아래 글자 둘」로 적었다: 몇 번 더 되풀이되는지(0~8191) */
+const expand=(s,n)=>{const o=[];for(let i=0;i<s.length;i++){const c=s[i];let k=1;if(s.charCodeAt(i+1)>=0x3131){k=s.charCodeAt(i+1)-0x3131+1;i++;}for(;k--;)o.push(c);}if(o.length!==n)throw Error('map '+o.length);return o;};
+/* 구간의 모습마다 보도 폭. 차만 다니는 길은 갓길뿐이다 */
+// 가운데를 막고 오가는 길을 따로 낸 구간. 마주 오는 길은 늘 왼쪽에 있다
+const APART=new Set(['river','express','ramp','highway','sea','terminal']);
+const WALKS={town:5,park:5,boulevard:7,garden:5,bridge:3,river:1.2,express:1.2,ramp:1.2,airport:4,highway:1.2,sea:1.2,terminal:2};
+const AIR_SPOTS=[
+ {id:'park',d:1010,o:3,name:'보라매공원',en:'Boramae Park',say:''},
+ {id:'yoido',d:2420,o:-5,name:'여의도공원',en:'Yeouido Park',say:''},
+ {id:'dome',d:3500,o:2,name:'국회의사당',en:'National Assembly',say:''},
+ {id:'nodl',d:4560,o:3,name:'선유도',en:'Seonyudo Island',say:''},
+ {id:'sky',d:6900,o:-4,name:'하늘공원',en:'Haneul Park',say:''},
+ {id:'arch',d:8560,o:4,name:'방화대교',en:'Banghwa Bridge',say:''},
+ {id:'gimpo',d:9900,o:-3,name:'김포공항',en:'Gimpo Airport',say:''},
+ {id:'rail',d:12700,o:4,name:'공항철도',en:'Airport Railroad',say:''},
+ {id:'yeongjong',d:14650,o:-3,name:'영종대교',en:'Yeongjong Bridge',say:''},
+ {id:'incheon',d:17270,o:0,name:'인천공항',en:'Incheon Airport',say:''}];
+const KITS={namsan:{D:()=>MAP0,ways:WAYS,spots:SPOTS,pace:()=>PACE,name:'서울투어레이싱',goal:'남산',cheer:/은천로|남산 오르막/,tail:64},
+ air:{D:()=>{const D=airMap();if(!D)throw Error('airmap');if(!D.ready){D.ready=1;D.ground=expand(D.ground,D.w*D.h).map(c=>AB.indexOf(c));D.kind=expand(D.kind,D.w*D.h).join('');}return D;},ways:[],spots:AIR_SPOTS,pace:()=>AIR_PACE,name:'서울투어레이싱',goal:'인천공항',cheer:/은천로|인천공항/,tail:96}};
+function makeCourse(id='namsan'){
+ const KIT=KITS[id]||KITS.namsan,D=KIT.D(),WAYS=KIT.ways,BR=D.bridges||[D.bridge],walkAt=D.zones[0][2]?((d,s=1)=>{const t=typeAt(d);return (WALKS[t]??5)+(s<0&&APART.has(t)?2*at(d).half+4.4:0);}):(()=>WALK);
  /* 길: 8m마다 있는 점을 매끈하게 잇고 2m로 고르게 나눈다 */
  const R=D.route,cat=(a,b,c,d,t)=>.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t),pick=i=>R[clamp(i,0,R.length-1)],raw=[];
  for(let i=0;i<R.length-1;i++)for(let k=0;k<8;k++){const t=k/8,p=[pick(i-1),pick(i),pick(i+1),pick(i+2)];raw.push([0,1,2,3].map(j=>j<2||j===3?cat(p[0][j],p[1][j],p[2][j],p[3][j],t):mix(p[1][j],p[2][j],t)));}
  let line=[],len=0,next=0;for(let i=1;i<raw.length;i++){const a=raw[i-1],b=raw[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);while(next<=len+l){const t=(next-len)/l;line.push(a.map((v,j)=>mix(v,b[j],t)));next+=STEP;}len+=l;}
  for(let k=0;k<14;k++)line=line.map((p,i)=>i&&i<line.length-1?[0,1,2,3].map(j=>(line[i-1][j]+2*p[j]+line[i+1][j])/4):p);
- const zoneAt=d=>{let z=D.zones[0];for(const q of D.zones)if(q[0]<=d)z=q;return z[1];},inside=(d,l)=>l.some(([a,b])=>d>=a&&d<=b);
+ const zoneAt=d=>{let z=D.zones[0];for(const q of D.zones)if(q[0]<=d)z=q;return z[1];},typeAt=d=>{let z=D.zones[0];for(const q of D.zones)if(q[0]<=d)z=q;return z[2]||'';},inside=(d,l)=>l.some(([a,b])=>d>=a&&d<=b);
  const path=line.map((p,i)=>({x:p[0],z:p[1],half:p[2],h:p[3],d:i*STEP})),n=path.length,length=(n-1)*STEP,W=i=>path[clamp(i,0,n-1)];
- path.forEach((p,i)=>{const a=W(i-1),b=W(i+1),l=Math.hypot(b.x-a.x,b.z-a.z);p.tx=(b.x-a.x)/l;p.tz=(b.z-a.z)/l;p.name=zoneAt(p.d);p.tunnel=inside(p.d,D.tunnels);p.bridge=p.d>=D.bridge[0]&&p.d<=D.bridge[1];p.surface='road';});
+ path.forEach((p,i)=>{const a=W(i-1),b=W(i+1),l=Math.hypot(b.x-a.x,b.z-a.z);p.tx=(b.x-a.x)/l;p.tz=(b.z-a.z)/l;p.name=zoneAt(p.d);p.tunnel=inside(p.d,D.tunnels);p.bridge=inside(p.d,BR);p.type=typeAt(p.d);p.surface='road';});
  path.forEach((p,i)=>{const a=W(i-1),b=W(i+1);p.slope=(b.h-a.h)/(b.d-a.d);const u=W(i-3),v=W(i+3);p.curve=-Math.atan2(u.tz*v.tx-u.tx*v.tz,u.tx*v.tx+u.tz*v.tz)/(v.d-u.d);});
  const at=(q,w)=>{if(typeof q==='object'){w=q.way;q=q.d;}if(w&&ways[w]&&q>ways[w].a&&q<ways[w].b)return ways[w].at(q);const f=clamp(q/STEP,0,n-1),i=Math.min(n-2,Math.floor(f)),t=f-i,a=path[i],b=path[i+1],m=k=>mix(a[k],b[k],t),tx=m('tx'),tz=m('tz'),l=Math.hypot(tx,tz),s=t<.5?a:b;
-  return {way:0,x:m('x'),z:m('z'),h:m('h'),d:clamp(q,0,length),tx:tx/l,tz:tz/l,half:m('half'),slope:m('slope'),curve:m('curve'),surface:s.surface,name:s.name,tunnel:s.tunnel,bridge:s.bridge};};
+  return {way:0,x:m('x'),z:m('z'),h:m('h'),d:clamp(q,0,length),tx:tx/l,tz:tz/l,half:m('half'),slope:m('slope'),curve:m('curve'),surface:s.surface,name:s.name,tunnel:s.tunnel,bridge:s.bridge,type:s.type};};
  const surfaceAt=()=>'road';
  /* 가까운 길 찾기. 50m 칸마다 지나가는 점을 적어 두어 멀리 있는 점은 보지 않는다 */
  const G=50,grid=new Map(),key=(i,j)=>i*4096+j;path.forEach((p,i)=>{const k=key(Math.floor(p.x/G)+2048,Math.floor(p.z/G)+2048);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(i);});
@@ -87,20 +109,23 @@ function makeCourse(){
  const gap=(d,s)=>room.get(Math.round(d/2)*4+(s>0?1:0))??99;
  /* 땅 높이: 40m 격자를 잇고, 길 둘레는 길 높이로 부드럽게 맞춘다. 물과 굴 위의 산은 그대로 둔다 */
  const height1=(x,z,q)=>{
-  const h=wild(x,z),p=at(q);if(p.bridge){const s=Math.min(q.d-D.bridge[0],D.bridge[1]-q.d);if(s>14||q.dist>p.half+30)return Math.min(h,Math.max(h,0));}
-  const e=q.dist-p.half-MARGIN-WALK;
+  const h=wild(x,z),p=at(q);if(p.bridge){const B=BR.find(([a,b])=>q.d>=a-1&&q.d<=b+1)||BR[0],s=Math.min(q.d-B[0],B[1]-q.d);if(s>14||q.dist>p.half+30)return Math.min(h,Math.max(h,0));}
+  const e=q.dist-p.half-MARGIN-walkAt(q.d,q.offset);
+  // 지하차도: 땅은 그대로 두고 길만 내려간다
+  if(p.tunnel&&D.bridges)return Math.max(h,p.h+6.4);
   if(p.tunnel){const s=Math.min(...D.tunnels.map(([a,b])=>q.d>=a&&q.d<=b?Math.min(q.d-a,b-q.d):1e9)),up=p.h+10.5+6*smooth(s/40);return mix(Math.max(h,up),h,smooth((q.dist-30)/50));}
   return e<SKIRT?mix(p.h-.02,h,smooth(e/SKIRT)):h;
  };
  // 두 길이 가까우면 두 길의 높이를 가까운 만큼 섞는다
  function height(x,z,q=nearest(x,z)){const W=q.way?ways[q.way]:ways.find(W=>W&&x>W.x0+80&&x<W.x1-80&&z>W.z0+80&&z<W.z1-80);if(!W)return height1(x,z,q);
-  const A=q.way?nearest0(x,z):q,E=q.way?q:part(W,x,z,0,W.n-1),f=q=>{const e=q.dist-at(q).half-MARGIN-(q.way?W.walk+.6:WALK),r=q.way?24:SKIRT;return [1-smooth(e/r),Math.max(0,e)];},[a,ea]=f(A),[b,eb]=f(E);if(b<=0||at(A).tunnel)return height1(x,z,A);
+  const A=q.way?nearest0(x,z):q,E=q.way?q:part(W,x,z,0,W.n-1),f=q=>{const e=q.dist-at(q).half-MARGIN-(q.way?W.walk+.6:walkAt(q.d)),r=q.way?24:SKIRT;return [1-smooth(e/r),Math.max(0,e)];},[a,ea]=f(A),[b,eb]=f(E);if(b<=0||at(A).tunnel)return height1(x,z,A);
   const u=a/(ea+.5)**2,v=b/(eb+.5)**2,k=Math.max(a,b);return mix(wild(x,z),(at(A).h*u+at(E).h*v)/(u+v)-.02,k);}
  const floor=(x,z)=>{const q=nearest(x,z),p=at(q);return q.dist<p.half+MARGIN+2?p.h:height(x,z,q);};
- const start=40,finish=length-64;
- return {id:'namsan',index:0,name:'서울투어레이싱',goal:'남산',cheer:/은천로|남산 오르막/,margin:MARGIN,walk:WALK,water:WATER,laps:1,lap:length,path,track:path,length,start,show:start+30,finish,buildings:[],pace:PACE,spots:SPOTS,map:D,at,surfaceAt,nearest,height,wild,kindAt,floor,ford:-99,roadHeight:q=>at(q).h,ways,gap,main:nearest0,forks:ways.slice(1)};
+ const start=40,finish=length-KIT.tail;
+ return {id:KITS[id]?id:'namsan',index:0,name:KIT.name,goal:KIT.goal,cheer:KIT.cheer,walkAt,apart:d=>APART.has(typeAt(d)),bridges:BR,typeAt,margin:MARGIN,walk:WALK,water:WATER,laps:1,lap:length,path,track:path,length,start,show:start+30,finish,buildings:[],pace:KIT.pace(),spots:KIT.spots,map:D,at,surfaceAt,nearest,height,wild,kindAt,floor,ford:-99,roadHeight:q=>at(q).h,ways,gap,main:nearest0,forks:ways.slice(1)};
 }
 // race.js의 HOLD 여덟 값마다 혼자 달린 완주 시간(초). 길이나 차의 힘을 바꾸면 tools/pace.cjs로 다시 잰다
 const PACE=[183.2,165.4,152.7,142.4,131.7,122.7,113.4,105.9];
-return {makeCourse,SPOTS,WAYS,STEP,MARGIN,WALK,clamp,mix,smooth,DEFS:[{id:'namsan',name:'남산까지 달려',laps:1}]};
+const AIR_PACE=[428.8,392.7,365.9,343.3,318.4,297.1,274.8,256.1];
+return {makeCourse,SPOTS,AIR_SPOTS,WAYS,STEP,MARGIN,WALK,clamp,mix,smooth,DEFS:[{id:'namsan',name:'남산까지 달려',laps:1},{id:'air',name:'공항까지 달려',laps:1}]};
 });
