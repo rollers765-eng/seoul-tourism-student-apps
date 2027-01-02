@@ -139,7 +139,7 @@ function hitStamp(s){const fresh=!save.stamps[s.id];if(fresh){save.stamps[s.id]=
 
 /* 반복 */
 function loop(now){requestAnimationFrame(loop);const raw=(now-loop.last)/1000;loop.last=now;if(!document.hidden)frame(raw);}
-function world(dt,d,p){const want2=course.at(d).tunnel?1:0;dim+=(want2-dim)*Math.min(1,dt*4);sky.dim=dim;sky.set(d,dim>.004&&dim<.996);light(d);sky.U.time.value+=dt;sky.follow(p);city.look(camera,dt,renderer.domElement.height);city.update(dt,camera.position,d);}
+function world(dt,d,p){const want2=course.at(d).tunnel?1:0;dim+=(want2-dim)*Math.min(1,dt*4);sky.dim=dim;sky.set(d,dim>.004&&dim<.996);light(d);sky.U.time.value+=dt;sky.follow(p);city.look(camera,dt,renderer.domElement.height,CALM);city.update(dt,camera.position,d);}
 function frame(raw,auto){const dt=clamp(raw,0,.1);if(screen==='load')return;
  if(!race||screen==='menu'){audio.drive({spec:spec(),rpm:.2,gear:1,speed:0,slip:0,surface:'road',air:0},0,0,true);if(document.querySelector('#book[open],#credits[open]'))return;if(!bayBox)bayBox=space();bay.update(dt,camera,innerWidth,innerHeight,CALM,bayBox);post.render(bay.scene,camera,0);return;}
  if(!paused){const c=race.player,h0=Math.hypot(c.vx,c.vz);const back2=tape.running;if(back2){tape.step(dt);wasD=c.d;}else{race.update(auto&&race.phase==='race'?P.aiInput(c,course,auto,race.cars):screen==='race'?input():{},dt);if(race.phase==='race'){rec.add(race.time,c);tape.record(dt);}}

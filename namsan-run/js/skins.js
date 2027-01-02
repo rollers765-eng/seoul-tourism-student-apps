@@ -54,11 +54,6 @@ function facades(px){
   // 5 낡은 모르타르: 물자국, 작은 창, 바깥 실외기
   make(67,(g,r)=>{g.fillStyle='#cfc2a8';g.fillRect(0,0,px,px);for(let i=0;i<500;i++){g.fillStyle=`rgba(${r()<.5?'120,96,70':'244,236,216'},${.06+r()*.06})`;g.beginPath();g.ellipse(r()*px,r()*px,20+r()*60,8+r()*30,0,0,7);g.fill();}},
    (g,e,r,x,y,i)=>{if(i%3===2){if(r()<.6){g.fillStyle='#d7dad8';g.fillRect(x+c*.24,y+c*.5,c*.5,c*.28);g.fillStyle='#6f7678';g.beginPath();g.arc(x+c*.42,y+c*.64,c*.11,0,7);g.fill();g.fillStyle='rgba(0,0,0,.3)';g.fillRect(x+c*.22,y+c*.78,c*.54,c*.03);}return;}win(g,e,r,x+c*.16,y+c*.24,c*.7,c*.5,{on:.4,frame:r()<.5?'#8b6b4c':'#e6e2d8',bar:r()<.35});drips(g,r,x+c*.1,y+c*.78,c*.8,c*.22,.34);})];
- // 6~9 외벽 사진. 밝은 창은 밤에 켜진 방이 된다
- if(PH.has('facades'))for(let k=0;k<4;k++)list.push(pair(px,px,(g,e)=>{const r=K.seeded(300+k);for(let j=0;j<N;j++){const on=r();for(let i=0;i<N;i++){const s=PH.wall(k,Math.floor(r()*40),Math.floor(r()*40));g.drawImage(...s,i*c,j*c,c+.5,c+.5);
-   // 유리에 하늘빛이 비친다
-   const gx=k===3?[[.1,.38],[.6,.38]]:[[.16,.68]],y0=k===3?.05:.2,gh=k===3?.8:.68;for(const [a,w] of gx){const q=g.createLinearGradient(0,(j+y0)*c,0,(j+y0+gh)*c);q.addColorStop(0,'rgba(170,200,225,.42)');q.addColorStop(.5,'rgba(120,150,175,.16)');q.addColorStop(1,'rgba(20,26,34,.1)');g.fillStyle=q;g.fillRect((i+a)*c,(j+y0)*c,w*c,gh*c);
-    if(r()<(on>.5?.72:.2)){e.globalAlpha=.5+r()*.45;e.fillStyle=['#ffe2ad','#fff3dc','#e6efff'][Math.floor(r()*3)];e.fillRect((i+a+.02)*c,(j+y0+.03)*c,(w-.04)*c,(gh-.06)*c);e.globalAlpha=1;e.fillStyle='#000';for(const t of [.33,.66])e.fillRect((i+a+w*t)*c,(j+y0)*c,Math.max(1,c*.02),gh*c);}}}}calm(g,px,.22);}));
  return list;
 }
 /* 가게 열여섯 칸(가로 4, 세로 4). 위는 간판, 아래는 진열창과 문 */
