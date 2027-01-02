@@ -17,7 +17,7 @@ function sky(scene,look=MORNING){
   float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<${look.fine||5};i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
   ${look.flock?'float puff(vec2 p){vec2 i=floor(p-.5),f=p-i;float m=1.;for(int a=0;a<2;a++)for(int b=0;b<2;b++){vec2 g=vec2(a,b),r=g+.2+.6*vec2(h(i+g),h(i+g+19.3))-f;m=min(m,dot(r,r));}return 1.-sqrt(m);}':''}
-  void main(){vec3 v=normalize(d);float y=max(v.y,0.),s=max(dot(v,sun),0.);
+  void main(){vec3 v=normalize(d);float y=clamp(v.y,0.,1.),s=clamp(dot(v,sun),0.,1.);
    vec3 c=mix(horizon,zenith,pow(y,.55));c=mix(c,haze,pow(1.-y,7.)*(hazeMin+.55*pow(s,2.)));
    float low=pow(1.-y,2.2),mie=.42*pow(s,3.)*low+.0125*.4224/pow(1.5776-1.52*s,1.5)*(.45+.55*low);c=mix(c,warm*(1.-.25*(1.-y)*(1.-s)),min(.85,mie*glow));
    vec2 q=v.xz/(y+.16)*1.25+time*.004;float f=fb(q),g=fb(q+sun.xz*.16);${look.flock?`{float w=puff(q*3.1);f=mix(f,f*.72+w*.30,${look.flock.toFixed(2)}*smoothstep(.1,.3,y));}`:''}float k=smoothstep(.50,.78,f)*smoothstep(.02,.20,y);

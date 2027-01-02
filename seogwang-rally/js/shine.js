@@ -45,7 +45,7 @@ function wet(g,m,c){
  c.track.forEach((q,i)=>{const w=soft(i);for(let j=0;j<n;j++)a[i*n+j]=w;});g.setAttribute('wetK',new T.BufferAttribute(a,1));const pool={value:poolMap()};
  return hook(m,'wet',s=>{Object.assign(s.uniforms,{mir:U.mir,mirM:U.mirM,mirK:U.mirK,wetT:U.time,wetOn:U.wetOn,pool});
   s.vertexShader='attribute float wetK;varying float vWet;varying vec3 vWp;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvWet=wetK;vWp=(modelMatrix*vec4(transformed,1.)).xyz;');
-  s.fragmentShader='varying float vWet;varying vec3 vWp;uniform sampler2D mir,pool;uniform mat4 mirM;uniform float mirK,wetT,wetOn;\n'+s.fragmentShader
+  s.fragmentShader='varying float vWet;varying vec3 vWp;uniform sampler2D mir,pool;uniform mat4 mirM;uniform float mirK,wetT,wetOn;\n'+SEEN+s.fragmentShader
    .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
    float wK=vWet*wetOn,pd=0.;if(wK>.01){pd=smoothstep(.49,.60,texture2D(pool,vWp.xz*.041).r*.66+texture2D(pool,vWp.xz*.13).g*.34)*wK;roughnessFactor=mix(mix(roughnessFactor,.34,wK*.85),.09,pd);diffuseColor.rgb*=1.-.3*pd;}`)
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(mix(normal,normalize(vNormal),max(pd*.94,wK*.45)));')
@@ -54,12 +54,23 @@ function wet(g,m,c){
    vec2 rp=vec2(0.);float rf=1.-smoothstep(9.,20.,length(vViewPosition));if(rf>.01)for(int i=0;i<2;i++){vec2 rc=vWp.xz*(i==0?1.5:2.3)+float(i)*3.7,ri=floor(rc);float rh=fract(sin(dot(ri,vec2(127.1,311.7)))*43758.5),rt=wetT*(1.5+rh)+rh*7.,rl=fract(rt);vec2 ro=rc-ri-.5-(fract(vec2(rh*17.3,rh*91.7)+floor(rt)*vec2(.37,.71))-.5)*.4;float rd=length(ro);rp+=ro/max(rd,.02)*sin((rd-rl*.42)*52.)*smoothstep(.09,.0,abs(rd-rl*.42))*(1.-rl);}
    vec2 mu=mv.xy/mv.w+rp*rf*.014*(.35+.65*pd)+(texture2D(pool,vWp.xz*.47+vec2(wetT*.11,-wetT*.07)).gb-.5)*mix(.030,.011,pd);
    vec3 mc=texture2D(mir,mu).rgb*.4+texture2D(mir,mu+vec2(0.,.011)).rgb*.25+texture2D(mir,mu-vec2(0.,.011)).rgb*.25+texture2D(mir,mu+vec2(0.,.026)).rgb*.1;
-   float ff=pow(1.-max(dot(normalize(vViewPosition),normal),0.),3.);outgoingLight+=min(mc,vec3(1.6))*(.06+.94*ff)*mix(${WET[1].toFixed(3)},${WET[0].toFixed(3)},pd)*wK*mirK;}
+   mc=seen(mc);float ff=pow(1.-max(dot(normalize(vViewPosition),normal),0.),3.);outgoingLight+=min(mc,vec3(1.6))*(.06+.94*ff)*mix(${WET[1].toFixed(3)},${WET[0].toFixed(3)},pd)*wK*mirK;}
    #include <opaque_fragment>`);});
 }
+/* 가벼운 화질에서는 비칠 그림도 화면에 나가는 빛깔(색 보정과 눌러 담기를 마친 것)로 그려 둔다. 그러면 모든 재질의 셰이더를 한 벌 더 만들지 않아도 되어 도심에 들어설 때 멈추지 않는다. 길에 비출 때 본디 빛의 세기로 되돌린다 */
+const SEEN=`
+#ifdef TONE_MAPPING
+vec3 seen(vec3 c){int n=int(toneMappingExposure*.1+.001);float e=toneMappingExposure-float(n)*10.;
+ vec3 y=clamp(mat3(0.64304,0.05927,0.00596,0.31119,0.93144,0.06393,0.04578,0.00929,0.93012)*pow(clamp(c,0.,1.),vec3(2.2)),0.,.985),a=1.-.983729*y,b=.0245786-.432951*y;
+ c=max(mat3(1.76474,-0.14703,-0.03634,-0.67578,1.16025,-0.16244,-0.08896,-0.01322,1.19877)*((sqrt(b*b+4.*a*(.000090537+.238081*y))-b)/(2.*a)),0.)*.6/e;
+ float l=dot(c,vec3(.22,.7,.08));c/=mix(TLO[n],THI[n],smoothstep(0.,.8,l));return max(mix(vec3(l),c,1./TSA[n]),0.);}
+#else
+vec3 seen(vec3 c){return c;}
+#endif
+`;
 /* 젖은 길에 비칠 그림. 길 아래에서 올려다본 모습을 작게 한 번 더 그린다. 젖은 구역에서만 그리고, 가벼운 화질은 두 번에 한 번만 그린다 */
 function mirror(renderer,course,fine){
- const names=WETS[course.id];if(!names)return null;const rt=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType}),cam=new T.PerspectiveCamera(),dir=new T.Vector3();let k=0,n=0,skip=null;
+ const names=WETS[course.id];if(!names)return null;const rt=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType}),cam=new T.PerspectiveCamera(),dir=new T.Vector3();let k=0,n=0,skip=null;if(!fine){rt.isXRRenderTarget=true;rt.texture.colorSpace=T.SRGBColorSpace;} // 화면에 그릴 때와 같은 셰이더를 쓰게 한다
  // 아래에서 보면 안 보이는 땅과 길은 빼고, 가벼운 화질은 나뭇잎과 사람도 뺀다
  const spare=scene=>{const l=[];scene.traverse(o=>{if(!o.isMesh||!o.geometry?.attributes.normal)return;const N=o.geometry.attributes.normal,I=o.geometry.index,c=I?I.count:N.count,st=Math.max(1,Math.floor(c/40));let up=0,t=0;for(let i=0;i<c;i+=st){up+=N.getY(I?I.getX(i):i);t++;}const m=[o.material].flat()[0];if(up/t>.8&&m.side===T.FrontSide||!fine&&(m.alphaTest>0||o.isInstancedMesh&&o.count>3&&!m.emissiveMap))l.push(o);});return l;};
  return {size(w,h){const f=fine?.5:.3;rt.setSize(Math.max(4,Math.round(w*f)),Math.max(4,Math.round(h*f)));},
@@ -79,7 +90,7 @@ function trims(scene,course,fine){
  const N=8,cone=new T.CylinderGeometry(1,.07,1,18,1,true);cone.rotateX(Math.PI/2);cone.translate(0,0,.5); // z=0 등, z=1 끝
  const bm=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.FrontSide,
   vertexShader:'varying vec3 vN,vV;varying float vT,vH,vS;void main(){vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vT=position.z;vS=instanceColor.r;vH=w.y-instanceColor.g;mat3 im=mat3(instanceMatrix);vec3 q=normal/vec3(dot(im[0],im[0]),dot(im[1],im[1]),dot(im[2],im[2]));vN=normalize(mat3(viewMatrix)*(im*q));vec4 e=viewMatrix*w;vV=-e.xyz;gl_Position=projectionMatrix*e;}',
-  fragmentShader:'varying vec3 vN,vV;varying float vT,vH,vS;void main(){float r=abs(dot(normalize(vN),normalize(vV)));float a=vS*pow(1.-vT,1.7)*smoothstep(.0,.75,r)*smoothstep(.02,.55,vH)*smoothstep(1.,3.5,length(vV));if(a<.003)discard;gl_FragColor=vec4(1.35,1.24,1.,a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
+  fragmentShader:'varying vec3 vN,vV;varying float vT,vH,vS;void main(){float r=abs(dot(normalize(vN),normalize(vV)));float a=vS*pow(max(0.,1.-vT),1.7)*smoothstep(.0,.75,r)*smoothstep(.02,.55,vH)*smoothstep(1.,3.5,length(vV));if(a<.003)discard;gl_FragColor=vec4(1.35,1.24,1.,a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
  const beams=new T.InstancedMesh(cone,bm,N*2);beams.setColorAt(0,new T.Color());beams.frustumCulled=false;beams.renderOrder=4;beams.count=0;scene.add(beams);
  const spot=K.texture(K.canvas(64,128,g=>{const d=g.createImageData(64,128);for(let y=0;y<128;y++)for(let x=0;x<64;x++){const v=1-y/127,u=(x-31.5)/32,w=.28+.72*v,e=clamp(1-Math.abs(u)/w),a=e*e*(3-2*e)*Math.pow(clamp(v*6),1.2)*Math.pow(1-v,1.25);const i=(y*64+x)*4;d.data[i]=d.data[i+1]=d.data[i+2]=255;d.data[i+3]=a*255;}g.putImageData(d,0,0);}),{repeat:false,srgb:false});
  const tail=K.texture(K.canvas(32,64,g=>{const d=g.createImageData(32,64);for(let y=0;y<64;y++)for(let x=0;x<32;x++){const v=1-y/63,e=clamp(1-Math.abs((x-15.5)/16)),i=(y*32+x)*4;d.data[i]=d.data[i+1]=d.data[i+2]=255;d.data[i+3]=e*e*v*v*255;}g.putImageData(d,0,0);}),{repeat:false,srgb:false});

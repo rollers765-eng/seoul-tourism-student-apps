@@ -110,12 +110,14 @@ function build(renderer,Q){
  const u=pane.material.uniforms,sight=new T.Frustum(),gate=new T.Box3(new T.Vector3(-DOOR,0,-D-.3),new T.Vector3(DOOR,UP,-D-.1));let show=null;
  // 정비소를 한 바퀴 찍어 차체에 비칠 그림으로 쓴다
  function shine(){u.far.value=1;scene.position.y=-1.3;scene.updateMatrixWorld(true);const pm=new T.PMREMGenerator(renderer),was=scene.environment,rt=pm.fromScene(scene,.015,.1,80);scene.environment=rt.texture;scene.environmentIntensity=1;pm.dispose();scene.position.y=0;scene.updateMatrixWorld(true);u.far.value=0;}
- const stale=()=>{sun.shadow.needsUpdate=key.shadow.needsUpdate=true;};shade.visible=false;stale();shine();shade.visible=true;
+ const stale=()=>{sun.shadow.needsUpdate=key.shadow.needsUpdate=true;};stale();
  // 지어 둔 차. 옆 차를 미리 지어 두면 넘길 때 멈칫하지 않는다. 그래픽 메모리를 아끼려고 네 대까지만 둔다
  const kept=new Map();let todo=[],still=0;
  function ready(spec){let c=kept.get(spec.id);kept.delete(spec.id);if(!c){c=root.RallyCar.build(spec);c.update({x:0,y:-.06,z:0,pitch:0,yaw:.62,roll:0,spin:0,steer:-.42,speed:0,landed:0,air:0,surface:'road'},0);if(!glass)c.twin=flip(c.group);c.body.traverse(o=>{if(o.material&&o.material.map)renderer.initTexture(o.material.map);});}
   kept.set(spec.id,c);for(const [id,o] of kept){if(kept.size<=4)break;if(o!==show&&o!==c){kept.delete(id);o.dispose();}}return c;}
- return {scene,get car(){return show;},get kept(){return kept.size;},
+ return {scene,shaders:c=>[[scene,c],[out.scene,c]],
+  // 셰이더가 준비된 뒤 한 번 부른다
+  bake(){shade.visible=false;shine();shade.visible=true;},get car(){return show;},get kept(){return kept.size;},
   // 한가운데에 차를 세운다. 지어 둔 차는 다시 쓴다
   park(spec){const next=ready(spec);if(next===show)return;if(show){scene.remove(show.group);if(show.twin)scene.remove(show.twin);}show=next;scene.add(show.group);if(show.twin)scene.add(show.twin);
    const t=show.type;shade.rotation.y=.62;shade.scale.set((t.wx||.8)*2/1.62,1,((t.nose||2)-(t.tail||-2))/4.1);stale();

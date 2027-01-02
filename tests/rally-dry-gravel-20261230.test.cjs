@@ -10,7 +10,7 @@ const source = readFileSync(resolve(__dirname,'../seogwang-rally/js/audio.js'),'
 
 function fakeContext(seed=123456789) {
  const makeParam=v=>({value:v,setTargetAtTime(n){this.value=n},setValueAtTime(n){this.value=n},linearRampToValueAtTime(n){this.value=n},exponentialRampToValueAtTime(n){this.value=n}});
- const node=()=>({connect(other){this.next=other; return other},start(){},stop(){},gain:makeParam(1),frequency:makeParam(0),Q:makeParam(0),threshold:makeParam(0),ratio:makeParam(1),pan:makeParam(0),playbackRate:makeParam(1)});
+ const node=()=>({connect(other){this.next=other; return other},start(){},stop(){},gain:makeParam(1),frequency:makeParam(0),Q:makeParam(0),threshold:makeParam(0),ratio:makeParam(1),knee:makeParam(30),attack:makeParam(0),release:makeParam(0),detune:makeParam(0),delayTime:makeParam(0),offset:makeParam(0),pan:makeParam(0),playbackRate:makeParam(1)});
  let ctx;
  class AudioContext {
   constructor(){ctx=this;this.sampleRate=48000;this.currentTime=1;this.destination=node();this.sources=[]}

@@ -44,6 +44,7 @@ function wheelGt(aero,lite){const w=new K.Bag(),q=n=>lite?Math.ceil(n*.62):n,lat
  lathe([[.216,-.02],[.232,.06],[.252,.104],[.266,.112],[.270,.104],[.262,.06],[.256,-.1]],'#f4f4f0',34);cyl(.24,.012,22,'#17181a',-.03);cyl(.186,.022,30,'#a4aab0',.008);cyl(.088,.03,18,'#3c4045',.014);if(!lite)for(let i=0;i<20;i++){const a=i/20*K.TAU;w.box('#33363b',.0198,Math.cos(a)*(i%2?.158:.126),Math.sin(a)*(i%2?.158:.126),.003,.012,.012,0,a);}
  if(aero){lathe([[.045,.088],[.15,.098],[.225,.088],[.238,.07]],'#e6e9ea',30);for(let i=0;i<9;i++){const a=i/9*K.TAU;w.box('#101114',.094,Math.cos(a)*.168,Math.sin(a)*.168,.008,.088,.018,0,a+.55);}cyl(.05,.05,16,'#2a2d31',.07);}
  else for(let i=0;i<5;i++){const a=i/5*K.TAU;for(const q of [-1,1])for(const [r,l,x,wd,t] of [[.085,.1,.064,.028,.03],[.185,.13,.086,.021,.026]]){const b=a+q*(r<.1?.16:.215);w.box('#fff',x,Math.cos(b)*r,Math.sin(b)*r,t,l,wd,0,b+q*.07);}w.box('#5d6268',.072,Math.cos(a+.63)*.034,Math.sin(a+.63)*.034,.014,.011,.011,0,a);}cyl(.055,.05,16,'#e4e5e5',.052);cyl(.03,.012,14,'#22252a',.082);return w.geometry();}
+const RIMS={};
 function wheel(kind,lite){if(kind==='gt'||kind==='gta')return wheelGt(kind==='gta',lite);const w=new K.Bag(),big=kind==='lock',flat=M(0,0,0,0,1,1,1,0,Math.PI/2),cyl=(r,l,n,c,x)=>w.add(new T.CylinderGeometry(r,r,l,n),c,M(x,0,0,0,1,1,1,0,Math.PI/2));
  w.add(new T.LatheGeometry([[.2,-.1],[.3,-.118],[.328,-.1],[.338,-.055],[.338,.055],[.328,.1],[.3,.118],[.228,.104]].map(v=>new T.Vector2(...v)),lite?20:26).rotateZ(Math.PI/2),'#1b1b1d');if(!lite)w.add(new T.TorusGeometry(.282,.006,4,28).rotateY(Math.PI/2),'#3b3c40',M(.114,0,0));
  const n=lite?10:big?14:20;for(let i=0;i<n;i++){const a=i/n*K.TAU;for(const q of [-1,1])w.box('#0f0f11',q*.056,Math.cos(a+q*.07)*.337,Math.sin(a+q*.07)*.337,.088,big?.036:.02,big?.075:.048,0,a+q*.07);}
@@ -90,7 +91,7 @@ vec4 lens(vec3 col){vec2 p=vQ.xy,b=vQ.zw;float r=vK.x,kd=floor(vK.y+.5),n=max(1.
   c=mix(c,bezel,smoothstep(s2-aa*.5,s2+aa*.5,sd));c=mix(c,vec3(.006),smoothstep(s1-aa*.5,s1+aa*.5,sd));}
  // 유리 덮개: 가장자리가 둥글게 말려 하늘빛이 맺힌다
  float ed=smoothstep(-min(.03,m*.8),-.002,sd);vec3 Nc=normalize(N+(T*g.x+U*g.y)*ed*.55),Rf=reflect(-V,Nc);float up=dot(Rf,(viewMatrix*vec4(0.,1.,0.,0.)).xyz),fr=.045+.955*pow(1.-max(0.,dot(V,Nc)),5.);
- c+=vec3(.78,.88,1.)*shine*(smoothstep(-.05,.7,up)*fr*.8+exp(-pow((up-.58)*9.,2.))*.075*smoothstep(.0,.3,m*12.));
+ c+=vec3(.78,.88,1.)*shine*(smoothstep(-.05,.7,up)*fr*.8+exp(-(up-.58)*(up-.58)*81.)*.075*smoothstep(.0,.3,m*12.));
  return vec4(c,A);}
 `+s.fragmentShader.replace('#include <color_fragment>','vec4 ln=vK.y>.5?lens(vColor.rgb):vec4(vColor.rgb*1.7,1.);diffuseColor=ln;');};return m;};
  const made={},hook=root.RallyShine.hook;
@@ -209,8 +210,9 @@ function build(spec,{lite=false}={}){
     #include <opaque_fragment>`:'#include <opaque_fragment>')
    .replace('#include <opaque_fragment>','if(!pane){float e=1.-max(dot(normalize(vViewPosition),normal),0.);outgoingLight+=diffuseColor.rgb*e*e*e*.22;}\n#include <opaque_fragment>');});
  const main=paint.mesh(paintM),parts2=dark.mesh(S.black),lampM=S.lampM(),lights=lamp.mesh(lampM,{cast:false,receive:false});lights.geometry.setAttribute('lq',new T.Float32BufferAttribute(LQ,4));lights.geometry.setAttribute('lk',new T.Float32BufferAttribute(LK,4));lights.renderOrder=1;body.add(main,parts2,lights);if(glassG){const g=new T.Mesh(glassG,S.glass);g.renderOrder=2;body.add(g);}
- // 바퀴 네 개는 한 번에 그린다
- const wheels=new T.InstancedMesh(S.wheel(rimKind,lite),S.wheelM,4),k=t.r/.34,at=[[1,t.fw,1],[-1,t.fw,1],[1,t.rw,0],[-1,t.rw,0]],E=new T.Euler(0,0,0,'YXZ'),Q=new T.Quaternion(),turn=new T.Quaternion().setFromAxisAngle(V(0,1,0),Math.PI),mt=new T.Matrix4(),pos=V(),sc=V(k*(t.r>.4?1.15:1),k,k),rim=new T.Color(spec.rim||'#ffffff');for(let i=0;i<4;i++)wheels.setColorAt(i,rim);wheels.castShadow=true;group.add(wheels);
+ // 바퀴 네 개는 한 번에 그린다. 차마다 겉봉을 따로 쥐고, 차를 치우면 다음 차가 물려받는다
+ const rimKey=rimKind+(lite?1:0),rims=RIMS[rimKey]||(RIMS[rimKey]=[]);
+ const wheels=new T.InstancedMesh(rims.length?rims.pop():K.share(S.wheel(rimKind,lite)),S.wheelM,4),k=t.r/.34,at=[[1,t.fw,1],[-1,t.fw,1],[1,t.rw,0],[-1,t.rw,0]],E=new T.Euler(0,0,0,'YXZ'),Q=new T.Quaternion(),turn=new T.Quaternion().setFromAxisAngle(V(0,1,0),Math.PI),mt=new T.Matrix4(),pos=V(),sc=V(k*(t.r>.4?1.15:1),k,k),rim=new T.Color(spec.rim||'#ffffff');for(let i=0;i<4;i++)wheels.setColorAt(i,rim);wheels.castShadow=true;group.add(wheels);
  const roll=(steer,spin,air)=>{at.forEach(([s,z,f],i)=>{E.set(spin%K.TAU,f?-steer*(t.lock||.48):0,0);Q.setFromEuler(E);if(s<0)Q.multiply(turn);mt.compose(pos.set(s*t.wx,t.r-(air?.07:0),z),Q,sc);wheels.setMatrixAt(i,mt);});wheels.instanceMatrix.needsUpdate=true;};roll(0,0,false);wheels.computeBoundingSphere();
  let sag=0,sv=0;
  /* 차체의 쏠림: 밟으면 뒤가 눌리고, 멈추면 앞이 숙고, 돌면 바깥으로 기운다. 용수철처럼 한 번 출렁이고 선다.
@@ -221,7 +223,7 @@ function build(spec,{lite=false}={}){
   const goN=on*lim(-acc*.0042*heavy,.05)+(car.boosting?-.014:0),goT=on*lim(lat*.00275*heavy,.05),n=Math.max(1,Math.ceil(dt/.02)),h=Math.min(dt,.1)/n;
   for(let i=0;i<n;i++){nv+=((goN-nod)*105-nv*8.6)*h;nod+=nv*h;tv+=((goT-tilt)*92-tv*8)*h;tilt+=tv*h;}nod=lim(nod,.06);tilt=lim(tilt,.06);
   if(calm){nod*=.5;tilt*=.5;}wave=Math.sin(D*.62)*.6+Math.sin(D*1.37+2)*.4;body.rotation.x=nod+wave*.005*soft*v*on;body.position.y+=Math.sin(D*.9+1)*.007*soft*v*on;body.rotation.z+=tilt;};
- return {group,body,wheels,spec,type:t,tall:roofY,dispose(){for(const o of body.children){o.geometry.dispose();}map.dispose();paintM.dispose();lampM.dispose();wheels.dispose();},update(car,dt,calm){group.position.set(car.x,car.y+.07,car.z);group.rotation.set(-car.pitch,car.yaw,0,'YXZ');sv+=(-sag*160-sv*13)*dt-(car.landed?Math.min(1.6,car.landed*2):0);sag=Math.max(-.12,Math.min(.08,sag+sv*dt));const v=Math.abs(car.speed),rough=car.surface==='dirt'||car.surface==='grass'?Math.min(1,v/25)*.012:Math.max(0,Math.min(1,(v-14)/30))*(car.surface==='road'?.0035:.006);body.position.y=sag+(car.air>.09?.06:0)+(Math.random()-.5)*rough;body.rotation.z=car.roll*(t.half>.95?1.5:1)+(Math.random()-.5)*rough*.7;if(SWAY)sway(car,dt,calm);roll(car.steer,car.spin*.34/t.r,car.air>.09);lampM.userData.brake.value=car.braking?BRAKE[1]:BRAKE[0];}};
+ return {group,body,wheels,spec,type:t,tall:roofY,dispose(){for(const o of body.children){o.geometry.dispose();}map.dispose();paintM.dispose();lampM.dispose();wheels.dispose();rims.push(wheels.geometry);},update(car,dt,calm){group.position.set(car.x,car.y+.07,car.z);group.rotation.set(-car.pitch,car.yaw,0,'YXZ');sv+=(-sag*160-sv*13)*dt-(car.landed?Math.min(1.6,car.landed*2):0);sag=Math.max(-.12,Math.min(.08,sag+sv*dt));const v=Math.abs(car.speed),rough=car.surface==='dirt'||car.surface==='grass'?Math.min(1,v/25)*.012:Math.max(0,Math.min(1,(v-14)/30))*(car.surface==='road'?.0035:.006);body.position.y=sag+(car.air>.09?.06:0)+(Math.random()-.5)*rough;body.rotation.z=car.roll*(t.half>.95?1.5:1)+(Math.random()-.5)*rough*.7;if(SWAY)sway(car,dt,calm);roll(car.steer,car.spin*.34/t.r,car.air>.09);lampM.userData.brake.value=car.braking?BRAKE[1]:BRAKE[0];}};
 }
 // 뒷등 밝기 [평소, 밟을 때]. 1.2를 넘기면 빛을 눌러 담는 셈에서 빨강이 살구색으로 뜬다
 const BRAKE=[.2,1.08];

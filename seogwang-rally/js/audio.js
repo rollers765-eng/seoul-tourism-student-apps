@@ -53,7 +53,9 @@ function make(){
   N.gas=loop(nb,'highpass',3200,.9);N.burn=loop(buf(2.7,(d,n,sr)=>{let a=0,b=0,w=0,go=0;for(let i=0;i<n;i++){const r=Math.random()*2-1;a+=(r-a)*.19;b+=(a-b)*.07;if(i%Math.floor(sr/46)===0)go=.45+Math.random()*.75;w+=(go-w)*.004;d[i]=(a*.75+b*2.6)*w;}for(let k=0;k<210;k++){const at=Math.floor(Math.random()*n),v=.1+Math.random()**3*.38,l=Math.floor(sr*(.002+Math.random()*.006));for(let i=0;i<l;i++)d[(at+i)%n]+=v*Math.exp(-i/l*5)*(Math.random()*2-1);}const m=Math.floor(sr*.08);for(let i=0;i<m;i++)d[i]=d[i]*(i/m)+d[n-m+i]*(1-i/m);}),'lowpass',1900,.5);N.burn.s.loopEnd=2.62;
   // 제트 엔진: 낮게 우르릉거리는 바람과 가늘게 떨리는 높은 바람
   N.jet=loop(nb,'lowpass',420,.5);N.jetHi=loop(nb,'bandpass',2300,3.2);N.sea=loop(nb,'lowpass',520,.4);}
- const set=(p,v,t=.06)=>{if(Number.isFinite(v))p.setTargetAtTime(v,ac.currentTime,t);};
+ // 바뀐 것이 없으면 다시 맡기지 않는다. 귀로 알 수 없는 0.2% 안쪽은 건너뛰고, 그래도 0.4초에 한 번은 새로 맡긴다
+ const last=new WeakMap();
+ const set=(p,v,t=.06)=>{if(!Number.isFinite(v))return;const now=ac.currentTime,w=last.get(p);if(w&&now-w[1]<.4&&now>=w[1]&&Math.abs(v-w[0])<=Math.abs(w[0])*.002)return;if(w){w[0]=v;w[1]=now;}else last.set(p,[v,now]);p.setTargetAtTime(v,now,t);};
  const amp=(k,v,t)=>{if(!N[k]){if(!(v>0))return;N[k]=N.need[k]();}set(N[k].g.gain,v,t);};
  const WANT={alley:['bug'],grand:['rain','rain2'],meadow:['bug','grass'],store:['snow','grass'],jeju:['snow','sand']};let placed='';
  const note=n=>440*2**((n-69)/12);let chimeAt=0;

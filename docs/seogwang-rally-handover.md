@@ -23,7 +23,7 @@ python3 -m http.server 8000
 브라우저에서 `http://localhost:8000/seogwang-rally/`를 엽니다. 같은 와이파이의 휴대폰에서는 `localhost` 대신 노트북의 내부 주소를 씁니다. 공개 주소가 아니면 순위 서버에 연결되지 않으니, 시험으로 달려도 학생 순위에 올라가지 않습니다.
 
 ```
-node --test tests/seogwang-rally-core.test.cjs tests/seogwang-rally-gp.test.cjs tests/seogwang-rally-page.test.cjs tests/seogwang-rally-props.test.cjs tests/seogwang-rally-rank.test.cjs tests/seogwang-rally-stability.test.cjs tests/seogwang-rally-arcade.test.cjs
+node --test tests/seogwang-rally-core.test.cjs tests/seogwang-rally-gp.test.cjs tests/seogwang-rally-page.test.cjs tests/seogwang-rally-props.test.cjs tests/seogwang-rally-rank.test.cjs tests/seogwang-rally-stability.test.cjs tests/seogwang-rally-arcade.test.cjs tests/seogwang-rally-light.test.cjs
 node tests/measure-rally-feel.cjs          # 속도, 드리프트 앞뒤 속도
 node tests/measure-rally-gap.cjs 0         # 코스 0에서 서툰·보통·잘하는 사람의 등수
 node tests/measure-rally-pace.cjs --write  # 상대 빠르기 표 다시 재서 넣기
@@ -207,10 +207,20 @@ node tests/measure-rally-pace.cjs --write  # 상대 빠르기 표 다시 재서 
 - **둥근 풀색 덤불:** `mounds(장면, 목록, 'leaf')`. 유채는 `'flower'`입니다. 귤나무밭과 돌담길의 작은 꽃 덤불은 예전 모양 그대로입니다.
 - **제주 결승선:** 번쩍임의 까닭은 아치 바로 옆 야자수 잎과 체크기였습니다. 결승 앞 95m부터 뒤 30m까지는 야자수를 길 끝에서 15m 물려 심고(`jeju.js`), 길가 체크기의 흰색과 검은색을 부드럽게 했습니다(`party.js`, 모든 코스에 같이 들어감). 결승 때 화면에 크게 나오는 깃발은 그대로입니다.
 - **초원 결승선:** 달리는 줄에 따라 42%까지 나왔습니다. 아치의 그림자가 길바닥을 통째로 지나가는 것이 가장 컸고, 길섶 풀 무늬와 꽃 담장의 흰 말뚝, 아치 옆 꽃나무와 천막이 보탰습니다. 아치 그림자를 끄고, 길섶은 흐린 무늬를 읽게 하고(`meadow.js`의 `verge` 줄), 말뚝과 바닥 체크무늬의 명암을 줄이고, 결승 66m 안의 꽃나무와 천막을 물려 놓았습니다.
+### 가볍게 한 것 (2027-01-02, `?v=62`)
+
+모습, 손맛, 기록은 바꾸지 않고 여는 시간과 멈춤만 줄였습니다. `tests/seogwang-rally-light.test.cjs`가 지킵니다.
+
+- **셰이더 미리 준비 (`fx.js`의 `ready`):** 셰이더를 하나씩 기다리지 않고 한꺼번에 맡긴 뒤 다 되면 첫 장을 그립니다. 차고와 코스 모두 이 길로 엽니다. 새 장면이나 새 그리는 곳을 만들면 `ready`의 목록에 넣어야 달리다가 멈추지 않습니다.
+- **`checkShaderErrors=false`:** 이것이 켜져 있으면 셰이더를 하나씩 기다립니다. 셰이더를 고칠 때는 잠깐 `true`로 바꿔야 잘못된 곳이 콘솔에 나옵니다.
+- **빗길 반사 (`shine.js`의 `seen`):** 가벼운 화질에서는 반사 그림을 화면과 같은 셰이더로 그리고, 길에 비출 때 빛의 세기로 되돌립니다. `fx.js`의 색 보정이나 톤 값을 바꾸면 `seen`도 거꾸로 맞춰야 합니다.
+- **모양 나눠 쓰기 (`kit.js`의 `share`, `carmodel.js`의 `RIMS`):** 여러 묶음이 같은 모양을 쓸 때 점 자료는 함께 쓰고 겉만 따로 둡니다. 그래서 `geometry===`로 견주지 말고 `geometry.attributes.position===`으로 견줍니다.
+- **셰이더의 `pow`:** 밑이 음수면 픽셀이 깨져 검은 점과 흰 번짐이 됩니다. 화면 가장자리 다듬기(MSAA) 때문에 0~1인 값도 1을 조금 넘을 수 있으니 `max(0.,...)`로 막습니다. 전조등 빛기둥이 그래서 깨졌습니다.
+- **정리:** 코스를 바꿀 때 셰이더 값(`uniforms`)에만 걸린 그림도 버립니다.
 
 ## 꼭 지킬 것
 
-- **버전 번호:** 파일을 바꿔 배포할 때는 `index.html`의 `?v=61`을 모두(34곳) 다음 번호로 올립니다. 안 올리면 휴대폰이 옛 파일을 씁니다. 61까지는 이미 썼습니다.
+- **버전 번호:** 파일을 바꿔 배포할 때는 `index.html`의 `?v=62`을 모두(34곳) 다음 번호로 올립니다. 안 올리면 휴대폰이 옛 파일을 씁니다. 62까지는 이미 썼습니다.
 - **학생의 저장값:** `seogwang-rally-v1`의 기록은 지우지 않습니다. 새로 만든 칸은 `recent`와 `fxs`(화면 효과 켬·끔) 둘입니다.
 - **순위 서버:** 타임어택 기록이 서버의 최소 기준보다 빠르면 거절됩니다. 차를 더 빠르게 만들면 기준도 다시 봐야 합니다. 지금 기준은 등교 34, 골목 52, 그랑프리 83, 초원 60, 공항 90.5, 왔다가게 71, 제주 102초입니다(`supabase/migrations/20270101120000_seogwang_rally_floor_v50.sql`).
 - **여유가 적은 코스:** 자동 탐색으로 찾은 가장 빠른 완주가 골목 53.04, 초원 60.44, 왔다가게 72.71초라 기준과 1~2초 차이입니다. 차를 더 빠르게 하면 이 세 코스부터 거절될 수 있습니다.
@@ -229,6 +239,7 @@ node tests/measure-rally-pace.cjs --write  # 상대 빠르기 표 다시 재서 
 
 - **1월 2일 밤 판(남은 뾰족 나무와 결승선 번쩍임, ?v=61):** 그 앞 판은 10b1ad2(?v=60)입니다. 이 판의 커밋 하나를 `git revert`하고 `?v=`를 다음 번호로 올립니다. 순위 기록과는 상관없습니다.
 - **1월 2일 저녁 판(제주 해송과 유채 덤불, ?v=60):** 그 앞 판은 bc23dd2(?v=59)입니다. 이 판의 커밋 하나를 `git revert`하고 `?v=`를 다음 번호로 올립니다. 순위 기록과는 상관없습니다.
+- **가볍게 한 판(`?v=62`):** 그 커밋 하나를 `git revert`하고 `?v=`를 다음 번호로 올립니다. 기록, 순위 서버와 상관없습니다.
 - **1월 2일 오후 판(한라산 눈길 네 가지, ?v=59):** 그 앞 판은 5ec61ba(?v=58)입니다. 이 판의 커밋 하나를 `git revert`하고 `?v=`를 다음 번호로 올립니다. 순위 기록과는 상관없습니다.
 - **1월 2일 아침 판(소리, 등, 번쩍임, ?v=57과 차고 음악을 한 곡으로 한 ?v=58):** 그 앞 판은 f9f2029(?v=56)입니다. f9f2029 뒤의 `seogwang-rally/` 커밋을 `git revert`하고 `?v=`를 다음 번호로 올립니다. 순위 기록과는 상관없습니다.
 - **빛, 물, 풀, 낡은 흔적:** `detail.js` 맨 위 `ON`에서 그 묶음의 1을 0으로 바꾸고 `?v=`를 올립니다. 하나씩 따로 끌 수 있습니다.

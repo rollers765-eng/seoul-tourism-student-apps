@@ -33,15 +33,17 @@ class Bag{
  mesh(mat,{cast=true,receive=true}={}){const m=new T.Mesh(this.geometry(),mat);m.castShadow=cast;m.receiveShadow=receive;return m;}
 }
 const BOX=new T.BoxGeometry(1,1,1);
+/* 같은 모양을 여러 무리가 나눠 쓰면, 그릴 때마다 점의 자리를 그래픽 장치에 다시 알려 준다(한 장에 천 번 넘게). 점은 함께 쓰되 겉봉만 무리마다 따로 두면 처음 한 번으로 끝난다 */
+function share(geo){const g=new T.BufferGeometry();for(const k in geo.attributes)g.setAttribute(k,geo.attributes[k]);g.setIndex(geo.index);g.groups=geo.groups;g.drawRange=geo.drawRange;if(!geo.boundingSphere)geo.computeBoundingSphere();g.boundingSphere=geo.boundingSphere;g.boundingBox=geo.boundingBox;return g;}
 // 같은 모양을 구역별로 나누어 배치해서, 안 보이는 구역은 그리지 않게 한다
 function scatter(scene,geo,mat,list,{cell=170,cast=true,receive=true}={}){
  const groups=new Map();for(const it of list){const k=Math.floor(it.x/cell)+','+Math.floor(it.z/cell);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(it);}
- const out=[],c=new T.Color();for(const g of groups.values()){const m=new T.InstancedMesh(geo,mat,g.length);g.forEach((it,i)=>{m.setMatrixAt(i,M(it.x,it.y,it.z,it.ry||0,it.sx||it.s||1,it.sy||it.s||1,it.sz||it.s||1));if(it.color)m.setColorAt(i,c.set(it.color));});m.castShadow=cast;m.receiveShadow=receive;m.computeBoundingSphere();scene.add(m);out.push(m);}return out;
+ const out=[],c=new T.Color();for(const g of groups.values()){const m=new T.InstancedMesh(geo.userData.used?share(geo):geo,mat,g.length);geo.userData.used=1;g.forEach((it,i)=>{m.setMatrixAt(i,M(it.x,it.y,it.z,it.ry||0,it.sx||it.s||1,it.sy||it.s||1,it.sz||it.s||1));if(it.color)m.setColorAt(i,c.set(it.color));});m.castShadow=cast;m.receiveShadow=receive;m.computeBoundingSphere();scene.add(m);out.push(m);}return out;
 }
 const std=o=>new T.MeshStandardMaterial({roughness:.85,metalness:0,...o});
 const paint=(o={})=>std({vertexColors:true,...o});
 const font=(px,w=900)=>`${w} ${px}px "Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif`;
 // 간판. 글자가 폭을 넘지 않게 줄인다
 function sign(text,{w=512,h=128,bg='#17335f',fg='#fff',size=78,stripe}={}){return texture(canvas(w,h,g=>{g.fillStyle=bg;g.fillRect(0,0,w,h);if(stripe){g.fillStyle=stripe;g.fillRect(0,h-h*.1,w,h*.1);}g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.font=font(size);const m=g.measureText(text).width;if(m>w*.9)g.font=font(size*w*.9/m);g.fillText(text,w/2,h*.52);}),{repeat:false});}
-root.RallyKit={TAU,seeded,noise,fbm,cells,canvas,texture,surface,M,Bag,BOX,scatter,std,paint,sign,font,setAniso:v=>{aniso=v;}};
+root.RallyKit={TAU,seeded,noise,fbm,cells,canvas,texture,surface,M,Bag,BOX,share,scatter,std,paint,sign,font,setAniso:v=>{aniso=v;}};
 })(globalThis);
