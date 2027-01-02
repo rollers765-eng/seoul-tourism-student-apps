@@ -81,7 +81,7 @@ function roomsOf(X){
  // 유리 굴 밖의 깊은 물. 물빛 무늬와 내려오는 빛줄기를 계산한다
  const sea=new T.ShaderMaterial({uniforms:{t:{value:0}},vertexColors:true,vertexShader:'varying vec2 u;varying vec3 w,c;void main(){u=uv;c=color;vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
   fragmentShader:`varying vec2 u;varying vec3 w,c;uniform float t;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-  void main(){float a=n(vec2(u.x*.22+t*.05,u.y*3.-t*.08)),b=n(vec2(u.x*.5-t*.07,u.y*6.+t*.1)),r=abs(a-b),ca=smoothstep(.16,.0,r)*u.y,ray=pow(n(vec2(u.x*.16+u.y*.5,t*.07)),3.)*smoothstep(.1,1.,u.y);vec3 k=c*(.86+.3*a)+vec3(.20,.46,.52)*ca*.42+vec3(.30,.62,.66)*ray*.9;gl_FragColor=vec4(k,1.);
+  void main(){float a=n(vec2(u.x*.13+t*.05,u.y*3.-t*.08)),b=n(vec2(u.x*.28-t*.07,u.y*6.+t*.1)),r=abs(a-b),ca=smoothstep(.16,.0,r)*u.y,ray=pow(n(vec2(u.x*.16+u.y*.5,t*.07)),3.)*smoothstep(.1,1.,u.y);vec3 k=c*(.86+.3*a)+vec3(.20,.46,.52)*ca*.32+vec3(.30,.62,.66)*ray*.7;gl_FragColor=vec4(k,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   }`});M.deep=sea;
@@ -117,7 +117,7 @@ function roomsOf(X){
     for(const s of [-1,1]){sweep('lit2',A,E,4,side(s)(()=>[[12.5,.1],[17,.5],[22,.25],[27,1.4]]),(d,i)=>{const v=.8+K.noise(d*.3,i+s*4,997,7)*.5;return [.16*v,.26*v,.24*v];});
      for(const d of grid(A,E,light?4.6:2.6)){const o=s*(13.8+r()*10),[x,z,h]=P(d,o),k=r(),c=pick(['#d9587a','#e9843a','#c9a03f','#8f6fd0','#4fae9a','#e7c6d0'],r),y=h+.3,m=B(d,'lit2');if(k<.4)for(let i=0;i<4;i++){const a2=r()*TAU,l=.7+r()*1.5;m.beam(tint(c,.34+r()*.3),[x,y,z],[x+Math.cos(a2)*l*.5,y+l,z+Math.sin(a2)*l*.5],.16);}else if(k<.72)m.add(LEAF,tint(c,.38),new T.Matrix4().compose(new T.Vector3(x,y+.2,z),new T.Quaternion(),new T.Vector3(1+r(),.7+r()*.6,1+r())));else for(let i=0;i<(light?4:6);i++){/* 물살에 휘어 끝이 가늘어지는 해초 */const l=2.2+r()*3.6,n=4,a2=r()*TAU,bx=x+Math.cos(a2)*r()*1.1,bz=z+Math.sin(a2)*r()*1.1,cc=.75+r()*.6,sw=.5+r()*.6,ph=r()*6;let q=[bx,y,bz];for(let j=1;j<=n;j++){const t=j/n,w=[bx+Math.sin(ph+t*3)*sw*t,y+l*t,bz+Math.cos(ph+t*2.4)*sw*t];m.beam([.04*cc+.03*t,.20*cc+.10*t,.10*cc],q,w,.09,.34*(1-t*.72));q=w;}}}}
     // 유리를 받치는 둥근 테와 길이 방향의 살
-    for(const d of grid(A,E,12.5,A0+4)){let q=null;const g=(d/12.5|0)%3===0;for(let i=0;i<=14;i++){const [o,y]=pt(i/14*Math.PI),[x,z,h]=P(d,o),w=[x,h+y,z];if(q)B(d,'lit2').beam(g?'#dfeef2':'#9fc4cf',q,w,g?.34:.2,g?.5:.26);q=w;}}
+    for(const d of grid(A,E,12.5,A0+4)){let q=null;const g=(d/12.5|0)%3===0;for(let i=0;i<=14;i++){const [o,y]=pt(i/14*Math.PI),[x,z,h]=P(d,o),w=[x,h+y,z];if(q)B(d,'lit2').beam(g?'#9fc9d4':'#6fa9b8',q,w,g?.34:.2,g?.5:.26);q=w;}}
     for(const t of [.3,.9,Math.PI/2,Math.PI-.9,Math.PI-.3]){const [o,y]=pt(t),[o2,y2]=pt(t+.012);sweep('lit2',A,E,4,()=>[[o,y],[o2,y2+.06]],[.34,.62,.70]);}
     for(const d of grid(A,E,13,5))spot(d,0,.1,24,15,tint('#7fe0f0',.62));curb(A,E,[.05,.16,.20],[.25,1.35,1.7]);
     for(const s of [-1,1])for(const d of grid(A,E,light?16:10,3))if(r()<.5){const [x,z,h,p]=P(d,s*11.35);void p;void x;void z;void h;}
